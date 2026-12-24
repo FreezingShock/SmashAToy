@@ -13,6 +13,7 @@ local Pool = require(Shared.Pool)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
 local Traits = require(Shared.Traits)
+local Checkout = require(script.Parent.Checkout)
 local World = require(script.Parent.World)
 
 local K = Config.Claw
@@ -100,8 +101,9 @@ local function sendPit(session: any)
 	})
 end
 
+-- the tree's luck, and a Lucky Potion doubles whatever that makes
 function ClawGame.luck(session: any): Traits.Luck
-	return { trait = 1 + Prestige.perk(session.data, "traits"), size = 1 + Prestige.perk(session.data, "sizes") }
+	return { trait = (1 + Prestige.perk(session.data, "traits")) * Checkout.perk(session, "luck"), size = 1 + Prestige.perk(session.data, "sizes") }
 end
 
 -- the ids of every toy, by rarity
@@ -123,8 +125,8 @@ local function machinePay(session: any, free: boolean?): number
 end
 
 -- the rarity odds of this player's play at a machine of this level (Toy Drop and the Cannon use it too)
-function ClawGame.odds(_: any, tier: number, stage: number, golden: boolean?): Pool.Odds
-	return Pool.odds(Economy, tier, stage, { golden = golden })
+function ClawGame.odds(session: any, tier: number, stage: number, golden: boolean?): Pool.Odds
+	return Pool.odds(Economy, tier, stage, { golden = golden, luck = Checkout.perk(session, "luck") > 1 })
 end
 
 local function draws(session: any, tier: number, stage: number, golden: boolean): (Claw.Draw, Traits.Luck)

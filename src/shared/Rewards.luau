@@ -27,7 +27,7 @@ Rewards.Stages = {
 	{ id = "crate", name = "Coin Crate", minutes = 15, contents = { income = 0.6 } },
 	{ id = "truck", name = "Coin Truck", minutes = 20, contents = { income = 0.8, tickets = 1 } },
 	{ id = "common", name = "Toybox Chest", minutes = 25, rarity = "Common",
-		contents = { income = 1, boosts = { { id = "quick", minutes = 3 } } } },
+		contents = { income = 1, boosts = { { id = "luck", minutes = 3 } } } },
 	{ id = "uncommon", name = "Mossy Chest", minutes = 30, rarity = "Uncommon",
 		contents = { income = 1.2, tickets = 1, boosts = { { id = "power", minutes = 3 } } } },
 	{ id = "rare", name = "Tidal Chest", minutes = 40, rarity = "Rare",
@@ -39,7 +39,7 @@ Rewards.Stages = {
 	{ id = "mythic", name = "Ember Chest", minutes = 70, rarity = "Mythic",
 		contents = { income = 2.6, tickets = 2, boosts = { { id = "double", minutes = 10 } } } },
 	{ id = "divine", name = "Skyborn Chest", minutes = 80, rarity = "Divine",
-		contents = { income = 3.6, tickets = 3, boosts = { { id = "double", minutes = 15 }, { id = "power", minutes = 15 }, { id = "quick", minutes = 15 } } } },
+		contents = { income = 3.6, tickets = 3, boosts = { { id = "double", minutes = 15 }, { id = "power", minutes = 15 }, { id = "luck", minutes = 15 } } } },
 } :: { Stage }
 Rewards.Last = Rewards.Stages[#Rewards.Stages].minutes * 60 -- seconds until the last one
 

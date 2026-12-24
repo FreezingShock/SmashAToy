@@ -42,11 +42,11 @@ local KIND: MachineMenu.Kind = {
 		return state.dropTier
 	end,
 	play = "dropPlay",
-	odds = function(line, chips, state, heading, note)
+	odds = function(line, chips, state, heading, note, luck)
 		line("Every drop wins the toy it lands on", C.cream, heading)
 		line(`All seven toys are on show, with their trait and size, before you let go. The chance of each cup stands under it and follows the capsule all the way down, before your nudges. {Odds.Note}`,
 			C.soft, note)
-		ClawMenu.mixed(line, chips, state, state.dropTier, state.dropStage, heading, note)
+		ClawMenu.mixed(line, chips, state, state.dropTier, state.dropStage, heading, note, luck)
 		line("One cup holds a toy you have not won yet, while the machine has one to give.", C.soft, note)
 		line(`Each of the {Economy.Drop.cards} cards`, C.cream, heading)
 		chips(Odds.dropCards(), nil, C.edge)
@@ -55,7 +55,10 @@ local KIND: MachineMenu.Kind = {
 		line("Trait in the two star cups, at the ends", C.gold, heading)
 		chips(Odds.starTraits(), "trait_", C.edge)
 		line("Trait in the other cups", C.cream, heading)
-		chips(Odds.traits(), "trait_", C.edge)
+		if luck > 1 then
+			line(ClawMenu.lucky(luck), C.green, note)
+		end
+		chips(Odds.traits(luck), "trait_", C.edge)
 		line("Size, in every cup", C.cream, heading)
 		chips(Odds.sizes(), "size_", C.edge)
 		line(`A capsule comes from every {Economy.Drop.every} toys you smash. Capsules are never sold.`, C.cream, note)

@@ -25,7 +25,7 @@ RewardParts.Colors = {
 	friends = C.green,
 }
 
-local BOOST_ICONS = { double = "double", power = "potion_power", quick = "potion_speed" }
+local BOOST_ICONS = { double = "double", power = "potion_power", luck = "potion_luck" }
 
 -- "4:05", or "1:02:09" from an hour
 function RewardParts.clock(seconds: number): string

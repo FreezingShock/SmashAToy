@@ -115,7 +115,12 @@ function ClawPlayer.start(self, tier: number?)
 	button("ODDS").Activated:Fire()
 	Mock.step(0.1)
 	assert(string.find(self:texts(), "Gold arrow", 1, true), "so are the arrow cards")
-	assert(string.find(self:texts(), "1 in 4,000", 1, true) and string.find(self:texts(), "0.025%", 1, true) and string.find(self:texts(), "Chances are rounded", 1, true), "trait odds are one press away")
+	assert(string.find(self:texts(), "Chances are rounded", 1, true), "trait odds are one press away")
+	if Mock.state.luck.claw.trait > 1 then -- a potion or the rebirth tree
+		assert(string.find(self:texts(), "Your luck is up", 1, true) and not string.find(self:texts(), "0.025%", 1, true), "with this player's own chances")
+	else
+		assert(string.find(self:texts(), "1 in 4,000", 1, true) and string.find(self:texts(), "0.025%", 1, true), "with the rarest one spelled out")
+	end
 	button("TOYS").Activated:Fire()
 	Mock.step(0.1)
 	self:gui("Play").Activated:Fire()
@@ -172,7 +177,6 @@ function ClawPlayer.hover(_, at: any)
 		Position = V.new(point.X, point.Y, 0),
 	})
 end
-
 
 function ClawPlayer.gui(self, name: string): any
 	for _, d in self.player:FindFirstChild("PlayerGui"):GetDescendants() do

@@ -45,6 +45,7 @@ Only the computer with Studio and OBS: [film guide](../../../docs/guides/film.md
 - Instagram and TikTok allow 5 hashtags; YouTube ignores all of them above 60.
 - A file over 20 MB cannot be sent from the user's computer to the shared files. Zip the video's folder, split it into parts under 20 MB, note the zip's sha256, then join the parts with `cat` here and check it.
 - Cut with the video's own voice (no `--voice`), or the folder gets the voice's name on the end.
+- A claw reveal writes the toy's name at the very top of the take, and the slow push cuts it off. Give reveal cuts `"push": 0`.
 
 ## Improve this skill
 

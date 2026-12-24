@@ -396,7 +396,7 @@ local function startAiming(g: any)
 	labels(true)
 	ClawHud.setAiming(true)
 	if g.golden then
-		ClawHud.pop("GOLDEN PLAY!", Theme.Colors.gold, 1.6)
+		ClawHud.pop("LUCKY PLAY! BETTER TOYS", Theme.Colors.gold, 1.6)
 		Fx.play("card_stamp")
 	end
 	viewPit(g)

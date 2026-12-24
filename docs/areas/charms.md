@@ -23,12 +23,13 @@ Four to a row is built into the shelves and the page. A new charm replaces nothi
 ## Lessons
 
 - The beam stands behind the charm, seen from the camera. Around it, the light washed the colors out.
+- A window is drawn again only when `Windows.shownBy` changes. New data on a page has to be counted there, or the page goes stale while it is open.
 - On a phone a BOOK row is 28 pixels of space: one line of words, never two.
 
 ## Gaps
 
 - The coin rewards and the chance are first guesses. In `design/economy_sim.py` they do not move the pacing: an average player fills one or two rows by the time everything is bought.
-- Whether the charms are bright enough on the shelves can only be judged in Studio.
+- The missing charms' lighter color on the shelves has only been seen in a preview; the first one vanished in Studio's light.
 
 ## Files
 

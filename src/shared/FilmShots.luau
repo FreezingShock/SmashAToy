@@ -11,6 +11,7 @@
 --   seconds  how long it runs. A shot that waits for something (`untilMark`) ends 2.5 s after it, or here
 --   does     what the player does: { seconds, action, argument }. Screen: hold SECONDS, walk {x,z},
 --            open WINDOW, close, rebirth. Server: play MACHINE, sell, smash SHARE, toy { id, ... }
+--   prize    the pad gets the toy this claw shot won, so film that one first, in the same Play session
 --   crew     the hired workers stay. Otherwise they are sent home, because they finish a toy in seconds;
 --            a shot with a crew puts its toy down with `does`, so that there is something left to see
 --   fill     smash a big toy first and bag all of it, so there is something to sell
@@ -31,6 +32,7 @@ export type Shot = {
 	set: { [string]: any }?,
 	fill: boolean?,
 	crew: boolean?,
+	prize: string?,
 }
 
 -- The camera ends up `Back` times as far as a path says, and up to half as far again for a tall toy. The
@@ -101,6 +103,18 @@ FilmShots.List = {
 	C6 = { about = "a whole Toy Cannon game, to the reveal", state = "late", anchor = "cannon", stand = { 0, 11 }, seconds = 60,
 		untilMark = "shown", does = { { 0.5, "play", "cannon" } }, set = { fuses = 20 } },
 
+	-- win it, then smash that same toy: once as a new player, once later
+	C2 = { about = "a new player's claw game, to the reveal", state = "new", anchor = "claw", stand = { 0, 9 }, seconds = 45,
+		untilMark = "shown", does = { { 0.5, "play", "claw" } } },
+	S9 = { about = "the hammer on the toy C2 won", state = "new", prize = "C2", tool = "hammer",
+		anchor = "pad", stand = { 0, 8 }, path = shoulder(13, 17, 5), seconds = 6, does = { { 0.6, "hold", 5 } } },
+	C3 = { about = "a better claw game, to the reveal", state = "mid", anchor = "claw", stand = { 0, 9 }, seconds = 45,
+		untilMark = "shown", does = { { 0.5, "play", "claw" } } },
+	S10 = { about = "the toy C3 won bursts", state = "mid", prize = "C3", tool = "bat",
+		anchor = "pad", stand = { 0, 8 }, keep = { "popups" }, seconds = 12, untilMark = "finish",
+		path = { fov = 60, keys = { { t = 0, eye = { -9, 2.2, 15 }, look = { 0, 4.5, 0 } }, { t = 6, eye = { -6, 2, 12 }, look = { 0, 4, 0 } } } },
+		does = { { 0.5, "hold", 11 } } },
+
 	W2 = { about = "the crew at work, player walking past", state = "late", tool = "hammer", crew = true,
 		anchor = "pad", stand = { -11, 17 }, seconds = 9, does = { { 0.1, "toy", { id = "gumdrop_hydra", size = "colossal" } }, { 1.5, "walk", { 11, 17 } } },
 		path = { fov = 64, keys = { { t = 0, eye = { 13, 8, 31 }, look = { 0, 7, 0 } }, { t = 9, eye = { 8, 7, 28 }, look = { 0, 6, 0 } } } } },
@@ -128,7 +142,7 @@ FilmShots.Sets = {
 	smash = { "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "F1", "F2" },
 	machines = { "C1", "C5", "C6" },
 	-- every shot that tools/film/videos/ uses: one night of filming
-	videos = { "S1", "P1", "S2", "S3", "S8", "P2", "S4", "S5", "S6", "S7", "W2", "P3", "M1", "$2", "$3", "C1", "C5", "C6", "R2" },
+	videos = { "S1", "P1", "S2", "S3", "S8", "P2", "S4", "S5", "S6", "S7", "W2", "P3", "M1", "$2", "$3", "C1", "C5", "C6", "R2", "C2", "S9", "C3", "S10" },
 	test = { "S1" },
 }
 

@@ -21,6 +21,28 @@ local function load(name)
 end
 local Config, Economy, Traits = load("Config"), load("Economy"), load("Traits")
 
+-- the cards never leave the claw over the prize hole ----------------------------
+do
+	local Claw, Drift = load("Claw"), load("Drift")
+	local K = Config.Claw
+	local hole = K.Hole
+	local function over(x: number, z: number): boolean
+		return math.abs(x - hole.x) < hole.w / 2 - 1e-9 and math.abs(z - hole.z) < hole.d / 2 - 1e-9
+	end
+	for gx = -20, 20 do
+		for gz = -12, 12 do
+			local x, z = Claw.offHole(K, gx / 20 * K.Range.x, gz / 12 * K.Range.z)
+			check(not over(x, z) and math.abs(x) <= K.Range.x and math.abs(z) <= K.Range.z, `off the hole and on the rails from {gx}, {gz}`)
+		end
+	end
+	for _, way in Drift.Ways do
+		local state = Drift.play(K, Economy, { { id = "push", way = way } }, 1, 1, 0, hole.x + hole.w / 2 + 0.2, hole.z - hole.d / 2 - 0.2, {})
+		check(not over(state.x, state.z), `a push {way} beside the hole stays off it`)
+	end
+	local state = Drift.play(K, Economy, { { id = "twister", x = hole.x, z = hole.z } }, 1, 1, 0, 0, 0, {})
+	check(not over(state.x, state.z), "nor does a twister set it down there")
+end
+
 -- every toy can actually be won ---------------------------------------------
 do
 	local Claw = load("Claw")
@@ -115,6 +137,8 @@ do
 		check(total(Odds.toys(table.create(count, "toy"))) == 100, count .. " toys add up to 100%")
 	end
 	check(total(Odds.traits()) == 100 and total(Odds.sizes()) == 100, "traits and sizes add up to 100%")
+	check(total(Odds.traits(2)) == 100 and total(Odds.traits(3)) == 100 and total(Odds.rowTraits(1, 2)) > total(Odds.rowTraits(1)), "also with luck")
+	check(math.abs(Odds.traits(2)[2].percent - 2 * Odds.traits()[2].percent) < 1e-9, "a potion shows twice the chance")
 	check(#Odds.traits() == #Traits.List + 1 and #Odds.sizes() == #Traits.Sizes + 1, "none is left out")
 	-- Roblox: rounded no shorter than four places past the first digit that is not zero
 	check(Odds.text(10) == "10%" and Odds.text(100 / 60) == "1.6667%" and Odds.text(100 / 3000) == "0.033333%" and Odds.text(100 / 7) == "14.286%" and Odds.text(100) == "100%", "chances are rounded far enough")

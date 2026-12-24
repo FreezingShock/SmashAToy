@@ -29,6 +29,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - Players pick the best of the visible rolls, so balance for the best of the shelf, not the average.
 - A pit that keeps its toys made the game 20% longer: two plain toys swap after each win.
 - Cards are random: a test sets the deck (`Economy.Drift.deck`) for the card it needs and puts it back.
+- `Drift.play` keeps the claw off the prize hole after each card (`Claw.offHole`).
 - A card can move every toy: the client turns its own list with `Drift.scramble`, the server's rule.
 - The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
 - `BeltQueue.hold(true)` hides the won toy until `Delivery` brings it: every way out of the game must call `Delivery.stop`.

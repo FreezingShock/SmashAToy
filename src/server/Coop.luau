@@ -218,6 +218,7 @@ function Team.meter(host: Session, seconds: number, by: Session?)
 			full = Config.Frenzy.Full,
 			seconds = seconds,
 			team = helped,
+			bought = seconds > 0 and by == nil, -- not set off by anybody's hit
 			quiet = away or one.game ~= nil,
 		})
 	end

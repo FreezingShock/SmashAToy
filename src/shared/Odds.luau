@@ -16,9 +16,9 @@ Odds.Note = "Chances are rounded, so the ones shown may not add up to exactly 10
 export type Line = { id: string?, name: string, percent: number, oneIn: number?, value: number?, color: { number }? }
 
 -- the chance of each rarity from a machine of a level, or of its golden play
-function Odds.rarities(tier: number, stage: number, golden: boolean?): { Line }
+function Odds.rarities(tier: number, stage: number, golden: boolean?, lucky: boolean?): { Line }
 	local out = {}
-	for rarity, percent in Pool.odds(Economy, tier, stage, { golden = golden }) do
+	for rarity, percent in Pool.odds(Economy, tier, stage, { golden = golden, luck = lucky }) do
 		if percent > 0 then
 			local name = Rarity.Order[rarity]
 			table.insert(out, { name = name, percent = percent, oneIn = math.floor(1000 / percent + 0.5) / 10, color = Rarity.Info[name].trim })
@@ -28,9 +28,9 @@ function Odds.rarities(tier: number, stage: number, golden: boolean?): { Line }
 end
 
 -- every toy a machine of a level can put out, with its chance: `names` are the toys of each rarity
-function Odds.pool(names: { { string } }, tier: number, stage: number): { { rarity: string, lines: { Line } } }
+function Odds.pool(names: { { string } }, tier: number, stage: number, lucky: boolean?): { { rarity: string, lines: { Line } } }
 	local out = {}
-	for rarity, percent in Pool.odds(Economy, tier, stage) do
+	for rarity, percent in Pool.odds(Economy, tier, stage, { luck = lucky }) do
 		if percent > 0 then
 			local lines = {}
 			for i, name in names[rarity] do
@@ -51,22 +51,24 @@ function Odds.toys(names: { string }): { Line }
 	return out
 end
 
-local function extras(list: { any }, none: string): { Line }
+-- `luck` times as often as usual
+local function extras(list: { any }, none: string, luck: number): { Line }
 	local out: { Line }, left = {}, 100
 	for _, entry in list do
-		left -= 100 / entry.oneIn
-		table.insert(out, { id = entry.id, name = entry.name, percent = 100 / entry.oneIn, oneIn = entry.oneIn, value = entry.value, color = entry.color })
+		left -= luck * 100 / entry.oneIn
+		table.insert(out, { id = entry.id, name = entry.name, percent = luck * 100 / entry.oneIn, oneIn = math.floor(entry.oneIn / luck * 10 + 0.5) / 10, value = entry.value, color = entry.color })
 	end
 	table.insert(out, 1, { name = none, percent = left, value = 1 })
 	return out
 end
 
-function Odds.traits(): { Line }
-	return extras(Traits.List, "No trait")
+-- `luck` is what this player has right now: Roblox wants the true chance on show, not the usual one
+function Odds.traits(luck: number?): { Line }
+	return extras(Traits.List, "No trait", luck or 1)
 end
 
-function Odds.sizes(): { Line }
-	return extras(Traits.Sizes, "Normal size")
+function Odds.sizes(luck: number?): { Line }
+	return extras(Traits.Sizes, "Normal size", luck or 1)
 end
 
 -- each of the cards rolled before the claw goes down. A gold arrow raises the toy's worth. A trait for all
@@ -105,8 +107,8 @@ function Odds.starTraits(): { Line }
 end
 
 -- the Toy Cannon: the trait of a toy in one of its rows
-function Odds.rowTraits(row: number): { Line }
-	return traitLines(Cannon.traitChance(Economy, row))
+function Odds.rowTraits(row: number, luck: number?): { Line }
+	return traitLines(Cannon.traitChance(Economy, row, luck))
 end
 
 -- As short as Roblox allows: four decimal places past the first digit that is not zero.

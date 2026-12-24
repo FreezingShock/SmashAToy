@@ -70,7 +70,7 @@ end
 StoreIds.products.boost_power, StoreIds.gifts.boost_power = 601, 701
 StoreIds.passes.vip, StoreIds.gifts.vip = 502, 702
 StoreIds.gifts.coins_1 = 703
-StoreIds.products.boost_quick = 604
+StoreIds.products.boost_luck = 604
 
 Mock.run(server)
 local inbox: { [any]: { { kind: string, data: any } } } = {}
@@ -261,7 +261,7 @@ local function cart(id: string)
 	press("PageBack")
 end
 cart("boost_power")
-cart("boost_quick")
+cart("boost_luck")
 cart("boost_buffet")
 cart("boost_buffet")
 cart("boost_double")
@@ -272,8 +272,8 @@ asked = #prompts
 press("CheckOut")
 Mock.step(1)
 check(#prompts == asked + 1 and prompts[asked + 1].id == 601, "one window at a time")
-press("Remove_boost_quick")
-check(named("CartRow_boost_quick"), "nothing leaves the cart while it is being paid for")
+press("Remove_boost_luck")
+check(named("CartRow_boost_luck"), "nothing leaves the cart while it is being paid for")
 check(receipt("C1", 601) == Granted, "the first is paid")
 market.PromptProductPurchaseFinished:Fire(42, 601, true)
 Mock.step(1.5)
@@ -281,10 +281,10 @@ check(#prompts == asked + 2 and prompts[asked + 2].id == 604, "then the next is 
 check(not named("CartRow_boost_power"), "what was bought leaves the cart")
 market.PromptProductPurchaseFinished:Fire(42, 604, false)
 Mock.step(1.5)
-check(named("CartRow_boost_quick") and named("CartRow_boost_double"), "closing a window stops there and keeps the rest")
+check(named("CartRow_boost_luck") and named("CartRow_boost_double"), "closing a window stops there and keeps the rest")
 check(not latest(ana, "state").store.boosts.quick, "and gives nothing")
 check(named("Total").Text ~= total, "the total follows")
-press("Remove_boost_quick")
+press("Remove_boost_luck")
 press("CheckOut")
 Mock.step(1.5)
 check(latest(ana, "state").store.boosts.double and named("Empty"), "the last one empties the cart")

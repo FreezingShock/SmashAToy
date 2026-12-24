@@ -37,6 +37,8 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - The `autosmash` command does not swing the weapon. Film with `Weapons.hold`.
 - Player code can't be stepped while a test waits: the mock runs the director by time, in 1/30 s steps.
 
+- A story about one toy needs `prize`: the smash shot takes what the claw shot won, so both are filmed in one Play session, claw first.
+
 ## Gaps
 
 - Not filmed yet: F1, F2 and M2.

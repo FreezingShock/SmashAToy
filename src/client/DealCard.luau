@@ -82,6 +82,7 @@ end
 function DealCard.status(item: any, view: View): string
 	return Store.status(item, {
 		passes = view.store.passes,
+		trials = view.store.trials,
 		purchases = view.store.purchases,
 		restricted = view.store.restricted,
 		testing = view.store.testing,
@@ -93,6 +94,7 @@ local statusOf = DealCard.status
 function DealCard.giftStatus(item: any, view: View): string
 	return Store.giftStatus(item, {
 		passes = view.store.passes,
+		trials = view.store.trials,
 		purchases = view.store.purchases,
 		restricted = view.store.restricted,
 		testing = view.store.testing,
@@ -159,7 +161,7 @@ function DealCard.benefit(content: any): BookParts.Benefit
 		return { label = "Weapon", value = Store.describe(content), icon = Store.contentIcon(content), hue = "orange" }
 	elseif content.charge then
 		local charge = Store.Charges[content.charge]
-		return { label = charge.name, value = if content.count == 1 then "1 use" else `{content.count} uses`, icon = Store.contentIcon(content),
+		return { label = charge.name, value = Store.uses(content), icon = Store.contentIcon(content),
 			hue = (Store.get(charge.item) :: any).hue }
 	end
 	local boost = Store.Boosts[content.party or content.boost]
@@ -372,7 +374,7 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 		elseif inside and (inside.boost or inside.party) then
 			DealCard.badge(art, Store.minutes(inside.minutes :: number), "boost", 14, UDim2.fromOffset(8, 8))
 		elseif inside and inside.charge then
-			DealCard.badge(art, "1 use", "boost", 14, UDim2.fromOffset(8, 8))
+			DealCard.badge(art, Store.uses(DealCard.contents(item, view)[1]), "boost", 14, UDim2.fromOffset(8, 8))
 		elseif first then
 			DealCard.badge(art, "First one x2", "deal", 14, UDim2.fromOffset(8, 8))
 		end
@@ -413,10 +415,11 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 			-- a phone's picture is too small for the badge that says this on a computer
 			local _, _, saving = DealCard.note(item, view)
 			local one = DealCard.contents(item, view)[1]
-			local extra = if saving > 0 then `save {saving}%` elseif one.charge then "1 use" elseif one.boost then Store.minutes(one.minutes :: number) else nil
+			local extra = if saving > 0 then `save {saving}%` elseif one.charge then Store.uses(one) elseif one.boost then Store.minutes(one.minutes :: number) else nil
 			about, note = if extra then `{about}, {extra}` else about, ""
 		end
-		words(if compact then 27 else 38, if compact then 11 else 14, C.soft, Rich.marks(about, C.green), { FontFace = Theme.Fonts.body,
+		-- on a phone a boost fits one line, which leaves room for the member price above the button
+		words(if compact then (if item.section == "boosts" then 14 else 27) else 38, if compact then 11 else 14, C.soft, Rich.marks(about, C.green), { FontFace = Theme.Fonts.body,
 			RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None })
 		words(if compact then 12 else 18, if compact then 10 else 13, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true })
 	end

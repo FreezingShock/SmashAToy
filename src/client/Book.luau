@@ -281,7 +281,7 @@ end
 local function chanceOf(state: any, tier: number): string
 	local at = state.tier or 1
 	local mine = state.tiers and state.tiers[at]
-	return Pool.oneIn(Pool.odds(Economy, at, mine and mine.stage or 1)[tier] / 100)
+	return Pool.said(Pool.odds(Economy, at, mine and mine.stage or 1)[tier] / 100)
 end
 
 -- the sentence under an entry's name, what it gives, and the button that leads to it

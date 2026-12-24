@@ -110,7 +110,7 @@ function use.frenzy(session, now)
 	local seconds = math.max(Store.FrenzySeconds, Rules.stat(session.data, Economy, "frenzy"))
 	if Frenzy.start(session.frenzy, seconds, now) then
 		spend(session, "frenzy")
-		-- no Toy Cannon fuse: a fuse wins a random toy, and those are never sold
+		-- no Toy Cannon fuse for buying it (a meter filled by smashing still gives one): a fuse wins a random toy, and those are never sold
 		Coop.meter(session, seconds)
 	end
 end

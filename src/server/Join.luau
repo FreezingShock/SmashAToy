@@ -280,6 +280,7 @@ local function addPlayer(player: Player)
 		premium = false,
 		waiting = 0,
 		passes = {},
+		trials = {},
 		restricted = true,
 		awayIn = Config.Workers.Away.Wait,
 		firstVisit = Rules.neverPlayed(save.data), -- read before the free toy marks the save as played

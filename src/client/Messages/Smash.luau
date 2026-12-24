@@ -10,6 +10,7 @@ local Attack = require(Client.Attack)
 local AutoAim = require(Client.AutoAim)
 local CombatCam = require(Client.CombatCam)
 local Coop = require(Client.Coop)
+local Deals = require(Client.Deals)
 local Fx = require(Client.Fx)
 local Hud = require(Client.Hud)
 local Impact = require(Client.Impact)
@@ -76,6 +77,7 @@ return {
 	frenzy = function(data)
 		Meter.set(data)
 		if data.seconds > 0 then
+			Deals.frenzy(data.bought == true)
 			for _, tool in Tools.List do
 				Weapons.setCooldown(tool.id, 0)
 			end
