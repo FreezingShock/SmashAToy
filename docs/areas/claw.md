@@ -20,6 +20,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and the upg
 - A ticket is just a fee of 0 (`Rules.playFee`), so every screen that shows a price follows. Suites on `tests/arcade` turn tickets off; `tests/tickets` turns them on.
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the previews.
 - Every toy machine is played from the stand beside it (Nate), where its tickets, capsules or fuses are piled up; without a ticket the claw's shows the coins. The prompts are `plot.prompts.claw`, `drop` and `cannon`; range checks, guide and tests use the part they sit on.
+- The guide's arrow hangs over the ticket stand (`PlayStandModels.High`), never in front of it.
 - Only the owner sees what lies on a stand. The slot (`CoinSlot` in `Claws/Kit`) is at one place on every machine, and `tests/tickets` checks it.
 - Moving things stay behind a prize or below its base, or they hide it.
 - Players pick the best of the visible rolls, so balance for the best of the shelf, not the average.
