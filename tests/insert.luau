@@ -128,7 +128,7 @@ end
 
 local tickets = data.tickets
 watch("ticket", "TicketStand", "ClawGame", "play", 6)
-check(data.tickets == tickets - 1 and last.aim.item == "ticket", "one ticket is paid")
+check(data.tickets == tickets and last.aim.item == "ticket", "the ticket goes in, and is not spent before the grab")
 check(claw.last.aim.deadline - Mock.now > Economy.Qte.aimTime - 0.2, "the insert takes nothing off the clock")
 callOff("ClawGame")
 check(data.tickets == tickets, "and comes back when the game is called off")
@@ -152,8 +152,7 @@ cleared("skipped")
 
 -- the server let go by itself while the screen stood still
 begin("TicketStand", "play", 6)
-local toy = claw.pit.toys[6]
-Mock.require(Arcade.server:FindFirstChild("ClawGame")).drop(session, { x = toy.x, z = toy.z, time = Mock.now })
+Mock.require(Arcade.server:FindFirstChild("ClawGame")).drop(session, { toy = 6, time = Mock.now })
 Mock.step(0.1)
 check(games.ClawGame.phase() == "drift" and not flying(), "the game goes along with a server that did not wait")
 callOff("ClawGame")
@@ -164,7 +163,7 @@ Mock.step(20)
 data.tickets, session.dirty = 1, true
 Mock.step(0.3)
 begin("TicketStand", "play", 6)
-check(flying() and data.tickets == 0, "the last ticket goes in too")
+check(flying() and data.tickets == 1, "the last ticket goes in too")
 Mock.step(1)
 callOff("ClawGame")
 data.tickets, session.dirty = 0, true

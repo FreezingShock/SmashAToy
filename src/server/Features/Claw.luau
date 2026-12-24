@@ -94,6 +94,10 @@ handlers.drop = function(session, payload)
 	end
 end
 
+handlers.back = function(session)
+	ClawGame.back(session)
+end
+
 handlers.settle = function(session)
 	ClawGame.settle(session)
 end

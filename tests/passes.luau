@@ -89,4 +89,11 @@ for _, live in { false, true } do
 	end
 end
 Mock.studio = true
+
+-- LiveShop: Studio shows the shop of the live game
+for _, on in { true, false } do
+	storage:SetAttribute("LiveShop", if on then true else nil)
+	local shop = Mock.run(server:FindFirstChild("Checkout"))
+	check(shop.buyer(session()).testing == not on, if on then "LiveShop leaves the test extras out" else "without it a Studio Play can try everything")
+end
 Arcade.done("pass")

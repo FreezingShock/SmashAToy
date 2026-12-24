@@ -85,6 +85,10 @@ Every pass then counts as not owned until it is bought in that visit. Buying one
 
 `Kit.arm({ plus = true })`, or in Edit `game.ReplicatedStorage:SetAttribute("PlusTest", true)` (nil turns it off). In that Play you count as a Roblox Plus member and every price is a made-up 10% lower, with the normal one crossed out. Studio only; the real numbers always come from Roblox.
 
+## See the shop as a live player
+
+A Studio Play can "buy" finished items that have no id yet, and shows passes that are off sale. `Kit.arm({ passes = false, live = true })` leaves both out, as the live game does.
+
 ## Map preview
 
 The map is built by code, so the edit view is empty without the preview plugin. Install it once: copy `tools/studio-preview/MapPreview.lua` into `%LOCALAPPDATA%\Roblox\Plugins` and restart Studio. Copy it again when it changes. It rebuilds two seconds after a synced change, is never saved or copied into Play, and the "Map preview" toolbar button hides it.

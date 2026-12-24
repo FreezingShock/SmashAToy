@@ -70,8 +70,22 @@ function ClawPlayer.press(_, key: string?)
 	Mock.bound.Claw("Claw", BEGIN, if key then { KeyCode = roblox.Enum.KeyCode[key] } else nil)
 end
 
+-- waits until a paid play can be grabbed: its odds are on screen
+function ClawPlayer.ready(self)
+	Mock.step(1 / 30) -- the screen catches up with what was just lit
+	for _ = 1, 900 do
+		if not string.find(self:texts(), "ODDS...", 1, true) then
+			return
+		end
+		Mock.step(1 / 30)
+	end
+	error("the odds never showed")
+end
+
 -- lets the claw go over a toy and sees the cards through, or skips them ("skip")
 function ClawPlayer.drop(self, how: string?)
+	Mock.step(0.5)
+	self:ready()
 	self:press()
 	self:cardsHit(how)
 end
@@ -80,7 +94,7 @@ function ClawPlayer.cardsHit(self, how: string?)
 	Mock.step(0.1)
 	assert(self.last.drift and not self.last.grab, "the cards come before the grab")
 	if how == "skip" then
-		Mock.step(0.8)
+		Mock.step(1.8) -- the trip to the toy, then long enough that the press counts
 		self:press("F")
 	end
 	for _ = 1, 900 do
@@ -94,7 +108,7 @@ end
 
 -- walks up, opens the menu and pays for a game
 function ClawPlayer.start(self, tier: number?)
-	self.last = {}
+	self.last, self.picked = {}, nil
 	local point = self:find("TicketStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("Claw").Triggered:Fire(self.player)
@@ -154,30 +168,41 @@ function ClawPlayer.startCannon(self)
 	assert(self.last.cannonAim, "the round starts")
 end
 
--- holds the keys until the claw hangs over a spot of the machine
+-- walks the lit pick, with the keys, to the toy nearest a spot of the machine
 function ClawPlayer.steer(self, x: number, z: number)
-	local trolley, origin = self:find("Trolley"), self:find("ClawMachine"):GetAttribute("Origin")
-	-- let the trolley reach where this game starts: read too soon it still shows where the last one ended,
-	-- and if that happens to be over the toy nobody steers at all
-	Mock.step(0.5)
-	for _ = 1, 900 do
-		local at = origin:PointToObjectSpace(trolley.Position)
-		local dx, dz = x - at.X, z - at.Z
-		local near = math.abs(dx) <= 0.5 and math.abs(dz) <= 0.5
-		if math.abs(dx) < 0.1 and math.abs(dz) < 0.1 then
-			break
-		end
-		-- let go a little early, as the claw glides to a stop, then tap for the last bit
-		local slack = if near then 0.08 else 0.5
-		Mock.keys = { D = dx > slack, A = dx < -slack, S = dz > slack, W = dz < -slack }
-		Mock.step(1 / 60)
-		if near then
-			Mock.keys = {}
-			Mock.step(0.25)
+	local Claw = Mock.require(Mock.game:GetService("ReplicatedStorage").Shared:FindFirstChild("Claw"))
+	local toys = self.pit.toys
+	local want = Claw.nearest(toys, x, z)
+	-- the shortest way there from the toy that is lit
+	self.picked = self.picked or Claw.favorite(toys)
+	local keys = { W = { 0, -1 }, S = { 0, 1 }, A = { -1, 0 }, D = { 1, 0 } }
+	local paths, open = { [self.picked] = {} }, { self.picked }
+	while #open > 0 and not paths[want] do
+		local from = table.remove(open, 1)
+		for key, way in keys do
+			local to = Claw.step(toys, from, way[1], way[2])
+			if not paths[to] then
+				paths[to] = table.clone(paths[from])
+				table.insert(paths[to], key)
+				table.insert(open, to)
+			end
 		end
 	end
-	Mock.keys = {}
-	Mock.step(0.3)
+	for _, key in paths[want] do
+		self:press(key)
+		Mock.step(0.05)
+	end
+	self.picked = want
+	Mock.step(0.5)
+end
+
+-- the mouse over a place in the world
+function ClawPlayer.hover(_, at: any)
+	local point = Mock.workspace.CurrentCamera:WorldToScreenPoint(at)
+	Mock.game:GetService("UserInputService").InputChanged:Fire({
+		UserInputType = roblox.Enum.UserInputType.MouseMovement,
+		Position = V.new(point.X, point.Y, 0),
+	})
 end
 
 function ClawPlayer.gui(self, name: string): any
@@ -189,20 +214,28 @@ function ClawPlayer.gui(self, name: string): any
 	error("no " .. name .. " on screen")
 end
 
+-- a left click on a place in the world
+function ClawPlayer.click(self, at: any)
+	local point = Mock.workspace.CurrentCamera:WorldToScreenPoint(at)
+	local input = { UserInputType = roblox.Enum.UserInputType.MouseButton1, Position = V.new(point.X, point.Y, 0) }
+	self:gui("Zone").InputBegan:Fire(input)
+	Mock.game:GetService("UserInputService").InputEnded:Fire(input)
+end
+
 -- the claw goes down, bites and lifts the toy
 function ClawPlayer.lift(self)
 	assert(self.last.result, "the toy is won as soon as the claw goes down")
 	Mock.step(2)
 end
 
--- one whole game; returns the server's result. `centred`: over the middle of the toy, or else over its edge
-function ClawPlayer.play(self, tier: number, centred: boolean): any
+-- one whole game; returns the server's result
+function ClawPlayer.play(self, tier: number): any
 	self:start(tier)
 	local spot = 8
 	local prize = self.pit.toys[spot]
-	self:steer(prize.x, prize.z + (if centred then 0 else 0.85))
+	self:steer(prize.x, prize.z)
 	self:drop()
-	assert(self.last.grab and self.last.grab.index == spot, "the claw takes the toy it is over")
+	assert(self.last.grab and self.last.grab.index == spot, "the claw takes the toy that was picked")
 	self:lift()
 	assert(self.last.result.id == prize.id, "the toy that was grabbed is the toy that is won")
 	-- skip the flight, then leave. A short reveal may already be over, and then one press would leave.

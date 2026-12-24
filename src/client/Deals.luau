@@ -14,6 +14,7 @@ local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Meter = require(script.Parent.Meter)
 local Panorama = require(script.Parent.Panorama)
+local Prices = require(script.Parent.Prices)
 local RewardsWindow = require(script.Parent.RewardsWindow)
 local ShopCart = require(script.Parent.ShopCart)
 local Teleport = require(script.Parent.Teleport)
@@ -45,6 +46,11 @@ end
 local function sells(id: string): boolean
 	local item = Store.get(id)
 	if not item or DealCard.status(item, view()) ~= "ok" then
+		return false
+	end
+	-- a pass may be off sale on Roblox: ask first, and offer it at a later moment
+	if Prices.sold(item) == nil and not state.store.testing then
+		Prices.load("deals", function() end)
 		return false
 	end
 	local _, swapped = DealCard.contents(item, view())

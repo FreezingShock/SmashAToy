@@ -287,7 +287,7 @@ rejoin(function(save)
 	save.tier, save.clawStage, save.coins, save.pad = 3, 3, 5000, nil
 end)
 check(look() == "claw_rare_3", "a returning player finds their machine as they left it")
-local result = claw:play(1, true)
+local result = claw:play(1)
 check(look() == "claw_rare_3", "only the player's own machine is played")
 local Pool = Mock.require(shared:FindFirstChild("Pool"))
 check(math.abs(result.mult - result.gradeMult * Pool.pay(Economy, 3, 3)) < 1e-9 or result.trait or result.size, "its toys are worth more")

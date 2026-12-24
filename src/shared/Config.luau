@@ -145,16 +145,14 @@ Config.Claw = {
 	Prongs = { 90, 210, 330 }, -- degrees around the hub
 	PalmBelow = 0.6, -- hub centre to the pad that touches a toy
 	TipBelow = 2.35, -- hub centre to the prong tips
-	Range = { x = 4.9, z = 3 }, -- how far the claw travels from the centre
+	Range = { x = 4.9, z = 3 }, -- how far the cards can push the claw from the centre
 	TouchRadius = 0.3, -- the claw touches a toy this far past its edge
-	Assist = 1.5, -- and slides over to one this much further off; only over the shaft is there nothing
-	-- where a game starts: over the middle toy, a little off its centre so lining it up is still up to you
+	-- where the claw waits while a toy is picked
 	Start = { x = 0.6, z = -0.7 },
 	Glide = 7, -- how fast the claw gets there from over the shaft
+	-- the trip to the picked toy (Claw.travel): studs per second, and never shorter than this
+	Travel = { Speed = 6.5, Least = 0.6 },
 
-	-- control
-	Speed = 5.4, -- studs per second at full stick
-	Response = 9, -- how fast the claw reaches that speed
 	AimLower = 2, -- how far the claw hangs while aiming
 	CarryLower = 0.9,
 
@@ -164,8 +162,6 @@ Config.Claw = {
 	Answer = 1.5, -- seconds after touching a toy that the server's word may still come
 	LiftTime = 0.95,
 	CarrySpeed = 6.5, -- studs per second
-	Retry = 7, -- least time left after an empty grab
-	LastCall = 0.25, -- a drop this close to the end of the clock takes the nearest toy
 	-- the cards between the drop and the grab, in seconds
 	Drift = {
 		Spin = 0.8, -- all cards spin this long, then stop one by one

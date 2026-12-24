@@ -49,6 +49,7 @@ export type Setup = {
 	-- what the machine is like now that this card has hit
 	onHit: (state: Rules.State, card: Rules.Card, color: Color3) -> (),
 	onSkip: () -> (),
+	first: boolean?, -- the player's first claw play: the cards are explained and cannot be skipped
 }
 
 local live: any = nil
@@ -164,10 +165,14 @@ function Drift.open(setup: Setup)
 	end
 	local last = UserInputService:GetLastInputType()
 	local pad = last ~= nil and string.find(last.Name, "Gamepad") ~= nil
-	ClawHud.tip(if pad then "B skips to the grab" elseif UserInputService.TouchEnabled then "Tap to skip to the grab" else "Click or press F to skip to the grab")
-	Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = if compact then UDim2.fromOffset(104, 50) else UDim2.fromOffset(150, 66),
-		anchor = Vector2.new(1, 1), position = UDim2.new(1, if compact then -26 else -44, 1, if compact then -22 else -44),
-		textSize = if compact then 22 else 32 }, setup.onSkip)
+	if setup.first then
+		ClawHud.tip("The cards push the claw. You win the toy it ends on.")
+	else
+		ClawHud.tip(if pad then "B skips to the grab" elseif UserInputService.TouchEnabled then "Tap to skip to the grab" else "Click or press F to skip to the grab")
+		Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = if compact then UDim2.fromOffset(104, 50) else UDim2.fromOffset(150, 66),
+			anchor = Vector2.new(1, 1), position = UDim2.new(1, if compact then -26 else -44, 1, if compact then -22 else -44),
+			textSize = if compact then 22 else 32 }, setup.onSkip)
+	end
 end
 
 -- the server's cards and when each one hits

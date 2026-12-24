@@ -190,7 +190,7 @@ Mock.step(0.3)
 check(last.aim, "round starts")
 local prize = last.pit.toys[1]
 check(prize.trait == "golden" and prize.size == "huge", "the machine shows the roll")
-toServer:FireServer("drop", { x = prize.x, z = prize.z, time = Mock.now })
+toServer:FireServer("drop", { toy = 1, time = Mock.now })
 Mock.step(0.3)
 toServer:FireServer("settle")
 Mock.step(0.1)

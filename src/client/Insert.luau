@@ -3,7 +3,8 @@
 -- into the game. The claw, Toy Drop and the Toy Cannon run it as the first phase of their game, with their
 -- own camera, so it is one move. Under a second, and a press skips it.
 --
--- It only shows: the server has taken the payment before this starts, and gives the game's clock the time.
+-- It only shows. Toy Drop and the Cannon have taken the payment by now; the claw takes it at the grab, once
+-- the odds are on screen. The server gives the game's clock the time.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
