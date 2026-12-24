@@ -265,7 +265,13 @@ do
 	local Lights = Mock.require(server:FindFirstChild("Lights"))
 	-- the project file must not set what Lights sets: in a play test Rojo's numbers win
 	local project = require("@lune/serde").decode("json", require("@lune/fs").readFile("default.project.json"))
-	check(not (project.tree.Lighting and project.tree.Lighting["$properties"]), "only Lights sets the lighting numbers")
+	local set = (project.tree.Lighting and project.tree.Lighting["$properties"]) or {}
+	for _, name in {
+		"Ambient", "OutdoorAmbient", "ClockTime", "TimeOfDay", "Brightness", "GeographicLatitude",
+		"ExposureCompensation", "EnvironmentSpecularScale", "EnvironmentDiffuseScale",
+	} do
+		check(set[name] == nil, `only Lights sets the lighting numbers, not the project file: {name}`)
+	end
 	local sun = Lights.Looks[Lights.Look]
 	check(Lighting.Brightness == sun.Brightness and Lighting.ClockTime == sun.ClockTime, "the running arcade has Lights' numbers")
 	local stray = Mock.Instance.new("BloomEffect", Lighting)
