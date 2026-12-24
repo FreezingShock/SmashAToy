@@ -154,6 +154,7 @@ function ShopParts.member(parent: Frame, compact: boolean, width: number, member
 	local artWidth = math.floor((height - edge * 2) * 1.5)
 	local art = DealCard.art("member", "violet", "plus", artWidth, height - edge * 2, panel.root)
 	art.Position, art.ZIndex = UDim2.fromOffset(edge, edge), 2
+	BookParts.corners(art, C.blue, block, { "tl", "bl" })
 	shine.glint(art, { every = 6 })
 	shine.sparkles(art, { count = 3, color = C.blue })
 	local left = artWidth + (if compact then 16 else 26)
