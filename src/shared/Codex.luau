@@ -38,8 +38,6 @@ export type Progress = {
 	charms: { [string]: boolean }?,
 }
 
-export type Next = { set: Set, milestone: Milestone, missing: number }
-
 local function set(id: string, category: string, name: string, tier: number, entries: { Entry }, coins: { number }): Set
 	return {
 		id = id,
@@ -160,26 +158,21 @@ function Codex.claim(progress: Progress, sets: { Set }, id: string): number?
 	return nil
 end
 
--- The reward to point the player at: a waiting one first, then whichever needs the fewest
--- finds among the sets they can work on now. Charms turn up by luck, so they are never a goal. nil once everything is collected.
-function Codex.next(progress: Progress, sets: { Set }, tier: number): Next?
-	local best: Next? = nil
+-- The toys' set rewards pay by themselves, with nothing to press in the book: marks every ready one as
+-- collected and returns their coins together, 0 when there is none.
+function Codex.payToys(progress: Progress, sets: { Set }): number
+	local coins = 0
 	for _, group in sets do
-		local found = Codex.count(progress, group)
-		for _, milestone in group.milestones do
-			if progress.claimed[milestone.id] then
-				continue
-			end
-			local missing = math.max(0, milestone.need - found)
-			if missing > 0 and (group.tier > tier or group.category == "charms") then
-				continue
-			end
-			if not best or missing < best.missing then
-				best = { set = group, milestone = milestone, missing = missing }
+		if group.category == "toys" then
+			for _, milestone in group.milestones do
+				if Codex.ready(progress, group, milestone) then
+					progress.claimed[milestone.id] = true
+					coins += milestone.coins
+				end
 			end
 		end
 	end
-	return best
+	return coins
 end
 
 return Codex

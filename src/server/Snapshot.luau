@@ -35,6 +35,11 @@ local Snapshot = {}
 
 function Snapshot.send(session: Session)
 	local data = session.data
+	local prize = Codex.payToys(data, book)
+	if prize > 0 then
+		Rules.earn(data, prize)
+		toast(session.player, "Toy set reward", "good", { kind = "prize", amount = prize })
+	end
 	local waiting = Codex.waiting(data, book)
 	if waiting > session.waiting then
 		toast(session.player, "Set reward ready! Claim it in your BOOK.", "good", { kind = "reward" })

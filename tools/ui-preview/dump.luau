@@ -377,6 +377,8 @@ for _, page in { "howto", "progress" } do
 		return screen("TitlePages")[page](root, compact, actions)
 	end)
 end
+-- the server pays the toys' set rewards by itself
+load("Codex").payToys(state, load("Codex").build(Economy, toys, load("Tools").List, {}))
 shoot("book", function(root, compact)
 	return screen("Book").panel(root, compact, actions)
 end)
@@ -466,7 +468,7 @@ end
 bookPage("rich-toys", { "Set_toys:Divine" }, rich)
 bookPage("rich-tools", { "TOOLS", "Entry_nuke" }, rich)
 bookPage("rich-machines", { "MACHINES" }, rich)
--- every common toy won just now, so the finds are new, the set is complete and two rewards wait
+-- every common toy won just now, so the finds are new and the shelf is complete
 bookPage("done", { "Set_toys:Common" }, function(s: any)
 	local before = table.clone(s.won)
 	for _, toy in s.tiers[1].toys do

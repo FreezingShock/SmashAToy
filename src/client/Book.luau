@@ -372,7 +372,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	local toyPage: BookToys.Page
 	local tried: string? = nil -- the toy TRY TRAITS was pressed on
 	local four = #shown > 3
-	local tabs = {}
+	local tabs = {} :: { [string]: { button: Ui.Button, face: string, badge: ((string?) -> ())? } }
 	for i, entry in shown do
 		local width = if four then (if compact then 90 else 112) else (if compact then 108 else 150)
 		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false,
@@ -386,7 +386,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			tab, setId, filter = entry[1], nil, "all"
 			draw(last)
 		end)
-		tabs[entry[1]] = { button = button, face = entry[3], badge = Ui.badge(button.root, if compact then 18 else 26) }
+		tabs[entry[1]] = { button = button, face = entry[3] }
 	end
 
 	-- the left column: how full the book is, and the shelves to pick from
@@ -894,7 +894,10 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		for name, entry in tabs do
 			local count = waiting[name]
 			if changed("badge " .. name, count) then
-				entry.badge(if count then tostring(count) else nil)
+				entry.badge = entry.badge or if count then Ui.badge(entry.button.root, if compact then 18 else 26) else nil
+				if entry.badge then
+					entry.badge(if count then tostring(count) else nil)
+				end
 			end
 		end
 
