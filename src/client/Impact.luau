@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local Impacts = require(Shared:WaitForChild("Impacts"))
+local WeaponGlow = require(Shared:WaitForChild("WeaponGlow"))
 
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
@@ -431,15 +432,16 @@ function Impact.hit(info: any, hit: Hit)
 	local toEye = Workspace.CurrentCamera.CFrame.Position - hit.position
 	local spot = if toEye.Magnitude > 4 then hit.position + toEye.Unit * 0.9 else hit.position
 	local size = look.size * (0.75 + 0.5 * force)
+	local white = WeaponGlow.glint(hit.stage or 0)
 
 	local glare = Impacts.glare(toEye.Magnitude, hit.count)
-	Particles.play(look.effect, spot, { glow = glare, color = hit.color, accent = color, scale = size, amount = (0.7 + 0.5 * force) * (if own then 1 else 0.5) })
+	Particles.play(look.effect, spot, { glow = glare, color = hit.color, accent = color, white = white, scale = size, amount = (0.7 + 0.5 * force) * (if own then 1 else 0.5) })
 
 	-- the top two stages add a burst of their own to every weapon
 	local grand = if hit.stage == 5 then "cosmic_hit" elseif hit.stage == 4 then "crystal_hit" else nil
 	if grand then
 		local quick = look.effect == "impact_quick" -- it lands many times a second
-		Particles.play(grand, spot, { glow = glare, color = color, accent = hit.second or color, scale = size * (if quick then 0.75 else 1), amount = (if quick then 0.45 else 1) * (if own then 1 else 0.5) })
+		Particles.play(grand, spot, { glow = glare, color = color, accent = hit.second or color, white = white, scale = size * (if quick then 0.75 else 1), amount = (if quick then 0.45 else 1) * (if own then 1 else 0.5) })
 	end
 
 	local detail = Settings.get("particles")

@@ -156,6 +156,24 @@ for _, tool in Tools.List do
 	check(lens.CameraType == Type.Custom, `{tool.id} never takes Roblox's camera away`)
 end
 
+-- a rocket is one cut to the side and one home, whichever side it is (Nate: fewer camera jumps)
+for shot = 1, 2 do
+	local item = hold("rocket")
+	Mock.step(46, 0.1)
+	stand()
+	local cuts, before = 0, lens.CFrame.Position
+	item.Activated:Fire()
+	for frame = 1, 300 do
+		Mock.step(1 / 60, 1 / 60)
+		if frame == 5 then
+			item.Deactivated:Fire()
+		end
+		cuts += if (lens.CFrame.Position - before).Magnitude > 3 then 1 else 0
+		before = lens.CFrame.Position
+	end
+	check(cuts >= 1 and cuts <= 2, `rocket shot {shot} cuts at most twice, {cuts} times`)
+end
+
 local function recharge()
 	Mock.step(46, 0.1) -- as long as the nuke takes
 end
