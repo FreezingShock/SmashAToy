@@ -40,5 +40,10 @@ if not me.unseen then
 	check(me.focus == nil, "and the far room is let go")
 end
 
+game.toServer:FireServer("sawDeal", "double_coins")
+game.toServer:FireServer("sawDeal", "roll_anywhere")
+Mock.step(0.3)
+check(me.data.offered.roll_anywhere and not me.data.offered.double_coins, "the save remembers the whole screen came")
+
 check(#Mock.errors == 0, "no errors: " .. table.concat(Mock.errors, " | "))
 Arcade.done("roll anywhere")
