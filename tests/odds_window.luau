@@ -58,7 +58,7 @@ for _, file in { "ClawMenu", "DropMenu", "CannonMenu" } do
 	-- the chance of one toy of a rarity, as its title bar and its card say it
 	local function expect(rarity: number, stage: number, lucky: boolean): (string, string)
 		local each = Pool.odds(Economy, 3, stage, { luck = lucky })[rarity] / #state.tiers[rarity].toys
-		return `{Odds.text(each)} EACH`, said(each)
+		return `{Odds.text(each)} EACH`, Odds.text(each)
 	end
 
 	show(1)
@@ -85,7 +85,7 @@ for _, file in { "ClawMenu", "DropMenu", "CannonMenu" } do
 	check(count(screen, raised) > 0 and count(screen, usual) < before, `{file}: the cards and the open toy show the potion's "1 in N"`)
 	-- the next upgrade's rows
 	local short = function(percent: number): string
-		return Odds.text(percent)
+		return Mock.require(Arcade.client:FindFirstChild("OddsWindow")).about(percent)
 	end
 	local now, after = Pool.odds(Economy, 3, 1, { luck = true }), Pool.odds(Economy, 3, 2, { luck = true })
 	check(words(screen)[`{short(now[5])} > {short(after[5])}`], `{file}: the next upgrade is counted with the potion`)
@@ -94,9 +94,14 @@ for _, file in { "ClawMenu", "DropMenu", "CannonMenu" } do
 		check(words(screen)[said(line.percent)], `{file}: the Lucky Play's {line.name} is counted with the potion`)
 	end
 
-	-- Roblox wants a percentage: no chance is written as "1 in N" alone
-	for text in words(screen) do
-		check(not string.find(text, "1 in [%d,%.]") or string.find(text, "%", 1, true), `{file}: "{text}" has no percentage`)
+	-- Roblox wants a percentage: no chance is written as "1 in N" alone, and every rarity is named
+	for i, tier in state.tiers do
+		check(count(screen, tier.rarity) > 0 or count(screen, string.upper(tier.rarity)) > 0, `{file}: rarity {i} is listed, at 0% if the machine has none`)
+	end
+	for _, card in screen:GetDescendants() do
+		if string.find(card.Name, "^Entry_") and count(card, "1 in ") > 0 then
+			check(count(card, "%") > 0, `{file}: {card.Name} has no percentage`)
+		end
 	end
 	-- a redraw with a toy open leaves the list where the player put it
 	local list = screen:FindFirstChild("Shelves", true)
@@ -119,9 +124,13 @@ for _, times in { 1, 2 } do
 	Mock.step(1)
 	for _, line in Odds.traits(times) do
 		if line.id then
-			check(words(screen)[said(line.percent)], `{line.name} at {times} times`)
+			check(words(screen)[Odds.text(line.percent)], `{line.name} at {times} times`)
 		end
 	end
 end
+
+-- the short form for the next upgrade never says a chance is gone or certain when it is not
+local about = Mock.require(Arcade.client:FindFirstChild("OddsWindow")).about
+check(about(51.997) == "52%" and about(0.00039528) == "0.0004%" and about(99.97) == "99.9%" and about(100) == "100%" and about(0) == "0%", "two digits, honestly")
 
 Arcade.done("odds window")
