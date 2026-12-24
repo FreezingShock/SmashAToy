@@ -15,7 +15,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - Never lerp a camera across the map: `Sight.plan` dips unless the way is clear (part boxes; skip Terrain).
 - The loading screen (FreezingNexus, frost) stays until `Hud.setState` sets the player's `TitleReady`: 20 s at most, 45 s while the game itself has not arrived. Only parts, frames and `Enum.Font.Arcade`, never a picture or module. Its bar looks for `Shared` and `FactoryHud` by name.
 - Anything new that a player can point at gets `Tooltip.attach`, with its words in `Tips.luau` ([how](../reference/tooltips.md)). Never build a second hover card.
-- A list of things to collect is `BookPage` (side buttons, one scroll, title bars, cards dark until found) and a pressed card opens `BookView` beside it, never a full page (Nate).
+- A collection list is `BookPage` (side buttons, one scroll, title bars, cards dark until found); a pressed card opens `BookView` beside it, never a full page (Nate).
 - A line with a name and a number is a `StatRow`, in a card or a window; `StatRow.frame` is its empty frame.
 - Menus never wait on pictures (Nate): draw through `Icons`, `Art` or `Preload.cover`, which have stand-ins.
 
