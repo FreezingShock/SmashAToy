@@ -178,6 +178,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| The glowing spawn pad in the hall | map | Play, then walk or `hall` to the middle: a voxel disc with rarity colors running round the rim, a gold burst that ripples, turning dashes, seven cubes and drifting sparks, a soft column of light; no white square with a sun. Nothing snags your feet, the burst does not glare, Reduce flashing holds the colors. Edit view: copy `MapPreview.lua` to Plugins again; the pad shows, the white spawn is hidden |
 | Film kit, 16:9: the shots of the `page` set | film | `record.py --landscape`, then `Kit.run({{"film", "page"}})`: 17 takes, 1920x1080. W1 rides to the reveal; U1 shows the claw's whole rebuild; T1 to T3 keep the toy in the frame; W3 has workers hitting toys in their zones; S11 fits the serpent and the blast |
 | No down arrow on the SMASH step | hud | With the guide card on SMASH: the floor arrows lead to the pad and the pad, then the toy, is outlined; no big arrow and no column of light. WIN, GRAB and SELL still have theirs |
 | Left corners of the BOOK and ODDS side rows | ui | BOOK and a machine's ODDS: every side row, lit and unlit, and each section header steps round all four corners |

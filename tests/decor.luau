@@ -95,7 +95,7 @@ do
 
 	local loop = Layout.beltLoop
 	local r = loop.width / 2 + 0.5
-	local spawn = Layout.atrium.spawnSize / 2
+	local spawn = 9 -- shared/SpawnPad.Radius
 	-- people who stand in the hall, and the parts cart (server/Npcs)
 	local people = { { -23.5, -14.5, 13.5, 22.5 }, { -14, -10, 10, 14 }, { 170, 174, 7, 11 }, { -166, -162, 1, 5 } }
 	for _, b in all do

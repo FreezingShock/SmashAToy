@@ -44,8 +44,7 @@ end
 
 -- the floor between the two runs of the belt
 local function middle(put)
-	-- around the spawn
-	put("rug_round_aqua", 0, 0)
+	-- around the spawn (the pad itself is server/SpawnPad)
 	put("arrows_aqua", 15, 0, 90)
 	put("arrows_gold", -20, 5, -71)
 	put("arrows_gold", -20, -5, -109)

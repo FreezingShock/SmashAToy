@@ -23,7 +23,23 @@ local container: Folder? = nil
 local used: { [ModuleScript]: string } = {} -- every module the last build read, with its source
 local dirty = 0 -- when something last changed; 0 when the preview is current
 
+-- Studio's own white spawn, saved in the place, would cover the game's spawn pad. It is only
+-- hidden while the preview shows: LocalTransparencyModifier is never saved.
+local function hideDefaults(hide: boolean)
+	for _, d in Workspace:GetDescendants() do
+		if d:IsA("SpawnLocation") and d.Archivable and not d:FindFirstAncestor(NAME) then
+			d.LocalTransparencyModifier = if hide then 1 else 0
+			for _, face in d:GetChildren() do
+				if face:IsA("Decal") then
+					face.LocalTransparencyModifier = if hide then 1 else 0
+				end
+			end
+		end
+	end
+end
+
 local function remove()
+	hideDefaults(false)
 	local old = Workspace:FindFirstChild(NAME)
 	while old do
 		old:Destroy()
@@ -107,6 +123,7 @@ local function build()
 	end
 	folder.Parent = Workspace
 	container = folder
+	hideDefaults(true)
 end
 
 local function changed(): boolean
