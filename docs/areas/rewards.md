@@ -21,6 +21,7 @@ The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus mem
 ## Lessons
 
 - A game cannot draw over Roblox's menu, close it or see who is leaving: only `GuiService.MenuOpened` and `MenuClosed`. So the offer is built as the menu opens and plays its entrance again as it shuts.
+- Give `LootReveal` a `rarity` and it goes off in that rarity's way ([particles](../reference/particles.md#a-raritys-reveal)); without one it is a plain burst. Coins and bursts fly behind the thing, words, cards and buttons (Nate).
 - `LootReveal` is shared with purchases ([shop](../reference/shop.md#the-reveal)): after a change film a chest and a purchase, on a phone too, and run `tests/reveal` and `tests/rewards`.
 - A `StatRow` given a `ZIndex` paints its frame over its own words. Put the `ZIndex` on a frame around it.
 - Membership is `Checkout.isMember`: Roblox Plus, or the older Premium. Never ask for only one of the two.
