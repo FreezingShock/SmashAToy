@@ -32,18 +32,32 @@ function BookParts.panel(props: { [string]: any }, border: Color3, face: Color3,
 	local rim = layer(block, border)
 	local fill = layer(block * 2, face)
 	local edge = block * 2
-	local bar = Ui.box({ Name = "Lip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, edge, 1, -edge),
-		Size = UDim2.new(1, -edge * 2, 0, lip), Parent = root })
+	local _, paintBar = Pixel.foot({ Name = "Lip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, edge, 1, -edge),
+		Size = UDim2.new(1, -edge * 2, 0, lip), Parent = root }, lip, block)
 	local shine = Ui.box({ Name = "Shine", Position = UDim2.fromOffset(edge + block * 2, edge),
 		Size = UDim2.new(1, -edge * 2 - block * 4, 0, math.max(2, block - 1)), BackgroundTransparency = 0.55, Parent = root })
 	local function paint(newBorder: Color3, newFace: Color3)
 		rim(newBorder)
 		fill(newFace)
-		bar.BackgroundColor3 = newFace:Lerp(C.ink, 0.45)
+		paintBar(newFace:Lerp(C.ink, 0.45))
 		shine.BackgroundColor3 = newBorder
 	end
 	paint(border, face)
 	return { root = root, paint = paint }
+end
+
+-- A picture that fills a panel to its corners is square there, and hides the border's steps. This draws them
+-- again on top of it: `where` names the corners of `over` that sit in the panel's ("tl", "tr", "bl", "br").
+function BookParts.corners(over: GuiObject, border: Color3, block: number, where: { string })
+	for _, corner in where do
+		local x, y = if string.sub(corner, 2) == "r" then 1 else 0, if string.sub(corner, 1, 1) == "b" then 1 else 0
+		-- two steps, the longer one against the panel's top or bottom
+		for row = 0, 1 do
+			local step = Ui.box({ Name = "Step", AnchorPoint = Vector2.new(x, y), Position = UDim2.new(x, 0, y, row * block * (1 - 2 * y)),
+				Size = UDim2.fromOffset((2 - row) * block, block), BackgroundColor3 = border, ZIndex = 8, Parent = over })
+			step.Active = false
+		end
+	end
 end
 
 -- a number that shrinks to stay inside its box, however long it gets

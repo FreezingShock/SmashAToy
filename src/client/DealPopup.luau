@@ -105,7 +105,7 @@ function DealPopup.new(parent: Instance, compact: boolean, state: any, now: numb
 	end
 	y += pad - look.gap
 
-	local price = DealCard.robux(Prices.of(item, state.store.member))
+	local price = DealCard.robux(Prices.of(item))
 	local buy = Ui.button({ parent = card, face = "lime", text = `BUY FOR {price}`, size = UDim2.fromOffset(width - pad * 2, look.buy),
 		position = UDim2.fromOffset(pad, y), textSize = math.floor(look.buy * 0.52) }, function()
 		actions.buy(item.id)
@@ -173,7 +173,7 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 	BookParts.panel({ Name = "Panel", Size = UDim2.fromScale(1, 1), Parent = body }, color, color:Lerp(C.ink, 0.72), if compact then 4 else 6, block)
 	Theme.glow(body, color, if compact then 16 else 26, 0.35)
 	local shine = Shine.group(root)
-	local price = DealCard.robux(Prices.of(item, state.store.member))
+	local price = DealCard.robux(Prices.of(item))
 	local what = gives((DealCard.contents(item, view)), item)
 	local edge = block * 2
 	local bar = if compact then 4 else 7

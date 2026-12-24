@@ -106,7 +106,7 @@ function WorkerDesk.init()
 		end,
 		smashed = function(session: Session, record: any)
 			if Rules.rollWorkerTicket(session.data, Economy, "worker", math.random()) then
-				toast(session.player, `{record.name} found a worker ticket!`, "good", { kind = "workerTicket" })
+				toast(session.player, `{record.name} found a worker ticket!`, "good", { kind = "ticketFound" })
 				session.dirty = true
 			end
 		end,

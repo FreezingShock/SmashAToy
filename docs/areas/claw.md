@@ -13,8 +13,8 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - One pool per machine (Nate): all seven rarities drop at every level (`Pool.luau`). A Divine is 1 in 10,000,000 at Common I, 1 in 100 at Divine I (Nate).
 - The reveal counts up "1 in N", the chance of that exact toy, trait and size (Nate).
 - Plays are at the player's own machine, or a free Common I one for someone who cannot pay.
-- The player picks a toy (one tap; keys or a gamepad step) and the claw goes there by itself: no steering (Nate, instead of the joystick). The cards start exactly over that toy, and a claw that ends over a gap takes the nearest one (`Claw.settle`). No card leaves it over the shaft (`Claw.offHole`).
-- After the drop there is nothing to time: five cards roll and move the claw or the toys (Nate, instead of the timing games and the brace). A press only skips.
+- No steering: the player picks a toy (one tap; keys or a gamepad step) and the claw goes there (Nate). Over a gap it takes the nearest toy (`Claw.settle`); no card leaves it over the shaft (`Claw.offHole`).
+- Then five cards roll and move the claw or the toys (Nate). A press only skips, from the second play on.
 - The cards sit in one centred row along the bottom (Nate). The claw hangs in the top middle: put nothing there.
 
 ## Lessons
@@ -29,17 +29,15 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - Players pick the best of the visible rolls, so balance for the best of the shelf, not the average.
 - A pit that keeps its toys made the game 20% longer: two plain toys swap after each win.
 - Cards are random: a test sets the deck (`Economy.Drift.deck`) for the card it needs and puts it back.
-- `Drift.play` keeps the claw off the prize hole after each card (`Claw.offHole`).
 - A card can move every toy: the client turns its own list with `Drift.scramble`, the server's rule.
 - The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
 - `BeltQueue.hold(true)` hides the won toy until `Delivery` brings it: every way out of the game must call `Delivery.stop`.
 - The claw game ends at the grade, before the reveal closes: what touches the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
-- The camera cuts once, then stands still (Nate: moving cameras are sickening).
+- The camera cuts once, then stands still (Nate: moving ones sicken).
 - A screen that went quiet must be brought to a later step, never ignore it (`onDrift`, `DropGame.onRolls`).
 - Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws all three from `ClawPath.Machines`.
 - A test of the card sets a character and the prompt's `Enabled`.
-
-- The server times the cards from the pick plus `Claw.travel`, so the client shows them as the claw arrives. A test or film that presses waits `SkipAfter` first.
+- The server times the cards from the pick plus `Claw.travel`. A test or film that presses waits `SkipAfter` first.
 
 ## Gaps
 
