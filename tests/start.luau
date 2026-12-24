@@ -1,4 +1,5 @@
 -- What a new player begins with (Economy.Start), and how a save below it is raised to it.
+local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local check = Arcade.check
 local Mock = require("./mock")
@@ -100,8 +101,24 @@ local far = Rules.load({ version = Rules.VERSION, toolLevels = { hammer = 9 }, u
 check(far.toolLevels.hammer == 9 and far.upgrades.magnet == 8, "and nothing higher is lowered")
 
 -- and through a real join on the server: coins and the free first toy
+local Mock = require("./mock")
+local ToyPad = Mock.require(Arcade.server:FindFirstChild("ToyPad"))
+local Loose = Mock.require(Arcade.server:FindFirstChild("Loose"))
+local set, session = ToyPad.set, nil
+ToyPad.set = function(s, ...)
+	session = s
+	return set(s, ...)
+end
 local game = Arcade.start()
 game.enter()
 check(game.last.state.coins == 50 and game.last.state.pad ~= nil, "a new player joins with coins and a toy")
+
+-- the first toy's parts fly into the bag by themselves, Core and all, from across the Arcade
+game.rootPart.CFrame = roblox.CFrame.new(game.find("PadTop").Position + roblox.Vector3.new(0, 2, 30))
+ToyPad.finish(session)
+Mock.step(1)
+check(session.data.bagVoxels == 0, "not while the break is still being shown")
+Mock.step(5)
+check(session.data.bagVoxels > 0 and select(1, Loose.drain(session.player)) == 0, "the first toy's Core is not collected for a new player")
 
 Arcade.done("starting kit")
