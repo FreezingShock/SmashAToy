@@ -14,6 +14,7 @@ local Actors = require(script.Actors)
 local Attack = require(script.Attack)
 local AutoAim = require(script.AutoAim)
 local Auras = require(script.Auras)
+local BagFills = require(script.BagFills)
 local BeltQueue = require(script.BeltQueue)
 local Builds = require(script.Builds)
 local Book = require(script.Book)
@@ -251,6 +252,7 @@ local frame = {
 		Hud.update()
 		Guide.setGoal(Hud.goal())
 	end),
+	timed("bagFills", BagFills.update),
 	timed("purchaseReveal", PurchaseReveal.update),
 	timed("deals", Deals.update),
 	timed("react", React.update),
