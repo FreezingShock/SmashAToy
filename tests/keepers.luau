@@ -128,9 +128,18 @@ check(d.capsules == before.capsules and d.dropSmashed == before.dropSmashed and 
 check(Keepers.left(d, Economy, os.time()) > K.rebuild - 10, "the wait starts")
 Mock.step(5)
 check(session.pad == nil, "nothing until it is over")
+local head, plate = Mock.Instance.new("Part"), Mock.Instance.new("BillboardGui")
+head.Name, plate.Name, plate.MaxDistance = "Head", "PlayerPlate", 100
+plate.Parent, head.Parent = head, game.player.Character
+head.CFrame = require("@lune/roblox").CFrame.new(session.plot.padPosition + require("@lune/roblox").Vector3.new(3, 4, 0))
+Mock.step(0.6)
+local wait = Mock.workspace:FindFirstChild("KeeperSign")
+check(wait and wait.Wait.Enabled, "the seconds stand over the pad")
+check(plate.MaxDistance < 1, "your own name does not stand in front of them")
 d.keeperClock = 0
 Mock.step(5)
 check(session.pad and session.padInfo.keeper and session.pad.grid.count == session.pad.grid.total, "then it is whole again")
+check(not wait.Wait.Enabled and plate.MaxDistance > 10, "and your name is back")
 
 -- put away
 toServer:FireServer("putKeeper", "")

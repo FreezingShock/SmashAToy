@@ -1,5 +1,6 @@
 -- A Keeper on the smash pad: its blocks fly in and stack up from the feet when it comes back, and over
 -- the empty pad stands how long that will be. Only this screen moves the blocks, like client/React.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -10,6 +11,7 @@ local Keepers = require(Shared:WaitForChild("Keepers"))
 
 local Anim = require(script.Parent.Anim)
 local Fx = require(script.Parent.Fx)
+local NameTags = require(script.Parent.NameTags)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 
@@ -19,6 +21,7 @@ local SECONDS = Config.Keepers.Rebuild
 local FLY = 0.55 -- seconds one block is on its way
 local RING = 11 -- studs from the middle where they start
 local FAR = 120
+local NAME_NEAR = 24 -- studs from the pad
 
 type Block = { part: BasePart, from: CFrame, home: CFrame, after: number }
 type Build = { model: Instance, start: number, blocks: { Block }, parts: { BasePart }, frames: { CFrame }, notes: number }
@@ -124,6 +127,22 @@ local function makeSign(): BillboardGui
 	return gui
 end
 
+-- the player's own name steps aside near the pad, or it stands in front of the seconds
+local hidden: BillboardGui? = nil
+local function clearName(on: boolean)
+	local character = Players.LocalPlayer.Character
+	local head = character and character:FindFirstChild("Head") :: BasePart?
+	local plate = head and head:FindFirstChild("PlayerPlate") :: BillboardGui?
+	local cover = if on and head and ((head.Position - state.pad) * Vector3.new(1, 0, 1)).Magnitude < NAME_NEAR then plate else nil
+	if hidden and hidden ~= cover then
+		NameTags.cover(hidden, false)
+	end
+	if cover then
+		NameTags.cover(cover, true)
+	end
+	hidden = cover
+end
+
 local function wait()
 	local keeper = state and state.keepers and state.keepers[state.keeperOut] and Keepers.get(state.keeperOut)
 	local left = if keeper then math.ceil(state.keeperClock - Workspace:GetServerTimeNow()) else 0
@@ -135,6 +154,7 @@ local function wait()
 		return
 	end
 	sign.Enabled = on
+	clearName(on)
 	if on then
 		(sign.Parent :: BasePart).Position = state.pad + Vector3.new(0, 7, 0)
 		nameLabel.Text = `{(keeper :: any).name} is rebuilding`
