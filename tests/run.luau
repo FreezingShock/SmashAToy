@@ -46,9 +46,9 @@ local whole = Economy.ToyTiers[1].value * (1 + Economy.CoreShare * (Economy.Core
 check(starter >= whole - 1 and starter <= whole + 1, "starter toy pays its value, got " .. starter)
 
 local fee = Economy.ToyTiers[1].playCost
-local first = play(1, false)
+local first = play(1)
 check(first.state.toy.power > 0, "the toy on the pad carries its breaking power")
-check(first.result.grade == "Win", "a grab by the edge still wins, got " .. first.result.grade)
+check(first.result.grade == "Mint", "the picked toy with no push is dead centre, got " .. first.result.grade)
 check(coins() == starter - fee, "a play costs coins")
 check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
 check(first.result.won == 1 and first.result.bonus > 0, "first win announces the bonus")
@@ -56,8 +56,13 @@ check(first.result.won == 1 and first.result.bonus > 0, "first win announces the
 smashAll()
 collectAll()
 local earned = coins()
--- a first Common toy is worth its tier value at x1.0, plus the bonus of the toy just won
+-- a first toy is worth its own rarity's value at the Mint grade (a new player's machine can drop one above it), plus
+-- the bonus of the toy just won
+local Toys = Arcade.shared:FindFirstChild("Toys")
+local won = Mock.run(Toys:FindFirstChild(first.result.id))
+whole = Economy.ToyTiers[Config.Rarity[won.rarity].tier].value * (1 + Economy.CoreShare * (Economy.CoreBonus - 1))
 local paid = earned - starter + fee
+whole *= Economy.Qte.grades[1].multiplier
 check(paid >= whole - 1 and paid <= whole * 1.05, "first win pays its value, got " .. paid)
 check(math.abs(first.result.value - paid) <= 1, "the reveal promised what the toy paid")
 
@@ -76,7 +81,7 @@ check(findButton("^ GEAR"), "the upgrades sign opens UPGRADES on the gear")
 buttonNamed("^ BUY 1 LEVEL ").Activated:Fire()
 Mock.step(0.3)
 check(coins() == earned - Economy.Upgrades.claw.cost[1], "claw upgrade charged")
-check(string.find(texts(), "LV 1/10", 1, true), "the open window redraws after buying")
+check(string.find(texts(), "LV 1/15", 1, true), "the open window redraws after buying")
 buttonNamed("WEAPONS").Activated:Fire()
 click("Card_nuke")
 check(string.find(texts(), "Need ", 1, true), "a tool you cannot afford says how much more you need")
@@ -151,15 +156,15 @@ Mock.step(0.5)
 buttonNamed("^ PLAY$").Activated:Fire()
 Mock.step(0.5)
 goTo(V.new(0, 3, 0))
-buttonNamed("PRIZES").Activated:Fire()
-check(string.find(texts(), "upgrades away", 1, true), "PRIZES says how far the next rarity is")
+buttonNamed("ODDS").Activated:Fire()
+check(string.find(texts(), "Lucky Play after", 1, true), "ODDS counts to the Lucky Play")
 table.clear(last)
 buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
 check(not last.aim and string.find(texts(), "Walk to your claw machine"), "a far away PLAY says where to go")
 
--- a centred grab grades higher
-local second = play(1, true)
+-- a second win
+local second = play(1)
 check(second.result.grade == "Mint", "dead centre is Mint, got " .. second.result.grade)
 smashAll()
 collectAll()
@@ -183,16 +188,14 @@ do
 	buttonNamed("TITLE SCREEN").Activated:Fire()
 	click("Title_book")
 	check(findButton("MACHINES"), "BOOK on the title screen opens the book")
-	check(string.find(texts(), "Common toys found", 1, true), "it opens on the Common set")
-	check(string.find(texts(), "Next reward", 1, true) or string.find(texts(), "Reward ready", 1, true),
-		"the next reward is always shown")
+	check(string.find(texts(), "COMMON", 1, true) and string.find(texts(), "DIVINE", 1, true), "every rarity is on one page")
 	click("Set_toys:Divine")
-	check(string.find(texts(), "0 of 8 Divine toys found", 1, true), "a set chip switches sets")
+	check(string.find(texts(), "0/8", 1, true), "a side button goes to its rarity")
 	buttonNamed("TOOLS").Activated:Fire()
 	click("Entry_nuke")
-	check(findButton("^ UPGRADES$"), "a locked tool points to UPGRADES")
+	check(findButton("GET IT"), "a locked tool points to UPGRADES")
 	buttonNamed("MACHINES").Activated:Fire()
-	check(string.find(texts(), "2 of 8 machines found", 1, true), "found machines are counted")
+	check(string.find(texts(), "2/17", 1, true), "found machines are counted")
 	buttonNamed("^ X$").Activated:Fire()
 	Mock.step(0.4)
 	check(not findButton("MACHINES"), "the book closes")
@@ -201,7 +204,7 @@ do
 end
 
 -- swinging from across the map does nothing
-play(1, true)
+play(1)
 goTo(padPosition + V.new(200, 0, 0))
 local before = #toyFolder:GetDescendants()
 toServer:FireServer("swing", { tool = "hammer", aim = padPosition })

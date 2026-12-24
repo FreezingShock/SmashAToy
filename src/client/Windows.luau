@@ -80,7 +80,7 @@ local BUILD: { [string]: Build } = {
 Windows.Buttons = {
 	{ text = "SHOP", face = "pink", icon = "shop", opens = "shop" },
 	{ text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
-	{ text = "PRIZES", face = "cyan", icon = "claw", opens = "machine" },
+	{ text = "ODDS", face = "cyan", icon = "claw", opens = "machine" },
 	{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
 	{ text = "WORKERS", face = "blue", icon = "friends", opens = "workers" },
 	{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
@@ -118,6 +118,11 @@ end
 -- what a window shows; it is only redrawn when this changes
 function Windows.shownBy(s: any): string
 	local parts = { s.coins, s.run or 0, s.tier, s.toyBonus, s.bag, Shop.shownBy(s), RewardsWindow.shownBy(s) }
+	-- a Lucky Potion starting or ending changes the odds on show
+	if s.luck then
+		table.insert(parts, s.luck.other)
+		table.insert(parts, s.luck.claw.trait)
+	end
 	for _, found in { s.seen, s.claimed, s.charms or {} } do
 		local count = 0
 		for _ in found do

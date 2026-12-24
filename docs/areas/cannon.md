@@ -10,7 +10,7 @@ The third machine that gives toys, late in the game: toys slide past on five she
 
 - Nate: hold where you want to shoot, the power swings up and down, letting go fires. Five rows, and most shots should hit something. Very late game, because it gives toys fast. Keep all of these.
 - Paid with fuses only. A frenzy started once the cannon is built makes one. Never sold, no coins in or out, and every round wins a toy ([why](drop.md#rules)).
-- Built from a Mythic claw machine on (`Economy.Cannon.needs`), Legendary to Divine only, never a better rarity than the claw.
+- Built from a Mythic claw machine on (`Economy.Cannon.needs`), Legendary to Divine only, never a better rarity than the claw. Its toys draw from the pool at its level ([claw](claw.md)); the rarer ones stand on the back rows.
 - All toys, traits and the wind show before a shot. Chances are behind ODDS (`Odds.luau`).
 
 ## How a round goes
@@ -33,7 +33,7 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 - 23 toys are drawn, up to 3,300 parts: they only slide during a round, everything that moves goes in one `BulkMoveTo` (`moveAll`), and a slow device moves half of them each frame. Shelf toys are built lighter (`VoxelGrid.display`).
 - Sliding toys wear no trait outline (`ToyModel.restless`): it was traced again all the time and trailed behind.
 - The camera stands far back with a narrow view: big toys and no row over another. Lower than about 12 studs, the front rows hide the back ones. The row plates match the power bar.
-- Played from the stand beside it (`src/server/PlayStand.luau`, claw card): its prompt opens the menu. A later "how many" picker goes in the menu's Plays card (`src/client/MachineMenu.luau`).
+- Played from the stand beside it (`src/server/PlayStand.luau`, claw card): PLAY (E) starts at once, ODDS (F, D-pad down) opens the window. A later "how many" picker goes in the menu's Plays card (`src/client/OddsWindow.luau`).
 
 ## Gaps
 
@@ -53,6 +53,5 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 | `src/client/CannonGame.luau` | The round as played: aim, shot, the way down, camera |
 | `src/client/CannonHud.luau` | Its screen: balls, wind, clock, power bar |
 | `src/client/CannonMenu.luau` | Its window's words and odds |
-| `src/client/MachineMenu.luau` | The window itself, shared with Toy Drop |
 | `src/client/Fuses.luau` | The fuse counter |
 | `src/client/PlayCounter.luau` | A counter of plays, shared with the capsules |

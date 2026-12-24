@@ -4,6 +4,7 @@
 
 local ArcadeColors = require(script.Parent.ArcadeColors)
 local Bags = require(script.Parent.Bags)
+local Builds = require(script.Parent.Builds)
 local Economy = require(script.Parent.Economy)
 local Rules = require(script.Parent.Rules)
 local Stages = require(script.Parent.Stages)
@@ -36,7 +37,8 @@ export type Goal = {
 	step: number, -- which of Goals.Steps
 	words: string,
 	short: string, -- for phones
-	target: string?, -- "claw", "clawUp", "pad", "sell", "cart" or "door": where the trail leads
+	target: string?, -- "claw", "clawUp", "pad", "sell", "cart", "door" or "build": where the trail leads
+	build: string?, -- which button, for "build" (shared/Builds)
 	progress: number?, -- 0 to 1, when there is something to fill
 	count: string?, -- beside the progress bar
 	action: string?, -- what the card's button does: opens "items", goes "home", or "upgrade" (the sign's window, once there)
@@ -106,6 +108,23 @@ local function loop(s: any): Goal
 	if s.stash and #s.stash > 0 then
 		return { step = 2, words = "A toy is waiting for your smash pad.", short = "A toy is waiting",
 			target = "pad", count = `{#s.stash} WAITING`, action = "items" }
+	end
+	if not Builds.has(s, "claw") then
+		return { step = 1, words = "Step on the button to build your claw machine.", short = "Build your claw machine!",
+			target = "build", build = "claw", progress = 1, count = "READY TO BUILD" }
+	end
+	local tierNow = s.tiers and s.tiers[s.tier]
+	if s.built and not unplayed(s) then
+		-- a button comes before the machine's next step only when that one costs over three times as much, and never takes the
+		-- coins of the next play (design/economy_sim.py buys the same way)
+		local _, step = clawStep(s)
+		for _, thing in Builds.offers(s) do
+			if not thing.vip and Builds.ready(s, thing.id, false) and Builds.price(s, thing.id) <= (step or math.huge) * 0.3
+				and s.coins - Builds.price(s, thing.id) >= (if tierNow then tierNow.playCost else 0) then
+				return { step = 1, words = `Step on the button to build: {thing.name}.`, short = `Build: {thing.name}!`,
+					target = "build", build = thing.id, progress = 1, count = "READY TO BUILD" }
+			end
+		end
 	end
 	local _, price = clawStep(s)
 	-- play before upgrading: a new player meets the claw first
@@ -178,9 +197,13 @@ local GEAR = {
 	room = { "Bigger Arcade", "expand" },
 }
 
--- The next claw machine step, since that is what brings new toys. Once there is none, the cheapest
--- thing left to buy with coins, or nil when there is nothing.
+-- The next thing to save for: the next claw machine step, since that is what brings new toys. Once there
+-- is none, the cheapest thing left to buy with coins, or nil when there is nothing. This is the one place
+-- that says what is bought next: change the order of buying here.
 function Goals.unlock(s: any): Unlock?
+	if not Builds.has(s, "claw") then
+		return nil -- the card itself asks for that one
+	end
 	local claw, price = clawStep(s)
 	if claw and price then
 		return { name = claw, icon = "machine", cost = price, progress = math.clamp(s.coins / math.max(1, price), 0, 1),
@@ -208,7 +231,7 @@ function Goals.unlock(s: any): Unlock?
 	offer(`{strongest.name} level {level + 1}`, strongest.id, Rules.weaponCost(s, Economy, level), { tab = "tools", item = strongest.id })
 	for _, key in { "claw", "bag", "buyer", "magnet", "core", "frenzy", "room" } do
 		local upgrade = s.upgrades[key]
-		if upgrade and upgrade.cost then
+		if upgrade and upgrade.cost and Builds.has(s, Builds.Gear[key] or "pad") then
 			local name, icon = GEAR[key][1], GEAR[key][2]
 			local nextBag = if key == "bag" then Bags.List[upgrade.level + 2] else nil
 			if nextBag then
@@ -228,6 +251,15 @@ function Goals.unlock(s: any): Unlock?
 	best.progress = math.clamp(s.coins / math.max(1, best.cost), 0, 1)
 	best.ready = s.coins >= best.cost
 	return best
+end
+
+-- The line over the guide card that keeps that in sight: from the first claw win on, except while the
+-- card itself is asking to buy it.
+function Goals.saving(s: any, goal: Goal?): Unlock?
+	if unplayed(s) or not goal or goal.target == "clawUp" or goal.action == "home" then
+		return nil
+	end
+	return Goals.unlock(s)
 end
 
 return Goals

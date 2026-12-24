@@ -13,6 +13,7 @@ local Layout = require(Shared.MapLayout)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
 local Starter = require(Shared.Starter)
+local Pool = require(Shared.Pool)
 local Traits = require(Shared.Traits)
 local VoxelFlight = require(Shared.VoxelFlight)
 local VoxelGrid = require(Shared.VoxelGrid)
@@ -21,6 +22,7 @@ local Server = script.Parent
 local Conveyor = require(Server.Conveyor)
 local Loose = require(Server.Loose)
 local Mood = require(Server.Mood)
+local Pickup = require(Server.Pickup)
 local Sessions = require(Server.Sessions)
 local ToyList = require(Server.ToyList)
 local ToyView = require(Server.ToyView)
@@ -188,7 +190,7 @@ function ToyPad.set(session: Session, toy: any, mult: number, removed: number, t
 	local unit = Economy.ToyTiers[tier].voxels / view.grid.total * (if size == "colossal" then Economy.ColossalBulk else 1)
 		* (if keeper then Economy.Keepers.share else 1) -- a Keeper's parts pay less and take less room
 	local pace = if keeper then nil else Starter.pace(session.data, toy)
-	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, number = number or given,
+	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size) * Pool.ease(Economy, tier, session.data.tier), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, number = number or given,
 		first = pace == "first", pace = pace, keeper = keeper }
 	-- restore a half-smashed toy by taking the same number of voxels off the top
 	local paid = removed
@@ -404,6 +406,9 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, size = info.size, rarity = view.toy.rarity,
 		name = Traits.title(view.toy.name, info.trait, info.size), twin = twin, first = info.first,
 		helpers = if helpers and #helpers > 0 then Coop.names(helpers) else nil })
+	if info.first and not session.data.sold then
+		Pickup.first(session)
+	end
 	if Drop.smashed(session.data, Economy) then
 		send(session.player, "capsule", { position = position.Position, count = session.data.capsules })
 	end

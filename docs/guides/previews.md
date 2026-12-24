@@ -41,12 +41,36 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **A timed reward:** `lune run tools/ui-preview/rewards <out.json>` draws every model; `film [phone] [stage id]` after it films a chest being opened, for `popups.mjs`.
 - **Charms:** `lune run tools/ui-preview/charms /tmp/ch [charm id]`, then `world.mjs /tmp/ch/world.json /tmp/ch` for the cabinet and `trail.mjs /tmp/ch` for one being found.
 - **A purchase:** `lune run tools/ui-preview/reveal <out.json> [phone] [item id] [from=NAME] [to=NAME] [more=item id]`, then `popups.mjs`: the full-screen reveal, a gift, two in a row.
+- **"1 in N" and the reveal's cards:** `lune run tools/ui-preview/odds /tmp/o.json [phone] [toy=id chance=1e-7]`, then `popups.mjs`: every rarity in turn, marks `rare`, `rare_done`.
 - **SHOP moving:** `lune run tools/ui-preview/shop <out.json>`, then `popups.mjs`: the shine, scrolling, an item's page, a gift.
 - **Goal trail:** `lune run tools/ui-preview/trail /tmp/trail [still]`, then `node tools/ui-preview/trail.mjs /tmp/trail [20,60]` (no list makes `trail.mp4`).
 - **Ceiling line:** `lune run tools/ui-preview/line /tmp/line`, then `node tools/ui-preview/trail.mjs /tmp/line`: the arm, the hatch, a toy sent next.
 - **A rebirth:** `lune run tools/ui-preview/rebirth /tmp/r [phone] [at=0.5,3.6]`, then `trail.mjs /tmp/r` for the places and `popups.mjs /tmp/r/hud.json /tmp/r "" /tmp/r/trail.mp4` to lay the screen over them (stills: `popups.mjs <hud.json> <out> 60 <picture>`, which keeps the phone size). The room alone: `tools/ui-preview/cosmos`. The window: `ONLY=rebirth` with `dump`.
 - **Signs:** `lune run tools/ui-preview/signs /tmp/s`, then `render.mjs /tmp/s/sign.json /tmp/s/signs` about 15 names at a time, then `trail.mjs /tmp/s 0,1,2` with the numbers it printed.
 - **Teleport:** `lune run tools/ui-preview/teleport /tmp/tp [phone|desktop] [seed]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
+
+## Build buttons
+
+The running game, server and client: the arrival, a claw machine building itself, and the button green, red and gold.
+
+```
+lune run tools/tycoon/live /tmp/live          # add: phone. It prints what each numbered picture is
+node tools/ui-preview/trail.mjs /tmp/live 1,5,9,10,11
+node tools/ui-preview/render.mjs /tmp/live/screens.json /tmp/live/seen f-009,f-010 /tmp/live 1     # with the screen on top
+```
+
+For `phone`, rename the pictures `f-009-phone.jpg` before the last step. The white pictures glow more here than they should.
+
+The mockup Nate approved first, with films and a page to walk around in. `tools/tycoon/things.json` is its own list with its old prices, `engine.js` its animation, `clips.json` the films:
+
+```
+lune run tools/tycoon/export /tmp/ty && node tools/ui-preview/render.mjs /tmp/ty/sign.json /tmp/ty/signs "" "" 1
+lune run tools/tycoon/sign /tmp/tysign.json && node tools/ui-preview/render.mjs /tmp/tysign.json /tmp/ty/cards
+python3 tools/tycoon/pack.py /tmp/ty /tmp/tysign_prices.json /tmp/ty/data.json
+node tools/tycoon/film.mjs /tmp/ty/data.json /tmp/ty/films claw 0.5,2.4,6     # stills; no times films it, run 4 at once
+python3 tools/tycoon/sound.py /tmp/ty/films
+python3 tools/tycoon/site.py /tmp/ty/data.json /tmp/ty/films /tmp/ty/cards /tmp/ty/site 0.187.0     # the page to walk around in
+```
 
 ## Characters
 
@@ -65,7 +89,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 The upgrade card and the result card are `upgradecard` and `upgraded` of `tools/ui-preview/dump`, with `-phone` for a phone.
 
 ```
-lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [skip] [cards=push_left,big_right,gold_up,magnet,twister]
+lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [skip] [cards=push_left,hold,gold,pull,star]
 node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
 ```
 

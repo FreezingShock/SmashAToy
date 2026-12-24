@@ -8,31 +8,32 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 ## Rules
 
-- Coins and the bag count are top right (Nate). Ten slots on keys 1 to 9 and 0, paging past ten (Nate).
-- Never cover the claw, the prize or the player with a pop-up.
+- Coins and the bag count are top right (Nate), both built on `CounterPlate`. Ten slots on keys 1 to 9 and 0, paging past ten (Nate).
+- Pop-ups never cover the claw, prize or player.
 - A number that something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
 - Count a timer down in the client every frame. Waiting for the server's next state made it stand still.
 
 ## Lessons
 
 - Roblox changes chat in 2027 (May, perhaps February): read [chat](../reference/chat.md) before touching it, and recheck its links.
-- An entrance moves a cell around a thing (`Anim.cell`), never the thing itself, which may be bumping or scrolling. Hide with `Visible`, not a fade: an interrupted fade stays see-through.
-- Preview floating numbers mid-flight with the longest toy name: overlaps only show so.
+- An entrance moves a cell around a thing (`Anim.cell`), never the thing, which may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
+- Preview floating numbers mid-flight, longest name.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
-- Text placed by its drawn width: wait until a bump or entrance ends (scale is 1), or every hit restarts it.
+- Text placed by drawn width: wait for scale 1, or every hit restarts it.
 - A badge is recognized by its outline alone. Judge shapes at 42 px with an icon on top.
 - `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
-- Phones keep slots a thumb wide and page. Slots shrunk to fit are too small to tap.
+- Phones keep slots a thumb wide and page: shrunk slots are too small to tap.
 - On phones the pop-ups stack under the toy bar with no spare room: 28 units of tag height already pushes the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
-- On a phone a window's own buttons are where pop-ups would go. A window with buttons along its foot returns `notices = kit.notices(compact, x)`, room in its header.
-- Prompts move in `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
+- A phone window with buttons along its foot returns `notices = kit.notices(compact, x)`, so pop-ups use its header.
+- Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
 - The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
-- Move a voxel shape by one frame for the whole shape: arrowheads whose cubes had gaps and hops of their own fell apart into loose dots (Nate).
-- A goal is reached where its prompt works, not at its fixture's nearest side.
-- A film at 30 fps counts as a slow device to `CoinFly`: step the mock at 1/60, twice a frame, or half the coins are missing.
+- Move a voxel shape as one: arrowheads whose cubes hopped alone fell into loose dots (Nate).
+- A goal is reached where its prompt works.
+- To `CoinFly` a 30 fps film is a slow device: step the mock at 1/60, twice a frame.
 - Phones can join with a tiny window: width-sized parts must be rebuilt (`tests/hud_grow`).
+- Previews draw rich-text `size` too big: use `TextScaled`.
 - Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
-- A touch screen's follow camera undoes a script's camera turn. Go Scriptable, turn, hand back (`Guide.luau`, SHOW ME), or lay the view on after it (`CombatCam.luau`). Only a phone shows it.
+- A touch screen's follow camera undoes a script's turn: go Scriptable and hand back (`Guide.luau`), or lay the view on after it (`CombatCam.luau`).
 - Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. Dims cover the notch; words never go there.
 
 
@@ -49,7 +50,9 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/Chat.luau` | The chat: its bar, text box and messages |
 | `src/shared/ChatLog.luau` | Pure: what was said, grouping, tidying, refusals |
 | `src/client/Dock.luau` | The menu tray on the left |
-| `src/client/Purse.luau` | The coin counter, and coins landing on it |
+| `src/client/Purse.luau` | The coin counter, its landing coins and "+500" tag |
+| `src/client/CounterPlate.luau` | The plate and medallion the two counters share |
+| `src/client/BagMeter.luau` | The bag counter under the coins |
 | `src/client/Guide.luau` | Where the goal trail leads and when it shows, and SHOW ME |
 | `src/client/GuideTrail.luau` | Draws the goal trail in neon voxels |
 | `src/shared/TrailLooks.luau` | Pure: its colors per goal, shapes and speeds |
@@ -62,7 +65,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/SmashMeter.luau` | The smash meter under it |
 | `src/shared/HitsLeft.luau` | Pure: the HITS LEFT estimate |
 | `src/client/Ticket.luau` | The ticket look shared by pop-ups, health bar, guide and talk |
-| `src/client/Hotbar.luau` | Weapon slots and bag meter |
+| `src/client/Hotbar.luau` | Weapon slots; feeds the bag counter |
 | `src/client/Gains.luau` | "+12" bag space and coins beside the bag meter while parts fly in |
 | `src/client/Inventory.luau` | The ITEMS window: toys, bags, tools, tickets on a podium |
 | `src/client/Quest.luau` | The guide card |
@@ -78,7 +81,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/SaleShow.luau` | A sale in the world: parts to the shop, coins back |
 | `src/shared/CoinFlight.luau` | Pure: their paths and counts |
 | `src/client/Prompts.luau` | Custom proximity prompts |
-| `src/client/PromptAnim.luau` | Pure: their motion |
+| `src/client/PromptBody.luau` | Its motion |
+| `src/client/PromptAnim.luau` | Its curves |
 | `src/shared/PromptStyles.luau` | Their look per object |
 | `src/client/KeyCap.luau` | The key that clicks down |
 | `src/shared/Sprint.luau` | Sprint speed, bar and refill numbers |

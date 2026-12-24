@@ -5,13 +5,17 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local StoreIds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StoreIds"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DevFlags = require(Shared:WaitForChild("DevFlags"))
+local Store = require(Shared:WaitForChild("Store"))
+local StoreIds = require(Shared:WaitForChild("StoreIds"))
 
 local Prices = {}
 
 export type Price = { pays: number, before: number? } -- before: the price without Roblox Plus, when that took some off
 
 local known: { [string]: { [string]: Price } } = { passes = {}, products = {}, gifts = {} }
+local offSale: { [string]: boolean } = {} -- passes Roblox would refuse to sell
 local listeners: { [string]: () -> () } = {}
 local asked, watching = false, false
 local RETRY = 3 -- seconds until Roblox is asked once more
@@ -23,6 +27,16 @@ end
 function Prices.of(item: any): number
 	local price = of(item)
 	return if price then price.pays else item.price
+end
+
+-- whether Roblox sells this pass now; nil until it has answered. Products are always sold.
+function Prices.sold(item: any): boolean?
+	if item.kind ~= "pass" then
+		return true
+	elseif offSale[item.id] == nil then
+		return nil
+	end
+	return not offSale[item.id]
 end
 
 -- the price without Roblox Plus; nil when this player gets nothing off
@@ -49,8 +63,13 @@ function Prices.gift(item: any): number
 	return if price then price.pays else item.price
 end
 
+-- a pass that is not on sale has no price, or 0
+local function priced(price: any): boolean
+	return type(price) == "number" and price > 0
+end
+
 local function read(info: any): Price?
-	if type(info) ~= "table" or not info.PriceInRobux then
+	if type(info) ~= "table" or not priced(info.PriceInRobux) then
 		return nil
 	end
 	local plus = false
@@ -59,6 +78,13 @@ local function read(info: any): Price?
 	end
 	local full = info.UserBasePriceInRobux
 	return { pays = info.PriceInRobux, before = if plus and full and full > info.PriceInRobux then full else nil }
+end
+
+-- Studio only (DevFlags.plus): what a member would see, on an account Roblox gives no discount. Also for items that are
+-- not on sale yet, which have no price on Roblox.
+local function pretend(info: any, item: any): Price
+	local full = if priced(info.UserBasePriceInRobux) then info.UserBasePriceInRobux elseif priced(info.PriceInRobux) then info.PriceInRobux else item.price
+	return { pays = math.floor(full * 0.9), before = full }
 end
 
 -- Asks once per visit, and again if the player joins or leaves Roblox Plus. `done` runs whenever prices come in; a
@@ -90,7 +116,10 @@ function Prices.load(name: string, done: () -> ())
 							return MarketplaceService:GetProductInfoAsync(real, kind)
 						end)
 						if ok then
-							known[group][id] = read(info)
+							if group == "passes" then
+								offSale[id] = type(info) == "table" and (info.IsForSale == false or not priced(info.PriceInRobux))
+							end
+							known[group][id] = if DevFlags.plus() then pretend(info, Store.get(id)) else read(info)
 							learned = true
 							break
 						elseif try == 1 then

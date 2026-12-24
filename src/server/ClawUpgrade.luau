@@ -29,7 +29,7 @@ local made = MachineUpgrade.new({
 		return nil
 	end,
 	stock = function(session)
-		ClawGame.stock(session, session.data.tier)
+		ClawGame.stock(session)
 		host.refresh(session)
 	end,
 	empty = function(plot)

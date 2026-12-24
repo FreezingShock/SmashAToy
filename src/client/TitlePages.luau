@@ -46,7 +46,7 @@ end
 
 -- where each step of the loop (Goals.Steps) is worked from
 local WAY = {
-	win = { text = "PRIZES", opens = "machine" },
+	win = { text = "ODDS", opens = "machine" },
 	smash = { text = "TOOLS", opens = "items", tab = "tools" },
 	grab = { text = "BAGS", opens = "items", tab = "bags" },
 	sell = { text = "UPGRADES", opens = "upgrades" },

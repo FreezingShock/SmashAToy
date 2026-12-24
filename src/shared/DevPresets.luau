@@ -1,5 +1,6 @@
 -- Ready-made progress for testing: a save as it might look on the way through the game. Pure, and used
 -- only by server/Dev.luau, which writes it into a throwaway save.
+local Builds = require(script.Parent.Builds)
 local Economy = require(script.Parent.Economy)
 local Rules = require(script.Parent.Rules)
 local Tools = require(script.Parent.Tools)
@@ -27,6 +28,7 @@ function DevPresets.build(name: string): Rules.Data?
 	end
 	local share = (tier - 1) / (#Economy.ToyTiers - 1)
 	data.starter = true
+	data.built = Builds.all()
 	data.tier = tier
 	data.clawStage = if name == "max" then #Economy.StageValue else 1
 	if tier >= Economy.Cannon.needs then

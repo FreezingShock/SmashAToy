@@ -11,5 +11,18 @@ The six gear upgrades also stand in every Arcade (Nate): on the door wall: a Wor
 - Items of kind `gear` in `MapLayout.json` say where, and which gear each table holds. Table designs are in `src/server/GearStands.luau`.
 - The server writes one number on a stand, `Level`. Each client near enough builds the gear from `GearInfo` on a `Podium`, exactly as UPGRADES does (`MorphModel`), and plays `Morph` when the number changes.
 - Within 45 studs a stand is in the detailed cubes, further off in plain parts.
-- Buying at a stand and in the menu both go through `Upgrades.gear` on the server. The prompts are away while a window is open, and a level bought in the menu plays on the stand once the window shuts.
+- Buying at a stand and in the menu both go through `Upgrades.gear` on the server. Walking up opens the card below. It is away while a window is open, and a level bought in the menu plays on the stand once the window shuts.
 - E buys one level, F every level the coins reach (`Rules.reach`, "all").
+
+## The card you walk up to
+
+`src/client/UpgradeCard.luau` draws one card for the claw machine, Toy Drop, the Toy Cannon and all six gear stands. A prompt with the attribute `UpgradeCard` (`claw`, `drop`, `cannon` or `gear:<id>`) opens it.
+
+- Nate's order (2026-12-23): the prompts' format without the icon, whole rarity labels, centered, and no hole where a part is missing.
+- Top to bottom: name with the steps done in the corner ("14/21"), label now and next (`Tag`), a bordered line for each number it changes, UPGRADE and MAX with their keys. No progress bar and no link at the bottom (Nate).
+- A value about coins wears a coin and its line is gold, a cost orange, bag room blue, the rest green (`unit` and `cost` of a row).
+- Short of coins: grey button and a bar with how many are left. It moves in place, because coins change all the time.
+- It arrives, sways, jumps and leaves exactly like the prompt that plays the machine: both use `PromptBody` with the same `enter` and `idle` (`PromptStyles`: `machine`, `gear`, `claw`, `capsule`, `fuse`). Nate asked for one behavior.
+- It floats over the thing with a pointer, and slides beside the player when it would cover them. On a phone it stays docked at the bottom.
+- A new kind of thing returns a `Facts`; nothing in the drawing changes.
+- A tap in the first 0.4 seconds buys nothing. E or gamepad X buys one, R or Y as many as the coins reach.

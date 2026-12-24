@@ -37,6 +37,7 @@ local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
 local ToyModel = require(script.Parent.ToyModel)
+local Unbuilt = require(script.Parent.Unbuilt)
 
 local K = Config.Cannon
 local RULES = Economy.Cannon
@@ -96,7 +97,14 @@ end
 
 local function makeToy(toy: Cannon.Toy, at: CFrame): any
 	local scale = Drop.size(K, ToyModel.data(toy.id), toy.size)
-	return ToyModel.new(folder :: Folder, toy.id, scale, at, toy.trait, toy.size, "label", 1.75, true)
+	local model = ToyModel.new(folder :: Folder, toy.id, scale, at, toy.trait, toy.size, "label", 1.75, true)
+	-- a lit plate marks one rarer than the machine, or not won yet
+	local rarity = toy.rarity or range.tier
+	if rarity > range.tier or toy.new then
+		local look = Rarity.Info[Economy.ToyTiers[rarity].rarity]
+		model:base(Color3.fromRGB(look.trim[1], look.trim[2], look.trim[3]), 1.4)
+	end
+	return model
 end
 
 -- brings the toys on show in line with the server's list, `limit` toys at a time
@@ -789,7 +797,7 @@ function CannonGame.update(dt: number)
 	dt = math.clamp(dt, 1 / 240, 1 / 20)
 	local g = game_
 	if not g then
-		if range and #range.toys > 0 and not toysHidden and Machine.cannon(range.room) and inView(range.origin.Position) then
+		if range and #range.toys > 0 and not toysHidden and Machine.cannon(range.room) and Unbuilt.inRoom(range.room, "cannon") and inView(range.origin.Position) then
 			fillShelves(1)
 		elseif next(shown) then
 			clearToys()

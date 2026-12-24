@@ -1,9 +1,9 @@
--- Roblox ids for the Robux shop. 0 = not made yet: the shop shows it as coming soon and cannot sell it.
+-- Roblox ids for the Robux shop. 0 = not made yet: an open shop leaves it out.
 -- They belong to experience 10792561783, group FreezingNexus: Roblox sells them nowhere else.
 -- How to make them, and what must be true first: docs/reference/shop.md.
 return {
 	-- image id of each sheet in art/shop/sheets, in order (the Image id, not the Decal id)
-	sheets = { 113962380096903, 116040955557705, 129848277396757, 94286177658138, 93778210806504, 72226303467770, 0, 0, 0 },
+	sheets = { 113962380096903, 116040955557705, 129848277396757, 94286177658138, 93778210806504, 72226303467770, 111210403718651, 77717559908067, 93152496688727 },
 
 	passes = {
 		double_coins = 2133126263,

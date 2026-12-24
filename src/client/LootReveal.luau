@@ -19,12 +19,14 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinFlight = require(Shared:WaitForChild("CoinFlight"))
 local Effects = require(Shared:WaitForChild("Effects"))
+local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Particles = require(script.Parent.Particles)
+local RarityDress = require(script.Parent.RarityDress)
 local RewardParts = require(script.Parent.RewardParts)
 local Settings = require(script.Parent.Settings)
 local Shine = require(script.Parent.Shine)
@@ -358,7 +360,12 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 			local prize, spot = prizes[i], spots[i]
 			local card, value = RewardParts.prize(root, spot.X - size.X / 2, spot.Y - size.Y / 2, size.X, size.Y, prize, compact)
 			card.ZIndex = 8
-			shine.glint(card, { every = 2.6, delay = i * 0.3 })
+			local tier = if show.rarity then table.find(Rarity.Order, show.rarity) else nil
+			if tier then
+				RarityDress.new(card, size.X, size.Y, compact, { front = 2, delay = i * 0.3 })(tier, prize.color)
+			else
+				shine.glint(card, { every = 2.6, delay = i * 0.3 })
+			end
 			Anim.enter(card, { offset = Vector2.new(wide / 2 - spot.X, middle - spot.Y), from = 0.2, seconds = 0.42 })
 			if not quiet then
 				Fx.play("reveal_step", 0.9 + 0.12 * math.min(i, 8))

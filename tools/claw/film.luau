@@ -1,6 +1,6 @@
 -- Records a claw game from the real server and client scripts, for a preview outside Roblox.
--- lune run tools/claw/film <out.json> [spot=8] [toy id] [trait] [size] [phone] [tier=N]
---   [cards=push_up,gold_left,none,big_right,magnet,twister,twin,trait_golden,scramble] [skip] [leave] [line] [again]
+-- lune run tools/claw/film <out.json> [spot=8] [toy=id] [trait=id] [size=id] [phone] [tier=N]
+--   [cards=push_up,hold,gold,pull,star,twin,trait_golden,scramble] (five dice) [skip] [leave] [line] [again]
 --   [cannon] a round of the Toy Cannon: a miss, then a hit; its marks are aim, fly, miss, aim2, fly2, land, reveal, shown
 --   [drop] [stage=1..3] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip]
 -- drop: a round of Toy Drop instead, with those cards and nudges (which bounce, which key); its marks are
@@ -168,6 +168,18 @@ if args.toy or args.size or args.trait then
 		local list = stock(...)
 		list[spot].id = args.toy or list[spot].id
 		list[spot].trait, list[spot].size = args.trait, args.size
+		-- the toy's own rarity and the real chance of it from this machine
+		local Pool = Mock.require(shared:FindFirstChild("Pool"))
+		local Config, Economy = Mock.require(shared:FindFirstChild("Config")), Mock.require(shared:FindFirstChild("Economy"))
+		local toys = shared:FindFirstChild("Toys")
+		local rarity = Config.Rarity[Mock.run(toys:FindFirstChild(list[spot].id)).rarity].tier
+		local of = 0
+		for _, module in toys:GetChildren() do
+			of += if Config.Rarity[Mock.run(module).rarity].tier == rarity then 1 else 0
+		end
+		list[spot].rarity, list[spot].new = rarity, nil
+		list[spot].left = if rarity > tier then Economy.Pool.stay else nil
+		list[spot].chance = Pool.chance(Pool.odds(Economy, tier, 3)[rarity], of, args.trait, args.size)
 		return list
 	end
 end
@@ -188,7 +200,7 @@ Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 Mock.Instance.new("Humanoid", character)
 player.Character = character
 saves.put(9, { Data = { version = Mock.require(shared:FindFirstChild("Rules")).VERSION, coins = 5000000, starter = true,
-	tier = if args.cannon then math.max(tier, 6) else tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, tickets = if args.coin then 0 else 5, workerTickets = 5, fuses = 5, cannonTier = if args.cannon then tier else nil, cannonStage = if args.cannon then tonumber(args.stage or "2") else nil, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = {},
+	tier = if args.cannon then math.max(tier, 6) else tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, tickets = if args.coin then 0 else 5, workerTickets = 5, fuses = 5, cannonTier = if args.cannon then tier else nil, cannonStage = if args.cannon then tonumber(args.stage or "2") else nil, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = if args.claw then { claw = tonumber(args.claw) } else {},
 	pad = if args.line then { id = "burger_frog", mult = 1, removed = 0 } else nil,
 	stash = if args.line then { { id = "ramen_panda", mult = 1, removed = 0 }, { id = "boba_axolotl", mult = 1, removed = 0 } } else {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
@@ -205,8 +217,11 @@ if args.cards and not args.drop then
 	claw.cards = {}
 	for word in string.gmatch(args.cards, "[%w_]+") do
 		local id, what = string.match(word, "^(%a+)_?(.*)$")
-		local card = Drift.card(K, id, #K.Cells, math.random)
-		card.way = if card.way and what ~= "" then what else card.way
+		-- a face of a die (push_left, hold, gold, pull, star) or a star special (trait_golden, twin, scramble)
+		local face = if id == "push" then what elseif id == "trait" or id == "twin" or id == "scramble" then "star" else id
+		local stars = if id == "trait" or id == "twin" then 3 elseif id == "scramble" then 4 else 1
+		local at = K.Cells[spot]
+		local card = Drift.card(K, face, #K.Cells, math.random, stars, id, { x = at[1], z = at[2] })
 		card.trait = if card.trait and what ~= "" then what else card.trait
 		table.insert(claw.cards, card)
 	end
@@ -252,6 +267,7 @@ local function collect(): { any }
 	take(machine)
 	take(Mock.workspace:FindFirstChild(if args.chute then "ChuteRide" elseif args.cannon then "CannonToys" elseif args.drop then "DropToys" else "ClawToys"))
 	take(Mock.workspace:FindFirstChild("PrizeChamber"))
+	take(Mock.workspace:FindFirstChild("ClawDice"))
 	-- what goes into the machine, and the stands it comes from
 	for _, name in { "TicketStand", "CapsuleStand", "FuseStand" } do
 		take(plot:FindFirstChild(name))
@@ -421,7 +437,7 @@ end
 local function filmClaw()
 	mark("aim")
 	claw:steer(pit[1].x + 0.6, pit[1].z + 1)
-	claw:steer(pit[spot].x + (tonumber(args.off or "0") :: number), pit[spot].z)
+	claw:steer(pit[spot].x, pit[spot].z)
 	Mock.step(0.5)
 	mark("drop")
 	claw:drop(if args.skip then "skip" else nil)

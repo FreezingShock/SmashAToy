@@ -1,10 +1,13 @@
 --!strict
 -- Pure game rules: saved data, money, upgrades and QTE judging. The server is the only writer.
 
+local Builds = require(script.Parent.Builds)
+local Config = require(script.Parent.Config)
 local Economy = require(script.Parent.Economy)
 local Prestige = require(script.Parent.Prestige)
 local Settings = require(script.Parent.Settings)
 local Tiers = require(script.Parent.Tiers)
+local Pool = require(script.Parent.Pool)
 local Workers = require(script.Parent.Workers)
 
 local Rules = {}
@@ -87,9 +90,13 @@ export type Data = {
 	stars: number, -- to spend in the rebirth area
 	tree: { [string]: boolean }, -- upgrades bought there, by id
 	kept: { [string]: boolean }, -- weapons paid for with Robux: a rebirth never takes them
+	dry: { [string]: number },
 	paidCoins: number, -- how many of `coins` were paid for with Robux; the others are spent first
 	vault: { Pad }, -- toys too rare for this run's machine, until it can play for them again
 	wins: number, -- toys won at the claw, for Make a Wish
+	bestOdds: number, -- the rarest win so far, 1 in this (WinFacts.luau); 0 before the first
+	bestPayout: number, -- and the most coins one was worth
+	dry: { [string]: number }, -- wins towards a golden play, by machine
 	playSeconds: number, -- in the game, all time
 	rewardDay: number, -- the day the timed rewards below belong to (Rewards.luau)
 	rewardClock: number, -- seconds in the game toward them
@@ -103,12 +110,17 @@ export type Data = {
 	keeperOut: string, -- the one that stands on the pad, "" for none
 	keeperClock: number, -- when it has rebuilt itself, in os.time seconds
 	charms: { [string]: boolean }, -- the ones found, by id (Charms.luau); a rebirth keeps them
+	built: { [string]: boolean }, -- what the buttons have built, by id (Builds.luau); a rebirth keeps it
 	funnel: { [string]: any }, -- how far down each analytics funnel (server/Funnels)
 }
 
 function Rules.newData(): Data
 	local start = Economy.Start
 	local upgrades = { claw = 0, bag = 0, buyer = 0, magnet = 0, core = 0, frenzy = 0 }
+	local built: { [string]: boolean } = {}
+	for _, id in start.built do
+		built[id] = true
+	end
 	for key, level in start.upgrades do
 		(upgrades :: any)[key] = level
 	end
@@ -161,6 +173,8 @@ function Rules.newData(): Data
 		boostFull = {},
 		charges = {},
 		receipts = {},
+		bestOdds = 0,
+		bestPayout = 0,
 		earned = 0,
 		gifted = {},
 		gifting = {},
@@ -172,6 +186,7 @@ function Rules.newData(): Data
 		paidCoins = 0,
 		vault = {},
 		wins = 0,
+		dry = {}, -- wins towards a golden play, by machine (shared/Pool)
 		playSeconds = 0,
 		rewardDay = 0,
 		rewardClock = 0,
@@ -184,6 +199,7 @@ function Rules.newData(): Data
 		keepers = {},
 		keeperOut = "",
 		keeperClock = 0,
+		built = built,
 		charms = {},
 		funnel = {},
 	}
@@ -260,7 +276,7 @@ for _, key in string.split("version coins tickets ticketClock bagCores bagValue 
 	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
 	.. "purchases boosts boostFull charges receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons "
-	.. "playSeconds rewardDay rewardClock rewardClaimed friendsBrought keepers", " ") do
+	.. "playSeconds rewardDay rewardClock rewardClaimed friendsBrought keepers built", " ") do
 	CHECKED[key] = true
 end
 
@@ -348,6 +364,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.rewardClaimed = flags(saved.rewardClaimed)
 	data.friendsBrought = whole(saved.friendsBrought, 0)
 	data.keepers = flags(saved.keepers)
+	data.built = Builds.sanitize(saved.built)
 	data.seen = flags(saved.seen)
 	data.claimed = flags(saved.claimed)
 	data.pad = padFrom(saved.pad)
@@ -423,6 +440,9 @@ function Rules.sanitize(saved: any, economy: any): Data
 		for _, entry in saved.vault do
 			table.insert(data.vault, padFrom(entry))
 		end
+	end
+	if saved.built == nil and Rules.storeStage(data, Config.StoreStages) >= #Config.StoreStages then
+		data.built.arch = true -- it stood in a fully grown Arcade before it was a VIP's
 	end
 	return data
 end
@@ -981,20 +1001,29 @@ function Rules.grade(economy: any, results: { string }): (string, number)
 	return grades[#grades].name, grades[#grades].multiplier
 end
 
--- what one go on the claw costs. Someone who cannot afford the cheapest shelf plays it free,
--- so nobody is ever stuck without a toy.
-function Rules.playCost(coins: number, economy: any, tier: number): number
-	local cost = economy.ToyTiers[tier].playCost
-	return if tier == 1 and coins < cost then 0 else cost
+-- what one go on the player's claw costs: the pool's price at its level (shared/Pool)
+function Rules.playPrice(data: any, economy: any): number
+	return Pool.price(economy, data.tier, data.clawStage)
 end
 
--- The fee for a go on this player's machine, and whether a ticket pays it: a ticket is used on the
--- newest rarity whenever there is one.
-function Rules.playFee(data: Data, economy: any, tier: number): (number, boolean)
-	if tier == data.tier and data.tickets > 0 then
-		return 0, true
+-- The fee for a go on the claw, and whether a ticket pays it: a ticket is used whenever there is one.
+-- `tier` is the player's machine, or 1: the free Common I play of someone who cannot pay theirs, so
+-- nobody is ever stuck without a toy. Nil for any other.
+function Rules.playFee(data: Data, economy: any, tier: number): (number?, boolean)
+	if tier == data.tier then
+		if data.tickets > 0 then
+			return 0, true
+		end
+		local price = Rules.playPrice(data, economy)
+		if tier == 1 and data.coins < price then
+			return 0, false
+		end
+		return price, false
 	end
-	return Rules.playCost(data.coins, economy, tier), false
+	if tier == 1 and data.tickets < 1 and data.coins < Rules.playPrice(data, economy) then
+		return 0, false
+	end
+	return nil, false
 end
 
 function Rules.refundTicket(data: Data, economy: any)
@@ -1043,7 +1072,7 @@ end
 -- The player starts over: Prestige.ready has to say yes, or nothing changes and this returns nil.
 -- Everything happens in this one step, so no save ever holds half of it. Sell the bag first.
 --   goes   coins, the bag, all three toy machines, weapons and their levels, gear, worker levels
---   stays  everything else: the book, stored toys, hired workers, tickets, boosts, charges, settings, and
+--   stays  everything else: what the buttons built, the book, stored toys, hired workers, tickets, boosts, charges, settings, and
 --          whatever was paid for with Robux (`kept`, `paidCoins`)
 -- Returns the Stars it paid.
 function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): number?
@@ -1105,6 +1134,16 @@ function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): n
 	end
 	data.stash = line
 	return stars
+end
+
+-- Pays for a button's thing. The Toy Cannon's goes through its own machine (Cannon.upgradeTo).
+function Rules.build(data: Data, id: string, vip: boolean): boolean
+	if id == "cannon" or not Builds.ready(data, id, vip) then
+		return false
+	end
+	data.coins -= Builds.price(data, id)
+	data.built[id] = true
+	return true
 end
 
 function Rules.storeStage(data: Data, stages: { number }): number

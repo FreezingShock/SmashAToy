@@ -131,6 +131,7 @@ Config.Claw = {
 		{ -4.4, -0.25 }, { -2.2, -0.25 }, { 0, -0.25 }, { 2.2, -0.25 }, { 4.4, -0.25 },
 		{ 0, 2.05 }, { 2.2, 2.05 }, { 4.4, 2.05 },
 	},
+	HardCells = { 8, 9, 7, 3 }, -- the spots the claw lands on least: toys above the machine's rarity stand here
 	Jitter = 0.08, -- studs a toy may stand off its spot
 	Turn = 10, -- degrees a toy may be turned
 	Hole = { x = -3.5, z = 2.3, w = 3.1, d = 2.5 },
@@ -144,16 +145,14 @@ Config.Claw = {
 	Prongs = { 90, 210, 330 }, -- degrees around the hub
 	PalmBelow = 0.6, -- hub centre to the pad that touches a toy
 	TipBelow = 2.35, -- hub centre to the prong tips
-	Range = { x = 4.9, z = 3 }, -- how far the claw travels from the centre
+	Range = { x = 4.9, z = 3 }, -- how far the cards can push the claw from the centre
 	TouchRadius = 0.3, -- the claw touches a toy this far past its edge
-	Assist = 1.5, -- and slides over to one this much further off; only over the shaft is there nothing
-	-- where a game starts: over the middle toy, a little off its centre so lining it up is still up to you
+	-- where the claw waits while a toy is picked
 	Start = { x = 0.6, z = -0.7 },
 	Glide = 7, -- how fast the claw gets there from over the shaft
+	-- the trip to the picked toy (Claw.travel): studs per second, and never shorter than this
+	Travel = { Speed = 6.5, Least = 0.6 },
 
-	-- control
-	Speed = 5.4, -- studs per second at full stick
-	Response = 9, -- how fast the claw reaches that speed
 	AimLower = 2, -- how far the claw hangs while aiming
 	CarryLower = 0.9,
 
@@ -163,21 +162,18 @@ Config.Claw = {
 	Answer = 1.5, -- seconds after touching a toy that the server's word may still come
 	LiftTime = 0.95,
 	CarrySpeed = 6.5, -- studs per second
-	Retry = 7, -- least time left after an empty grab
-	LastCall = 0.25, -- a drop this close to the end of the clock takes the nearest toy
 	-- the cards between the drop and the grab, in seconds
 	Drift = {
-		Spin = 0.8, -- all cards spin this long, then stop one by one
+		Spin = 0.8, -- all dice tumble this long, then stop one by one
 		LockGap = 0.13,
 		Wait = 0.15,
 		Gap = 0.55, -- from the card before to this one's hit
-		Blank = 0.24, -- the same for an X
-		Fly = 0.42, -- a card's flight from its place to the claw
+		Blank = 0.24, -- the same for a hold face
+		Fly = 0.42, -- a die's flight from its place to the claw
 		-- how long an effect plays before the next card
-		Show = { big = 0.2, magnet = 0.3, twister = 0.85, twin = 0.7, trait = 1.3, scramble = 1.4 },
+		Show = { pull = 0.3, twin = 0.7, trait = 1.3, scramble = 1.4 },
 		Settle = 0.35, -- after the last one, before the claw goes down
 		Follow = 11, -- how fast the claw swings to where a push sends it
-		Whirl = 1.7, -- studs across the circles a twister swings it in
 		Hop = 2.6, -- how high toys jump when they trade places
 		Lost = 4, -- with no answer for this long, the player aims again
 	},

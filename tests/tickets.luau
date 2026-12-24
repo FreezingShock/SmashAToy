@@ -34,7 +34,7 @@ data.tier, data.tickets, data.coins = 3, 1, 1000
 local fee, ticket = Rules.playFee(data, Economy, 3)
 check(fee == 0 and ticket, "the newest machine takes a ticket")
 fee, ticket = Rules.playFee(data, Economy, 2)
-check(fee == Economy.ToyTiers[2].playCost and not ticket, "an older one takes coins")
+check(fee == nil and not ticket, "an older one is not played any more")
 
 -- Cores
 data = Rules.newData()
@@ -68,7 +68,7 @@ check(game.last.state.tickets == 4 and Tickets.shown() == 4, "and it reached the
 check(game.last.state.bagCores.Common == 1 or next(game.last.state.bagCores) == nil, "the Core is counted until it is sold")
 
 local coins = game.last.state.coins
-local played = game.play(1, false)
+local played = game.play(1)
 check(played.aim.fee == 0, "the play cost no coins")
 check(played.aim.item == "ticket", "the screen is told a ticket paid, for the one that goes into the reader")
 check(game.last.state.tickets == 3 and game.last.state.coins >= coins, "it cost a ticket")

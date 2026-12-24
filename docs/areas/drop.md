@@ -11,7 +11,7 @@ The second machine that gives toys: a capsule falls through a board of pegs into
 - Nate: faster than the mock-up, every part skippable with a click, the capsule starts well above the first pegs, it can be dropped anywhere from wall to wall, the fall is never cut short, a click only makes the capsule fall faster and faster, and the toy drops out of the bottom with the camera behind it into the claw's reveal. Keep all of these.
 - Paid with capsules only. They come from smashing toys (`Economy.Drop.every`), are never sold, and no coins go in or come out. Every drop wins a toy. Roblox bans or age-limits [simulated gambling](https://create.roblox.com/docs/production/promotion/content-ratings), so keep it that way, never call it Plinko in the game, and ask Roblox before launch.
 - Every chance is shown before a capsule is spent (ODDS, from `Odds.luau`), and the live chance of each cup stands under it.
-- The board can never be a better rarity than the claw machine.
+- The board can never be a better rarity than the claw machine. Its cups draw from the claw's pool at the board's level ([claw](claw.md)), so a cup can hold any rarity.
 - One game at a time: `session.game` is shared with the claw, and so is `ClawGame.award`.
 
 ## How a drop works
@@ -32,7 +32,7 @@ The server rolls everything as the chute stops and sends it. The client works ou
 - Star cups are on the walls, so the toys and the boards behind them move together when a card moves the cups.
 - Leaving, dying or a shutdown after the cards are known lands the capsule without pushes (`DropGame.leave`). A refund there was a free new draw.
 - Toys a worker breaks in its own zone make no capsules, or they would pile up while nobody plays.
-- Played from the stand beside it (`src/server/PlayStand.luau`, claw card): its prompt opens the menu. A later "how many" picker goes in the menu's Plays card (`src/client/MachineMenu.luau`).
+- Played from the stand beside it (`src/server/PlayStand.luau`, claw card): PLAY (E) starts at once, ODDS (F, D-pad down) opens the window. A later "how many" picker goes in the menu's Plays card (`src/client/OddsWindow.luau`).
 
 ## Gaps
 

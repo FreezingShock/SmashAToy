@@ -27,7 +27,7 @@ local SHELVES = {
 		{ id = "upgrades", text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
 	} },
 	{ title = "MY STUFF", face = "cyan", buttons = {
-		{ id = "prizes", text = "PRIZES", face = "cyan", icon = "claw", opens = "machine" },
+		{ id = "prizes", text = "ODDS", face = "cyan", icon = "claw", opens = "machine" },
 		{ id = "items", text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
 		{ id = "book", text = "BOOK", face = "violet", icon = "book", opens = "book" },
 	} },

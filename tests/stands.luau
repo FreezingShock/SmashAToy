@@ -5,6 +5,9 @@ local Arcade = require("./arcade")
 local Mock = require("./mock")
 
 local check = Arcade.check
+local Build = Mock.require(Arcade.server:FindFirstChild("Build"))
+local Rules = Mock.require(Arcade.shared:FindFirstChild("Rules"))
+local Economy = Mock.require(Arcade.shared:FindFirstChild("Economy"))
 Arcade.tickets = true
 local game = Arcade.start()
 game.buttonNamed("^ PLAY$").Activated:Fire()
@@ -33,10 +36,10 @@ again()
 check(prompt("Claw").ActionText == "Play: 1 ticket" and prompt("Claw"):GetAttribute("PromptPrice") == nil, "a ticket is named on the button")
 d.tickets, d.coins, d.tier = 0, 5000, 7
 again()
-check(prompt("Claw").ActionText == "Play" and prompt("Claw"):GetAttribute("PromptPrice") == "2,900" and prompt("Claw"):GetAttribute("PromptAfford"), "without one it says the coins")
+check(prompt("Claw").ActionText == "Play" and prompt("Claw"):GetAttribute("PromptPrice") == Build.commas(Rules.playPrice(d, Economy)) and prompt("Claw"):GetAttribute("PromptAfford"), "without one it says the coins")
 d.coins = 10
 again()
-check(prompt("Claw"):GetAttribute("PromptAfford") == false and prompt("Claw"):GetAttribute("PromptFace") == "grey", "grey when they fall short")
+check(prompt("Claw").ActionText == "Free Common play" and prompt("Claw"):GetAttribute("PromptPrice") == nil and prompt("Claw"):GetAttribute("PromptAfford"), "short of coins, the button says what a press gives instead")
 d.capsules = 0
 again()
 check(prompt("Drop").ActionText == "No capsules yet" and PlayStand.shown("capsules") == 0, "no capsules")
@@ -66,5 +69,23 @@ taken:Destroy()
 PlayStand.back("fuses")
 check(game.plot:FindFirstChild("FuseStand"):FindFirstChild("Ticket"), "and a new one comes")
 check(PlayStand.at("capsules") and PlayStand.at("tickets"), "each stand knows where its big one floats")
+
+-- the stand's first button plays at once, and its second only opens the chances
+local stand = game.plot:FindFirstChild("TicketStand")
+game.goTo(stand:FindFirstChild("PromptPoint").Position)
+local function use(name: string)
+	table.clear(game.last)
+	prompt(name).Triggered:Fire(game.player)
+	Mock.step(0.5)
+end
+d.tickets, d.tier = 1, 7
+again()
+use("ClawOdds")
+check(game.last.openMachine and not game.last.aim and d.tickets == 1, "the second button only opens the odds")
+Mock.require(Arcade.client:FindFirstChild("Hud")).closePanel()
+Mock.step(0.5)
+use("Claw")
+Mock.step(2)
+check(game.last.aim and not game.last.openMachine and d.tickets == 1, "the first button plays at once; the ticket is only spent at GRAB")
 
 Arcade.done("stand")

@@ -191,9 +191,9 @@ function Arcade.start()
 
 	-- one turn at the claw; returns every message it caused
 	local clawPlayer = ClawPlayer.new(player, plot)
-	function game.play(tier: number, centred: boolean): { [string]: any }
+	function game.play(tier: number): { [string]: any }
 		table.clear(last)
-		last.result = clawPlayer:play(tier, centred)
+		last.result = clawPlayer:play(tier)
 		return table.clone(last)
 	end
 

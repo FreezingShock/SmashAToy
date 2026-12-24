@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Breaking = require(Shared.Breaking)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
+local Pool = require(Shared.Pool)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
@@ -35,6 +36,11 @@ local Snapshot = {}
 
 function Snapshot.send(session: Session)
 	local data = session.data
+	local prize = Codex.payToys(data, book)
+	if prize > 0 then
+		Rules.earn(data, prize)
+		toast(session.player, "Toy set reward", "good", { kind = "prize", amount = prize })
+	end
 	local waiting = Codex.waiting(data, book)
 	if waiting > session.waiting then
 		toast(session.player, "Set reward ready! Claim it in your BOOK.", "good", { kind = "reward" })
@@ -58,7 +64,7 @@ function Snapshot.send(session: Session)
 		end
 		local fee, ticket = Rules.playFee(data, Economy, i)
 		tiers[i] = { rarity = info.rarity, value = info.value, stage = Rules.clawStage(data, Economy, i),
-			playCost = fee, ticket = ticket, toys = names }
+			playCost = fee or Pool.price(Economy, i, Rules.clawStage(data, Economy, i)), ticket = ticket, toys = names }
 	end
 	local looseVoxels, looseCore = Loose.left(session.player, session.plot.padPosition)
 	local stash = {}
@@ -72,7 +78,8 @@ function Snapshot.send(session: Session)
 				id = toy.id,
 				name = toy.name,
 				rarity = toy.rarity,
-				power = Breaking.power(toy, Config.Rarity[toy.rarity].tier, record.trait, record.size),
+				power = Breaking.power(toy, Config.Rarity[toy.rarity].tier, record.trait, record.size)
+					* Pool.ease(Economy, Config.Rarity[toy.rarity].tier, data.tier),
 				mult = record.mult,
 				trait = record.trait,
 				size = record.size,
@@ -106,6 +113,7 @@ function Snapshot.send(session: Session)
 		capacity = stats.bag,
 		tier = data.tier,
 		clawStage = data.clawStage,
+		dry = data.dry, -- wins towards a golden play, by machine
 		upgrades = costs,
 		stats = stats,
 		tiers = tiers,
@@ -117,11 +125,14 @@ function Snapshot.send(session: Session)
 		toolLevels = data.toolLevels,
 		settings = data.settings,
 		won = data.won,
+		finds = data.finds,
 		seen = data.seen,
 		claimed = data.claimed,
 		charms = data.charms,
 		grabs = data.grabs,
 		sold = data.sold,
+		built = data.built, -- shared/Builds
+		vip = Checkout.perk(session, "arch") > 1, -- the gold buttons are theirs
 		workers = data.workers,
 		crew = data.crew,
 		workerRoom = data.workerRoom,

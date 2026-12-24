@@ -38,24 +38,21 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				Sales.sell(session, (plot.prompts.sell.Parent :: BasePart).Position)
 			end
 		end)
-		plot.prompts.claw.Triggered:Connect(function(player)
-			local session = owner(player)
-			if session and not session.game then
-				send(player, "openMachine")
-			end
-		end)
-		plot.prompts.drop.Triggered:Connect(function(player)
-			local session = owner(player)
-			if session and not session.game then
-				send(player, "openDrop")
-			end
-		end)
-		plot.prompts.cannon.Triggered:Connect(function(player)
-			local session = owner(player)
-			if session and not session.game then
-				send(player, "openCannon") -- its stand is only there once it is built
-			end
-		end)
+		-- a play stand: its first button plays at once, its second opens the machine's ODDS window
+		for play, message in { claw = "openMachine", drop = "openDrop", cannon = "openCannon" } do
+			plot.prompts[play].Triggered:Connect(function(player)
+				local session = owner(player)
+				if session and not session.game then
+					send(player, "playStand", { play = play })
+				end
+			end)
+			plot.prompts[play .. "Odds"].Triggered:Connect(function(player)
+				local session = owner(player)
+				if session and not session.game then
+					send(player, message) -- the cannon's stand is only there once it is built
+				end
+			end)
+		end
 		plot.prompts.chute.Triggered:Connect(function(player)
 			local session = owner(player)
 			if session and not session.game then
@@ -80,16 +77,6 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				send(player, "openRebirth")
 			end
 		end)
-		for id, prompts in plot.gear do
-			for reach, prompt in prompts do
-				prompt.Triggered:Connect(function(player)
-					local session = owner(player)
-					if session then
-						Upgrades.gear(session, id, reach :: any)
-					end
-				end)
-			end
-		end
 	end
 
 	-- the walk-in shops: the counter opens the buy screen, a stand opens it on that item

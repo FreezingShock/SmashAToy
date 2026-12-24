@@ -149,10 +149,12 @@ do
 		return Store.status(Store.get(id), buyer, ids or StoreIds, now)
 	end
 	local live = { passes = { vip = 1, lucky_star = 2 }, products = { boost_power = 3, coins_1 = 4, first_warmup = 5, first_smash = 6 } }
+	check(Store.Open == true, "the shop is open: Nate said so on 2026-12-23")
+	Store.Open = false
 	check(status("vip", nil, live) == "soon" and status("coins_1", nil, live) == "soon", "nothing sells while the shop is closed")
-	check(Store.Open == false, "the shop stays closed until Nate opens it")
 	Store.Open = true
-	check(status("vip") == "soon" and status("vip", nil, live) == "ok", "nothing is sold before it has an id")
+	local none = { passes = {}, products = {} }
+	check(status("vip", nil, none) == "hidden" and status("boost_luck", nil, live) == "hidden" and status("vip", nil, live) == "ok", "what has no id yet is left out of an open shop")
 	check(status("vip", { passes = { vip = true } }, live) == "owned", "an owned pass says so")
 	check(status("lucky_star", nil, live) == "soon" and status("lucky_star", { testing = true }) == "soon", "an unfinished pass is never for sale")
 	check(status("coins_1", nil, live) == "ok", "coins sell once the shop is open")
@@ -160,7 +162,6 @@ do
 	check(status("coins_1", { restricted = true, testing = true }) == "hidden", "coins are hidden where random items are not allowed")
 	check(status("first_smash", { restricted = true, testing = true }) == "hidden", "and so are bundles with coins")
 	check(status("boost_power", { restricted = true }, live) == "ok", "plain boosts are not")
-	Store.Open = false
 	check(status("first_warmup", { purchases = { first_warmup = 1 } }, live) == "gone", "a first-time deal is one per player")
 	local on = Store.hotDeals(now)
 	for _, item in Store.Products.hot do
@@ -206,7 +207,37 @@ do -- the price Roblox says this player pays, never one worked out here
 		[501] = { UserBasePriceInRobux = 149, PriceDiscountDetails = {} } }
 	Prices.load("test", function() end)
 	check(Prices.of(power) == 24 and Prices.before(power) == 29 and Prices.lower(), "a Roblox Plus price, and the one before it")
+	check(Prices.sold(power) and Prices.sold(titan) == false, "and is known to be off sale")
+	local DealCard = Mock.require(client:FindFirstChild("DealCard"))
+	local view = { now = 0, store = { passes = {}, trials = {}, purchases = {}, restricted = false, testing = false } } :: any
+	check(DealCard.status(titan, view) == "hidden" and DealCard.status(power, view) == "ok", "so an open shop leaves it out")
+	view.store.passes = { titan_arms = true }
+	check(DealCard.status(titan, view) == "owned", "but its owner still sees it")
+	view.store.passes, view.store.testing = {}, true
+	check(DealCard.status(titan, view) == "ok", "and Studio can still try it")
+	Mock.account.prices[501] = { PriceInRobux = 0, UserBasePriceInRobux = 0, IsForSale = false }
+	local zero = Mock.run(client:FindFirstChild("Prices"))
+	zero.load("test", function() end)
+	check(zero.of(titan) == 149 and zero.sold(titan) == false, "a price of 0 is never shown")
+	Mock.account.prices[501] = { PriceInRobux = 149, IsForSale = true }
+	local sold = Mock.run(client:FindFirstChild("Prices"))
+	sold.load("test", function() end)
+	check(sold.sold(titan) == true, "on sale")
+	Mock.account.prices[501] = { UserBasePriceInRobux = 149, PriceDiscountDetails = {} }
 	check(Prices.of(titan) == 149, "a pass that is not on sale has the planned price")
+
+	-- the made-up discount for looking at it in Studio
+	local storage = Mock.game:GetService("ReplicatedStorage")
+	storage:SetAttribute("PlusTest", true)
+	for _, studio in { true, false } do
+		Mock.studio = studio
+		local fresh = Mock.run(client:FindFirstChild("Prices"))
+		fresh.load("test", function() end)
+		check(fresh.of(titan) == (if studio then 134 else 149) and fresh.before(titan) == (if studio then 149 else nil), "PlusTest crosses out a price in Studio, never in a live server")
+		check(fresh.of(power) == (if studio then 26 else 24), "worked out from the price before any real discount")
+	end
+	Mock.studio = true
+	storage:SetAttribute("PlusTest", nil)
 end
 
 Mock.run(server)
@@ -568,7 +599,7 @@ do
 		Hud.open(name)
 		Mock.step(1.5)
 		allSurvive(name)
-		local tabs = if name == "book" then { "TOOLS", "MACHINES", "TRAITS" } elseif name == "machine" then { "ODDS" } else {}
+		local tabs = if name == "book" then { "TOOLS", "MACHINES", "TRAITS" } else {}
 		for _, tab in tabs do
 			pressWords(tab)
 			Mock.step(0.5)
@@ -613,6 +644,56 @@ press("Section_coins")
 check(not named("Deal_coins_1"), "coins are not offered to them")
 press("Section_bundles")
 check(named("Deal_gadget_crate") and not named("Deal_boom_box") and not named("Deal_boost_buffet"), "only bundles without coins and luck still are")
+
+-- Roblox Plus: the normal price is crossed out beside the lower one, wherever a price stands
+do
+	local Prices = Mock.require(client:FindFirstChild("Prices"))
+	local DealPopup, Cart = Mock.require(client:FindFirstChild("DealPopup")), Mock.require(client:FindFirstChild("ShopCart"))
+	local of, before = Prices.of, Prices.before
+	local nothing = function() end
+	local offer = { id = "boost_power", title = "T", line = "L" }
+	local store = table.clone(state().store)
+	store.restricted, store.purchases = false, {}
+	Cart.add("boost_power")
+	Cart.add("coins_1")
+	-- a price with a line drawn through its middle
+	local function crossed(root: any, price: string): boolean
+		for _, d in root:GetDescendants() do
+			if d.Name == "Strike" and string.find(d.Parent.Text, price .. "$") then
+				check(d.Position.Y.Scale == 0.5 and not string.find(d.Parent.Text, "<s>", 1, true), "the line is the game's own, through the middle")
+				return true
+			end
+		end
+		return false
+	end
+	for _, plus in { true, false } do
+		Prices.of = function(item)
+			return if plus then item.price - 3 else item.price
+		end
+		Prices.before = function(item)
+			return if plus then item.price else nil
+		end
+		for _, compact in { false, true } do
+			local page = Mock.Instance.new("Frame")
+			local view = { compact = compact, store = store, tools = {}, now = Mock.now, closed = false, open = nothing, buy = nothing, inCart = Cart.has, carts = {} }
+			Cart.page(page, compact, view, 1000, 600, { back = nothing, pay = nothing, changed = nothing }).draw()
+			local words = texts(page)
+			check(crossed(page, "29") == plus and crossed(page, "78") == plus, "the cart crosses out each price and the total: " .. words)
+			local actions = { buy = nothing, more = nothing, no = nothing }
+			local big, small = Mock.Instance.new("Frame"), Mock.Instance.new("Frame")
+			DealPopup.new(big, compact, { store = store, tools = {} }, Mock.now, offer, actions)
+			DealPopup.small(small, compact, { width = 400, height = if compact then 76 else 190, bottom = 100, right = 10 }, { store = store, tools = {} }, Mock.now, offer, actions)
+			for name, frame in { big = big, small = small } do
+				check(crossed(frame, "29") == plus, `the {name} deal crosses out the price only with Roblox Plus`)
+			end
+			local shop = Mock.Instance.new("Frame")
+			Mock.require(client:FindFirstChild("Shop")).panel(shop, compact, { close = nothing, send = nothing }, "coins").draw({ coins = 0, tools = {}, store = store })
+			Mock.step(1.5)
+			check(crossed(shop, "49") == plus, "so does a coin card, also before the first pack")
+		end
+	end
+	Prices.of, Prices.before = of, before
+end
 
 -- while nothing is on sale the shop says so once, and no card has a dead button
 do

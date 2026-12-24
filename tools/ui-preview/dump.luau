@@ -90,7 +90,7 @@ local state = {
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
-	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
+	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, finds = data.finds, seen = { claw = true }, claimed = {},
 	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 	keepers = { pinata_pal = true, bop_bear = true }, keeperOut = "pinata_pal", keeperClock = 0,
 	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
@@ -125,26 +125,42 @@ local function shoot(name: string, build: (any, boolean) -> any)
 		screens[name .. (if compact then "-phone" else "")] = write.gui(root)
 	end
 end
-shoot("prizes", function(root, compact)
-	return screen("ClawMenu").panel(root, compact, actions)
-end)
-shoot("odds", function(root, compact)
-	local panel = screen("ClawMenu").panel(root, compact, actions)
-	panel.draw(state)
-	for _, d in root:GetDescendants() do
-		if d.ClassName == "TextLabel" and d.Text == "ODDS" then
-			d.Parent.Parent.Activated:Fire()
-			break
+-- the machines' ODDS windows: as they open, far down the list, and with a toy pressed
+local odds = table.clone(state)
+odds.dropTier, odds.dropStage, odds.cannonTier, odds.cannonStage = state.tier, 1, state.tier, 1
+odds.capsules, odds.capsuleToys, odds.fuses = state.capsules or 3, state.capsuleToys or 4, state.fuses or 0
+for name, file in { odds = "ClawMenu", ["odds-drop"] = "DropMenu", ["odds-cannon"] = "CannonMenu" } do
+	local function scrolled(root: any, share: number)
+		for _, d in root:GetDescendants() do
+			if d.ClassName == "ScrollingFrame" and d.Name == "Shelves" then
+				d.CanvasPosition = require("@lune/roblox").Vector2.new(0, math.max(0, d.CanvasSize.Y.Offset - d.Size.Y.Offset) * share)
+			end
 		end
 	end
-	-- far enough down for the longest chances, the traits'
-	for _, d in root:GetDescendants() do
-		if d.ClassName == "ScrollingFrame" and d.Parent.Name == "Stage" then
-			d.CanvasPosition = require("@lune/roblox").Vector2.new(0, if compact then 215 else 290)
-		end
+	for part, share in { [""] = 0, ["-mid"] = 0.45, ["-low"] = 0.75, ["-end"] = 1 } do
+		shoot(name .. part, function(root, compact)
+			local panel = screen(file).panel(root, compact, actions)
+			panel.draw(odds)
+			Mock.step(1)
+			scrolled(root, share)
+			Mock.step(1)
+			return { draw = function() end }
+		end)
 	end
-	return { draw = function() end }
-end)
+	shoot(name .. "-toy", function(root, compact)
+		local panel = screen(file).panel(root, compact, actions)
+		panel.draw(odds)
+		Mock.step(1)
+		for _, d in root:GetDescendants() do
+			if d.ClassName == "TextButton" and string.sub(d.Name, 1, 6) == "Entry_" then
+				d.Activated:Fire()
+				break
+			end
+		end
+		Mock.step(1)
+		return { draw = function() end }
+	end)
+end
 -- UPGRADES, a number being how many windows further down it is, then the shop as it is now, and as if it were open:
 -- "live" for anyone, "mine" for a member who owns a few things, and the pages of an item, a gift and the cart.
 local Store, StoreIds = load("Store"), load("StoreIds")
@@ -308,7 +324,7 @@ shoot("chute-notice", function(root, compact)
 	return { draw = function() end }
 end)
 -- a worker's win at the longest name there is, over PRIZES and over the play screen
-for name, window in { ["prizes-notice"] = true, ["crew-win"] = false } do
+for name, window in { ["odds-crew"] = true, ["crew-win"] = false } do
 	shoot(name, function(root, compact)
 		local Popups = screen("Popups")
 		local panel = if window then screen("ClawMenu").panel(root, compact, actions) else nil
@@ -337,7 +353,7 @@ shoot("charm-found", function(root, compact)
 	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
 	Popups.place({ x = 0.5, inset = 0, top = 60, low = false })
 	Popups.banner({ kind = "charm", charm = "headphones", rarity = "Rare", text = "Headphones", level = 3, seconds = 3.2,
-		sub = "New charm! Arcade Bits 4/4. Row complete!" })
+		sub = "+0.5s Frenzy time and 1,500 coins! Arcade Bits 3/4" })
 	Mock.step(0.9)
 	return { draw = function() end }
 end)
@@ -386,6 +402,8 @@ for _, page in { "howto", "progress" } do
 		return screen("TitlePages")[page](root, compact, actions)
 	end)
 end
+-- the server pays the toys' set rewards by itself
+load("Codex").payToys(state, load("Codex").build(Economy, toys, load("Tools").List, {}))
 shoot("book", function(root, compact)
 	return screen("Book").panel(root, compact, actions)
 end)
@@ -420,11 +438,24 @@ local function bookPage(name: string, presses: { string }, change: any?)
 	end)
 end
 bookPage("rare", { "Set_toys:Rare" })
-bookPage("tools", { "TOOLS", "Entry_anvil" })
+-- a toy's enlarged view: with many versions won, with none, and not found
+data.finds[byRarity.Common[1]] = { ["golden:huge"] = 1, ["galaxy:"] = 2, ["fiery:"] = 4, [":tiny"] = 11, ["wooden:large"] = 3 }
+data.finds[byRarity.Uncommon[2]] = { ["ruby:"] = 1 }
+data.won[byRarity.Common[1]], data.won[byRarity.Uncommon[2]] = 21, 3
+bookPage("toy", { "Entry_" .. byRarity.Common[1] })
+bookPage("toy-plain", { "Entry_" .. byRarity.Common[2] })
+bookPage("toy-unfound", { "Entry_" .. byRarity.Legendary[1] })
+bookPage("tools", { "TOOLS" })
+bookPage("tool", { "TOOLS", "Entry_hammer" })
+bookPage("tool-unfound", { "TOOLS", "Entry_nuke" })
 bookPage("machines", { "MACHINES" })
-bookPage("traits", { "TRAITS", "Entry_trait_galaxy" })
+bookPage("machines-drop", { "MACHINES", "Set_drop" })
+bookPage("machine", { "MACHINES", "Entry_claw_common_1" })
+bookPage("machine-unfound", { "MACHINES", "Entry_cannon_mythic_1" })
+bookPage("traits", { "TRAITS" })
+bookPage("trait", { "TRAITS", "Entry_trait_galaxy" })
 -- charms: a full row to claim, one claimed, one found just now, the rest partly there
-bookPage("charms", { "CHARMS" }, function(s: any)
+local function someCharms(s: any)
 	local before, claimed = s.charms, s.claimed
 	s.charms, s.claimed = {}, table.clone(claimed)
 	s.claimed["charms:Common:full"] = true
@@ -438,8 +469,13 @@ bookPage("charms", { "CHARMS" }, function(s: any)
 	return function()
 		s.charms, s.claimed = before, claimed
 	end
-end)
-bookPage("sizes", { "TRAITS", "Page_SIZES", "Entry_size_huge" })
+end
+bookPage("charms", { "CHARMS" }, someCharms)
+bookPage("charms-divine", { "CHARMS", "Set_charms:Divine" }, someCharms)
+bookPage("charm", { "CHARMS", "Entry_marble" }, someCharms)
+bookPage("charm-row", { "CHARMS", "Entry_popcorn_tub" }, someCharms)
+bookPage("charm-unfound", { "CHARMS", "Entry_ring_planet" }, someCharms)
+bookPage("size", { "TRAITS", "Entry_size_huge" })
 -- a rich, finished collection: a very long coin count, every reward claimed and big numbers
 local function rich(s: any)
 	local won, tools, seen, claimed, coins, levels = s.won, s.tools, s.seen, s.claimed, s.coins, s.toolLevels
@@ -468,7 +504,18 @@ end
 bookPage("rich-toys", { "Set_toys:Divine" }, rich)
 bookPage("rich-tools", { "TOOLS", "Entry_nuke" }, rich)
 bookPage("rich-machines", { "MACHINES" }, rich)
--- every common toy won just now, so the finds are new, the set is complete and two rewards wait
+-- a reward waiting beside a billion coins
+bookPage("claim-machines", { "MACHINES" }, function(s: any)
+	local seen, coins = s.seen, s.coins
+	s.coins, s.seen = 1000000000, {}
+	for _, rarity in load("Rarity").Order do
+		s.seen[`claw_{string.lower(rarity)}_1`] = true
+	end
+	return function()
+		s.seen, s.coins = seen, coins
+	end
+end)
+-- every common toy won just now, so the finds are new and the shelf is complete
 bookPage("done", { "Set_toys:Common" }, function(s: any)
 	local before = table.clone(s.won)
 	for _, toy in s.tiers[1].toys do
@@ -647,10 +694,10 @@ do
 	Hud.closePanel()
 	-- the upgrade card beside a machine, one step from a new rarity, and the card that follows it
 	local Card = screen("UpgradeCard")
-	local function upgradeCard(name: string)
+	local function upgradeCard(name: string, subject: string?, with: { [string]: any }?)
 		local part = Mock.Instance.new("Part", Mock.workspace)
 		local prompt = Mock.Instance.new("ProximityPrompt", part)
-		prompt:SetAttribute("UpgradeCard", "claw")
+		prompt:SetAttribute("UpgradeCard", subject or "claw")
 		prompt.Enabled = true
 		-- the card picks the machine nearest the character
 		local player = Mock.game:GetService("Players").LocalPlayer
@@ -661,6 +708,9 @@ do
 		end
 		local near = table.clone(state)
 		near.tier, near.clawStage, near.coins = 3, 3, 16000
+		for key, value in with or {} do
+			near[key] = value
+		end
 		Hud.setState(near)
 		Card.setState(near)
 		Mock.game:GetService("ProximityPromptService").PromptShown:Fire(prompt)
@@ -674,6 +724,13 @@ do
 	end
 	Card.init(function() end)
 	upgradeCard("upgradecard")
+	upgradeCard("upgradecard-short", nil, { tier = 5, clawStage = 2, coins = 68852 })
+	upgradeCard("upgradecard-top", nil, { tier = 7, clawStage = 3 })
+	upgradeCard("upgradecard-gear", "gear:magnet", { coins = 3000 })
+	upgradeCard("upgradecard-bag", "gear:bag", { coins = 10 })
+	Mock.lastInput = require("@lune/roblox").Enum.UserInputType.Gamepad1
+	upgradeCard("upgradecard-gamepad", "gear:magnet", { coins = 3000 })
+	Mock.lastInput = nil
 	Hud.open("upgraded", { tab = "claw", item = "3 3 4" })
 	Mock.step(0.8)
 	screens.upgraded = write.gui(gui:FindFirstChild("Root"))
@@ -757,6 +814,10 @@ do
 	screens["clawpath-phone"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
 	upgradeCard("upgradecard-phone")
+	upgradeCard("upgradecard-short-phone", nil, { tier = 5, clawStage = 2, coins = 68852 })
+	upgradeCard("upgradecard-top-phone", nil, { tier = 7, clawStage = 3 })
+	upgradeCard("upgradecard-gear-phone", "gear:magnet", { coins = 3000 })
+	upgradeCard("upgradecard-bag-phone", "gear:bag", { coins = 10 })
 	Hud.open("upgraded", { tab = "claw", item = "3 3 4" })
 	Mock.step(0.8)
 	screens["upgraded-phone"] = write.gui(gui:FindFirstChild("Root"))
@@ -793,6 +854,23 @@ do
 		Hud.setTool(Tools.List[1])
 		Hud.meter(0.62)
 		Mock.step(4)
+		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
+	end
+	-- the two counters at their fullest: long numbers, a full bag and the change on the coins
+	for _, view in { { "hud-counters-phone", 844, 390, true }, { "hud-counters", 1280, 720, false } } do
+		rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = view[4]
+		camera.ViewportSize = if view[4] then Vector2.new(1280, 720) else Vector2.new(844, 390)
+		Hud.resize()
+		camera.ViewportSize = Vector2.new(view[2], view[3])
+		Hud.resize()
+		local rich = table.clone(busy)
+		rich.coins, rich.capacity, rich.bagVoxels, rich.bagValue = 98765432, 45000, 38250, 4200000
+		Hud.setState(rich)
+		Mock.step(2)
+		local after = table.clone(rich)
+		after.coins, after.bagVoxels = rich.coins + 1250000, 45000
+		Hud.setState(after)
+		Mock.step(0.8)
 		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
 	end
 	-- helping in somebody's Arcade: their toy, the team, and the end of it

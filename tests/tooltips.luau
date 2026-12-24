@@ -133,6 +133,59 @@ two.SelectionLost:Fire()
 Mock.step(0.5)
 check(not title(), "and moving on closes it")
 
+-- a list that scrolls away under a mouse that lies still, which Roblox does not call leaving
+do
+	local list = target("ScrollingFrame")
+	list.ClipsDescendants = true
+	list.AbsolutePosition, list.AbsoluteSize = Vector2.new(100, 100), Vector2.new(400, 300)
+	local row = target("TextButton", list)
+	row.AbsolutePosition, row.AbsoluteSize = Vector2.new(120, 200), Vector2.new(200, 60)
+	Tooltip.attach(row, function()
+		return { title = "Row" }
+	end)
+	local input = Mock.game:GetService("UserInputService")
+	local function mouse(kind: any)
+		input.InputChanged:Fire({ UserInputType = kind, Position = Roblox.Vector3.new(180, 215, 0) }, true)
+	end
+	mouse(Enum.UserInputType.MouseMovement)
+	row.MouseEnter:Fire()
+	Mock.step(0.5)
+	check(title() == "Row", "a row of a list opens its card")
+	row.AbsolutePosition = Vector2.new(120, 190)
+	mouse(Enum.UserInputType.MouseWheel)
+	Mock.step(0.5)
+	check(title() == "Row", "a little scrolling, with the row still under the mouse, keeps it")
+	row.AbsolutePosition = Vector2.new(120, 130)
+	Mock.step(0.5)
+	check(not title(), "scrolled out from under the mouse, it closes")
+	row.AbsolutePosition = Vector2.new(120, 200)
+	row.MouseEnter:Fire()
+	Mock.step(0.5)
+	check(title() == "Row", "and opens again when the mouse is back on it")
+	row.MouseLeave:Fire()
+	Mock.step(0.5)
+
+	row.SelectionGained:Fire()
+	row.AbsolutePosition = Vector2.new(120, 350)
+	Mock.step(0.6)
+	check(title() == "Row", "a gamepad has no pointer: its row may move")
+	row.AbsolutePosition = Vector2.new(120, 420)
+	Mock.step(0.5)
+	check(not title(), "until the list has scrolled it out of sight")
+	row.SelectionLost:Fire()
+
+	row.AbsolutePosition = Vector2.new(120, 200)
+	local held = touch(Enum.UserInputState.Begin)
+	row.InputBegan:Fire(held)
+	Mock.step(0.6)
+	check(title() == "Row", "a finger opens it too")
+	held.UserInputState = Enum.UserInputState.End
+	row.AbsolutePosition = Vector2.new(120, 20)
+	Mock.step(0.5)
+	check(not title(), "and it goes with its row")
+	list:Destroy()
+end
+
 -- a finger
 local press = touch(Enum.UserInputState.Begin)
 two.InputBegan:Fire(press)
@@ -260,12 +313,6 @@ for _, tool in Tools.List do
 	draw(Tips.weapon(tool.id, "1", false), tool.id)
 end
 check(Tips.weapon("hammer", "1", true).hint == nil, "the weapon in hand needs no key")
-for i, tier in state.tiers do
-	draw(Tips.shelf(tier), tier.rarity)
-	for _, toy in tier.toys do
-		draw(Tips.prize(toy, tier.rarity), toy.id)
-	end
-end
 for _, item in Store.All do
 	draw(Tips.deal(item, Store.contents(item, state.tools, state.store.purchases, state.store.scale)), item.id)
 end

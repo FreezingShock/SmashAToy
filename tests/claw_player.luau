@@ -1,5 +1,5 @@
 -- Plays the claw machine the way a person does, through the real client: walk up, pay, hold the
--- arrow keys, let the claw go, watch the cards or skip them, click through the reveal. Used by the other tests.
+-- arrow keys, let the claw go, watch the dice or skip them, click through the reveal. Used by the other tests.
 local roblox = require("@lune/roblox")
 local Mock = require("./mock")
 
@@ -26,7 +26,7 @@ function ClawPlayer.new(player: any, plot: any)
 	-- the pit was sent on joining; walking in as a new client would get it again
 	self.toServer = storage:FindFirstChild("ToServer")
 	self.toServer:FireServer("ready")
-	-- the cards only do something in the tests that ask for it
+	-- the dice only do something in the tests that ask for it
 	Mock.require(storage.Shared:FindFirstChild("Drift")).roll = function()
 		return self.cards or table.create(5, { id = "none" })
 	end
@@ -70,8 +70,22 @@ function ClawPlayer.press(_, key: string?)
 	Mock.bound.Claw("Claw", BEGIN, if key then { KeyCode = roblox.Enum.KeyCode[key] } else nil)
 end
 
+-- waits until a paid play can be grabbed: its odds are on screen
+function ClawPlayer.ready(self)
+	Mock.step(1 / 30) -- the screen catches up with what was just lit
+	for _ = 1, 900 do
+		if not string.find(self:texts(), "ODDS...", 1, true) then
+			return
+		end
+		Mock.step(1 / 30)
+	end
+	error("the odds never showed")
+end
+
 -- lets the claw go over a toy and sees the cards through, or skips them ("skip")
 function ClawPlayer.drop(self, how: string?)
+	Mock.step(0.5)
+	self:ready()
 	self:press()
 	self:cardsHit(how)
 end
@@ -80,7 +94,7 @@ function ClawPlayer.cardsHit(self, how: string?)
 	Mock.step(0.1)
 	assert(self.last.drift and not self.last.grab, "the cards come before the grab")
 	if how == "skip" then
-		Mock.step(0.8)
+		Mock.step(1.8) -- the trip to the toy, then long enough that the press counts
 		self:press("F")
 	end
 	for _ = 1, 900 do
@@ -92,36 +106,22 @@ function ClawPlayer.cardsHit(self, how: string?)
 	assert(self.last.grab, "the claw goes down after the cards")
 end
 
--- walks up, opens the menu and pays for a game
-function ClawPlayer.start(self, tier: number?)
-	self.last = {}
+-- walks up, opens the ODDS window from the stand and plays from it
+function ClawPlayer.start(self, _tier: number?)
+	self.last, self.picked = {}, nil
 	local point = self:find("TicketStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
-	point:FindFirstChild("Claw").Triggered:Fire(self.player)
+	point:FindFirstChild("ClawOdds").Triggered:Fire(self.player)
 	Mock.step(0.3)
 	assert(self.last.openMachine, "machine menu opens")
-	self:gui("Shelf" .. (tier or 1)).Activated:Fire()
-	Mock.step(0.1)
 	-- Roblox wants every chance on show before a play
-	local function button(text: string)
-		for _, d in self.player:FindFirstChild("PlayerGui"):GetDescendants() do
-			if d.ClassName == "TextLabel" and d.Text == text then
-				return d.Parent.Parent
-			end
-		end
-		error("no button " .. text)
-	end
-	button("ODDS").Activated:Fire()
-	Mock.step(0.1)
-	assert(string.find(self:texts(), "Gold arrow", 1, true), "so are the arrow cards")
-	assert(string.find(self:texts(), "Chances are rounded", 1, true), "trait odds are one press away")
+	assert(string.find(self:texts(), "Hold", 1, true), "so are the dice faces") -- every kind of die has it
+	assert(string.find(self:texts(), "Chances are rounded", 1, true), "the window says how they are rounded")
 	if Mock.state.luck.claw.trait > 1 then -- a potion or the rebirth tree
-		assert(string.find(self:texts(), "Your luck is up", 1, true) and not string.find(self:texts(), "0.025%", 1, true), "with this player's own chances")
+		assert(string.find(self:texts(), "Your luck is up", 1, true) and not string.find(self:texts(), "1 in 8,000", 1, true), "with this player's own chances")
 	else
-		assert(string.find(self:texts(), "1 in 4,000", 1, true) and string.find(self:texts(), "0.025%", 1, true), "with the rarest one spelled out")
+		assert(string.find(self:texts(), "1 in 8,000", 1, true), "with the rarest trait spelled out")
 	end
-	button("TOYS").Activated:Fire()
-	Mock.step(0.1)
 	self:gui("Play").Activated:Fire()
 	Mock.step(0.3)
 	inserted()
@@ -134,7 +134,7 @@ function ClawPlayer.startDrop(self)
 	self.last = {}
 	local point = self:find("CapsuleStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
-	point:FindFirstChild("Drop").Triggered:Fire(self.player)
+	point:FindFirstChild("DropOdds").Triggered:Fire(self.player)
 	Mock.step(0.3)
 	self:gui("Play").Activated:Fire()
 	Mock.step(0.3)
@@ -146,7 +146,7 @@ function ClawPlayer.startCannon(self)
 	self.last = {}
 	local point = self:find("FuseStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
-	point:FindFirstChild("Cannon").Triggered:Fire(self.player)
+	point:FindFirstChild("CannonOdds").Triggered:Fire(self.player)
 	Mock.step(0.3)
 	self:gui("Play").Activated:Fire()
 	Mock.step(0.3)
@@ -154,30 +154,41 @@ function ClawPlayer.startCannon(self)
 	assert(self.last.cannonAim, "the round starts")
 end
 
--- holds the keys until the claw hangs over a spot of the machine
+-- walks the lit pick, with the keys, to the toy nearest a spot of the machine
 function ClawPlayer.steer(self, x: number, z: number)
-	local trolley, origin = self:find("Trolley"), self:find("ClawMachine"):GetAttribute("Origin")
-	-- let the trolley reach where this game starts: read too soon it still shows where the last one ended,
-	-- and if that happens to be over the toy nobody steers at all
-	Mock.step(0.5)
-	for _ = 1, 900 do
-		local at = origin:PointToObjectSpace(trolley.Position)
-		local dx, dz = x - at.X, z - at.Z
-		local near = math.abs(dx) <= 0.5 and math.abs(dz) <= 0.5
-		if math.abs(dx) < 0.1 and math.abs(dz) < 0.1 then
-			break
-		end
-		-- let go a little early, as the claw glides to a stop, then tap for the last bit
-		local slack = if near then 0.08 else 0.5
-		Mock.keys = { D = dx > slack, A = dx < -slack, S = dz > slack, W = dz < -slack }
-		Mock.step(1 / 60)
-		if near then
-			Mock.keys = {}
-			Mock.step(0.25)
+	local Claw = Mock.require(Mock.game:GetService("ReplicatedStorage").Shared:FindFirstChild("Claw"))
+	local toys = self.pit.toys
+	local want = Claw.nearest(toys, x, z)
+	-- the shortest way there from the toy that is lit
+	self.picked = self.picked or Claw.favorite(toys)
+	local keys = { W = { 0, -1 }, S = { 0, 1 }, A = { -1, 0 }, D = { 1, 0 } }
+	local paths, open = { [self.picked] = {} }, { self.picked }
+	while #open > 0 and not paths[want] do
+		local from = table.remove(open, 1)
+		for key, way in keys do
+			local to = Claw.step(toys, from, way[1], way[2])
+			if not paths[to] then
+				paths[to] = table.clone(paths[from])
+				table.insert(paths[to], key)
+				table.insert(open, to)
+			end
 		end
 	end
-	Mock.keys = {}
-	Mock.step(0.3)
+	for _, key in paths[want] do
+		self:press(key)
+		Mock.step(0.05)
+	end
+	self.picked = want
+	Mock.step(0.5)
+end
+
+-- the mouse over a place in the world
+function ClawPlayer.hover(_, at: any)
+	local point = Mock.workspace.CurrentCamera:WorldToScreenPoint(at)
+	Mock.game:GetService("UserInputService").InputChanged:Fire({
+		UserInputType = roblox.Enum.UserInputType.MouseMovement,
+		Position = V.new(point.X, point.Y, 0),
+	})
 end
 
 function ClawPlayer.gui(self, name: string): any
@@ -189,21 +200,28 @@ function ClawPlayer.gui(self, name: string): any
 	error("no " .. name .. " on screen")
 end
 
+-- a left click on a place in the world
+function ClawPlayer.click(self, at: any)
+	local point = Mock.workspace.CurrentCamera:WorldToScreenPoint(at)
+	local input = { UserInputType = roblox.Enum.UserInputType.MouseButton1, Position = V.new(point.X, point.Y, 0) }
+	self:gui("Zone").InputBegan:Fire(input)
+	Mock.game:GetService("UserInputService").InputEnded:Fire(input)
+end
+
 -- the claw goes down, bites and lifts the toy
 function ClawPlayer.lift(self)
 	assert(self.last.result, "the toy is won as soon as the claw goes down")
 	Mock.step(2)
 end
 
--- one whole game; returns the server's result. `centred`: over the middle of the toy, or else over its edge
-function ClawPlayer.play(self, tier: number, centred: boolean): any
+-- one whole game; returns the server's result
+function ClawPlayer.play(self, tier: number): any
 	self:start(tier)
-	assert(self.pit.tier == tier, "the machine holds the rarity that was picked")
 	local spot = 8
 	local prize = self.pit.toys[spot]
-	self:steer(prize.x, prize.z + (if centred then 0 else 0.85))
+	self:steer(prize.x, prize.z)
 	self:drop()
-	assert(self.last.grab and self.last.grab.index == spot, "the claw takes the toy it is over")
+	assert(self.last.grab and self.last.grab.index == spot, "the claw takes the toy that was picked")
 	self:lift()
 	assert(self.last.result.id == prize.id, "the toy that was grabbed is the toy that is won")
 	-- skip the flight, then leave. A short reveal may already be over, and then one press would leave.
@@ -211,7 +229,7 @@ function ClawPlayer.play(self, tier: number, centred: boolean): any
 		self:press()
 		Mock.step(0.8)
 	end
-	assert(string.find(self:texts(), "If fully smashed", 1, true), "the reveal says what the toy is worth")
+	assert(string.find(self:texts(), "Smash Value", 1, true), "the reveal says what the toy is worth")
 	self:press()
 	-- the claw takes the toy to its place first
 	for _ = 1, 100 do

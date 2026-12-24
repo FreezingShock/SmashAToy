@@ -13,6 +13,7 @@ local Bags = require(Shared:WaitForChild("Bags"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
@@ -227,7 +228,7 @@ local function toyEntries(state: any, actions: Panels.Actions): { Entry }
 		for _, special in { Traits.get(toy.trait) or false, Traits.size(toy.size) or false } :: { any } do
 			if special then
 				table.insert(rows, { name = `{special.name} value`, value = times(special.value) })
-				table.insert(rows, { name = `{special.name} odds`, value = `1 in {Ui.number(special.oneIn)}` })
+				table.insert(rows, { name = `{special.name} odds`, value = Pool.oneIn(1 / special.oneIn) })
 			end
 		end
 		table.insert(rows, { name = "Grip bonus", value = times(toy.mult or 1) })
@@ -739,7 +740,7 @@ local function newPage(section: Section, body: Frame, compact: boolean, actions:
 	local none = Ui.clear({ Name = "None", Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 6, Parent = stage.root })
 	Ui.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.new(1, -24, 0, if compact then 60 else 90), FontFace = Theme.Fonts.name,
 		TextSize = if compact then 15 else 22, TextColor3 = C.cream, Text = "No toys waiting. Win one from your claw machine.", Parent = none })
-	Ui.button({ parent = none, face = "cyan", text = "PRIZES", icon = "claw", glow = false, size = UDim2.new(0.8, 0, 0, if compact then 42 else 60),
+	Ui.button({ parent = none, face = "cyan", text = "ODDS", icon = "claw", glow = false, size = UDim2.new(0.8, 0, 0, if compact then 42 else 60),
 		anchor = Vector2.new(0.5, 1), position = UDim2.new(0.5, 0, 1, if compact then -12 else -24), textSize = if compact then 17 else 25 }, function()
 		actions.open("machine")
 	end)

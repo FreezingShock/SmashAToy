@@ -8,15 +8,15 @@ Nate decides this step; prices and sales are on Nate's account.
 
 Roblox's rules below were read on 2026-12-24: [passes](https://create.roblox.com/docs/production/monetization/passes), [developer products](https://create.roblox.com/docs/production/monetization/developer-products), [its Shop](https://create.roblox.com/docs/production/monetization/shop).
 
-1. Upload the sheets in `art/shop/sheets/` whose id in `StoreIds.sheets` is still 0 (7 to 9) and put the Image ids there.
+1. Upload any new sheet in `art/shop/sheets/` and put its Image id in `StoreIds.sheets`. All nine are up since 2026-12-24.
 2. Make each pass and product marked "yes" below, with the picture `art/shop/products/<id>.png` (512 x 512, the largest Roblox takes; it is cut to a circle), and put its id in `StoreIds.luau`. Done 2026-12-24 for all but the three with Lucky Potion time; `python3 tools/shop_check.py` compares them with Roblox.
    - **Passes stay off sale until launch.** Roblox always lists a pass in its own shop, so one on sale can be bought while ours is closed.
    - **Products stay unlisted** (Monetization, Shop, Item catalog, Hide from Shop). Our shop still sells them; a listed one can be bought past our checks.
    - **Managed pricing off** for each item. New ones [join by themselves](https://create.roblox.com/docs/production/monetization/managed-pricing), and it could make a pack dearer than its parts.
 3. Nothing extra for members: Roblox takes its Plus discount off by itself, and the shop shows that price.
 4. Gifts are parked. When they come back: one more product for each pass and product that is not a first-time deal, a party or a charge, at the normal price, named "Gift: ...", id under `gifts`.
-5. When everything under [Before it opens](shop.md#before-it-opens) is done and Nate says go: put the passes on sale and set `Store.Open` to true.
-6. In a private test server, buy one pass and one product, rejoin, and check both are still there.
+5. When everything under [Before it opens](shop.md#before-it-opens) is done and Nate says go: answer the questionnaire again, publish a build with `Store.Open` true, then put the seven passes on sale: [Creations](https://create.roblox.com/dashboard/creations), the game, Monetization, Passes, open one, Sales, turn on "Item for Sale", type its price from the table below, save. The shop shows a pass to everyone who joins after that. To close again: `Store.Open` false, publish, passes off sale.
+6. Before letting the public in, one real purchase with a **second account**: Studio only pretends to sell, and the creator owns every pass. The account must not be the group's owner and needs about 55 Robux. With the build of step 5 live and the experience still private, let that account in, buy Confetti Smash (49) and Loose Change (5), and look for the reveal, the coins and YOURS on the pass. Leave, join again: the pass is still YOURS, the coins are there once, and a finished toy bursts into confetti.
 7. After launch, free trials for passes can go on (the code is ready), and Roblox's own shop button stays off.
 
 The tables come from `Store.luau`: run `lune run tools/shop_launch` after any change to an item. Coin amounts are left out of the texts, since they grow and are tuned; the shop shows them.
@@ -25,8 +25,8 @@ The tables come from `Store.luau`: run `lune run tools/shop_launch` after any ch
 
 | Id | Name | Robux | Description to paste | Make it now |
 |---|---|---|---|---|
-| `double_coins` | Double Coins | 249 | Every sale pays double, forever. | yes |
-| `vip` | VIP Smasher | 199 | Every sale pays 25% more, every hit breaks 25% more, and your Arcade gets a golden sign. Forever. | yes |
+| `double_coins` | Double Coins | 199 | Every sale pays double, forever. | yes |
+| `vip` | VIP Smasher | 199 | Every sale pays 25% more, every hit breaks 25% more, and your Arcade gets a golden sign and arch. Forever. | yes |
 | `titan_arms` | Titan Arms | 149 | Every hit breaks 50% more, with every tool. Forever. | yes |
 | `quick_fuse` | Quick Fuse | 79 | Big tools recharge 50% faster. Forever. | yes |
 | `mega_magnet` | Mega Magnet | 79 | Pick up toy parts from three times as far. Forever. | yes |
@@ -67,9 +67,9 @@ The tables come from `Store.luau`: run `lune run tools/shop_launch` after any ch
 | `coins_6` | Coin Truck | 1499 | A whole truck full of coins, the biggest pack there is. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
 | `boost_double` | Double Fizz | 29 | 30 min of Double Fizz. Every sale pays double. | yes |
 | `boost_power` | Power Pepper | 29 | 30 min of Power Pepper. Every hit breaks twice as much. | yes |
-| `boost_luck` | Lucky Potion | 59 | 30 min of Lucky Potion. Every trait chance on new toys is doubled, such as 5% to 10%. All odds are in the game under PRIZES. | after the mixed rarities |
+| `boost_luck` | Lucky Potion | 59 | 30 min of Lucky Potion. Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are shown in the game before you play. | yes |
 | `boost_party` | Block Party | 99 | 30 min of Double Fizz for everyone on the server. Every sale pays double. | yes |
-| `boost_buffet` | Boost Buffet | 99 | 1 hour of Double Fizz, 1 hour of Power Pepper and 30 min of Lucky Potion. Every sale pays double and every hit breaks twice as much. Every trait chance on new toys is doubled, such as 5% to 10%. All odds are in the game under PRIZES. | after the mixed rarities |
+| `boost_buffet` | Boost Buffet | 99 | 1 hour of Double Fizz, 1 hour of Power Pepper and 30 min of Lucky Potion. Every sale pays double and every hit breaks twice as much. Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are shown in the game before you play. | yes |
 | `gadget_crate` | Gadget Crate | 99 | The Buzz Saw, the Zap Rod, 30 min of Power Pepper and a 2 minute Frenzy. | yes |
 | `arcade_starter` | Arcade Starter | 99 | The Slugger Bat, the Marble Blaster, a pile of coins and 30 min of Double Fizz. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
 | `boom_box` | Boom Box | 199 | The Boom Bundle, the Pocket Rocket, a pile of coins and 3 Mini Nuke bombs. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
@@ -82,7 +82,7 @@ The tables come from `Store.luau`: run `lune run tools/shop_launch` after any ch
 | `hot_bucket` | Bucket Splash | 99 | A big bucket of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
 | `hot_power` | Power Hour and a Half | 59 | 1 h 30 min of Power Pepper. Every hit breaks twice as much. | yes |
 | `hot_vault` | Vault Day | 399 | A whole vault of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `hot_luck` | Clover Patch | 89 | 1 hour of Lucky Potion. Every trait chance on new toys is doubled, such as 5% to 10%. All odds are in the game under PRIZES. | after the mixed rarities |
+| `hot_luck` | Clover Patch | 89 | 1 hour of Lucky Potion. Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are shown in the game before you play. | yes |
 | `hot_boom_box` | Boom Box, Extra Hot | 149 | The Boom Bundle, the Pocket Rocket, a pile of coins and 3 Mini Nuke bombs. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
 | `hot_combo` | Combo Meal | 79 | 1 hour of Double Fizz and 1 hour of Power Pepper. Every sale pays double and every hit breaks twice as much. | yes |
 | `hot_party` | Party All Night | 149 | 1 hour of Double Fizz for everyone on the server. Every sale pays double. | yes |

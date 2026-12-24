@@ -12,12 +12,13 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local CharmArt = require(script.Parent.CharmArt)
 local Particles = require(script.Parent.Particles)
+local Unbuilt = require(script.Parent.Unbuilt)
 
 local CharmShelf = {}
 
 local SHOW_AT, HIDE_AT = 60, 75 -- studs from a cabinet
 local LOOK = 0.25 -- seconds between two looks round the rooms
-local PER_LOOK = 7 -- charms stood up in one of them, so walking in never stutters
+local PER_LOOK = 3 -- charms, about 80 blocks each, stood up in one of them, so walking in never stutters
 local FRONT = 9 -- how far in front of the shelves the prompt is offered
 
 type Stand = { charm: CharmArt.Voxels, found: boolean }
@@ -108,7 +109,7 @@ function CharmShelf.update(dt: number)
 		local cabinet = plot:FindFirstChild("Charms")
 		local anchor = cabinet and cabinet:FindFirstChild("Middle") :: BasePart?
 		local room = rooms[plot]
-		if not cabinet or not anchor then
+		if not cabinet or not anchor or not Unbuilt.stands(plot, "charms") then
 			clear(plot)
 			continue
 		end

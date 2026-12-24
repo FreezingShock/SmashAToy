@@ -6,10 +6,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
+local Builds = require(Shared:WaitForChild("Builds"))
 local BuyWords = require(Shared:WaitForChild("BuyWords"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Gloves = require(Shared:WaitForChild("Models"):WaitForChild("Gloves"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
+local Drift = require(Shared:WaitForChild("Drift"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
 local Keepers = require(Shared:WaitForChild("Keepers"))
 local Prestige = require(Shared:WaitForChild("Prestige"))
@@ -201,8 +203,23 @@ end
 -- the lines beside each gear upgrade at a level; names and icons are in Shared/GearInfo
 local GEAR_ROWS: { [string]: (number, any) -> { { string } } } = {
 	claw = function(at)
-		local info = Economy.Upgrades.claw
-		return { { "Dead center", times(info.reach[at + 1]) }, { "Arrow push", percent(1 - Economy.Drift.steady * at) } }
+		local counts, order, arrows, faces = {}, {}, 0, 0
+		for _, die in Drift.dice(Economy, at) do
+			if not counts[die.name] then
+				table.insert(order, die.name)
+			end
+			counts[die.name] = (counts[die.name] or 0) + 1
+			for _, face in die.faces do
+				faces += 1
+				arrows += if table.find(Drift.Ways, face) then 1 else 0
+			end
+		end
+		local kinds = {}
+		for _, name in order do
+			table.insert(kinds, `{counts[name]} {name}`)
+		end
+		return { { "Dice", table.concat(kinds, ", ") }, { "Arrow rolls", percent(arrows / faces) },
+			{ "Dead center", times(Economy.Upgrades.claw.reach[at + 1]) } }
 	end,
 	bag = function(at, state)
 		local bag = Bags.List[at + 1]
@@ -222,6 +239,16 @@ local GEAR_ROWS: { [string]: (number, any) -> { { string } } } = {
 	end,
 }
 
+-- the same lines for the card at a gear stand: what it gives now, and after the next level
+function Upgrades.gearRows(id: string, level: number, state: any): { Row }
+	local now, after = GEAR_ROWS[id](level, state), GEAR_ROWS[id](math.min(level + 1, GearInfo.max(id)), state)
+	local rows = {}
+	for i, value in now do
+		rows[i] = row(value[1], value[2], after[i][2])
+	end
+	return rows
+end
+
 local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 	local out = {}
 	for _, id in Economy.GearOrder do
@@ -231,13 +258,12 @@ local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 		end
 		local level = upgrade.level
 		local cost = (Economy.Upgrades :: any)[id].cost
+		local stand = Builds.get(Builds.Gear[id]) :: Builds.Build
+		local missing = not Builds.has(state, stand.id)
 		local main, bulk, price = climbing(state, actions, { level = level, max = #cost, cost = function(at)
 			return cost[at + 1]
 		end, set = nothing }, "buy", id)
-		local rows, now, after = {}, GEAR_ROWS[id](level, state), GEAR_ROWS[id](math.min(level + 1, #cost), state)
-		for i, value in now do
-			rows[i] = row(value[1], value[2], after[i][2])
-		end
+		local rows = Upgrades.gearRows(id, level, state)
 		local bag = GearInfo.bag(id, level)
 		local following = if bag then Bags.List[level + 2] else nil
 		if following then
@@ -245,13 +271,14 @@ local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 		end
 		table.insert(out, {
 			id = id, name = GearInfo.name(id, level), about = if bag then bag.about else info.about,
-			icon = if bag then Icons.bag(level + 1) else info.icon, owned = true, level = level, max = #cost, price = price, locked = false,
+			icon = if bag then Icons.bag(level + 1) else info.icon, owned = true, level = level, max = #cost, price = if missing then nil else price, locked = missing,
 			rows = rows, perk = "A new look for your " .. string.lower(info.name), arrive = "Yours",
 			look = GearInfo.look(id, level), style = id,
 			parts = function()
 				return GearInfo.parts(id, level)
 			end,
-			main = main, bulk = bulk,
+			main = if missing then { label = `BUILD THE {string.upper(stand.name)}`, face = "grey", icon = "lock", act = nothing } else main,
+			bulk = if missing then nil else bulk,
 		})
 	end
 	-- bigger rooms are off for now: the server leaves them out (Economy.RoomExpansions)
@@ -408,7 +435,7 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 		local tier = Tiers.of(now.level, now.max)
 		local can = now.price ~= nil and not now.locked and coins >= now.price
 		local key = `{tier}{on}{now.owned}{can}`
-		setTag(if keeper and now.owned then keeper.tag elseif now.owned then (if now.level >= now.max then "MAX" else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0),
+		setTag(if keeper and now.owned then keeper.tag elseif now.owned and not now.locked then (if now.level >= now.max then "MAX" else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0),
 			if now.owned or now.locked then "" else "coins")
 		if key == shown then
 			return

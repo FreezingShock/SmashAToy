@@ -242,7 +242,20 @@ check(look() == "claw_common_3" and hidden() == 0 and not cubes(), "to where the
 buyNext()
 Mock.step(0.3)
 check(cubes() and tostring(camera.CameraType):find("Scriptable") and humanoid.WalkSpeed == 0, "a new rarity rebuilds at once, on camera")
-Mock.step(1.2)
+-- the claw stands near a corner: the camera must not start behind the wall there (seen in Studio)
+do
+	local at, room = machine:GetAttribute("Origin"), nil
+	for _, item in load("MapLayout").items do
+		if item.id == "claw" then
+			room = at * (CF.new(item.x, 0, item.z) * CF.Angles(0, math.rad(item.yaw), 0)):Inverse()
+		end
+	end
+	for _ = 1, 12 do
+		Mock.step(0.1)
+		local spot = room:PointToObjectSpace(camera.CFrame.Position)
+		check(math.abs(spot.X) < 48 and math.abs(spot.Z) < 48, `the camera stays inside the room: {spot}`)
+	end
+end
 Mock.game:GetService("UserInputService").InputBegan:Fire({ UserInputType = roblox.Enum.UserInputType.MouseButton1, KeyCode = roblox.Enum.KeyCode.A, Position = V.zero })
 Mock.step(0.8)
 check(tostring(camera.CameraType):find("Custom") and cubes(), "a click ends the camera move only")
@@ -287,9 +300,10 @@ rejoin(function(save)
 	save.tier, save.clawStage, save.coins, save.pad = 3, 3, 5000, nil
 end)
 check(look() == "claw_rare_3", "a returning player finds their machine as they left it")
-local result = claw:play(1, true)
-check(look() == "claw_common_3", "a rarity already passed is at stage 3")
-check(math.abs(result.mult - result.gradeMult * Economy.StageValue[3]) < 1e-9 or result.trait or result.size, "its toys are worth more")
+local result = claw:play(1)
+check(look() == "claw_rare_3", "only the player's own machine is played")
+local Pool = Mock.require(shared:FindFirstChild("Pool"))
+check(math.abs(result.mult - result.gradeMult * Pool.pay(Economy, 3, 3)) < 1e-9 or result.trait or result.size, "its toys are worth more")
 Mock.step(1)
 
 -- a slow device gets fewer cubes and the same ending

@@ -13,6 +13,7 @@ Economy.Start = {
 	toy = "sir_quackers", -- the free first toy: the starting hammer can never break it in one hit
 	weapons = { hammer = 4 }, -- Steel: a plain Common takes about two hits
 	upgrades = { magnet = 3 },
+	built = { "pad", "sell" }, -- what stands in their Arcade (shared/Builds)
 	-- the free first toy is the first smash of the game, so it lasts: about 7 hits, each a bigger chunk
 	-- than the last (shared/Starter). Later Commons keep ToyTiers[1].health.
 	first = { toughness = 600, ramp = 1, finish = 0.25 },
@@ -33,10 +34,36 @@ Economy.ToyTiers = {
 	{ value = 22000, health = 16000, voxels = 1100, rarity = "Mythic", unlockCost = 220000, stageCost = { 280000, 420000 }, playCost = 1150 },
 	{ value = 60000, health = 48000, voxels = 1400, rarity = "Divine", unlockCost = 600000, stageCost = { 450000, 670000 }, playCost = 2900 },
 }
-Economy.StageValue = { 1, 1.05, 1.1 } -- multiplier on toys won from a machine at stage 1, 2, 3
+Economy.StageValue = { 1, 1, 1 } -- one entry a stage; what a machine pays on top is Economy.Pool.pay
 Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's value
 Economy.CoreBonus = 2.5 -- and pays this much extra on it, so a Core is 50% of the toy and worth the walk
 Economy.Worth = 1 + Economy.CoreShare * (Economy.CoreBonus - 1) -- what a whole toy pays, x its value
+
+-- The mixed pool every toy machine draws from (shared/Pool). A machine's level is its rarity and stage, and
+-- each upgrade changes how often each rarity comes, never what a toy of that rarity is.
+Economy.Pool = {
+	-- by stage, in percent: the rarities two below, one below, one above and two above the machine's own.
+	-- Its own rarity is what is left. A rarity further below never comes.
+	shape = {
+		{ 8, 32, 7.5, 0.5 },
+		{ 5, 22, 11, 1 },
+		{ 3, 14, 16, 2 },
+	},
+	-- three rarities above and further: this many percent, and ten times less for each one more
+	beyond = 0.05,
+	-- the top rarity has a ladder of its own (Nate): 1 in 10,000,000 on the first machine, 1 in 100 on its
+	-- own first one, about twice as likely with every upgrade, then these on its stages, in percent
+	top = { first = 0.00001, stages = { 1, 2, 4 } },
+	-- the top machine's share of the rarity two below its own, by stage (one below is what is left)
+	topLow = { 14, 10, 7 },
+	-- what every toy from a machine pays on top, by rarity and stage: the best machines give few top toys
+	pay = {
+		{ 1, 1, 1 }, { 1.3, 1.25, 1.2 }, { 1.25, 1.2, 1.15 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.15, 1.15 }, { 1.3, 1.35, 1.45 }, { 2.4, 2.6, 2.9 },
+	},
+	ease = 1.5, -- each rarity above the machine's own is only this much tougher to break
+	stay = 3, -- plays a toy above the machine's rarity waits in the claw before it leaves
+	pity = 10, -- wins in a row without a toy above its rarity (on the top one: without a top toy), then a golden play
+}
 
 -- Claw tickets: one is one free play on the highest rarity unlocked. A new save starts with `start`,
 -- one more arrives every `every` seconds in the game (`premium` for Roblox Plus and Premium members), and a
@@ -84,7 +111,7 @@ Economy.Drop = {
 -- The same rule as the capsules above, for the same reason. Lengths are the field's units.
 Economy.Cannon = {
 	needs = 6, -- the claw machine's rarity before it can be built (Mythic)
-	build = 500000, -- the first step, which builds it as Legendary I
+	build = 44000, -- its button, which builds it as Legendary I (Nate, 2026-12-23)
 	priceShare = 1.2, -- later stages and rarities cost this share of the claw machine's
 	start = 3, -- fuses waiting when it is built
 	max = 99,
@@ -169,10 +196,12 @@ Economy.CodexRewards = {
 	machines = { 100, 500 },
 }
 
--- Charms (Charms.luau): how many Cores hold one, and the coins a full row pays once
+-- Charms (Charms.luau): how many Cores hold one, the coins a full row pays once (about 6 minutes of its
+-- rarity's income), and what finding one pays on the spot (about one). Their powers are in Charms.luau.
 Economy.Charms = {
 	chance = 1 / 8,
-	coins = { Common = 280, Uncommon = 800, Rare = 2900, Epic = 11000, Legendary = 32000, Mythic = 88000, Divine = 340000 },
+	coins = { Common = 850, Uncommon = 2400, Rare = 8700, Epic = 33000, Legendary = 96000, Mythic = 260000, Divine = 1000000 },
+	find = { Common = 140, Uncommon = 400, Rare = 1500, Epic = 5500, Legendary = 16000, Mythic = 44000, Divine = 170000 },
 }
 
 -- What a player on each rarity typically earns in a minute, Common to Divine: hand play with plain
@@ -188,6 +217,29 @@ function Economy.price(tier: number, minutes: number): number
 	local step = math.max(5, 10 ^ (math.floor(math.log10(coins)) - 1))
 	return math.floor(coins / step + 0.5) * step
 end
+
+-- What the buttons that build the Arcade cost, by id (shared/Builds): cheap. The first thirteen together
+-- cost about three toys, so the first better claw machine still comes at two minutes (design/economy_sim.py). The Toy Cannon's is Economy.Cannon.build; the golden arch is a VIP's, free.
+Economy.Builds = {
+	claw = 50, -- what a new player starts with
+	rail = 20,
+	bench = 25,
+	shelves = 30,
+	bags = 30,
+	drop = 50,
+	plants = 30,
+	chute = 60,
+	zone1 = 40,
+	buyer = 50,
+	zone2 = 150,
+	charms = 100,
+	art = 100,
+	keepers = 200,
+	zone3 = Economy.price(4, 0.2),
+	trim = Economy.price(4, 0.15),
+	zone4 = Economy.price(5, 0.2),
+	rebirth = Economy.price(7, 0.25),
+} :: { [string]: number }
 
 -- Keepers: toys bought once for coins, which rebuild after every smash (shared/Keepers). One stands on the pad
 -- at a time, only while no won toy is waiting. It is as tough as a plain toy of the newest rarity and pays
@@ -224,9 +276,12 @@ Economy.Weapon = {
 -- Everything in GEAR, in the order it is listed. Tiers are a fifth of the levels each.
 Economy.GearOrder = { "claw", "bag", "buyer", "magnet", "core", "frenzy" }
 Economy.Upgrades = {
+	-- each claw level turns one of the five dice into the next kind: all Steel at 5, Gold at 10, Cosmic at 15
 	claw = {
-		price = { { 1, 0.18 }, { 1, 0.34 }, { 2, 0.29 }, { 2, 0.56 }, { 3, 0.5 }, { 3, 0.8 }, { 5, 0.7 }, { 6, 0.8 }, { 7, 1.2 }, { 7, 3 } },
-		reach = { 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.67, 1.73, 1.8, 1.87 }, -- times how far off a toy's middle still counts (Economy.Qte)
+		price = { { 1, 0.12 }, { 1, 0.2 }, { 1, 0.3 }, { 2, 0.18 }, { 2, 0.25 }, { 2, 0.35 }, { 3, 0.3 }, { 3, 0.45 }, { 4, 0.5 },
+			{ 5, 0.6 }, { 5, 0.7 }, { 6, 0.75 }, { 7, 0.9 }, { 7, 1.2 }, { 7, 1.8 } },
+		-- times how far off a toy's middle still counts (Economy.Qte)
+		reach = { 1, 1.06, 1.12, 1.18, 1.24, 1.3, 1.36, 1.42, 1.48, 1.53, 1.58, 1.63, 1.69, 1.75, 1.81, 1.87 },
 	},
 	bag = {
 		price = { { 1, 0.14 }, { 1, 0.26 }, { 2, 0.21 }, { 2, 0.37 }, { 3, 0.23 }, { 3, 0.6 }, { 4, 0.25 }, { 4, 0.4 }, { 4, 0.7 }, { 5, 1 } },
@@ -324,23 +379,16 @@ Economy.Qte = {
 
 -- The cards rolled between the drop and the grab (shared/Drift). Each one is rolled on its own from the deck.
 Economy.Drift = {
-	cards = 5,
-	push = 1, -- studs one arrow moves the claw; toys stand 2.2 apart
-	bigPush = 2.4, -- a big arrow pushes this many times as far
-	goldPush = 1.8, -- a gold one this many times, and adds goldValue to the toy's worth
-	goldValue = 0.25,
-	tierGrow = 0.05, -- pushes grow this much with each rarity
-	steady = 0.06, -- and shrink this much with each claw upgrade
-	deck = {
-		{ id = "push", name = "Arrow", chance = 0.606 },
-		{ id = "none", name = "X, nothing", chance = 0.1 },
-		{ id = "big", name = "Big arrow", chance = 0.12 },
-		{ id = "gold", name = "Gold arrow", chance = 0.1 },
-		{ id = "magnet", name = "Magnet", chance = 0.03 }, -- pulls the claw right over the nearest toy
-		{ id = "twister", name = "Twister", chance = 0.03 }, -- throws the claw anywhere
-		{ id = "twin", name = "Twin grab", chance = 0.006 }, -- the toy beside it comes along
-		{ id = "trait", name = "Trait for all", chance = 0.004 }, -- one trait on every toy, for this play
-		{ id = "scramble", name = "Scramble", chance = 0.004 }, -- all toys trade places
+	cards = 5, -- dice rolled a play
+	step = 2.2, -- studs an arrow or a pull moves the claw: one toy
+	goldValue = 0.15, -- a gold face adds this to the toy's worth
+	-- the six faces of each kind of die, each as likely as the others (shared/Drift reads them). Every kind
+	-- has exactly one star, so upgrades never change how often the specials come.
+	dice = {
+		{ id = "basic", name = "Basic", faces = { "up", "left", "right", "hold", "gold", "star" } },
+		{ id = "steel", name = "Steel", faces = { "left", "right", "hold", "hold", "gold", "star" } },
+		{ id = "gold", name = "Gold", faces = { "left", "right", "hold", "gold", "pull", "star" } },
+		{ id = "cosmic", name = "Cosmic", faces = { "right", "hold", "gold", "pull", "pull", "star" } },
 	},
 }
 

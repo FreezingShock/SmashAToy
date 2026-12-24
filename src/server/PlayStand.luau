@@ -25,7 +25,8 @@ local function spec(id: string): any
 	error("MapLayout.json has no item " .. id)
 end
 
--- builds all three and returns their prompts, by PlayStands' `play`
+-- builds all three and returns their prompts, by PlayStands' `play`: the one that plays at once, and
+-- under it on the same card, as `<play>Odds`, the one that opens the chances
 function PlayStand.build(room: Instance, place: (spec: any) -> CFrame): { [string]: ProximityPrompt }
 	local prompts = {}
 	built[room] = {}
@@ -38,7 +39,13 @@ function PlayStand.build(room: Instance, place: (spec: any) -> CFrame): { [strin
 		model:SetAttribute("Origin", frame)
 		model:SetAttribute("Stand", stand.id)
 		built[room][stand.id] = model
-		prompts[stand.play] = Build.prompt(point, string.sub(stand.machine, 1, -8), "Play", stand.title, stand.style, { PromptPriced = true })
+		local name = string.sub(stand.machine, 1, -8)
+		local play = Build.prompt(point, name, "Play", stand.title, stand.style,
+			{ PromptPriced = true, PromptGroup = stand.name, PromptRow = 1, PromptRowIcon = "play", PromptCard = true })
+		local odds = Build.prompt(point, name .. "Odds", "Odds", stand.title, stand.style,
+			{ PromptGroup = stand.name, PromptRow = 2, PromptRowIcon = "luck" })
+		odds.KeyboardKeyCode, odds.GamepadKeyCode = Enum.KeyCode.F, Enum.KeyCode.DPadDown
+		prompts[stand.play], prompts[stand.play .. "Odds"] = play, odds
 		model:AddTag(PlayStands.Tag)
 	end
 	return prompts
@@ -66,9 +73,12 @@ function PlayStand.price(prompts: { [string]: ProximityPrompt }, data: any)
 	for _, stand in PlayStands.List do
 		local prompt = prompts[stand.play]
 		local coins = stand.id == "tickets" and not ticket
-		local can = if coins then data.coins >= fee else have[stand.id] > 0
-		prompt.ActionText = if coins then "Play" elseif can then `Play: 1 {stand.one}` else `No {stand.one}s yet`
-		prompt:SetAttribute("PromptPrice", if coins then Build.commas(fee) else nil)
+		-- too broke for this machine: a press is the free Common play
+		local free = coins and (fee == 0 or (data.coins < fee and Rules.playFee(data, Economy, 1) == 0))
+		local can = if coins then free or data.coins >= fee else have[stand.id] > 0
+		-- what a press will spend is on the button before it: nobody pays by surprise
+		prompt.ActionText = if coins then (if not free then "Play" elseif data.tier > 1 and fee > 0 then "Free Common play" else "Play free") elseif can then `Play: 1 {stand.one}` else `No {stand.one}s yet`
+		prompt:SetAttribute("PromptPrice", if coins and not free then Build.commas(fee) else nil)
 		prompt:SetAttribute("PromptAfford", can)
 		prompt:SetAttribute("PromptFace", if can then nil else "grey")
 	end

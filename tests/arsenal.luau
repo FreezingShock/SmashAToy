@@ -90,9 +90,20 @@ return function(part: number, of: number)
 		end)
 	end
 
+	-- A frenzy clears cooldowns, and whether one starts during a tool's own hits depends on which toys were
+	-- drawn before it. None here: the frenzy has a suite of its own.
+	Mock.step(Config.Frenzy.Seconds)
+	local served = Mock.require(Arcade.shared:FindFirstChild("Config")) -- the copy the server reads
+	local full = served.Frenzy.Full
+	served.Frenzy.Full = math.huge
 	for i, tool in Tools.List do
 		if i % of ~= part % of then
 			continue
+		end
+		-- a tool that keeps biting is timed from an empty smash meter: a frenzy started by the tools before it
+		-- would shorten its cooldown under the check below
+		if tool.bites then
+			rejoin()
 		end
 		-- a fresh, whole toy for each tool
 		if #toyFolder:GetChildren() == 0 then
@@ -126,6 +137,8 @@ return function(part: number, of: number)
 			check(voxelsShown() == after, tool.id .. " respects its cooldown")
 		end
 	end
+
+	served.Frenzy.Full = full
 
 	Arcade.done(`arsenal (part {part} of {of})`)
 end

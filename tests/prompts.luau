@@ -52,7 +52,7 @@ do
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
 	Mock.step(0.8)
 	check(card().Card.Visible and not card().Beacon.Visible, "in reach opens the card")
-	check(card().Card.Heading.Title.Text == "Claw Machine" and card().Card.Action.Text == "PLAY", "card says what it does")
+	check(card().Card.Heading.Title.Text == "Claw Machine" and card().Card.Action.Text == "PLAY FREE", "card says what it does, and that the first play is free")
 	check(card().StudsOffsetWorldSpace.Y > 1, "the card floats over its part")
 	prompt:SetAttribute("PromptRarity", "Divine")
 	Mock.step(0.1)
@@ -136,41 +136,23 @@ do
 	end
 end
 
--- two things close together never both ask for the same key --------------------
+-- a machine's upgrade card and the PLAY and ODDS beside it: one of them holds E, and only that one is up -----
 do
 	local service = Mock.game:GetService("ProximityPromptService")
 	local keyboard = roblox.Enum.ProximityPromptInputType.Keyboard
-	local claw = find("TicketStand"):FindFirstChild("PromptPoint")
-	local play = claw:FindFirstChild("Claw")
-	local sack = find("Gear_bag"):FindFirstChild("PromptPoint")
-	local one, all = sack.GearBuy, sack.GearBuyAll
-	check(play.KeyboardKeyCode == one.KeyboardKeyCode, "the stand and the sack share E")
-	local function openAt(point): boolean
-		for _, view in gui:GetChildren() do
-			if view.Name == "Prompt" and view.Adornee == point and view.Card.Visible then
-				return true
-			end
-		end
-		return false
-	end
-	rootPart.CFrame = CF.new(claw.Position)
-	one.Enabled, all.Enabled = true, true
-	-- Roblox offers the nearest for each key: E at the stand, F at the sack
-	service.PromptShown:Fire(play, keyboard)
-	service.PromptShown:Fire(all, keyboard)
+	local stand = find("TicketStand"):FindFirstChild("PromptPoint")
+	local up, odds = find("ClawMachine"):FindFirstChild("ClawUpgrade", true), stand.ClawOdds
+	rootPart.CFrame = CF.new(up.Parent.Position)
+	service.PromptShown:Fire(up, keyboard) -- nearer for E; the stand still wins F
+	service.PromptShown:Fire(odds, keyboard)
 	Mock.step(0.8)
-	check(openAt(claw) and not openAt(sack), "only the stand's card opens")
-	check(not all.Enabled, "and F does nothing meanwhile")
-	service.PromptHidden:Fire(play)
-	service.PromptShown:Fire(one, keyboard)
-	Mock.step(0.2)
-	check(all.Enabled, "nearer the sack its F is back")
-	service.PromptShown:Fire(all, keyboard)
-	Mock.step(0.8)
-	check(openAt(sack) and not openAt(claw), "and its card opens")
-	service.PromptHidden:Fire(one)
-	service.PromptHidden:Fire(all)
-	rootPart.CFrame = CF.new(claw.Position + V.new(0, 500, 0))
+	check(gui:FindFirstChild("UpgradeCard", true), "the upgrade card is up")
+	check(not odds.Enabled, "and the stand's other key rests, so its card stays away")
+	service.PromptHidden:Fire(up)
+	Mock.step(0.5)
+	check(odds.Enabled and not gui:FindFirstChild("UpgradeCard", true), "it is back when the machine lets go of E")
+	service.PromptHidden:Fire(odds)
+	rootPart.CFrame = CF.new(stand.Position + V.new(0, 500, 0))
 	Mock.step(0.8)
 end
 
@@ -254,7 +236,7 @@ do
 		check(members[1].KeyboardKeyCode ~= members[2].KeyboardKeyCode and members[1].GamepadKeyCode ~= members[2].GamepadKeyCode, key .. " rows have their own keys")
 		check(members[1].MaxActivationDistance == members[2].MaxActivationDistance, key .. " rows come into reach together")
 	end
-	for _, id in { "Character_rusty", "Character_keeper_tools", "Character_keeper_bags", "gear_claw", "gear_bag" } do
+	for _, id in { "Character_rusty", "Character_keeper_tools", "Character_keeper_bags" } do
 		check(seen[id], id .. " has one card")
 	end
 	-- every card that names a character puts that overhead name away, wherever the character stands

@@ -9,7 +9,7 @@ local WorkerRoll = require(Shared:WaitForChild("WorkerRoll"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
 local Anim = require(script.Parent.Anim)
-local ClawMenu = require(script.Parent.ClawMenu)
+local OddsList = require(script.Parent.OddsList)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Tag = require(script.Parent.Tag)
@@ -93,7 +93,7 @@ function ChuteMenu.panel(parent: Instance, compact: boolean, actions: Panels.Act
 	end
 
 	local function drawOdds()
-		local line, chips = ClawMenu.oddsList(stage, compact)
+		local line, chips = OddsList.new(stage, compact)
 		local heading, note = pick(15, 22), pick(11, 16)
 		local roll = Economy.Workers.roll
 		line("Every ride ends with a worker", C.cream, heading)

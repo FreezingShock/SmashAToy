@@ -8,10 +8,10 @@ local Traits = require(script.Parent.Traits)
 local Store = {}
 
 -- Coins can be spent on the claw machine, whose toys and traits are random, so Roblox counts coins sold
--- for Robux as a paid random item. Every outcome's percentage must be on screen before a play costs coins.
--- Nate chose to open the whole shop at once when that is done, so until then nothing is sold.
+-- for Robux as a paid random item. Every outcome's percentage must be on screen before a play costs coins: anything
+-- that breaks that has to turn this off again. Items without an id in StoreIds stay out of the open shop.
 -- See docs/reference/shop.md.
-Store.Open = false
+Store.Open = true
 -- Gifts are built but parked (Nate, 2026-12-23): no gift button shows and none is sold until this is true and the
 -- products under StoreIds.gifts exist.
 Store.Gifting = false
@@ -36,8 +36,8 @@ export type Item = {
 	of: { { id: string, count: number } }?, -- a hot deal: other items, sold together for less
 }
 
--- Roblox wants a luck item to say in numbers what it changes before it is bought. PRIZES shows each trait's own.
-local LUCK = `Double luck: {Traits.share(2)}% of new toys have a trait, not {Traits.share(1)}%`
+-- Roblox wants a luck item to say in numbers what it changes before it is bought. The ODDS window shows each trait's own.
+local LUCK = `Double luck: {Traits.share(2)}% of new toys have a trait, not {Traits.share(1)}%, and every rarity above your machine's own comes twice as often`
 
 -- what a boost does while its time runs. Time only runs while playing.
 Store.Boosts = {
@@ -58,10 +58,10 @@ Store.FrenzySeconds = 120 -- a bought Frenzy; an earned one starts at 6 (Economy
 Store.ChargeOrder = { "nuke", "frenzy", "confetti" }
 
 Store.Passes = {
-	{ id = "double_coins", name = "Double Coins", about = "Every sale pays double, forever", price = 249, hue = "orange", icon = "double",
+	{ id = "double_coins", name = "Double Coins", about = "Every sale pays double, forever", price = 199, hue = "orange", icon = "double",
 		perk = { sell = 1 } },
-	{ id = "vip", name = "VIP Smasher", about = "+25% on every sale, +25% on every hit and a golden Arcade sign", price = 199, hue = "violet",
-		icon = "trophy", perk = { sell = 0.25, power = 0.25, sign = 1 } },
+	{ id = "vip", name = "VIP Smasher", about = "+25% on every sale, +25% on every hit and a golden Arcade sign and arch", price = 199, hue = "violet",
+		icon = "trophy", perk = { sell = 0.25, power = 0.25, sign = 1, arch = 1 } },
 	{ id = "titan_arms", name = "Titan Arms", about = "Every hit breaks 50% more", price = 149, hue = "red", icon = "power",
 		perk = { power = 0.5 } },
 	{ id = "quick_fuse", name = "Quick Fuse", about = "Big tools recharge 50% faster", price = 79, hue = "pink", icon = "timer",
@@ -481,8 +481,10 @@ function Store.status(item: Item, buyer: Buyer, ids: any, now: number): string
 		return "ok"
 	end
 	local id = if item.kind == "pass" then ids.passes[item.id] else ids.products[item.id]
-	if (id or 0) == 0 or not Store.Open then
+	if not Store.Open then
 		return "soon"
+	elseif (id or 0) == 0 then
+		return "hidden" -- finished, but not made on Roblox: nothing to press, so an open shop leaves it out
 	end
 	return "ok"
 end

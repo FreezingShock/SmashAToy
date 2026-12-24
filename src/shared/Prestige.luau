@@ -4,6 +4,8 @@
 --
 -- `data` below is the save or the client's copy of the state: both have rebirths, run, stars and tree.
 
+local Charms = require(script.Parent.Charms)
+
 local Prestige = {}
 
 -- rebirthing ------------------------------------------------------------------------------------
@@ -96,7 +98,7 @@ Prestige.Tree = {
 	{ id = "giant_growth", name = "Giant Growth", line = "Special sizes show up 50% more often", icon = "size_huge", arm = "fortune", cost = 5, x = 3.3, y = 0.75, from = { "second_orbit" }, perk = "sizes", amount = 0.5 },
 	{ id = "head_start", name = "Head Start", line = "Every new run starts with the Uncommon machine", icon = "unlock", arm = "fortune", cost = 5, x = 3.25, y = -0.95, from = { "ticket_comet" }, perk = "startTier", amount = 1 },
 	{ id = "lucky_ticket", name = "Lucky Ticket", line = "1 in 4 tickets is handed straight back", icon = "ticket_gold", arm = "fortune", cost = 5, x = 2.95, y = -2.7, from = { "ticket_comet" }, perk = "ticketKeep", amount = 0.25 },
-	{ id = "golden_hour", name = "Golden Hour", line = "Gold arrows pay twice as much", icon = "gold_up", arm = "fortune", cost = 8, x = 4.2, y = 2.85, from = { "double_grab" }, perk = "gold", amount = 1 },
+	{ id = "golden_hour", name = "Golden Hour", line = "Gold dice pay twice as much", icon = "gold_up", arm = "fortune", cost = 8, x = 4.2, y = 2.85, from = { "double_grab" }, perk = "gold", amount = 1 },
 	{ id = "comet_crew", name = "Comet Crew", line = "Workers work 30% faster", icon = "gear", arm = "fortune", cost = 8, x = 4.4, y = 0.95, from = { "giant_growth" }, perk = "crew", amount = 0.3 },
 	{ id = "old_contracts", name = "Old Contracts", line = "Claw machine upgrades cost 15% less", icon = "blueprint", arm = "fortune", cost = 8, x = 4.45, y = -1.2, from = { "head_start" }, perk = "clawCost", amount = 0.15 },
 	{ id = "muscle_memory", name = "Muscle Memory", line = "Weapons keep half their levels when you rebirth", icon = "fists", arm = "fortune", cost = 8, x = 4.15, y = -2.95, from = { "lucky_ticket" }, perk = "keepWeapons", amount = 0.5 },
@@ -118,11 +120,11 @@ function Prestige.owns(data: any, id: string): boolean
 	return data.tree[id] == true
 end
 
--- the amount of an upgrade the player owns, or 0
+-- the amount of an upgrade the player owns, or 0, with what their charms add to it
 function Prestige.perk(data: any, perk: string): number
 	local node = byPerk[perk]
 	local tree = data.tree
-	return if node and tree and tree[node.id] then node.amount else 0
+	return (if node and tree and tree[node.id] then node.amount else 0) + Charms.perk(data.charms, perk)
 end
 
 -- "owned", "open" (its turn has come; the Stars may still be missing) or "locked"

@@ -36,6 +36,7 @@ export type Place = {
 	x: number, -- 0 to 1 across the screen, and the side they hang from
 	inset: number, -- pixels in from that side
 	top: number, -- the first one's top edge
+	quiet: boolean?, -- see Panels.Panel
 	low: boolean, -- stacked up from the bottom instead
 	slot: Vector2?, -- one at a time here instead, from the middle of the screen: a window with room in its header
 	max: number?,
@@ -155,8 +156,10 @@ end
 
 -- notices ------------------------------------------------------------------------------
 
+local early = false -- a new player who has not sold yet: see Popups.firstSale
+
 local function limit(): number
-	return if banner or place.slot then 1 else (place.max or layout.pop.max)
+	return if banner or place.slot or early then 1 else (place.max or layout.pop.max)
 end
 
 local function bannerRoom(): number
@@ -358,10 +361,22 @@ local function open(data: Message)
 	endLater(notice)
 end
 
--- the next message that may be shown now; news that can wait stays while a window is open
+-- news that can wait stays while a window is open, and a quiet window holds all but refusals
+local function held(kind: Notices.Kind): boolean
+	return (place.low and kind.later == true) or (place.quiet == true and not kind.no)
+end
+
+-- the next message that may be shown now
 local function nextUp(): number?
+	-- finds (Notices `sold`) are said one at a time: a worker ticket waits while a new charm is up
+	local finding = banner ~= nil and Notices.kind((banner :: Banner).id).sold == true
+	for _, notice in live do
+		finding = finding or notice.kind.sold == true
+	end
 	for i, data in waiting do
-		if not (place.low and Notices.kind(data.kind, data.tone).later) then
+		local kind = Notices.kind(data.kind, data.tone)
+		-- before the first sale one thing is said at a time; a refusal still shakes its head at once
+		if not (held(kind) or finding and kind.sold or early and (kind.sold or banner and not kind.no)) then
 			return i
 		end
 	end
@@ -522,6 +537,18 @@ function Popups.banner(data: Message)
 		return
 	end
 	endBanner(true)
+	-- a find on the marquee has the screen to itself: a find already on a ticket makes way
+	if kind.sold then
+		for i = #live, 1, -1 do
+			local notice = live[i]
+			if notice.kind.sold then
+				if os.clock() - notice.born < K.Least then
+					table.insert(waiting, 1, notice.message)
+				end
+				endNotice(notice)
+			end
+		end
+	end
 
 	local level = math.clamp(data.level or 2, 1, 3)
 	local compact, pop, size = layout.compact, layout.pop, SCALES[level]
@@ -532,7 +559,7 @@ function Popups.banner(data: Message)
 	-- a call to hit the thing in the middle of the screen sits low, above the guide card
 	local fixed = kind.low and not place.low
 	if fixed then
-		top = layout.screen.h - layout.hint.bottom - layout.hint.height - height - 8
+		top = layout.screen.h - layout.hint.bottom - layout.hint.height - (if layout.compact then 0 else layout.hint.saving) - height - 8
 	end
 	local root = Ui.clear({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, top + height / 2 + 4),
 		Size = UDim2.fromOffset(width, height), ZIndex = 2, Parent = parent })
@@ -677,15 +704,27 @@ function Popups.place(where: Place)
 			Anim.moveTo(one.root, UDim2.new(0.5, 0, 0, where.top + one.root.Size.Y.Offset / 2 + 4))
 		end
 	end
-	if where.low then
-		for i = #live, 1, -1 do
-			if live[i].kind.later then
-				putAway(i)
-			end
+	for i = #live, 1, -1 do
+		if held(live[i].kind) then
+			putAway(i)
 		end
 	end
 	arrange()
 	pump()
+end
+
+-- Until a new player's first sale there is one ticket at a time, and news of what they found
+-- (Notices `sold`) waits for it.
+function Popups.firstSale(waitingForIt: boolean)
+	if early ~= waitingForIt then
+		early = waitingForIt
+		pump()
+	end
+end
+
+-- whether a message of this kind is waiting for that sale
+function Popups.holds(kind: string?): boolean
+	return early and Notices.kind(kind).sold == true
 end
 
 -- while paused, notices wait instead of running out unseen

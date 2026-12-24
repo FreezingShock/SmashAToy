@@ -10,7 +10,7 @@
 --   top left       the chat: its bar behind Roblox's own button, new messages down to the menu tray (on a phone
 --                  beside the tray). Typing opens it over the tray (Chat.luau)
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
---   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, WORKERS, ITEMS, REWARDS, MY ARCADE), halfway down; under
+--   left           the menu tray (SHOP, UPGRADES, ODDS, BOOK, WORKERS, ITEMS, REWARDS, MY ARCADE), halfway down; under
 --                  it, in Studio only, the test save label
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the guide card
 --   bottom right   the sprint bar, above Roblox's jump button on touch screens; over it the player list,
@@ -59,7 +59,7 @@ export type Layout = {
 	-- On a phone `chip` is the button that opens it, and `head` is 0: the button says how many are here
 	players: { right: number, bottom: number, width: number, head: number, row: number, gap: number, pad: number, most: number,
 		chip: { right: number, bottom: number, width: number, height: number }? },
-	hint: { bottom: number, width: number, height: number },
+	hint: { bottom: number, width: number, height: number, saving: number },
 	-- the small deal card. On the right, over the folded player list and the guide card, or on a phone in the guide card's place
 	deal: { bottom: number, right: number?, width: number, height: number },
 	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
@@ -109,10 +109,10 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		top = pick(14, 18, 8),
 		right = pick(16, 20, 10),
 		width = pick(230, 240, 172),
-		height = pick(64, 68, 44),
+		height = pick(60, 66, 44),
 		gear = pick(54, 60, 40),
 		gap = pick(12, 14, 10),
-		bag = pick(58, 62, 42),
+		bag = pick(62, 64, 42),
 	}
 	-- two columns of four (Windows.Buttons)
 	local gap, pad = pick(10, 10, 6), pick(11, 11, 5)
@@ -135,10 +135,11 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local hintWidth = math.min(pick(660, 660, 440), w - 24)
 	local hintHeight = pick(108, 112, 38)
 	local hintBottom = toolName.bottom + toolName.height + 2
+	local hintSaving = pick(26, 26, 18) -- the line on top of the card that names what to save for
 	-- the strip is as tall as Roblox's own bar, which keeps its real size
 	local strip = math.ceil(58 / factor)
 	local chatWidth = math.min(pick(340, 340, 260), math.floor((w - toyWidth) / 2) - 12)
-	local floor = if chatWidth > (w - hintWidth) / 2 - 8 then hintBottom + hintHeight else toolName.bottom + toolName.height
+	local floor = if chatWidth > (w - hintWidth) / 2 - 8 then hintBottom + hintHeight + hintSaving else toolName.bottom + toolName.height
 	local chat = {
 		width = chatWidth,
 		bar = strip,
@@ -212,6 +213,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			bottom = hintBottom,
 			width = hintWidth,
 			height = hintHeight,
+			saving = hintSaving,
 		},
 		deal = if compact
 			then { bottom = toolName.bottom + 2, width = math.min(456, w - 24), height = 60 }

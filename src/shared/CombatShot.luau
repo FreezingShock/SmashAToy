@@ -188,8 +188,8 @@ end
 
 CombatShot.Cut = 1 -- seconds into the finishing blow when the view changes place
 
--- two cuts, both going by where the player stands so they are never in the way: side on to the burst,
--- then high on the other side over everything it dropped. The bigger the toy, the bigger its blocks, so
+-- two cuts, both on the player's side of the pad and off to one side of them: the burst,
+-- then high across on the other side over everything it dropped. The bigger the toy, the bigger its blocks, so
 -- the camera goes up and back to see past the near ones.
 function Views.final(s: Scene): View
 	local wide = math.max(s.half.X, s.half.Z, s.half.Y * 0.7)
@@ -198,7 +198,7 @@ function Views.final(s: Scene): View
 	local high = big * s.half.Y -- the blocks of a tall toy still hang up there when it starts
 	local a = round(s.stand)
 	local first = s.t < CombatShot.Cut
-	local cut = if s.cuts then s.cuts[if first then 1 else 2] else { turn = s.side * (if first then 1.7 else -0.9), high = 0, reach = 1 }
+	local cut = if s.cuts then s.cuts[if first then 1 else 2] else { turn = s.side * (if first then 0.7 else -0.55), high = 2, reach = 1 }
 	local turn = a + cut.turn
 	if first then
 		return view(turn + s.side * 0.12 * s.t, 7 + 10 * big + cut.high, (reach + 6 * big - s.t) * cut.reach, Vector3.new(0, 3 + 0.55 * high, 0),

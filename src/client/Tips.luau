@@ -11,6 +11,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local SprintRules = require(Shared:WaitForChild("Sprint"))
@@ -284,7 +285,7 @@ function Tips.cannonStep(tier: number, stage: number, total: number?, here: bool
 		return nil
 	end
 	local info, rarity = Economy.ToyTiers[tier], Rarity.Order[tier]
-	local rows: { Row } = { { icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Economy.StageValue[stage]) } }
+	local rows: { Row } = { { icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Pool.pay(Economy, tier, stage)) } }
 	if total then
 		table.insert(rows, { icon = "up", name = "To get here", value = coins(total), color = if state.coins >= total then C.green else C.red })
 	end
@@ -301,7 +302,7 @@ function Tips.dropStep(tier: number, stage: number, total: number?, here: boolea
 	end
 	local info, rarity = Economy.ToyTiers[tier], Rarity.Order[tier]
 	local rows: { Row } = {
-		{ icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Economy.StageValue[stage]) },
+		{ icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Pool.pay(Economy, tier, stage)) },
 		{ icon = "star", name = "Gold pegs", value = tostring(Economy.Drop.litPegs[stage]) },
 	}
 	if total then
@@ -419,41 +420,6 @@ function Tips.toy(): Tip?
 		tags = tagsOf(toy.rarity, toy.trait, toy.size), bar = { share = share, face = if share > 0.55 then "lime" elseif share > 0.25 then "yellow" else "red" }, rows = rows }
 end
 
--- a toy in a list of winnable ones: `toy` is one of state.tiers[n].toys
-function Tips.prize(toy: { id: string, name: string, won: number, bonus: number }, rarity: string, hint: string?): Tip
-	local tier = tierOf(rarity)
-	local found = toy.won > 0
-	return { title = toy.name, kicker = if found then `{rarity} toy` else `{rarity}, not won yet`, toy = { id = toy.id, unknown = not found }, rarity = rarity,
-		text = if found then "Yours for good. Its bonus counts on every sale." else `Win it once for {Rich.paint(`+{percent(toy.bonus)}`, C.green)} on every sale, for good.`,
-		rows = {
-			{ icon = "trophy", name = "Times won", value = Ui.number(toy.won) },
-			{ icon = "coin_bag", name = "Parts pay about", value = coins(Economy.ToyTiers[tier].value * Economy.Worth) },
-			{ icon = "ticket", name = "Ticket chance", value = percent(Economy.Tickets.chance[tier]) },
-		},
-		hint = hint }
-end
-
--- one shelf of PRIZES: `tier` is one of state.tiers
-function Tips.shelf(tier: any): Tip?
-	if not state then
-		return nil
-	end
-	local index = tierOf(tier.rarity)
-	local open = index <= state.tier
-	local found = 0
-	for _, toy in tier.toys do
-		found += if toy.won > 0 then 1 else 0
-	end
-	return { title = `{tier.rarity} Machine`, kicker = if open then "Claw machine" else "Locked", icon = "machine", rarity = tier.rarity,
-		text = if open then nil else "Upgrade at the sign beside your claw machine to open it.",
-		bar = { share = found / math.max(1, #tier.toys), face = if found == #tier.toys then "lime" else "cyan" },
-		rows = {
-			{ icon = "toys", name = "Toys won", value = `{found} of {#tier.toys}` },
-			{ icon = "claw", name = "A play costs", value = if tier.ticket then "{ticket} 1 ticket" else coins(Economy.ToyTiers[index].playCost) },
-			{ icon = "coin_bag", name = "Toys pay about", value = coins(Economy.ToyTiers[index].value * Economy.Worth * Economy.StageValue[tier.stage or 1]) },
-		} }
-end
-
 -- the toys waiting for the pad
 function Tips.queue(): Tip?
 	if not state then
@@ -480,7 +446,7 @@ function Tips.variant(kind: string, id: string): Tip?
 	local change = math.floor((numbers.health - 1) * 100 + 0.5)
 	local rare = numbers.oneIn
 	local rows: { Row } = {
-		{ icon = "luck", name = "Chance", value = `1 in {Ui.number(rare)}` },
+		{ icon = "luck", name = "Chance", value = Pool.oneIn(1 / rare) },
 		{ icon = "coin", name = "Worth", value = times(numbers.value) },
 		{ icon = "heart", name = "Toughness", value = if change == 0 then "same" else `{if change > 0 then "+" else ""}{change}%`,
 			color = if change > 0 then C.red elseif change < 0 then C.green else nil },
@@ -564,15 +530,14 @@ function Tips.clawStep(tier: number, stage: number, total: number?, here: boolea
 	end
 	local info, rarity = Economy.ToyTiers[tier], Rarity.Order[tier]
 	local rows: { Row } = {
-		{ icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Economy.StageValue[stage]) },
-		{ icon = "claw", name = "A play costs", value = coins(info.playCost) },
+		{ icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Pool.pay(Economy, tier, stage)) },
+		{ icon = "claw", name = "A play costs", value = coins(Pool.price(Economy, tier, stage)) },
 	}
 	if total then
 		table.insert(rows, { icon = "up", name = "To get here", value = coins(total), color = if state.coins >= total then C.green else C.red })
 	end
-	local bonus = math.floor((Economy.StageValue[stage] - 1) * 100 + 0.5)
 	return { title = `{rarity} {string.rep("I", stage)}`, kicker = if here then "You are here" elseif total then "Claw upgrade" else "Yours", icon = "machine", rarity = rarity,
-		text = if bonus > 0 then `Its toys pay {Rich.paint(`+{bonus}%`, C.green)} over {rarity} I.` else `Opens the {rarity} toys.`, rows = rows,
+		text = if stage > 1 then `Rarer toys drop more often than at {rarity} I.` else `A {rarity} machine: rarer toys drop more often.`, rows = rows,
 		hint = if total then Tips.press("PICK IT") else nil }
 end
 
