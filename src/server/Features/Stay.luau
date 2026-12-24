@@ -35,7 +35,7 @@ end
 -- a toy standing on the pad, its owner's to break, with enough of it left to be worth giving
 local function canSmash(session: Session): boolean
 	local view, info = session.pad, session.padInfo
-	if not view or not info or info.first or session.unseen or os.clock() < session.risingUntil then
+	if not view or not info or info.first or info.keeper or session.unseen or os.clock() < session.risingUntil then
 		return false
 	end
 	local grid = view.grid

@@ -98,14 +98,11 @@ export type Data = {
 	inviteGift: boolean, -- this player's own gift for that has been paid
 	invitePaid: boolean, -- and the one of whoever invited them
 	friendsBrought: number, -- friends this player has been paid for
-<<<<<<< HEAD
 	stayGift: number, -- when the last free gift of the leaving offer was taken, in os.time seconds (Stay.luau)
-=======
 	keepers: { [string]: boolean }, -- Keepers bought (Keepers.luau); a rebirth leaves them
 	keeperOut: string, -- the one that stands on the pad, "" for none
 	keeperClock: number, -- when it has rebuilt itself, in os.time seconds
 	charms: { [string]: boolean }, -- the ones found, by id (Charms.luau); a rebirth keeps them
->>>>>>> origin/integration
 }
 
 function Rules.newData(): Data
@@ -182,14 +179,11 @@ function Rules.newData(): Data
 		inviteGift = false,
 		invitePaid = false,
 		friendsBrought = 0,
-<<<<<<< HEAD
 		stayGift = 0,
-=======
 		keepers = {},
 		keeperOut = "",
 		keeperClock = 0,
 		charms = {},
->>>>>>> origin/integration
 	}
 end
 
