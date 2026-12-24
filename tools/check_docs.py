@@ -100,11 +100,6 @@ check("fresh toys", [float(re.search(r"freshToys = (\d+)", luau).group(1))], [as
 aim = [float(x) for x in re.findall(r"aim(?:Perfect|Good) = ([\d.]+)", luau)]
 if f"AIM_PERFECT,AIM_GOOD={aim[0]:g},{aim[1]:g}".replace("=0.", "=.").replace(",0.", ",.") not in sim:
     errors.append(f"economy drift, aim windows: game {aim}")
-block = re.search(r"Economy\.Drift = \{(.*?)\n\}", luau, re.S).group(1)
-game = {k: float(v) for k, v in re.findall(r"\b(\w+) = ([\d.]+)", block.split("deck = {")[0])} # the simulation reads the deck itself
-model = {k.arg: float(ast.literal_eval(k.value)) for k in values["DRIFT"].keywords}
-if game != model:
-    errors.append(f"economy drift, cards: game {game}, simulation {model}")
 check("tier health", [float(t[1]) for t in tiers], [t["hp"] for t in toys])
 bonus = [float(x) for x in re.findall(r"(?:Common|Uncommon|Rare|Epic|Legendary|Mythic|Divine) = (0\.\d+)", re.search(r"Economy\.ToyBonus = \{(.*?)\}", luau).group(1))]
 shelves = ast.literal_eval(values["BONUS"])
@@ -121,6 +116,6 @@ def rolls(name):
 copy = [float(x) for k in values["SIZES"].keywords for x in ast.literal_eval(k.value)]
 check("sizes", rolls("Sizes"), copy)
 
-# Upgrade prices and values need no check: the simulation reads them out of Economy.luau itself.
+# Upgrade prices and values, and the dice, need no check: the simulation reads them out of Economy.luau itself.
 print("\n".join(errors) if errors else f"OK: {len(docs)} docs checked, economy copies agree")
 sys.exit(1 if errors else 0)

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
+local DiceKinds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DiceKinds"))
 local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
 local Rarity = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rarity"))
 local Icons = require(script.Parent.Icons)
@@ -194,29 +195,61 @@ function ClawHud.tip(text: string)
 	tip.Text = text
 end
 
--- While picking: what the player's dice can show, and above the picked toy the chance of keeping it.
--- `lines` are Odds.cards, `kinds` says which dice they are ("3 Steel, 2 Basic")
-function ClawHud.dice(lines: { any }, kinds: string)
+-- hides the line of help while a scene has the screen
+function ClawHud.quiet(on: boolean)
+	tip.Visible = not on
+end
+
+-- While picking: what the player's dice can show. `lines` are Odds.cards, for one die; `rolls` are Odds.rolls,
+-- the rare ones for the whole play; `kinds` says which dice they are ("3 Lucky Oak"). A phone sums the rare up.
+function ClawHud.dice(lines: { any }, rolls: { any }, kinds: string)
 	if not aimLayer or aimLayer:FindFirstChild("Dice") then
 		return
 	end
-	local row, wide = if compact then 17 else 30, if compact then 150 else 250
+	local list: { { text: string, percent: number, color: Color3?, icon: string? } } = {}
+	local shares = { bad = 0, rare = 0 }
+	for _, line in lines do
+		local roll = DiceKinds.roll(line.id) :: DiceKinds.Roll
+		if roll.group == "bad" or roll.group == "rare" then
+			shares[roll.group] += line.percent
+		else
+			table.insert(list, { text = roll.name, percent = line.percent, icon = roll.icon })
+		end
+	end
+	table.insert(list, 1, { text = "Bad roll", percent = shares.bad, icon = "drift_left", color = C.red })
+	if compact then
+		table.insert(list, { text = "Rare roll", percent = shares.rare, icon = "luck", color = C.gold })
+	else
+		table.insert(list, { text = "RARE ROLLS A PLAY", percent = 0, color = C.gold })
+		for _, line in rolls do
+			local roll = DiceKinds.roll(line.id) :: DiceKinds.Roll
+			local ink = Color3.fromRGB(roll.color[1], roll.color[2], roll.color[3])
+			table.insert(list, { text = roll.name, percent = line.percent, icon = roll.icon, color = ink:Lerp(C.text, 0.55) })
+		end
+	end
+	local row, wide = if compact then 17 else 23, if compact then 150 else 262
 	local panel = Ui.card({ Name = "Dice", AnchorPoint = Vector2.new(1, 0),
-		Position = if compact then UDim2.new(1, -16, 0, 74) else UDim2.new(1, -30, 0, 122),
-		Size = UDim2.fromOffset(wide, row * (#lines + 2) + 14), BackgroundColor3 = C.window, Parent = aimLayer }, C.violet)
+		Position = if compact then UDim2.new(1, -16, 0, 74) else UDim2.new(1, -30, 0, 116),
+		Size = UDim2.fromOffset(wide, row * (#list + 1) + 14), BackgroundColor3 = C.window, Parent = aimLayer }, C.violet)
 	local function words(text: string, y: number, size: number, color: Color3, x: number, align: Enum.TextXAlignment)
 		Ui.text({ Position = UDim2.fromOffset(x, y), Size = UDim2.new(1, -x - 10, 0, row), FontFace = Theme.Fonts.button, TextSize = size,
 			TextColor3 = color, TextXAlignment = align, TextWrapped = false, Text = text, ZIndex = 2, Parent = panel })
 	end
-	words("YOUR DICE", 6, if compact then 13 else 22, C.cream, 12, Enum.TextXAlignment.Left)
-	words(kinds, 6 + row, if compact then 10 else 15, C.muted, 12, Enum.TextXAlignment.Left)
-	for i, line in lines do
-		local y = 6 + row * (i + 1)
-		local icon = Icons.new(if line.id == "hold" then "drift_none" elseif line.id == "gold" then "gold_up"
-			elseif line.id == "pull" then "magnet" elseif line.id == "star" then "star" else "drift_" .. line.id, row - 4, panel)
-		icon.Position, icon.ZIndex = UDim2.fromOffset(10, y + 2), 2
-		words(line.name, y, if compact then 11 else 17, C.text, row + 14, Enum.TextXAlignment.Left)
-		words(`{math.floor(line.percent * 10 + 0.5) / 10}%`, y, if compact then 11 else 17, C.cream, row + 14, Enum.TextXAlignment.Right)
+	words(string.upper(kinds), 6, if compact then 12 else 19, C.cream, 12, Enum.TextXAlignment.Left)
+	for i, entry in list do
+		local y = 6 + row * i
+		local size = if compact then 11 else 16
+		if not entry.icon then
+			words(entry.text, y, size, entry.color :: Color3, 12, Enum.TextXAlignment.Left)
+			continue
+		end
+		local icon = Icons.new(entry.icon, row - 2, panel)
+		icon.Position, icon.ZIndex = UDim2.fromOffset(10, y + 1), 2
+		words(entry.text, y, size, entry.color or C.text, row + 14, Enum.TextXAlignment.Left)
+		-- two figures, however small it is
+		local percent = entry.percent
+		local places = if percent >= 1 then 1 else math.clamp(1 - math.floor(math.log10(math.max(percent, 1e-12))), 1, 9)
+		words(string.format(`%.{places}f`, percent) .. "%", y, size, C.cream, row + 14, Enum.TextXAlignment.Right)
 	end
 end
 

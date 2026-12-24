@@ -8,6 +8,7 @@ local Breaking = require(Shared.Breaking)
 local Claw = require(Shared.Claw)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local DiceKinds = require(Shared.DiceKinds)
 local Drift = require(Shared.Drift)
 local Landing = require(Shared.Landing)
 local Drop = require(Shared.Drop)
@@ -35,7 +36,8 @@ export type Round = {
 	x: number, -- the picked toy, where the cards start
 	z: number,
 	cards: { Drift.Card },
-	level: number?, -- of the dice, when they were rolled
+	dice: Drift.Set?, -- when they were rolled
+	into: any, -- what the rare rolls make of the won toy (Drift.become), nil without any
 	hits: { number }, -- when each card reaches the claw
 }
 
@@ -329,7 +331,7 @@ function ClawGame.play(session: any, tier: any)
 		fee = fee,
 		ticket = ticket,
 		item = if ticket then "ticket" else "coin", -- what the screen puts into the machine
-		level = session.data.upgrades.claw,
+		dice = Rules.diceSet(session.data, Economy),
 		bonus = machinePay(session, free),
 	})
 	-- the client drops by itself when time is up; this catches one that never does
@@ -368,15 +370,43 @@ local function withTrait(prize: Claw.Prize, trait: string, often: number): numbe
 	return own * Pool.chance(100, 1, nil, prize.size) * Drop.starChance(Traits.get(trait) :: Traits.Trait) * often
 end
 
+-- the chance of a toy the rare rolls changed: what it was before, and each roll that shaped it
+local function reshaped(round: Round, into: any, chance: number): number
+	local set = round.dice :: Drift.Set
+	local seen: { [string]: boolean } = {}
+	for _, card in round.cards do
+		local id = card.id
+		if Drift.rank(card) == 0 or seen[id] or id == "sweet" or id == "jackpot" or id == "vault" then
+			continue -- those change the worth, not the toy
+		end
+		seen[id] = true
+		if (id == "mythic" or id == "divine") and into.lifted > 0 then
+			-- whatever was under the claw, it becomes one of these
+			chance = 1 / #pools[into.tier]
+		end
+		chance *= Drift.often(Economy, set, id)
+		if card.trait == into.trait then
+			for _, one in Drift.traits(Economy, set, id) do
+				chance *= if one.trait.id == card.trait then one.share else 1
+			end
+		end
+	end
+	return chance
+end
+
 -- `prize` is the toy as the cards left it: a trait for all is on it, though not on the one in the pit
 local function finish(session: any, round: Round, index: number, prize: Claw.Prize, aim: string, second: number?, toys: { Claw.Prize })
 	local data = session.data
 	local toy, trait, size = host.toys[prize.id], prize.trait, prize.size
 	local spot = session.pit[index]
 	local chance, rarity = spot.chance, spot.rarity or 1
-	if trait and trait ~= spot.trait then
+	local into = round.into
+	if into then
+		toy, trait, size, rarity = host.toys[into.id], into.trait, into.size, into.tier
+		chance = reshaped(round, into, chance or 1)
+	elseif trait and trait ~= spot.trait then
 		-- the stars' "trait for all": as likely as that special, then its trait
-		chance = withTrait(spot, trait, Landing.specials(Economy).trait)
+		chance = withTrait(spot, trait, Landing.specials(Economy, round.dice :: Drift.Set).trait)
 	end
 	data.wins += 1
 	local wish = Prestige.perk(data, "wish")
@@ -385,10 +415,10 @@ local function finish(session: any, round: Round, index: number, prize: Claw.Pri
 		chance = withTrait(spot, trait, 1)
 	end
 	local grade, gradeMult = Rules.grade(Economy, { aim })
-	local gold = Drift.value(Economy, round.cards, Prestige.perk(data, "gold"))
+	local gold = Drift.value(Economy, round.cards, Prestige.perk(data, "gold"), spot.rarity)
 	data.grabs += 1
 	session.game = nil
-	countDry(session, rarity, round.golden)
+	countDry(session, spot.rarity or 1, round.golden)
 	ClawGame.award(session, {
 		toy = toy,
 		trait = trait,
@@ -399,6 +429,12 @@ local function finish(session: any, round: Round, index: number, prize: Claw.Pri
 		bonus = machinePay(session, round.free),
 		chance = chance,
 	}, { grade = grade, golden = round.golden })
+	local best = round.cards[#round.cards]
+	local shout = best and DiceKinds.roll(best.id)
+	if shout and (shout.rank or 0) >= 6 then -- the whole server hears of these
+		host.tellOthers(session.player, `{session.player.DisplayName} rolled a {string.upper(shout.name)}! {Pool.oneIn(Drift.often(Economy, round.dice :: Drift.Set, shout.id))} plays.`,
+			{ kind = "luckyWin", toy = toy.id, trait = trait, rarity = toy.rarity })
+	end
 	if round.lucky then
 		host.toast(session.player, "Lucky Ticket! That one is still yours.", "good")
 	end
@@ -480,13 +516,19 @@ function ClawGame.free(session: any): any
 	return won
 end
 
+-- where the claw ends once the cards are through, and on which toy
+local function ending(session: any, round: Round): (Drift.State, number, number, boolean)
+	local state = Drift.play(K, Economy, round.cards, #round.cards, round.x, round.z, session.pit)
+	local index, distance, slid = Claw.settle(K, state.toys, shapesOf(state.toys), state.x, state.z)
+	return state, index, distance, slid
+end
+
 -- The cards are done (or skipped): the claw goes down where they left it, onto the nearest toy. The toy is
 -- won right here; the client plays the grab, the lift and the reveal.
 local function land(session: any, round: Round)
 	local level = session.data.upgrades.claw
-	local state = Drift.play(K, Economy, round.cards, #round.cards, round.x, round.z, session.pit)
+	local state, index, distance, slid = ending(session, round)
 	local x, z, toys = state.x, state.z, state.toys
-	local index, distance, slid = Claw.settle(K, toys, shapesOf(toys), x, z)
 	if slid then
 		x, z = toys[index].x, toys[index].z
 	end
@@ -495,7 +537,7 @@ local function land(session: any, round: Round)
 		aim = "Good"
 	end
 	local second = if state.twin then Drift.beside(toys, index) else nil
-	host.send(session.player, "grab", { index = index, x = x, z = z, aim = aim, second = second })
+	host.send(session.player, "grab", { index = index, x = x, z = z, aim = aim, second = second, into = round.into })
 	finish(session, round, index, toys[index], aim, second, toys)
 end
 
@@ -544,8 +586,17 @@ function ClawGame.drop(session: any, payload: any)
 	local x, z = prize.x, prize.z
 	round.phase = "drift"
 	round.x, round.z = x, z
-	round.level = session.data.upgrades.claw
-	round.cards = Drift.roll(K, Economy, #session.pit, math.random, round.level, prize)
+	local set: Drift.Set = Rules.diceSet(session.data, Economy)
+	round.dice = set
+	round.cards = Drift.roll(K, Economy, #session.pit, math.random, set, prize)
+	if Drift.top(round.cards) > 0 then
+		-- settled now, so that the show can say what the toy turns into
+		local state, index = ending(session, round)
+		round.into = Drift.become(round.cards, state.toys[index], state.toys[index].rarity or 1, function(rarity)
+			local pool = pools[rarity]
+			return pool[math.random(#pool)]
+		end)
+	end
 	round.hits = Drift.hits(K, round.cards, at + Claw.travel(K, x, z))
 	host.send(session.player, "drift", { toy = toy, x = x, z = z, cards = round.cards, hits = round.hits })
 	-- the client says when it is done; this catches one that never does

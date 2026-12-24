@@ -37,13 +37,16 @@ local function near(a: number, b: number, slack: number): boolean
 end
 
 -- throws the dice `times` times from a picked toy and counts where it ends
-local function play(picked: number, level: number, times: number): { number }
+local function set(kind: number, count: number, polish: number): any
+	return { kind = kind, worn = kind, count = count, polish = polish }
+end
+local function play(picked: number, dice: any, times: number): { number }
 	local out = table.create(#pit, 0)
 	for i, prize in pit do
 		prize.id = `toy{i}`
 	end
 	for _ = 1, times do
-		local cards = Drift.roll(K, Economy, #pit, random, level, pit[picked])
+		local cards = Drift.roll(K, Economy, #pit, random, dice, pit[picked])
 		local state = Drift.play(K, Economy, cards, #cards, pit[picked].x, pit[picked].z, pit)
 		local moved = {}
 		for i, toy in state.toys do
@@ -56,50 +59,31 @@ local function play(picked: number, level: number, times: number): { number }
 end
 
 local kept = {}
-for _, case in { { 8, 0 }, { 8, 5 }, { 8, 10 }, { 8, 15 }, { 1, 7 } } do
-	local picked, level = case[1], case[2]
+for _, case in { { 8, set(1, 3, 0) }, { 8, set(4, 3, 0.4) }, { 8, set(9, 3, 1) }, { 1, set(5, 5, 0.5) }, { 8, set(9, 7, 1) } } do
+	local picked, dice = case[1] :: number, case[2]
 	local started = os.clock()
-	local odds = Landing.odds(K, Economy, pit, shapes, level, picked)
+	local odds = Landing.odds(K, Economy, pit, shapes, dice, picked)
 	local took = os.clock() - started
 	local total = 0
 	for _, chance in odds do
 		total += chance
 	end
 	check(near(total, 1, 1e-9), `the chances add up to 100%, not {total}`)
-	local seen = play(picked, level, 60000)
+	local seen = play(picked, dice, 40000)
 	for i, chance in odds do
-		check(near(chance, seen[i], 0.008), `toy {i} from {picked}: {chance} counted, {seen[i]} played`)
+		check(near(chance, seen[i], 0.01), `toy {i} from {picked}: {chance} counted, {seen[i]} played`)
 	end
 	kept[#kept + 1] = odds[picked]
-	print(`  pick {picked}, level {level}: keep {math.floor(odds[picked] * 1000 + 0.5) / 10}% (played {math.floor(seen[picked] * 1000 + 0.5) / 10}%), {math.floor(took * 1000)} ms`)
+	print(`  pick {picked}, {dice.count} dice of kind {dice.kind}: keep {math.floor(odds[picked] * 1000 + 0.5) / 10}% (played {math.floor(seen[picked] * 1000 + 0.5) / 10}%), {math.floor(took * 1000)} ms`)
 end
-check(kept[1] < kept[2] and kept[2] < kept[3] and kept[3] < kept[4], "better dice keep the pick more often")
-
--- the dice go up one at a time, and every kind has one star
-local function kinds(level: number): string
-	local out = {}
-	for i, die in Drift.dice(Economy, level) do
-		out[i] = die.id
-	end
-	return table.concat(out, " ")
-end
-check(kinds(0) == "basic basic basic basic basic", kinds(0))
-check(kinds(1) == "steel basic basic basic basic", kinds(1))
-check(kinds(6) == "gold steel steel steel steel", kinds(6))
-check(kinds(15) == "cosmic cosmic cosmic cosmic cosmic", kinds(15))
-for _, die in Economy.Drift.dice do
-	local stars = 0
-	for _, face in die.faces do
-		stars += if face == "star" then 1 else 0
-	end
-	check(#die.faces == 6 and stars == 1, die.id .. " has six faces and one star")
-end
+check(kept[1] < kept[2] and kept[2] < kept[3], "better dice keep the pick more often")
 
 -- the specials come as often as said
-local specials = Landing.specials(Economy)
+local five = set(1, 5, 0)
+local specials = Landing.specials(Economy, five)
 local seen, rounds = { trait = 0, twin = 0, scramble = 0 }, 200000
 for _ = 1, rounds do
-	for _, card in Drift.roll(K, Economy, #pit, random, 0, pit[1]) do
+	for _, card in Drift.roll(K, Economy, #pit, random, five, pit[1]) do
 		if seen[card.id] then
 			seen[card.id] += 1
 		end

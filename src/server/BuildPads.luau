@@ -65,7 +65,7 @@ end
 
 -- What a message is about, when that has to stand first. A screen never sends these before it does.
 local NEEDS: { [string]: string } = {
-	play = "claw", clawUp = "claw", dropPlay = "drop", dropUp = "drop", cannonPlay = "cannon", cannonUp = "cannon",
+	play = "claw", clawUp = "claw", buyDice = "claw", buyDie = "claw", dropPlay = "drop", dropUp = "drop", cannonPlay = "cannon", cannonUp = "cannon",
 	ride = "chute", buyKeeper = "keepers", putKeeper = "keepers", rebirthAsk = "rebirth", rebirth = "rebirth", dive = "rebirth",
 }
 
