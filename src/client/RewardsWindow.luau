@@ -191,6 +191,7 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 			name = stage.name,
 			color = RewardParts.color(stage),
 			strength = place(stage) / #Rewards.Stages,
+			rarity = stage.rarity,
 			tag = if stage.rarity then Tag.rarity(stage.rarity) else nil,
 			opens = if stage.rarity then "OPEN" else "COLLECT",
 			thing = function(holder)
