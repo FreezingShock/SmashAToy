@@ -31,6 +31,7 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 - A key written twice in Config keeps the last.
 
 - The finishing blow is screen only (client/FinalSmash): slow motion (client/SlowMo), two cuts, lit drops. The whole scene only for a first smash, Rare+ or Huge/Colossal, never a Keeper (`FinalSmash.worth`); the rest get a 0.35 s catch that holds nothing up. Anything new that moves by the clock near the toy should read `SlowMo.rate()`.
+- Signs have `CanQuery` off, so no ray or bounds query finds them: the finishing shot tests the parts round the pad itself, picks its two places clear of them, and cuts there and back without travelling.
 - A client module that waits (`WaitForChild`) on something the mock lacks ends a film tool with exit 0 and no file.
 
 ## Gaps
@@ -62,6 +63,7 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 | `src/client/CamTrace.luau` | Studio recorder for it |
 | `src/client/CombatCam.luau` | The fight camera |
 | `src/client/FinalSmash.luau` | The blow that finishes a toy: slow motion, the camera cuts, black bars |
+| `src/client/Declutter.luau` | Hides what stands in front of a camera, and puts it back |
 | `src/client/SlowMo.luau` | How fast the screen runs while it does |
 | `src/client/Ghost.luau` | The shape left behind by a blink |
 | `src/shared/Shots/` | What weapons shoot, throw and drop, as math |

@@ -355,6 +355,7 @@ function Hud.openMenu()
 	local controls: Menu.Controls
 	menuRoot, controls = Menu.build(windows, compact, function(choice: string)
 		if choice == "play" then
+			send("titlePlay") -- for the funnels
 			closeMenu(true)
 		else
 			Hud.open(if choice == "prizes" then "machine" else choice)
@@ -1024,7 +1025,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			return
 		elseif key == "Tab" then
 			Leaderboard.toggle()
-		elseif key == "B" or key == "ButtonY" then
+		elseif key == "B" or (key == "ButtonY" and not Prompts.upgrading()) then
 			toggle("items")
 		elseif (key == "Q" or key == "E") and (Prompts.holds(input.KeyCode) or os.clock() - talkEnded < 0.2) then
 			return -- the prompt in reach, or the conversation just left, has this press
