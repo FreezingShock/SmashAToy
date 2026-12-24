@@ -19,7 +19,7 @@ local Particles = require(script.Parent.Particles)
 local CharmFind = {}
 
 local RISE, HOLD, FLY = 0.8, 2.4, 0.55 -- seconds
-local SMALL, LARGE = 0.12, 0.42 -- studs a voxel, as it leaves the Core and at the top
+local SMALL, LARGE = 0.08, 0.26 -- studs a voxel, as it leaves the Core and at the top
 local LOW, HIGH = 0.6, 3.4 -- studs over the floor
 local BEHIND = 2.4 -- studs from the charm to the beam's middle, so the light never washes over the charm
 
@@ -86,7 +86,7 @@ local function step(dt: number)
 end
 
 -- the server found charm `id` in the Core that lay `at`; `found` of its row are the player's now
-function CharmFind.show(data: { id: string, at: Vector3, found: number })
+function CharmFind.show(data: { id: string, at: Vector3, found: number, coins: number? })
 	local charm = Charms.get(data.id)
 	local row = charm and Charms.row(charm.rarity)
 	if not charm or not row then
@@ -102,12 +102,15 @@ function CharmFind.show(data: { id: string, at: Vector3, found: number })
 	Particles.play("unlock", data.at + Vector3.new(0, 1, 0), { color = color })
 	Fx.play("reveal_show")
 	local full = data.found >= #row.charms
+	local power = Charms.Powers[charm.perk]
+	local gives = `{Charms.says(charm.perk, charm.amount)} {power.label}`
 	if Hud.isPanelOpen() then -- the marquee would cover the window: a ticket says it once that is closed
 		Hud.toast(`{charm.name}! {row.name} {data.found}/{#row.charms}` .. (if full then ", row complete" else ""), "good", { kind = "charm", charm = data.id, rarity = charm.rarity })
 		return
 	end
 	Hud.banner({ kind = "charm", charm = data.id, rarity = charm.rarity, text = charm.name, level = if full then 3 else 2, seconds = RISE + HOLD,
-		sub = `New charm! {row.name} {data.found}/{#row.charms}` .. (if full then ". Row complete!" else "") })
+		amount = data.coins,
+		sub = if full then `{row.name} complete! Its powers are doubled` else `{gives} for good. {row.name} {data.found}/{#row.charms}` })
 end
 
 -- for the tests
