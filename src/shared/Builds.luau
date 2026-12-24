@@ -190,7 +190,7 @@ local SECOND: { [string]: { [string]: string } } = {
 	WallSigns = { workers = "chute", workbench = "bench", bags = "bags" },
 	Stations = { Station1 = "zone1", Station2 = "zone2", Station3 = "zone3", Station4 = "zone4" },
 	Decor = { WallTrim = "trim", Arch = "arch" },
-	Dressing = { plant_cactus = "plants", rug_small = "plants" },
+	Dressing = { plant_cactus = "plants" },
 	Bay = { RebirthStand = "rebirth" },
 }
 local OTHER = { Bay = "pad", Dressing = "art" } -- everything else in these
