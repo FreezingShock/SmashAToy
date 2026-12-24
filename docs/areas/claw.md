@@ -32,7 +32,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - The claw game ends at the grade, before the reveal closes: what touches the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
 - The camera cuts once, then stands still (Nate: moving cameras are sickening).
 - A screen that went quiet must be brought to a later step, never ignore it (`onDrift`, `DropGame.onRolls`).
-- Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws all three from `ClawPath.Machines`.
+- Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws the machines (`ClawPath.Machines`) and the gear stands: [the card](../reference/upgrades-window.md#the-card-you-walk-up-to).
 - A test of the card sets a character and the prompt's `Enabled`.
 
 ## Gaps
@@ -57,7 +57,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 | `src/client/Messages/Tickets.luau` | The server message for a ticket a Core dropped |
 | `src/server/ClawGame.luau` | Server side: stock, fee, grab, grade, win |
 | `src/server/ClawUpgrade.luau` | The claw's steps: one, a skip, or all you can pay for |
-| `src/client/UpgradeCard.luau` | The card beside a machine that upgrades it, all three |
+| `src/client/UpgradeCard.luau` | The card beside a machine or a gear stand that upgrades it |
 | `src/client/UpgradeResult.luau` | The window after a new rarity |
 | `src/shared/Claw.luau` | Pure: what is in the pit, what the claw touches, aim |
 | `src/shared/Drift.luau` | Pure: the cards: the deck, the pushes, the scramble, the trait for all |
