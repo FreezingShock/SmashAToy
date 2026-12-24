@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Builds = require(Shared.Builds)
 local Catalog = require(Shared.Models.Catalog)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
@@ -20,7 +21,7 @@ local book = ToyList.book
 
 local Book = {}
 
-local machines: { { id: string, model: Model } } = {} -- rooms can grow, so positions are read live
+local machines: { { id: string, model: Model, plot: Instance? } } = {} -- rooms can grow, so positions are read live
 
 -- every machine standing in the world, for the collection book
 function Book.init()
@@ -29,7 +30,11 @@ function Book.init()
 		if id then
 			-- the book lists one machine per rarity, whatever stage is standing there
 			id = string.gsub(id, "^(claw_%a+)_%d$", "%1_1")
-			table.insert(machines, { id = id, model = object :: Model })
+			local plot = object.Parent
+			while plot and not string.match(plot.Name, "^Plot%d+$") do
+				plot = plot.Parent
+			end
+			table.insert(machines, { id = id, model = object :: Model, plot = plot })
 		end
 	end
 end
@@ -47,6 +52,8 @@ function Book.look(session: Session, root: BasePart)
 		local away = root.Position - machine.model:GetPivot().Position
 		if Vector3.new(away.X, 0, away.Z).Magnitude > Config.Codex.SeeRange then
 			continue
+		elseif machine.plot and not Builds.standsIn(machine.plot, machine.model) then
+			continue -- its owner has not built it: nobody sees it
 		end
 		if not session.data.seen[machine.id] then
 			found(session, machine.id)

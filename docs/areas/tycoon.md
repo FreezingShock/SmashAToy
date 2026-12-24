@@ -20,7 +20,7 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 ## Adding a thing
 
 1. A row in `Builds.List`, a price in `Economy.Builds`, a way to build in `BuildShow.Looks`, a picture in `BuildIcons` if none fits.
-2. Its parts' place in `Unbuilt.thingOf`, by the name of the model under the room.
+2. Its parts' place in `Builds.thingOf`, by the name of the model under the room.
 3. If a client module puts things of its own there, it asks `Unbuilt.stands` first.
 
 ## Lessons

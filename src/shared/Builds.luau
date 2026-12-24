@@ -178,4 +178,47 @@ end
 -- which thing a gear upgrade is bought at, by its id in Economy.Upgrades
 Builds.Gear = { claw = "bench", magnet = "bench", core = "bench", frenzy = "bench", bag = "bags", buyer = "buyer" } :: { [string]: string }
 
+-- which thing an object right under the room, or one level further down, belongs to -------------------
+local TOP = {
+	Sell = "sell", ClawMachine = "claw", TicketStand = "claw", MachineSign = "claw", DropMachine = "drop", CapsuleStand = "drop",
+	CannonMachine = "cannon", FuseStand = "cannon", WorkerChute = "chute", Conveyor = "rail", Upgrades = "bench", Shelves = "shelves",
+	Charms = "charms", KeeperShelf = "keepers",
+	Toy = "toy", -- what is on the pad: only ever held back, never bought
+}
+local SECOND: { [string]: { [string]: string } } = {
+	Gear = { ["gear-bench"] = "bench", ["gear-bag"] = "bags", ["gear-buyer"] = "buyer" },
+	WallSigns = { workers = "chute", workbench = "bench", bags = "bags" },
+	Stations = { Station1 = "zone1", Station2 = "zone2", Station3 = "zone3", Station4 = "zone4" },
+	Decor = { WallTrim = "trim", Arch = "arch" },
+	Dressing = { plant_cactus = "plants", rug_small = "plants" },
+	Bay = { RebirthStand = "rebirth" },
+}
+local OTHER = { Bay = "pad", Dressing = "art" } -- everything else in these
+
+function Builds.thingOf(plot: Instance, object: Instance): string?
+	local second: Instance? = nil
+	local top = object
+	while top.Parent ~= plot do
+		second = top
+		local up = top.Parent
+		if not up then
+			return nil
+		end
+		top = up
+	end
+	local id = TOP[top.Name]
+	if id or not second then
+		return id
+	end
+	local names = SECOND[top.Name]
+	return names and names[second.Name] or OTHER[top.Name]
+end
+
+-- whether an object in a room stands there for its owner; a room without the attribute "Built" has everything
+function Builds.standsIn(plot: Instance, object: Instance): boolean
+	local word = plot:GetAttribute("Built") :: string?
+	local id = if word then Builds.thingOf(plot, object) else nil
+	return not id or not Builds.get(id) or table.find(string.split(word :: string, ","), id) ~= nil
+end
+
 return Builds

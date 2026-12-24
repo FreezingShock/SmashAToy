@@ -174,7 +174,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
-| Build buttons: a new player's arrival (#382) | tycoon | New test save, PLAY: the smash zone and the sell stand build themselves and the toy drops onto the pad when it is done, with no flash of the finished room before. Desktop, phone, and a second player looking on |
+| Build buttons: a new player's arrival (#382) | tycoon | New test save, PLAY: the smash zone builds itself and the toy drops onto the pad when it is done, its health bar with it; the sell stand builds itself when the player turns to it. Desktop, phone, and a second player looking on |
 | Build buttons: buying (#382) | tycoon | Step on the claw machine's button: press, coins, voxels, glass, claw, lamps. No jump as the voxels turn into the real machine, no part missing or see-through, `cost` for `builds` with the smash zone, the Toy Drop and the Toy Collection, phone view too |
 | Build buttons: billboards (#382) | tycoon | Green, red with coins to go, gold VIP ONLY that opens nothing; readable across the room, out of the way close up; red turns green the moment the coins are there |
 | Build buttons: old saves (#382) | tycoon | A save from before has its whole Arcade and no buttons, except the Toy Cannon's when that was not built |

@@ -27,42 +27,6 @@ Unbuilt.onBought = function(_: Instance, _: string): boolean
 	return false
 end
 
--- which thing an object right under the room, or one level further down, belongs to -------------------
-local TOP = {
-	Sell = "sell", ClawMachine = "claw", TicketStand = "claw", MachineSign = "claw", DropMachine = "drop", CapsuleStand = "drop",
-	CannonMachine = "cannon", FuseStand = "cannon", WorkerChute = "chute", Conveyor = "rail", Upgrades = "bench", Shelves = "shelves",
-	Charms = "charms", KeeperShelf = "keepers",
-	Toy = "toy", -- what is on the pad: only ever held back, never bought
-}
-local SECOND: { [string]: { [string]: string } } = {
-	Gear = { ["gear-bench"] = "bench", ["gear-bag"] = "bags", ["gear-buyer"] = "buyer" },
-	WallSigns = { workers = "chute", workbench = "bench", bags = "bags" },
-	Stations = { Station1 = "zone1", Station2 = "zone2", Station3 = "zone3", Station4 = "zone4" },
-	Decor = { WallTrim = "trim", Arch = "arch" },
-	Dressing = { plant_cactus = "plants", rug_small = "plants" },
-	Bay = { RebirthStand = "rebirth" },
-}
-local OTHER = { Bay = "pad", Dressing = "art" } -- everything else in these
-
-function Unbuilt.thingOf(plot: Instance, object: Instance): string?
-	local second: Instance? = nil
-	local top = object
-	while top.Parent ~= plot do
-		second = top
-		local up = top.Parent
-		if not up then
-			return nil
-		end
-		top = up
-	end
-	local id = TOP[top.Name]
-	if id or not second then
-		return id
-	end
-	local names = SECOND[top.Name]
-	return names and names[second.Name] or OTHER[top.Name]
-end
-
 -- hiding and giving back ------------------------------------------------------------------------------
 
 local function put(object: Instance, saved: { [string]: any }, key: string, value: any)
@@ -108,7 +72,7 @@ end
 -- everything of the hidden things that is in the room now
 local function sweep(room: Room)
 	for _, object in room.plot:GetDescendants() do
-		local id = Unbuilt.thingOf(room.plot, object)
+		local id = Builds.thingOf(room.plot, object)
 		local all = id and room.hidden[id]
 		if all and not room.building[id :: string] then
 			hide(object, all)
@@ -242,7 +206,7 @@ function Unbuilt.update()
 			local due = room.due
 			room.due = {}
 			for _, object in due do
-				local id = object:IsDescendantOf(room.plot) and Unbuilt.thingOf(room.plot, object)
+				local id = object:IsDescendantOf(room.plot) and Builds.thingOf(room.plot, object)
 				local all = id and room.hidden[id]
 				if all then
 					hide(object, all)

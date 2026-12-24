@@ -192,6 +192,9 @@ end
 local toServer = game.toServer
 saved.coins = 60
 check(not BuildPads.allows(session, "play", nil), "the claw cannot be played before it stands")
+game.goTo((origin * roblox.CFrame.new(-34, 1, 20)).Position)
+Mock.step(1.5)
+check(next(saved.seen) == nil, "the BOOK finds no machine that is not built")
 standOn("claw")
 check(saved.built.claw and saved.coins == 10, `stepping on it buys it, {saved.coins} coins left`)
 check(not Unbuilt.stands(plot, "claw"), "it is on its way")
@@ -199,6 +202,7 @@ Mock.step(2.4)
 check(pieces() > 60, `voxels fly, {pieces()}`)
 Mock.step(6)
 check(Unbuilt.stands(plot, "claw"), "it stands")
+check(next(saved.seen) ~= nil, "now the BOOK finds it")
 off = hidden(plot.ClawMachine)
 check(off == 0, `all of it, {off} parts missing`)
 check(not Client.spot("claw") and Client.spot("rail") and Client.spot("bench"), "its button is gone and the next two are there")
