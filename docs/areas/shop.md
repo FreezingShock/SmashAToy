@@ -4,8 +4,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 **Read:** [shop](../reference/shop.md); [pop-deals](../reference/pop-deals.md) for deals that pop up; [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
 
-**Check:** `bash tools/test.sh shop deals gifts reveal upgrades gear_stands buy_words run`
-**Check:** `bash tools/test.sh shop gifts charges upgrades gear_stands buy_words run`
+**Check:** `bash tools/test.sh shop deals gifts charges reveal upgrades gear_stands buy_words run`
 
 ## Rules
 
@@ -27,6 +26,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Every row of the page has a key and a sign. Anything new a card shows must be in `DealCard.sign`, or it stays as it was.
 - `CanvasPosition` is in real pixels, sizes in the window's own: go through `pixels()`.
 - Roblox can't sell for someone else or sell a cart: gifts have their own products and the cart opens one window at a time.
+- Being short on coins opens a deal over the screen, in tests too: press NoThanks. `HudLayout` does not know the upgrade card, so `Deals` asks `UpgradeCard.open()`.
 - A test that buys something has a reveal over the screen, and pop-ups wait behind it: press it away first (`dismiss` in `tests/shop.luau`).
 - The mock hands the client the server's own tables, so keep numbers, not tables, when comparing before and after.
 - `lune run tools/ui-preview/shop_plan <out.json>` draws the quick buys, item pages and USE buttons; the `act-` screens want a picture behind them.
