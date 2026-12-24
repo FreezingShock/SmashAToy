@@ -2,13 +2,9 @@
 
 The SHOP window (Robux only), the UPGRADES window (coins only), passes, products, bundles, deals and receipts.
 
-**Read:** [shop](../reference/shop.md); [pop-deals](../reference/pop-deals.md) for deals that pop up; [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
+**Read:** [shop](../reference/shop.md); [pop-deals](../reference/pop-deals.md) for deals that pop up; [upgrades-window](../reference/upgrades-window.md) for UPGRADES and gear; [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
 
-**Check:** `bash tools/test.sh shop deals gifts reveal upgrades gear_stands buy_words run`
-**Check:** `bash tools/test.sh shop gifts charges upgrades gear_stands buy_words run`
-**Read:** [shop](../reference/shop.md); [upgrades-window](../reference/upgrades-window.md) for UPGRADES and gear; [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
-
-**Check:** `bash tools/test.sh shop gifts charges reveal claw upgrades gear_stands buy_words run`
+**Check:** `bash tools/test.sh shop deals gifts charges reveal claw upgrades gear_stands buy_words run`
 
 ## Rules
 
@@ -22,15 +18,13 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - After changing any item, run `lune run tools/shop_launch`: it rewrites the tables of names, prices and texts Nate makes the passes and products from.
 - After changing a coin pack or its growth, run `python3 design/pack_minutes.py`: it shows how many minutes of play each pack is worth on every machine.
 - Deals grow by the coins inside, never by price, and only with coins earned by playing.
-- Something bought to use once is a charge (`Store.Charges`): it is spent only when it lands, pays what smashing by hand pays, never fills the smash meter and never gives a fuse.
 - Deals pop up while playing (Nate): a small card slides in, and only a press or being short on coins opens the whole screen. The card's bar is its own time, never the offer's. Times and limits are Nate's, in `PopupDeals.luau`; no other price buttons on the play screen.
 - Something bought to use once is a charge (`Store.Charges`): it is spent only when it lands. A bomb pays what smashing by hand pays and never fills the smash meter. Buying a Frenzy never gives a fuse; a meter filled by smashing during it does, and adds its seconds.
-- No price buttons on the play screen (Nate): Robux is spent in SHOP. The First Smash Kit card is the one exception, once ever, after the first sale.
 - Recheck Roblox's rules in the reference before each launch.
 
 ## Lessons
 
-- Tests press every card, not one per screen: the old upgrades screen crashed on one deal.
+- Tests press every card, not one per screen.
 - On a phone, plates on small pictures cover the picture or the text: put the word beside the name.
 - Every row of the page has a key and a sign. Anything new a card shows must be in `DealCard.sign`, or it stays as it was.
 - `CanvasPosition` is in real pixels, sizes in the window's own: go through `pixels()`.
@@ -38,9 +32,9 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - A test that buys something has a reveal over the screen, and pop-ups wait behind it: press it away first (`dismiss` in `tests/shop.luau`).
 - The mock hands the client the server's own tables, so keep numbers, not tables, when comparing before and after.
 - `lune run tools/ui-preview/shop_plan <out.json>` draws the quick buys, item pages and USE buttons; the `act-` screens want a picture behind them.
-- Uploaded picture sheets must not change: new pictures go on new sheets at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
+- Uploaded picture sheets must not change: add new sheets at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
 - `lune run tools/ui-preview/popdeals <out folder>` draws every pop-up deal and films one sliding in and opening.
-- To see UPGRADES move, film it: `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`. `tiers` instead of a film draws everything at every tier. It showed boxes floating around a round part and a flat disc seen edge on.
+- To see UPGRADES move, film it: `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`. `tiers` instead of a film draws everything at every tier.
 
 ## Gaps
 
