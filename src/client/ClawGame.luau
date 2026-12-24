@@ -937,9 +937,10 @@ grab = function(g: any, index: number?)
 	if g.phase ~= "aim" or os.clock() - g.since < K.SkipAfter / 2 then
 		return
 	end
-	-- a tap on another toy only lights it when the play costs something: its own odds show first
-	if g.price and index and index ~= g.picked then
-		g.picked = index
+	-- when the play costs something, the first tap on a toy only picks it, so its odds are seen before
+	-- anything is paid; a second tap on it, GRAB! or SPACE pays
+	if g.price and index and (index ~= g.picked or index ~= g.tapped) then
+		g.picked, g.tapped = index, index
 		Fx.play("claw_over")
 		return
 	end
@@ -1330,7 +1331,8 @@ function ClawGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())
 			thumb = at
 		elseif input.UserInputType == Enum.UserInputType.MouseMovement and game_ and game_.phase == "aim" then
 			local index = toyAt(game_, Vector2.new(input.Position.X, input.Position.Y))
-			if index then
+			-- a paid play's pick is clicked, not hovered: pointing at a toy must not arm the next click
+			if index and not game_.price then
 				highlight(game_, index)
 			end
 		end
