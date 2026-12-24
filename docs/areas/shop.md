@@ -12,15 +12,15 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Never sell what does not exist: mark it `soon`.
 - Robux in SHOP, coins in UPGRADES, never mixed (Nate).
 - A coin button says what you get and shows the price beside it with the coin (Nate): "BUY 1 LEVEL", never a bare number. A buy that passes a tier and reaches the top says "BUY ALL" (`BuyWords.upTo`). Words from `BuyWords`; windows use `BuyButton`, prompts `PromptPriced`, `PromptPrice` and `PromptAfford` through `World.priceButton`. A new machine adds its `Machine` to `ClawPath`.
-- Every purchase and gift opens the full-screen reveal, never a ticket at the top (Nate). `Checkout.celebrate` starts it.
+- Every purchase and gift opens the full-screen reveal, never a top ticket (Nate). `Checkout.celebrate` starts it.
 - SHOP is one endless page. Gifts are parked (`Store.Gifting`, Nate). Show prices from `Prices`, never a discount worked out here.
-- Anything that changes a random chance says it in numbers before it is bought, and every ODDS list shows this player's chances now (`state.luck`).
+- Anything changing a random chance says so in numbers before it is bought, and every ODDS list shows this player's chances now (`state.luck`).
 - After changing any item, run `lune run tools/shop_launch` (launch tables), then `python3 tools/shop_check.py` (compares with Roblox).
 - After changing a coin pack, run `python3 design/pack_minutes.py`: minutes of play per pack.
 - Deals grow by the coins inside, never by price, and only with coins earned by playing.
-- Deals pop up while playing (Nate): a small card slides in, and only a press or being short on coins opens the whole screen. The card's bar is its own time, never the offer's. Times and limits are Nate's, in `PopupDeals.luau`; no other price buttons on the play screen.
+- Deals pop up while playing (Nate): a small card slides in, and only a press or being short on coins opens the whole screen. The card's bar is its own time, never the offer's. Times and limits: `PopupDeals.luau` (Nate); no other price buttons on the play screen.
 - A use-once purchase is a charge (`Store.Charges`), spent only when it lands. A bomb pays what smashing by hand pays and never fills the smash meter. Buying a Frenzy never gives a fuse; a meter filled by smashing during it does, and adds its seconds.
-- Recheck Roblox's rules in the reference before each launch.
+- Recheck Roblox's rules (reference) before each launch.
 
 ## Lessons
 
@@ -40,7 +40,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 ## Gaps
 
 - The shop waits for the list under "Before it opens" in the reference.
-- Unfinished passes and First Boom Kit are `hidden` or COMING SOON.
+- Unfinished passes are `hidden` or COMING SOON.
 - A visitor can use a Mini Nuke or Frenzy only on their own pad.
 - No gift has been made and gamepad selection is untried. Gifts need two players in Studio.
 - To own no pass, or to see Roblox Plus prices, in Studio: `NoPasses`, `PlusTest` ([studio](../guides/studio.md)).
