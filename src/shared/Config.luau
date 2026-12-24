@@ -192,6 +192,18 @@ Config.Claw = {
 	AutoClose = 14,
 }
 
+-- a ticket, coin, capsule or fuse going into its machine before the game (client/Insert), in seconds
+Config.Insert = {
+	Fly = 0.42, -- from the stand to the opening
+	Line = 0.07, -- held there
+	Push = 0.17, -- in
+	Settle = 0.12, -- the machine takes it, then the game is on
+	Skip = 0.12, -- a press this soon is left over from PLAY
+	Glow = 0.8, -- how long the machine stays lit, into the game
+}
+-- what the server adds to a game's clock for it
+Config.Insert.Time = Config.Insert.Fly + Config.Insert.Line + Config.Insert.Push + Config.Insert.Settle
+
 -- Toy Drop, the peg board machine. Studs from the machine's floor centre, front toward +Z. The model
 -- (Models/Drops), the server and the client all read these.
 Config.Drop = {

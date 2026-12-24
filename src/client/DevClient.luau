@@ -12,6 +12,7 @@ local Ablate = require(script.Parent.Ablate)
 local Anim = require(script.Parent.Anim)
 local CamTrace = require(script.Parent.CamTrace)
 local Film = require(script.Parent.Film)
+local Highlighter = require(script.Parent.Highlighter)
 local Hud = require(script.Parent.Hud)
 local Windows = require(script.Parent.Windows)
 
@@ -35,7 +36,7 @@ local commands: { [string]: (any) -> any } = {}
 function commands.help()
 	return "open NAME or {name=,tab=,item=} (shop, upgrades, machine, book, items, settings, bags; a wrong tab lists the right ones), close, title, windows, "
 		.. "shot {view=pad|claw|1..n} or {from=,at=,fov=}, cut=HEIGHT hides what is above, free, hud true|false, "
-		.. "phone [id|false] (Kit.run does this one itself), where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}, ablate {seconds=,rounds=,only={},hold=}, frames {name=,hide={}}, closing {name=,without={}}, camtrace start|stop|{from=,count=}, cost {seconds=}"
+		.. "phone [id|false] (Kit.run does this one itself), where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}, ablate {seconds=,rounds=,only={},hold=}, frames {name=,hide={}}, closing {name=,without={}}, outlines true|false, hudparts {depth=,seconds=}, camtrace start|stop|{from=,count=}, cost {seconds=}"
 end
 
 function commands.open(what: any)
@@ -130,6 +131,51 @@ function commands.closing(info: any)
 	end
 	table.clear(Anim.without)
 	return `close {info.name}: {math.floor(called * 1000 + 0.5)} ms in the call, frames {table.concat(times, " ")}`
+end
+
+function commands.outlines(on: boolean)
+	Highlighter.off = not on
+	return `outlines {if on then "on" else "off"}, {Highlighter.stats().lights} things asking for one`
+end
+
+-- What each part of the play screen costs to draw: hides them one at a time, down to `depth` under
+-- FactoryHud, and times the frames. Every part is put back; "all" is the screen untouched.
+function commands.hudparts(info: any)
+	local gui = (Players.LocalPlayer:FindFirstChildOfClass("PlayerGui") :: PlayerGui):FindFirstChild("FactoryHud")
+	assert(gui, "no FactoryHud")
+	local parts: { { any } } = {}
+	local function walk(node: Instance, path: string, depth: number)
+		for i, child in node:GetChildren() do
+			if child:IsA("GuiObject") and child.Visible then
+				local name = `{path}{child.Name}#{i}`
+				table.insert(parts, { child, name })
+				if depth > 1 then
+					walk(child, name .. "/", depth - 1)
+				end
+			end
+		end
+	end
+	walk(gui, "", info and info.depth or 2)
+	local function time(): number
+		task.wait(0.5)
+		local frames, total = 0, 0
+		repeat
+			total += RunService.RenderStepped:Wait()
+			frames += 1
+		until total >= (info and info.seconds or 3)
+		return total * 1000 / frames
+	end
+	local out = { string.format("all: %.2f ms, %d objects", time(), #gui:GetDescendants()) }
+	for _, entry in parts do
+		local part, name = entry[1], entry[2]
+		local objects = #part:GetDescendants() + 1
+		part.Visible = false
+		local ms = time()
+		part.Visible = true
+		table.insert(out, string.format("without %s: %.2f ms, %d objects", name, ms, objects))
+	end
+	table.insert(out, string.format("all: %.2f ms", time()))
+	return table.concat(out, "\n")
 end
 
 function commands.hud(show: boolean)

@@ -55,7 +55,7 @@ local function open()
 	Mock.step(0.3)
 	check(last.openCannon, "the machine opens its menu")
 	game.click("Play")
-	Mock.step(0.3)
+	Mock.step(0.3 + Config.Insert.Time)
 end
 -- no wind, so the shots below can be worked out for straight ahead
 Cannon.winds = function()
