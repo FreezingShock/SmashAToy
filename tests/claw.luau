@@ -667,6 +667,21 @@ do
 	check(claw.last.state.wins == wins, "and one drop wins once")
 	claw.cards = nil
 end
+do
+	-- five gold faces add up to 1.7499999999999996, which the reveal once printed in full
+	rejoin(function(save)
+		save.coins, save.pad, save.stash, save.upgrades = 100, nil, {}, {}
+	end)
+	local gold = { id = "gold" }
+	claw.cards = { gold, gold, gold, gold, gold }
+	claw:start()
+	claw:steer(claw.pit.toys[8].x, claw.pit.toys[8].z)
+	claw:drop()
+	claw:lift()
+	Mock.step(12)
+	check(string.find(claw:texts(), "gold x1.75", 1, true) and not string.find(claw:texts(), "1.7499", 1, true), "gold on the grab card is a short number")
+	claw.cards = nil
+end
 check(#Mock.errors == 0, "no script errors: " .. (Mock.errors[1] or ""))
 
 for _, warning in Mock.warnings do
