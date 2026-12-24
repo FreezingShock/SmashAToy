@@ -1268,6 +1268,10 @@ function Mock.loadProject(root: string)
 	local start = Mock.require(shared:FindFirstChild("Economy")).Start
 	Mock.newPlayer = table.clone(start)
 	start.coins, start.weapons, start.upgrades = 0, {}, {}
+	start.built = {} -- and with a finished Arcade; tests/builds.luau starts from an empty one
+	for id in Mock.require(shared:FindFirstChild("Builds")).all() do
+		table.insert(start.built, id)
+	end
 	return server, client, shared
 end
 

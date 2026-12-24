@@ -13,6 +13,7 @@ Economy.Start = {
 	toy = "sir_quackers", -- the free first toy: the starting hammer can never break it in one hit
 	weapons = { hammer = 4 }, -- Steel: a plain Common takes about two hits
 	upgrades = { magnet = 3 },
+	built = { "pad", "sell" }, -- what stands in their Arcade (shared/Builds)
 	-- the free first toy is the first smash of the game, so it lasts: about 7 hits, each a bigger chunk
 	-- than the last (shared/Starter). Later Commons keep ToyTiers[1].health.
 	first = { toughness = 600, ramp = 1, finish = 0.25 },
@@ -84,7 +85,7 @@ Economy.Drop = {
 -- The same rule as the capsules above, for the same reason. Lengths are the field's units.
 Economy.Cannon = {
 	needs = 6, -- the claw machine's rarity before it can be built (Mythic)
-	build = 500000, -- the first step, which builds it as Legendary I
+	build = 44000, -- its button, which builds it as Legendary I (Nate, 2026-12-23)
 	priceShare = 1.2, -- later stages and rarities cost this share of the claw machine's
 	start = 3, -- fuses waiting when it is built
 	max = 99,
@@ -188,6 +189,29 @@ function Economy.price(tier: number, minutes: number): number
 	local step = math.max(5, 10 ^ (math.floor(math.log10(coins)) - 1))
 	return math.floor(coins / step + 0.5) * step
 end
+
+-- What the buttons that build the Arcade cost, by id (shared/Builds): cheap, under nine minutes of play for all
+-- of them. The Toy Cannon's is Economy.Cannon.build; the golden arch is a VIP's, free.
+Economy.Builds = {
+	claw = 50, -- what a new player starts with
+	rail = Economy.price(1, 0.4),
+	bench = Economy.price(1, 0.5),
+	shelves = Economy.price(1, 0.6),
+	bags = Economy.price(1, 0.7),
+	drop = Economy.price(2, 0.5),
+	plants = Economy.price(2, 0.3),
+	chute = Economy.price(2, 0.6),
+	zone1 = Economy.price(2, 0.4),
+	buyer = Economy.price(2, 0.6),
+	zone2 = Economy.price(3, 0.4),
+	charms = Economy.price(3, 0.3),
+	art = Economy.price(3, 0.3),
+	keepers = Economy.price(3, 0.5),
+	zone3 = Economy.price(4, 0.4),
+	trim = Economy.price(4, 0.3),
+	zone4 = Economy.price(5, 0.4),
+	rebirth = Economy.price(7, 0.5),
+} :: { [string]: number }
 
 -- Keepers: toys bought once for coins, which rebuild after every smash (shared/Keepers). One stands on the pad
 -- at a time, only while no won toy is waiting. It is as tough as a plain toy of the newest rarity and pays
