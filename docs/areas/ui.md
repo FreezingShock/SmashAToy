@@ -23,8 +23,8 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 - A square piece on a stepped corner hides the step: use `Pixel.foot` and `BookParts.corners`.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
-- 2026-12-23: fade only what is on screen, because a tween for each of the SHOP's thousands of objects froze the frame it closed on, and it showed up as the next window opening slowly.
-- `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; the teleport left a bare strip in Studio until it did. On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
+- Fade only what is on screen: tweening the SHOP's thousands of objects froze the closing frame.
+- `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
 - A mock player is a newcomer (0 coins): the title stays slim until a suite sells something.
 - Tests press title buttons by name (`Title_book`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
@@ -42,9 +42,8 @@ Built from git history: PR titles are what players read. Versions: [changelog](.
 ## Gaps
 
 - `icons_9.png` is uploaded, not yet seen drawing.
-- No pets page in the book yet.
-- `Icons.luau` keeps art for uploaded icons.
-- No page for pets in the book until pets exist.
+- `Icons.luau` keeps uploaded icons' art.
+- No pets page in the book until pets exist.
 
 ## Files
 
