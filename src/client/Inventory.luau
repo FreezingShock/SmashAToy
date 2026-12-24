@@ -19,7 +19,6 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Store = require(Shared:WaitForChild("Store"))
-local StoreIds = require(Shared:WaitForChild("StoreIds"))
 local TicketModels = require(Shared:WaitForChild("Models"):WaitForChild("TicketModels"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModels"))
@@ -30,9 +29,11 @@ local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
 local BuyButton = require(script.Parent.BuyButton)
+local DealCard = require(script.Parent.DealCard)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Particles = require(script.Parent.Particles)
+local Prices = require(script.Parent.Prices)
 local Rich = require(script.Parent.Rich)
 local SectionWindow = require(script.Parent.SectionWindow)
 local Tag = require(script.Parent.Tag)
@@ -310,8 +311,11 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 		end
 		local used, owned = i == state.bag, if get then state.special[bag.id].owned else i <= state.bags
 		-- a bag whose pass is not for sale yet is not shown to anyone who lacks it
-		if bag.pass and not owned and Store.status(Store.get(bag.pass) :: any, state.store, StoreIds, os.time()) ~= "ok" then
-			continue
+		if bag.pass and not owned then
+			Prices.load("items", function() end) -- asks Roblox what is on sale, once per visit
+			if DealCard.status(Store.get(bag.pass) :: any, { now = os.time(), store = state.store } :: any) ~= "ok" then
+				continue
+			end
 		end
 		local main: Press
 		if used then
