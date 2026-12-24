@@ -33,14 +33,14 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - A pass whose words change fails `tests/pass_effects.luau` until what it promises is measured there or in `pass_hits`.
 - Uploaded picture sheets must not change: add new sheets at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
 - `lune run tools/ui-preview/popdeals <out folder>` draws every pop-up deal and films one sliding in and opening.
-- Film UPGRADES with `tools/ui-preview/upgrades`, then `popups.mjs`; `tiers` draws every tier.
+- Film UPGRADES: `tools/ui-preview/upgrades`, then `popups.mjs`.
 - `lune run tools/ui-preview/shop_plan <out.json>` draws the shop, item pages and USE buttons (`burger_frog plus` after it: as a Roblox Plus member).
 
 ## Gaps
 
 - The shop waits for the list under "Before it opens" in the reference.
 - Unfinished passes and First Boom Kit are `hidden`; three more say COMING SOON.
-- A visitor cannot use a Mini Nuke or Frenzy on somebody else's toy: only on their own pad.
+- A visitor can use a Mini Nuke or Frenzy only on their own pad.
 - No real purchase or gift has been made, and gamepad selection has not been tried. Gifts need two players in Studio.
 - To own no pass, or to see Roblox Plus prices, in Studio: `NoPasses`, `PlusTest` ([studio](../guides/studio.md)).
 
