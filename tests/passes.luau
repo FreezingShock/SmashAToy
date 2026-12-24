@@ -15,7 +15,7 @@ for id, real in Mock.storeIds.passes do -- the ids on Roblox, which the mock kee
 		table.insert(onSale, id)
 	end
 end
-check(#onSale == 8, "eight passes are made")
+check(#onSale == 9, "nine passes are made")
 local storage = Mock.game:GetService("ServerStorage")
 storage:SetAttribute("NoPasses", true)
 
