@@ -40,8 +40,9 @@ export type Shot = {
 -- How much farther back every camera stands than its path says, so that the toy, the player and the
 -- Arcade round them all fit in a tall picture. Shots of the whole room are far enough already.
 FilmShots.Back = 1.35
--- A wide picture has room at its sides, so the camera stays closer (record.py --landscape).
-FilmShots.BackWide = 1.1
+-- The same for a wide picture (record.py --landscape): the player, the toy and the Arcade round them.
+FilmShots.BackWide = 1.6
+FilmShots.Farthest = 42 -- studs from the pad's middle: past that the camera is inside a stand
 
 -- Three players at three points of the game. `set` goes through the same limits as a loaded save.
 FilmShots.States = {
@@ -126,7 +127,7 @@ FilmShots.List = {
 	W1 = { about = "a whole ride of the Worker Chute, to the reveal", state = "late", anchor = "chute", stand = { 0, 9 }, seconds = 30,
 		untilMark = "shown", does = { { 0.5, "play", "chute" } }, set = { workerTickets = 5 } },
 	W3 = { about = "workers smashing in their own zones at the back wall", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 12,
-		path = { fov = 60, keys = { { t = 0, eye = { -24, 9, -16 }, look = { -20, 3, -42 } }, { t = 12, eye = { 10, 9, -16 }, look = { 6, 3, -42 } } } } },
+		path = { fov = 60, keys = { { t = 0, eye = { -20, 12, -4 }, look = { -14, 3, -42 } }, { t = 12, eye = { 6, 12, -4 }, look = { 0, 3, -42 } } } } },
 	U1 = { about = "the claw machine rebuilds itself into the next rarity", state = "rising", anchor = "claw", stand = { 0, 11 }, seconds = 14,
 		does = { { 0.5, "upgrade" } } },
 

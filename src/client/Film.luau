@@ -187,6 +187,11 @@ local function frame(dt: number)
 	local now = if t.began then os.clock() - t.began else 0
 	local eye, look, fov = FilmPath.at(path, now, t.shot.seconds)
 	eye *= Vector3.new(t.back, math.max(1, t.back ^ 0.5), t.back)
+	local flat = (eye * Vector3.new(1, 0, 1)).Magnitude
+	if t.shot.anchor == "pad" and flat > FilmShots.Farthest then
+		local share = FilmShots.Farthest / flat
+		eye *= Vector3.new(share, 1, share)
+	end
 	local from, to = t.anchor * eye, t.anchor * look
 	from = clear(to, from)
 	-- a hand holds it: a slow drift, and a kick when something lands

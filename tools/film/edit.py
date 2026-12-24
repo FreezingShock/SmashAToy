@@ -35,7 +35,7 @@ def shape(spec):
     """The picture's size: 1080x1920 for the apps, or 1920x1080 for a file with "format": "wide". Every process sets its own."""
     global W, H, MIDDLE, HOOK_Y, TITLE_Y, SAY_Y, CARD_Y, BADGE, TEXT
     if spec.get("format") == "wide":
-        W, H, MIDDLE, HOOK_Y, TITLE_Y, SAY_Y, CARD_Y, BADGE, TEXT = 1920, 1080, 960, 200, 215, 930, 900, (36, 30), 1600
+        W, H, MIDDLE, HOOK_Y, TITLE_Y, SAY_Y, CARD_Y, BADGE, TEXT = 1920, 1080, 960, 200, 215, 915, 900, (36, 30), 1780
     else:
         W, H, MIDDLE, HOOK_Y, TITLE_Y, SAY_Y, CARD_Y, BADGE, TEXT = 1080, 1920, 495, 410, 640, 1130, 1310, (36, 160), 880
 
@@ -214,7 +214,7 @@ def overlays(frame, spec, cut, t):
     if cut.get("say"):
         since = t - cut.get("say_at", 0)
         if since >= 0:
-            caption(frame, cut["say"], since, end - cut.get("say_at", 0), SAY_Y if low == CARD_Y else low - 420, 104, cut["voice"] and cut["voice"][1])
+            caption(frame, cut["say"], since, end - cut.get("say_at", 0), SAY_Y if low == CARD_Y else low - 420, 156 if W > H else 104, cut["voice"] and cut["voice"][1])
 
 
 def body(frame, spec, cut, n):
