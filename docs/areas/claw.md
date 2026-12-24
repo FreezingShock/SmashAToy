@@ -13,7 +13,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - One pool per machine (Nate): all seven rarities drop at every level (`Pool.luau`). A Divine is 1 in 10,000,000 at Common I, 1 in 100 at Divine I (Nate).
 - The reveal counts up "1 in N", the chance of that exact toy, trait and size (Nate).
 - Plays are at the player's own machine, or a free Common I one for someone who cannot pay.
-- What the claw touches is always won, and over a gap it slides to the nearest toy (`Claw.catch`). Only over the shaft is there nothing. It starts over the toys (Nate).
+- The player picks a toy (one tap; keys or a gamepad step) and the claw goes there by itself: no steering (Nate, instead of the joystick). The cards start exactly over that toy, and a claw that ends over a gap takes the nearest one (`Claw.settle`). No card leaves it over the shaft (`Claw.offHole`).
 - After the drop there is nothing to time: five cards roll and move the claw or the toys (Nate, instead of the timing games and the brace). A press only skips.
 - The cards sit in one centred row along the bottom (Nate). The claw hangs in the top middle: put nothing there.
 
@@ -39,6 +39,8 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws all three from `ClawPath.Machines`.
 - A test of the card sets a character and the prompt's `Enabled`.
 
+- The server times the cards from the pick plus `Claw.travel`, so the client shows them as the claw arrives. A test or film that presses waits `SkipAfter` first.
+
 ## Gaps
 
 - The pit is not saved: rejoining refills it with new rolls. Only the room's owner sees the toys.
@@ -63,11 +65,11 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 | `src/server/ClawUpgrade.luau` | The claw's steps: one, a skip, or all you can pay for |
 | `src/client/UpgradeCard.luau` | The card beside a machine that upgrades it, all three |
 | `src/client/UpgradeResult.luau` | The window after a new rarity |
-| `src/shared/Claw.luau` | Pure: what is in the pit, what the claw touches, aim |
+| `src/shared/Claw.luau` | Pure: what is in the pit, stepping between toys, the trip, the grade |
 | `src/shared/Drift.luau` | Pure: the cards: the deck, the pushes, the scramble, the trait for all |
 | `src/shared/Odds.luau` | Pure: exact percentages for every toy, trait and size |
 | `src/shared/Pool.luau` | Pure: each level's rarity odds, a toy's chance, price, pay, golden play, the toy not won yet |
-| `src/client/ClawGame.luau` | The claw as played: steering, camera, lift, fall |
+| `src/client/ClawGame.luau` | The claw as played: the pick, the trip, camera, lift, fall |
 | `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
 | `src/client/ClawMenu.luau` | PRIZES: the shelves, the odds, pay and play |
 | `src/client/ClawPath.luau` | SEE EVERY STEP: the whole path, and each machine's rules |

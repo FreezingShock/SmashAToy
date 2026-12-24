@@ -152,8 +152,7 @@ cleared("skipped")
 
 -- the server let go by itself while the screen stood still
 begin("TicketStand", "play", 6)
-local toy = claw.pit.toys[6]
-Mock.require(Arcade.server:FindFirstChild("ClawGame")).drop(session, { x = toy.x, z = toy.z, time = Mock.now })
+Mock.require(Arcade.server:FindFirstChild("ClawGame")).drop(session, { toy = 6, time = Mock.now })
 Mock.step(0.1)
 check(games.ClawGame.phase() == "drift" and not flying(), "the game goes along with a server that did not wait")
 callOff("ClawGame")

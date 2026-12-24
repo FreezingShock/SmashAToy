@@ -796,7 +796,7 @@ end
 
 local function skipDrift(g: any)
 	-- only once the cards are known, and never with the press that dropped the claw
-	if g.phase == "drift" and g.dealt and os.clock() - g.since >= K.SkipAfter then
+	if g.phase == "drift" and g.dealt and not g.first and os.clock() - g.since >= K.SkipAfter then
 		settle(g)
 	end
 end
@@ -816,6 +816,7 @@ local function drift(g: any)
 	g.mark.Parent = folder
 	circle(g, g.mark, g.picked, 1.7)
 	Drift.open({
+		first = g.first,
 		level = g.level, tier = g.tier, x = g.x, z = g.z, toys = g.toys,
 		claw = function()
 			return hubFrame(g).Position
@@ -1040,7 +1041,7 @@ local function open(data: any, machine: Model)
 	local look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12)
 	local g: any = {
 		origin = origin, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
-		tier = data.tier, level = data.level, bonus = data.bonus or 1, golden = data.golden,
+		tier = data.tier, level = data.level, bonus = data.bonus or 1, golden = data.golden, first = data.first,
 		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline,
 		toys = pit.toys, shapes = shapes(), rocking = {},
 		homing = true, x = K.Hole.x, z = K.Hole.z, picked = 1, lower = K.AimLower, prong = OPEN, travel = 0,

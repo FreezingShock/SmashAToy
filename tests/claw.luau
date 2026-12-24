@@ -214,10 +214,14 @@ for _, bad in { 0, 99, 1.5, "1" } do
 end
 check(not claw.last.drift and claw:playing(), "a pick that is no toy does nothing")
 local spot = claw.pit.toys[6]
-claw:steer(spot.x, spot.z)
+do
+	local origin = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin")
+	Mock.step(1)
+	claw:hover(origin * roblox.Vector3.new(spot.x, Config.Claw.Floor + 0.8, spot.z))
+end
 claw:press()
 Mock.step(0.3)
-check(claw.last.drift.toy == 6, "the claw goes to the toy that was picked")
+check(claw.last.drift.toy == 6, "the claw goes to the toy the mouse was on")
 rejoin()
 check(saves.record(9).Data.coins == 100, "leaving mid-game gives the fee back")
 check(not claw:playing() and humanoid.WalkSpeed == 16, "the client puts everything back")
@@ -298,6 +302,32 @@ do
 		save.tier, save.coins = 1, 3
 	end)
 end
+
+-- a player's first claw play explains the cards and cannot skip them
+rejoin(function(save)
+	save.coins, save.grabs, save.pad, save.stash = 100, 0, nil, {}
+end)
+claw:start()
+Mock.step(1)
+claw:press()
+Mock.step(2.5)
+check(string.find(claw:texts(), "The cards push the claw", 1, true) and not string.find(claw:texts(), "SKIP", 1, true),
+	"the first play says what the cards do")
+claw:press("F")
+claw:press()
+Mock.step(0.05)
+check(not claw.last.grab, "and they are not skipped")
+Mock.step(30)
+for _ = 1, 40 do
+	if not claw:playing() then
+		break
+	end
+	claw:press()
+	Mock.step(0.5)
+end
+rejoin(function(save)
+	save.coins, save.grabs = 100, 1
+end)
 
 -- the server lets go by itself while the screen still aims (a phone in the background): the screen goes
 -- along with it and does not get stuck
@@ -532,7 +562,7 @@ do
 	-- whole games with each card, watched and skipped
 	local function round(cards, how: string?, spot_: number?)
 		rejoin(function(save)
-			save.coins, save.pad, save.stash = 1e6, nil, {}
+			save.coins, save.pad, save.stash, save.grabs = 1e6, nil, {}, 1
 		end)
 		while #cards < rules.cards do
 			table.insert(cards, card("none"))
@@ -569,7 +599,7 @@ do
 	local result = claw.last.result
 	check(result.gold == 1 + rules.goldValue and math.abs(result.mult - result.gradeMult * result.gold) < 1e-9, "a gold arrow raises the worth")
 	-- the sell bonus of the toys won so far is part of it
-	local worth_ = Economy.ToyTiers[1].value * Economy.Worth * result.mult * Mock.state.sellRate
+	local worth_ = Economy.ToyTiers[result.tier].value * Economy.Worth * result.mult * Mock.state.sellRate
 	check(math.abs(result.value - worth_) <= worth_ * 0.02 + 1, "and the reveal shows it")
 	rejoin()
 	check(math.abs(saves.record(9).Data.pad.mult - result.mult) < 1e-9, "the raise is saved with the toy")

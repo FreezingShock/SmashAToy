@@ -95,7 +95,7 @@ end
 
 -- walks up, opens the menu and pays for a game
 function ClawPlayer.start(self, tier: number?)
-	self.last = {}
+	self.last, self.picked = {}, nil
 	local point = self:find("TicketStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("Claw").Triggered:Fire(self.player)
@@ -155,18 +155,32 @@ function ClawPlayer.startCannon(self)
 	assert(self.last.cannonAim, "the round starts")
 end
 
--- moves the mouse over the toy nearest to a spot of the machine, which lights it as the pick
+-- walks the lit pick, with the keys, to the toy nearest a spot of the machine
 function ClawPlayer.steer(self, x: number, z: number)
-	local origin = self:find("ClawMachine"):GetAttribute("Origin")
-	local prize = self.pit.toys[1]
-	for _, other in self.pit.toys do
-		if (other.x - x) ^ 2 + (other.z - z) ^ 2 < (prize.x - x) ^ 2 + (prize.z - z) ^ 2 then
-			prize = other
+	local Claw = Mock.require(Mock.game:GetService("ReplicatedStorage").Shared:FindFirstChild("Claw"))
+	local toys = self.pit.toys
+	local want = Claw.nearest(toys, x, z)
+	-- the shortest way there from the toy that is lit
+	self.picked = self.picked or Claw.favorite(toys)
+	local keys = { W = { 0, -1 }, S = { 0, 1 }, A = { -1, 0 }, D = { 1, 0 } }
+	local paths, open = { [self.picked] = {} }, { self.picked }
+	while #open > 0 and not paths[want] do
+		local from = table.remove(open, 1)
+		for key, way in keys do
+			local to = Claw.step(toys, from, way[1], way[2])
+			if not paths[to] then
+				paths[to] = table.clone(paths[from])
+				table.insert(paths[to], key)
+				table.insert(open, to)
+			end
 		end
 	end
+	for _, key in paths[want] do
+		self:press(key)
+		Mock.step(0.05)
+	end
+	self.picked = want
 	Mock.step(0.5)
-	self:hover(origin * V.new(prize.x, Mock.require(Mock.game:GetService("ReplicatedStorage").Shared:FindFirstChild("Config")).Claw.Floor + 0.8, prize.z))
-	Mock.step(0.1)
 end
 
 -- the mouse over a place in the world

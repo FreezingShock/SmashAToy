@@ -300,6 +300,7 @@ function ClawGame.play(session: any, tier: any)
 		deadline = round.deadline,
 		tier = if free then 1 else session.data.tier,
 		golden = golden,
+		first = session.data.grabs == 0, -- the cards are explained, and not skipped
 		fee = fee,
 		ticket = round.ticket,
 		item = if ticket then "ticket" else "coin", -- what the screen puts into the machine
