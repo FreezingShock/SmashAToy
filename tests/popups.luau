@@ -155,6 +155,15 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	check(#named(page, "Notice") == 2, `{at}: a worker's win is lost with the window`)
 	Mock.step(20)
 
+	-- a machine for the book waits too: it is said on joining, when PRIZES may be open already
+	Popups.place({ x = 0.5, inset = 0, top = top, low = true, slot = roblox.Vector2.new(-100, -200) })
+	Popups.notice({ text = "Claw Machine", kind = "found", machine = "claw_common_1" })
+	Mock.step(10)
+	check(#named(page, "Notice") == 0, `{at}: a find for the book over a window`)
+	Popups.place(where)
+	check(#named(page, "Notice") == 1, `{at}: a find for the book is lost with the window`)
+	Mock.step(20)
+
 	-- news that comes during the claw game waits for its end
 	Popups.place(where)
 	Popups.pause(true)

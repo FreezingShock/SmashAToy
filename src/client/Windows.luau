@@ -118,7 +118,7 @@ end
 -- what a window shows; it is only redrawn when this changes
 function Windows.shownBy(s: any): string
 	local parts = { s.coins, s.run or 0, s.tier, s.toyBonus, s.bag, Shop.shownBy(s), RewardsWindow.shownBy(s) }
-	for _, found in { s.seen, s.claimed } do
+	for _, found in { s.seen, s.claimed, s.charms or {} } do
 		local count = 0
 		for _ in found do
 			count += 1

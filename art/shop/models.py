@@ -483,6 +483,32 @@ def boost_luck(i):
     i.front(i.m_disc(0, -6, 1.2), 'yellow', True).poly(i.star(0, 14.6, 4.4), 'yellow', z=(-2, 2), neon=True)
 
 
+def clover(i, cx, cy, size, z, color):
+    # four hearts, tips to the middle, so the notches and the gaps between them stay open
+    for k in range(4):
+        c, n = math.cos(k * math.pi / 2), math.sin(k * math.pi / 2)
+        at = lambda out, side: (cx + size * (out * c - side * n), cy + size * (out * n + side * c))
+        for side in (-1, 1):
+            i.disc(*at(.72, side * .3), size * .3, color, z=z)
+        i.poly([at(.08, 0), at(.62, -.56), at(.62, .56)], color, z=z)
+
+
+@model('lime')
+def lucky_potion(i):
+    # a round flask of green brew with a big four-leaf clover on its label, and a clover growing out of the cork
+    y = Y + 6
+    ball = X ** 2 + y ** 2 + Z ** 2 < 156
+    i.add(ball, 'white').tube(0, 0, 4.2, 4, 9, 'white').tube(0, 0, 5.4, 6.6, 8.8, 'orange')
+    i.paint(ball & (Y <= 1 + .9 * np.sin(X * .7)), 'lime', True)
+    i.disc(0, -6, 9.6, 'white', z=(8, 12.6))
+    clover(i, 0, -6, 7.7, (12, 14.6), 'green')
+    i.disc(0, -6, 1.2, 'yellow', z=(12, 15.6))
+    clover(i, 0, 14, 5.4, (-1.6, 1.6), 'green')
+    i.disc(0, 14, 1, 'yellow', z=(-1.6, 2.6))
+    for x, by in ((-15, 8), (14.6, 7), (15, -15)):
+        i.poly(i.star(x, by, 2.6, .4, 4), 'yellow', z=(-1, 1), neon=True)
+
+
 @model('pink')
 def boost_party(i):
     # a mirror ball in party shades

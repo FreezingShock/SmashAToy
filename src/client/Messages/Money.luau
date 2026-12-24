@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CoinFlight = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CoinFlight"))
 
 local Fx = require(Client.Fx)
+local Deals = require(Client.Deals)
 local Hud = require(Client.Hud)
 local PurchaseReveal = require(Client.PurchaseReveal)
 local SaleShow = require(Client.SaleShow)
@@ -15,9 +16,7 @@ return {
 		Hud.banner({ kind = "sold", amount = data.coins, sub = "coins for your parts" })
 		local size = CoinFlight.size(data.coins, data.full)
 		Hud.sale(data.coins, data.total, size, SaleShow.play(data.at, size))
-		if data.first then
-			Hud.firstDeal() -- once ever, when the first sale has played out
-		end
+		Deals.sold(data.first == true)
 	end,
 	purchased = function(data)
 		-- `from` is the friend who gave it, `to` the friend it was bought for

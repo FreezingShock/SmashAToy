@@ -63,8 +63,8 @@ def script(spec, folder):
     said = dict(voice.lines(spec))
     plain = lambda text: voice.spoken(text) if text else ""
     out = [f"**{spec['title']}** (`{spec['id']}`, music: {spec.get('music', 'none')})", "",
-           f"**Opening words on screen:** {plain(spec['hook'])}", f"**Granny:** \"{said['hook']}\"", "",
-           "| # | What you see | Granny says | Also on screen |", "|---|---|---|---|"]
+           f"**Opening words on screen:** {plain(spec['hook'])}", f"**She says:** \"{said['hook']}\"", "",
+           "| # | What you see | She says | Also on screen |", "|---|---|---|---|"]
     for i, cut in enumerate(spec["cuts"], 1):
         seen = about.get(cut.get("shot"), cut.get("film") or cut.get("take", "?"))
         extra = [f"item card: {cut['card']['title']}" if cut.get("card") else "", "game logo" if cut.get("title") else "",
@@ -72,7 +72,7 @@ def script(spec, folder):
         words = said.get(f"{i:02}", "")
         out.append(f"| {i} | {seen} | {words} | {', '.join(x for x in extra if x)} |")
     if spec.get("outro"):
-        out += ["", f"**Ending on screen:** {plain(spec['outro']['line'])}", f"**Granny:** \"{said['outro']}\""]
+        out += ["", f"**Ending on screen:** {plain(spec['outro']['line'])}", f"**She says:** \"{said['outro']}\""]
     out += ["", f"**Cover:** {plain(spec['cover'].get('text'))} / {plain(spec['cover'].get('tag'))}", "", "**Captions**"]
     tube = spec["captions"]["youtube"]
     for app, text in (("TikTok", spec["captions"]["tiktok"]), ("Instagram", spec["captions"]["instagram"]), ("YouTube", tube["title"] + "\n" + tube["description"])):

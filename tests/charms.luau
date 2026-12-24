@@ -165,13 +165,23 @@ for _, model in view:GetChildren() do
 	end
 end
 check(stood == 28, `every charm has its place, got {stood}`)
-check(colors.Charm_marble ~= colors.Charm_halo_cloud and colors.Charm_halo_cloud == colors.Charm_wish_star, "the missing ones are dark shapes")
+check(colors.Charm_marble ~= colors.Charm_halo_cloud and colors.Charm_halo_cloud == colors.Charm_wish_star, "the missing ones are plain shapes")
+check(colors.Charm_halo_cloud.G > 0.4, "light enough to make out in a dark room")
 local prompt = view.PromptPoint.Charms
 check(prompt.Enabled, "the prompt answers from in front")
 prompt.Triggered:Fire(game.player)
 Mock.step(1)
 check(string.find(game.texts(), "Pocket Finds", 1, true), "and opens the BOOK on the charms")
 check(string.find(game.texts(), "CLAIMED", 1, true), "where the paid row says so")
+-- one that arrives while the page is open shows up on it
+local function counted(): string
+	return `{Charms.count(session.data.charms)} of 28 found`
+end
+check(string.find(game.texts(), counted(), 1, true), "the page counts them")
+session.data.charms.halo_cloud = true
+CharmFinds.show(session, Charms.get("halo_cloud"), game.padPosition)
+Mock.step(1)
+check(string.find(game.texts(), counted(), 1, true), "and counts a new one without being opened again")
 game.goTo((middle * roblox.CFrame.new(0, 1, 30)).Position)
 Mock.step(1)
 check(not prompt.Enabled, "not from across the room")
