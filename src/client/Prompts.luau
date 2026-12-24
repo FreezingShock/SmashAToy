@@ -787,6 +787,21 @@ function Prompts.holds(key: Enum.KeyCode): boolean
 	return false
 end
 
+-- true while another screen has put every prompt away
+function Prompts.quiet(): boolean
+	return next(hidden) ~= nil
+end
+
+-- true while a machine's upgrade card is in reach: it has the gamepad's Y
+function Prompts.upgrading(): boolean
+	for prompt in offered do
+		if prompt:GetAttribute("UpgradeCard") then
+			return true
+		end
+	end
+	return false
+end
+
 function Prompts.setHidden(key: string, hide: boolean)
 	hidden[key] = hide or nil
 end
@@ -997,6 +1012,9 @@ function Prompts.init(triggered: (() -> ())?)
 			return
 		end
 		offered[prompt] = true
+		if prompt:GetAttribute("UpgradeCard") then
+			return -- UpgradeCard draws these
+		end
 		if prompt.Style ~= Enum.ProximityPromptStyle.Custom then
 			return
 		end

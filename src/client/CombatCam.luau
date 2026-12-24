@@ -73,6 +73,7 @@ type Playing = {
 	shot: any, at: ((any, number) -> Vector3)?, to: Vector3,
 	lasts: number?, -- a combo's strike by itself, without the wait for the next one
 	seat: Vector3?, gaze: Vector3?, -- a combo's camera, and what it looks at
+	cuts: { CombatShot.Cut }?, -- the finishing blow's places
 }
 
 local playing: Playing? = nil
@@ -297,7 +298,7 @@ local function sceneOf(play: Playing, now: number): CombatShot.Scene
 	return {
 		t = t, delay = play.delay, side = play.side, stand = stand, me = (Attack.from(root.Parent :: Model) or root.Position) - pad,
 		from = if play.shot then play.shot.from - pad else stand, to = to, half = half, at = at,
-		seat = play.seat or Vector3.zero, gaze = play.gaze or to,
+		seat = play.seat or Vector3.zero, gaze = play.gaze or to, cuts = play.cuts,
 	}
 end
 
@@ -437,7 +438,8 @@ end
 -- The toy is finished: cut to the burst, then to what it dropped (CombatShot.Views.final). The toy is
 -- gone by now, so this goes by the pad and the size measured while it was being hit. False when the
 -- camera is off, in first person, or was never on this pad.
-function CombatCam.final(position: Vector3): boolean
+-- `choose` is asked for the two places to look from: it knows what stands round the pad.
+function CombatCam.final(position: Vector3, choose: ((Vector3, CombatShot.Scene) -> { CombatShot.Cut })?): boolean
 	local root, camera = rootOf(), Workspace.CurrentCamera
 	if not root or ((position - pad) * Vector3.new(1, 0, 1)).Magnitude > 20 or (root.Position - pad).Magnitude > AWAY then
 		return false
@@ -457,7 +459,10 @@ function CombatCam.final(position: Vector3): boolean
 	local now, plan = os.clock(), CombatShot.Plans.final
 	entered, waiting = now, nil
 	playing = { name = "final", plan = plan, began = now, delay = 0, ends = now + plan.stay, side = side,
-		to = position - pad, seat = (shown or camera.CFrame).Position - pad }
+		to = position - pad }
+	if choose then
+		(playing :: Playing).cuts = choose(pad, sceneOf(playing :: Playing, now))
+	end
 	side = -side
 	return true
 end
@@ -578,6 +583,20 @@ local function after(dt: number)
 		tell("ended", { late = now - lastStrike })
 	end
 	local play = playing
+	-- The finishing blow cuts from place to place and back, and never travels: the places were picked
+	-- clear, and the way between them was not.
+	if play and play.name == "final" then
+		local want = CombatShot.fit(CombatShot.Views.final(sceneOf(play, now)))
+		local at = Vector3.new(math.sin(want.angle) * want.far, want.height, math.cos(want.angle) * want.far)
+		camera.CFrame = CFrame.lookAt(pad + at, pad + want.look) * CFrame.Angles(0, 0, want.roll)
+		camera.FieldOfView = want.fov
+		for i = 1, 8 do
+			off[i], speed[i] = 0, 0
+		end
+		under, shown, wanted, aimed = nil, camera.CFrame, at, want.look
+		clearWeapon(camera.CFrame.Position)
+		return
+	end
 	local goal, rate = { 0, 0, 0, 0, 0, 0, 0, 0 }, HOME
 	if play then
 		local want = CombatShot.Views[play.name](sceneOf(play, now))

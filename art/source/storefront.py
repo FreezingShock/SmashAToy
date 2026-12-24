@@ -1,5 +1,6 @@
 """The game page set: icons and thumbnails, each with the SMASH A TOY words and without.
   lune run tools/dump_models /tmp/models.json
+  lune run tools/dump_props /tmp/props.json boba_axolotl:rainbow boba_axolotl:golden     (next to models.json; shots 6 on)
   python art/source/storefront.py <shot|all> /tmp/models.json <out dir> --library <thumb-kit> [--scale .3] [--samples 12] [--words both|yes|no]
 Shots: see SHOTS at the bottom. Each picture is rendered in layers (hall, toy, player), so every layer gets its own
 sticker line. The player is a Roblox rig from the thumb-kit library, which is not in this repo (art/blender/thumbkit/README.md).
@@ -12,7 +13,7 @@ from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageOps
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.join(HERE, "../blender/thumbkit")
 sys.path[:0] = [KIT, HERE]  # both folders have a rig.py; the kit's is the one with the Roblox player
-from machines import add as add_model  # noqa: E402
+from machines import AXES, add as add_model  # noqa: E402
 from render import area, box, camera, mat, render, reset, sun  # noqa: E402
 from store import INK, bloom, crumbs, flash, group, smashed_toy, spikes, sunburst, toy  # noqa: E402
 import rig  # noqa: E402
@@ -45,8 +46,9 @@ def shoot(w, h, *names):
                 o.visible_camera = o.name in mine
         path = f"{OPT.out}/.{os.getpid()}-{name}.png"
         s.cycles.samples = max(6, OPT.samples // 3) if name == "hall" else OPT.samples
-        render(path, w, h, True)
-        out[name] = Image.open(path).convert("RGBA")
+        k = 2 if name == "hall" else 1  # it ends up blurred, so half size looks the same and takes a quarter of the time
+        render(path, w // k, h // k, True)
+        out[name] = Image.open(path).convert("RGBA").resize((w, h), Image.BICUBIC)
         os.remove(path)
     return out
 
@@ -222,6 +224,41 @@ def broken(name, at, scale, turn=0, tilt=0, lean=0, **how):
     return group(lambda: smashed_toy(name, **how), at, (tilt, lean, turn), scale)
 
 
+def props():
+    """Weapons, gloves and painted toys from tools/dump_props, written next to the models file."""
+    return json.load(open(os.path.join(os.path.dirname(os.path.abspath(OPT.models)), "props.json")))
+
+
+def held(parts, at, ahead, right, size):
+    """A weapon from the game: its front points `ahead`, its right side `right`. Gives back weapon point -> scene point."""
+    y = Vector(ahead).normalized()
+    x = (Vector(right) - y * Vector(right).dot(y)).normalized()
+    turn = Matrix((x, y, x.cross(y))).transposed()
+    g = group(lambda: add_model({"parts": parts}))
+    g.location, g.rotation_euler, g.scale = at, turn.to_euler(), (size,) * 3
+    return lambda p: Vector(at) + turn @ (AXES @ Vector(p)) * size
+
+
+def glove(parts, at, punch, back, size, elbow):
+    """One of the game's gloves in first person: knuckles along `punch`, its front decoration toward `back`."""
+    down, front = Vector(punch).normalized(), Vector(back)
+    front = (front - down * front.dot(down)).normalized()
+    turn = Matrix((front.cross(-down), front, -down)).transposed()
+    blocky_arm(Vector(at) - down * size * .3, elbow, back, size * .98)
+    g = group(lambda: add_model({"parts": parts}))
+    g.location, g.rotation_euler, g.scale = at, turn.to_euler(), (size,) * 3
+
+
+def whole(name, at, scale, turn=0, tilt=0, lean=0, paint=None):
+    """An unbroken toy, with a trait's coat when given one."""
+    return broken(name, at, scale, turn, tilt, lean, hit=(0, 0, -900), reach=1, power=0, paint=paint) if paint else toy(name, at, scale, turn, tilt, lean)
+
+
+def no_player():
+    for c in ("Rig", "Hair", "Hair_puffs", "Hammer"):
+        kit.drop(c)
+
+
 # the words ---------------------------------------------------------------------------
 
 def glyphs():
@@ -350,6 +387,7 @@ GREEN, LIME, ORANGE = (72, 210, 72), (190, 245, 90), (255, 140, 40)
 HERO_LOOK = {"face": "grin", "outfit": "red", "hair": "pal"}
 LOCKUP = (("SMASH", .47, .252, .1, 3), ("TOY", .3, .285, .232, 3), ("A", .056, .098, .215, 3))
 SPLIT = (("SMASH", .43, .232, .085, 4), ("TOY", .27, .845, .094, -4), ("A", .05, .678, .1, -4))
+HEADER = (("SMASH", .42, .27, .082, 2), ("TOY", .25, .72, .084, -3), ("A", .055, .535, .092, 4))  # one line, for scenes with a face on the left
 ICON_WORDS = (("SMASH", .93, .495, .15, 2.5), ("TOY", .64, .59, .865, -2.5), ("A", .13, .175, .872, 4))
 
 
@@ -490,7 +528,7 @@ def wide(cam, frames, layers, words_at, blur=.0035, lines=None, tint=None, toy_l
                     im.alpha_composite(lines(w, h, words))
             elif name == "player":
                 im.alpha_composite(sticker(got[name], (w * .0115, WHITE)))
-            elif name == "toy":
+            elif name in ("toy", "prize"):
                 im.alpha_composite(sticker(got[name], (w * .0062, toy_line)))
             else:
                 im.alpha_composite(got[name])
@@ -548,6 +586,137 @@ def thumb_pov(models):
         star_coins(coins, [(-17, -6, 13, 1.7), (-21, -2, 21, 1.5), (-13, -9, 6, 1.8), (25, 0, 12, 1.6), (30, 2, 21, 1.5), (-27, 0, 8, 1.6)], 4)
     cam = camera((0, 0, 13.4), 56, 0, 15, 40)
     return wide(cam, {False: (1.03, 0, .01), True: (.88, -.125, 0)}, ("hall", "toy", "player"), LOCKUP, blur=.005, lines=burst_at(.56, .17, .22, .1, .035))
+
+
+def stage(models, k=.85, spot=(-6, 4), **row):
+    """Hall, lights and coins for a first-person picture."""
+    base((110, 90, 215), .85)
+    coins = library()
+    lights(k)
+    with layer("hall"):
+        hall(models, **row)
+        pad(*spot, 22, 20)
+        coin_heap(coins, (spot[0], -12, 0), 20, 4, 1.6, 80, 1.3, 2)
+    return coins
+
+
+POV_COINS = [(-17, -6, 13, 1.7), (-21, -2, 21, 1.5), (-15, -9, 6, 1.8), (25, 0, 12, 1.6), (30, 2, 21, 1.5), (-27, 0, 8, 1.6)]
+
+
+def thumb_saw(models):
+    """First person with the Buzz Saw: a burger sliced through its filling."""
+    coins = stage(models)
+    no_player()
+    with layer("toy"):
+        broken("burger_frog", (-5, 3, .9), 1.12, 6, hit=(7.4, -3, 9), reach=6.4, power=11, drift=(.7, -.5, .8), lift=(9, (-1.8, -.5, 2.4), (4, -15, 6)))
+        crumbs([(12, -8, 16, 1.3), (-13, -5, 20, 1.2), (8, -8, 20, 1.0)], ((255, 196, 80), GREEN, RED), 3)
+        star_coins(coins, POV_COINS, 4)
+    with layer("player"):
+        at = held(props()["tools"]["saw"][0], (13.8, -12.4, 13.6), (-.78, .62, -.1), (-.16, -.56, .81), 5.7)
+        blocky_arm(at((0, 1.75, -.35)), at((0, 1.75, -.35)) + Vector((-3, -12, -9)), (0, 0, 1), 3.6)
+        blocky_arm(at((0, -.1, .75)), at((0, -.1, .75)) + Vector((8, -9, -6)), (0, 0, 1), 3.6)
+    cam = camera((0, 0, 13.4), 56, 0, 17, 40)
+    return wide(cam, {False: (1.03, 0, .01), True: (.87, -.175, .01)}, ("hall", "toy", "player"), LOCKUP, blur=.005, lines=burst_at(.56, .3, .22, .14, .0))
+
+
+def thumb_gloves(models):
+    """First person with boxing gloves: a right hook to the jaw."""
+    coins = stage(models)
+    no_player()
+    with layer("toy"):
+        broken("sushi_sumo", (-5, 4, .9), 1.5, 12, hit=(7.4, -4, 8), reach=6.4, power=13, drift=(.7, 0, .8), seed=6, lift=(12, (-1.4, 0, 1.8), (0, -14, 0)))
+        crumbs([(12, -6, 21, 1.4), (-14, -4, 19, 1.3), (6, -6, 25, 1.1)], ((255, 140, 90), WHITE, GREEN), 3)
+        star_coins(coins, POV_COINS, 4)
+    pair = props()["tools"]["glove"][2]
+    with layer("player"):
+        glove(pair, (8.4, -9, 13.2), (-.7, .7, .1), (.1, -.7, .75), 5.4, (24, -26, 7))
+        glove(pair, (-14.5, -22, 9.6), (.35, .5, .8), (.2, -.8, .5), 3.9, (-19, -32, -4))
+    cam = camera((0, 0, 13.4), 56, 0, 15, 40)
+    return wide(cam, {False: (1.03, 0, .01), True: (.87, -.175, .01)}, ("hall", "toy", "player"), LOCKUP, blur=.005, lines=burst_at(.56, .24, .23, .14, .03))
+
+
+def thumb_rainbow(models):
+    """First person with the Slugger Bat: a Rainbow axolotl bursts into colours."""
+    coins = stage(models, 1.02)
+    no_player()
+    kit_props = props()
+    with layer("toy"):
+        broken("boba_axolotl", (-5.5, 4, .9), 1.14, 6, hit=(8, -3, 8.6), reach=7.6, power=15, drift=(.7, -.2, .5), seed=6, paint=kit_props["toys"]["boba_axolotl:rainbow"])
+        star_coins(coins, POV_COINS, 4)
+    with layer("player"):
+        along = Vector((-.66, .46, .6)).normalized()  # grip to barrel
+        at = held(kit_props["tools"]["bat"][0], Vector((7.8, -5, 14.4)) - along * 2.5 * 6.4, (.1, -1, .4), Vector((.1, -1, .4)).cross(along), 6.4)
+        for y, elbow in ((-.1, (7, -10, -8)), (.75, (-5, -11, -10))):
+            blocky_arm(at((0, y, 0)), at((0, y, 0)) + Vector(elbow), (0, 0, 1), 3.3)
+    cam = camera((0, 0, 13.4), 56, 0, 15, 40)
+    return wide(cam, {False: (1.03, 0, .01), True: (.87, -.175, .01)}, ("hall", "toy", "player"), LOCKUP, blur=.005, lines=burst_at(.56, .26, .23, .14, .03))
+
+
+def thumb_grab(models):
+    """From inside the claw machine: the claw has the golden toy and its new owner is at the glass."""
+    base((120, 90, 225), .95)
+    coins = library()
+    lights()
+    gold = props()["toys"]["boba_axolotl:golden"]
+    with layer("hall"):
+        hall(models, y=52)
+    avatar((-13, 15, 0), 4.3, 12, "victory", {"face": "shocked", "outfit": "red", "hair": "pal"}, grip="one_hand", mirror=True)
+    for o in bpy.data.objects["Hammer"].children_recursive:
+        o.hide_render = True
+    LAYERS["player"] = player_meshes()
+    with layer("toy"):
+        for x in (-31, 29.6):
+            box((x, 11, -4), (1.6, 1.6, 44), mat(PINK, "Neon"), bevel=.2)
+        box((-32, 11, 31.4), (64, 1.6, 1.6), mat((60, 225, 255), "Neon"), bevel=.2)
+        for name, x, y, z, s, t, lean in (("sir_quackers", -23, 1, -3, .85, 20, 12), ("milk_cat", -8, 1, -5, .95, 10, -8), ("burger_frog", 5, 3, -7, .9, -6, 6),
+                                          ("ramen_panda", 24.5, 1, -4, .9, -20, -12), ("cactus_cowboy", 15, -3, -8, .95, -12, 10), ("moon_whale", -15.5, -5, -8.5, .8, 18, -10)):
+            toy(name, (x, y, z), s, t, 0, lean)
+        star_coins(coins, [(-25, -4, 20, 1.6), (24, -4, 17, 1.6), (-3, -4, 13, 1.3)], 4)
+    with layer("prize"):
+        big_claw((9, 0, 28.6), .74)
+        whole("boba_axolotl", (9, 0, 9), .92, -8, 0, 5, gold)
+    cam = camera((0, 0, 15), 66, 0, 7, 44)
+    glow = lambda w, h, t: streaks((w, h), w * .62, h * .4, w * .1, (255, 236, 120), 100, 22, 5)
+    return wide(cam, {False: (1, 0, 0), True: (.88, 0, .045)}, ("hall", "player", "toy", "prize"), HEADER, lines=glow)
+
+
+def fireball(middle, r, count, seed=3, clear=(13, 18)):
+    """A blast in cubes: white hot inside, then yellow, orange, pink and dark smoke at the rim."""
+    rnd = random.Random(seed)
+    for _ in range(count):
+        d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
+        far = rnd.random() ** .5
+        colour = next(c for edge, c in ((.45, (255, 246, 190)), (.68, (255, 214, 50)), (.86, (255, 132, 24)), (.95, (255, 60, 70)), (2, (92, 40, 130))) if far + rnd.uniform(-.07, .07) < edge)
+        s = r * rnd.uniform(.12, .24)
+        spot = Vector(middle) + d * far * r * rnd.uniform(.9, 1.15)
+        if spot.y < clear[0] and spot.z < clear[1]:  # a cube that cuts into the toy leaves a black patch on it
+            continue
+        o = box((-s / 2,) * 3, (s, s, s), mat(colour, "Plastic" if colour[0] < 100 else "Neon"), bevel=s * .06)
+        o.location = spot
+        o.active_material.cycles.emission_sampling = "NONE"  # hundreds of glowing cubes as real lights take far longer
+        o.rotation_euler = [rnd.uniform(0, 3) for _ in range(3)]
+
+
+def thumb_boom(models):
+    """The Boom Bundle goes off inside a toy and the player runs for it."""
+    base((110, 90, 215), .85)
+    coins = library()
+    lights(.9)
+    with layer("hall"):
+        hall(models)
+    with layer("blast"):
+        fireball((13, 8, 19), 18, 620)
+    with layer("toy"):
+        broken("volcano_tortoise", (13, 0, 1), 1.3, -10, hit=(1, 2, 15), reach=9, power=17, drift=(0, -.2, .5), seed=5)
+        star_coins(coins, [(-4, -8, 24, 1.6), (30, -8, 22, 1.7), (28, -12, 6, 1.8), (-1, -10, 5, 1.6)], 4)
+    avatar((-14, -10, 0), 3.5, 22, "victory", {"face": "scared", "outfit": "teal", "hair": "puffs", "skin": [150, 94, 60]}, grip="one_hand", mirror=True,
+           change={"lean": 14, "front_reach": .9, "back_reach": .8, "at": [0, 0, 1.65]})
+    for o in bpy.data.objects["Hammer"].children_recursive:
+        o.hide_render = True
+    LAYERS["player"] = player_meshes()
+    cam = camera((1, 0, 14), 80, 0, 6, 56)
+    lines = lambda w, h, t: streaks((w, h), w * .64, h * .48, w * .2, (255, 240, 170), 110, 30, 3)
+    return wide(cam, {False: (1, 0, 0), True: (.88, 0, .05)}, ("hall", "blast", "toy", "player"), HEADER, lines=lines)
 
 
 def thumb_giant(models):
@@ -628,7 +797,8 @@ def thumb_payday(models):
 
 SHOTS = {"icon-1-dino": icon_dino, "icon-2-player": icon_player, "icon-3-first-person": icon_pov, "icon-4-burst": icon_burst,
          "thumb-1-big-hit": thumb_hit, "thumb-2-first-person": thumb_pov, "thumb-3-giant": thumb_giant, "thumb-4-claw": thumb_claw,
-         "thumb-5-payday": thumb_payday}
+         "thumb-5-payday": thumb_payday, "thumb-6-buzz-saw": thumb_saw, "thumb-7-boxing": thumb_gloves, "thumb-8-claw-grab": thumb_grab,
+         "thumb-9-rainbow": thumb_rainbow, "thumb-10-boom": thumb_boom}
 
 
 def main():

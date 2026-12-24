@@ -1,4 +1,4 @@
--- Toy Drop and its upgrade board, joined to the room and the player's screen.
+-- Toy Drop and its upgrades, joined to the room and the player's screen.
 local Server = script.Parent.Parent
 local ClawUpgrade = require(Server.ClawUpgrade)
 local DropGame = require(Server.DropGame)
