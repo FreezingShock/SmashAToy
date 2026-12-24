@@ -76,7 +76,8 @@ ClawHud.page = function()
 end
 ClawHud.cover, ClawHud.tip = function() end, function() end
 local grey = load(client, "RarityDress").color(1)
-local result = { id = "abyss_angler", chance = 1 / 2.14e6, grade = "Mint", gradeMult = 1.25, gold = 1, bonus = 0.01, value = 500, core = 100, won = 2 }
+local result = { id = "abyss_angler", chance = 1 / 2.14e6, grade = "Mint", gradeMult = 1.25, gold = 1, bonus = 0.01, value = 500, core = 100, won = 2,
+	set = { found = 3, total = 8 }, bests = {}, goal = { name = "Claw Stage 2", share = 0.6 }, hits = { count = 5, tool = "hammer" } }
 local function plate(name: string): any
 	local found = page:FindFirstChild("Chance", true)
 	return found and found:FindFirstChild(name, true)
@@ -106,7 +107,7 @@ local cards = 0
 for _, item in page:GetDescendants() do
 	cards += if item.Name == "Card" and item.Visible then 1 else 0
 end
-check(cards == 4, `all four cards are in when the number lands ({cards})`)
+check(cards == 6, `all six cards are in when the number lands ({cards})`)
 check(table.concat(order, " ") == "COMMON UNCOMMON RARE EPIC LEGENDARY MYTHIC", "the plate climbs to the toy's rarity: " .. table.concat(order, " "))
 check(plate("Value").Text == "1 in 2.1M" and plate("Whole").Text == "1 in 2,100,000", "it lands on the words, the whole number under them")
 Reveal.finish()
