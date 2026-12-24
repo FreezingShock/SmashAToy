@@ -153,7 +153,7 @@ def spoken(folder):
 
 def making():
     """make.py: shared ending and captions, and nothing built without the script's code."""
-    path, spec = make.video("retiring")
+    path, spec = make.video("can-i-have-it")
     check(spec["outro"]["line"] == "*out now* on Roblox" and spec["captions"]["tiktok"].startswith("SMASH A TOY - OUT NOW!"), "the shared ending and captions")
     check(spec["captions"]["instagram"].count("#") <= 5 and spec["captions"]["tiktok"].count("#") <= 5, "five hashtags at most")
     check(not make.faults(spec) and "Granny says" in make.script(spec, "nowhere") and make.missing(spec, "nowhere") is None, "the script")

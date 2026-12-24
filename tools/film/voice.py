@@ -13,8 +13,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MODELS = Path(sys.prefix).parent / "models"  # beside the Python that voice_setup.ps1 made
 DESIGN, READ = "VoiceDesign", "Base"
-USUAL = "granny"  # Nate's pick for all the videos
-AUDITION = ["How big is too big?", "First you win one. Then you smash it.", "Or just drop a nuke. Whoops!"]
+USUAL = "sass"  # the girl; a stand-in until the user picks one of sass, pout, gremlin. Older videos name "granny"
+AUDITION = ["Get toys at the claw machine for me, dear!", "Smash it now!", "Can you sell it for me?"]
 
 
 def spoken(text):
@@ -81,27 +81,28 @@ def model(name):
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("--out", type=Path, required=True)
-    args.add_argument("--voice", nargs="+", default=[USUAL], help="names from voices.json, or all")
+    args.add_argument("--voice", nargs="+", help="names from voices.json, or all; each video's own when left out")
     args.add_argument("--video", nargs="+", help="ids of videos; all of them when left out")
     args.add_argument("--audition", action="store_true")
     args.add_argument("--list", action="store_true")
     args.add_argument("--again", action="store_true", help="also lines that are there already")
     args = args.parse_args()
     voices = json.loads((HERE / "voices.json").read_text(encoding="utf-8"))
-    chosen = list(voices) if args.voice == ["all"] else args.voice
+    chosen = list(voices) if args.voice == ["all"] else args.voice or []
     for name in chosen:
         if name not in voices:
             raise SystemExit(f'no voice "{name}"; there are {", ".join(voices)}')
     if args.audition:
-        work = [("audition", [(f"{i:02}", t) for i, t in enumerate(AUDITION, 1)])]
+        work = [("audition", name, [(f"{i:02}", t) for i, t in enumerate(AUDITION, 1)]) for name in chosen or [USUAL]]
     else:
         work = []
         for path in sorted((HERE / "videos").glob("*.json")):
             spec = load(path)
             if not args.video or spec["id"] in args.video:
-                work.append((spec["id"], lines(spec)))
+                work += [(spec["id"], name, lines(spec)) for name in chosen or [spec.get("voice", USUAL)]]
+    chosen = list(dict.fromkeys(name for _, name, _ in work))
     if args.list:
-        for video, said in work:
+        for video, _, said in work:
             print(video, *(f"  {name}: {text}" for name, text in said), sep="\n")
         return
     import torch
@@ -123,7 +124,7 @@ def main():
     count = 0
     for name in chosen:
         prompt = reader.create_voice_clone_prompt(ref_audio=str(cast / f"{name}.wav"), ref_text=voices[name]["says"])
-        for video, said in work:
+        for video, said in [(v, said) for v, n, said in work if n == name]:
             home = args.out / video / name
             home.mkdir(parents=True, exist_ok=True)
             book = home / "lines.json"

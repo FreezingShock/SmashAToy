@@ -13,7 +13,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - The game is out: endings and captions say "out now". No prices or Robux.
 - The user sees the whole script and says yes before anything is voiced, filmed or cut (`make.py` asks for its code).
 - Words stay below y=150, above y=1450 and out of the right 140 pixels: the apps cover the rest.
-- The British granny reads every video, and the captions are written the way she talks: short, sweet and gleeful about destruction.
+- A cheeky, rebellious girl reads every new video: she bosses the player around (win, smash, sell), each ask bigger, keeps asking and says "dear". Captions are written the way she talks. The six older videos keep the British granny.
 - Voices are written descriptions of made-up characters. Never a recording or an imitation of a real person or a known character, and accents stay warm, not mocking.
 - No password in the repo, a message or a log. `record.py` makes a new one for each run.
 - The recorder puts back all it changes, also after an error. Keep new changes inside its `finally`.

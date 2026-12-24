@@ -507,7 +507,7 @@ def main():
     args.add_argument("video", nargs="*", help="files from videos/; all that are not drafts when left out")
     args.add_argument("--takes", default=os.environ.get("FILM_TAKES"), help="folder of recordings")
     args.add_argument("--out", default=os.environ.get("FILM_CLIPS", "clips"), help="folder of finished videos")
-    args.add_argument("--voice", default=voice.USUAL, help="which voice of voices.json reads it, or none")
+    args.add_argument("--voice", help="which voice of voices.json reads it, or none; the video's own when left out")
     args.add_argument("--voices", default=os.environ.get("FILM_VOICES", "voices"), help="folder voice.py wrote")
     args.add_argument("--still", type=float, nargs="+", help="draw only these seconds, as one picture")
     args.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 2),
@@ -529,9 +529,12 @@ def main():
 
 def make(path, args):
     began = time.time()
-    spec = plan(path, args.takes, Path(args.voices) / json.loads(Path(path).read_text(encoding="utf-8"))["id"] / args.voice if args.voice != "none" else None)
-    if args.voice not in (voice.USUAL, "none"):
-        spec["id"] += f"-{args.voice}"
+    head = voice.load(path)
+    own = head.get("voice", voice.USUAL)
+    reads = args.voice or own
+    spec = plan(path, args.takes, Path(args.voices) / head["id"] / reads if reads != "none" else None)
+    if reads not in (own, "none"):
+        spec["id"] += f"-{reads}"
     seconds = spec["total"] / FPS
     if args.still:
         shown = [one(spec, round(t * FPS)).resize((360, 640), Image.LANCZOS) for t in args.still]
@@ -576,7 +579,7 @@ def make(path, args):
     (home / "info.json").write_text(json.dumps({
         "id": spec["id"], "title": spec["title"], "hook": re.sub(r"[*|]|\{\w+\}", "", spec.get("hook", "")).replace("  ", " ").strip(), "seconds": round(seconds, 2),
         "width": W, "height": H, "fps": FPS, "bytes": (home / "video.mp4").stat().st_size, "made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "draft": bool(spec.get("draft")), "shots": [c.get("take") or c.get("shot") or c["film"] for c in spec["cuts"]], "music": spec.get("music"), "voice": None if args.voice == "none" else args.voice,
+        "draft": bool(spec.get("draft")), "shots": [c.get("take") or c.get("shot") or c["film"] for c in spec["cuts"]], "music": spec.get("music"), "voice": None if reads == "none" else reads,
         "captions": spec["captions"]}, indent=1, ensure_ascii=False), encoding="utf-8")
     index(out)
     print(f"{home}: {seconds:.1f} s, {len(spec['cuts'])} cuts, made in {time.time() - began:.0f} s", flush=True)

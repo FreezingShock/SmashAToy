@@ -1,6 +1,6 @@
 ---
 name: make-video
-description: Make a granny video (short vertical clip) of the game. Use when asked for a video, clip, short, TikTok, Reel or trailer-style montage of Smash a Toy.
+description: Make a video (short vertical clip) of the game. Use when asked for a video, clip, short, TikTok, Reel or trailer-style montage of Smash a Toy.
 model: claude-sonnet-5-6
 effort: medium
 ---
@@ -8,7 +8,7 @@ effort: medium
 
 Two commands and one yes. Film files, marks and keys: [film guide](../../../docs/guides/film.md).
 
-1. **Write** `tools/film/videos/<id>.json`: `id`, `title`, `music`, `hook`, `hook_read`, `line` (the video's own caption sentence, with emojis) and `cuts`. Copy `retiring.json`. The ending, captions, hashtags and cover come from `tools/film/defaults.json`; do not write them out.
+1. **Write** `tools/film/videos/<id>.json`: `id`, `title`, `music`, `hook`, `hook_read`, `line` (the video's own caption sentence, with emojis) and `cuts`. Copy `can-i-have-it.json`. The ending, captions, hashtags and cover come from `tools/film/defaults.json`; do not write them out.
 2. **Reuse footage.** Prefer shots already filmed (`python tools/film/make.py script <id>` says what is missing). Add a shot to `FilmShots.luau` only when the idea needs it, or when the game changed what an old take shows.
 3. **Show the whole script and stop.** Paste the script's table, ending, cover and captions into the reply, in full. Nothing is voiced, filmed or cut until the user says yes. Change what they ask and show it again.
 4. **Build** on the computer with the voices: `python tools/film/make.py build <id> --ok <code>`. The code is the one `script` printed; any edit changes it. In a cloud thread, hand this to the thread that uses the user's computer, with the commit and the command.
@@ -19,7 +19,8 @@ Once per computer: `python tools/film/make.py setup --takes <dir> --voices <dir>
 
 ## Voice and script
 
-- The British granny reads everything. Short, sweet, gleeful about destruction. She says "dear"; `make.py` refuses a script without it.
+- A cheeky, rebellious girl reads everything. She bosses the player around ("Get toys at the claw machine for me, dear!", "Smash it now!", "Can you sell it for me?") and the screen does it, in the game's loop: win, smash, sell. Each ask is bigger, up to one last huge smash. Short lines. She keeps asking, and keeps saying "dear"; `make.py` refuses a script without it.
+- Her voice is a written description in `voices.json` (`sass`, `pout` or `gremlin`; the pick is `voice.USUAL`). The six older videos keep the British granny (`"voice": "granny"`).
 - About 6 to 8 cuts, 15 to 25 seconds. The hook is a few words that make someone wait.
 - Show only what the game does. No prices or Robux.
 - The game is out: the ending says so.

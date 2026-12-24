@@ -93,7 +93,7 @@ def record_steps(shots_wanted):
 
 def unvoiced(spec, folder):
     """Lines that have no up-to-date mp3."""
-    home = Path(folder) / spec["id"] / voice.USUAL
+    home = Path(folder) / spec["id"] / spec.get("voice", voice.USUAL)
     book = home / "lines.json"
     had = json.loads(book.read_text(encoding="utf-8")) if book.exists() else {}
     return [n for n, t in voice.lines(spec) if had.get(n) != t or not (home / f"{n}.mp3").exists()]

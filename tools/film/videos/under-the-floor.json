@@ -1,5 +1,6 @@
 {
  "id": "under-the-floor",
+ "voice": "granny",
  "title": "What's under the floor?",
  "music": "neon_after_closing",
  "hook": "granny, *don't* | open that floor!",
