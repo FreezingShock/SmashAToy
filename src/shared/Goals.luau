@@ -109,7 +109,9 @@ local function loop(s: any): Goal
 	end
 	if s.bagValue >= 1 and not onward then
 		return { step = 4, words = "Sell your parts at your counter.", short = "Sell your parts",
-			target = "sell", progress = bag, count = `BAG {percent(bag)}` }
+			-- a bag that never fills has no share to show: it says how many parts are in it, as the one on their back does
+			target = "sell", progress = if s.endless then nil else bag,
+			count = if s.endless then `{coins(s.bagVoxels)} {if s.bagVoxels == 1 then "PART" else "PARTS"}` else `BAG {percent(bag)}` }
 	end
 	if s.stash and #s.stash > 0 then
 		return { step = 2, words = "A toy is waiting for your smash pad.", short = "A toy is waiting",
