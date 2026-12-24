@@ -29,7 +29,6 @@ return {
 		SoundLab.load(data.settings)
 		Hud.setState(data)
 		Deals.setState(data)
-		GearStands.setState(data)
 		PlayStand.setState(data)
 		UpgradeCard.setState(data)
 		KeeperShow.setState(data)

@@ -35,7 +35,7 @@ end
 -- a request names the thing, or is { id, tier = true } to buy every level up to its next tier
 function Buying.wanted(payload: any): (string?, Rules.Reach)
 	if type(payload) == "table" then
-		return if type(payload.id) == "string" then payload.id else nil, if payload.tier == true then "tier" else "one"
+		return if type(payload.id) == "string" then payload.id else nil, if payload.all == true then "all" elseif payload.tier == true then "tier" else "one"
 	end
 	return if type(payload) == "string" then payload else nil, "one"
 end
