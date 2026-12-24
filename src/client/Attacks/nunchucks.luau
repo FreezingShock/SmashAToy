@@ -1,10 +1,4 @@
--- A quick smack wherever the loose stick lands.
-local Particles = require(script.Parent.Parent.Particles)
+-- Crossed cuts of light wherever the loose stick lands, and a pinwheel to finish.
+local Strike = require(script.Parent.Parent.Strike)
 
-return {
-	hit = function(ctx: any)
-		if ctx.target then
-			Particles.play("whack", ctx.target)
-		end
-	end,
-}
+return { hit = Strike.new("chuck", { flare = 0.5 }) }

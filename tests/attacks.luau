@@ -22,7 +22,7 @@ end
 local AttackPose, Tools, Config = get(shared, "AttackPose"), get(shared, "Tools"), get(shared, "Config")
 local ToolModels = get(shared:FindFirstChild("Models"), "ToolModels")
 
-local Combo = get(shared, "Combo")
+local Combo, Effects = get(shared, "Combo"), get(shared, "Effects")
 
 -- the moves of a weapon: a good stretch of its combos, or the few it has
 local function movesOf(attack: any): { any }
@@ -44,8 +44,10 @@ for _, tool in Tools.List do
 		check(attack.hit < tool.interval, id .. " hits before it can be swung again")
 	end
 	local groups = { Body = true }
-	for _, spec in ToolModels[id] do
-		groups[spec.group or "Body"] = true
+	for tier = 0, 5 do -- some parts only come with a later stage
+		for _, spec in ToolModels.dressed(id, tier) do
+			groups[spec.group or "Body"] = true
+		end
 	end
 	local known = {}
 	for _, channel in AttackPose.Channels do
@@ -58,6 +60,12 @@ for _, tool in Tools.List do
 	end
 	for name in attack.spins or {} do
 		check(attack.joints[name], `{id} spins a real joint, {name}`)
+	end
+	for name in attack.idle or {} do
+		check(attack.joints[name], `{id} always turns a real joint, {name}`)
+	end
+	for _, name in { attack.aura or false, attack.work or false, attack.trail and attack.trail.sheds or false } do
+		check(not name or Effects.List[name][1].rate, `{id} sheds an effect that loops, {name}`)
 	end
 	for name in attack.hide or {} do
 		check(groups[name], `{id} hides a real group, {name}`)

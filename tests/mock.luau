@@ -327,10 +327,12 @@ function methods.Destroy(self)
 		methods.Destroy(child)
 	end
 end
+local sources: { [any]: string } = {} -- the text of each script
 -- as in Roblox: listeners stay with the original, and joints inside the copy join the copy's parts
 local function clone(self, twins)
 	local copy = Instance_.new(self.ClassName)
 	twins[self] = copy
+	sources[copy] = sources[self]
 	for key, value in rawget(self, "_props") do
 		if key ~= "PrimaryPart" and not (type(value) == "table" and rawget(value, "Connect") and rawget(value, "Fire")) then
 			rawget(copy, "_props")[key] = value
@@ -1038,6 +1040,7 @@ do
 	Mock.sent = {}
 	local general = Instance_.new("TextChannel", channels)
 	general.Name = "RBXGeneral"
+	rawget(general, "_props").ShouldDeliverCallback = false
 	rawget(general, "_props").SendAsync = function(_, text)
 		table.insert(Mock.sent, text)
 	end
@@ -1163,7 +1166,6 @@ Mock.game, Mock.workspace, Mock.Instance = game, workspace, Instance_
 Mock.task = taskLib
 
 -- scripts --------------------------------------------------------------------
-local sources: { [any]: string } = {}
 local loaded: { [any]: any } = {}
 
 local random = {

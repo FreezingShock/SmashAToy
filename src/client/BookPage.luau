@@ -138,7 +138,7 @@ function BookPage.drawer(parent: Instance, compact: boolean, spec: { name: strin
 	local left = block * 2
 	if spec.icon then
 		Ui.box({ Name = "Socket", Position = UDim2.fromOffset(left, left), Size = UDim2.fromOffset(socket, socket),
-			BackgroundColor3 = color:Lerp(C.ink, 0.6), ZIndex = 2, Parent = body })
+			BackgroundColor3 = color:Lerp(C.ink, 0.6), ZIndex = 2, Parent = panel.root })
 		local size = socket - (if compact then 4 else 8)
 		local picture = Icons.new(spec.icon, size, body)
 		picture.Name = "Icon"

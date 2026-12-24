@@ -4,7 +4,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AttackPose = require(ReplicatedStorage.Shared.AttackPose)
 local Flush = require(ReplicatedStorage.Shared.Flush)
-local TierLook = require(ReplicatedStorage.Shared.Models.TierLook)
 local ToolModels = require(ReplicatedStorage.Shared.Models.ToolModels)
 local Build = require(script.Parent.Build)
 
@@ -48,7 +47,7 @@ function ToolView.new(info: any, tier: number?, copied: boolean?): Tool
 	-- the first piece of each group; the rest are welded to it
 	local roots: { [string]: BasePart } = { Body = core }
 	local welds: { { BasePart } } = {}
-	for _, spec in TierLook.dress(ToolModels[info.id], tier or 0) do
+	for _, spec in ToolModels.dressed(info.id, tier or 0) do
 		local group = spec.group or "Body"
 		local part = Build.piece(tool, spec, CFrame.identity, 1)
 		part.Anchored = false

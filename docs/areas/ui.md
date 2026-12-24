@@ -21,7 +21,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 ## Lessons
 
-- A square piece on a stepped corner hides the step: use `Pixel.foot` and `BookParts.corners`.
+- Square pieces hide stepped corners: `BookParts.panel` redraws them over its insides; `BookParts.corners` for outsiders.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
 - Fade only what is on screen: tweening the SHOP's thousands of objects froze the closing frame.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.

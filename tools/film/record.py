@@ -2,6 +2,7 @@
 
     python tools/film/record.py --takes D:/SmashFilm/takes            the second screen, in portrait
     python tools/film/record.py --takes D:/SmashFilm/takes --wide     the screen as it is, cropped; softer
+    python tools/film/record.py --takes D:/SmashFilm/takes --landscape   16:9, for the game page's video
     python tools/film/record.py --try-screen                          turns the screen for 5 seconds and back
 
 Start this first. It says when to run `film calibrate` and then the shots in Studio; docs/guides/film.md has the
@@ -117,11 +118,16 @@ def view(picture):
     return box[0], box[1], box[2] - box[0], box[3] - box[1]
 
 
-def tall(width, height):
-    """The middle 9:16 of a view, at most 1080x1920, in even pixels: (x, y, width, height)."""
-    h = min(height, width * 16 / 9)
-    wide, high = round(h * 9 / 16) // 2 * 2, round(h) // 2 * 2
+def crop(width, height, ratio):
+    """The middle of a view in the shape `ratio` (width by height), in even pixels: (x, y, width, height)."""
+    h = min(height, width / ratio)
+    wide, high = round(h * ratio) // 2 * 2, round(h) // 2 * 2
     return (width - wide) // 2, (height - high) // 2, wide, high
+
+
+def tall(width, height):
+    """The middle 9:16 of a view, at most 1080x1920."""
+    return crop(width, height, 9 / 16)
 
 
 def quoted(text):
@@ -223,8 +229,8 @@ class Recorder:
             time.sleep(0.4)
         raise SystemExit("never saw a steady magenta screen: run `film calibrate` in Studio" + (f" ({self.trouble})" if self.trouble else ""))
 
-    def frame(self, box, size):
-        x, y, width, height = tall(box[2], box[3])
+    def frame(self, box, size, ratio=9 / 16):
+        x, y, width, height = crop(box[2], box[3], ratio)
         left, top = box[0] + x, box[1] + y
         self.obs.ask("SetVideoSettings", baseWidth=width, baseHeight=height, outputWidth=width, outputHeight=height, fpsNumerator=60, fpsDenominator=1)
         self.obs.ask("SetSceneItemTransform", sceneName=self.scene, sceneItemId=self.item, sceneItemTransform={
@@ -286,8 +292,11 @@ class Recorder:
 
 # the job ---------------------------------------------------------------------------------------------
 
-def pick_screen(win, wide):
+def pick_screen(win, wide, any_screen=False):
     screens = win.screens()
+    if any_screen and len(screens) > 1:
+        return next(s for s in screens if not s[2])
+    wide = wide or any_screen
     if wide:
         return next(s for s in screens if s[2])
     others = [s for s in screens if not s[2]]
@@ -300,6 +309,7 @@ def main():
     args = argparse.ArgumentParser()
     args.add_argument("--takes", type=Path, help="folder for the recordings")
     args.add_argument("--wide", action="store_true", help="leave the screens alone and crop the middle of the main one")
+    args.add_argument("--landscape", action="store_true", help="16:9 for the game page's video: the second screen, or the only one, not turned")
     args.add_argument("--try-screen", action="store_true")
     args.add_argument("--obs", type=Path, default=Path("C:/Program Files/obs-studio/bin/64bit/obs64.exe"))
     args.add_argument("--minutes", type=float, default=30, help="give up after this long")
@@ -322,11 +332,11 @@ def main():
     args.takes.mkdir(parents=True, exist_ok=True)
     handle, title, kind, _ = win.studio()
     placed = win.remember(handle)
-    device, mode, _ = pick_screen(win, args.wide)
+    device, mode, _ = pick_screen(win, args.wide, args.landscape)
     before = None
     recorder = None
     try:
-        if not args.wide:
+        if not args.wide and not args.landscape:
             before, mode = win.portrait(device)
         win.restore(handle)
         win.place(handle, mode.x, mode.y, mode.width, mode.height)
@@ -344,7 +354,7 @@ def main():
                 break
             win.place(handle, mode.x - box[0], mode.y - box[1], width + spare[0], height + spare[1])
             box, size = recorder.find(20)
-        width, height = recorder.frame(box, size)
+        width, height = recorder.frame(box, size, 16 / 9 if args.landscape else 9 / 16)
         print(f"view {box[2]}x{box[3]}, recording {width}x{height}", flush=True)
         if height < 1000:
             raise SystemExit("the game's view is too small: close Studio's side panels")
