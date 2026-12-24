@@ -310,7 +310,7 @@ for _ = 1, 90 do
 	most, had = math.max(most, changed), has
 	frames += if changed > 0 then 1 else 0
 end
-check(frames >= 6 and most < 1500, `the Arcade starts over in small parts: {most} things in one frame, over {frames}`)
+check(frames >= 4 and most < 1500, `the Arcade starts over in small parts: {most} things in one frame, over {frames}`)
 check(not game.character:FindFirstChild("Pogo Driller") and not game.backpack:FindFirstChild("Pogo Driller"), "and starts over once the player is far away")
 check(game.character:FindFirstChild("Hammer") or game.backpack:FindFirstChild("Hammer"), "the hammer is still there")
 game.toServer:FireServer("star", "big_bang")
@@ -343,6 +343,6 @@ check(not last.state.toy or last.state.toy.left < full, "the first hit lands")
 game.goTo(pad.Position + roblox.Vector3.new(35, 0, 0))
 Mock.step(1)
 local far = last.state.bagVoxels
-Mock.step(8)
+Mock.step(14) -- a traited toy throws some further
 check(last.state.bagVoxels > far and last.state.loose == 0, "parts left lying come to the bag by themselves")
 Arcade.done("rebirth")

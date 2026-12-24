@@ -188,10 +188,8 @@ local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
 		return hall and hall:FindFirstChild("Character_rusty")
 	end
 	local plot = map and map:FindFirstChild(`Plot{to.room}`)
-	if to.target == "claw" then
+	if to.target == "claw" or to.target == "clawUp" then
 		return Machine.find(`Plot{to.room}`)
-	elseif to.target == "clawUp" then
-		return plot and plot:FindFirstChild("ClawSign")
 	elseif to.target == "sell" then
 		return plot and plot:FindFirstChild("Sell")
 	end

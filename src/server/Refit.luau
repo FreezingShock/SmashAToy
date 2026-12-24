@@ -2,12 +2,10 @@
 -- a rebirth, or Studio's test controls.
 local Server = script.Parent
 local CannonGame = require(Server.CannonGame)
-local CannonUpgrade = require(Server.CannonUpgrade)
 local ClawGame = require(Server.ClawGame)
 local ClawUpgrade = require(Server.ClawUpgrade)
 local Crew = require(Server.Crew)
 local DropGame = require(Server.DropGame)
-local DropUpgrade = require(Server.DropUpgrade)
 local Gear = require(Server.Gear)
 local Room = require(Server.Room)
 local Sessions = require(Server.Sessions)
@@ -24,11 +22,8 @@ local PARTS: { (Sessions.Session) -> () } = {
 	function(session)
 		ClawGame.stock(session)
 	end,
-	ClawUpgrade.sign,
 	DropGame.stock,
-	DropUpgrade.sign,
 	CannonGame.stock,
-	CannonUpgrade.sign,
 	function(session)
 		for _, place in { session.player.Character, session.player:FindFirstChildOfClass("Backpack") } do
 			for _, object in place and place:GetChildren() or {} do

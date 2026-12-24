@@ -1,4 +1,4 @@
--- The Toy Cannon's upgrade board, whose first step builds the machine (MachineUpgrade has the buying and
+-- The Toy Cannon's upgrades, whose first step builds the machine (MachineUpgrade has the buying and
 -- the animation).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,6 +12,7 @@ local World = require(script.Parent.World)
 
 return MachineUpgrade.new({
 	machine = "cannon",
+	model = "cannon",
 	name = "Toy Cannon",
 	notice = "fuse",
 	here = function(data)
@@ -23,16 +24,11 @@ return MachineUpgrade.new({
 	buy = function(data, index)
 		return Cannon.upgradeTo(data, Economy, index)
 	end,
-	bonus = function(step)
-		return if step.stage > 1 then `Rarer toys` else `{Rarity.Order[step.tier]} toys, fast`
-	end,
 	wait = function(data)
 		return Rarity.Order[math.max(data.cannonTier + 1, Economy.Cannon.needs)]
 	end,
 	stock = CannonGame.stock,
-	board = World.setCannonSign,
 	empty = function(plot)
 		World.skinCannon(plot, nil, 0)
 	end,
-	fresh = { tier = 0, stage = 0 },
 })

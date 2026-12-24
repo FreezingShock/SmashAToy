@@ -1,6 +1,7 @@
 -- Shows a claw machine, or a Toy Drop or Toy Cannon (`machine = "drop"` or `"cannon"`), turning into its next stage or rarity, with the animation everything shares
 -- (Shared/Morph, drawn by MorphShow). This gives it the machine's parts, and gives the owner a short
--- camera move that a click ends early. The server has already done the upgrade.
+-- camera move for a new rarity, which a click ends early, and then the result card. A stage just rebuilds,
+-- quickly and with no camera. The server has already done the upgrade.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -39,7 +40,7 @@ local KINDS: { [string]: { name: string, find: (string?) -> Model?, models: any,
 	cannon = { name = "Toy Cannon", find = Machine.cannon, models = CannonMachines, owner = CannonGame },
 }
 
-type Show = { data: any, show: MorphShow.Show, plan: any, started: number, origin: CFrame, listener: RBXScriptConnection }
+type Show = { data: any, show: MorphShow.Show, plan: any, started: number, origin: CFrame, listener: RBXScriptConnection, tell: boolean? }
 type Watch = { show: Show, from: CFrame, fov: number, ending: number?, input: RBXScriptConnection }
 
 local shows: { [Instance]: Show } = {}
@@ -53,6 +54,13 @@ end
 -- true while the camera is on the machine
 function ClawUpgrade.watching(): boolean
 	return watch ~= nil
+end
+
+-- after a new rarity: what changed, in one card (UpgradeResult)
+local function result(data: any)
+	if Hud.free() and not Hud.isPanelOpen() then
+		Hud.open("upgraded", { tab = data.machine or "claw", item = `{data.fromTier} {data.from.stage} {data.tier}` })
+	end
 end
 
 -- camera ------------------------------------------------------------------------------------------
@@ -70,6 +78,9 @@ local function endWatch()
 	Prompts.setHidden("clawUpgrade", false)
 	Hud.setBusy(false)
 	setFrozen(false)
+	if w.show.tell then
+		result(w.show.data) -- the machine finished while the camera was still on it
+	end
 end
 
 local function beginWatch(show: Show)
@@ -133,8 +144,11 @@ function ClawUpgrade.start(data: any)
 	local kind = KINDS[data.machine or "claw"]
 	local machine = kind.find(data.room)
 	local models, owner = kind.models, kind.owner
-	if machine and shows[machine] then
-		return
+	local old = machine and shows[machine]
+	if machine and old then
+		old.show.destroy()
+		old.listener:Disconnect()
+		shows[machine] = nil
 	end
 	local origin: CFrame = data.origin
 	if not data.mine and (origin.Position - Workspace.CurrentCamera.CFrame.Position).Magnitude > FAR then
@@ -164,6 +178,7 @@ function ClawUpgrade.start(data: any)
 		to = models.parts(rarity, data.to.stage),
 		word = if data.newRarity then rarity else `Stage {data.to.stage}`,
 		grand = data.grand,
+		quick = not data.newRarity,
 		glow = Color3.fromRGB(table.unpack(Rarity.Info[rarity].trim)),
 		limit = MorphShow.budget(if mine then "machine" else "far"),
 		sound = if mine then Fx.play else nil, -- other players only see the sparks
@@ -181,13 +196,22 @@ function ClawUpgrade.start(data: any)
 			listener:Disconnect()
 			if mine then
 				owner.showToys(true)
+				if data.newRarity then
+					-- the screen is busy until the camera is back: then it is the camera that shows it
+					local w = watch
+					if w and w.show.data == data then
+						w.show.tell = true
+					else
+						result(data)
+					end
+				end
 			end
 		end,
 	})
 	shows[machine] = entry
 	if mine then
 		owner.showToys(false)
-		if not Panorama.active() and not watch then
+		if data.newRarity and not Panorama.active() and not watch then
 			beginWatch(entry)
 		end
 	end

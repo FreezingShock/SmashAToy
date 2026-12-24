@@ -23,7 +23,7 @@ local stand = model.Sell
 local origin = stand:GetAttribute("Origin")
 local roomCentre = Mock.require(shared:FindFirstChild("MapLayout")).rooms[1]
 local plot = { index = 1, level = 0, model = model, origin = roblox.CFrame.new(roomCentre.x, 0, roomCentre.z),
-	machine = model.ClawMachine, clawSign = model.ClawSign, drop = model.DropMachine, dropSign = model.DropSign, decor = model.Decor }
+	machine = model.ClawMachine, drop = model.DropMachine, decor = model.Decor }
 
 local penny = stand:FindFirstChild("Character_penny")
 check(penny, "the buyer is part of the stand")

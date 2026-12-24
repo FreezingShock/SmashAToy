@@ -438,6 +438,21 @@ function ClawGame.auto(session: any, luck: number): any
 	return won
 end
 
+-- A free toy from the player's claw machine, rolled like any other (server/Features/Stay).
+-- It joins the back of the line. Returns what came, or nil when there is no place for one.
+function ClawGame.free(session: any): any
+	local data = session.data
+	if #data.stash >= Rules.StashMax then
+		return nil
+	end
+	local draw = draws(session, data.tier, data.clawStage, false)
+	local prize = draw(1)
+	local won = ClawGame.keep(session, { toy = host.toys[prize.id], trait = prize.trait, size = prize.size, tier = prize.rarity or 1,
+		gradeMult = 1, gold = 1, bonus = machinePay(session) }) :: any
+	won.size = prize.size
+	return won
+end
+
 -- The cards are done (or skipped): the claw goes down where they left it, onto the nearest toy. The toy is
 -- won right here; the client plays the grab, the lift and the reveal.
 local function land(session: any, round: Round)

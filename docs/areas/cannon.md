@@ -47,8 +47,8 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 |---|---|
 | `src/shared/Cannon.luau` | Pure: rows, flight, wind, fuses, upgrade path |
 | `src/server/CannonGame.luau` | Server side: deals the toys, takes the fuse, decides the win |
-| `src/server/CannonUpgrade.luau` | Building it and buying at its board |
-| `src/server/MachineUpgrade.luau` | Buying at a board, shared with Toy Drop |
+| `src/server/CannonUpgrade.luau` | Building it and its steps, bought on the card at the machine |
+| `src/server/MachineUpgrade.luau` | Buying and rebuilding, shared by all three machines |
 | `src/server/Features/Cannon.luau` | Its messages |
 | `src/client/CannonGame.luau` | The round as played: aim, shot, the way down, camera |
 | `src/client/CannonHud.luau` | Its screen: balls, wind, clock, power bar |

@@ -14,9 +14,8 @@ local models = shared:FindFirstChild("Models")
 local function load(name, folder: any?)
 	return Mock.require((folder or shared):FindFirstChild(name))
 end
-local Economy, Rarity, Rules = load("Economy"), load("Rarity"), load("Rules")
+local Rarity = load("Rarity")
 local Morph, PartAnim, Machines = load("Morph"), load("PartAnim", models), load("ClawMachines", models)
-local Sign = load("Sign", models:FindFirstChild("Claws"))
 local CF, V = roblox.CFrame, roblox.Vector3
 
 local function read(id: string): (string, number, number)
@@ -28,8 +27,8 @@ local function read(id: string): (string, number, number)
 	end
 	error("unknown machine " .. id)
 end
-local fromRarity, fromStage, fromTier = read(fromId)
-local toRarity, toStage, toTier = read(toId)
+local fromRarity, fromStage = read(fromId)
+local toRarity, toStage = read(toId)
 
 local function round(n: number): number
 	return math.round(n * 1000) / 1000
@@ -68,10 +67,6 @@ local function stand(out: { any }, parts: { any }, t: number, at: any, shows: (n
 		end
 	end
 end
-local function signOf(tier: number, stage: number): { any }
-	local step = Rules.nextClawStep({ tier = tier, clawStage = stage }, Economy)
-	return Sign.parts({ tier = tier, stage = stage, cost = step and step.cost })
-end
 
 local grand = Morph.grand(toStage)
 local trim = Rarity.Info[toRarity].trim
@@ -79,8 +74,7 @@ local old, new = Machines.parts(fromRarity, fromStage), Machines.parts(toRarity,
 local plan = Morph.plan(old, new, grand, if toStage == 1 then toRarity else `Stage {toStage}`,
 	roblox.Color3.fromRGB(trim[1], trim[2], trim[3]), 420, math.random)
 local total = plan.times.total
-local here, signAt = CF.new(), CF.new(-14, 0, 0) -- where the room puts the sign beside the machine
-local signs = { signOf(fromTier, fromStage), signOf(toTier, toStage) }
+local here = CF.new()
 local lines = {}
 for frame = 0, math.floor((before + total + 1.2) * perSecond) do
 	local clock = frame / perSecond
@@ -91,9 +85,6 @@ for frame = 0, math.floor((before + total + 1.2) * perSecond) do
 	end)
 	stand(out, new, clock, here, function(y)
 		return t >= Morph.showAt(plan, y)
-	end)
-	stand(out, signs[if t < plan.times.crumble then 1 else 2], clock, signAt, function()
-		return true
 	end)
 	for _, cube in plan.cubes do
 		local cf, size, color = Morph.pose(plan, cube, t)

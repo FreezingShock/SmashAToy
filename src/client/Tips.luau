@@ -279,7 +279,7 @@ function Tips.fuse(): Tip?
 		lines = { "Start a frenzy to make one" } }
 end
 
--- a step on the Toy Cannon's upgrade board
+-- a step of the Toy Cannon's upgrades
 function Tips.cannonStep(tier: number, stage: number, total: number?, here: boolean, needs: boolean): Tip?
 	if not state then
 		return nil
@@ -295,7 +295,7 @@ function Tips.cannonStep(tier: number, stage: number, total: number?, here: bool
 		hint = if total then Tips.press("PICK IT") else nil }
 end
 
--- a step on Toy Drop's upgrade board; `needs` is the claw it waits for
+-- a step of Toy Drop's upgrades; `needs` is the claw it waits for
 function Tips.dropStep(tier: number, stage: number, total: number?, here: boolean, needs: boolean): Tip?
 	if not state then
 		return nil
@@ -558,7 +558,7 @@ function Tips.unlock(): Tip?
 		lines = { if unlock.focus then "{up} In UPGRADES" else "{claw} At the sign beside your claw machine" } }
 end
 
--- a step of the upgrade sign's path. `total` is what getting there costs from here, nil when it is owned
+-- a step of the claw's path. `total` is what getting there costs from here, nil when it is owned
 function Tips.clawStep(tier: number, stage: number, total: number?, here: boolean): Tip?
 	if not state then
 		return nil
