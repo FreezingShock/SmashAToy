@@ -72,6 +72,8 @@ Store.Passes = {
 		icon = "gift", perk = { confetti = 1 } },
 	{ id = "rainbow_claw", name = "Rainbow Claw", about = "Your claw changes color as it moves", price = 49, hue = "cyan",
 		icon = "rainbow", perk = { rainbow = 1 } },
+	{ id = "roll_anywhere", name = "ROLL ANYWHERE", about = "Play your machines from wherever you stand", price = 49, hue = "violet",
+		icon = "teleport", perk = { anywhere = 1 } },
 	-- brings a bag instead of a perk (Bags.Special). 349 is a suggestion: it is not made on Roblox yet
 	{ id = "unlimited_bag", name = "Infinite Black Hole", about = "A black hole on your back: a bag that never fills up", price = 349, hue = "violet", icon = "blackhole" },
 	-- features that do not exist yet. The hidden ones have no date, so they stay off the page until they are built

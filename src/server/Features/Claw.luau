@@ -9,6 +9,7 @@ local Rules = require(Shared.Rules)
 local Server = script.Parent.Parent
 local ClawGame = require(Server.ClawGame)
 local ClawUpgrade = require(Server.ClawUpgrade)
+local Reach = require(Server.Reach)
 local Room = require(Server.Room)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
@@ -17,7 +18,7 @@ local ToyPad = require(Server.ToyPad)
 
 type Session = Sessions.Session
 
-local sessions, send, toast, near = Sessions.all, Sessions.send, Sessions.toast, Sessions.near
+local sessions, send, toast, near = Sessions.all, Sessions.send, Sessions.toast, Reach.near
 local toys, toysByTier = ToyList.byId, ToyList.byTier
 
 local REVEAL_SPARE = 16 -- seconds for the lift, a slow connection and the trip to the pad
@@ -80,6 +81,7 @@ local handlers: { [string]: (Session, any) -> () } = {}
 
 handlers.play = function(session, tier)
 	if not ClawUpgrade.busy(session) then
+		Reach.show(session, session.plot.prompts.claw.Parent :: BasePart, Config.Claw.PlayRange)
 		ClawGame.play(session, tier)
 	end
 end

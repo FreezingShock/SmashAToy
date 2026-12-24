@@ -41,8 +41,9 @@ local KIND: OddsWindow.Kind = {
 			count = { icon = "fuse", words = `{have} {if have == 1 then "FUSE" else "FUSES"}`, coming = "Every frenzy you start makes one", tip = Tips.fuse },
 			press = function()
 				if ready then
-					actions.close()
-					actions.send("cannonPlay")
+					actions.roll("cannon", function()
+						actions.send("cannonPlay")
+					end)
 				else
 					actions.warn("Start a frenzy for a fuse: smash without stopping.", { kind = "fuse" })
 				end
