@@ -84,7 +84,7 @@ local function shoot(name: string, eye: any, stand: any)
 			local p = eye:PointToObjectSpace(gui.Adornee.Position + gui.StudsOffsetWorldSpace)
 			if p.Z < 0 then
 				local x, y = size[1] / 2 + p.X / -p.Z / slope * size[2] / 2, size[2] / 2 - p.Y / -p.Z / slope * size[2] / 2
-				table.insert(node.children, 1, { class = "Frame", BackgroundTransparency = 1, Size = { 0, 324, 0, 260 }, Position = { 0, x - 162, 0, y - 260 }, ZIndex = -5,
+				table.insert(node.children, 1, { class = "Frame", BackgroundTransparency = 1, Size = { 0, 324, 0, 260 }, Position = { 0, x - 162, 0, y - 260 * (gui.SizeOffset.Y + 0.5) }, ZIndex = -5,
 					children = { write.gui(gui:FindFirstChild("Card")) } })
 			end
 		end
@@ -142,6 +142,10 @@ end
 go(stand)
 Mock.step(4)
 
+eye = origin * CF.lookAt(V.new(-18, 9, -10), V.new(-24.5, 3, 36.5))
+go(origin * CF.new(-16, 0, -2))
+Mock.step(1.5)
+shoot("two in line", eye, origin * CF.new(-16, 0, -2))
 have("rail", "bench", "bags", "buyer")
 coins(500)
 Mock.step(7)

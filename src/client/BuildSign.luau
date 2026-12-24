@@ -38,14 +38,15 @@ local function line(parent: Instance, name: string, said: string, y: number, tal
 	return label
 end
 
--- the raised face with what to do on it, and the price on a dark plate
-local function face(card: Instance, color: string, word: string, y: number, price: number?, ink: Color3): TextLabel?
+-- the raised face with what to do on it, and the price on a dark plate. The second thing it returns turns the
+-- word off, from afar: the price takes all of it then
+local function face(card: Instance, color: string, word: string, y: number, price: number?, ink: Color3): (TextLabel?, ((close: boolean) -> ())?)
 	local wide, tall = WIDE - PAD * 2, 56
 	local made = Ui.button({ parent = card, face = color, text = word, size = UDim2.fromOffset(wide, tall), position = UDim2.fromOffset(PAD, y),
 		textSize = 28, glow = false }, function() end)
 	made.root.Name, made.root.Active, made.root.Interactable = "Face", false, false
 	if not price then
-		return nil
+		return nil, nil
 	end
 	local cost = 150
 	made.label.Position, made.label.Size = UDim2.fromOffset(8, 0), UDim2.new(1, -cost - 20, 1, -5)
@@ -54,7 +55,14 @@ local function face(card: Instance, color: string, word: string, y: number, pric
 	local amount, _, value = Amount.new(plate, { unit = "coins", text = Ui.number(price), size = 27, icon = 30, color = ink,
 		align = Enum.HorizontalAlignment.Center, outline = 0.1 })
 	amount.ZIndex, value.ZIndex = 3, 3
-	return value
+	amount.AnchorPoint, amount.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	local grown = Ui.make("UIScale", { Scale = 1, Parent = amount })
+	return value, function(close)
+		made.label.Visible = close
+		plate.Size = if close then UDim2.new(0, cost, 1, -19) else UDim2.new(1, -16, 1, -13)
+		plate.Position = UDim2.new(1, -8, 0, if close then 7 else 4)
+		grown.Scale = if close then 1 else 1.35
+	end
 end
 
 export type Sign = {
@@ -68,7 +76,7 @@ export type Sign = {
 -- `building`: it was just bought, and says so
 function BuildSign.draw(parent: Instance, thing: Builds.Build, view: Builds.View, building: boolean?): Sign
 	local tone = Theme.Faces[if building and not thing.vip then "lime" else view.face][1]
-	local root = Ui.clear({ Name = "Sign", Parent = parent })
+	local root = Ui.clear({ Name = "Sign", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Parent = parent }) -- its tail on the button
 	local card = Ui.box({ Name = "Card", Size = UDim2.new(1, 0, 1, -TAIL), BackgroundColor3 = C.window, Parent = root }, 9)
 	Ui.rim(card, tone)
 	Theme.glow(card, tone, 22, 0.4)
@@ -80,12 +88,16 @@ function BuildSign.draw(parent: Instance, thing: Builds.Build, view: Builds.View
 	local most = title:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
 	local about = line(card, "About", thing.about, 42, 26, 23, C.text, Theme.Fonts.button)
 	about.Visible = false
+	local word: ((close: boolean) -> ())? = nil
 	local sign: Sign = { root = root, height = 0, near = function(scale)
 		local close = scale > (if about.Visible then BLURS else READS)
 		if close ~= about.Visible then
 			about.Visible = close
 			title.Size = UDim2.new(1, -PAD * 2, 0, if close then 32 else 60) -- far off, the name takes the whole space
 			most.MaxTextSize = if close then 27 else 44
+			if word then
+				word(close)
+			end
 		end
 	end }
 	local y = 74
@@ -119,7 +131,7 @@ function BuildSign.draw(parent: Instance, thing: Builds.Build, view: Builds.View
 	else
 		local short = view.state == "short"
 		local free = view.state == "free"
-		sign.price = face(card, view.face, if free then (if thing.vip then "FREE FOR VIP" else "FREE") elseif short then "NOT YET" else "BUILD", y,
+		sign.price, word = face(card, view.face, if free then (if thing.vip then "FREE FOR VIP" else "FREE") elseif short then "NOT YET" else "BUILD", y,
 			if free then nil else view.price, if short then C.red else C.green)
 		y += 56
 		if short then
@@ -134,6 +146,9 @@ function BuildSign.draw(parent: Instance, thing: Builds.Build, view: Builds.View
 			;(sign.save :: any)(view)
 			y += 33
 		end
+	end
+	if word then
+		word(false)
 	end
 	sign.height = y + 14 + TAIL
 	root.Size = UDim2.fromOffset(WIDE, sign.height)

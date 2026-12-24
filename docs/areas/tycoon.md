@@ -29,12 +29,12 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 - A move is cheap; a new size or color is not. Tiles change both in five steps.
 - Two shows at once share the pool of tiles. Whatever lies on the floor must clear the neon lines there (`flicker` finds it).
 - The billboards may not be AlwaysOnTop (`prompts` checks it): walls and the goal arrow have to cover them.
-- A billboard is read from across the room: far off it is only the name and the price, and the small line comes in close up.
+- A billboard is read from across the room: far off it is only the name and the price, and the small line and BUILD come in close up. `stack` moves a farther billboard up when a nearer one would cover it, or hides it when that would put it under the health bar.
 - White pictures wash out on a lit cap without a dark edge.
 
 ## Gaps
 
-- Never seen in Studio: the look of the glass, the sounds together, and the frame rate while the biggest things build on a phone.
+- Not seen yet: two players, and a real phone.
 - The Toy Cannon and the Rebirth Gate are not in the economy sim's buttons.
 - Left for later: looks, more room and themes for the Arcade. A look would be a second row for the same place.
 

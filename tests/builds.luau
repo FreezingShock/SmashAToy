@@ -207,6 +207,48 @@ off = hidden(plot.ClawMachine)
 check(off == 0, `all of it, {off} parts missing`)
 check(not Client.spot("claw") and Client.spot("rail") and Client.spot("bench"), "its button is gone and the next two are there")
 
+-- the bench's button behind the rail's, seen from behind the rail's: their billboards do not cover each other
+do
+	local function at(id: string): any
+		local spot = Builds.get(id).at
+		return (origin * roblox.CFrame.new(spot[1], 0, spot[2])).Position
+	end
+	local up = roblox.Vector3.new(0, 1, 0)
+	local back = at("rail") + (at("rail") - at("bench")).Unit * 14
+	game.goTo(back + up)
+	local function shown(): number
+		local n = 0
+		for _, gui in game.gui:GetChildren() do
+			n += if gui.Name == "BuildSign" and gui.Enabled then 1 else 0
+		end
+		return n
+	end
+	eye.CFrame = roblox.CFrame.lookAt(back + up * 7, at("bench") + up * 3)
+	Mock.step(2)
+	check(shown() == 1, "with no room under the health bar only the nearer one shows")
+	eye.CFrame = roblox.CFrame.lookAt(back + up * 7, at("bench") + up * 9)
+	Mock.step(2)
+	local signs = {}
+	for _, gui in game.gui:GetChildren() do
+		if gui.Name == "BuildSign" and gui.Enabled then
+			local spot = eye:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace)
+			local card = gui:FindFirstChild("Card")
+			local size = card:FindFirstChildOfClass("UIScale").Scale
+			local foot = spot.Y - (gui.SizeOffset.Y - 0.5) * gui.Size.Y.Offset
+			table.insert(signs, { x = spot.X, foot = foot, top = foot - card:FindFirstChild("Sign").Size.Y.Offset * size, half = 162 * size, up = gui.SizeOffset.Y })
+		end
+	end
+	check(#signs == 2, `two billboards in sight, {#signs}`)
+	for _, gui in game.gui:GetChildren() do
+		local sign = gui.Name == "BuildSign" and gui.Card:FindFirstChild("Sign")
+		check(not sign or (sign.AnchorPoint.Y == 1 and sign.Position.Y.Scale == 1), "a billboard's tail is at the lower edge of its frame, on the button")
+	end
+	local a, b = signs[1], signs[2]
+	check(math.abs(a.x - b.x) < a.half + b.half, "one behind the other")
+	check(a.top > b.foot - 3 or b.top > a.foot - 3, "and neither covers the other")
+	check(math.min(a.up, b.up) < 0.51, "the nearer one stays over its button")
+end
+
 standOn("bench")
 check(not saved.built.bench and saved.coins == 10, "a red button takes nothing")
 check(string.find(game.texts(), "TO GO"), "and says how much is missing")

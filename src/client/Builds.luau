@@ -34,6 +34,7 @@ local BUDGET, BUDGET_LIGHT = 650, 240 -- tiles in one show; a thing with more pa
 local SEE = 150 -- studs from the camera at which another room's show is left out
 local RISE, GAP = 0.45, 0.16 -- a button comes out of the floor, the next one this much later
 local NEAR, FAR = 5, 85 -- studs: the billboard goes up out of the player's way, and is put away
+local TALL = 260 -- pixels, the frame every billboard is drawn in
 local ARRIVE = 1.4 -- the first two build themselves faster than what is bought
 local SIGHT, CLOSE, PATIENCE = 75, 24, 40 -- the sell stand builds once it is looked at from this near, or walked up to, or after so many seconds
 local TICK = 0.05 -- seconds between two landing sounds
@@ -489,6 +490,8 @@ end
 type Pad = {
 	thing: Builds.Build, button: BuildButton.Button, at: CFrame, gui: BillboardGui, scale: UIScale, sign: BuildSign.Sign?, key: string, view: Builds.View,
 	due: number, bought: number?, stood: boolean, sunk: number, lift: number, outline: { BasePart },
+	far: number, up: number, -- studs from the camera; pixels it is moved up, clear of the one in front
+	crowded: boolean, -- there is no room up there
 }
 local pads: { [string]: Pad } = {}
 local playerGui: Instance? = nil
@@ -559,18 +562,18 @@ end
 
 local function add(thing: Builds.Build, plot: Instance, frame: CFrame, wait: number)
 	local at = frame * CFrame.new(thing.at[1], 0, thing.at[2])
-	local gui = Ui.make("BillboardGui", { Name = "BuildSign", Size = UDim2.fromOffset(BuildSign.Wide, 260), LightInfluence = 0,
+	local gui = Ui.make("BillboardGui", { Name = "BuildSign", Size = UDim2.fromOffset(BuildSign.Wide, TALL), LightInfluence = 0,
 		MaxDistance = FAR, ResetOnSpawn = false, Active = false, ClipsDescendants = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false,
 		SizeOffset = Vector2.new(0, 0.5) })
 	local button = BuildButton.new(home(), thing.cap)
 	gui.Adornee = button.model:FindFirstChild("Collar") :: any
 	playerGui = playerGui or Players.LocalPlayer:WaitForChild("PlayerGui")
 	gui.Parent = playerGui :: Instance
-	local inner = Ui.clear({ Name = "Card", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(BuildSign.Wide, 260), Parent = gui })
+	local inner = Ui.clear({ Name = "Card", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(BuildSign.Wide, TALL), Parent = gui })
 	local scale = Ui.make("UIScale", { Scale = 1, Parent = inner })
 	button.pose(at, 0, 0.01)
 	pads[thing.id] = { thing = thing, button = button, at = at, gui = gui, scale = scale, sign = nil, key = "", view = nil :: any, due = os.clock() + wait, bought = nil,
-		stood = false, sunk = 0, lift = 0, outline = outline(plot, thing.id, frame) }
+		stood = false, sunk = 0, lift = 0, outline = outline(plot, thing.id, frame), far = 0, up = 0, crowded = false }
 end
 
 local function remove(id: string)
@@ -703,6 +706,7 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 		pad.button.paint(view.face, if bought then press else press * 0.5, if view.state == "ready" or view.state == "free" or view.state == "vip" then 1 else 0.3, now)
 	end
 	local far = (pad.at.Position - eye).Magnitude
+	pad.far = far
 	local shown = not covered and far < FAR and size > 0.4 and (not bought or now - bought < T.open + 0.9)
 	pad.gui.Enabled = shown
 	if shown and pad.sign then
@@ -721,6 +725,48 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 		pad.sign.near(scale / phone)
 		pad.lift += ((if off < NEAR then 5 else 1.7) - pad.lift) * 0.15
 		pad.gui.StudsOffsetWorldSpace = Vector3.new(0, pad.lift, 0)
+	end
+end
+
+-- One button can stand behind another. The billboard of the nearer one stays where it is, and the other
+-- moves up until it is clear of it, or stays away while that would put it under the toy's health bar.
+local function stack()
+	local camera = Workspace.CurrentCamera
+	local order: { Pad } = {}
+	for _, pad in pads do
+		if pad.gui.Enabled and pad.sign then
+			table.insert(order, pad)
+		end
+	end
+	table.sort(order, function(a, b)
+		return a.far < b.far
+	end)
+	local ceiling = if Hud.nearPad() then Hud.barBottom() else 0
+	local taken: { { left: number, right: number, top: number, foot: number } } = {}
+	for _, pad in order do
+		local spot = camera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
+		if spot.Z <= 0 then
+			continue
+		end
+		local size = pad.scale.Scale
+		local half, tall = BuildSign.Wide * size / 2 + 4, (pad.sign :: BuildSign.Sign).height * size + 6
+		local foot = spot.Y
+		for _ = 1, #taken do -- moved clear of one, it may touch the next
+			for _, one in taken do
+				if spot.X - half < one.right and spot.X + half > one.left and foot > one.top and foot - tall < one.foot then
+					foot = one.top
+				end
+			end
+		end
+		-- a little more room to come back than to stay, so it never flickers
+		pad.crowded = foot < spot.Y and foot - tall < ceiling + (if pad.crowded then 8 else 0)
+		if pad.crowded then
+			pad.gui.Enabled = false
+			continue
+		end
+		table.insert(taken, { left = spot.X - half, right = spot.X + half, top = foot - tall, foot = foot })
+		pad.up += (spot.Y - foot - pad.up) * 0.2
+		pad.gui.SizeOffset = Vector2.new(0, 0.5 + pad.up / TALL)
 	end
 end
 
@@ -772,6 +818,7 @@ function BuildButtons.update()
 	for id, pad in pads do
 		stepPad(id, pad, now, eye, root and root.Position, covered, if compact then math.clamp(scaler.Scale * 0.85, 0.45, 0.62) else 1)
 	end
+	stack()
 end
 
 Settings.changed(function(id)
