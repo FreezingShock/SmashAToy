@@ -236,10 +236,11 @@ end
 do
 	own("double_coins")
 	data.tier, data.run, data.bagVoxels, data.bagValue = Prestige.Tier, Prestige.goal(data.rebirths), 10, 1e6
-	local want, got
+	local want, got = nil, nil
 	local sell = Rules.sell
 	Rules.sell = function(one, economy, bonus, ...)
-		if not got then -- read at the sale itself: what the player owns can change on the way there
+		if not got then
+			-- read at the sale: a toy can join the collection just before it, and adds to the bonus
 			got, want = bonus, Sales.saleBonus(me)
 		end
 		return sell(one, economy, bonus, ...)
@@ -250,7 +251,7 @@ do
 	game.toServer:FireServer("rebirth")
 	Mock.step(1)
 	Rules.sell = sell
-	check(data.rebirths == 1 and got == want, "double_coins, the bag sold by a rebirth")
+	check(data.rebirths == 1 and got ~= nil and got == want, "double_coins, the bag sold by a rebirth")
 	check(me.passes.double_coins and game_("Checkout").perk(me, "sell") == 2, "and the pass outlives it")
 end
 
