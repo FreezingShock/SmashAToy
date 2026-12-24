@@ -88,7 +88,7 @@ function Snapshot.send(session: Session)
 			})
 		end
 	end
-	Conveyor.show(session.plot, data.stash, toys)
+	Conveyor.show(session.plot, data.stash, toys, session.from)
 	PlayStand.price(session.plot.prompts, data)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
 	local state = {

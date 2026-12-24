@@ -3,6 +3,7 @@
 -- the pad, nothing on the line can touch the biggest toy, and a dropped toy lands where it should.
 local fs = require("@lune/fs")
 local Mock = require("./mock")
+local Vector3 = require("@lune/roblox").Vector3
 
 local root = if fs.isFile("default.project.json") then "." else ".."
 local passed = 0
@@ -35,8 +36,21 @@ for place = 1, spec.shown do
 		check((at.Position - Line.pose(place - 1).Position).Magnitude > K.ToyMax, "and of its neighbour")
 	end
 end
-local dock = Line.pose(Line.Dock)
-check(math.abs(dock.X - spec.dockX) < 0.01 and math.abs(dock.Z - spec.dockZ) < 0.01 and math.abs(dock.Y - spec.dockTop) < 1e-4, "new toys come out of the hatch")
+-- every machine's station is on the rail, further back than any waiting toy, and a toy rides from it without a jump
+local Chute = load("Chute")
+local head = spec.path[1]
+for _, id in Chute.Ids do
+	local chute = Chute.of(id)
+	local spot = Line.spotAt(head[2] - chute.z)
+	local at = Line.pose(spot)
+	check(math.abs(at.X - chute.station.X) < 0.01 and math.abs(at.Z - chute.station.Z) < 0.01, `the {id} station is on the rail`)
+	check(spot > spec.shown + 1, `and behind the line`)
+	check((chute.route[#chute.route] - chute.station).Magnitude < 2.5, `its chute ends in it`)
+	check((chute.route[1] - Vector3.new(chute.back, 0, 0)).X < 1 and Chute.along(chute, chute.length) == chute.route[#chute.route], `and starts at the machine`)
+	for i = 2, #chute.route do
+		check(chute.route[i].Y >= chute.route[i - 1].Y - 1e-4, `the capsule only climbs`)
+	end
+end
 for i = 0, 60 do
 	local a, b = Line.pose(1 + 5 * i / 60), Line.pose(1 + 5 * math.min(60, i + 0.05) / 60)
 	check((a.Position - b.Position).Magnitude < 1, "a toy never jumps along the line")
@@ -57,7 +71,7 @@ for i = 0, 100 do
 		check(spec.x + reach < -Config.MaxToyWidth / 2 * grown + 0.01, `the arm is clear of the biggest toy ({t})`)
 	end
 end
-check(Line.hatch(0) == 0 and Line.hatch(K.Open) == 1 and Line.hatch(Line.HatchSeconds + K.Shut + K.Open) == 0, "the hatch opens and shuts")
-check(Line.sunk(K.Open, 5) > 5 and Line.sunk(Line.HatchSeconds, 5) == 0, "a toy starts below the doors")
+check(Chute.Out < Chute.Drop and Chute.Drop < Chute.Burst and Chute.Burst < Chute.Held and Chute.Held < Chute.Watch and Chute.Watch < 4, "the trip is under four seconds")
+check(Chute.doors(0) == 0 and Chute.doors(Chute.Burst) == 1 and Chute.doors(Chute.DoorsShut + 0.3) == 0, "the station's doors open and shut")
 
 print(`OK: {passed} checks passed`)

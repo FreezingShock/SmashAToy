@@ -444,7 +444,9 @@ rejoin()
 for _, found in saves.record(9).Data.finds do
 	finds += found["golden:huge"] or 0
 end
-check(finds >= 1 and saves.record(9).Data.pad.trait == "golden", "the find is saved with the toy")
+local saved = saves.record(9).Data
+local kept = saved.pad or saved.stash[1] -- on the rail until the arm takes it
+check(finds >= 1 and kept.trait == "golden", "the find is saved with the toy")
 
 -- a bigger room moves the machine, and the toys and the game move with it
 do
@@ -603,7 +605,7 @@ do
 	local worth_ = Economy.ToyTiers[result.tier].value * Economy.Worth * result.mult * Mock.state.sellRate
 	check(math.abs(result.value - worth_) <= worth_ * 0.02 + 1, "and the reveal shows it")
 	rejoin()
-	check(math.abs(saves.record(9).Data.pad.mult - result.mult) < 1e-9, "the raise is saved with the toy")
+	check(math.abs((saves.record(9).Data.pad or saves.record(9).Data.stash[1]).mult - result.mult) < 1e-9, "the raise is saved with the toy")
 
 	local from = claw.pit.toys[8]
 	check(round({ card("push", "up"), card("pull", nil, { x = from.x, z = from.z }) }).index == 8, "a pull takes the claw back to the pick")
@@ -643,7 +645,12 @@ do
 		check(grab.second and grab.second ~= grab.index, "a twin grab names the second toy")
 		claw:lift()
 		local stash = claw.last.state.stash
-		check(claw.last.result.id == was[8].id and #stash == 1 and stash[1].id == was[grab.second].id, "both are won")
+		-- both wait in the line now: the first one rides the rail to the empty pad after the reveal
+		local won = {}
+		for _, record in stash do
+			won[record.id] = true
+		end
+		check(claw.last.result.id == was[8].id and won[was[grab.second].id], "both are won")
 	end
 	rejoin(function(save)
 		save.coins, save.pad, save.stash = 1e6, nil, {}

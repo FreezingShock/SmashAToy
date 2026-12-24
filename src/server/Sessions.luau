@@ -52,6 +52,8 @@ export type Session = {
 	risingUntil: number, -- the toy on its way to the pad cannot be hit yet
 	unseen: boolean?, -- the toy on the pad was just won and its owner still watches the reveal
 	feedAt: number?, -- when the next queued toy is brought to the pad
+	from: string?, -- the machine that won the last toy: its chute brings it to the line
+	lineHold: number?, -- a toy just won waits on the line until its owner has seen it arrive
 	landsAt: number, -- when the last thrown tool has hit
 	readyAt: { [string]: number }, -- per-tool cooldowns
 	lastAction: number,

@@ -299,6 +299,10 @@ function ToyPad.feed(session: Session)
 	if queued and session.pad and session.padInfo.keeper and not session.game and os.clock() > session.landsAt then
 		ToyPad.stepAside(session)
 	end
+	if session.lineHold and os.clock() < session.lineHold and not session.pad then
+		session.feedAt = nil
+		return
+	end
 	if session.pad or session.game or session.below or World.padDue(session.plot) or not queued then
 		session.feedAt = nil
 		if session.pad or session.game or session.below or World.padDue(session.plot) then

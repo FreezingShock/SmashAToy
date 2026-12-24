@@ -55,7 +55,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/client/Collection.luau` | Their toys and prompts |
 | `src/shared/Collection.luau` | Pure: places, prices |
 | `src/server/HallShow.luau` | Statue and leaderboard |
-| `src/server/Statues.luau` | A pedestal across the belt from each Arcade, with a giant idling statue of its owner |
+| `src/server/Statues.luau` | Each owner's statue across the belt |
 | `src/server/Features/Travel.luau` | Messages: my room, title tour |
 | `src/shared/MapLayout.json` | Every position and size, in studs |
 | `src/shared/Rooms.luau` | Pure: a room's size and where its fixtures stand |
@@ -66,21 +66,22 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/server/Shops.luau` | The walk-in tool and bag shops |
 | `src/server/SmashPad.luau` | The main smash pad |
 | `src/server/SellStand.luau` | The bank where parts are sold |
-| `src/server/WallSigns.luau` | The big picture sign over a place in a room |
-| `src/server/Stations.luau` | The workers' four small smash zones; what happens in them is in [workers](workers.md) |
+| `src/server/WallSigns.luau` | The big signs over places |
+| `src/server/Stations.luau` | The workers' smash zones ([workers](workers.md)) |
 | `src/server/Conveyor.luau` | The waiting toys' ceiling line |
 | `src/server/PixelSign.luau` | A lit sign with stepped corners, a title and a plate |
 | `src/shared/QueueLine.luau` | Pure: its path, places and times |
+| `src/shared/Chute.luau` | Pure: the machines' chutes into the rail |
 | `src/server/Belts.luau` | The hall's conveyor loop |
 | `src/server/Ceiling.luau` | Roofs and ceiling lights |
-| `src/server/Lights.luau` | Base lighting, bloom, lamp strength |
+| `src/server/Lights.luau` | Base lighting, bloom, lamps |
 | `src/server/Surfaces.luau` | What walls and floors are made of |
 | `src/client/NeonFlow.luau` | The neon's slow wave |
 | `src/server/Showcase.luau` | Lamps and shafts on attractions |
 | `src/server/Landmarks.luau` | The Fizz Bar and Toy Showcase |
 | `src/server/Decor.luau` | Stands the props and the centrepiece in the hall and rooms |
 | `src/shared/DecorLayout.luau` | Where every prop goes |
-| `src/server/Teleport.luau` | The only way to move a player who can see it |
+| `src/server/Teleport.luau` | The only way to move a seen player |
 | `src/shared/Warp.luau` | Pure: the teleport's times and paths |
 | `src/shared/WarpArt.luau` | The pictures its voxels make |
 | `src/client/Teleport.luau` | The voxel break-up and rebuild |
@@ -88,7 +89,8 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/client/Map.luau` | The map's client side |
 | `src/client/Belts.luau` | The hall belt's moving slats |
 | `src/shared/FloorArrow.luau` | Pure: the solid floor arrow |
-| `src/client/BeltQueue.luau` | Moves its toys, arm and hatch |
+| `src/client/BeltQueue.luau` | Moves its toys and arm |
+| `src/client/ChutePod.luau` | A chute trip's effects |
 | `src/client/LineClaw.luau` | Its claw |
 | `src/client/Roofs.luau` | Hides ceilings |
 | `src/shared/Sunlight.luau` | Pure: leaves, gaps, rays, looks |
