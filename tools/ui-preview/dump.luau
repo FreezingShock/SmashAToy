@@ -92,6 +92,7 @@ local state = {
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
 	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	keepers = { pinata_pal = true, bop_bear = true }, keeperOut = "pinata_pal", keeperClock = 0,
 	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
 
@@ -147,7 +148,7 @@ end)
 -- UPGRADES, a number being how many windows further down it is, then the shop as it is now, and as if it were open:
 -- "live" for anyone, "mine" for a member who owns a few things, and the pages of an item, a gift and the cart.
 local Store, StoreIds = load("Store"), load("StoreIds")
-for section, pages in { tools = 1, gear = 0, workers = 0 } do
+for section, pages in { tools = 1, gear = 0, keepers = 0, workers = 0 } do
 	for page = 0, pages do
 		shoot(`upgrades-{section}` .. (if page > 0 then tostring(page) else ""), function(root, compact)
 			local panel = screen("Upgrades").panel(root, compact, actions, section)
