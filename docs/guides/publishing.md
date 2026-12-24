@@ -33,6 +33,10 @@ If it says the outcome is unknown, look at Version History before running it aga
 - After publishing by hand, tag the commit so the run knows what is live:
   `gh api repos/FreezingShock/SmashAToy/git/refs -f ref=refs/tags/published/v<number> -f sha=<full commit id>`
 
+## Place settings
+
+A build from GitHub has only what the repo says, so lighting, sky, streaming, respawn time, camera zoom and chat version are set in `default.project.json`. Change them there, not in Studio. `src/server/Lights.luau` still owns the lighting numbers it sets. Max players stays on the Creator Hub.
+
 ## Roll back
 
 Note the earlier version number first: the run summary has it, and Version History shows which versions were published.
