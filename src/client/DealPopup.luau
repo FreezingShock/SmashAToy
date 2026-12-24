@@ -11,6 +11,7 @@ local BookParts = require(script.Parent.BookParts)
 local DealCard = require(script.Parent.DealCard)
 local Prices = require(script.Parent.Prices)
 local Shine = require(script.Parent.Shine)
+local Struck = require(script.Parent.Struck)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -36,6 +37,20 @@ local function words(parent: Instance, name: string, position: UDim2, size: UDim
 		TextWrapped = false, Text = text, TextScaled = true, ZIndex = 3, Parent = parent })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = textSize, MinTextSize = 9, Parent = label })
 	return label
+end
+
+-- With Roblox Plus: the crossed-out normal price, left of the buy button. Returns how much width it takes.
+local function plus(parent: Instance, item: any, x: number, y: number, width: number, height: number, size: number): number
+	local struck = DealCard.struck(item)
+	if not struck then
+		return 0
+	end
+	local small = math.floor(size * 0.55)
+	local top = y + (height - size - small - 6) // 2
+	Struck.text({ Name = "Before", Position = UDim2.fromOffset(x, top), Size = UDim2.fromOffset(width, size + 4), TextSize = size, FontFace = Theme.Fonts.value,
+		Text = struck, ZIndex = 3, Parent = parent })
+	words(parent, "WithPlus", UDim2.fromOffset(x, top + size + 3), UDim2.fromOffset(width, small + 3), small, C.blue, Theme.Fonts.body, "with Roblox Plus")
+	return width + 8
 end
 
 function DealPopup.new(parent: Instance, compact: boolean, state: any, now: number, offer: PopupDeals.Offer, actions: Actions): Frame
@@ -106,8 +121,9 @@ function DealPopup.new(parent: Instance, compact: boolean, state: any, now: numb
 	y += pad - look.gap
 
 	local price = DealCard.robux(Prices.of(item))
-	local buy = Ui.button({ parent = card, face = "lime", text = `BUY FOR {price}`, size = UDim2.fromOffset(width - pad * 2, look.buy),
-		position = UDim2.fromOffset(pad, y), textSize = math.floor(look.buy * 0.52) }, function()
+	local taken = plus(card, item, pad, y, if compact then 130 else 200, look.buy, if compact then 26 else 42)
+	local buy = Ui.button({ parent = card, face = "lime", text = `BUY FOR {price}`, size = UDim2.fromOffset(width - pad * 2 - taken, look.buy),
+		position = UDim2.fromOffset(pad + taken, y), textSize = math.floor(look.buy * 0.52) }, function()
 		actions.buy(item.id)
 	end)
 	buy.root.Name, buy.root.ZIndex = "Buy_" .. item.id, 4
@@ -215,7 +231,13 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 		left("Title", x, 4, room - 72, 13, C.cream, Theme.Fonts.button, offer.title)
 		left("ItemName", x, 19, room, 16, C.text, Theme.Fonts.name, item.name)
 		left("Gives", x, 38, room, 12, C.soft, Theme.Fonts.body, what)
-		buyButton(width - right - buyWide - 6, 6, buyWide, height - 18, `BUY {price}`)
+		-- the crossed-out price goes under the button, which gets lower for it
+		local struck = DealCard.struck(item)
+		buyButton(width - right - buyWide - 6, 6, buyWide, height - (if struck then 30 else 18), `BUY {price}`)
+		if struck then
+			Struck.text({ Name = "Before", Position = UDim2.fromOffset(width - right - buyWide - 6, height - 23), Size = UDim2.fromOffset(buyWide, 13), TextSize = 10,
+				TextColor3 = C.blue, FontFace = Theme.Fonts.body, Text = `{struck} with Roblox Plus`, ZIndex = 3, Parent = body })
+		end
 		closeButton(width - right + 2, 10, 34)
 	else
 		also(54, 13, 14)
@@ -234,7 +256,8 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 			left("Gives", x, 67, room, 17, C.green, Theme.Fonts.body, what)
 			left("Line", x, 90, room, 15, C.soft, Theme.Fonts.body, offer.line)
 		end
-		buyButton(edge + 8, 130, width - edge * 2 - 16, 40, `BUY FOR {price}`)
+		local taken = plus(body, item, edge + 8, 130, 104, 40, 20)
+		buyButton(edge + 8 + taken, 130, width - edge * 2 - 16 - taken, 40, `BUY FOR {price}`)
 	end
 	art.ZIndex = 3
 	shine.sparkles(art, { count = if compact then 2 else 3, color = C.cream, size = if compact then 10 else 16 })

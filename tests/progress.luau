@@ -195,13 +195,32 @@ end
 local reward
 for _, set in ToyList.book do
 	for _, milestone in set.milestones do
-		if not reward and Codex.ready(data(), set, milestone) then
+		if not reward and set.category == "tools" then
 			reward = milestone
 		end
 	end
 end
-check(reward, "there is a reward to claim")
 do
+	-- the toys' set rewards come by themselves, once
+	local toys = 0
+	for _, pay in Mock.require(shared:FindFirstChild("Economy")).CodexRewards.toys do
+		toys += pay[1] + pay[2]
+	end
+	data().claimed = {}
+	local before = data().coins
+	session().dirty = true
+	Mock.step(2)
+	check(data().coins - before >= toys and data().claimed["toys:Divine:full"], "full toy shelves pay without a press")
+	before = data().coins
+	session().dirty = true
+	Mock.step(2)
+	check(data().coins - before < toys, "and only once")
+	for _, set in ToyList.book do
+		for _, entry in if set.category == "tools" then set.entries else {} do
+			data().tools[entry.id] = true
+		end
+	end
+	check(reward, "there is a reward to claim")
 	coins = data().coins
 	for _ = 1, 5 do
 		send("claim", reward.id, 0.1)

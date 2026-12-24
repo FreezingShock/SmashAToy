@@ -1,4 +1,5 @@
 -- lune run tools/ui-preview/popdeals <out folder>     (from the game folder)
+-- Add `plus` after the folder to see the prices as a Roblox Plus member does.
 -- The deals that pop up while playing. screens.json is for render.mjs: the small card and the whole screen for
 -- several deals. film.json and film-phone.json are for popups.mjs: the card slides in, stays and opens.
 local fs = require("@lune/fs")
@@ -26,6 +27,14 @@ end
 local images = write.images(load, true)
 local playerGui = Mock.Instance.new("PlayerGui", player)
 screen("Prices").load = function() end
+if process.args[2] == "plus" then -- Roblox works out the real numbers
+	screen("Prices").of = function(item)
+		return math.floor(item.price * 0.9)
+	end
+	screen("Prices").before = function(item)
+		return item.price
+	end
+end
 Store.Open = true
 for _, group in { StoreIds.passes, StoreIds.products, StoreIds.gifts } do
 	for id in group do

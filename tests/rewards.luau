@@ -137,7 +137,7 @@ game.click("SeePremium")
 me.dirty = true
 Mock.step(2)
 check(said("You're a member. Thank you!") and said("COMING SOON"), "a Roblox Plus member is told so")
-check(not Store.Open and said("WHEN THE SHOP OPENS"), "and no discount is promised while the shop is shut")
+check(Store.Open and not said("WHEN THE SHOP OPENS"), "and the lower prices count, since the shop is open")
 
 -- the friend who sent the invite joins
 local plain = Mock.require(Arcade.server:FindFirstChild("Friends")).bonus(game.player)

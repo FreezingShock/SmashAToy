@@ -90,7 +90,7 @@ local state = {
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
-	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
+	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, finds = data.finds, seen = { claw = true }, claimed = {},
 	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 	keepers = { pinata_pal = true, bop_bear = true }, keeperOut = "pinata_pal", keeperClock = 0,
 	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
@@ -337,7 +337,7 @@ shoot("charm-found", function(root, compact)
 	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
 	Popups.place({ x = 0.5, inset = 0, top = 60, low = false })
 	Popups.banner({ kind = "charm", charm = "headphones", rarity = "Rare", text = "Headphones", level = 3, seconds = 3.2,
-		sub = "New charm! Arcade Bits 4/4. Row complete!" })
+		sub = "+0.5s Frenzy time and 1,500 coins! Arcade Bits 3/4" })
 	Mock.step(0.9)
 	return { draw = function() end }
 end)
@@ -386,6 +386,8 @@ for _, page in { "howto", "progress" } do
 		return screen("TitlePages")[page](root, compact, actions)
 	end)
 end
+-- the server pays the toys' set rewards by itself
+load("Codex").payToys(state, load("Codex").build(Economy, toys, load("Tools").List, {}))
 shoot("book", function(root, compact)
 	return screen("Book").panel(root, compact, actions)
 end)
@@ -420,11 +422,24 @@ local function bookPage(name: string, presses: { string }, change: any?)
 	end)
 end
 bookPage("rare", { "Set_toys:Rare" })
-bookPage("tools", { "TOOLS", "Entry_anvil" })
+-- a toy's enlarged view: with many versions won, with none, and not found
+data.finds[byRarity.Common[1]] = { ["golden:huge"] = 1, ["galaxy:"] = 2, ["fiery:"] = 4, [":tiny"] = 11, ["wooden:large"] = 3 }
+data.finds[byRarity.Uncommon[2]] = { ["ruby:"] = 1 }
+data.won[byRarity.Common[1]], data.won[byRarity.Uncommon[2]] = 21, 3
+bookPage("toy", { "Entry_" .. byRarity.Common[1] })
+bookPage("toy-plain", { "Entry_" .. byRarity.Common[2] })
+bookPage("toy-unfound", { "Entry_" .. byRarity.Legendary[1] })
+bookPage("tools", { "TOOLS" })
+bookPage("tool", { "TOOLS", "Entry_hammer" })
+bookPage("tool-unfound", { "TOOLS", "Entry_nuke" })
 bookPage("machines", { "MACHINES" })
-bookPage("traits", { "TRAITS", "Entry_trait_galaxy" })
+bookPage("machines-drop", { "MACHINES", "Set_drop" })
+bookPage("machine", { "MACHINES", "Entry_claw_common_1" })
+bookPage("machine-unfound", { "MACHINES", "Entry_cannon_mythic_1" })
+bookPage("traits", { "TRAITS" })
+bookPage("trait", { "TRAITS", "Entry_trait_galaxy" })
 -- charms: a full row to claim, one claimed, one found just now, the rest partly there
-bookPage("charms", { "CHARMS" }, function(s: any)
+local function someCharms(s: any)
 	local before, claimed = s.charms, s.claimed
 	s.charms, s.claimed = {}, table.clone(claimed)
 	s.claimed["charms:Common:full"] = true
@@ -438,8 +453,13 @@ bookPage("charms", { "CHARMS" }, function(s: any)
 	return function()
 		s.charms, s.claimed = before, claimed
 	end
-end)
-bookPage("sizes", { "TRAITS", "Page_SIZES", "Entry_size_huge" })
+end
+bookPage("charms", { "CHARMS" }, someCharms)
+bookPage("charms-divine", { "CHARMS", "Set_charms:Divine" }, someCharms)
+bookPage("charm", { "CHARMS", "Entry_marble" }, someCharms)
+bookPage("charm-row", { "CHARMS", "Entry_popcorn_tub" }, someCharms)
+bookPage("charm-unfound", { "CHARMS", "Entry_ring_planet" }, someCharms)
+bookPage("size", { "TRAITS", "Entry_size_huge" })
 -- a rich, finished collection: a very long coin count, every reward claimed and big numbers
 local function rich(s: any)
 	local won, tools, seen, claimed, coins, levels = s.won, s.tools, s.seen, s.claimed, s.coins, s.toolLevels
@@ -468,7 +488,18 @@ end
 bookPage("rich-toys", { "Set_toys:Divine" }, rich)
 bookPage("rich-tools", { "TOOLS", "Entry_nuke" }, rich)
 bookPage("rich-machines", { "MACHINES" }, rich)
--- every common toy won just now, so the finds are new, the set is complete and two rewards wait
+-- a reward waiting beside a billion coins
+bookPage("claim-machines", { "MACHINES" }, function(s: any)
+	local seen, coins = s.seen, s.coins
+	s.coins, s.seen = 1000000000, {}
+	for _, rarity in load("Rarity").Order do
+		s.seen[`claw_{string.lower(rarity)}_1`] = true
+	end
+	return function()
+		s.seen, s.coins = seen, coins
+	end
+end)
+-- every common toy won just now, so the finds are new and the shelf is complete
 bookPage("done", { "Set_toys:Common" }, function(s: any)
 	local before = table.clone(s.won)
 	for _, toy in s.tiers[1].toys do

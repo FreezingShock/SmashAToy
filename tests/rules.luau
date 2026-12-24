@@ -83,8 +83,6 @@ do
 	local progress = { won = {}, tools = {}, seen = {}, claimed = {} }
 	check(Codex.waiting(progress, sets) == 0, "a new player has nothing to claim")
 	check(Codex.has(progress, "tools", "hammer"), "the hammer counts from the start")
-	local first = Codex.next(progress, sets, 1)
-	check(first and first.missing > 0 and first.set.tier == 1, "the next reward is one the player can work on")
 	local common = sets[1]
 	check(common.id == "toys:Common", "sets follow the rarity ladder")
 	local half = common.milestones[1]
@@ -94,21 +92,27 @@ do
 	check(Codex.claim(progress, sets, half.id) == nil, "cannot claim one short")
 	progress.won[common.entries[half.need].id] = 1
 	check(Codex.waiting(progress, sets) == 1, "half a set is ready")
-	local nextUp = Codex.next(progress, sets, 1)
-	check(nextUp and nextUp.missing == 0 and nextUp.milestone.id == half.id, "a waiting reward is shown first")
 	check(Codex.claim(progress, sets, half.id) == half.coins, "claim pays")
 	check(Codex.claim(progress, sets, half.id) == nil, "a reward pays once")
 	check(Codex.claim(progress, sets, "toys:Common:nope") == nil, "unknown reward pays nothing")
 
+	local toyCoins = -half.coins -- claimed above
 	for _, set in sets do
 		for _, entry in set.entries do
 			progress.won[entry.id], progress.tools[entry.id], progress.seen[entry.id] = 1, true, true
 		end
 		for _, milestone in set.milestones do
-			progress.claimed[milestone.id] = true
+			toyCoins += if set.category == "toys" then milestone.coins else 0
 		end
 	end
-	check(Codex.next(progress, sets, 7) == nil, "nothing left once everything is collected")
+	check(Codex.payToys(progress, sets) == toyCoins, "full toy sets pay all they owe")
+	check(Codex.payToys(progress, sets) == 0 and Codex.waiting(progress, sets) == 4, "once, and only the toys: tools and machines are claimed")
+
+	local Traits = load("Traits")
+	local ranked = Traits.ranked({ ["wooden:"] = 3, ["golden:huge"] = 1, ["gone:"] = 1, [":tiny"] = 2 })
+	check(#ranked == 3 and ranked[1].key == "golden:huge" and ranked[1].value >= ranked[2].value, "special versions, best first")
+	local trait, size = Traits.best({ ["wooden:"] = 3, ["golden:huge"] = 1 })
+	check(trait == "golden" and size == "huge" and Traits.best(nil) == nil, "and the best of them")
 end
 
 -- reactions and the smash meter -----------------------------------------------

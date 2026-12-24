@@ -100,6 +100,11 @@ return function(part: number, of: number)
 		if i % of ~= part % of then
 			continue
 		end
+		-- a tool that keeps biting is timed from an empty smash meter: a frenzy started by the tools before it
+		-- would shorten its cooldown under the check below
+		if tool.bites then
+			rejoin()
+		end
 		-- a fresh, whole toy for each tool
 		if #toyFolder:GetChildren() == 0 then
 			play(1, true)

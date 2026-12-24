@@ -28,8 +28,12 @@ for i = 1, math.ceil(#common / 2) do
 	state.won[common[i].id] = 1
 end
 
+local Codex = load("Codex")
+local sets = Codex.build(Economy, toys, load("Tools").List, {})
+check(Codex.payToys(state, sets) == Economy.CodexRewards.toys.Common[1] and Codex.payToys(state, sets) == 0, "half the Common shelf pays once")
+
 -- the side button reads the state before the book is ever opened: that is what the player already had
-check(Book.waiting(state) == 1, "half the Common shelf is a reward")
+check(Book.waiting(state) == 0, "and leaves nothing to claim")
 
 local sent = {}
 local function nothing() end
@@ -38,7 +42,9 @@ local panel = Book.panel(root, false, { send = function(name: string, id: any)
 	table.insert(sent, `{name} {id}`)
 end, equip = nothing, held = function()
 	return "hammer"
-end, play = nothing, close = nothing, menu = nothing, open = nothing, warn = nothing })
+end, play = nothing, close = nothing, menu = nothing, open = function(name: string)
+	table.insert(sent, `open {name}`)
+end, warn = nothing })
 local function draw()
 	panel.draw(state)
 	Mock.step(0.5)
@@ -66,7 +72,7 @@ local function press(name: string)
 	local button = find(name)
 	if not button then
 		for _, d in root:GetDescendants() do
-			if d.ClassName == "TextButton" and words(d) == name then
+			if d.ClassName == "TextButton" and string.find(`|{words(d)}|`, `|{name}|`, 1, true) then
 				button = d
 				break
 			end
@@ -87,21 +93,63 @@ local function count(name: string): number
 	return n
 end
 
-check(find("Entry_" .. common[1].id), "the Common shelf is filled")
+-- one long scroll: every rarity is on the page at once
+for _, toy in toys do
+	check(find("Entry_" .. toy.id), toy.id .. " has a card")
+end
 check(not shows("NEW"), "nothing is new on the first look")
-check(find("Turning"), "the showcase holds a 3D model")
-check(not find("ClaimAll").Visible, "one waiting reward needs no claim-all")
+check(not shows("Next reward") and not find("ClaimAll") and not find("Reward_toys:Common:full"), "no reward buttons and no line of words below")
+local function card(id: string): any
+	return find("Entry_" .. id)
+end
+local function face(id: string): any
+	return card(id):FindFirstChild("Frame", true):GetChildren()[3]:GetChildren()[1].BackgroundColor3
+end
+local mine, missing = face(common[1].id), face(common[#common].id)
+check(mine.R + mine.G + mine.B > missing.R + missing.G + missing.B + 0.3, "a toy is dark until it is found")
+check(card(common[1].id):FindFirstChild("Art_" .. common[1].id, true), "what is on screen has its picture")
+local divine
+for _, toy in toys do
+	divine = divine or if toy.rarity == "Divine" then toy else nil
+end
+check(not card(divine.id):FindFirstChild("Art_" .. divine.id, true), "what is far down waits for its picture")
+press("Set_toys:Divine")
+Mock.step(2)
+check(find("Page_TOYS"):FindFirstChild("Shelves", true).CanvasPosition.Y > 1000, "a side button takes the page there")
+check(card(divine.id):FindFirstChild("Art_" .. divine.id, true), "where the pictures are made in time")
+press("Set_toys:Common")
+Mock.step(2)
+check(find("Page_TOYS"):FindFirstChild("Shelves", true).CanvasPosition.Y == 0, "and back up")
 
--- the arrows step through the shelf, and round again
-check(words(find("Detail")):find(common[1].name, 1, true), "the first toy is on show")
-press("After")
-check(words(find("Detail")):find(common[2].name, 1, true), "the right arrow shows the next")
-press("Before")
-press("Before")
-check(words(find("Detail")):find(common[#common].name, 1, true), "the left arrow goes round to the last")
+-- a pressed toy opens large, and the arrows go through them all
+state.finds = { [common[1].id] = { ["galaxy:"] = 2, ["wooden:huge"] = 1 } }
+draw()
+check(card(common[1].id):FindFirstChild("Mark_trait_galaxy", true), "a card wears its best trait")
+press("Entry_" .. common[1].id)
+local view = find("View")
+local function turn(way: string)
+	view:FindFirstChild(way, true).Activated:Fire()
+	Mock.step(0.3)
+end
+local list = find("Page_TOYS"):FindFirstChild("Shelves", true)
+check(view.Visible and list.Parent.Visible, "a toy opens beside the list")
+check(list.Position.X.Offset + list.Size.X.Offset <= view.Position.X.Offset + 8, "which makes room for it")
+local wide = list.Size.X.Offset
+check(view:FindFirstChild("Turning", true), "with a 3D model")
+check(words(find("Find_1")):find("GALAXY") and words(find("Find_2")):find("HUGE WOODEN"), "its best versions come first")
+check(words(view):find("3/25", 1, true), "two traits and a size of 25")
+check(words(find("Tags")):upper():find("GALAXY"), "it wears its best trait")
+press("Find_2")
+check(words(find("Tags")):upper():find("WOODEN"), "and another when that is pressed")
+turn("Before")
+check(not words(find("About")):find(common[1].name, 1, true) and words(find("Tags")):upper():find("DIVINE"), "the left arrow goes round to the last")
+turn("After")
+check(words(find("About")):find(common[1].name, 1, true), "and come back round")
+turn("After")
+check(words(find("About")):find(common[2].name, 1, true), "the right arrow shows the next")
 
 -- the showcase turns, and a redraw for coins alone keeps every button
-local camera = find("Turning").CurrentCamera
+local camera = view:FindFirstChild("Turning", true).CurrentCamera
 local before = camera.CFrame
 Mock.step(1)
 check(camera.CFrame ~= before, "the model turns")
@@ -116,72 +164,103 @@ draw()
 for _, button in buttons do
 	check(button.Parent, "coins replace no button")
 end
+press("Back")
+check(not view.Visible and list.Size.X.Offset > wide * 2, "BACK gives the list its room again")
 
--- winning the rest: new tags, a finished stamp, and every reward in one press
+-- a toy that is not found leads to the odds
+press("Entry_" .. common[#common].id)
+check(find("None"), "nothing won, nothing to show off")
+press("Go")
+check(sent[#sent] == "open machine", "SEE ODDS opens the machine's window")
+press("TOYS")
+check(not view.Visible, "the tab goes back to the page too")
+
+-- winning the rest: new tags and a finished stamp
 for _, toy in common do
 	state.won[toy.id] = 1
 end
+Codex.payToys(state, sets)
 draw()
 check(shows("NEW"), "a toy won since the last look is marked new")
-check(find("ClaimAll").Visible, "two rewards can be claimed together")
-press("ClaimAll")
-Mock.step(1)
-check(sent[1] == "claim toys:Common:half" and sent[2] == "claim toys:Common:full", "claim-all asks for each reward")
+check(find("Stamp") and shows("COMPLETE"), "a full shelf is stamped")
+press("Entry_" .. common[#common].id)
+press("Back")
+check(not card(common[#common].id):FindFirstChild("New", true), "a toy that was looked at is not new")
+press("TOOLS")
+press("TOYS")
+check(not shows("NEW"), "nor is any after turning away")
 
--- coins fly once the server says a reward is paid, and clear themselves away
-state.claimed["toys:Common:half"] = true
+-- the other pages: one scroll, a card opens the enlarged view, BACK and the tab go back
+local function open(): boolean
+	local shown = 0
+	for _, d in root:GetDescendants() do
+		shown += if d.Name == "View" and d.Visible and d.Parent.Visible then 1 else 0
+	end
+	return shown == 1
+end
+
+press("Entry_" .. common[1].id)
+press("TRY TRAITS")
+check(shows("1 in 80") and shows("1 in 500"), "every trait and size says its odds")
+press("Entry_trait_galaxy")
+check(open() and shows("1 in 4,000") and shows("x22"), "a pressed trait opens with its chance and worth")
+press("Try_" .. common[1].id)
+check(find("TraitPage") and words(find("TraitPage").View):find(common[1].name, 1, true), "it is tried on the toy that was pressed")
+press("TRAITS")
+check(not open(), "the tab pressed again goes back to all of them")
+
+press("TOOLS")
+check(find("Entry_hammer") and find("Entry_nuke") and not open(), "every weapon is on one page")
+press("Entry_nuke")
+check(open() and shows("GET IT"), "a weapon not owned points to UPGRADES")
+press("Tier_COSMIC")
+check(shows("LEVEL 20"), "its last tier can be looked at first")
+find("ToolPage"):FindFirstChild("Back", true).Activated:Fire()
+check(not open(), "BACK goes back")
+
+press("MACHINES")
+check(shows("0/7") or shows("1/7"), "machines are counted")
+press("Entry_drop_common_1")
+check(shows("SEE ODDS"), "a machine leads to its odds")
+press("Stage_3")
+check(words(find("MachinePage").View):find("III", 1, true), "its stages can be looked at")
+
+press("CHARMS")
+check(shows("0/28") and shows("+3%") and shows("Bag space"), "the charms say what they give")
+press("Entry_marble")
+check(open() and shows("+8%"), "one opens with its power, and twice that for the full row")
+state.charms = {}
+for _, id in { "lost_button", "lucky_die", "marble", "spare_key" } do
+	state.charms[id] = true
+end
+draw()
+check(shows("POWERS DOUBLED"), "a row that fills up says so while it is open")
+press("Reward_charms:Common:full")
+check(sent[#sent] == "claim charms:Common:full", "and is claimed there")
+state.claimed["charms:Common:full"] = true
+panel.draw(state)
+check(count("Flying") > 0, "its coins fly to the wallet")
+Mock.step(2)
+press("CHARMS")
+check(shows("NEW"), "charms found since the last look are new")
+press("TOOLS")
+press("CHARMS")
+check(not shows("NEW"), "and not after the page was turned")
+
+-- coins fly once the server says a tool reward is paid, and clear themselves away
+press("TOOLS")
+state.claimed["tools:half"] = true
 panel.draw(state)
 check(count("Flying") > 0, "coins fly to the wallet")
 Mock.step(2)
 check(count("Flying") == 0, "and are gone afterwards")
 
--- a toy of yours can be tried on in every trait and size
-press("TRY TRAITS")
-check(shows("1 in 80"), "trait odds are shown")
-press("Entry_trait_galaxy")
-check(shows(`1 in 4,000`) and shows("x22"), "the picked trait's chance and worth")
-press("Page_SIZES")
-check(shows("1 in 500"), "size odds are shown")
-press("Entry_size_colossal")
-check(shows("x" .. Economy.Sizes.colossal.value), "the picked size's worth")
-
--- tools and machines
-press("TOOLS")
-press("Entry_nuke")
-check(find("UPGRADES") or shows("UPGRADES"), "a locked tool points to UPGRADES")
-press("MACHINES")
-check(shows("0 of 8 machines found"), "machines are counted")
--- the drawers beside the tools: what you own, and what you do not
-press("TOOLS")
-press("Filter_owned")
-check(find("Entry_hammer") and not find("Entry_nuke"), "OWNED shows only your tools")
-press("Filter_missing")
-check(find("Entry_nuke") and not find("Entry_hammer"), "MISSING shows the rest")
-press("Filter_all")
-
--- what one page wrote under the showcase never stays on the next
-press("TRAITS")
-check(find("Benefit_Chance"), "a trait says its chance")
-press("TOYS")
-check(not find("Benefit_Chance") and find("Benefit_Sell bonus"), "back on TOYS the toy's own benefits show")
-press("TRAITS")
-press("TOOLS")
-check(not find("Benefit_Chance") and find("Benefit_Damage") and count("Benefit_Damage") == 1, "and on TOOLS the tool's")
-press("MACHINES")
-check(find("Benefit_Toys inside") and not find("Benefit_Damage"), "and on MACHINES the machine's")
-
--- once a shelf's rewards are claimed the dead buttons go
-press("TOYS")
-press("Set_toys:Common")
-state.claimed["toys:Common:full"] = true
-draw()
-check(find("Stamp") and shows("COMPLETE"), "a full shelf is stamped")
-check(not find("Reward_toys:Common:full") and not shows("CLAIMED"), "and has no dead buttons")
-
--- NEW goes once you have turned away from the page
-press("Set_toys:Divine")
-press("Set_toys:Common")
-check(not shows("NEW"), "seen things stop being new")
+-- the collection shelves open the book on one toy
+local other = Mock.Instance.new("Frame")
+Book.panel(other, false, { send = nothing, open = nothing, close = nothing }, "toys", divine.id).draw(state)
+Mock.step(0.5)
+check(other:FindFirstChild("View", true).Visible and words(other:FindFirstChild("About", true)):find(divine.name, 1, true), "on that toy's own view")
+other:Destroy()
 
 -- a phone's book builds too, and closing it stops the turning
 local small = Mock.Instance.new("Frame")

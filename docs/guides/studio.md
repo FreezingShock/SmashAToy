@@ -71,6 +71,24 @@ In Edit, `Kit.render({ kind = "toy", id = "...", trait = "golden", turn = 30 })`
 
 It is all dead outside Studio, and without a test save only looking works. Each line is printed as it runs, so a script cut off by Stop still left its results in Output. New command: a function in `commands` in `src/server/Dev.luau` or `src/client/DevClient.luau`.
 
+## Play without passes
+
+Whoever made the passes owns them all, so their Play runs with every perk on, and Roblox won't sell them one. Before Play, in Edit: `Kit.arm({ save = "kit1", preset = "fresh", passes = false })`, or on the normal Studio save only:
+
+```lua
+game:GetService("ServerStorage"):SetAttribute("NoPasses", true) -- nil turns it off again
+```
+
+Every pass then counts as not owned until it is bought in that visit. Buying one skips Roblox's window and runs everything after it: reveal, perk, YOURS. Nothing of it is saved, and a live server ignores the setting. Use it whenever you judge how fast a new player gets on.
+
+## See Roblox Plus prices
+
+`Kit.arm({ plus = true })`, or in Edit `game.ReplicatedStorage:SetAttribute("PlusTest", true)` (nil turns it off). In that Play you count as a Roblox Plus member and every price is a made-up 10% lower, with the normal one crossed out. Studio only; the real numbers always come from Roblox.
+
+## See the shop as a live player
+
+A Studio Play can "buy" finished items that have no id yet, and shows passes that are off sale. `Kit.arm({ passes = false, live = true })` leaves both out, as the live game does.
+
 ## Map preview
 
 The map is built by code, so the edit view is empty without the preview plugin. Install it once: copy `tools/studio-preview/MapPreview.lua` into `%LOCALAPPDATA%\Roblox\Plugins` and restart Studio. Copy it again when it changes. It rebuilds two seconds after a synced change, is never saved or copied into Play, and the "Map preview" toolbar button hides it.

@@ -32,10 +32,15 @@ TICKETS=re.search(r'Economy\.Tickets = \{(.*?)\n\}',LUAU,re.S).group(1)
 def ticket(name): return float(re.search(r'\b%s = (\d+)'%name,TICKETS).group(1))
 CHANCE=[float(x) for x in re.search(r'chance = \{([^}]*)\}',TICKETS).group(1).split(',')]
 START,EVERY=ticket('start'),ticket('premium' if '--premium' in sys.argv else 'every')
-# charms: one Core in so many holds one of its row's four, and a full row pays once. --no-charms leaves them out
+# charms: one Core in so many holds one of its row's four. Finding one pays, a full row pays once and doubles its powers. --no-charms leaves them out
 _c=re.search(r'Economy\.Charms = \{(.*?)\n\}',LUAU,re.S).group(1)
 CHARM=0 if '--no-charms' in sys.argv else 1/float(re.search(r'chance = 1 / (\d+)',_c).group(1))
-CHARM_PAY=[float(x) for x in re.findall(r'[A-Z]\w+ = (\d+)',_c)]
+CHARM_PAY,CHARM_FIND=[[float(x) for x in re.findall(r'[A-Z]\w+ = (\d+)',re.search(r'\b%s = \{(.*?)\}'%k,_c).group(1))] for k in ('coins','find')]
+# what a point of each power is worth in coins, by eye: full for sales and toys, part of it for the rest
+WORTH=dict(sales=1,secondToy=1,damage=.6,bigHit=.8,recharge=.3,frenzyValue=.3,frenzyFill=.2,gold=.3,traits=.35,sizes=.25,crew=.2,core=.25,ticketKeep=.3,ticketTime=.2,bag=.1,reach=.1,frenzyTime=.02)
+_p=re.findall(r'\{ "\w+", "[^"]+", "(\w+)", ([\d.]+),',(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Charms.luau').read_text())
+CHARM_POWER=[sum(WORTH[k]*float(v) for k,v in _p[i:i+4])/4 for i in range(0,28,4)] # an average charm of each row
+def charmed(have): return 1+sum(n*p*(2 if n==4 else 1) for n,p in zip(have,CHARM_POWER))
 UNLOCK=[0,300,650,3500,52000,220000,600000] # next rarity, once the claw machine is at stage 3
 STAGE=[[30,45],[250,400],[1300,2000],[4800,7200],[75000,110000],[280000,420000],[450000,670000]] # stages 2 and 3
 POOL_SRC=re.search(r'Economy\.Pool = \{(.*?)\n\}',LUAU,re.S).group(1)
@@ -274,10 +279,10 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
     if not BEFORE: tickets+=dt/EVERY+(r.random()<CHANCE[best])
     dry=0 if isg or best>tier or best==6 else dry+1
     if not first_won[best]: first_won[best]=T/60; ev_.append((T/60,'won%d'%(best+1)))
-    paid=g*(1+bonus)*sale-fee;c+=paid;run+=paid+fee;earned[tier][0]+=dt/60;earned[tier][1]+=paid
+    paid=g*(1+bonus)*sale*charmed(charms)-fee;c+=paid;run+=paid+fee;earned[tier][0]+=dt/60;earned[tier][1]+=paid
     if (best,won['i']) not in got: got.add((best,won['i']));bonus+=BONUS[best][0]
     if charms[best]<4 and cr.random()<CHARM:
-      charms[best]+=1
+      charms[best]+=1;c+=CHARM_FIND[best];run+=CHARM_FIND[best]
       if charms[best]==4: c+=CHARM_PAY[best];run+=CHARM_PAY[best];ev_.append((T/60,'charms%d'%(best+1)))
     if goal and tier==6 and run>=goal: return T,ev_,n,earned,w
     while True:

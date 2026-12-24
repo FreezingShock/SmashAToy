@@ -17,7 +17,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Toy Cannon, the late shooting machine | `docs/areas/cannon.md` |
 | Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |
 | Prices, payouts, bags, codex rewards, saves | `docs/areas/economy.md` |
-| Charms: found in Cores, their cabinet and BOOK page | `docs/areas/charms.md` |
+| The BOOK's pages; charms: figures, powers, their cabinet | `docs/areas/book.md`, `docs/areas/charms.md` |
 | Rebirth, Stars, the upgrade tree, the space room | `docs/areas/rebirth.md` |
 | Toys, traits, sizes | `docs/areas/toys.md` |
 | Machines, props, Blender, meshes | `docs/areas/models.md` |
@@ -25,7 +25,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Characters, conversations | `docs/areas/characters.md` |
 | Workers: the Worker Chute, WORKERS window, jobs, traits | `docs/areas/workers.md` |
 | Play screen: health bar, hotbar, guide, pop-ups, prompts | `docs/areas/hud.md` |
-| Design system, title, book, settings, icons | `docs/areas/ui.md` |
+| Design system, title, settings, icons | `docs/areas/ui.md` |
 | Sounds, particles and highlights | `docs/areas/effects.md` |
 | Rewards: timed chests, Roblox Plus perks, friends, invites | `docs/areas/rewards.md` |
 | Robux shop, UPGRADES window, deals | `docs/areas/shop.md` |
@@ -68,7 +68,7 @@ If the Skill tool does not list one (common when a session starts outside the re
 - The server decides wins, cash and breaks. Loose parts have a per-player cap.
 - Never publish the game. Never insert Toolbox assets that contain scripts.
 - Studio MCP: call `list_roblox_studios` and confirm the dev place before changing anything.
-- Nothing is on sale for Robux yet. Nate approves every id, price and upload; `docs/reference/shop.md` has the rules to recheck first.
+- `Store.Open` turns Robux sales on. Nate approves every id, price and upload; `docs/reference/shop.md` has the rules to recheck first.
 - This repo is public: no secrets, and nothing personal about anyone.
 
 ## Finishing a task

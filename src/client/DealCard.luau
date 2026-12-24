@@ -15,6 +15,7 @@ local Prices = require(script.Parent.Prices)
 local Rich = require(script.Parent.Rich)
 local Shine = require(script.Parent.Shine)
 local Tag = require(script.Parent.Tag)
+local Struck = require(script.Parent.Struck)
 local Theme = require(script.Parent.Theme)
 local Tips = require(script.Parent.Tips)
 local Tooltip = require(script.Parent.Tooltip)
@@ -80,13 +81,15 @@ function DealCard.badge(parent: Instance, text: string, kind: string, size: numb
 end
 
 function DealCard.status(item: any, view: View): string
-	return Store.status(item, {
+	local status = Store.status(item, {
 		passes = view.store.passes,
 		trials = view.store.trials,
 		purchases = view.store.purchases,
 		restricted = view.store.restricted,
 		testing = view.store.testing,
 	}, StoreIds, view.now)
+	-- finished here, but switched off on Roblox: its window would only say so
+	return if status == "ok" and not view.store.testing and Prices.sold(item) == false then "hidden" else status
 end
 local statusOf = DealCard.status
 
@@ -115,6 +118,12 @@ function DealCard.color(item: any): Color3
 	return if item.section == "hot" then C.gold elseif item.section == "first" then C.pink else Theme.Faces[item.hue][1]
 end
 
+-- the price without Roblox Plus, crossed out, for `Struck.text`; nil when this player gets nothing off
+function DealCard.struck(item: any): string?
+	local before = Prices.before(item)
+	return if before then Struck.price(robux(before)) else nil
+end
+
 -- The small line by the price: what it costs otherwise, or before Roblox Plus. Then its color and the percent saved.
 function DealCard.note(item: any, view: View): (string, Color3, number)
 	if statusOf(item, view) ~= "ok" then
@@ -123,11 +132,11 @@ function DealCard.note(item: any, view: View): (string, Color3, number)
 	local saving = Store.saving(item, Prices.of(item), Prices.of)
 	if saving > 0 then
 		local apart = robux(math.floor(Store.separately(item, Prices.of) :: number))
-		return `{Rich.paint(`<s>{apart}</s>`, Rich.tone("red"))} separately`, C.soft, saving
+		return `{Struck.price(apart)} separately`, C.soft, saving
 	end
-	local before = Prices.before(item)
-	if before then
-		return `{Rich.paint(`<s>{robux(before)}</s>`, Rich.tone("red"))} with Roblox Plus`, C.blue, 0
+	local struck = DealCard.struck(item)
+	if struck then
+		return `{struck} with Roblox Plus`, C.blue, 0
 	end
 	return "", C.soft, 0
 end
@@ -329,7 +338,7 @@ function DealCard.wide(item: any, view: View, x: number, width: number, height: 
 		Text = item.name, ZIndex = 3, Parent = body })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 14 else 22, MinTextSize = 8, Parent = name }) -- three across is tight
 	if note ~= "" then
-		Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge - 6, 0, y), Size = UDim2.fromOffset(noteWidth, L.name),
+		Struck.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge - 6, 0, y), Size = UDim2.fromOffset(noteWidth, L.name),
 			FontFace = Theme.Fonts.body, TextSize = if compact then 10 else 14, TextColor3 = noteColor, RichText = true, TextWrapped = false,
 			TextXAlignment = Enum.TextXAlignment.Right, Text = note, ZIndex = 3, Parent = body })
 	end
@@ -388,7 +397,7 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 			props[key] = value
 		end
 		y += height_
-		return Ui.text(props)
+		return Struck.text(props)
 	end
 	words(if compact then 18 else 26, if compact then 14 else 20, Rich.tone(item.hue), item.name).Name = "ItemName"
 	if item.section == "coins" then
@@ -403,7 +412,9 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 			TextSize = size - 2, TextColor3 = C.gold, TextWrapped = false, LayoutOrder = 2, Text = Ui.number(coins), Parent = line })
 		Theme.outline(number)
 		y += size
-		local small = if first then `{Ui.number(coins / 2)} after your first` else note
+		-- one line for both: what the next pack holds, and the price without Roblox Plus
+		local struck, later = DealCard.struck(item), Ui.number(coins / 2)
+		local small = if not first then note elseif struck then `{struck} {Rich.paint("with Plus", C.blue)}. Next: {later}` else `{later} after your first`
 		words(if compact then 14 else 20, if compact then 11 else 14, if first then C.soft else noteColor, small, { FontFace = Theme.Fonts.body, RichText = true })
 	else
 		local about = if item.section == "quick" and Store.holdsCoins(item) then `{Store.describe(DealCard.contents(item, view)[1])} to finish an upgrade` else item.about
@@ -412,12 +423,18 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 			local _, _, saving = DealCard.note(item, view)
 			local one = DealCard.contents(item, view)[1]
 			local extra = if saving > 0 then `save {saving}%` elseif one.charge then Store.uses(one) elseif one.boost then Store.minutes(one.minutes :: number) else nil
-			about, note = if extra then `{about}, {extra}` else about, ""
+			about, note = if extra then `{about}, {extra}` else about, if saving > 0 then "" else note
 		end
 		-- on a phone a boost fits one line, which leaves room for the member price above the button
 		words(if compact then (if item.section == "boosts" then 14 else 27) else 38, if compact then 11 else 14, C.soft, Rich.marks(about, C.green), { FontFace = Theme.Fonts.body,
 			RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None })
-		words(if compact then 12 else 18, if compact then 10 else 13, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true })
+		if compact and item.section ~= "boosts" then
+			-- no room above a phone's button: it goes to the right of the name
+			words(0, 10, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true, Position = UDim2.fromOffset(left, edge + 1), Size = UDim2.fromOffset(room, 18),
+				TextXAlignment = Enum.TextXAlignment.Right })
+		else
+			words(if compact then 12 else 18, if compact then 10 else 13, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true })
+		end
 	end
 	local button = if compact then 28 else 42
 	buttons(item, view, body, left, height - edge - lip + (if compact then -button - 3 else 6), room, button, shine, delay)

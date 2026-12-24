@@ -47,6 +47,7 @@ for stage = 1, 3 do -- nothing is below Common, so there golden has to give some
 		check(math.abs(golden[rarity] - usual[rarity] * 2) < 1e-9, `golden Common {stage} doubles rarity {rarity}`)
 	end
 end
+check(Pool.oneIn(0) == "0%" and Pool.said(0) == "0%", "what cannot come says 0%, not 1 in 1000T")
 check(Pool.oneIn(0.75) == "1 in 1.3" and Pool.said(0.75) == "75%" and Pool.said(0.083) == "8.3%" and Pool.said(1 / 2000) == "1 in 2,000", "common chances are not 1 in 1")
 check(Pool.oneIn(1 / 14) == "1 in 14" and Pool.oneIn(1 / 1249) == "1 in 1,250", "readable counts")
 check(Pool.oneIn(1 / 2.14e6) == "1 in 2.1M", `millions ({Pool.oneIn(1 / 2.14e6)})`)

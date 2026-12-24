@@ -19,6 +19,7 @@ export type Show = {
 	front: number, -- which way its face looks: -1 is -Z
 	found: boolean,
 	color: Color3,
+	dark: Color3?, -- what it is tinted while not found
 	scale: number?, -- how big it is beside a plain one, for the size cards
 	room: number?, -- leaves space for this much bigger, so sizes can be compared
 }
@@ -164,7 +165,7 @@ function BookStage.new(parent: Instance, position: UDim2, width: number, height:
 			frame.Ambient = Color3.fromRGB(175, 175, 190)
 			frame.LightColor = Color3.fromRGB(255, 250, 240)
 			frame.LightDirection = Vector3.new(-0.3, -1, -0.6 * front)
-			frame.ImageColor3 = if what.found then Color3.new(1, 1, 1) else UNFOUND
+			frame.ImageColor3 = if what.found then Color3.new(1, 1, 1) else what.dark or UNFOUND
 			local model = (what.template :: Model):Clone()
 			model.Parent = frame
 			-- far enough that the whole thing stays in the picture however it is turned, so a tall
@@ -186,7 +187,7 @@ function BookStage.new(parent: Instance, position: UDim2, width: number, height:
 			local size = math.floor(side * 0.72)
 			local picture = Icons.new(what.icon, size, holder)
 			picture.Position = UDim2.new(0.5, -size / 2, 0.5, -size / 2)
-			picture.ImageColor3 = if what.found then Color3.new(1, 1, 1) else UNFOUND
+			picture.ImageColor3 = if what.found then Color3.new(1, 1, 1) else what.dark or UNFOUND
 		end
 		Anim.punch(holder, 1.16)
 	end

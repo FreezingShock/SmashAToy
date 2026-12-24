@@ -22,6 +22,7 @@ local Server = script.Parent
 local Conveyor = require(Server.Conveyor)
 local Loose = require(Server.Loose)
 local Mood = require(Server.Mood)
+local Pickup = require(Server.Pickup)
 local Sessions = require(Server.Sessions)
 local ToyList = require(Server.ToyList)
 local ToyView = require(Server.ToyView)
@@ -405,6 +406,9 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, size = info.size, rarity = view.toy.rarity,
 		name = Traits.title(view.toy.name, info.trait, info.size), twin = twin, first = info.first,
 		helpers = if helpers and #helpers > 0 then Coop.names(helpers) else nil })
+	if info.first and not session.data.sold then
+		Pickup.first(session)
+	end
 	if Drop.smashed(session.data, Economy) then
 		send(session.player, "capsule", { position = position.Position, count = session.data.capsules })
 	end
