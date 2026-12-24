@@ -4,6 +4,8 @@
 --
 -- `data` below is the save or the client's copy of the state: both have rebirths, run, stars and tree.
 
+local Charms = require(script.Parent.Charms)
+
 local Prestige = {}
 
 -- rebirthing ------------------------------------------------------------------------------------
@@ -118,11 +120,11 @@ function Prestige.owns(data: any, id: string): boolean
 	return data.tree[id] == true
 end
 
--- the amount of an upgrade the player owns, or 0
+-- the amount of an upgrade the player owns, or 0, with what their charms add to it
 function Prestige.perk(data: any, perk: string): number
 	local node = byPerk[perk]
 	local tree = data.tree
-	return if node and tree and tree[node.id] then node.amount else 0
+	return (if node and tree and tree[node.id] then node.amount else 0) + Charms.perk(data.charms, perk)
 end
 
 -- "owned", "open" (its turn has come; the Stars may still be missing) or "locked"

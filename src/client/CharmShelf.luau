@@ -18,7 +18,7 @@ local CharmShelf = {}
 
 local SHOW_AT, HIDE_AT = 60, 75 -- studs from a cabinet
 local LOOK = 0.25 -- seconds between two looks round the rooms
-local PER_LOOK = 7 -- charms stood up in one of them, so walking in never stutters
+local PER_LOOK = 3 -- charms, about 80 blocks each, stood up in one of them, so walking in never stutters
 local FRONT = 9 -- how far in front of the shelves the prompt is offered
 
 type Stand = { charm: CharmArt.Voxels, found: boolean }

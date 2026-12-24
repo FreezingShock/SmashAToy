@@ -138,7 +138,7 @@ Hud.init(send, Weapons.use)
 Map.init()
 SoundLab.init(send)
 BeltQueue.init()
-Book.warm(game:GetService("UserInputService").TouchEnabled)
+Book.warm()
 RewardsWindow.warm()
 Actors.init()
 PlayerPlates.onTall = Chat.raise

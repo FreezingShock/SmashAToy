@@ -115,6 +115,12 @@ function DealCard.color(item: any): Color3
 	return if item.section == "hot" then C.gold elseif item.section == "first" then C.pink else Theme.Faces[item.hue][1]
 end
 
+-- the price without Roblox Plus, crossed out; nil when this player gets nothing off
+function DealCard.struck(item: any): string?
+	local before = Prices.before(item)
+	return if before then Rich.paint(`<s>{robux(before)}</s>`, Rich.tone("red")) else nil
+end
+
 -- The small line by the price: what it costs otherwise, or before Roblox Plus. Then its color and the percent saved.
 function DealCard.note(item: any, view: View): (string, Color3, number)
 	if statusOf(item, view) ~= "ok" then
@@ -125,9 +131,9 @@ function DealCard.note(item: any, view: View): (string, Color3, number)
 		local apart = robux(math.floor(Store.separately(item, Prices.of) :: number))
 		return `{Rich.paint(`<s>{apart}</s>`, Rich.tone("red"))} separately`, C.soft, saving
 	end
-	local before = Prices.before(item)
-	if before then
-		return `{Rich.paint(`<s>{robux(before)}</s>`, Rich.tone("red"))} with Roblox Plus`, C.blue, 0
+	local struck = DealCard.struck(item)
+	if struck then
+		return `{struck} with Roblox Plus`, C.blue, 0
 	end
 	return "", C.soft, 0
 end
@@ -403,7 +409,9 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 			TextSize = size - 2, TextColor3 = C.gold, TextWrapped = false, LayoutOrder = 2, Text = Ui.number(coins), Parent = line })
 		Theme.outline(number)
 		y += size
-		local small = if first then `{Ui.number(coins / 2)} after your first` else note
+		-- one line for both: what the next pack holds, and the price without Roblox Plus
+		local struck, later = DealCard.struck(item), Ui.number(coins / 2)
+		local small = if not first then note elseif struck then `{struck} {Rich.paint("with Plus", C.blue)}. Next: {later}` else `{later} after your first`
 		words(if compact then 14 else 20, if compact then 11 else 14, if first then C.soft else noteColor, small, { FontFace = Theme.Fonts.body, RichText = true })
 	else
 		local about = if item.section == "quick" and Store.holdsCoins(item) then `{Store.describe(DealCard.contents(item, view)[1])} to finish an upgrade` else item.about

@@ -18,7 +18,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |
 | Prices, payouts, bags, codex rewards, saves | `docs/areas/economy.md` |
 | Build buttons: a new Arcade bought thing by thing | `docs/areas/tycoon.md` |
-| Charms: found in Cores, their cabinet and BOOK page | `docs/areas/charms.md` |
+| The BOOK's pages; charms: figures, powers, their cabinet | `docs/areas/book.md`, `docs/areas/charms.md` |
 | Rebirth, Stars, the upgrade tree, the space room | `docs/areas/rebirth.md` |
 | Toys, traits, sizes | `docs/areas/toys.md` |
 | Machines, props, Blender, meshes | `docs/areas/models.md` |
@@ -26,7 +26,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Characters, conversations | `docs/areas/characters.md` |
 | Workers: the Worker Chute, WORKERS window, jobs, traits | `docs/areas/workers.md` |
 | Play screen: health bar, hotbar, guide, pop-ups, prompts | `docs/areas/hud.md` |
-| Design system, title, book, settings, icons | `docs/areas/ui.md` |
+| Design system, title, settings, icons | `docs/areas/ui.md` |
 | Sounds, particles and highlights | `docs/areas/effects.md` |
 | Rewards: timed chests, Roblox Plus perks, friends, invites | `docs/areas/rewards.md` |
 | Robux shop, UPGRADES window, deals | `docs/areas/shop.md` |
