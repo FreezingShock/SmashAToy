@@ -14,7 +14,7 @@ local function screen(name: string): any
 	return Mock.require(Arcade.client:FindFirstChild(name))
 end
 local Store, StoreIds = shared("Store"), shared("StoreIds")
-StoreIds.products.boost_power, StoreIds.products.boost_quick = 601, 604
+StoreIds.products.boost_power, StoreIds.products.boost_luck = 601, 604
 StoreIds.passes.vip, StoreIds.gifts.boost_double = 502, 701
 
 local LootReveal = screen("LootReveal")
@@ -100,16 +100,16 @@ Mock.step(1)
 local coins = me.data.coins
 game.toServer:FireServer("buyRobux", "arcade_starter")
 Mock.step(0.6)
-check(me.data.coins == coins + 4000 and me.data.tools.bat, "a bundle is given before its reveal has opened")
+check(me.data.coins == coins + 3500 and me.data.tools.bat, "a bundle is given before its reveal has opened")
 check(named("Opening") and named("Bought") and prizes() == "", "its picture stands there first")
 Mock.step(1.5)
 check(prizes() == "bat", `then one thing: {prizes()}`)
 Mock.step(0.4)
-check(prizes() == "bat coins", `then the next: {prizes()}`)
-Mock.step(0.4)
-check(prizes() == "bat coins double" and named("Prize_double"), `in the shop's order: {prizes()}`)
+check(prizes() == "bat blaster", `then the next: {prizes()}`)
+Mock.step(0.8)
+check(prizes() == "bat blaster coins double" and named("Prize_double"), `in the shop's order: {prizes()}`)
 Mock.step(4)
-check(said("+4,000") and said("AWESOME!"), "the coins have counted up and the button is there")
+check(said("+3,500") and said("AWESOME!"), "the coins have counted up and the button is there")
 check(not said("is yours!"), "with no small ticket at the top")
 game.click("TakeReward")
 Mock.step(1)
@@ -154,16 +154,16 @@ check(prizes() == "double coins" and said("You own"), `an owned tool says what c
 through()
 
 -- Roblox's window
-game.toServer:FireServer("buyRobux", "boost_quick")
+game.toServer:FireServer("buyRobux", "boost_luck")
 Mock.step(0.3)
 check(receipt("A", 604) == Enum.ProductPurchaseDecision.PurchaseGranted, "a paid product is granted")
 Mock.step(1)
 check(me.data.boosts.quick and not named("Opening"), "nothing plays under Roblox's own window")
 market.PromptProductPurchaseFinished:Fire(Arcade.USER, 604, true)
 Mock.step(0.5)
-check(named("Opening") and said("Zoom Shoes"), "it starts when that closes")
+check(named("Opening") and said("Lucky Potion"), "it starts when that closes")
 through()
-game.toServer:FireServer("buyRobux", "boost_quick")
+game.toServer:FireServer("buyRobux", "boost_luck")
 Mock.step(0.3)
 receipt("B", 604)
 Mock.step(7)

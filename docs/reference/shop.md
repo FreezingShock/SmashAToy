@@ -21,19 +21,9 @@ One page that scrolls (Nate, 2026-12-22). The drawers on the left jump to a sect
 
 A card's green price goes straight to Roblox's own window (Nate, 2026-12-22). The little cart, or anywhere else on the card, opens the item's page: everything inside, the price, FOR ME or FOR A FRIEND, ADD TO CART and BUY NOW. The little cart shows a check once the item is in the cart.
 
-**Deals grow.** `Store.scale(earned)` multiplies the coins in packs, bundles and deals, x1 to x100, by the coins the player ever earned (`data.earned`: sales, workers, book rewards; never bought coins). The Robux price stays the same. The server works it out when it gives the goods, and it can only go up, so nobody gets less than the card showed. Steps are `Store.Scales`, how much each takes is `Store.earnedFor`. x2 is at 16,000 earned, x10 at 240,000, x100 at 11 million.
+**Deals grow.** `Store.scale(earned)` multiplies the coins in packs, bundles and deals, x1 to x1,000, by the coins the player ever earned (`data.earned`: sales, workers, book rewards; never bought coins). The Robux price stays the same. The server works it out when it gives the goods, and it can only go up, so nobody gets less than the card showed. Steps are `Store.Scales`, how much each takes is `Store.earnedFor`. x2 is at 1,400 earned, x10 at 14,000, x100 at 360,000, x1,000 at 9.7 million, so 25 Robux buys about 1 to 3 minutes of play on every machine (`design/pack_minutes.py`). Until 2026-12-24 they grew slower and that pack was worth 4 seconds at Divine.
 
-What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): weapons, gear and workers in `src/client/Upgrades.luau`. Tiles on the left, the chosen thing on a podium (`UpgradeStage.luau`), its next level and price on the right. A level sends a wave of voxels over it; a tier takes it apart, spells the tier and rebuilds it. Both are the shared `Morph` animation (the effects card). The screen compares each state from the server with the last one to know what to play. Add a section to `Upgrades.Sections`; a new weapon needs nothing here, a new bag needs a shape in `src/shared/Models/BagModels.luau`, new gear needs a model in `src/shared/Models/GearModels.luau` and a line in `GearInfo.List` and `GEAR_ROWS`, a style in `MorphStyles` and a place in the Arcade (`gear` in `MapLayout.json`). Neither menu links to the other. The counters, the upgrades sign, the characters and the book all open UPGRADES.
-
-### Gear in the Arcade
-
-The six gear upgrades also stand in every Arcade (Nate): all on the door wall, the bag, the claw and a workbench for three left of the door, the buyer deal by the bank.
-
-- Items of kind `gear` in `MapLayout.json` say where, and which gear each table holds. Table designs are in `src/server/GearStands.luau`.
-- The server writes one number on a stand, `Level`. Each client near enough builds the gear from `GearInfo` on a `Podium`, exactly as UPGRADES does (`MorphModel`), and plays `Morph` when the number changes.
-- Within 45 studs a stand is in the detailed cubes, further off in plain parts.
-- Buying at a stand and in the menu both go through `Upgrades.gear` on the server. The prompts are away while a window is open, and a level bought in the menu plays on the stand once the window shuts.
-- E buys one level, F every level the coins reach (`Rules.reach`, "all").
+What coins buy is a separate menu: [upgrades window](upgrades-window.md).
 
 ## How a purchase works
 
@@ -63,16 +53,18 @@ A press opens, the next lands everything, the next ends (one less with one thing
 **Charges** are used once, when the player likes: Mini Nuke, Frenzy Now, Confetti Pop (`Store.Charges`). A purchase adds to `data.charges`; the button by the boost rings (`Boosts.luau`) sends `useCharge` to `src/server/Features/Charges.luau`.
 
 - A Mini Nuke takes the whole toy on your pad for the usual parts and Core. Not the very first toy. It is spent only when it lands.
-- A bought Frenzy runs `Store.FrenzySeconds` (15; an earned one starts at 6). It gives no Toy Cannon fuse, because a fuse wins a random toy.
+- One Mini Nuke purchase is three uses (Nate).
+- A bought Frenzy runs `Store.FrenzySeconds`: two minutes (Nate; an earned one starts at 6 seconds), and its parts pay `Store.FrenzyValue` more. Buying it gives no Toy Cannon fuse, because a fuse wins a random toy. The smash meter goes on filling meanwhile: a full one gives its fuse and adds its seconds. Leaving the game ends it.
 - Charges can't be gifts, and a rebirth keeps them.
 
 **The First Smash Kit card** comes once, after the first sale ever, when the screen is quiet (`Hud.firstDeal`). No timer; X or a minute closes it. The kit stays in SHOP.
 
 `Store.perk` adds up `sell`, `power`, `recharge`, `reach`, `sign`, and the looks-only `confetti` (`Coop.finish`) and `rainbow` (`Room.paintSign`). New payments must use `Sales.saleBonus(session)` in `src/server/Sales.luau`, not `toyBonus`.
 
-## Roblox rules (checked 2026-12-22, check again before selling)
+## Roblox rules (paid random items checked again 2026-12-24, the rest 2026-12-22; check again before selling)
 
 - **Coins count as a paid random item**, because claw plays cost coins and give a random toy ([rules](https://create.roblox.com/docs/en-us/production/monetization/paid-random-items)). Before a play costs coins, every outcome must be shown with its percentage, adding up to 100%. Players with `ArePaidRandomItemsRestricted` must not get them; the shop hides everything with coins for them. Nothing sells while `Store.Open` is false: Nate chose to open the whole shop at once.
+- **The Lucky Potion is one too** ("probability modifier"): it doubles traits on toys put out while it runs, in all three machines, never toys already standing there. Everything that holds it (Boost Buffet, Clover Patch) is hidden from players with `ArePaidRandomItemsRestricted`, like coins (`Store.holdsLuck`). Rarity is not random in this game, so there is no rarity luck.
 - Double Coins and Double Fizz raise coins earned by playing. The rules do not name that case. Showing the full odds first settles it either way.
 - **Deals must be real** ([rules](https://en.help.roblox.com/hc/en-us/articles/47965051378324-Presenting-Experience-Items-and-Subscriptions)): no timer that restarts for the same offer, no made-up "before" price, and say how long it lasts. Every hot deal's items sell at their normal price all year.
 - **Member price.** [Roblox Plus](https://create.roblox.com/docs/en-us/production/monetization/roblox-plus) replaced new Premium sign-ups in 2026. Roblox itself takes 10 to 20% off passes and products for Plus members. Our member price on cheap items comes on top: a product has one price, so each needs a second, cheaper product, listed under `members`. Passes cannot have one.
@@ -98,7 +90,7 @@ Checked against [Roblox's odds rules](https://create.roblox.com/docs/en-us/produ
 | Every way to pay for a play goes through that screen | Yes |
 | Rounded chances keep four more decimals than their first digit that is not zero (1.6667%, not 1.667%), and a line says they are rounded | Built: use `Odds.text()` and `Odds.Note` for any other chance shown |
 | Anything else random that changes a toy's worth, such as gold cards, has its own chances listed | Waits for that feature |
-| Lucky Fizz and Lucky Star: the odds list shows the raised chances while they are active | Both stay `soon` until `Odds.traits()` and `Odds.sizes()` do |
+| Lucky Potion: its card says the change in numbers, and every ODDS list shows the raised chances while it runs ("dynamically updated when these items are active") | Built (`state.luck`, `Odds.traits(luck)`). Not seen in Studio. Lucky Star stays `soon` |
 | A test purchase works in Studio | Not done |
 
 ## Going on sale

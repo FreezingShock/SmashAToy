@@ -159,7 +159,7 @@ function DealCard.benefit(content: any): BookParts.Benefit
 		return { label = "Weapon", value = Store.describe(content), icon = Store.contentIcon(content), hue = "orange" }
 	elseif content.charge then
 		local charge = Store.Charges[content.charge]
-		return { label = charge.name, value = if content.count == 1 then "1 use" else `{content.count} uses`, icon = Store.contentIcon(content),
+		return { label = charge.name, value = Store.uses(content), icon = Store.contentIcon(content),
 			hue = (Store.get(charge.item) :: any).hue }
 	end
 	local boost = Store.Boosts[content.party or content.boost]
@@ -413,7 +413,7 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 			-- a phone's picture is too small for the badge that says this on a computer
 			local _, _, saving = DealCard.note(item, view)
 			local one = DealCard.contents(item, view)[1]
-			local extra = if saving > 0 then `save {saving}%` elseif one.charge then "1 use" elseif one.boost then Store.minutes(one.minutes :: number) else nil
+			local extra = if saving > 0 then `save {saving}%` elseif one.charge then Store.uses(one) elseif one.boost then Store.minutes(one.minutes :: number) else nil
 			about, note = if extra then `{about}, {extra}` else about, ""
 		end
 		words(if compact then 27 else 38, if compact then 11 else 14, C.soft, Rich.marks(about, C.green), { FontFace = Theme.Fonts.body,

@@ -12,6 +12,7 @@ local Drop = require(Shared.Drop)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 local Server = script.Parent
+local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
 local WorkerChute = require(Server.WorkerChute)
 local World = require(Server.World)
@@ -60,7 +61,7 @@ local function deal(session: any)
 	for _, peg in Drop.light(Drop.litPegs(Economy, session.data.dropStage), {}, math.random) do
 		lit[peg] = true
 	end
-	session.board = { tier = tier, stage = session.data.dropStage, cups = Drop.fill(pool(tier), math.random), lit = lit }
+	session.board = { tier = tier, stage = session.data.dropStage, cups = Drop.fill(pool(tier), math.random, Checkout.perk(session, "luck")), lit = lit }
 end
 
 -- dresses the machine for its rarity and stage and shows its toys, dealing new ones when either changed

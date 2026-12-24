@@ -17,13 +17,13 @@ Nate decides this step; prices and sales are on Nate's account.
 
 | Id | Name | Robux | Members | Description to paste | Can go on sale |
 |---|---|---|---|---|---|
-| `double_coins` | Double Coins | 299 |  | Every sale pays double, forever. | yes |
-| `vip` | VIP Smasher | 249 |  | +25% on every sale and a golden Arcade sign. | yes |
-| `titan_arms` | Titan Arms | 199 |  | Every hit breaks 50% more. | yes |
-| `quick_fuse` | Quick Fuse | 99 |  | Big tools recharge 40% faster. | yes |
-| `mega_magnet` | Mega Magnet | 99 |  | Pick up parts from three times as far. | yes |
+| `double_coins` | Double Coins | 249 |  | Every sale pays double, forever. | yes |
+| `vip` | VIP Smasher | 199 |  | +25% on every sale, +25% on every hit and a golden Arcade sign. | yes |
+| `titan_arms` | Titan Arms | 149 |  | Every hit breaks 50% more. | yes |
+| `quick_fuse` | Quick Fuse | 79 |  | Big tools recharge 40% faster. | yes |
+| `mega_magnet` | Mega Magnet | 79 |  | Pick up parts from three times as far. | yes |
 | `confetti_smash` | Confetti Smash | 49 |  | Every toy you finish bursts into confetti. | yes |
-| `rainbow_claw` | Rainbow Claw | 79 |  | Your claw changes color as it moves. | yes |
+| `rainbow_claw` | Rainbow Claw | 49 |  | Your claw changes color as it moves. | yes |
 | `unlimited_bag` | Unlimited Bag | 349 |  | Your bag never fills up. | wait |
 | `auto_smash` | Auto Smash | 199 |  | A little robot keeps hitting while you rest. | wait |
 | `pocket_counter` | Pocket Counter | 299 |  | Sell your parts from anywhere. | wait |
@@ -42,42 +42,41 @@ Coin amounts are the smallest anyone gets: they grow with the player, and the fi
 
 | Id | Name | Robux | Members | Description to paste | Can go on sale |
 |---|---|---|---|---|---|
-| `confetti_pop` | Confetti Pop | 4 |  | One pop of confetti that everyone nearby sees. | yes |
-| `loose_change` | Loose Change | 5 |  | 100 coins. | odds first |
-| `fizz_sip` | Fizz Sip | 9 |  | 5 min of Double Fizz. | yes |
-| `pepper_bite` | Pepper Bite | 9 |  | 5 min of Power Pepper. | yes |
-| `smash_snack` | Smash Snack | 14 |  | 5 min of Double Fizz, 5 min of Power Pepper. | yes |
-| `frenzy_now` | Frenzy Now | 15 |  | One 15 second Frenzy, whenever you like. | yes |
-| `mini_nuke` | One Mini Nuke | 19 |  | Breaks the whole toy on your pad, once. | yes |
-| `boom_combo` | Boom Combo | 29 |  | 1 Mini Nuke, 1 Frenzy Now. | yes |
-| `frenzy_three` | Frenzy Trio | 39 |  | 3 Frenzy Now. | yes |
-| `nuke_three` | Nuke Trio | 49 |  | 3 Mini Nukes. | yes |
-| `coins_0` | Handful of Coins | 25 |  | 700 coins. | odds first |
-| `coins_1` | Pocket Change | 49 | 39 | 1,500 coins. | odds first |
-| `coins_2` | Coin Jar | 99 | 79 | 3,500 coins. | odds first |
-| `coins_3` | Coin Bucket | 199 |  | 8,500 coins. | odds first |
-| `coins_4` | Greedy Chest | 399 |  | 20,000 coins. | odds first |
-| `coins_5` | Coin Vault | 799 |  | 45,000 coins. | odds first |
-| `coins_6` | Coin Truck | 1499 |  | 100,000 coins. | odds first |
-| `boost_double` | Double Fizz | 39 | 29 | 30 min of Double Fizz. | yes |
-| `boost_power` | Power Pepper | 39 | 29 | 30 min of Power Pepper. | yes |
-| `boost_quick` | Zoom Shoes | 29 | 22 | 30 min of Zoom Shoes. | yes |
-| `boost_party` | Block Party | 149 |  | 20 min of Double Fizz for everyone. | yes |
-| `boost_luck` | Lucky Fizz | 49 | 39 | 30 min of Lucky Fizz. | wait |
-| `boost_buffet` | Boost Buffet | 149 |  | 1 hour of Double Fizz, 1 hour of Power Pepper, 1 hour of Zoom Shoes. | yes |
-| `gadget_crate` | Gadget Crate | 199 |  | Buzz Saw, Zap Rod, 1 hour of Zoom Shoes. | yes |
-| `arcade_starter` | Arcade Starter | 149 |  | Slugger Bat, 4,000 coins, 30 min of Double Fizz. | odds first |
-| `boom_box` | Boom Box | 249 |  | Boom Bundle, Pocket Rocket, 5,000 coins. | odds first |
-| `big_bang` | Big Bang | 449 |  | Mini Nuke, 15,000 coins, 1 hour of Power Pepper. | odds first |
-| `arcade_mogul` | Arcade Mogul | 999 |  | Zap Rod, Pocket Rocket, Mini Nuke, 50,000 coins, 2 hours of Double Fizz. | odds first |
-| `first_smash` | First Smash Kit | 25 | 19 | Pogo Driller, 1,000 coins, 30 min of Double Fizz. | odds first |
+| `confetti_pop` | Confetti Pop | 4 |  | 3 pops of confetti that everyone nearby sees. | yes |
+| `loose_change` | Loose Change | 5 |  | 120 coins. | odds first |
+| `fizz_sip` | Fizz Sip | 9 |  | 8 min of Double Fizz. | yes |
+| `pepper_bite` | Pepper Bite | 9 |  | 8 min of Power Pepper. | yes |
+| `smash_snack` | Smash Snack | 14 |  | 8 min of Double Fizz, 8 min of Power Pepper. | yes |
+| `frenzy_now` | Frenzy Now | 15 |  | A 2 minute Frenzy: smash twice as fast, parts pay 50% more. | yes |
+| `mini_nuke` | Mini Nuke | 19 |  | 3 Mini Nuke bombs. | yes |
+| `boom_combo` | Boom Combo | 29 |  | 3 Mini Nuke bombs, a 2 minute Frenzy. | yes |
+| `frenzy_three` | Frenzy Trio | 39 |  | 3 Frenzies of 2 minutes. | yes |
+| `nuke_three` | Nuke Trio | 49 |  | 9 Mini Nuke bombs. | yes |
+| `coins_0` | Handful of Coins | 25 |  | 750 coins. | odds first |
+| `coins_1` | Pocket Change | 49 | 39 | 1,700 coins. | odds first |
+| `coins_2` | Coin Jar | 99 | 79 | 4,000 coins. | odds first |
+| `coins_3` | Coin Bucket | 199 |  | 10,000 coins. | odds first |
+| `coins_4` | Greedy Chest | 399 |  | 25,000 coins. | odds first |
+| `coins_5` | Coin Vault | 799 |  | 60,000 coins. | odds first |
+| `coins_6` | Coin Truck | 1499 |  | 130,000 coins. | odds first |
+| `boost_double` | Double Fizz | 29 | 22 | 30 min of Double Fizz. | yes |
+| `boost_power` | Power Pepper | 29 | 22 | 30 min of Power Pepper. | yes |
+| `boost_party` | Block Party | 99 |  | 30 min of Double Fizz for everyone. | yes |
+| `boost_luck` | Lucky Potion | 59 | 45 | 30 min of double luck: 19.0% of new toys have a trait, not 9.5%. Every chance is under ODDS in PRIZES. | odds first |
+| `boost_buffet` | Boost Buffet | 99 |  | 1 hour of Double Fizz, 1 hour of Power Pepper, 30 min of Lucky Potion. | odds first |
+| `gadget_crate` | Gadget Crate | 99 |  | Buzz Saw, Zap Rod, 30 min of Power Pepper, a 2 minute Frenzy. | yes |
+| `arcade_starter` | Arcade Starter | 99 |  | Slugger Bat, Marble Blaster, 3,500 coins, 30 min of Double Fizz. | odds first |
+| `boom_box` | Boom Box | 199 |  | Boom Bundle, Pocket Rocket, 7,500 coins, 3 Mini Nuke bombs. | odds first |
+| `big_bang` | Big Bang | 399 |  | Mini Nuke, 20,000 coins, 1 hour of Power Pepper, 3 Frenzies of 2 minutes. | odds first |
+| `arcade_mogul` | Arcade Mogul | 799 |  | Zap Rod, Pocket Rocket, Mini Nuke, 50,000 coins, 2 hours of Double Fizz, 2 hours of Power Pepper. | odds first |
+| `first_smash` | First Smash Kit | 25 | 19 | Pogo Driller, 1,500 coins, 30 min of Double Fizz. | odds first |
 | `first_warmup` | Warm-Up Toast | 15 | 11 | 1 hour of Double Fizz. | yes |
 | `first_boom` | First Boom Kit | 79 | 59 | Boom Bundle, 3,000 coins. | hidden |
-| `hot_double` | Double Feature | 99 | 79 | 2 hours of Double Fizz. | yes |
-| `hot_bucket` | Bucket Splash | 149 |  | 8,500 coins. | odds first |
-| `hot_power` | Power Hour and a Half | 79 | 59 | 1 h 30 min of Power Pepper. | yes |
-| `hot_vault` | Vault Day | 599 |  | 45,000 coins. | odds first |
-| `hot_quick` | Sneaker Drop | 79 | 59 | 2 hours of Zoom Shoes. | yes |
-| `hot_boom_box` | Boom Box, Extra Hot | 179 |  | Boom Bundle, Pocket Rocket, 5,000 coins. | odds first |
-| `hot_combo` | Combo Meal | 99 | 79 | 1 hour of Double Fizz, 1 hour of Power Pepper. | yes |
-| `hot_party` | Party All Night | 199 |  | 40 min of Double Fizz for everyone. | yes |
+| `hot_double` | Double Feature | 79 | 59 | 2 hours of Double Fizz. | yes |
+| `hot_bucket` | Bucket Splash | 99 |  | 10,000 coins. | odds first |
+| `hot_power` | Power Hour and a Half | 59 | 45 | 1 h 30 min of Power Pepper. | yes |
+| `hot_vault` | Vault Day | 399 |  | 60,000 coins. | odds first |
+| `hot_luck` | Clover Patch | 89 | 69 | 1 hour of Lucky Potion. | odds first |
+| `hot_boom_box` | Boom Box, Extra Hot | 149 |  | Boom Bundle, Pocket Rocket, 7,500 coins, 3 Mini Nuke bombs. | odds first |
+| `hot_combo` | Combo Meal | 79 | 59 | 1 hour of Double Fizz, 1 hour of Power Pepper. | yes |
+| `hot_party` | Party All Night | 149 |  | 1 hour of Double Fizz for everyone. | yes |

@@ -81,7 +81,7 @@ def scene(name, w, h, squeeze=1.0, shrink=1.0):
     hue, layers = SQUARES[name] if name in SQUARES else WIDES[name]
     if isinstance(layers, str):
         layers = [(layers, 0, .5, 1.0, 0)]
-    im = backdrop(w, h, hue, zlib.crc32(name.lstrip('_').encode()), name.startswith(HOT))
+    im = backdrop(w, h, hue, zlib.crc32(name.lstrip('_').encode()), name.lstrip('_').startswith(HOT))
     for model, x, y, size, turn in layers:
         sprite = voxicon.render(models.build(model), int(size * shrink * h))
         place(im, sprite, x * squeeze, .5 + (y - .5) * (.5 + .5 * shrink), turn)

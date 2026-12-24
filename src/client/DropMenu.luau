@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
 
+local ClawMenu = require(script.Parent.ClawMenu)
 local MachineMenu = require(script.Parent.MachineMenu)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
@@ -41,7 +42,7 @@ local KIND: MachineMenu.Kind = {
 		return state.dropTier
 	end,
 	play = "dropPlay",
-	odds = function(line, chips, tier, names, color, heading, note)
+	odds = function(line, chips, tier, names, color, heading, note, luck)
 		line("Every drop wins the toy it lands on", C.cream, heading)
 		line(`All seven toys are on show, with their trait and size, before you let go. The chance of each cup stands under it and follows the capsule all the way down, before your nudges. {Odds.Note}`,
 			C.soft, note)
@@ -55,7 +56,10 @@ local KIND: MachineMenu.Kind = {
 		line("Trait in the two star cups, at the ends", C.gold, heading)
 		chips(Odds.starTraits(), "trait_", C.edge)
 		line("Trait in the other cups", C.cream, heading)
-		chips(Odds.traits(), "trait_", C.edge)
+		if luck > 1 then
+			line(ClawMenu.lucky(luck), C.green, note)
+		end
+		chips(Odds.traits(luck), "trait_", C.edge)
 		line("Size, in every cup", C.cream, heading)
 		chips(Odds.sizes(), "size_", C.edge)
 		line(`A capsule comes from every {Economy.Drop.every} toys you smash. Capsules are never sold.`, C.cream, note)

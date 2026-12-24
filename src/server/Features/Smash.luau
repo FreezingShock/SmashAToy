@@ -13,6 +13,7 @@ local FrameCost = require(Shared.FrameCost)
 local Frenzy = require(Shared.Frenzy)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
+local Store = require(Shared.Store)
 local Starter = require(Shared.Starter)
 local Tools = require(Shared.Tools)
 local WorkerJobs = require(Shared.WorkerJobs)
@@ -83,7 +84,11 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 			fling *= 2.2 -- the last hit throws what is left across the pad
 		end
 	end
-	local rate = if Frenzy.left(host.frenzy, now) > 0 then 1 + Prestige.perk(data, "frenzyValue") else 1
+	local rate = 1
+	if Frenzy.left(host.frenzy, now) > 0 then
+		-- faster swings alone hardly pay more, since most of a round is not smashing (design/pack_minutes.py)
+		rate += Prestige.perk(data, "frenzyValue") + (if host.frenzy.bought then Store.FrenzyValue else 0)
+	end
 	local before = view.grid.count - view.grid.coreCount
 	local removed, fallen = view:carve(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
 	CoopRules.took(crew, session.player, #removed + #fallen)
@@ -126,7 +131,7 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 		session.dirty = true
 		send(session.player, "fuse", { position = host.plot.padPosition + Vector3.new(0, 6, 0), count = session.data.fuses })
 	end
-	Coop.meter(host, if started then rules.Seconds else 0, session)
+	Coop.meter(host, if started then Frenzy.left(host.frenzy, now) else 0, session)
 	if view.grid.count > view.grid.coreCount and host.mood then
 		host.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
 	end

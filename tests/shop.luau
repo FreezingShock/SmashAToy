@@ -80,7 +80,7 @@ for _, item in Store.Products.hot do
 end
 do
 	local buffet = Store.get("boost_buffet")
-	check(Store.separately(buffet, plain) == 2 * (39 + 39 + 29), "a bundle is compared with buying its boosts one by one")
+	check(Store.separately(buffet, plain) == 2 * (29 + 29) + 59, "a bundle is compared with buying its boosts one by one")
 	check(not Store.separately(Store.get("boom_box"), plain), "no made-up saving for things not sold by themselves")
 	local big, small = Store.get("coins_6"), Store.get("coins_1")
 	check(big.contents[1].coins / big.price > small.contents[1].coins / small.price, "bigger coin packs are better value")
@@ -116,8 +116,8 @@ end
 do
 	local pack = Store.get("coins_1")
 	local contents = Store.contents(pack, {}, {})
-	check(contents[1].coins == 3000, "the first coin pack is doubled")
-	check(Store.contents(pack, {}, { coins_1 = 1 })[1].coins == 1500, "only the first one")
+	check(contents[1].coins == 3400, "the first coin pack is doubled")
+	check(Store.contents(pack, {}, { coins_1 = 1 })[1].coins == 1700, "only the first one")
 	local gadget, swapped = Store.contents(Store.get("gadget_crate"), { saw = true }, {})
 	check(#swapped == 1 and swapped[1] == Tools.get("saw").name, "an owned tool is swapped and named")
 	local fizz = false
@@ -539,7 +539,7 @@ end
 Mock.step(3)
 menu("shop")
 press("Section_boosts")
-buyNow("boost_quick")
+buyNow("boost_luck")
 check(state().store.boosts.double < topped, "boost time runs down while playing")
 
 -- drawing limits

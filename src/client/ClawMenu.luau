@@ -186,7 +186,12 @@ function ClawMenu.oddsList(stage: Frame, compact: boolean): ((string, Color3, nu
 	return line, chips
 end
 
-local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean)
+-- why the chances below are better than usual
+function ClawMenu.lucky(times: number): string
+	return `Your luck is up: traits come {math.floor(times * 100 + 0.5) / 100} times as often on new toys. These are your chances right now.`
+end
+
+local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean, luck: { trait: number, size: number })
 	local line, chips = ClawMenu.oddsList(stage, compact)
 	local heading, note = if compact then 15 else 22, if compact then 11 else 16
 	local names = {}
@@ -199,9 +204,12 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 	line(`{tier.rarity} toys`, color:Lerp(C.text, 0.3), heading)
 	chips(Odds.toys(names), nil, color)
 	line("Trait, rolled for each toy", C.cream, heading)
-	chips(Odds.traits(), "trait_", C.edge)
+	if luck.trait > 1 then
+		line(ClawMenu.lucky(luck.trait), C.green, note)
+	end
+	chips(Odds.traits(luck.trait), "trait_", C.edge)
 	line("Size, rolled for each toy", C.cream, heading)
-	chips(Odds.sizes(), "size_", C.edge)
+	chips(Odds.sizes(luck.size), "size_", C.edge)
 	line("Trait and size values multiply.", C.soft, note)
 	line(`Each of the {Economy.Drift.cards} cards rolled before the claw goes down`, C.cream, heading)
 	chips(Odds.cards(), nil, C.edge)
@@ -365,14 +373,15 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		Ui.setCoins(coins, state.coins)
 		bonus.Text = `Toy bonus +{math.round(state.toyBonus * 1000) / 10}% on every sale`
 		-- the toy pictures are the slow part, so they are only drawn again when they change
-		if changed("stage", chosen, odds, state.tier, state.clawStage, won(tier)) then
+		local luck = if state.luck then state.luck.claw else { trait = 1, size = 1 }
+		if changed("stage", chosen, odds, state.tier, state.clawStage, won(tier), luck.trait, luck.size) then
 			local scroll = list.CanvasPosition
 			drawList(state)
 			list.CanvasPosition = scroll
 			stage:ClearAllChildren()
 			Ui.round(9, stage)
 			if odds then
-				drawOdds(stage, tier, color, compact)
+				drawOdds(stage, tier, color, compact, luck)
 			else
 				Anim.stagger(drawStage(stage, tier, color, compact), { from = 0.6 })
 			end

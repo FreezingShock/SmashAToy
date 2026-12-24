@@ -199,7 +199,7 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		end
 		if #contents > 0 or item.perk then
 			y = title(y, if #contents > 0 then "YOU GET" else "WHAT IT DOES")
-			y = inside(y, contents, 2, if compact then (if #contents > 2 then 34 else 48) elseif #contents > 4 then 50 else 68)
+			y = inside(y, contents, 2, if compact then (if #contents > 4 then 26 elseif #contents > 2 then 34 else 48) elseif #contents > 4 then 50 else 68)
 		end
 		if #swapped > 0 then
 			y = small(y, DealCard.swapNote(swapped, "You own") .. ".", C.cream)
@@ -220,6 +220,9 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		if contents[1] and contents[1].charge then
 			table.insert(list, `Use it {Rich.paint("right away", C.green)}, or keep it for later.`)
 			table.insert(list, `Kept ones are {Rich.paint("saved", C.blue)} and wait as a button on the play screen.`)
+		end
+		if Store.holdsLuck(item) then
+			table.insert(list, `Traits twice as often on new toys. Every chance: {Rich.paint("PRIZES", C.blue)}, under ODDS.`)
 		end
 		if Store.holdsCoins(item) then
 			table.insert(list, `Coins can pay for claw plays. Every chance is in {Rich.paint("PRIZES", C.blue)}, under ODDS.`)

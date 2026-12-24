@@ -130,6 +130,15 @@ do
 	check(Frenzy.add(state, rules, 5, 10), "a full meter starts a frenzy")
 	check(state.meter == 0 and Frenzy.left(state, 10) == rules.Seconds, "the frenzy lasts its seconds")
 	check(not Frenzy.add(state, rules, 5, 12) and state.meter == 0, "nothing fills during a frenzy")
+	-- a bought one is long: what is earned during it adds its seconds to the end
+	local bought = Frenzy.new()
+	Frenzy.start(bought, 120, 0)
+	check(not Frenzy.add(bought, rules, 5, 10) and bought.meter == rules.MaxPerHit, "the meter goes on filling during a bought one")
+	Frenzy.add(bought, rules, 5, 10)
+	check(Frenzy.add(bought, rules, 5, 10) and math.abs(bought.ends - 120 - rules.Seconds) < 1e-6, "and a full one makes it longer")
+	bought.ends, bought.meter = 0, 99
+	Frenzy.add(bought, rules, 5, 200)
+	check(not Frenzy.add(bought, rules, 5, 201) and bought.meter == 0, "an earned one after it is an ordinary one")
 	check(Frenzy.left(state, 30) == 0, "the frenzy ends")
 end
 

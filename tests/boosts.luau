@@ -73,14 +73,14 @@ local function named(name: string): any
 	end
 	return nil
 end
-local store = { boosts = { power = 900, quick = 1 }, full = { power = 1800, quick = 1800 } }
+local store = { boosts = { power = 900, luck = 1 }, full = { power = 1800, luck = 1800 } }
 row.sync({ store = store })
 check(named("Boost_power").Visible and not named("Boost_double").Visible, "only running boosts have a badge")
 check(math.abs(lit(named("Boost_power")) - all / 2) <= 2, "the badge's ring is the time left of the whole")
 -- it counts down between states, and painting the same state again does not start over
 Mock.step(1.1)
 row.sync({ store = store })
-check(not named("Boost_quick").Visible, "a boost that ran out loses its badge without a new state")
+check(not named("Boost_luck").Visible, "a boost that ran out loses its badge without a new state")
 
 print(`tests/boosts: {passed} checks passed`)
 process.exit(0)

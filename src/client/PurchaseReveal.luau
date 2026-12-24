@@ -205,7 +205,7 @@ function PurchaseReveal.showing(): boolean
 end
 
 local function free(): boolean
-	return Hud.canCover() and not Teleport.active() and not Meter.frenzied() and not ShopCart.paying() and not RewardsWindow.opening()
+	return Hud.canCover() and not Teleport.active() and not Meter.brief() and not ShopCart.paying() and not RewardsWindow.opening()
 		and (not Panorama.active() or Hud.isPanelOpen()) -- the flight from the title screen into the game
 end
 
