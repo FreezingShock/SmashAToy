@@ -7,6 +7,7 @@
 -- the muzzle at (0, 1.5, 0). Config.Cannon says how those become studs.
 local Drop = require(script.Parent.Drop)
 local Rules = require(script.Parent.Rules)
+local Pool = require(script.Parent.Pool)
 local Traits = require(script.Parent.Traits)
 
 local Cannon = {}
@@ -54,23 +55,38 @@ local function rollTrait(economy: any, row: number, roll: number): string?
 	return if share == 1 then Traits.List[1].id else nil
 end
 
--- a toy for every place, none twice while the pool lasts. `random` returns 0 to 1, never 1.
-function Cannon.fill(economy: any, pool: { string }, random: () -> number): { Toy }
-	local bag: { string } = {}
+-- a toy for every place, from the picks of the pool (Pool.picks); those above the machine's rarity `tier`
+-- stand on the back rows. `random` returns 0 to 1, never 1.
+function Cannon.fill(economy: any, picks: { Pool.Pick }, tier: number, random: () -> number): { Toy }
+	local plain, rare = {}, {}
+	for _, pick in picks do
+		table.insert(if pick.rarity > tier then rare else plain, pick)
+	end
+	table.move(rare, 1, #rare, #plain + 1, plain) -- the places are filled front row first
 	local out: { Toy } = {}
 	for index, row in economy.Cannon.rows do
 		for i = 1, row.count do
-			if #bag == 0 then
-				bag = table.clone(pool)
-			end
-			local id = table.remove(bag, math.floor(random() * #bag) + 1) :: string
+			local pick = plain[#out + 1]
 			local _, size = Traits.roll(random)
 			local first = if index % 2 == 1 then 0.25 else 0.75
-			table.insert(out, { id = id, trait = rollTrait(economy, index, random()), size = size, row = index,
+			local trait = rollTrait(economy, index, random())
+			local share = Cannon.traitChance(economy, index)
+			local traitShare = if trait then share * Drop.starChance(Traits.get(trait) :: Traits.Trait) else 1 - share
+			table.insert(out, { id = pick.id, trait = trait, size = size, row = index, rarity = pick.rarity, new = pick.new,
+				chance = pick.share / 100 / pick.of * traitShare * Pool.sizeShare(size),
 				x = Cannon.Half * (2 * (i - 1 + first) / row.count - 1) })
 		end
 	end
 	return out
+end
+
+-- how many toys stand on the shelves
+function Cannon.places(economy: any): number
+	local count = 0
+	for _, row in economy.Cannon.rows do
+		count += row.count
+	end
+	return count
 end
 
 -- where a toy is `seconds` into the round. Every other row slides the other way.

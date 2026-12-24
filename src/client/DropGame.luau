@@ -19,6 +19,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
 local Drop = require(Shared:WaitForChild("Drop"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Anim = require(script.Parent.Anim)
@@ -110,7 +111,14 @@ end
 
 local function makeToy(cup: Drop.Cup, at: CFrame): any
 	local scale = Drop.size(K, ToyModel.data(cup.id), cup.size)
-	return ToyModel.new(folder :: Folder, cup.id, scale, at, cup.trait, cup.size, "aura", nil, true)
+	local model = ToyModel.new(folder :: Folder, cup.id, scale, at, cup.trait, cup.size, "aura", nil, true)
+	-- a lit plate marks one rarer than the machine, or not won yet
+	local rarity = cup.rarity or board.tier
+	if rarity > board.tier or cup.new then
+		local look = Rarity.Info[Economy.ToyTiers[rarity].rarity]
+		model:base(Color3.fromRGB(look.trim[1], look.trim[2], look.trim[3]), 1.5)
+	end
+	return model
 end
 
 -- brings the toys on show in line with the server's list, `limit` toys at a time
@@ -672,11 +680,10 @@ local function stepOdds(g: any)
 	elseif g.phase == "fall" then
 		column, row = g.columns[g.row], g.row
 	end
-	local value = Economy.ToyTiers[g.tier].value * Economy.Worth
-	DropHud.odds(Drop.odds(column, row, g.lean), g.cups, g.places, g.below, Drop.gold(Economy, g.touched or 0), Economy.StageValue[g.stage],
+	DropHud.odds(Drop.odds(column, row, g.lean), g.cups, g.places, g.below, Drop.gold(Economy, g.touched or 0), Pool.pay(Economy, g.tier, g.stage),
 		function(id)
 			return ToyModel.data(id).name
-		end, value)
+		end, g.tier)
 end
 
 -- input ---------------------------------------------------------------------------------------------------

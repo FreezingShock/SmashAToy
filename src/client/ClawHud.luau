@@ -187,7 +187,7 @@ function ClawHud.pull(): Vector2
 	return pull
 end
 
-function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, oneIn: number?, trait: string?, size: string?)
+function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, odds: string?, trait: string?, size: string?, rarity: string?, note: string?)
 	local left = math.max(0, math.ceil(secondsLeft))
 	clock.Text = tostring(left)
 	local tone = if left <= 5 then C.red else C.gold
@@ -197,17 +197,18 @@ function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, oneIn: 
 	end
 	prizeName.Text = name or "Line up a toy"
 	prizeName.TextColor3 = if name then C.text else C.muted
-	local odds = if oneIn and oneIn > 1 then `  •  1 in {Ui.number(oneIn)}` else ""
-	prizeWorth.Text = if worth then `Worth {Ui.number(worth)}{odds}` else "You win the one you touch"
+	local more = (if odds then `  •  {odds}` else "") .. (if note then `  •  {note}` else "")
+	prizeWorth.Text = if worth then `Worth {Ui.number(worth)}{more}` else "You win the one you touch"
 	stickKnob.Position = UDim2.fromScale(0.5 + pull.X * 0.32, 0.5 + pull.Y * 0.32)
 	-- the labels of the toy under the claw, below its card
-	local roll = `{trait or ""}|{size or ""}`
+	local roll = `{trait or ""}|{size or ""}|{rarity or ""}`
 	if roll ~= tagged then
 		tagged = roll
 		tags:ClearAllChildren()
 		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = tags })
-		for i, spec in { Tag.size(size) or false, Tag.trait(trait) or false } :: { any } do
+		local specs = { if rarity then Tag.rarity(rarity) else false, Tag.size(size) or false, Tag.trait(trait) or false }
+		for i, spec in specs :: { any } do
 			if spec then
 				spec.value = nil
 				Tag.new(tags, spec, if compact then 11 else 16).LayoutOrder = i

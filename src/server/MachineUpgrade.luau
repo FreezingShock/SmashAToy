@@ -23,7 +23,7 @@ export type Kind = {
 	here: (any) -> (number, number), -- the save's tier and stage
 	path: (any) -> { Rules.ClawStop },
 	buy: (any, number) -> any,
-	bonus: (step: Rules.ClawStop, percent: number) -> string, -- what a step brings, for the board
+	bonus: (step: Rules.ClawStop) -> string, -- what a step brings, for the board
 	wait: (any) -> string?, -- the claw machine's rarity it needs, or nil at the very top
 	stock: (any) -> (), -- dresses the machine and fills it
 	board: (plot: any, progress: any) -> (),
@@ -39,10 +39,6 @@ function MachineUpgrade.init(given: Host)
 	host = given
 end
 
-local function percent(stage: number): number
-	return math.round((Economy.StageValue[stage] - 1) * 100)
-end
-
 local function setPrompts(kind: Kind, plot: any, on: boolean)
 	plot.prompts[kind.machine].Enabled, plot.prompts[kind.machine .. "Up"].Enabled = on, on
 end
@@ -54,7 +50,7 @@ function MachineUpgrade.new(kind: Kind): any
 		local tier, stage = kind.here(data)
 		local step = kind.path(data)[1]
 		return { tier = tier, stage = stage, claw = data.tier, cost = step and step.cost, afford = step ~= nil and data.coins >= step.cost,
-			bonus = if step then kind.bonus(step, percent(step.stage)) else nil }
+			bonus = if step then kind.bonus(step) else nil }
 	end
 
 	function made.sign(session: any)
@@ -106,7 +102,6 @@ function MachineUpgrade.new(kind: Kind): any
 				tier = step.tier,
 				grand = grand,
 				newRarity = newRarity,
-				bonus = percent(step.stage),
 				mine = player == session.player,
 			})
 		end

@@ -8,6 +8,7 @@ local CardPicture = require(Shared:WaitForChild("CardPicture"))
 local Codex = require(Shared:WaitForChild("Codex"))
 local Breaking = require(Shared:WaitForChild("Breaking"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
@@ -276,6 +277,13 @@ local function worth(tier: number): number
 	return math.floor(Economy.ToyTiers[tier].value * Economy.Worth)
 end
 
+-- how often the player's claw machine puts out a toy of this rarity
+local function chanceOf(state: any, tier: number): string
+	local at = state.tier or 1
+	local mine = state.tiers and state.tiers[at]
+	return Pool.oneIn(Pool.odds(Economy, at, mine and mine.stage or 1)[tier] / 100)
+end
+
 -- the sentence under an entry's name, what it gives, and the button that leads to it
 local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: boolean): (string, { BookParts.Benefit }, string?, string?)
 	if group.category == "toys" then
@@ -286,7 +294,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 			benefit("Sell bonus", `+{percent(rarity)}%`, "up", "lime"),
 			benefit("Toughness", Ui.number(Breaking.power(toys[entry.id], tier)), "heart", "red"),
 			benefit("Ticket drop", share(Economy.Tickets.chance[tier]), "ticket", "pink"),
-			benefit("Claw play", Ui.number(Economy.ToyTiers[tier].playCost), "coin", "cyan"),
+			benefit("Your odds", chanceOf(state, tier), "luck", "cyan"),
 			benefit("Times won", Ui.number(won), "trophy", "orange"),
 		}
 		if found then
@@ -322,7 +330,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 	local list = {
 		benefit("Toys inside", Ui.number(inside), "toys", "violet"),
 		benefit("You have", `{have} of {inside}`, "book", "lime"),
-		benefit("Claw play", Ui.number(Economy.ToyTiers[tier].playCost), "coin", "cyan"),
+		benefit("Your odds", chanceOf(state, tier), "luck", "cyan"),
 		benefit("Toy pays", Ui.number(worth(tier)), "coin_bag", "yellow"),
 		benefit("Arrow push", `x{1 + Economy.Drift.tierGrow * (tier - 1)}`, "drift_right", "orange"),
 		benefit("Ticket drop", share(Economy.Tickets.chance[tier]), "ticket", "pink"),

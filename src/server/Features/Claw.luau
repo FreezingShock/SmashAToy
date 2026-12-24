@@ -110,7 +110,7 @@ handlers.seen = function(session)
 end
 
 handlers.ready = function(session)
-	ClawGame.stock(session, session.pitTier)
+	ClawGame.stock(session)
 	session.dirty = true
 end
 

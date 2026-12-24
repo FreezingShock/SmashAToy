@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Cannon = require(Shared.Cannon)
+local Pool = require(Shared.Pool)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rarity = require(Shared.Rarity)
@@ -46,12 +47,13 @@ local function sendToys(session: any)
 	})
 end
 
+-- toys for the machine's level: golden ones when its wins towards them are there
 local function deal(session: any)
-	local pool = {}
-	for _, toy in host.toysByTier[session.data.cannonTier] do
-		table.insert(pool, toy.id)
-	end
-	session.range = { tier = session.data.cannonTier, toys = Cannon.fill(Economy, pool, math.random) }
+	local data = session.data
+	local tier, stage = data.cannonTier, data.cannonStage
+	local golden = Pool.golden(Economy, data.dry.cannon or 0)
+	local picks = Pool.picks(Economy, ClawGame.pools(), ClawGame.odds(session, tier, stage, golden), data.won, tier, Cannon.places(Economy), math.random, golden)
+	session.range = { tier = tier, stage = stage, golden = golden, toys = Cannon.fill(Economy, picks, tier, math.random) }
 end
 
 -- dresses the machine for its rarity and stage and shows its toys, dealing new ones when the rarity changed
@@ -61,7 +63,7 @@ function CannonGame.stock(session: any)
 		session.range = nil
 		World.skinCannon(session.plot, nil, 0)
 	else
-		if not session.range or session.range.tier ~= data.cannonTier then
+		if not session.range or session.range.tier ~= data.cannonTier or session.range.stage ~= data.cannonStage then
 			deal(session)
 		end
 		World.skinCannon(session.plot, Rarity.Order[data.cannonTier], data.cannonStage)
@@ -73,14 +75,18 @@ local function award(session: any, toy: Cannon.Toy, more: { [string]: any })
 	local round, data = session.game, session.data
 	data.cannons += 1
 	session.game = nil
+	local range, rarity = session.range, toy.rarity or 1
+	data.dry.cannon = if range.golden then 0 else Pool.dry(Economy, data.dry.cannon or 0, rarity, range.tier)
+	more.golden = range.golden
 	ClawGame.award(session, {
 		toy = host.toys[toy.id],
 		trait = toy.trait,
 		size = toy.size,
-		tier = session.range.tier,
+		tier = rarity,
 		gradeMult = 1,
 		gold = Cannon.gold(Economy, round.ringed),
-		bonus = Economy.StageValue[data.cannonStage],
+		bonus = Pool.pay(Economy, range.tier, range.stage),
+		chance = toy.chance,
 	}, more)
 	deal(session)
 	sendToys(session)
@@ -157,8 +163,8 @@ function CannonGame.auto(session: any): any
 	local a, b = range.toys[math.random(#range.toys)], range.toys[math.random(#range.toys)]
 	local toy = if a.row <= b.row then a else b
 	data.cannons += 1
-	local won = ClawGame.keep(session, { toy = host.toys[toy.id], trait = toy.trait, size = toy.size, tier = range.tier, gradeMult = 1,
-		gold = 1, bonus = Economy.StageValue[data.cannonStage] })
+	local won = ClawGame.keep(session, { toy = host.toys[toy.id], trait = toy.trait, size = toy.size, tier = toy.rarity or 1, gradeMult = 1,
+		gold = 1, bonus = Pool.pay(Economy, range.tier, range.stage) })
 	deal(session)
 	sendToys(session)
 	return won

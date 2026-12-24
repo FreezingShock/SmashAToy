@@ -851,6 +851,8 @@ local function build()
 			-- a play that costs coins goes through PRIZES, where the chances are on show first
 			if tier.ticket or tier.playCost == 0 then
 				actions().play(state.tier)
+			elseif state.coins < tier.playCost and state.tiers[1].playCost == 0 then
+				actions().play(1)
 			else
 				Hud.open("machine")
 			end

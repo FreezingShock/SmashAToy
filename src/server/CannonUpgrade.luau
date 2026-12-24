@@ -23,8 +23,8 @@ return MachineUpgrade.new({
 	buy = function(data, index)
 		return Cannon.upgradeTo(data, Economy, index)
 	end,
-	bonus = function(step, percent)
-		return if step.stage > 1 then `Toys +{percent}%` else `{Rarity.Order[step.tier]} toys, fast`
+	bonus = function(step)
+		return if step.stage > 1 then `Rarer toys` else `{Rarity.Order[step.tier]} toys, fast`
 	end,
 	wait = function(data)
 		return Rarity.Order[math.max(data.cannonTier + 1, Economy.Cannon.needs)]

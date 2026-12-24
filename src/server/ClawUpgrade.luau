@@ -27,10 +27,6 @@ function ClawUpgrade.init(given: Host)
 	host = given
 end
 
-local function percent(stage: number): number
-	return math.round((Economy.StageValue[stage] - 1) * 100)
-end
-
 function ClawUpgrade.sign(session: any)
 	local data = session.data
 	local step = Rules.nextClawStep(data, Economy)
@@ -41,7 +37,7 @@ function ClawUpgrade.sign(session: any)
 		afford = step ~= nil and data.coins >= step.cost,
 		bonus = if not step
 			then nil
-			elseif step.stage > 1 then `Stage {step.stage}: toys +{percent(step.stage)}%`
+			elseif step.stage > 1 then `Stage {step.stage}: rarer toys`
 			else `{Economy.ToyTiers[step.tier].rarity} claw`,
 	})
 end
@@ -95,13 +91,12 @@ function ClawUpgrade.buy(session: any, target: any?)
 			tier = step.tier,
 			grand = grand,
 			newRarity = newRarity,
-			bonus = percent(step.stage),
 			mine = player == session.player,
 		})
 	end
 	task.delay(times.crumble, function()
 		if host.alive(session) then
-			ClawGame.stock(session, step.tier)
+			ClawGame.stock(session)
 			ClawUpgrade.sign(session)
 			host.refresh(session)
 		end
@@ -118,7 +113,7 @@ end
 function ClawUpgrade.reset(plot: any)
 	plot.prompts.claw.Enabled, plot.prompts.clawUp.Enabled = true, true
 	World.skinClaw(plot, "Common", 1)
-	World.setClawSign(plot, { tier = 1, stage = 1, cost = Economy.ToyTiers[1].stageCost[1], bonus = `Stage 2: toys +{percent(2)}%` })
+	World.setClawSign(plot, { tier = 1, stage = 1, cost = Economy.ToyTiers[1].stageCost[1], bonus = `Stage 2: rarer toys` })
 end
 
 return ClawUpgrade

@@ -52,10 +52,6 @@ type Machine = {
 	extra: (Rules.ClawStop) -> string, -- what a single step brings
 }
 
-local function bonus(stop: Rules.ClawStop): number
-	return math.round((Economy.StageValue[stop.stage] - 1) * 100)
-end
-
 local function same(rarity: string): string
 	return rarity
 end
@@ -76,7 +72,7 @@ local CLAW: Machine = {
 		return "Every claw is yours. This is the top!"
 	end,
 	extra = function(stop)
-		return if bonus(stop) > 0 then `Toys pay +{bonus(stop)}%` else `New toys: {Rarity.Order[stop.tier]}`
+		return if stop.stage > 1 then "Rarer toys drop more often" else `A {Rarity.Order[stop.tier]} machine`
 	end,
 }
 
@@ -97,7 +93,7 @@ local DROP: Machine = {
 		return if following then `Upgrade your claw machine to {following} to go on.` else "Every drop is yours. This is the top!"
 	end,
 	extra = function(stop)
-		return if bonus(stop) > 0 then `Toys pay +{bonus(stop)}%, {Drop.litPegs(Economy, stop.stage)} gold pegs` else `New toys: {Rarity.Order[stop.tier]}`
+		return if stop.stage > 1 then `Rarer toys, {Drop.litPegs(Economy, stop.stage)} gold pegs` else `A {Rarity.Order[stop.tier]} machine`
 	end,
 }
 
@@ -124,7 +120,7 @@ local CANNON: Machine = {
 			else `Upgrade your claw machine to {following} to build the Toy Cannon.`
 	end,
 	extra = function(stop)
-		return if bonus(stop) > 0 then `Toys pay +{bonus(stop)}%` elseif stop.tier == Cannon.First then "Three balls for one toy, every round" else `New toys: {Rarity.Order[stop.tier]}`
+		return if stop.stage > 1 then "Rarer toys on the shelves" elseif stop.tier == Cannon.First then "Three balls for one toy, every round" else `A {Rarity.Order[stop.tier]} cannon`
 	end,
 }
 

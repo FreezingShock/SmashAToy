@@ -296,7 +296,7 @@ local function addPlayer(player: Player)
 	end
 	giveStarter(session)
 	Room.refresh(session) -- first, because a bigger room moves the machine
-	ClawGame.stock(session, session.data.tier)
+	ClawGame.stock(session)
 	ClawUpgrade.sign(session)
 	DropGame.stock(session)
 	DropUpgrade.sign(session)

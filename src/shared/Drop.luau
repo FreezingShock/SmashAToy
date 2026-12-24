@@ -6,6 +6,7 @@
 -- Places across the board are half cups: cup c (1 to 7) stands at column 2(c - 1), and every bounce
 -- moves the capsule one column left or right. Row r (1 to 8) has pegs in every other column.
 local Rules = require(script.Parent.Rules)
+local Pool = require(script.Parent.Pool)
 local Traits = require(script.Parent.Traits)
 
 local Drop = {}
@@ -14,7 +15,7 @@ Drop.Cups = 7
 Drop.Rows = 8
 Drop.Edge = (Drop.Cups - 1) * 2 -- the last column; 0 and this one are the walls
 
-export type Cup = { id: string, trait: string?, size: string?, star: boolean }
+export type Cup = { id: string, trait: string?, size: string?, star: boolean, rarity: number?, chance: number?, new: boolean? }
 export type Card = { id: string, pegs: { string }? } -- `pegs`: the ones a gold card lights
 export type Lit = { [string]: boolean } -- gold pegs, by Drop.peg
 export type Rolls = { cards: { Card }, bounces: { number }, grips: { number } }
@@ -46,18 +47,22 @@ local function starTrait(roll: number): string
 	return Traits.List[1].id
 end
 
--- a toy for every cup, none twice while the pool lasts. `random` returns 0 to 1, never 1.
-function Drop.fill(pool: { string }, random: () -> number): { Cup }
-	local bag: { string } = {}
+-- a toy for every cup, from the picks of the pool (Pool.picks). `random` returns 0 to 1, never 1.
+function Drop.fill(picks: { Pool.Pick }, random: () -> number): { Cup }
 	local cups: { Cup } = {}
 	for cup = 1, Drop.Cups do
-		if #bag == 0 then
-			bag = table.clone(pool)
-		end
-		local id = table.remove(bag, math.floor(random() * #bag) + 1) :: string
+		local pick = picks[cup]
 		local trait, size = Traits.roll(random)
 		local star = Drop.star(cup)
-		cups[cup] = { id = id, trait = if star then starTrait(random()) else trait, size = size, star = star }
+		local share: number
+		if star then
+			trait = starTrait(random())
+			share = Drop.starChance(Traits.get(trait) :: Traits.Trait)
+		else
+			share = Pool.traitShare(trait)
+		end
+		cups[cup] = { id = pick.id, trait = trait, size = size, star = star, rarity = pick.rarity, new = pick.new,
+			chance = pick.share / 100 / pick.of * share * Pool.sizeShare(size) }
 	end
 	return cups
 end

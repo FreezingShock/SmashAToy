@@ -5,7 +5,18 @@ local Traits = require(script.Parent.Traits)
 
 local Claw = {}
 
-export type Prize = { id: string, x: number, z: number, yaw: number, trait: string?, size: string? }
+export type Prize = {
+	id: string,
+	x: number,
+	z: number,
+	yaw: number,
+	trait: string?,
+	size: string?,
+	rarity: number?, -- 1 (Common) to 7
+	chance: number?, -- 0 to 1: how likely this new toy was, shown when it is won
+	left: number?, -- plays it still waits, for one above the machine's rarity
+	new: boolean?, -- one the player had not won yet when it was put there
+}
 export type Shape = { radius: number, height: number, scale: number }
 
 -- how big a prize stands in the pit
@@ -17,23 +28,7 @@ function Claw.shape(config: any, toy: any, sizeId: string?): Shape
 	return { radius = math.max(g[1], g[3]) * scale / 2, height = g[2] * scale, scale = scale }
 end
 
--- Which toy goes on an empty spot: one that is missing from the pit if there is any, so every
--- toy of the rarity can always be seen and won, otherwise any of them with equal odds.
-local function choose(pit: { Prize }, pool: { string }, random: (number) -> number): string
-	local present: { [string]: boolean } = {}
-	for _, prize in pit do
-		present[prize.id] = true
-	end
-	local missing = {}
-	for _, id in pool do
-		if not present[id] then
-			table.insert(missing, id)
-		end
-	end
-	local from = if #missing > 0 then missing else pool
-	return from[random(#from)]
-end
-
+-- where a prize stands on a spot: a little off its middle, a little turned
 function Claw.place(config: any, cell: number, id: string, random: (number) -> number, luck: Traits.Luck?): Prize
 	local spot = config.Cells[cell]
 	local function wobble(range: number): number
@@ -53,41 +48,64 @@ function Claw.place(config: any, cell: number, id: string, random: (number) -> n
 	}
 end
 
--- a full pit, one toy per spot, in a random order
-function Claw.stock(config: any, pool: { string }, random: (number) -> number, luck: Traits.Luck?): { Prize }
+-- Draws a new toy for a spot (shared/Pool decides what the machine can hold)
+export type Draw = (cell: number) -> Prize
+
+-- a full pit, one toy per spot
+function Claw.stock(config: any, draw: Draw): { Prize }
 	local pit: { Prize } = {}
-	for _ = 1, #config.Cells do
-		table.insert(pit, { id = choose(pit, pool, random), x = 0, z = 0, yaw = 0 })
-	end
-	for i = #pit, 2, -1 do
-		local j = random(i)
-		pit[i], pit[j] = pit[j], pit[i]
-	end
-	for i, prize in pit do
-		pit[i] = Claw.place(config, i, prize.id, random, luck)
+	for cell = 1, #config.Cells do
+		pit[cell] = draw(cell)
 	end
 	return pit
 end
 
-local function replace(config: any, pit: { Prize }, index: number, pool: { string }, random: (number) -> number, luck: Traits.Luck?)
-	local rest = table.clone(pit)
-	table.remove(rest, index)
-	pit[index] = Claw.place(config, index, choose(rest, pool, random), random, luck)
-end
-
--- Puts a new toy where toy `index` was won, and swaps `fresh` plain toys for new ones so there is
--- always something new to spot. A toy with a trait or size stays until it is won.
-function Claw.refill(config: any, pit: { Prize }, index: number, pool: { string }, random: (number) -> number, fresh: number, luck: Traits.Luck?)
-	replace(config, pit, index, pool, random, luck)
+-- Puts a new toy where toy `index` was won, takes away those above the machine's rarity `own` that have
+-- waited their plays, and swaps `fresh` plain toys for new ones so there is always something new to spot.
+-- A toy with a trait or size, the one not won yet and one above the machine's rarity stay.
+function Claw.refill(config: any, pit: { Prize }, index: number, draw: Draw, random: (number) -> number, fresh: number, own: number)
+	pit[index] = draw(index)
+	for i, prize in pit do
+		if i ~= index and prize.left then
+			prize.left -= 1
+			if prize.left <= 0 then
+				pit[i] = draw(i)
+			end
+		end
+	end
 	for _ = 1, fresh do
 		local plain = {}
 		for i, prize in pit do
-			if i ~= index and not prize.trait and not prize.size then
+			if i ~= index and not prize.trait and not prize.size and not prize.new and (prize.rarity or 1) <= own then
 				table.insert(plain, i)
 			end
 		end
 		if #plain > 0 then
-			replace(config, pit, plain[random(#plain)], pool, random, luck)
+			local i = plain[random(#plain)]
+			pit[i] = draw(i)
+		end
+	end
+end
+
+-- two toys trade places. Toy i still stands on spot i.
+local function swap(pit: { Prize }, i: number, j: number)
+	local a, b = table.clone(pit[i]), table.clone(pit[j])
+	a.x, a.z, a.yaw, b.x, b.z, b.yaw = b.x, b.z, b.yaw, a.x, a.z, a.yaw
+	pit[i], pit[j] = b, a
+end
+
+-- Toys above the machine's rarity stand on the spots the claw lands on least (config.HardCells), as far
+-- as there are spots for them.
+function Claw.arrange(config: any, pit: { Prize }, own: number, random: (number) -> number)
+	local free: { number } = {}
+	for _, cell in config.HardCells do
+		if (pit[cell].rarity or 1) <= own then
+			table.insert(free, cell)
+		end
+	end
+	for i, prize in pit do
+		if #free > 0 and (prize.rarity or 1) > own and not table.find(config.HardCells, i) then
+			swap(pit, i, table.remove(free, random(#free)) :: number)
 		end
 	end
 end
@@ -97,9 +115,7 @@ function Claw.shuffle(pit: { Prize }, random: (number) -> number)
 	for i = #pit, 2, -1 do
 		local j = random(i)
 		if i ~= j then
-			local a, b = table.clone(pit[i]), table.clone(pit[j])
-			a.x, a.z, a.yaw, b.x, b.z, b.yaw = b.x, b.z, b.yaw, a.x, a.z, a.yaw
-			pit[i], pit[j] = b, a
+			swap(pit, i, j)
 		end
 	end
 end

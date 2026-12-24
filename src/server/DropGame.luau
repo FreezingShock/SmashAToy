@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Drop = require(Shared.Drop)
+local Pool = require(Shared.Pool)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 local Server = script.Parent
@@ -35,14 +36,6 @@ function DropGame.init(given: Host)
 	host = given
 end
 
-local function pool(tier: number): { string }
-	local out = {}
-	for _, toy in host.toysByTier[tier] do
-		table.insert(out, toy.id)
-	end
-	return out
-end
-
 local function sendCups(session: any)
 	local board = session.board
 	host.send(session.player, "cups", {
@@ -55,12 +48,22 @@ local function sendCups(session: any)
 	})
 end
 
+-- a board for the machine's level: a golden one when its wins towards one are there
 local function deal(session: any)
-	local tier, lit = session.data.dropTier, {}
-	for _, peg in Drop.light(Drop.litPegs(Economy, session.data.dropStage), {}, math.random) do
+	local data = session.data
+	local tier, stage, lit = data.dropTier, data.dropStage, {}
+	for _, peg in Drop.light(Drop.litPegs(Economy, stage), {}, math.random) do
 		lit[peg] = true
 	end
-	session.board = { tier = tier, stage = session.data.dropStage, cups = Drop.fill(pool(tier), math.random), lit = lit }
+	local golden = Pool.golden(Economy, data.dry.drop or 0)
+	local picks = Pool.picks(Economy, ClawGame.pools(), ClawGame.odds(session, tier, stage, golden), data.won, tier, Drop.Cups, math.random, golden)
+	session.board = { tier = tier, stage = stage, golden = golden, cups = Drop.fill(picks, math.random), lit = lit }
+end
+
+-- wins towards a golden board, after winning a toy of `rarity` from this one
+local function countDry(session: any, rarity: number)
+	local dry, board = session.data.dry, session.board
+	dry.drop = if board.golden then 0 else Pool.dry(Economy, dry.drop or 0, rarity, board.tier)
 end
 
 -- dresses the machine for its rarity and stage and shows its toys, dealing new ones when either changed
@@ -135,15 +138,17 @@ function DropGame.land(session: any, given: any)
 	local touched = Drop.touched(path, lit)
 	data.drops += 1
 	session.game = nil
+	countDry(session, cup.rarity or 1)
 	ClawGame.award(session, {
 		toy = host.toys[cup.id],
 		trait = cup.trait,
 		size = cup.size,
-		tier = board.tier,
+		tier = cup.rarity or 1,
 		gradeMult = 1,
 		gold = Drop.gold(Economy, touched),
-		bonus = Economy.StageValue[board.stage],
-	}, { machine = "drop", pegs = touched, star = cup.star })
+		bonus = Pool.pay(Economy, board.tier, board.stage),
+		chance = cup.chance,
+	}, { machine = "drop", pegs = touched, star = cup.star, golden = board.golden })
 	deal(session)
 	sendCups(session)
 end
@@ -161,8 +166,8 @@ function DropGame.auto(session: any): any
 	local path = Drop.path(Economy, start, lean, rolls, Drop.nudges(Economy, nil))
 	local cup = cups[Drop.cupAt(path[#path])]
 	data.drops += 1
-	local won = ClawGame.keep(session, { toy = host.toys[cup.id], trait = cup.trait, size = cup.size, tier = board.tier, gradeMult = 1,
-		gold = Drop.gold(Economy, Drop.touched(path, lit)), bonus = Economy.StageValue[board.stage] })
+	local won = ClawGame.keep(session, { toy = host.toys[cup.id], trait = cup.trait, size = cup.size, tier = cup.rarity or 1, gradeMult = 1,
+		gold = Drop.gold(Economy, Drop.touched(path, lit)), bonus = Pool.pay(Economy, board.tier, board.stage) })
 	deal(session)
 	sendCups(session)
 	return won

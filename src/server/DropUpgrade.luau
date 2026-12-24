@@ -22,8 +22,8 @@ return MachineUpgrade.new({
 	buy = function(data, index)
 		return Drop.upgradeTo(data, Economy, index)
 	end,
-	bonus = function(step, percent)
-		return if step.stage > 1 then `Toys +{percent}%, {Drop.litPegs(Economy, step.stage)} gold pegs` else `{Rarity.Order[step.tier]} toys`
+	bonus = function(step)
+		return if step.stage > 1 then `Rarer toys, {Drop.litPegs(Economy, step.stage)} gold pegs` else `{Rarity.Order[step.tier]} toys`
 	end,
 	wait = function(data)
 		return Rarity.Order[data.dropTier + 1]

@@ -22,7 +22,7 @@ local PARTS: { (Sessions.Session) -> () } = {
 	Room.refresh,
 	Room.refreshTrophies,
 	function(session)
-		ClawGame.stock(session, math.min(session.data.tier, #ToyList.byTier))
+		ClawGame.stock(session)
 	end,
 	ClawUpgrade.sign,
 	DropGame.stock,

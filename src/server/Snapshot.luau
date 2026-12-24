@@ -7,6 +7,7 @@ local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
 local Cannon = require(Shared.Cannon)
 local Drop = require(Shared.Drop)
+local Pool = require(Shared.Pool)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
@@ -59,7 +60,7 @@ function Snapshot.send(session: Session)
 		end
 		local fee, ticket = Rules.playFee(data, Economy, i)
 		tiers[i] = { rarity = info.rarity, value = info.value, stage = Rules.clawStage(data, Economy, i),
-			playCost = fee, ticket = ticket, toys = names }
+			playCost = fee or Pool.price(Economy, i, Rules.clawStage(data, Economy, i)), ticket = ticket, toys = names }
 	end
 	local looseVoxels, looseCore = Loose.left(session.player, session.plot.padPosition)
 	local stash = {}
@@ -73,7 +74,8 @@ function Snapshot.send(session: Session)
 				id = toy.id,
 				name = toy.name,
 				rarity = toy.rarity,
-				power = Breaking.power(toy, Config.Rarity[toy.rarity].tier, record.trait, record.size),
+				power = Breaking.power(toy, Config.Rarity[toy.rarity].tier, record.trait, record.size)
+					* Pool.ease(Economy, Config.Rarity[toy.rarity].tier, data.tier),
 				mult = record.mult,
 				trait = record.trait,
 				size = record.size,
@@ -113,6 +115,7 @@ function Snapshot.send(session: Session)
 		capacity = stats.bag,
 		tier = data.tier,
 		clawStage = data.clawStage,
+		dry = data.dry, -- wins towards a golden play, by machine
 		upgrades = costs,
 		stats = stats,
 		tiers = tiers,

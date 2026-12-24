@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
 
+local ClawMenu = require(script.Parent.ClawMenu)
 local MachineMenu = require(script.Parent.MachineMenu)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
@@ -41,13 +42,12 @@ local KIND: MachineMenu.Kind = {
 		return state.dropTier
 	end,
 	play = "dropPlay",
-	odds = function(line, chips, tier, names, color, heading, note)
+	odds = function(line, chips, state, heading, note)
 		line("Every drop wins the toy it lands on", C.cream, heading)
 		line(`All seven toys are on show, with their trait and size, before you let go. The chance of each cup stands under it and follows the capsule all the way down, before your nudges. {Odds.Note}`,
 			C.soft, note)
-		line(`{tier.rarity} toys, for each cup`, color:Lerp(C.text, 0.3), heading)
-		chips(Odds.toys(names), nil, color)
-		line("No toy is in two cups while there are enough different ones.", C.soft, note)
+		ClawMenu.mixed(line, chips, state, state.dropTier, state.dropStage, heading, note)
+		line("One cup holds a toy you have not won yet, while the machine has one to give.", C.soft, note)
 		line(`Each of the {Economy.Drop.cards} cards`, C.cream, heading)
 		chips(Odds.dropCards(), nil, C.edge)
 		line(`Without wind a bounce goes left or right as often. Each wind card moves that by {math.round(Economy.Drop.gust * 100)} points. A perfect nudge always works, a good one {math.round(Economy.Drop.goodChance * 100)}% of the time.`,
