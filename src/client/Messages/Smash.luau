@@ -19,6 +19,7 @@ local Particles = require(Client.Particles)
 local React = require(Client.React)
 local Voxels = require(Client.Voxels)
 local Weapons = require(Client.Weapons)
+local FinalSmash = require(Client.FinalSmash)
 
 local CONFETTI = { Color3.fromRGB(255, 90, 200), Color3.fromRGB(255, 215, 64), Color3.fromRGB(80, 230, 255) }
 
@@ -102,6 +103,7 @@ return {
 		Fx.burst(data.position, data.color, 30)
 		Attack.hold(Players.LocalPlayer.Character, 0.09)
 		Fx.finish()
+		FinalSmash.play(data)
 		if data.first then
 			-- the first smash of the game ends bigger: three more bursts in other colors and a harder shake
 			Fx.shake(2.4)

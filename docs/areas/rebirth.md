@@ -30,7 +30,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 ## The trip
 
-- The console by the pad opens the REBIRTH window; its button asks twice (`rebirthAsk`, then `rebirth`). The server wants both, from someone at the console, then resets the save, then sends `below`; after a first rebirth SPEND STARS goes down without a reset.
+- The gate by the pad faces the walk in; it opens the REBIRTH window; its button asks twice (`rebirthAsk`, then `rebirth`). The server wants both, from someone at the console, then resets the save, then sends `below`; after a first rebirth SPEND STARS goes down without a reset.
 - `client/Rebirth` runs one step at a time: open, shaft, fall, arrive, tree, leave, rise, home. A click hurries a step, never skips the server. Reduce Motion fades through black instead.
 - The room (`Cosmos`) exists only on that player's screen, far from the map, and is built a few parts per frame during the dive, like the hatch before it (`Rebirth.Share`) and the second hatch before the way out. `Refit.later` puts the Arcade back to its start once the player cannot see it, one part of the room at a time. Nothing of it is on the server.
 - Both light changes go through `RevealLight` (scene `space`, with Lighting's own black fog) and `Atmosphere.hold`. Never write to `Lighting` here: leaving, dying and rejoining have to put back exactly what was there.
@@ -61,7 +61,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 |---|---|
 | `src/shared/Prestige.luau` | Pure: goals, Stars, the tree |
 | `src/server/Features/Rebirth.luau` | Messages: rebirth, going down, buying an upgrade, coming back |
-| `src/server/RebirthStand.luau` | The console by the pad |
+| `src/server/RebirthStand.luau` | The gate by the pad |
 | `src/client/Messages/Rebirth.luau` | What the screen does with the server's answers |
 | `src/client/Rebirth.luau` | The trip, step by step |
 | `src/client/Glide.luau` | Camera hand-over from one move to the next |
