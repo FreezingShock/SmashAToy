@@ -206,13 +206,15 @@ export async function createStage({ data, width, height, canvas, dpr = 1, shadow
   // the button --------------------------------------------------------------------------------------
   const lathe = (pts, n = 48) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n);
   const DARK = new THREE.Color('#241d47'), STEEL = new THREE.Color('#9aa7b8'), INK = new THREE.Color('#0e0b1f'), GOLD = new THREE.Color('#ffc42e');
-  const up = (() => { // the pixel arrow on the cap
-    const c = document.createElement('canvas'); c.width = c.height = 144; const g = c.getContext('2d'); const art = ['....##....', '...####...', '..######..', '.########.', '....##....', '....##....', '....##....', '....##....'];
-    g.fillStyle = '#fff'; art.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '#') g.fillRect(12 + x * 12, 24 + y * 12, 12, 12); })); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; return t; })();
+  const caps = {}; // the white pixel picture on the cap, one for each kind of thing (src/shared/BuildIcons.luau)
+  const capArt = (kind) => caps[kind] ||= (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 168; const g = c.getContext('2d');
+    // a dark edge all round keeps the white apart from the lit cap
+    for (const [ink, edge] of [['#0b3d2a', 6], ['#e9f2ee', 0]]) { g.fillStyle = ink; data.caps[kind].forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '#') g.fillRect(12 + x * 12 - edge, 12 + y * 12 - edge, 12 + edge * 2, 12 + edge * 2); })); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; return t; })();
   const capGeo = lathe([[1.62, 0], [1.62, 0.42], [1.57, 0.55], [1.46, 0.64], [1.28, 0.7], [0.9, 0.745], [0, 0.76]]);
   const collarGeo = lathe([[1.68, 0], [1.68, 0.3], [1.78, 0.4], [2.02, 0.4], [2.12, 0.3], [2.12, 0]]);
   const coinGeo = lathe([[0, 0], [1.8, 0], [1.9, 0.08], [1.9, 0.34], [1.8, 0.42], [1.55, 0.42], [1.5, 0.34], [0, 0.34]]);
-  function makeButton(style = 'arcade') {
+  function makeButton(style = 'arcade', kind = 'claw') {
     const group = new THREE.Group(), glow = [], add = (g, m, x = 0, y = 0, z = 0, s) => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); if (s) mesh.scale.set(...s); mesh.castShadow = !m.isMeshBasicMaterial; mesh.receiveShadow = true; group.add(mesh); return mesh; };
     const dark = new THREE.MeshStandardMaterial({ color: DARK, roughness: 0.5, metalness: 0.2 }), steel = new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.28, metalness: 0.85 }), ink = new THREE.MeshStandardMaterial({ color: INK, roughness: 0.7 });
     const neon = new THREE.MeshBasicMaterial(), cap = new THREE.MeshPhysicalMaterial({ roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, emissiveIntensity: 0.4 });
@@ -223,7 +225,7 @@ export async function createStage({ data, width, height, canvas, dpr = 1, shadow
       plate(0.5, 0, 0.16, ink); plate(0.24, 0.16, 0.1, neon); plate(0, 0.16, 0.3, dark);
       add(collarGeo, steel, 0, 0.44, 0); add(geo[1], ink, 0, 0.5, 0, [0.12, 3.4, 3.4]).rotation.z = Math.PI / 2;
       top = new THREE.Group(); group.add(top); const c = new THREE.Mesh(capGeo, cap); c.castShadow = true; top.add(c);
-      const arrow = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: up, transparent: true })); arrow.position.y = 0.79; top.add(arrow); glow.push(arrow);
+      const arrow = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: capArt(kind), transparent: true })); arrow.position.y = 0.79; top.add(arrow); glow.push(arrow);
       for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const a = i * Math.PI / 2, m = new THREE.MeshBasicMaterial(), b = add(geo[0], m, Math.cos(a) * 2.32 - Math.sin(a) * s * 0.95, 0.52, Math.sin(a) * 2.32 + Math.cos(a) * s * 0.95, [0.24, 0.16, 0.24]); bulbs.push(b); }
       group.userData.sink = [0.5, 0.42];
     } else if (style === 'pixel') {
@@ -347,7 +349,7 @@ export async function createStage({ data, width, height, canvas, dpr = 1, shadow
   // a button on the floor, from rising to being used up ----------------------------------------------
   const holeGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), ringGeo = new THREE.RingGeometry(0.93, 1, 56).rotateX(-Math.PI / 2);
   function dress(thing) {
-    thing.button = makeButton(buttonStyle); thing.button.position.copy(thing.at); scene.add(thing.button); thing.card = makeCard(); scene.add(thing.card.sprite); thing.outline = makeOutline(thing); scene.add(thing.outline);
+    thing.button = makeButton(buttonStyle, thing.cap); thing.button.position.copy(thing.at); scene.add(thing.button); thing.card = makeCard(); scene.add(thing.card.sprite); thing.outline = makeOutline(thing); scene.add(thing.outline);
     thing.hole = new THREE.Mesh(holeGeo, new THREE.MeshBasicMaterial({ transparent: true })); thing.rings = [0, 1, 2].map(() => new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })));
     for (const m of [thing.hole, ...thing.rings]) { m.visible = false; scene.add(m); }
   }

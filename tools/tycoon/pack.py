@@ -2,7 +2,7 @@
 """python3 tools/tycoon/pack.py <folder of export.luau> <prices json of sign.luau> <out.json>
 Joins the Arcade's parts, the drawn signs and billboards and the shop list into the one file the
 mockup page and the films read. Needs Pillow."""
-import base64, io, json, os, sys
+import base64, io, json, os, re, sys
 from PIL import Image
 
 src, prices, out = sys.argv[1:4]
@@ -120,6 +120,8 @@ data['groups']['room'] = {'parts': [part('room', p) for p in flat if p['cf'][2] 
 data['mats'] = [m for m, _ in sorted(MATS.items(), key=lambda kv: kv[1])]
 data['pictures'] = {n: picture(f'{src}/signs/{n}.png', 900) for n in names if os.path.exists(f'{src}/signs/{n}.png')}
 data['cards'] = {f[:-4]: picture(f'{src}/cards/{f}', 712) for f in sorted(os.listdir(f'{src}/cards')) if f.endswith('.png')}
+art = open('src/shared/BuildIcons.luau').read()
+data['caps'] = {k: re.findall(r'"([.#]+)"', v) for k, v in re.findall(r'\n\t(\w+) = \{(.*?)\n\t\}', art, re.S)}
 coin = Image.open('art/icons/png/coin.png') if os.path.exists('art/icons/png/coin.png') else Image.open('/mnt/project-files/art/icons/png/coin.png')
 coin = coin.convert('RGBA').resize((128, 128), Image.LANCZOS)
 f = io.BytesIO(); coin.save(f, 'WEBP', quality=90)
