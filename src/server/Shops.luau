@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local BagModels = require(Shared.Models.BagModels)
 local Fonts = require(Shared.Fonts)
 local ToolModels = require(Shared.Models.ToolModels)
 local Tools = require(Shared.Tools)
@@ -57,8 +58,10 @@ local STANDS = {
 	{ 14.5, 7, -90 }, { 14.5, 2.4, -90 }, { 14.5, -2.2, -90 }, { 14.5, -6.8, -90 },
 	{ -10.8, -7.4, 0 }, { 10.8, -7.4, 0 },
 	{ -6.5, 0.5, 0 }, { 6.5, 0.5, 0 }, { -6.5, 6, 0 }, { 6.5, 6, 0 },
+	{ -7.1, -6.85, 0 }, { 7.1, -6.85, 0 }, -- beside the counter, only built when they are needed
 }
 Shops.capacity = #STANDS
+local ALWAYS = 14 -- an empty one of these says there is more to come
 
 local function toolItems(): { Item }
 	local items = {}
@@ -80,6 +83,9 @@ local function bagItems(): { Item }
 	local data = require(module) :: any
 	local items = {}
 	for _, bag in data.List do
+		if bag.cost <= 0 then
+			continue -- everyone starts with it
+		end
 		table.insert(items, { id = bag.id, name = bag.name, cost = bag.cost, bag = bag })
 	end
 	return items
@@ -121,19 +127,25 @@ local function displayTool(parent: Instance, frame: CFrame, parts: { any })
 	end
 end
 
--- the pack as it is worn (BagView), turned to face the customer and about three times the size
+-- the bag as it is worn (BagView) and enlarged, its bar to the customer. Its smallest pieces cannot be seen from the aisle.
 local function displayBag(parent: Instance, frame: CFrame, bag: any)
-	local s = (0.8 + bag.index * 0.05) * 1.35
-	local base = frame * CFrame.new(0, PEDESTAL + 0.3 + 0.78 * s, -0.4 * s)
-	local color = Color3.fromRGB(bag.color[1], bag.color[2], bag.color[3])
-	local trim = Color3.fromRGB(bag.trim[1], bag.trim[2], bag.trim[3])
-	local function piece(size: Vector3, at: Vector3, paint: Color3)
-		block(parent, base, "Display", size * s, at * s, paint, { CanCollide = false, CanQuery = false, CastShadow = false })
+	local specs = BagModels.get(bag.id)
+	local low, high, wide = math.huge, -math.huge, 0
+	for _, spec in specs do
+		local half = (if spec.rot then math.max(spec[1][1], spec[1][2], spec[1][3]) else spec[1][2]) / 2
+		low, high = math.min(low, spec[2][2] - half), math.max(high, spec[2][2] + half)
+		wide = math.max(wide, math.abs(spec[2][1]) + spec[1][1] / 2)
 	end
-	piece(Vector3.new(1.4, 1.5, 0.7), Vector3.new(0, 0, 0.35), color) -- body
-	piece(Vector3.new(1.5, 0.45, 0.8), Vector3.new(0, 0.65, 0.4), trim) -- flap
-	piece(Vector3.new(1, 0.6, 0.25), Vector3.new(0, -0.35, 0.8), trim) -- pocket
-	piece(Vector3.new(0.3, 0.3, 0.1), Vector3.new(0, 0.45, 0.83), color) -- button
+	local scale = math.min(4.4 / (high - low), 2 / wide)
+	local stand = frame * CFrame.new(0, PEDESTAL + 0.35 - low * scale, 0) * CFrame.Angles(0, math.pi, 0)
+	for _, spec in specs do
+		if math.max(spec[1][1], spec[1][2], spec[1][3]) * scale < 0.22 then
+			continue
+		end
+		local part = Build.piece(parent, spec, stand, scale)
+		part.Name = "Display"
+		part.CastShadow = false
+	end
 end
 
 local function prompt(parent: Instance, frame: CFrame, name: string, offset: Vector3, action: string, object: string, reach: number, style: string?, extra: { [string]: any }?): (ProximityPrompt, Part)
@@ -326,6 +338,9 @@ function Shops.build(hall: Instance, spec: any, frame: CFrame): (Folder, { Offer
 		warn(`[Shops] {spec.id} has {#items} items and {#STANDS} stands; the rest are only on the buy screen`)
 	end
 	for i, stand in STANDS do
+		if i > math.max(ALWAYS, #items) then
+			break
+		end
 		local at = frame * CFrame.new(stand[1], 0, stand[2]) * CFrame.Angles(0, math.rad(stand[3]), 0)
 		local offer = buildStand(shop, at, style, items[i])
 		if offer then

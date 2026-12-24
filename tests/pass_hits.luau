@@ -139,7 +139,8 @@ do
 		return data.bagVoxels > 0
 	end
 	own()
-	local range = shared("Bags").List[Rules.equippedBag(data)].reach * Rules.stat(data, Economy, "magnet")
+	Mock.step(0.3) -- VIP's bag goes back
+	local range = shared("Bags").get(Rules.equippedBag(data)).reach * Rules.stat(data, Economy, "magnet")
 	check(picks(range * 0.98) and not picks(range * 1.02), `without it parts come from {range} studs`)
 	own("mega_magnet")
 	check(picks(range * 3 * 0.98) and not picks(range * 3 * 1.02), "mega_magnet: from three times as far")

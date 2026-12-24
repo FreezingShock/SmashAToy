@@ -1,6 +1,7 @@
 --!strict
 -- Pure game rules: saved data, money, upgrades and QTE judging. The server is the only writer.
 
+local Bags = require(script.Parent.Bags)
 local Builds = require(script.Parent.Builds)
 local Config = require(script.Parent.Config)
 local Economy = require(script.Parent.Economy)
@@ -390,7 +391,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.workerSince = whole(saved.workerSince, 0)
 	data.lastSeen = whole(saved.lastSeen, 0)
 	data.bag = whole(saved.bag, 0)
-	if data.bag > data.upgrades.bag + 1 then
+	if data.bag > data.upgrades.bag + 1 and (data.bag < Bags.FirstSpecial or not Bags.get(data.bag)) then
 		data.bag = 0
 	end
 	if type(saved.stash) == "table" then
@@ -526,18 +527,41 @@ end
 local STAT_FIELD = { claw = "reach", bag = "capacity", buyer = "sellMultiplier", magnet = "pull", core = "coreValue", frenzy = "seconds" }
 Rules.StatField = STAT_FIELD
 
+-- The bags that come with a pass or a membership (Bags.Special), for as long as the player has that. Never saved:
+-- the server lends them again every time (server/Gear). `data` alone still says which one was picked.
+local lent: { [any]: { [number]: boolean } } = setmetatable({}, { __mode = "k" }) :: any
+function Rules.lend(data: Data, bags: { [number]: boolean })
+	lent[data] = bags
+end
+
+-- whether a bag, by its number, is the player's to wear
+function Rules.ownsBag(data: Data, index: number): boolean
+	return index % 1 == 0 and index >= 1 and (index <= data.upgrades.bag + 1 or (lent[data] or {})[index] == true)
+end
+
 -- the number of the bag being worn (see Bags.luau)
 function Rules.equippedBag(data: Data): number
-	local owned = data.upgrades.bag + 1
-	return if data.bag >= 1 and data.bag <= owned then data.bag else owned
+	return if Rules.ownsBag(data, data.bag) then data.bag else data.upgrades.bag + 1
+end
+
+-- How much a bag holds for this player. VIP's and the members' are measured by the biggest bag they bought, so
+-- they are never a step back and never a reason to stop buying.
+function Rules.bagRoom(data: Data, economy: any, index: number): number
+	local capacity = economy.Upgrades.bag.capacity
+	if index <= #capacity then
+		return Rules.lifted(data, "bag", capacity[index])
+	end
+	local bag = Bags.get(index)
+	return if bag.endless then economy.SpecialBags.endless
+		else math.floor(Rules.lifted(data, "bag", capacity[data.upgrades.bag + 1]) * economy.SpecialBags[bag.id])
 end
 
 -- Wears another owned bag, unless it is too small for what is being carried.
 function Rules.equipBag(data: Data, economy: any, index: number): boolean
-	if index % 1 ~= 0 or index < 1 or index > data.upgrades.bag + 1 then
+	if not Rules.ownsBag(data, index) then
 		return false
 	end
-	if Rules.lifted(data, "bag", economy.Upgrades.bag.capacity[index]) < data.bagVoxels then
+	if Rules.bagRoom(data, economy, index) < data.bagVoxels then
 		return false
 	end
 	data.bag = index
@@ -545,7 +569,10 @@ function Rules.equipBag(data: Data, economy: any, index: number): boolean
 end
 
 function Rules.stat(data: Data, economy: any, key: string): number
-	local level = if key == "bag" then Rules.equippedBag(data) - 1 else (data.upgrades :: any)[key]
+	if key == "bag" then
+		return Rules.bagRoom(data, economy, Rules.equippedBag(data))
+	end
+	local level = (data.upgrades :: any)[key]
 	return Rules.lifted(data, key, economy.Upgrades[key][(STAT_FIELD :: any)[key]][level + 1])
 end
 
@@ -934,8 +961,8 @@ function Rules.gearStep(data: Data, economy: any, key: string): Step
 		end,
 		set = function(level)
 			(data.upgrades :: any)[key] = level
-			if key == "bag" then
-				data.bag = 0 -- put the new one on
+			if key == "bag" and data.bag < Bags.FirstSpecial then
+				data.bag = 0 -- put the new one on; a special bag stays, and grows with it
 			end
 		end,
 	}
@@ -1096,7 +1123,8 @@ function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): n
 	data.rebirths += 1
 	data.run = 0
 	data.coins = economy.Start.coins + paid
-	data.bagValue, data.bagVoxels, data.bag = 0, 0, 0
+	data.bagValue, data.bagVoxels = 0, 0
+	data.bag = if data.bag < Bags.FirstSpecial then 0 else data.bag -- what comes with a pass stays on
 	table.clear(data.bagCores)
 	for key in data.upgrades :: any do
 		-- gear this build does not know is left as it is

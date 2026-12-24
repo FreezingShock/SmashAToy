@@ -80,7 +80,7 @@ for _, tool in Tools.List do
 end
 for _, id in Economy.GearOrder do
 	things["gear " .. id] = function(tier)
-		return UpgradeShow.fromSpecs(TierLook.dress(GearModels.get(id, Bags.List[tier + 1]), tier))
+		return UpgradeShow.fromSpecs(TierLook.dress(GearModels.get(id, Bags.List[1]), tier))
 	end
 end
 for name, parts in things do

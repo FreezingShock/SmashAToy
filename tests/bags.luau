@@ -124,7 +124,7 @@ do
 				table.insert(tiles, object)
 			end
 		end
-		check(#tiles == ({ bags = 11, tools = #load("Tools").List, toys = 3 })[section], "a tile for every one of the " .. section)
+		check(#tiles == ({ bags = #load("Bags").All, tools = #load("Tools").List, toys = 3 })[section], "a tile for every one of the " .. section)
 		for _, tile in tiles do
 			tile.Activated:Fire()
 			Mock.step(0.1)
@@ -246,7 +246,7 @@ do
 					locks += 1
 				end
 			end
-			local list = if id == "tools" then Tools.List elseif id == "bags" then Bags.List else { state().toy, table.unpack(state().stash) }
+			local list = if id == "tools" then Tools.List elseif id == "bags" then Bags.All else { state().toy, table.unpack(state().stash) }
 			check(count == #list, `{at}: {count} tiles for {#list} {id}`)
 			if id == "tools" then
 				check(locks == #Tools.List - open, `{at}: {locks} locked tools, with {open} open`)
@@ -288,6 +288,53 @@ do
 	buttonNamed("^ EQUIP$").Activated:Fire()
 	Mock.step(3)
 	check(findButton("^ IN HAND$"), "a tool can be put in hand")
+	-- the bar on the back runs to how full the bag is, for each of the twenty
+	local session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
+	local BagModels, Rules, Economy = Mock.require(Arcade.shared:FindFirstChild("Models"):FindFirstChild("BagModels")), Mock.require(Arcade.shared:FindFirstChild("Rules")), load("Economy")
+	local pack = Mock.require(Arcade.server:FindFirstChild("Gear"))
+	player.Character.PrimaryPart = player.Character:FindFirstChild("HumanoidRootPart")
+	camera.CFrame = player.Character.PrimaryPart.CFrame * roblox.CFrame.new(0, 2, 12)
+	session.data.upgrades.bag = #Bags.List - 1
+	session.passes.vip, session.passes.unlimited_bag = true, true
+	player.HasRobloxSubscription = true
+	Mock.step(0.3)
+	for _, bag in Bags.Special do
+		check(Rules.ownsBag(session.data, bag.index), bag.name .. " is lent")
+	end
+	for _, bag in Bags.All do
+		session.data.bag, session.data.bagVoxels = bag.index, 0
+		pack.wearBag(session)
+		local worn = player.Character:FindFirstChild("BagOnBack")
+		check(worn:GetAttribute("Bag") == bag.id and worn:GetAttribute("Fill") == 0, bag.id .. " is worn, and empty")
+		local list, bar = BagModels.raw(bag.id)
+		local function filled(): number
+			local wide = 0
+			for _, part in worn:GetChildren() do
+				local piece = part:GetAttribute("Piece")
+				if piece and list[piece].part == "fill" and part.Transparency < 1 then
+					wide += if bar.cells > 1 then 1 / bar.cells else part.Size.X / (bar.w * worn:GetAttribute("Scale"))
+				end
+			end
+			return wide
+		end
+		Mock.step(1.5, 0.05)
+		check(filled() < 0.02, `{bag.id}: an empty bar, {filled()}`)
+		local room = if bag.endless then 4000 else Rules.stat(session.data, Economy, "bag")
+		local last = 0
+		for _, share in { 0.5, 1 } do
+			session.data.bagVoxels = room * share
+			pack.fillBag(session)
+			Mock.step(1.5, 0.05)
+			check(filled() > last + 0.1, `{bag.id}: the bar grows, {last} to {filled()}`)
+			last = filled()
+		end
+		check(bag.endless or last > 0.97 and worn:GetAttribute("Words") == "FULL!", `{bag.id}: full, {last}`)
+	end
+	session.data.bagVoxels = 0
+	-- nobody who bought bags before 2026-12-24 may hold less than they did then
+	for i, held in { 450, 600, 750, 900, 1100, 1350, 1600, 1900, 2300, 2800, 3400 } do
+		check(Economy.Upgrades.bag.capacity[i] >= held, `bag {i} holds less than it used to`)
+	end
 	check(#Mock.errors == 0, "no errors: " .. table.concat(Mock.errors, "; "))
 end
 
