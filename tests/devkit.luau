@@ -161,8 +161,11 @@ Mock.serverSide = true
 check(table.concat(devices, " ") == "iphone_14 off", "the phone preview goes on and off")
 Kit.arm({ save = "again", skip = "cutscenes", preset = "late" })
 check(storage:GetAttribute("TestSave") == "again" and storage:GetAttribute("Dev") == "cutscenes preset=late", "arm sets both")
+check(storage:GetAttribute("NoPasses") == nil, "passes count unless asked")
+Kit.arm({ passes = false })
+check(storage:GetAttribute("NoPasses") == true, "arm can take the passes away")
 Kit.disarm()
-check(storage:GetAttribute("TestSave") == nil and storage:GetAttribute("Dev") == nil, "disarm clears both")
+check(storage:GetAttribute("NoPasses") == nil and storage:GetAttribute("TestSave") == nil and storage:GetAttribute("Dev") == nil, "disarm clears both")
 for _, what in { { kind = "toy", id = id, trait = "golden" }, { kind = "tool", id = "hammer" }, { kind = "model", id = "claw_machine" } } do
 	check(string.find(Kit.render(what), "studs", 1, true), `render shows a {what.kind}`)
 end

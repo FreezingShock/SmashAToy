@@ -17,29 +17,43 @@ for i, row in Charms.Rows do
 	for _, charm in row.charms do
 		check(not ids[charm.id], charm.id .. " is used once")
 		ids[charm.id] = true
-		local cells = 0
-		check(#charm.art == Charms.GRID, charm.id .. " is nine rows high")
-		for _, line in charm.art do
-			check(#line == Charms.GRID, charm.id .. " is nine cells wide")
-			cells += #(string.gsub(line, "%.", ""))
-		end
+		check(Charms.Powers[charm.perk] and charm.amount > 0 and #charm.line > 0, charm.id .. " gives a power and says something")
 		for _, flat in { false, true } do
-			local covered, seen = 0, {}
-			for _, box in Charms.boxes(charm.id, flat) do
+			local seen = {}
+			local boxes = Charms.boxes(charm.id, flat)
+			check(#boxes > (if flat then 0 else 12) and #boxes <= 160, `{charm.id} is a figure of a few blocks, {#boxes}`)
+			for _, box in boxes do
+				check(box.x >= 0 and box.y >= 0 and box.z >= 0 and box.x + box.w <= Charms.WIDTH and box.y + box.h <= Charms.HEIGHT and box.z + box.d <= Charms.DEPTH, charm.id .. " stays inside its space")
 				for x = box.x, box.x + box.w - 1 do
 					for y = box.y, box.y + box.h - 1 do
-						check(not seen[y * 9 + x], charm.id .. " has no box over another")
-						seen[y * 9 + x] = true
-						covered += 1
-						check(string.sub(charm.art[y + 1], x + 1, x + 1) ~= ".", charm.id .. " stays inside its picture")
+						for z = box.z, box.z + box.d - 1 do
+							local key = (y * 100 + x) * 100 + z
+							check(not seen[key], charm.id .. " has no box over another")
+							seen[key] = true
+						end
 					end
 				end
 			end
-			check(covered == cells, charm.id .. " is drawn whole")
 		end
 	end
 end
-check(CharmShelves.STEP > Charms.GRID * CharmShelves.CELL + 0.16, "a charm fits under the shelf above")
+check(CharmShelves.STEP > Charms.HEIGHT * CharmShelves.CELL + 0.16, "a charm fits under the shelf above")
+
+-- the powers ---------------------------------------------------------------------
+do
+	local Prestige = load("Prestige")
+	local data = Rules.newData()
+	check(Prestige.perk(data, "bag") == 0, "no charms, no power")
+	local bag = Rules.stat(data, Economy, "bag")
+	data.charms.lost_button = true
+	check(Prestige.perk(data, "bag") == 0.03 and Rules.stat(data, Economy, "bag") > bag, "one charm's power works at once")
+	for _, charm in Charms.Rows[1].charms do
+		data.charms[charm.id] = true
+	end
+	check(Charms.full(data.charms, "Common") and Prestige.perk(data, "bag") == 0.06, "a full row doubles it")
+	check(Charms.perk(nil, "bag") == 0, "a state without charms gives nothing")
+	check(Charms.says("bag", 0.03) == "+3%" and Charms.says("frenzyTime", 0.5) == "+0.5s", "amounts read well")
+end
 
 -- what a Core holds --------------------------------------------------------------
 local have: { [string]: boolean } = {}
@@ -133,7 +147,9 @@ check(Charms.count(session.data.charms) == 1, "and none was found")
 -- left on the floor, it still counts
 do
 	local data = Rules.newData()
+	local coins = data.coins
 	check(CharmFinds.roll(data, { charm = true, rarity = "Epic" }) and Charms.count(data.charms, "Epic") == 1, "a Core left lying counts too")
+	check(data.coins == coins + Economy.Charms.find.Epic, "and pays for the find")
 	check(not CharmFinds.roll(data, { charm = nil, rarity = "Epic" }), "but not one without a charm in it")
 end
 
@@ -172,11 +188,11 @@ local prompt = view.PromptPoint.Charms
 check(prompt.Enabled, "the prompt answers from in front")
 prompt.Triggered:Fire(game.player)
 Mock.step(1)
-check(string.find(game.texts(), "Pocket Finds", 1, true), "and opens the BOOK on the charms")
-check(string.find(game.texts(), "CLAIMED", 1, true), "where the paid row says so")
+check(string.find(game.texts(), "POCKET FINDS", 1, true), "and opens the BOOK on the charms")
+check(string.find(game.texts(), "COMPLETE", 1, true), "where the full row is stamped")
 -- one that arrives while the page is open shows up on it
 local function counted(): string
-	return `{Charms.count(session.data.charms)} of 28 found`
+	return `{Charms.count(session.data.charms)}/28`
 end
 check(string.find(game.texts(), counted(), 1, true), "the page counts them")
 session.data.charms.halo_cloud = true
