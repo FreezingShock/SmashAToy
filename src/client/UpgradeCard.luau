@@ -524,7 +524,8 @@ local function wanted(): ProximityPrompt?
 end
 
 -- Over the thing with its pointer on it, like a prompt. A card this big would often stand in front of the
--- player, and then it slides beside them. Never off the screen, nor over the toy's bar, the coins, the bag or the hotbar.
+-- player, and then it slides beside them. Never off the screen, nor over the menu
+-- buttons, the toy's bar, the coins, the bag or the hotbar.
 local function place(card: Card, dt: number)
 	local root = card.root
 	if card.compact then
@@ -550,17 +551,19 @@ local function place(card: Card, dt: number)
 	local me = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local body = me and on(me.Position)
 	local x = point.X
+	local least = Hud.menuEdge() + half + 16
 	if body then
 		-- once aside it stays there, so it never hops back and forth
 		card.aside = card.aside or (math.abs(point.X - body.X) < half + ROOM and bottom > body.Y - HEAD)
 		if card.aside then
 			local right = body.X + half + ROOM
-			local goal = if right + half <= screen.X - 16 then right else body.X - half - ROOM
+			local left = body.X - half - ROOM
+			local goal = if right + half <= screen.X - 16 or left < least then right else left
 			card.slid = if card.body.open <= 0 then 1 else math.min(1, card.slid + dt * 5)
 			x += (goal - x) * card.slid
 		end
 	end
-	x = math.clamp(x, half + 16, math.max(half + 16, screen.X - half - 16))
+	x = math.clamp(x, least, math.max(least, screen.X - half - 16))
 	if x + half > screen.X - 300 then
 		bottom = math.max(bottom, tall + 156)
 	end

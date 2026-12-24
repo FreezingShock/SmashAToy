@@ -242,7 +242,20 @@ check(look() == "claw_common_3" and hidden() == 0 and not cubes(), "to where the
 buyNext()
 Mock.step(0.3)
 check(cubes() and tostring(camera.CameraType):find("Scriptable") and humanoid.WalkSpeed == 0, "a new rarity rebuilds at once, on camera")
-Mock.step(1.2)
+-- the claw stands near a corner: the camera must not start behind the wall there (seen in Studio)
+do
+	local at, room = machine:GetAttribute("Origin"), nil
+	for _, item in load("MapLayout").items do
+		if item.id == "claw" then
+			room = at * (CF.new(item.x, 0, item.z) * CF.Angles(0, math.rad(item.yaw), 0)):Inverse()
+		end
+	end
+	for _ = 1, 12 do
+		Mock.step(0.1)
+		local spot = room:PointToObjectSpace(camera.CFrame.Position)
+		check(math.abs(spot.X) < 48 and math.abs(spot.Z) < 48, `the camera stays inside the room: {spot}`)
+	end
+end
 Mock.game:GetService("UserInputService").InputBegan:Fire({ UserInputType = roblox.Enum.UserInputType.MouseButton1, KeyCode = roblox.Enum.KeyCode.A, Position = V.zero })
 Mock.step(0.8)
 check(tostring(camera.CameraType):find("Custom") and cubes(), "a click ends the camera move only")
