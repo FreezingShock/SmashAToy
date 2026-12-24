@@ -141,9 +141,10 @@ local function clear(things: { BasePart }, pad: Vector3)
 end
 
 local ROOM = 1.5 -- studs kept between the camera and anything
--- places tried, best first: radians round from the player for each cut, then studs higher and share of the way out
-local TURNS = { { 1.7, -0.9 }, { -1.7, 0.9 }, { 1.2, -1.4 }, { -1.2, 1.4 }, { 2.3, -0.5 }, { -2.3, 0.5 }, { 0.8, -2 }, { -0.8, 2 }, { 2.8, -2.6 }, { -2.8, 2.6 } }
-local TRIES = { { 0, 1 }, { 4, 1 }, { 0, 0.75 }, { 4, 0.75 }, { 7, 0.55 } }
+-- places tried, best first: radians round from the player for each cut, then studs higher and share of the way out.
+-- All stay on the player's side of the pad (Nate): the view never jumps round behind the toy.
+local TURNS = { { 0.7, -0.55 }, { -0.7, 0.55 }, { 0.5, -0.8 }, { -0.5, 0.8 }, { 0.95, -0.4 }, { -0.95, 0.4 }, { 1.2, -0.95 }, { -1.2, 0.95 }, { 0.3, -1.2 }, { -0.3, 1.2 } }
+local TRIES = { { 2, 1 }, { 5, 1 }, { 2, 0.8 }, { 5, 0.8 }, { 8, 0.6 } }
 
 -- how much a place to look from is in the way: behind something is bad, inside something far worse
 local function trouble(things: { BasePart }, pad: Vector3, scene: any, cut: CombatShot.Cut, number: number, limit: number): number

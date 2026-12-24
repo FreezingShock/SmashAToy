@@ -173,6 +173,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| First 2 minutes: the break, the parts, the pop-ups | smashing | Fresh test save, desktop and phone. Break the first toy: the camera stays on your side of the pad with a clear view; about 3 s later every part and the Core fly into the bag; no ticket, charm or book pop-up appears until after your first sale, then one at a time. On a phone, walk so parts lie right in front of the camera: they wear no price tag |
+| First 2 minutes: the saving tab on the guide card | hud | After the first claw win a thin tab sits on the card naming the next purchase, its bar and price; READY! when affordable; tapping it opens the drawer. Check it on a phone against the Frenzy and pop-ups |
 | Stepped panel corners | ui | SHOP side tabs, item chips and cards, and BOOK cells: the bright outline steps round all four corners, on desktop and phone |
 | Bigger labels on the phone's CHARMS rows (#380) | charms | On a phone, BOOK, CHARMS: the rarity labels and row names are easy to read |
 | Slow-motion finishing blow | smashing | Smash your first toy, a Rare or a Huge one by hand: the screen slows for about a second, the camera cuts to the burst then over the drops, black bars show, every drop stands in a column, then the view and speed come back. A plain Common only catches for a third of a second, with no camera, and its drops fly to the bag at once. Break a Colossal one; try phone, Action camera OFF and Reduce Motion. Read `cost` for `finalSmash` and `voxels.glow`, and whether it tires after several toys in a row |

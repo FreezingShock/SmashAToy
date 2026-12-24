@@ -153,6 +153,27 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local picture = iconHolder(seal, math.floor(medal * 0.62), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 	local alert = Ui.badge(seal, if compact then 18 else 24, UDim2.fromScale(0.86, 0.14))
 
+	-- what to save for, always in sight: a thin tab on top of the card -----------------
+	local savingHeight = layout.hint.saving
+	local savingWidth = if compact then 270 else 400
+	local saving, savingBody = Anim.tile({ Name = "Saving", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 0, 1),
+		Size = UDim2.fromOffset(savingWidth, savingHeight), Visible = false, Parent = root }, { hover = 1.02, press = 0.97 })
+	savingBody.BackgroundColor3 = C.window
+	local savingSize = if compact then 12 else 17
+	local savingIcon = iconHolder(savingBody, savingHeight - 2, UDim2.fromOffset(3, 1))
+	local nameWidth = math.floor(savingWidth * 0.56)
+	local savingName = plain(Ui.text({ Name = "SavingName", Position = UDim2.fromOffset(savingHeight + 4, 0),
+		Size = UDim2.fromOffset(nameWidth, savingHeight), FontFace = Theme.Fonts.button, TextSize = savingSize,
+		TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = savingBody }))
+	local barLeft = savingHeight + nameWidth + 10
+	local savingTrack = Ui.clear({ Position = UDim2.fromOffset(barLeft, 3),
+		Size = UDim2.fromOffset(savingWidth - barLeft - 4, savingHeight - 6), ZIndex = 3, Parent = savingBody })
+	local _, setSavingBar = Ui.bar(savingTrack, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
+	local savingPrice = plain(Ui.text({ Name = "SavingPrice", Position = UDim2.fromOffset(barLeft, 0),
+		Size = UDim2.fromOffset(savingWidth - barLeft - 4, savingHeight), FontFace = Theme.Fonts.value,
+		TextSize = savingSize, TextColor3 = C.cream, ZIndex = 5, Parent = savingBody }))
+
 	-- the drawer: the whole loop and what to save for -------------------------------
 	local drawerHeight = if compact then 112 else 160
 	-- the game's arcade cabinet, which pops in by itself each time it is shown
@@ -213,6 +234,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			return
 		end
 		open = on
+		saving.Visible = not on and saving:GetAttribute("Wanted") == true -- the drawer says it in full
 		if on then
 			drawer.Visible = true
 		else
@@ -232,6 +254,10 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		end
 	end)
 	unlockButton.root.Name = "UnlockButton"
+
+	saving.Activated:Connect(function()
+		setOpen(true)
+	end)
 
 	-- what the card's one button does right now
 	local button = Ui.button({ parent = body, face = "lime", size = UDim2.fromOffset(buttonWidth, buttonHeight),
@@ -363,6 +389,15 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			unlockButton.label.Text = if not unlock.focus then "SHOW ME" elseif unlock.ready then "BUY IT" else "LOOK"
 			unlockButton.setFace(if unlock.ready then "lime" else "grey")
 		end
+		local goingFor = Goals.saving(s, new)
+		saving:SetAttribute("Wanted", goingFor ~= nil)
+		saving.Visible = goingFor ~= nil and not open
+		if goingFor then
+			setIcon(savingIcon, goingFor.icon)
+			savingName.Text = goingFor.name
+			setSavingBar(goingFor.progress, if goingFor.ready then "lime" else "yellow")
+			savingPrice.Text = if goingFor.ready then "READY!" else `{Ui.number(s.coins)} / {Ui.number(goingFor.cost)}`
+		end
 		alert(if unlock and unlock.ready and not Goals.unplayed(s) then "!" else nil)
 		paintButton()
 	end
@@ -399,7 +434,9 @@ function Quest.spot(): (number?, number, number)
 		return nil, 0, 0
 	end
 	local at = root.AbsolutePosition - gui.AbsolutePosition
-	return at.X, at.X + root.AbsoluteSize.X, at.Y
+	local tab = root:FindFirstChild("Saving")
+	local extra = if tab and tab:IsA("GuiObject") and tab.Visible then tab.AbsoluteSize.Y else 0
+	return at.X, at.X + root.AbsoluteSize.X, at.Y - extra
 end
 
 return Quest

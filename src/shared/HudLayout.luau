@@ -59,7 +59,7 @@ export type Layout = {
 	-- On a phone `chip` is the button that opens it, and `head` is 0: the button says how many are here
 	players: { right: number, bottom: number, width: number, head: number, row: number, gap: number, pad: number, most: number,
 		chip: { right: number, bottom: number, width: number, height: number }? },
-	hint: { bottom: number, width: number, height: number },
+	hint: { bottom: number, width: number, height: number, saving: number },
 	-- the small deal card. On the right, over the folded player list and the guide card, or on a phone in the guide card's place
 	deal: { bottom: number, right: number?, width: number, height: number },
 	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
@@ -135,17 +135,19 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local hintWidth = math.min(pick(660, 660, 440), w - 24)
 	local hintHeight = pick(108, 112, 38)
 	local hintBottom = toolName.bottom + toolName.height + 2
+	local hintSaving = pick(26, 26, 18) -- the line on top of the card that names what to save for
+	local hintTop = hintBottom + hintHeight + hintSaving
 	-- the strip is as tall as Roblox's own bar, which keeps its real size
 	local strip = math.ceil(58 / factor)
 	local chatWidth = math.min(pick(340, 340, 260), math.floor((w - toyWidth) / 2) - 12)
-	local floor = if chatWidth > (w - hintWidth) / 2 - 8 then hintBottom + hintHeight else toolName.bottom + toolName.height
+	local floor = if chatWidth > (w - hintWidth) / 2 - 8 then hintTop else toolName.bottom + toolName.height
 	local chat = {
 		width = chatWidth,
 		bar = strip,
 		open = math.min(pick(440, 460, 260), math.floor(h - floor - 8) - strip),
 		news = if compact
 			-- between the pop-ups and the guide card
-			then { left = dock.left + dock.width + 8, top = h - hintBottom - hintHeight - 66, width = 236, height = 62 }
+			then { left = dock.left + dock.width + 8, top = h - hintTop - 66, width = 236, height = 62 }
 			else { left = 0, top = strip, width = chatWidth, height = dock.top - strip - 8 },
 	}
 	-- bottom right; on touch screens above Roblox's jump button, which keeps its real size (it
@@ -171,7 +173,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	}
 	-- a narrow window has the guide card reaching under the list
 	if not compact and w - players.right - players.width < (w + hintWidth) / 2 + 8 then
-		players.bottom = math.max(players.bottom, hintBottom + hintHeight + 8)
+		players.bottom = math.max(players.bottom, hintTop + 8)
 	end
 	-- under the bag meter, and on a phone under the gains that sit there
 	local below = corner.top + corner.height + corner.bag + (if compact then 34 else 14)
@@ -212,10 +214,11 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			bottom = hintBottom,
 			width = hintWidth,
 			height = hintHeight,
+			saving = hintSaving,
 		},
 		deal = if compact
 			then { bottom = toolName.bottom + 2, width = math.min(456, w - 24), height = 60 }
-			else { bottom = math.max(players.bottom + players.pad * 2 + players.head + 8, hintBottom + hintHeight + 4), right = players.right, width = 344, height = 196 },
+			else { bottom = math.max(players.bottom + players.pad * 2 + players.head + 8, hintTop + 4), right = players.right, width = 344, height = 196 },
 		-- under the toy's health bar: the big banner, then the notices. `medal` is the icon's seal, which
 		-- is taller than its notice; `max` notices at once, or one while the banner is up
 		pop = {

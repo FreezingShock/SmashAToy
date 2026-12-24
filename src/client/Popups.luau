@@ -155,8 +155,10 @@ end
 
 -- notices ------------------------------------------------------------------------------
 
+local early = false -- a new player who has not sold yet: see Popups.firstSale
+
 local function limit(): number
-	return if banner or place.slot then 1 else (place.max or layout.pop.max)
+	return if banner or place.slot or early then 1 else (place.max or layout.pop.max)
 end
 
 local function bannerRoom(): number
@@ -361,7 +363,9 @@ end
 -- the next message that may be shown now; news that can wait stays while a window is open
 local function nextUp(): number?
 	for i, data in waiting do
-		if not (place.low and Notices.kind(data.kind, data.tone).later) then
+		local kind = Notices.kind(data.kind, data.tone)
+		-- before the first sale one thing is said at a time; a refusal still shakes its head at once
+		if not (place.low and kind.later or early and (kind.sold or banner and not kind.no)) then
 			return i
 		end
 	end
@@ -532,7 +536,7 @@ function Popups.banner(data: Message)
 	-- a call to hit the thing in the middle of the screen sits low, above the guide card
 	local fixed = kind.low and not place.low
 	if fixed then
-		top = layout.screen.h - layout.hint.bottom - layout.hint.height - height - 8
+		top = layout.screen.h - layout.hint.bottom - layout.hint.height - (if layout.compact then 0 else layout.hint.saving) - height - 8
 	end
 	local root = Ui.clear({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, top + height / 2 + 4),
 		Size = UDim2.fromOffset(width, height), ZIndex = 2, Parent = parent })
@@ -686,6 +690,20 @@ function Popups.place(where: Place)
 	end
 	arrange()
 	pump()
+end
+
+-- Until a new player's first sale there is one ticket at a time, and news of what they found
+-- (Notices `sold`) waits for it.
+function Popups.firstSale(waitingForIt: boolean)
+	if early ~= waitingForIt then
+		early = waitingForIt
+		pump()
+	end
+end
+
+-- whether a message of this kind is waiting for that sale
+function Popups.holds(kind: string?): boolean
+	return early and Notices.kind(kind).sold == true
 end
 
 -- while paused, notices wait instead of running out unseen

@@ -230,18 +230,20 @@ for _, way in { -1, 1 } do -- one side, then the other: the player stands toward
 	stand()
 	swing()
 	ToyPad.finish(session)
-	local blocked, shown, moves, last = 0, 0, 0, nil
+	local blocked, behind, shown, moves, last = 0, 0, 0, 0, nil
 	for _ = 1, 120 do
 		Mock.step(0.02, 1 / 60)
 		if Cam.look().phase == "final" then
 			shown += 1
 			local at = lens.CFrame.Position
 			blocked += if hides(sign, at, pad + V.new(0, 1.5, 0)) then 1 else 0
+			behind += if at.Z - pad.Z <= 0 then 1 else 0
 			moves += if last and (at - last).Magnitude > 5 then 1 else 0
 			last = at
 		end
 	end
 	check(shown > 50 and blocked == 0, `the break is never behind a sign on side {way}, {blocked} of {shown}`)
+	check(behind == 0, `the view stays on the player's side of the toy, {behind} of {shown} behind it`)
 	check(moves == 1, `one cut, and no travel between, {moves}`)
 	Mock.step(6, 1 / 60)
 	check((lens.CFrame.Position - ownView().Position).Magnitude < 0.05, "and straight back to their own view")
