@@ -14,8 +14,13 @@ The dice of the claw: kinds, odds, bad to DIVINE rolls and their scenes, the DIC
 - The dice sit in a row at the bottom (Nate). Keep the top middle clear: the claw hangs there.
 - Every kind has its own shape, edges and movement, not a recolor. The names are Claude's.
 
+- What a die rolled is on its front, facing the player, with a tag under it: red for bad, grey for nothing (Nate). All stand still together for `Wait` before the first one goes. Nothing circles or bursts in front of a landed die.
+- A huge roll is in front of everything, and each thing it gives has its own panel with a colored value (Nate): `rewards` in `RollShow`.
+
 ## Lessons
 
+- A scene plays 3 studs from the camera, nearer than the machine. Rings on the pit's floor are drawn over everything: `Drift.showing` hides them.
+- `Pixel.box` gives its plates its own ZIndex, so a `StatRow.frame` above 1 hides its own border: raise its parent instead.
 - Dice are random: a test sets `claw.cards` (as many as `save.diceCount`). In code a rolled face is a "card".
 - Same luck, same odds: `Drift.chances` feeds the roll, `Odds`, the menu and the simulation. A new roll is a line in `Economy.Drift.rare`, one in `DiceKinds.Rolls`, a scene in `RollScenes`.
 - Find a rarity by name (`Drift.Divine`), never as the last in the list.

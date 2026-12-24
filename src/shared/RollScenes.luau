@@ -208,7 +208,7 @@ Scenes.rankup = {
 }
 
 Scenes.jackpot = {
-	burst = 1, dim = 0.7, voxels = 72, die = 0.62, shake = 0.7, rays = 12, rings = 2,
+	burst = 1, dim = 0.92, voxels = 72, die = 0.62, shake = 0.7, rays = 12, rings = 2,
 	count = { 1, 2, 3, 5, 7, 10 }, colors = GOLD, reveal = "Legendary",
 	place = function(i, _, t, burst)
 		if t < burst then
@@ -220,7 +220,7 @@ Scenes.jackpot = {
 
 -- everything is drawn in, and a flower of eight petals opens
 Scenes.mythic = {
-	burst = 1.5, dim = 0.88, voxels = 88, die = 0.6, shake = 0.9, rays = 16, rings = 3, reveal = "Mythic",
+	burst = 1.5, dim = 0.96, voxels = 88, die = 0.6, shake = 0.9, rays = 16, rings = 3, reveal = "Mythic",
 	colors = { { 255, 46, 110 }, { 255, 150, 220 }, { 190, 12, 90 }, { 255, 236, 246 } },
 	place = function(i, n, t, burst)
 		if t < burst then
@@ -244,7 +244,7 @@ Scenes.mythic = {
 
 -- a black hole swallows the light, then throws out a galaxy
 Scenes.bigbang = {
-	burst = 1.9, dim = 0.94, voxels = 90, die = 0.55, shake = 1, rays = 6, rings = 4, reveal = "Epic",
+	burst = 1.9, dim = 0.98, voxels = 90, die = 0.55, shake = 1, rays = 6, rings = 4, reveal = "Epic",
 	colors = { { 178, 96, 255 }, { 96, 170, 255 }, { 255, 132, 232 }, { 255, 255, 255 } },
 	place = function(i, n, t, burst)
 		if t < burst then
@@ -265,7 +265,7 @@ Scenes.bigbang = {
 
 -- the door of a vault turns, unlocks and blows open on a storm of coins
 Scenes.vault = {
-	burst = 1.8, dim = 0.86, voxels = 90, die = 0.6, shake = 1.1, rays = 14, rings = 3, reveal = "Legendary",
+	burst = 1.8, dim = 0.96, voxels = 90, die = 0.6, shake = 1.1, rays = 14, rings = 3, reveal = "Legendary",
 	count = { 1, 5, 10, 20, 35, 50, 75, 100 }, colors = { { 255, 204, 60 }, { 255, 236, 140 }, { 70, 220, 120 }, { 232, 150, 18 } },
 	place = function(i, n, t, burst)
 		local door = floor(n * 0.4)
@@ -292,7 +292,7 @@ Scenes.vault = {
 
 -- The dark. A line of light, then pillars; a halo comes down, wings of voxels open, gold rains.
 Scenes.divine = {
-	burst = 2.5, dim = 0.97, voxels = 90, die = 0.62, shake = 1.2, rays = 20, rings = 5, pillars = 7, reveal = "Divine",
+	burst = 2.5, dim = 1, voxels = 90, die = 0.62, shake = 1.2, rays = 20, rings = 5, pillars = 7, reveal = "Divine",
 	colors = { { 255, 226, 120 }, { 255, 255, 255 }, { 150, 236, 255 }, { 255, 246, 206 } },
 	place = function(i, n, t, burst)
 		local wings = floor(n * 0.62)

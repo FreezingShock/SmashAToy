@@ -239,7 +239,7 @@ def lucky(u,rar): # the average of the hugest rolls, for judging a purchase
   worth=dict(rankup=V(min(rar+1,6)),jackpot=10,mythic=V(max(rar,5))*(3 if rar>=5 else 1),bigbang=BEST[0]*BESTT[0],vault=100,divine=V(6)*3*GROW[0]*TRAIT[0])
   return 1+n*sum(f[i]*(worth[i]-1) for i in HUGE)
 def cycle(t,u,sd,r,pit,s,got=frozenset(),dry=0,even=False):
-  T=WALK['claw']+7+(2.6+.45*(DRIFT['cards']+u['dice']) if DRIFTS else 0)+1+8 # walk, aim, cards, drop and grab, reveal
+  T=WALK['claw']+7+(3.05+.45*(DRIFT['cards']+u['dice']) if DRIFTS else 0)+1+8 # walk, aim, cards, drop and grab, reveal
   q,kept,gold,more,trait,rare=grab(dict(tier=t+1),u,sd,r)
   isg=dry>=PITY
   if isg: pit[:]=[new_toy(r,t,s,True) for _ in range(PIT)]

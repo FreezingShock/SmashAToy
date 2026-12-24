@@ -195,6 +195,11 @@ function ClawHud.tip(text: string)
 	tip.Text = text
 end
 
+-- hides the line of help while a scene has the screen
+function ClawHud.quiet(on: boolean)
+	tip.Visible = not on
+end
+
 -- While picking: what the player's dice can show. `lines` are Odds.cards, for one die; `rolls` are Odds.rolls,
 -- the rare ones for the whole play; `kinds` says which dice they are ("3 Lucky Oak"). A phone sums the rare up.
 function ClawHud.dice(lines: { any }, rolls: { any }, kinds: string)

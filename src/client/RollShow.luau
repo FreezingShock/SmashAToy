@@ -18,13 +18,15 @@ local ClawHud = require(script.Parent.ClawHud)
 local Dice = require(script.Parent.Dice)
 local Fx = require(script.Parent.Fx)
 local Particles = require(script.Parent.Particles)
+local Icons = require(script.Parent.Icons)
+local StatRow = require(script.Parent.StatRow)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
 local RollShow = {}
 
-local DEPTH = 7 -- studs ahead of the camera
+local DEPTH = 3 -- studs ahead of the camera: nearer than the machine, so nothing of it stands in front
 local IN, LEAVE = 0.45, 0.5 -- seconds the die takes to come up, and to go into the claw at the end
 local MIDDLE = 0.04 -- how far over the middle of the screen the die hangs, in half screen heights
 local WHITE = Color3.new(1, 1, 1)
@@ -41,7 +43,7 @@ export type Setup = {
 	layer: Frame, -- of the page
 	folder: Instance,
 	compact: boolean,
-	crowded: boolean?, -- other dice still stand along the bottom
+	crowded: boolean?, -- other dice may stand along the bottom, so all the words go to the top
 }
 
 local function rgb(c: { number }): Color3
@@ -66,28 +68,36 @@ local function colorsOf(scene: RollScenes.Scene, card: any): { Color3 }
 	return out
 end
 
--- what the player got, under the title
-local function words(card: any): string
-	local trait = Traits.get(card.trait)
-	local name = if trait then string.upper(trait.name) else ""
-	local rarity = if card.tier then string.upper(Economy.ToyTiers[card.tier].rarity) else ""
-	local times = `x{Economy.Drift.divineValue} VALUE`
-	if card.id == "sweet" then
-		return `+{math.round(Economy.Drift.sweetValue * 100)}% VALUE`
-	elseif card.id == "grow" then
-		return "YOUR TOY GROWS A SIZE"
-	elseif card.id == "enchant" then
-		return `YOUR TOY TURNS {name}`
-	elseif card.id == "rankup" or card.id == "mythic" then
-		return if card.kept then `ALREADY {rarity}: {times}` else `YOUR TOY TURNS {rarity}`
-	elseif card.id == "jackpot" then
-		return "TEN TIMES THE VALUE"
-	elseif card.id == "vault" then
-		return "ONE HUNDRED TIMES THE VALUE"
-	elseif card.id == "bigbang" then
-		return `COLOSSAL  •  {name}`
+type Reward = { icon: string, name: string, value: string, color: Color3 }
+
+-- what the player got, a panel for each
+local function rewards(card: any): { Reward }
+	local rules = Economy.Drift
+	local out: { Reward } = {}
+	local function add(icon: string, name: string, value: string, color: Color3)
+		table.insert(out, { icon = icon, name = name, value = value, color = color })
 	end
-	return `DIVINE  •  {name}  •  BIGGER  •  {times}`
+	if card.tier and not card.kept then
+		local rarity = Economy.ToyTiers[card.tier].rarity
+		add("egg_" .. string.lower(rarity), "RARITY", string.upper(rarity), rgb(Rarity.Info[rarity].trim))
+	end
+	if card.id == "bigbang" then
+		add("size_colossal", "SIZE", "COLOSSAL", rgb((Traits.size("colossal") :: any).color))
+	elseif card.id == "grow" or card.id == "divine" then
+		add("size_huge", "SIZE", "+1 SIZE", C.green)
+	end
+	local trait = Traits.get(card.trait)
+	if trait then
+		add("trait_" .. trait.id, "TRAIT", string.upper(trait.name), rgb(trait.color))
+	end
+	local times = (if card.kept then rules.divineValue else 1) * (if card.id == "divine" then rules.divineValue else 1)
+	times = if card.id == "jackpot" then 10 elseif card.id == "vault" then 100 else times
+	if card.id == "sweet" then
+		add("coin", "VALUE", `+{math.round(rules.sweetValue * 100)}%`, C.gold)
+	elseif times > 1 then
+		add("coin", "VALUE", `x{times}`, C.gold)
+	end
+	return out
 end
 
 export type Show = { step: (t: number) -> (), stop: () -> () }
@@ -123,8 +133,8 @@ function RollShow.start(setup: Setup): Show
 	local pillars = lights("Pillar", scene.pillars or 0)
 	local rings = lights("Ring", (scene.rings or 0) * 4)
 
-	-- the words: the roll's name slams in at the burst, then what it did and how rare it was. Under the name while
-	-- other dice still stand along the bottom, else at the bottom
+	-- the words: the roll's name slams in at the burst, then what it did and how rare it was. Under the name when
+	-- other dice may stand along the bottom, else at the bottom
 	local compact = setup.compact
 	local group = Ui.clear({ Name = "Roll", Size = UDim2.fromScale(1, 1), ZIndex = 8, Parent = setup.layer })
 	local function line(name: string, y: number, size: number, color: Color3, text: string, font: Font): TextLabel
@@ -136,12 +146,37 @@ function RollShow.start(setup: Setup): Show
 	end
 	local grand = (roll.rank or 1) >= 6
 	local title = line("Title", 0.14, (if compact then 46 else 84) * (if grand then 1.25 else 1), colors[1]:Lerp(WHITE, 0.35), roll.title or string.upper(roll.name), Theme.Fonts.hit)
-	local made = line("Made", if setup.crowded then 0.25 elseif compact then 0.78 else 0.8, if compact then 22 else 38, C.text, words(card), Theme.Fonts.button)
-	local odds = line("Odds", if setup.crowded then 0.32 elseif compact then 0.88 else 0.87, if compact then 14 else 22, C.cream, `{string.upper(Pool.oneIn(setup.chance))} DICE`, Theme.Fonts.button)
+	local odds = line("Odds", if setup.crowded then (if compact then 0.38 else 0.35) elseif compact then 0.94 else 0.93, if compact then 14 else 22, C.cream, `{string.upper(Pool.oneIn(setup.chance))} DICE`, Theme.Fonts.button)
+	-- a panel for each thing it gives: a picture, what it is, and the value big in its own color
+	local gifts, panels = rewards(card), {}
+	local wide, high, apart = if compact then 142 else 250, if compact then 46 else 84, if compact then 8 else 16
+	local fit = math.min(1, (Workspace.CurrentCamera.ViewportSize.X / select(3, ClawHud.page()) - 24) / math.max(1, #gifts * (wide + apart)))
+	wide, apart = math.floor(wide * fit), math.floor(apart * fit)
+	for i, gift in gifts do
+		local panel, paint = StatRow.frame({ Name = "Reward" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, Size = UDim2.fromOffset(wide, high),
+			Position = UDim2.new(0.5, (i - (#gifts + 1) / 2) * (wide + apart), if setup.crowded then 0.26 elseif compact then 0.82 else 0.81, 0), Parent = group }, gift.color, if compact then 2 else 3)
+		paint(gift.color)
+		Theme.glow(panel, gift.color, if compact then 14 else 26, 0.35)
+		local picture = math.floor(high * 0.7)
+		local icon = Icons.new(gift.icon :: any, picture, panel)
+		icon.AnchorPoint, icon.Position, icon.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, math.floor(high * 0.14), 0.5, 0), 9
+		local x = math.floor(high * 0.92)
+		local function text(name: string, y: number, share: number, size: number, color: Color3, font: Font, said: string): TextLabel
+			local label = Ui.text({ Name = name, Position = UDim2.new(0, x, y, 0), Size = UDim2.new(1, -x - (if compact then 6 else 12), share, 0), FontFace = font, TextScaled = true, TextWrapped = false,
+				TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = color, Text = said, ZIndex = 9, Parent = panel })
+			Ui.make("UITextSizeConstraint", { MaxTextSize = size, Parent = label })
+			return label
+		end
+		text("Kind", 0.12, 0.26, if compact then 11 else 18, C.soft, Theme.Fonts.button, gift.name)
+		local value = text("Value", 0.38, 0.5, if compact then 24 else 42, WHITE, Theme.Fonts.hit, gift.value)
+		Theme.gradient(value, { gift.color:Lerp(WHITE, 0.65), gift.color:Lerp(WHITE, 0.1) }, 90)
+		Theme.outline(value, nil, 0.1)
+		panels[i] = panel
+	end
 	local counter = if scene.count then line("Count", 0.14, if compact then 60 else 110, C.gold, "x1", Theme.Fonts.hit) else nil
 
 	-- sparks run into the die while it charges
-	local charge: Particles.Handle? = Particles.attach("charge", setup.die.body, { color = colors[1], accent = colors[2], scale = 0.45 })
+	local charge: Particles.Handle? = Particles.attach("charge", setup.die.body, { color = colors[1], accent = colors[2], scale = 0.2 })
 	setup.die.glow(colors[1], 3)
 	Fx.play(if grand then "reveal_dark" else "circle_in")
 	local burst, seconds = scene.burst, setup.seconds
@@ -163,10 +198,22 @@ function RollShow.start(setup: Setup): Show
 		if counter then
 			counter.Visible = false
 		end
-		title.Visible, made.Visible, odds.Visible = true, true, true
+		title.Visible, odds.Visible = true, true
 		Anim.stamp(title, 2.4, -6)
-		Anim.enter(made, { from = 0.5, delay = 0.18 })
-		Anim.enter(odds, { from = 0.5, delay = 0.4 })
+		-- one after another, each with its own stamp
+		local gap = if grand then 0.32 else 0.2
+		for i, panel in panels do
+			panel.Visible = still
+			Anim.stamp(panel, 1.9, if i % 2 == 0 then 5 else -5, 0.12 + i * gap)
+			task.delay(if still then 0 else 0.12 + i * gap, function()
+				if panel.Parent then
+					Fx.play("card_stamp", 0.9 + i * 0.1)
+					local at = panel.Position
+					Particles.screen("good", group, at, { color = gifts[i].color, scale = if compact then 0.7 else 1.2 })
+				end
+			end)
+		end
+		Anim.enter(odds, { from = 0.5, delay = 0.3 + #panels * gap })
 		local rarity = scene.reveal or (if card.id == "rankup" then Economy.ToyTiers[card.tier or 1].rarity else nil)
 		if rarity then
 			Particles.play(Effects.reveal(rarity), at.Position, { rarity = rarity, color = colors[1], accent = colors[2], scale = unit / 6 })
@@ -235,8 +282,11 @@ function RollShow.start(setup: Setup): Show
 			position = position:Lerp(setup.claw(), g)
 			size *= 1 - 0.8 * (1 - gone)
 			rotation = CFrame.Angles(g * 6, g * 9, 0) * rotation
-			title.TextTransparency, made.TextTransparency, odds.TextTransparency = 1 - gone, 1 - gone, 1 - gone
-			for _, label in { title, made, odds } do
+			title.TextTransparency, odds.TextTransparency = 1 - gone, 1 - gone
+			for _, panel in panels do
+				Anim.scale(panel).Scale = math.max(0.01, gone)
+			end
+			for _, label in { title, odds } do
 				local stroke = label:FindFirstChildOfClass("UIStroke")
 				if stroke then
 					stroke.Transparency = 1 - gone

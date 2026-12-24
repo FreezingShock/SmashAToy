@@ -39,6 +39,7 @@ export type Die = {
 	body: Part,
 	set: (cf: CFrame, size: number) -> (), -- its middle, and its side in studs; seen after Dice.flush
 	show: (side: number, face: string) -> (), -- puts a roll's picture on a side
+	land: (face: string) -> (), -- it rolled this: every side says so, and what circles it goes behind
 	turn: (side: number) -> CFrame, -- the turn that shows this side toward +Z
 	glow: (color: Color3, bright: number) -> (),
 	destroy: () -> (),
@@ -141,6 +142,7 @@ function Dice.new(kind: number, faces: { string }, parent: Instance): Die
 		piece.part.Size = piece.size * sized
 	end
 	local share = 0
+	local landed: number? = nil -- since when what circles it moves back, off its front
 	local die: Die = {
 		model = model,
 		body = body,
@@ -158,6 +160,7 @@ function Dice.new(kind: number, faces: { string }, parent: Instance): Die
 			end
 			local clock = os.clock()
 			local still = Anim.reduced()
+			local behind = if landed then math.min(1, (clock - landed) / 0.3) * -0.72 else 0
 			for _, piece in pieces do
 				local at, spec = piece.at, piece.spec
 				if spec and not still then
@@ -168,6 +171,9 @@ function Dice.new(kind: number, faces: { string }, parent: Instance): Die
 						local out = at.Position
 						at += out.Unit * (spec.bob * math.sin(clock * 5 + (spec.pulse or 0)))
 					end
+				end
+				if spec and spec.turn then
+					at += Vector3.new(0, 0, behind)
 				end
 				table.insert(moving, piece.part)
 				table.insert(frames, cf * (at.Rotation + at.Position * size))
@@ -210,6 +216,7 @@ function Dice.new(kind: number, faces: { string }, parent: Instance): Die
 				fit(piece)
 			end
 		end,
+		land = function() end,
 		turn = function(side: number): CFrame
 			return SIDES[side]:Inverse()
 		end,
@@ -220,6 +227,18 @@ function Dice.new(kind: number, faces: { string }, parent: Instance): Die
 			model:Destroy()
 		end,
 	}
+	die.land = function(face: string)
+		landed = os.clock()
+		for _, side in sides do -- a clean plate under the picture
+			local over = side.plate.part:FindFirstChildOfClass("Texture")
+			if over then
+				over.Transparency = 1
+			end
+		end
+		for i = 1, if lite then 3 else 6 do
+			die.show(i, face)
+		end
+	end
 	for i = 1, 6 do
 		-- a phone draws three pictures, on the sides a resting die shows
 		die.show(i, if lite and i > 3 then "hold" else faces[i] or "hold")
