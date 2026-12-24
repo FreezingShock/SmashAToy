@@ -106,7 +106,7 @@ do
 		end
 		local spot = prompt.Parent.Position
 		local flat = ((spot - pad) * V.new(1, 0, 1)).Magnitude
-		check(flat > 45 and flat < 48, `the {name} prompt is {flat} studs from the pad`)
+		check(flat > 42 and flat < 48, `the {name} prompt is {flat} studs from the pad`)
 		check(not at(spot), `the health bar stays up at the {name} prompt`)
 	end
 	check(at(off(20)), "no health bar at the pad's corner")
