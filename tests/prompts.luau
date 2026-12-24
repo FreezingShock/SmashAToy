@@ -52,7 +52,7 @@ do
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
 	Mock.step(0.8)
 	check(card().Card.Visible and not card().Beacon.Visible, "in reach opens the card")
-	check(card().Card.Heading.Title.Text == "Claw Machine" and card().Card.Action.Text == "PLAY", "card says what it does")
+	check(card().Card.Heading.Title.Text == "Claw Machine" and card().Card.Action.Text == "PLAY FREE", "card says what it does, and that the first play is free")
 	check(card().StudsOffsetWorldSpace.Y > 1, "the card floats over its part")
 	prompt:SetAttribute("PromptRarity", "Divine")
 	Mock.step(0.1)

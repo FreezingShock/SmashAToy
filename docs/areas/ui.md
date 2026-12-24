@@ -15,34 +15,33 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - Never lerp a camera across the map: `Sight.plan` dips unless the way is clear (part boxes; skip Terrain).
 - The loading screen (FreezingNexus, frost) stays until `Hud.setState` sets the player's `TitleReady`: 20 s at most, 45 s while the game itself has not arrived. Only parts, frames and `Enum.Font.Arcade`, never a picture or module. Its bar looks for `Shared` and `FactoryHud` by name.
 - Anything new that a player can point at gets `Tooltip.attach`, with its words in `Tips.luau` ([how](../reference/tooltips.md)). Never build a second hover card.
-- A list of things to collect is `BookPage` (side buttons, one scroll, title bars, cards dark until found) and a pressed card opens `BookView` beside it, never a full page (Nate).
+- A list of things to collect is `BookPage` (side buttons, one scroll, title bars, cards dark until found) and a pressed card opens `BookView` beside it, never a full page.
 - A line with a name and a number is a `StatRow`, in a card or a window; `StatRow.frame` is its empty frame.
 - Menus never wait on pictures (Nate): draw through `Icons`, `Art` or `Preload.cover`, which have stand-ins.
 
 ## Lessons
 
-- A square piece on a stepped corner hides the step: use `Pixel.foot` and `BookParts.corners`.
+- A square piece on a stepped corner hides the step: use `Pixel.foot`, `BookParts.corners`.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
 - 2026-12-23: fade only what is on screen, because a tween for each of the SHOP's thousands of objects froze the frame it closed on, and it showed up as the next window opening slowly.
-- `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; the teleport left a bare strip in Studio until it did. On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
+- `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; the teleport left a bare strip in Studio until it did. On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
 - A mock player is a newcomer (0 coins): the title stays slim until a suite sells something.
 - Tests press title buttons by name (`Title_book`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
 - Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it, as drawn rims do: Roblox grows it for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`). The previews do not show this either.
 - A label over a drawn frame needs room: rims reach 3 px past a card, a window's cabinet 12 px (8 on phones).
 - An `Anim.tile` body is white until you set its transparency.
-- Grey art times yellow turns olive. Leave the face see-through in the picture and put a gradient from `Theme.Faces` behind it.
-- New icons never go on an uploaded sheet: they would count as ready and draw blank.
-- 2026-12-24: make a long list's 3D pictures as they scroll near, two in a frame (`BookPage`).
+- Grey art times yellow turns olive: leave the face see-through, with a `Theme.Faces` gradient behind.
+- A new icon never goes on an uploaded sheet: it draws blank.
+- Make a long list's 3D pictures as they scroll near (`BookPage`).
 
 ## Changelog
 
-Built from git history: PR titles are what players read. Versions: [changelog](../reference/changelog.md).
+PR titles are what players read ([changelog](../reference/changelog.md)).
 
 ## Gaps
 
-- No page for pets in the book until pets exist.
-- `icons_9.png` is uploaded, not yet seen drawing.
+- `icons_9.png` not yet seen drawing.
 - No pets page in the book yet.
 - `Icons.luau` keeps art for uploaded icons.
 

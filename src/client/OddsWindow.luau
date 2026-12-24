@@ -81,13 +81,23 @@ local function things(lines: { Odds.Line }): { Odds.Line }
 	return out
 end
 
+-- every chance in the window is written one way
+function OddsWindow.said(percent: number): string
+	if percent <= 0 then
+		return "none"
+	end
+	-- nearly certain is not certain: 98% must not read "1 in 1"
+	return if percent < 100 and percent > 100 / 1.05 then string.format("1 in %.2f", 100 / percent) else Pool.oneIn(percent / 100)
+end
+local said = OddsWindow.said
+
 -- the chance of nothing in a roll: every outcome has to be on show, adding up to 100%
 function OddsWindow.without(lines: { Odds.Line }): string
 	local left = 100
 	for _, line in lines do
 		left -= if line.id then line.percent else 0
 	end
-	return Odds.text(math.max(left, 0))
+	return said(math.max(left, 0))
 end
 
 -- why the chances are better than usual
@@ -169,7 +179,7 @@ local function blocksDraw(blocks: { Block }, compact: boolean, parent: Frame, wi
 			Ui.make("UITextSizeConstraint", { MaxTextSize = M.name, MinTextSize = 8, Parent = name })
 			local value = Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 0), Size = UDim2.new(0.42, -4, 1, 0), FontFace = Theme.Fonts.value,
 				TextSize = M.name, TextScaled = true, TextWrapped = false, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right,
-				Text = Odds.text(line.percent), ZIndex = 4, Parent = chip })
+				Text = said(line.percent), ZIndex = 4, Parent = chip })
 			Ui.make("UITextSizeConstraint", { MaxTextSize = M.name, MinTextSize = 8, Parent = value })
 		end
 		if block.lines then
@@ -198,7 +208,7 @@ local function body(compact: boolean, make: () -> { Block }): BookPage.Body
 			for _, block in make() do
 				table.insert(words, (block.title or "") .. (block.note or ""))
 				for _, line in block.lines or {} do
-					table.insert(words, Odds.text(line.percent))
+					table.insert(words, said(line.percent))
 				end
 			end
 			return table.concat(words, "|")
@@ -295,28 +305,36 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 				table.insert(differ, i)
 			end
 		end
-		local row = math.min(if compact then 34 else 70, math.floor((high - y - edge) / math.max(1, #differ)))
-		local function short(percent: number): string
-			return if percent <= 0 then "none" else (string.gsub(Pool.oneIn(percent / 100), "1 in ", "1:"))
+		-- a row stays big enough to read: more rows than fit scroll
+		local least = if compact then 34 else 44
+		local row = math.clamp(math.floor((high - y - edge) / math.max(1, #differ)), least, if compact then 34 else 70)
+		local holder, inset = plate.root :: GuiObject, edge
+		if row * #differ > high - y - edge then
+			holder = kit.scroller({ Name = "Changes", Position = UDim2.fromOffset(edge - 8, y - 8), Size = UDim2.fromOffset(right - edge * 2 + 18, high - y - edge + 16),
+				AutomaticCanvasSize = Enum.AutomaticSize.None, CanvasSize = UDim2.fromOffset(0, row * #differ + 16), ScrollBarThickness = 3,
+				ZIndex = 3, Parent = plate.root })
+			inset, y = 0, 0
 		end
+		local broad = right - edge * 2
 		for _, i in differ do
 			local own = colorOf(Rarity.Order[i])
-			local line = BookParts.panel({ Name = "Change_" .. Rarity.Order[i], Position = UDim2.fromOffset(edge, y), Size = UDim2.new(1, -edge * 2, 0, row - 4), Parent = plate.root },
+			local line = BookParts.panel({ Name = "Change_" .. Rarity.Order[i], Position = UDim2.fromOffset(inset, y), Size = UDim2.fromOffset(broad, row - 4), Parent = holder },
 				own, own:Lerp(C.ink, 0.68), if compact or row < 56 then 0 else 5, block)
 			line.root:FindFirstChild("Lip").Visible = not compact and row >= 56
 			line.root.ZIndex = 3
 			local art = math.min(row - 10, 34)
 			Icons.new(`shard_{string.lower(Rarity.Order[i])}`, art, line.root).Position = UDim2.fromOffset(5, math.floor((row - 4 - art) / 2))
 			local x = art + 10
-			local two = not compact and row >= 56
+			local two = row >= (if compact then 34 else 56)
 			if two then
-				local name = Ui.text({ Position = UDim2.fromOffset(x, 4), Size = UDim2.new(1, -x - 8, 0, 20), FontFace = Theme.Fonts.button, TextSize = 17,
+				local name = Ui.text({ Position = UDim2.fromOffset(x, if compact then 1 else 4), Size = UDim2.new(1, -x - 8, 0, if compact then 12 else 20), FontFace = Theme.Fonts.button, TextSize = if compact then 10 else 17,
 					TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = own:Lerp(C.text, 0.6), Text = string.upper(Rarity.Order[i]), ZIndex = 4, Parent = line.root })
 				Theme.outline(name, nil, 0.1)
 			end
-			local value = Ui.text({ Position = UDim2.fromOffset(x, if two then 24 else 0), Size = UDim2.new(1, -x - 8, 0, if two then row - 36 else row - 6), TextWrapped = false,
+			local value = Ui.text({ Position = UDim2.fromOffset(x, if not two then 0 elseif compact then 13 else 24),
+				Size = UDim2.new(1, -x - 8, 0, if not two then row - 6 elseif compact then row - 18 else row - 36), TextWrapped = false,
 				TextScaled = true, TextXAlignment = if two then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
-				TextColor3 = if after[i] > now[i] then C.green else C.soft, Text = `{short(now[i])} > {short(after[i])}`, ZIndex = 4, Parent = line.root })
+				TextColor3 = if after[i] > now[i] then C.green else C.soft, Text = `{said(now[i])} > {said(after[i])}`, ZIndex = 4, Parent = line.root })
 			Ui.value(value, if compact then 13 else 22)
 			Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.valueSize(if compact then 13 else 22), MinTextSize = 7, Parent = value })
 			Theme.outline(value, nil, 0.1)
@@ -353,7 +371,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 	end
 
 	-- a pressed toy, in the place of the next upgrade
-	local function look(id: string?)
+	local function look(id: string?, again: boolean?)
 		if not id then
 			shown = nil
 			if view then
@@ -398,7 +416,8 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 				{ label = "Ticket drop", value = `{math.round(Economy.Tickets.chance[entry.tier] * 100)}%`, icon = "ticket", hue = "pink" },
 				{ label = "Times won", value = Ui.number(entry.toy.won), icon = "trophy", hue = "orange" },
 			} })
-		if page then
+		-- only a press brings the card into sight: a redraw must not take the list from the player
+		if page and not again then
 			page.choose(id)
 		end
 	end
@@ -425,7 +444,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			end
 		end
 		sections[1].divider = "TOYS"
-		sections[1].dividerNote = `{kind.intro} {Odds.Note}`
+		sections[1].dividerNote = `{kind.intro} Chances are rounded.`
 
 		local function part(divider: string?, id: string, title: string, color: Color3, icon: string,
 			list: { { id: string, name: string, icon: string, line: Odds.Line, sort: string? } }, blocks: (() -> { Block })?, plain: boolean?)
@@ -499,7 +518,12 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			end,
 			tip = function(item: BookPage.Item)
 				local entry = entries[item.id]
-				return if entry.sort then Tips.variant(entry.sort, entry.key) else nil
+				local tip = if entry.sort then Tips.variant(entry.sort, entry.key) else nil
+				-- the chance the player has now, not the one with no potion or card
+				if tip and tip.rows then
+					tip.rows[1].value = said(entry.line.percent)
+				end
+				return tip
 			end,
 			press = function(item: BookPage.Item)
 				look(item.id)
@@ -532,7 +556,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 				entry.pays = math.floor(state.tiers[entry.tier].value * Economy.Worth * pay + 0.5)
 				return { found = entry.toy.won > 0, lines = { { text = Pool.oneIn(entry.each / 100), color = C.cream }, { icon = "coins", text = Ui.number(entry.pays), color = C.gold } } }
 			end
-			local lines = { { text = Odds.text(entry.line.percent), color = C.cream } }
+			local lines = { { text = said(entry.line.percent), color = C.cream } }
 			if not entry.sort then
 				return { found = true, lines = lines }
 			end
@@ -541,7 +565,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		end, function(section)
 			local first = section.items[1]
 			local entry = first and entries[first.id]
-			return if entry and entry.toy then `{Odds.text(entry.each)} EACH` else nil
+			return if entry and entry.toy then `{said(entry.each)} EACH` else nil
 		end)
 	end
 
@@ -578,7 +602,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		end
 		if shown then
 			if entries[shown] then
-				look(shown)
+				look(shown, not fresh)
 			else
 				look(nil)
 			end
@@ -587,7 +611,8 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		end
 	end
 
-	return { name = kind.name, root = window, draw = draw, notices = kit.notices(compact, -50) }
+	-- the header is full: news waits until the window closes, and only an answer to a press shows
+	return { name = kind.name, root = window, draw = draw, quiet = true }
 end
 
 return OddsWindow

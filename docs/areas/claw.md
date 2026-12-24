@@ -23,7 +23,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - A ticket is a fee of 0 (`Rules.playFee`); suites on `tests/arcade` turn tickets off.
 - Studio bloom multiplies glow: fill, light, white neon and reflectance together bleached a Galaxy toy.
 - The guide's arrow hangs over the ticket stand, never before it (`PlayStandModels.High`).
-- Every toy machine is played from the stand beside it (Nate), with its tickets, capsules or fuses piled up for the owner only; without a ticket the claw's shows the coins. Range checks, guide and tests use the part its prompt sits on.
+- Every toy machine is played from the stand beside it (Nate), with its tickets, capsules or fuses piled up for the owner only; its button says what PLAY (E) spends; ODDS (F, D-pad down) opens the window.
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after the payment, within the server's clock. Keep the opening free on a new look (`tests/insert`).
 - Moving things stay behind or below a prize.
 - Players pick the best of the visible rolls, so balance for the best of the shelf, not the average.

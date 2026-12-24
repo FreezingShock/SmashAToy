@@ -410,7 +410,9 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			Size = UDim2.fromOffset(right, L.head - edge), ZIndex = 4, Parent = panel.root })
 		local high = if compact then 18 else 32
 		local note = Ui.text({ Name = "Note", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge - right - (if compact then 14 else 34), 0, edge), Size = UDim2.fromOffset(noted - 10, L.head - edge),
-			FontFace = Theme.Fonts.button, TextSize = L.note, TextWrapped = false, TextColor3 = C.green, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 4, Parent = panel.root })
+			FontFace = Theme.Fonts.button, TextSize = L.note, TextScaled = true, TextWrapped = false, TextColor3 = C.green, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 4, Parent = panel.root })
+		-- a long chance shrinks rather than run over the title
+		Ui.make("UITextSizeConstraint", { MaxTextSize = L.note, MinTextSize = 8, Parent = note })
 		Theme.outline(note, nil, 0.12)
 		local number = Ui.text({ Name = "Found", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, if compact then 2 else 6), Size = UDim2.fromOffset(if compact then 60 else 110, high), TextWrapped = false,
 			TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 4, Parent = side })
@@ -488,7 +490,10 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 	-- the heading that starts a new part of the page
 	local function divide(s: number, section: Section, y: number, inner: number): number
 		local high = L.divider
-		local sub = if section.dividerNote then (if compact then 30 else 44) else 0
+		-- room for every line of the sentence, however narrow the list is
+		local note = section.dividerNote
+		local size = if compact then 11 else 15
+		local sub = if note then math.max(if compact then 30 else 44, math.ceil(#note * size * 0.55 / math.max(1, inner - 12)) * (size + 3) + 4) else 0
 		if parts[s] then
 			parts[s]:Destroy()
 		end

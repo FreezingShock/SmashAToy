@@ -1,6 +1,7 @@
 -- lune run tests/odds_window            (from the game folder)
 -- The ODDS window of the three toy machines: every chance on it is the one the player has right now,
 -- so a Lucky Potion changes every number that it changes in the game.
+local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")
 
@@ -56,7 +57,7 @@ for _, file in { "ClawMenu", "DropMenu", "CannonMenu" } do
 	-- the chance of one toy of a rarity, as its title bar and its card say it
 	local function expect(rarity: number, stage: number, lucky: boolean): (string, string)
 		local each = Pool.odds(Economy, 3, stage, { luck = lucky })[rarity] / #state.tiers[rarity].toys
-		return `{Odds.text(each)} EACH`, Pool.oneIn(each / 100)
+		return `{Pool.oneIn(each / 100)} EACH`, Pool.oneIn(each / 100)
 	end
 
 	show(1)
@@ -83,14 +84,25 @@ for _, file in { "ClawMenu", "DropMenu", "CannonMenu" } do
 	check(count(screen, raised) > 0 and count(screen, usual) < before, `{file}: the cards and the open toy show the potion's "1 in N"`)
 	-- the next upgrade's rows
 	local short = function(percent: number): string
-		return (string.gsub(Pool.oneIn(percent / 100), "1 in ", "1:"))
+		return Pool.oneIn(percent / 100)
 	end
 	local now, after = Pool.odds(Economy, 3, 1, { luck = true }), Pool.odds(Economy, 3, 2, { luck = true })
 	check(words(screen)[`{short(now[5])} > {short(after[5])}`], `{file}: the next upgrade is counted with the potion`)
 	-- the Lucky Play's own list
 	for _, line in Odds.rarities(3, 1, true, true) do
-		check(words(screen)[Odds.text(line.percent)], `{file}: the Lucky Play's {line.name} is counted with the potion`)
+		check(words(screen)[Pool.oneIn(line.percent / 100)], `{file}: the Lucky Play's {line.name} is counted with the potion`)
 	end
+
+	-- one way of writing a chance, everywhere on the window
+	for text in words(screen) do
+		check(text == "0%" or not string.find(text, "%d%% EACH") and not string.find(text, "^[%d%.]+%%$") and not string.find(text, "1:%d"), `{file}: "{text}" is not "1 in N"`)
+	end
+	-- a redraw with a toy open leaves the list where the player put it
+	local list = screen:FindFirstChild("Shelves", true)
+	list.CanvasPosition = roblox.Vector2.new(0, 3000)
+	panel.draw(state)
+	Mock.step(1)
+	check(list.CanvasPosition.Y == 3000, `{file}: a redraw does not scroll back to the open toy`)
 
 	show(1)
 	check(words(screen)[(expect(5, 1, false))], `{file}: and they come back when it runs out`)
@@ -106,7 +118,7 @@ for _, times in { 1, 2 } do
 	Mock.step(1)
 	for _, line in Odds.traits(times) do
 		if line.id then
-			check(words(screen)[Odds.text(line.percent)], `{line.name} at {times} times`)
+			check(words(screen)[Pool.oneIn(line.percent / 100)], `{line.name} at {times} times`)
 		end
 	end
 end

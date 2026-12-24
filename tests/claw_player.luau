@@ -92,21 +92,21 @@ function ClawPlayer.cardsHit(self, how: string?)
 	assert(self.last.grab, "the claw goes down after the cards")
 end
 
--- walks up, opens the menu and pays for a game
+-- walks up, opens the ODDS window from the stand and plays from it
 function ClawPlayer.start(self, _tier: number?)
 	self.last = {}
 	local point = self:find("TicketStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
-	point:FindFirstChild("Claw").Triggered:Fire(self.player)
+	point:FindFirstChild("ClawOdds").Triggered:Fire(self.player)
 	Mock.step(0.3)
 	assert(self.last.openMachine, "machine menu opens")
 	-- Roblox wants every chance on show before a play
 	assert(string.find(self:texts(), "Gold arrow", 1, true), "so are the arrow cards")
 	assert(string.find(self:texts(), "Chances are rounded", 1, true), "the window says how they are rounded")
 	if Mock.state.luck.claw.trait > 1 then -- a potion or the rebirth tree
-		assert(string.find(self:texts(), "Your luck is up", 1, true) and not string.find(self:texts(), "0.025%", 1, true), "with this player's own chances")
+		assert(string.find(self:texts(), "Your luck is up", 1, true) and not string.find(self:texts(), "1 in 8,000", 1, true), "with this player's own chances")
 	else
-		assert(string.find(self:texts(), "0.025%", 1, true), "with the rarest trait spelled out")
+		assert(string.find(self:texts(), "1 in 8,000", 1, true), "with the rarest trait spelled out")
 	end
 	self:gui("Play").Activated:Fire()
 	Mock.step(0.3)
@@ -120,7 +120,7 @@ function ClawPlayer.startDrop(self)
 	self.last = {}
 	local point = self:find("CapsuleStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
-	point:FindFirstChild("Drop").Triggered:Fire(self.player)
+	point:FindFirstChild("DropOdds").Triggered:Fire(self.player)
 	Mock.step(0.3)
 	self:gui("Play").Activated:Fire()
 	Mock.step(0.3)
@@ -132,7 +132,7 @@ function ClawPlayer.startCannon(self)
 	self.last = {}
 	local point = self:find("FuseStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
-	point:FindFirstChild("Cannon").Triggered:Fire(self.player)
+	point:FindFirstChild("CannonOdds").Triggered:Fire(self.player)
 	Mock.step(0.3)
 	self:gui("Play").Activated:Fire()
 	Mock.step(0.3)

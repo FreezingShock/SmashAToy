@@ -36,6 +36,7 @@ export type Place = {
 	x: number, -- 0 to 1 across the screen, and the side they hang from
 	inset: number, -- pixels in from that side
 	top: number, -- the first one's top edge
+	quiet: boolean?, -- see Panels.Panel
 	low: boolean, -- stacked up from the bottom instead
 	slot: Vector2?, -- one at a time here instead, from the middle of the screen: a window with room in its header
 	max: number?,
@@ -358,10 +359,15 @@ local function open(data: Message)
 	endLater(notice)
 end
 
--- the next message that may be shown now; news that can wait stays while a window is open
+-- news that can wait stays while a window is open, and a quiet window holds all but refusals
+local function held(kind: Notices.Kind): boolean
+	return (place.low and kind.later == true) or (place.quiet == true and not kind.no)
+end
+
+-- the next message that may be shown now
 local function nextUp(): number?
 	for i, data in waiting do
-		if not (place.low and Notices.kind(data.kind, data.tone).later) then
+		if not held((Notices.kind(data.kind, data.tone))) then
 			return i
 		end
 	end
@@ -677,11 +683,9 @@ function Popups.place(where: Place)
 			Anim.moveTo(one.root, UDim2.new(0.5, 0, 0, where.top + one.root.Size.Y.Offset / 2 + 4))
 		end
 	end
-	if where.low then
-		for i = #live, 1, -1 do
-			if live[i].kind.later then
-				putAway(i)
-			end
+	for i = #live, 1, -1 do
+		if held(live[i].kind) then
+			putAway(i)
 		end
 	end
 	arrange()

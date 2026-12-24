@@ -21,9 +21,12 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local Anim = require(script.Parent.Anim)
 local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
+local CannonMenu = require(script.Parent.CannonMenu)
 local Chat = require(script.Parent.Chat)
+local ClawMenu = require(script.Parent.ClawMenu)
 local Coop = require(script.Parent.Coop)
 local Dock = require(script.Parent.Dock)
+local DropMenu = require(script.Parent.DropMenu)
 local Hotbar = require(script.Parent.Hotbar)
 local Gains = require(script.Parent.Gains)
 local Icons = require(script.Parent.Icons)
@@ -178,6 +181,7 @@ function placePopups()
 			elseif talking or busy then layout.toy.top
 			else toyHud.bottom() + 8,
 		low = openPanel ~= nil,
+		quiet = openPanel ~= nil and openPanel.quiet,
 		-- a phone's window sits a little lower than the middle
 		slot = if openPanel and openPanel.notices then openPanel.notices + Vector2.new(0, HudLayout.windowDip(layout, 350)) else nil,
 		-- a conversation fills the lower half of a phone
@@ -288,6 +292,15 @@ local function actions(): Panels.Actions
 			Hud.toast(message, "warn", info)
 		end,
 	}
+end
+
+-- PLAY at a play stand: the same as the PLAY button of that machine's ODDS window
+function Hud.playStand(play: string)
+	if not state or state.playing then
+		return
+	end
+	local machine = if play == "drop" then DropMenu elseif play == "cannon" then CannonMenu else ClawMenu
+	machine.offer(state, actions()).press()
 end
 
 -- opens a window of Windows.luau by name; "bags" is a page of "items". Over the title screen it

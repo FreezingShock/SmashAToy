@@ -81,6 +81,9 @@ local KIND: OddsWindow.Kind = {
 	end,
 }
 
+-- what PLAY does, for the stand's button as well as the window's
+ClawMenu.offer = KIND.offer
+
 function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
 	return OddsWindow.panel(KIND, parent, compact, actions)
 end

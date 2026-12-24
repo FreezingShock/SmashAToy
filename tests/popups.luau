@@ -210,7 +210,12 @@ do
 	local actions = { send = nothing, close = nothing, open = nothing, warn = nothing }
 	local ClawPath = Mock.require(client:FindFirstChild("ClawPath"))
 	local windows = { path = ClawPath.panel, dropPath = ClawPath.drop, cannonPath = ClawPath.cannon }
-	for _, name in { "ClawMenu", "DropMenu", "CannonMenu", "ChuteMenu" } do
+	-- the ODDS window's header is full, so it keeps news back instead
+	for _, name in { "ClawMenu", "DropMenu", "CannonMenu" } do
+		local panel = Mock.require(client:FindFirstChild(name)).panel(Mock.Instance.new("Frame"), true, actions)
+		check(panel.quiet and not panel.notices, `{name}: news would lie over the window`)
+	end
+	for _, name in { "ChuteMenu" } do
 		windows[name] = Mock.require(client:FindFirstChild(name)).panel
 	end
 	for name, open in windows do
@@ -219,6 +224,29 @@ do
 		check(slot.Y + phone.pop.height / 2 <= 64 - 175, `{name}: a pop-up reaches out of the header`)
 		check(slot.X - phone.pop.width / 2 > -402 + 130 and slot.X + phone.pop.width / 2 < 402 - 184, `{name}: a pop-up covers the name or the coins`)
 	end
+end
+
+-- a quiet window holds news until it closes; an answer to a press still shows
+do
+	local home = Mock.Instance.new("Frame")
+	Popups.mount(home, HudLayout.get(1280, 720, false))
+	local where = { x = 0.5, inset = 0, top = 100, low = true, quiet = true }
+	Popups.place(where)
+	local function says(words: string): boolean
+		for _, label in named(home, "Message") do
+			if label.Text == words then
+				return true
+			end
+		end
+		return false
+	end
+	Popups.notice({ text = "a worker levelled up", kind = "trained", tone = "good" })
+	check(not says("a worker levelled up"), "news shows over a quiet window")
+	Popups.notice({ text = "no coins", kind = "broke", tone = "warn" })
+	check(says("no coins"), "a refusal is held back")
+	where.low, where.quiet = false, false
+	Popups.place(where)
+	Mock.step(30)
 end
 
 print(`OK: {passed} checks passed`)

@@ -35,6 +35,9 @@ return {
 		Voxels.setState(data)
 		Rebirth.setState(data)
 	end,
+	playStand = function(data)
+		Hud.playStand(data.play)
+	end,
 	openMachine = function()
 		Hud.open("machine")
 	end,

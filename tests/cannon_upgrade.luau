@@ -90,7 +90,7 @@ check(data.tier == RULES.needs and data.dropTier < RULES.needs, "for this machin
 game.toServer:FireServer("cannonUp")
 Mock.step(Morph.times(3).total + 0.5)
 check(machine:GetAttribute("Look") == "cannon_mythic_1", "the next rarity")
-use(plot:FindFirstChild("FuseStand"), "Cannon")
+use(plot:FindFirstChild("FuseStand"), "CannonOdds")
 check(last.openCannon, "the machine opens its menu")
 game.click("Play")
 Mock.step(0.3)

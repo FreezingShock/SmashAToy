@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Cannon = require(Shared:WaitForChild("Cannon"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
+local Pool = require(Shared:WaitForChild("Pool"))
 
 local OddsWindow = require(script.Parent.OddsWindow)
 local Panels = require(script.Parent.Panels)
@@ -69,11 +70,14 @@ local KIND: OddsWindow.Kind = {
 				{ "play", "Let go to fire. You win the first toy you hit." },
 				{ "star", "Rows at the back have more traits. The gold one always does." },
 				{ "fuse", `One fuse is {rules.balls} balls, and you always win a toy. Fuses are never sold.` },
-				{ "drop_wind_right", `{math.round(rules.calm * 100)}% of balls have no wind, the others any strength up to full, left or right as often. It is shown before you fire.` },
+				{ "drop_wind_right", `{Pool.oneIn(rules.calm)} balls have no wind, the others any strength up to full, left or right as often. It is shown before you fire.` },
 			} } } },
 		}
 	end,
 }
+
+-- what PLAY does, for the stand's button as well as the window's
+CannonMenu.offer = KIND.offer
 
 function CannonMenu.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
 	return OddsWindow.panel(KIND, parent, compact, actions)
