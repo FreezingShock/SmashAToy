@@ -695,7 +695,7 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 			-- the toy's health bar is up there: small enough to stay under it
 			local spot = Workspace.CurrentCamera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
 			local room = spot.Y - Hud.barBottom() - 6
-			scale = math.max(math.min(scale, room / pad.sign.height), scale * 0.65)
+			scale = math.max(math.min(scale, room / pad.sign.height), scale * 0.5)
 		end
 		pad.scale.Scale = math.max(0.01, scale * backOut(grow, 1.7) * leave * pulse)
 		pad.lift += ((if off < NEAR then 5 else 1.7) - pad.lift) * 0.15

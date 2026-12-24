@@ -212,6 +212,25 @@ standOn("arch")
 check(not saved.built.arch and saved.coins == before, "without VIP it gives nothing and takes nothing")
 check(string.find(game.texts(), "VIP ONLY"), "and says who gets it")
 
+-- somebody who played before the buttons: a save without `built` comes back with the whole Arcade
+game.rejoin(function(old)
+	old.built = nil
+	old.coins, old.tier, old.clawStage, old.cannonTier, old.cannonStage = 12345, 6, 2, 5, 2
+	old.upgrades.bag, old.won = 4, { rubber_duck = 3 }
+end)
+Mock.step(3)
+session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
+saved, plot = session.data, session.plot.model
+check(saved.coins == 12345 and saved.tier == 6 and saved.clawStage == 2 and saved.cannonTier == 5 and saved.cannonStage == 2 and saved.upgrades.bag == 4,
+	"an old save keeps its coins, machines and upgrades")
+for _, thing in Builds.List do
+	check(thing.vip or Unbuilt.stands(plot, thing.id), `an old player still has the {thing.name}`)
+	check(thing.vip or not Client.spot(thing.id), `and no button for the {thing.name}`)
+end
+for _, name in { "ClawMachine", "DropMachine", "CannonMachine", "WorkerChute", "Shelves", "Charms", "KeeperShelf", "Stations", "Gear", "Conveyor", "Sell" } do
+	check(select(1, hidden(plot[name])) == 0, `{name} is all in sight for an old player`)
+end
+
 -- the picture page and the game agree
 local mock = serde.decode("json", fs.readFile(Arcade.root .. "/tools/tycoon/things.json"))
 check(#(mock.things or mock) >= 20, "the mockup's list is there")
