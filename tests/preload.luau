@@ -40,7 +40,7 @@ do
 		other[string.match(font.Family, "%d+$") or ""] = true
 	end
 	local ids = load("StoreIds")
-	for _, group in { ids.passes, ids.products, ids.members } do
+	for _, group in { ids.passes, ids.products } do
 		for _, id in group do
 			other[tostring(id)] = true
 		end

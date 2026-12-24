@@ -26,8 +26,19 @@ end
 local images = write.images(load, true)
 local playerGui = Mock.Instance.new("PlayerGui", player)
 screen("Prices").load = function() end
+if process.args[3] == "plus" then -- as a player with Roblox Plus sees it; Roblox works out the real numbers
+	screen("Prices").of = function(item)
+		return math.floor(item.price * 0.9)
+	end
+	screen("Prices").before = function(item)
+		return item.price
+	end
+	screen("Prices").lower = function()
+		return true
+	end
+end
 Store.Open = true
-for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members, StoreIds.gifts } do
+for _, group in { StoreIds.passes, StoreIds.products, StoreIds.gifts } do
 	for id in group do
 		group[id] = 1
 	end

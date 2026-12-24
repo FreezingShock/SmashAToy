@@ -1,6 +1,8 @@
 -- lune run tests/deals          (from the game folder)
 -- Deals that pop up while playing: which one fits which moment, how rarely they come, the small card, the whole
 -- screen, and the offer for a player who is short on coins.
+local roblox = require("@lune/roblox")
+
 local Arcade = require("./arcade")
 local Mock = require("./mock")
 local saves = require("./saves")
@@ -175,6 +177,30 @@ Deals.init(function() end)
 Deals.sold(true)
 Mock.step(4, 0.1)
 check(find("SmallDeal"), "another visit, another card")
+-- at a machine its upgrade card has the corner: the deal steps aside, keeps its time and comes back
+local prompts, clawPrompt = Mock.game:GetService("ProximityPromptService"), nil
+for _, d in game.find("ClawMachine"):GetDescendants() do
+	if d:IsA("ProximityPrompt") and d:GetAttribute("UpgradeCard") then
+		clawPrompt = d
+	end
+end
+prompts.PromptShown:Fire(clawPrompt, roblox.Enum.ProximityPromptInputType.Keyboard)
+Mock.step(1, 0.1)
+check(find("UpgradeCard") and not find("SmallDeal"), "never beside a machine's upgrade card")
+Mock.step(PopupDeals.Stays + 5, 0.1)
+Hud.toast("This upgrade still needs", "warn", { kind = "broke", amount = 50 })
+Mock.step(0.5)
+check(not find("SmallDeal"), "still aside while the player stands there")
+if find("DealPopup") then
+	press("NoThanks")
+	Deals.init(function() end)
+	Deals.sold(true)
+	Mock.step(4, 0.1)
+	check(not find("SmallDeal"), "and none starts at the machine")
+end
+prompts.PromptHidden:Fire(clawPrompt)
+Mock.step(4, 0.1)
+check(not find("UpgradeCard") and find("SmallDeal"), "it comes when the player steps away")
 Mock.step(PopupDeals.Stays + 1, 0.1)
 check(not find("SmallDeal"), "it leaves by itself")
 

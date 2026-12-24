@@ -144,8 +144,8 @@ function ShopParts.memberHeight(compact: boolean): number
 	return if compact then 70 else 118
 end
 
--- who pays less, and that it is every day
-function ShopParts.member(parent: Frame, compact: boolean, width: number, member: boolean, shine: Shine.Group)
+-- What Roblox Plus takes off. lower: Roblox says this player gets it, which the older Premium may not.
+function ShopParts.member(parent: Frame, compact: boolean, width: number, lower: boolean, shine: Shine.Group)
 	local height = ShopParts.memberHeight(compact)
 	local block = if compact then 2 else 3
 	local panel = BookParts.panel({ Name = "Member", Size = UDim2.fromOffset(width, height), Parent = parent }, C.blue, C.blue:Lerp(C.ink, 0.78),
@@ -154,18 +154,19 @@ function ShopParts.member(parent: Frame, compact: boolean, width: number, member
 	local artWidth = math.floor((height - edge * 2) * 1.5)
 	local art = DealCard.art("member", "violet", "plus", artWidth, height - edge * 2, panel.root)
 	art.Position, art.ZIndex = UDim2.fromOffset(edge, edge), 2
+	BookParts.corners(art, C.blue, block, { "tl", "bl" })
 	shine.glint(art, { every = 6 })
 	shine.sparkles(art, { count = 3, color = C.blue })
 	local left = artWidth + (if compact then 16 else 26)
 	Ui.text({ Position = UDim2.fromOffset(left, if compact then 8 else 18), Size = UDim2.new(1, -left - 10, 0, if compact then 20 else 32),
 		TextSize = if compact then 16 else 26, TextColor3 = C.blue, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
-		Text = if member then "You have member prices" else "Members pay less", ZIndex = 3, Parent = panel.root })
+		Text = if lower then "You have Roblox Plus prices" else "Roblox Plus pays less", ZIndex = 3, Parent = panel.root })
 	Ui.text({ Position = UDim2.fromOffset(left, if compact then 29 else 52), Size = UDim2.new(1, -left - 10, 0, if compact then 30 else 46),
 		FontFace = Theme.Fonts.body, TextSize = if compact then 11 else 16, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top, RichText = true, ZIndex = 3, Parent = panel.root,
-		Text = if member
-			then `Smaller items {Rich.paint("cost less", C.green)} for you, every day. The prices you see already count it.`
-			else `Smaller items {Rich.paint("cost less", C.green)} every day with {Rich.paint("Roblox Plus", C.blue)} or {Rich.paint("Premium", C.gold)}.` })
+		Text = if lower
+			then `Roblox takes {Rich.paint("some off", C.green)} everything here for you. The prices you see already count it.`
+			else `Roblox takes {Rich.paint("10% off", C.green)} everything here with {Rich.paint("Roblox Plus", C.blue)}, and {Rich.paint("20%", C.green)} from the third month.` })
 end
 
 return ShopParts

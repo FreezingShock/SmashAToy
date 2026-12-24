@@ -1,6 +1,6 @@
 # Deals that pop up
 
-A small card slides in while playing, stays 15 seconds and leaves; its bar runs out for the card, not the offer, and it says ALSO IN SHOP. A press opens the deal on the whole screen; BUY on either goes to Roblox's window. The first that fits, from `PopupDeals.luau`:
+A small card slides in while playing, stays 15 seconds and leaves; its bar runs out for the card, not the offer, and it says ALSO IN SHOP. At a machine whose upgrade card is open it steps aside, keeps its time and comes back after. A press opens the deal on the whole screen; BUY on either goes to Roblox's window. The first that fits, from `PopupDeals.luau`:
 
 | Moment | Deal |
 |---|---|

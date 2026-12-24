@@ -47,12 +47,15 @@ function UpgradeStage.new(parent: Instance, props: { position: UDim2, size: UDim
 	local root = Ui.make("TextButton", { Name = "Stage", Position = props.position, Size = props.size, BackgroundColor3 = Theme.Colors.dark,
 		AutoButtonColor = false, Text = "", ClipsDescendants = true, Parent = parent })
 	Ui.round(9, root)
+	-- Roblox clips to the square, not to the rounded or stepped corner, so what fills the stage stops short
+	-- of the edge, under the rim: a picture out to the corner shows through the rim's outer steps
+	local inset, filled = UDim2.fromOffset(4, 4), UDim2.new(1, -8, 1, -8)
 	local backdrop: GuiObject? = nil
 	if Art.ready("stage") then
-		backdrop = Art.new("stage", { Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.35, Parent = root })
+		backdrop = Art.new("stage", { Position = inset, Size = filled, ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.35, Parent = root })
 	end
 	-- light in the tier's color, from the podium up
-	local wash = Ui.box({ Name = "Wash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), Parent = root })
+	local wash = Ui.box({ Name = "Wash", Position = inset, Size = filled, BackgroundColor3 = Color3.new(1, 1, 1), Parent = root })
 	local washColor = Theme.gradient(wash, { Color3.new(), Color3.new() }, 90)
 	washColor.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.6) })
 
