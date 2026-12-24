@@ -114,15 +114,18 @@ function Rig.reach(self, turns: Frames, chest: CFrame, target: Vector3)
 	if to.Magnitude < 0.1 then
 		return
 	end
+	-- the arm hangs to the outside of its joint, so it leans in by that much to bring the hand onto the spot
+	local beside = through(shoulder).Position.X - shoulder.C0.Position.X
+	local far = math.sqrt(math.max(to.Magnitude ^ 2 - beside ^ 2, 0.01))
 	local up = -to.Unit
 	local right = Vector3.xAxis - up * up.X
 	right = if right.Magnitude < 0.1 then Vector3.zAxis else right.Unit
-	local aim = CFrame.fromMatrix(Vector3.zero, right, up, right:Cross(up))
+	local aim = CFrame.fromMatrix(Vector3.zero, right, up, right:Cross(up)) * CFrame.Angles(0, 0, -math.atan2(beside, far))
 	local elbow, wrist = self.joints.leftElbow, self.joints.leftWrist
 	if elbow then
 		local upper = (elbow.C0.Position - shoulder.C1.Position).Magnitude
 		local lower = (if wrist then (wrist.C0.Position - elbow.C1.Position).Magnitude else 0.6) + 0.15
-		local reach = math.clamp(to.Magnitude, math.abs(upper - lower) + 0.05, upper + lower - 0.01)
+		local reach = math.clamp(far, math.abs(upper - lower) + 0.05, upper + lower - 0.01)
 		local bend = math.acos(math.clamp((upper ^ 2 + lower ^ 2 - reach ^ 2) / (2 * upper * lower), -1, 1))
 		local lead = math.acos(math.clamp((upper ^ 2 + reach ^ 2 - lower ^ 2) / (2 * upper * reach), -1, 1))
 		turns.leftElbow = CFrame.Angles(math.pi - bend, 0, 0)

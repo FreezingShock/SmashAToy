@@ -54,6 +54,7 @@ return {
 		-- somebody else's hit is smaller, unless it landed together with one of ours on the same toy
 		local ours = data.host == Coop.owner() and Hud.nearPad()
 		data.team = data.team and ours
+		data.tint, data.second, data.stage = Attack.glow((data.who or Players.LocalPlayer).Character, info.id)
 		Impact.hit(info, data)
 		if data.team then
 			Fx.play("news_good", 1.35)
