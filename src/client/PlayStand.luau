@@ -40,7 +40,7 @@ local LOOKS: { [string]: Look } = {
 	fuses = { picture = "fuse", big = 0.5, middle = 1.7, phase = 0 },
 }
 
-type Stack = { id: string, look: Look, count: number, shown: number, items: { Model }, stand: Model?, big: Model?, popped: number, away: boolean, parts: { BasePart }, rest: { CFrame }, top: number, moved: number, riding: number }
+type Stack = { id: string, look: Look, count: number, shown: number, items: { Model }, stand: Model?, big: Model?, popped: number, away: boolean, parts: { BasePart }, rest: { CFrame }, top: number, moved: number, riding: number, origin: CFrame? }
 local stacks: { [string]: Stack } = {}
 for _, stand in PlayStands.List do
 	stacks[stand.id] = { id = stand.id, look = LOOKS[stand.id], count = 0, shown = 0, items = {}, stand = nil, big = nil, popped = 0, away = false, parts = {}, rest = {}, top = 1, moved = 0, riding = 0 }
@@ -333,6 +333,12 @@ local function watch()
 		if stack.items[1] and not stack.items[1].Parent then
 			clear(stack)
 			pile(stack)
+		end
+		-- the server moves a stand when its machine grows: the pile and the big one go with it
+		local origin = stack.stand and stack.stand:GetAttribute("Origin")
+		if origin ~= stack.origin then
+			stack.origin = origin
+			place(stack, os.clock())
 		end
 		local deck = stack.stand and stack.stand:FindFirstChild("Deck")
 		local count = 0

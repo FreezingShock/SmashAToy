@@ -88,4 +88,49 @@ use("Claw")
 Mock.step(2)
 check(game.last.aim and not game.last.openMachine and d.tickets == 1, "the first button plays at once; the ticket is only spent at GRAB")
 
+-- each stand is the same small gap from its machine, whatever that is built as, and clear of the next (Nate)
+local World = Mock.require(Arcade.server:FindFirstChild("World"))
+local PlayStands = Mock.require(Arcade.shared:FindFirstChild("PlayStands"))
+local along = game.plot:FindFirstChild("ClawMachine"):GetAttribute("Origin").RightVector -- toward the stands
+local floor = game.plot:FindFirstChild("ClawMachine"):GetAttribute("Origin").Position.Y
+local function span(model: any): (number, number)
+	local lo, hi = math.huge, -math.huge
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			local cf, size = part.CFrame, part.Size
+			local function half(axis): number
+				return (math.abs(cf.RightVector:Dot(axis)) * size.X + math.abs(cf.UpVector:Dot(axis)) * size.Y
+					+ math.abs(cf.LookVector:Dot(axis)) * size.Z) / 2
+			end
+			if part.Position.Y - half(roblox.Vector3.yAxis) - floor < 8.4 then
+				local at = part.Position:Dot(along)
+				lo, hi = math.min(lo, at - half(along)), math.max(hi, at + half(along))
+			end
+		end
+	end
+	return lo, hi
+end
+local ORDER = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Divine" }
+local machines = {
+	{ skin = World.skinClaw, first = 1, machine = "ClawMachine", stand = "TicketStand" },
+	{ skin = World.skinDrop, first = 1, machine = "DropMachine", stand = "CapsuleStand" },
+	{ skin = World.skinCannon, first = 5, machine = "CannonMachine", stand = "FuseStand" },
+}
+for stage = 1, 3 do
+	for i = 1, #ORDER do
+		for _, m in machines do
+			local rarity = ORDER[math.max(i, m.first)]
+			m.skin(session.plot, rarity, stage)
+			local _, side = span(game.plot:FindFirstChild(m.machine))
+			local near = span(game.plot:FindFirstChild(m.stand))
+			check(math.abs(near - side - PlayStands.Gap) < 0.15, `{m.stand} is {near - side} from a {rarity} stage {stage} machine`)
+		end
+		for k = 1, 2 do
+			local _, past = span(game.plot:FindFirstChild(machines[k].stand))
+			local next = span(game.plot:FindFirstChild(machines[k + 1].machine))
+			check(next - past > 0.5, `{machines[k].stand} is {next - past} from the next machine at {ORDER[i]} stage {stage}`)
+		end
+	end
+end
+
 Arcade.done("stand")
