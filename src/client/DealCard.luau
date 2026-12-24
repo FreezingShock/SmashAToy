@@ -247,14 +247,15 @@ local function buttons(item: any, view: View, parent: Instance, x: number, y: nu
 end
 
 -- the panel every card stands on; pressing it anywhere but the price opens the item
-local function panel(item: any, view: View, width: number, height: number, x: number, lip: number, parent: Instance): (Frame, number)
+local function panel(item: any, view: View, width: number, height: number, x: number, lip: number, parent: Instance): (Frame, number, Color3)
 	local dim = not view.closed and statusOf(item, view) == "soon"
 	local color = DealCard.color(item)
 	local button, body = Anim.tile({ Name = "Deal_" .. item.id, Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(width, height), Parent = parent },
 		{ hover = 1.015, press = 0.98 })
 	body.BackgroundTransparency = 1
 	local block = if view.compact then 2 else 3
-	BookParts.panel({ Name = "Panel", Size = UDim2.fromScale(1, 1), Parent = body }, if dim then color:Lerp(C.card, 0.6) else color,
+	local border = if dim then color:Lerp(C.card, 0.6) else color
+	BookParts.panel({ Name = "Panel", Size = UDim2.fromScale(1, 1), Parent = body }, border,
 		(Theme.Faces[item.hue][1] :: Color3):Lerp(C.ink, if dim then 0.86 else 0.74), lip, block)
 	if item.section == "hot" and not dim then
 		Theme.glow(body, C.gold, 16, 0.55)
@@ -266,7 +267,7 @@ local function panel(item: any, view: View, width: number, height: number, x: nu
 	Tooltip.attach(button, function()
 		return Tips.deal(item, (DealCard.contents(item, view)))
 	end)
-	return body, block * 2
+	return body, block * 2, border
 end
 
 -- the shine every card has, more of it on the deals
@@ -312,9 +313,10 @@ end
 function DealCard.wide(item: any, view: View, x: number, width: number, height: number, parent: Instance, shine: Shine.Group, delay: number)
 	local compact = view.compact
 	local L = if compact then WIDE_PHONE else WIDE
-	local body, edge = panel(item, view, width, height, x, L.lip, parent)
+	local body, edge, border = panel(item, view, width, height, x, L.lip, parent)
 	local art = DealCard.art(item.id, item.hue, item.icon, width - edge * 2, L.art, body)
 	art.Position, art.ZIndex = UDim2.fromOffset(edge, edge), 2
+	BookParts.corners(art, border, edge / 2, { "tl", "tr" })
 	dress(item, view, body, art, width, height, shine, delay)
 	local note, noteColor, saving = DealCard.note(item, view)
 	local tagSize = if compact then 11 else 15
@@ -354,11 +356,12 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 	local compact = view.compact
 	local height = if compact then DealCard.RowHeight else DealCard.SquareHeight
 	local lip = if compact then 6 else 56
-	local body, edge = panel(item, view, width, height, x, lip, parent)
+	local body, edge, border = panel(item, view, width, height, x, lip, parent)
 	local artWidth = if compact then height - edge * 2 - lip else width - edge * 2
 	local artHeight = if compact then artWidth else 142
 	local art = DealCard.art(item.id, item.hue, item.icon, artWidth, artHeight, body)
 	art.Position, art.ZIndex = UDim2.fromOffset(edge, edge), 2
+	BookParts.corners(art, border, edge / 2, if compact then { "tl" } else { "tl", "tr" })
 	dress(item, view, body, art, width, height, shine, delay)
 	local left = if compact then edge + artWidth + 8 else edge + 6
 	local room = width - left - edge - 6
