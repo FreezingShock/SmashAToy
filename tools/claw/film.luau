@@ -1,6 +1,8 @@
 -- Records a claw game from the real server and client scripts, for a preview outside Roblox.
 -- lune run tools/claw/film <out.json> [spot=8] [toy=id] [trait=id] [size=id] [phone] [tier=N]
---   [cards=push_up,hold,gold,pull,star,twin,trait_golden,scramble] (five dice) [skip] [leave] [line] [again]
+--   [kind=1..9] [dice=3..7] which dice, and how many
+--   [cards=push_up,hold,gold,pull,star,twin,trait_golden,scramble,chip,sweet,grow,enchant_fiery,rankup,jackpot,
+--   mythic,bigbang_galaxy,vault,divine_celestial] one for each die, the rare ones last [skip] [leave] [line] [again]
 --   [cannon] a round of the Toy Cannon: a miss, then a hit; its marks are aim, fly, miss, aim2, fly2, land, reveal, shown
 --   [drop] [stage=1..3] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip]
 -- drop: a round of Toy Drop instead, with those cards and nudges (which bounce, which key); its marks are
@@ -91,6 +93,12 @@ for name, entry in Mock.require(shared:FindFirstChild("ParticleIds")) do
 	sprites[entry.id] = name
 	images[entry.id] = `art/particles/png/{name}.png`
 end
+-- the dice's surfaces, as if uploaded
+for name, entry in Mock.require(shared:FindFirstChild("DiceTextures")) do
+	if entry.id == "" and not args.bare then
+		entry.id = "rbxassetid://surface_" .. name
+	end
+end
 local function rgb(c): { number }
 	return { math.round(c.R * 255), math.round(c.G * 255), math.round(c.B * 255) }
 end
@@ -135,7 +143,7 @@ local function loops(seconds: number)
 		end
 	end
 	for _, child in Mock.workspace:GetChildren() do
-		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "DropToys" or child.Name == "CannonToys" or child.Name == "ChuteRide" or child.Name == "PrizeChamber" then
+		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "ClawDice" or child.Name == "DropToys" or child.Name == "CannonToys" or child.Name == "ChuteRide" or child.Name == "PrizeChamber" then
 			take(child)
 		end
 	end
@@ -200,7 +208,7 @@ Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 Mock.Instance.new("Humanoid", character)
 player.Character = character
 saves.put(9, { Data = { version = Mock.require(shared:FindFirstChild("Rules")).VERSION, coins = 5000000, starter = true,
-	tier = if args.cannon then math.max(tier, 6) else tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, tickets = if args.coin then 0 else 5, workerTickets = 5, fuses = 5, cannonTier = if args.cannon then tier else nil, cannonStage = if args.cannon then tonumber(args.stage or "2") else nil, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = if args.claw then { claw = tonumber(args.claw) } else {},
+	grabs = 1, diceKind = tonumber(args.kind or "1"), diceCount = math.max(tonumber(args.dice or "3") :: number, #string.split(args.cards or "", ",")), tier = if args.cannon then math.max(tier, 6) else tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, tickets = if args.coin then 0 else 5, workerTickets = 5, fuses = 5, cannonTier = if args.cannon then tier else nil, cannonStage = if args.cannon then tonumber(args.stage or "2") else nil, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = if args.claw then { claw = tonumber(args.claw) } else {},
 	pad = if args.line then { id = "burger_frog", mult = 1, removed = 0 } else nil,
 	stash = if args.line then { { id = "ramen_panda", mult = 1, removed = 0 }, { id = "boba_axolotl", mult = 1, removed = 0 } } else {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
@@ -222,7 +230,10 @@ if args.cards and not args.drop then
 		local stars = if id == "trait" or id == "twin" then 3 elseif id == "scramble" then 4 else 1
 		local at = K.Cells[spot]
 		local card = Drift.card(K, face, #K.Cells, math.random, stars, id, { x = at[1], z = at[2] })
-		card.trait = if card.trait and what ~= "" then what else card.trait
+		card.trait = if what ~= "" and id ~= "push" then what else card.trait
+		if not card.trait and (id == "enchant" or id == "bigbang" or id == "divine") then
+			card.trait = "galaxy"
+		end
 		table.insert(claw.cards, card)
 	end
 end
@@ -302,10 +313,12 @@ local function describe(part): string?
 	local hidden = rawget(part, "_props").LocalTransparencyModifier == 1
 	local clear = if hidden then 1 else part.Transparency
 	local extra = nil
-	if part.Name == "Reticle" then
+	if part.Name == "Reticle" or part.Name == "Picked" then
+		local gui = part:FindFirstChildOfClass("SurfaceGui")
+		clear = if gui and gui.Enabled == false then 1 else clear
 		for _, d in part:GetDescendants() do
 			if d.ClassName == "UIStroke" then
-				extra = { ring = rgb(d.Color) }
+				extra = if not (gui and gui.Enabled == false) then { ring = rgb(d.Color) } else nil
 			end
 		end
 	elseif part.Name == "Aura" then
@@ -316,6 +329,11 @@ local function describe(part): string?
 				extra.color = rgb(d.TextLabel.TextColor3)
 				extra.sign = { r3(d.Size.X.Scale), r3(d.Size.Y.Scale), r3(d.StudsOffset.Y) } -- how wide, how tall, how high up
 			end
+		end
+	elseif part.Name == "Body" or part.Name == "Plate" then
+		local skin = part:FindFirstChildOfClass("Texture")
+		if skin and skin.Transparency < 1 then
+			extra = { skin = string.match(skin.Texture, "surface_(%w+)"), clear = skin.Transparency, tile = r3(skin.StudsPerTileU or 1), u = r3(skin.OffsetStudsU or 0), v = r3(skin.OffsetStudsV or 0) }
 		end
 	elseif part.Name == "Lamp" and part:FindFirstChildOfClass("PointLight") then
 		local light = part:FindFirstChildOfClass("PointLight")

@@ -166,12 +166,15 @@ Config.Claw = {
 	Drift = {
 		Spin = 0.8, -- all dice tumble this long, then stop one by one
 		LockGap = 0.13,
-		Wait = 0.15,
+		Wait = 0.6, -- all of them stand there to be read before the first one goes
 		Gap = 0.55, -- from the card before to this one's hit
 		Blank = 0.24, -- the same for a hold face
 		Fly = 0.42, -- a die's flight from its place to the claw
+		-- extra seconds the last dice keep tumbling before a rare roll, by its rank (DiceKinds)
+		Tease = { 0, 0.15, 0.3, 0.5, 0.7, 0.9, 1, 1.1, 1.3 },
 		-- how long an effect plays before the next card
-		Show = { pull = 0.3, twin = 0.7, trait = 1.3, scramble = 1.4 },
+		Show = { pull = 0.3, twin = 0.7, trait = 1.3, scramble = 1.4, sweet = 0.9, grow = 1.6, enchant = 2.2, rankup = 2.4,
+			jackpot = 2.8, mythic = 3.8, bigbang = 4.4, vault = 4.4, divine = 6.4 },
 		Settle = 0.35, -- after the last one, before the claw goes down
 		Follow = 11, -- how fast the claw swings to where a push sends it
 		Hop = 2.6, -- how high toys jump when they trade places
