@@ -162,14 +162,15 @@ check(table.concat(devices, " ") == "iphone_14 off", "the phone preview goes on 
 Kit.arm({ save = "again", skip = "cutscenes", preset = "late" })
 check(storage:GetAttribute("TestSave") == "again" and storage:GetAttribute("Dev") == "cutscenes preset=late", "arm sets both")
 check(storage:GetAttribute("NoPasses") == nil, "passes count unless asked")
-Kit.arm({ passes = false })
+Kit.arm({ passes = false, live = true })
+check(storage:GetAttribute("LiveShop") == true, "arm can show the shop as a live player sees it")
 check(storage:GetAttribute("NoPasses") == true, "arm can take the passes away")
 local replicated = Mock.game:GetService("ReplicatedStorage")
 check(not replicated:GetAttribute("PlusTest"), "nobody is a pretend member unless asked")
 Kit.arm({ plus = true })
 check(replicated:GetAttribute("PlusTest") == true, "arm can make one")
 Kit.disarm()
-check(storage:GetAttribute("NoPasses") == nil and storage:GetAttribute("TestSave") == nil and storage:GetAttribute("Dev") == nil and not replicated:GetAttribute("PlusTest"), "disarm clears all")
+check(storage:GetAttribute("NoPasses") == nil and storage:GetAttribute("LiveShop") == nil and storage:GetAttribute("TestSave") == nil and storage:GetAttribute("Dev") == nil and not replicated:GetAttribute("PlusTest"), "disarm clears all")
 for _, what in { { kind = "toy", id = id, trait = "golden" }, { kind = "tool", id = "hammer" }, { kind = "model", id = "claw_machine" } } do
 	check(string.find(Kit.render(what), "studs", 1, true), `render shows a {what.kind}`)
 end
