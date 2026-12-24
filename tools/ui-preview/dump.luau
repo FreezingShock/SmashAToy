@@ -182,6 +182,13 @@ end
 shoot("workers", function(root, compact)
 	return screen("WorkersWindow").panel(root, compact, actions, "w4")
 end)
+shoot("workers-none", function(root, compact)
+	local none = table.clone(state)
+	none.workers, none.crew, none.workerTickets = {}, {}, 4
+	local panel = screen("WorkersWindow").panel(root, compact, actions)
+	panel.draw(none)
+	return { draw = function() end }
+end)
 shoot("workers-bench", function(root, compact)
 	return screen("WorkersWindow").panel(root, compact, actions, "w7")
 end)
