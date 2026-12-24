@@ -313,10 +313,12 @@ local function describe(part): string?
 	local hidden = rawget(part, "_props").LocalTransparencyModifier == 1
 	local clear = if hidden then 1 else part.Transparency
 	local extra = nil
-	if part.Name == "Reticle" then
+	if part.Name == "Reticle" or part.Name == "Picked" then
+		local gui = part:FindFirstChildOfClass("SurfaceGui")
+		clear = if gui and gui.Enabled == false then 1 else clear
 		for _, d in part:GetDescendants() do
 			if d.ClassName == "UIStroke" then
-				extra = { ring = rgb(d.Color) }
+				extra = if not (gui and gui.Enabled == false) then { ring = rgb(d.Color) } else nil
 			end
 		end
 	elseif part.Name == "Aura" then
@@ -330,7 +332,7 @@ local function describe(part): string?
 		end
 	elseif part.Name == "Body" or part.Name == "Plate" then
 		local skin = part:FindFirstChildOfClass("Texture")
-		if skin then
+		if skin and skin.Transparency < 1 then
 			extra = { skin = string.match(skin.Texture, "surface_(%w+)"), clear = skin.Transparency, tile = r3(skin.StudsPerTileU or 1), u = r3(skin.OffsetStudsU or 0), v = r3(skin.OffsetStudsV or 0) }
 		end
 	elseif part.Name == "Lamp" and part:FindFirstChildOfClass("PointLight") then

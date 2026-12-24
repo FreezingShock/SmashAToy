@@ -40,9 +40,9 @@ export type Roll = {
 
 local BAD, BAD_INK = { 214, 44, 82 }, { 255, 240, 243 }
 DiceKinds.Rolls = {
-	{ id = "up", name = "Slip up", line = "Knocks the claw one toy back", short = "SLIP", icon = "drift_up", color = BAD, ink = BAD_INK, group = "bad" },
-	{ id = "left", name = "Slip left", line = "Knocks the claw one toy left", short = "SLIP", icon = "drift_left", color = BAD, ink = BAD_INK, group = "bad" },
-	{ id = "right", name = "Slip right", line = "Knocks the claw one toy right", short = "SLIP", icon = "drift_right", color = BAD, ink = BAD_INK, group = "bad" },
+	{ id = "up", name = "Slip up", line = "Knocks the claw one toy back", short = "SLIP BACK", icon = "drift_up", color = BAD, ink = BAD_INK, group = "bad" },
+	{ id = "left", name = "Slip left", line = "Knocks the claw one toy left", short = "SLIP LEFT", icon = "drift_left", color = BAD, ink = BAD_INK, group = "bad" },
+	{ id = "right", name = "Slip right", line = "Knocks the claw one toy right", short = "SLIP RIGHT", icon = "drift_right", color = BAD, ink = BAD_INK, group = "bad" },
 	{ id = "chip", name = "Chipped", line = "The toy is worth 10% less", short = "CHIPPED", icon = "scrap", color = { 92, 70, 84 }, ink = { 255, 150, 130 }, group = "bad" },
 	{ id = "hold", name = "Steady", line = "Nothing moves", short = "STEADY", icon = "drift_none", color = { 176, 188, 230 }, ink = { 43, 42, 85 }, group = "plain" },
 	{ id = "gold", name = "Pocket Gold", line = "The toy is worth 15% more", short = "+15%", icon = "gold_up", color = { 178, 118, 0 }, ink = { 255, 226, 110 }, group = "good" },

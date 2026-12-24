@@ -906,6 +906,9 @@ local function stepDrift(g: any, dt: number)
 	view(g, Vector3.new(g.x * 0.15 - 0.8, 15.6, 15), Vector3.new(g.x * 0.12 - 0.8, 6.6, 0.4), 52, 6)
 	stepGuides(g)
 	Drift.step()
+	for _, ring in { g.ring, g.mark } do
+		(ring:FindFirstChildOfClass("SurfaceGui") :: SurfaceGui).Enabled = not Drift.showing()
+	end
 	if not g.dealt and os.clock() - g.since > K.Drift.Lost then
 		-- the pick never reached the server
 		Drift.close()
