@@ -82,7 +82,7 @@ function BuildButton.new(parent: Instance, kind: string): Button
 	end
 	for i = 0, 7 do
 		local side = CFrame.Angles(0, math.floor(i / 2) * math.pi / 2, 0)
-		table.insert(bulbs, add("Bulb", Vector3.new(0.26, 0.16, 0.26), side * CFrame.new(2.32, 0.54, if i % 2 == 0 then -0.95 else 0.95), WHITE, neon))
+		table.insert(bulbs, add("Bulb", Vector3.new(0.26, 0.16, 0.26), side * CFrame.new(2.32, 0.52, if i % 2 == 0 then -0.95 else 0.95), WHITE, neon))
 	end
 	model.Parent = parent
 

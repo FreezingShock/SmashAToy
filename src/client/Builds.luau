@@ -517,7 +517,7 @@ local function outline(plot: Instance, id: string, frame: CFrame): { BasePart }
 	local function dash(x: number, z: number, wide: number, deep: number)
 		local part = piece()
 		part.Size, part.Material, part.Color, part.Transparency = Vector3.new(wide, 0.06, deep), Enum.Material.Neon, Theme.Faces.violet[2], 0.35
-		part.CFrame = frame * CFrame.new(x, 0.05, z)
+		part.CFrame = frame * CFrame.new(x, 0.13, z) -- clear of the neon lines on the floor
 		table.insert(out, part)
 	end
 	local LONG, STEP = 1.1, 2
