@@ -1,4 +1,4 @@
--- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front|loose|free|inside|colossal|player|playerbig] [pick] [hud.json] [phone]
+-- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front|loose|free|inside|colossal|player|playerbig|final|finalbig] [pick] [hud.json] [phone]
 -- A swung weapon fights in combos round the toy.
 -- `pick` is when, in seconds, the character stops hitting and walks round picking the pieces up; the
 -- play screen's side of it is then written to hud.json. Lay it over the film with
@@ -6,6 +6,7 @@
 -- `inside` starts in the middle of the toy and slides to the edge of the pad; `colossal` is that with
 -- the biggest size of the toy.
 -- `player` is what the player sees: their own camera behind them, and client/CombatCam over it; `playerbig` is that with a Colossal toy.
+-- `final` is `player` with the toy finished at second 2: the slow motion, the two cuts and the lit drops.
 -- SOUNDS=<json> also writes what was heard: python3 tools/weapons/sound.py <json> <film.mp4> <out.mp4>
 -- `free` is a click with no toy near: a shooter starts side on, turns, and shoots at the floor.
 -- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
@@ -152,14 +153,14 @@ local toyFolder = Mock.Instance.new("Folder", plot)
 toyFolder.Name = "Toy"
 local toy = get(shared:FindFirstChild("Toys"), toyId)
 local inside = view == "inside" or view == "colossal" -- starts in the toy, and slides off the pad
-local SCALE = get(shared, "Traits").scale(toy.grid, Config.VoxelSize, if view == "colossal" or view == "playerbig" then get(shared, "Traits").size("colossal").scale else 1, Config.MaxToyWidth, Config.MaxToyHeight)
+local SCALE = get(shared, "Traits").scale(toy.grid, Config.VoxelSize, if view == "colossal" or view == "playerbig" or view == "finalbig" then get(shared, "Traits").size("colossal").scale else 1, Config.MaxToyWidth, Config.MaxToyHeight)
 local toyView = get(server, "ToyView").new(toyFolder, toy, CF.new(0, 0, 0), SCALE, true)
 toyView.folder:SetAttribute("Floor", toyView.cframe)
 local deep = toy.grid[3] * SCALE / 2
 local far = AttackPose.get(id).far -- shooters stand back
 local start = if inside then V.new(0.8, 3, -2) else V.new(0.8, 3, -(deep + if far then 14 else 6.5))
 made.HumanoidRootPart.CFrame = CF.lookAt(start, if view == "free" then start + V.new(1, 0, -0.3) else V.new(0, 3, 0))
-local seen = view == "player" or view == "playerbig" -- through the player's own eyes
+local seen = view == "player" or view == "playerbig" or view == "final" or view == "finalbig" -- through the player's own eyes
 if view == "free" or inside or seen then
 	Mock.Instance.new("Humanoid", character)
 end
@@ -452,10 +453,25 @@ end
 local ready, began = Mock.now + 0.35, Mock.now
 local hits = 0
 local SUB = 4
+local FINAL, finished = 2, false
 local report = { jumps = 0, hidden = 0, off = 0, edge = 0, far = 0, last = nil :: any, way = nil :: any, cuts = {}, turned = 0, view = nil :: any }
 for frame = 1, math.floor(seconds * FPS) do
 	for _ = 1, SUB do
-		if Mock.now >= ready and Mock.now - began < (pick or seconds) - (if combo then 1.6 else 0.5) then
+		if (view == "final" or view == "finalbig") and not finished and Mock.now - began >= FINAL then
+			finished = true
+			if view == "finalbig" then -- a last blow that takes most of the toy with it, the busiest it gets
+				local x, y, z = toyView:toVoxel(V.new(0, 3, -deep))
+				local removed, fallen = toyView:carve(Cuts.pick(toyView.grid, info.cut, { x = x, y = y, z = z, fromX = x, fromZ = z - 1 },
+					math.floor(toyView.grid.total * 0.7), info.shape, math.random))
+				ToyPad.spill(session, removed, V.new(0, 3, -deep), { pieces = info.pieces, fling = 2.2 })
+				ToyPad.spill(session, fallen, V.new(0, 3, -deep), { pieces = info.pieces, fling = 2.2, falls = true })
+			end
+			local at = toyView.cframe * V.new(0, toy.grid[2] * SCALE / 2, 0)
+			session.padInfo.core, session.padInfo.unit = session.padInfo.core or 400, session.padInfo.unit or 1
+			ToyPad.finish(session)
+			get(client, "FinalSmash").play({ position = at, first = true })
+		end
+		if Mock.now >= ready and not finished and Mock.now - began < (pick or seconds) - (if combo then 1.6 else 0.5) then
 			ready = Mock.now + (if view == "free" then Tools.freeGap(info) + (if combo then 0 else 0.5) else math.max(info.interval, info.cooldown))
 			hits += 1
 			-- where a player would point: the near side, moving about a little
@@ -577,6 +593,15 @@ for frame = 1, math.floor(seconds * FPS) do
 		})
 	end
 	local voxelFolder, tags = Mock.workspace:FindFirstChild("LooseVoxels"), {}
+	if view == "final" or view == "finalbig" then
+		get(client, "GlowBars").flush() -- in the game, client/Highlighter does this
+	end
+	local glows = Mock.workspace:FindFirstChild("VoxelGlow")
+	for _, d in if (view == "final" or view == "finalbig") and glows then glows:GetChildren() else {} do
+		if d.Position.Y < 500 then
+			putPart(d)
+		end
+	end
 	for _, d in voxelFolder:GetDescendants() do
 		if d:IsA("BasePart") and d.Position.Y < 500 then
 			putPart(d)
