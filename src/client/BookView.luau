@@ -46,7 +46,7 @@ function BookView.heading(parent: Instance, compact: boolean, y: number, width: 
 		TextSize = if compact then 13 else 23, TextWrapped = false, TextColor3 = color:Lerp(C.text, 0.6), TextXAlignment = Enum.TextXAlignment.Left, Text = text, Parent = parent })
 	Theme.shadow(label, C.ink, 0, 2, -1)
 	if side then
-		local count = Ui.text({ Name = "Side", Position = UDim2.fromOffset(2, y), Size = UDim2.fromOffset(width - 6, L.head), TextWrapped = false,
+		local count = Ui.text({ Name = "Side", Position = UDim2.fromOffset(2, y), Size = UDim2.fromOffset(width - (if compact and y == 0 then 64 else 6), L.head), TextWrapped = false, -- a phone's X hangs over the first row
 			TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right, Text = side, Parent = parent })
 		Ui.value(count, if compact then 14 else 23)
 	end
@@ -99,7 +99,8 @@ function BookView.new(parent: Instance, compact: boolean, position: UDim2, size:
 		if what.line then
 			local line = Ui.text({ Name = "Line", Position = UDim2.fromOffset(4, y), Size = UDim2.new(1, -8, 1, -y - (if what.button then L.button + 4 else 0)), FontFace = Theme.Fonts.body,
 				TextSize = L.line, TextScaled = true, TextColor3 = C.soft, Text = what.line, Parent = about })
-			Ui.make("UITextSizeConstraint", { MaxTextSize = L.line, MinTextSize = 8, Parent = line })
+			-- with no button under it there is room to say it louder
+			Ui.make("UITextSizeConstraint", { MaxTextSize = if what.button then L.line else math.floor(L.line * 1.4), MinTextSize = 8, Parent = line })
 		end
 		if what.button then
 			local go = Ui.button({ parent = about, face = what.button.face, text = what.button.text, icon = what.button.icon, size = UDim2.new(1, -8, 0, L.button),

@@ -548,7 +548,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		ready = function(id: string, waiting: boolean)
 			for s, section in spec.sections do
 				if section.id == id then
-					drawers[s].ready(waiting)
+					drawers[s].ready(waiting ~= nil and waiting ~= false)
 				end
 			end
 		end,

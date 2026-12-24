@@ -84,8 +84,8 @@ function Codex.build(economy: any, toys: { any }, tools: { any }, models: { any 
 
 	local machines: { Entry } = {}
 	for _, model in models do
-		-- the starter cabinet and one claw machine per rarity
-		if model.kind == "claw" or (model.kind == "clawstage" and string.match(model.id, "_1$")) then
+		-- one claw machine per rarity, whatever its stage
+		if model.kind == "clawstage" and string.match(model.id, "_1$") then
 			table.insert(machines, { id = model.id, name = (string.gsub(model.name, " I$", "")), rarity = model.rarity })
 		end
 	end
