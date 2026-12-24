@@ -39,7 +39,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 ## Gaps
 
-- The shop waits for the list under "Before it opens" in the reference.
+- The shop is open. Open launch checks are in the reference.
 - Unfinished passes are `hidden` or COMING SOON.
 - A visitor can use a Mini Nuke or Frenzy only on their own pad.
 - No gift has been made and gamepad selection is untried. Gifts need two players in Studio.
