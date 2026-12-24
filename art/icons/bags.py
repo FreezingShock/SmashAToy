@@ -2,9 +2,12 @@
 
 The bags that are not bought with coins are 101 to 103 there. Each has its own outline and keeps the bag's color and trim from that list.
 """
+import math
+
 import numpy as np
 
 from icons import icon
+import voxicon as vi
 from voxicon import X, Y, Z
 
 
@@ -217,9 +220,17 @@ def bag_102(i):
 
 @icon('Bags 2', 'violet', 'Infinite Black Hole')
 def bag_103(i):
-    # a black ball in a glowing ring, on a pack
-    i.rbox(-7, -11.9, 7, -4, 2, 'violet', z=(-4, 3)).front((abs(np.hypot(abs(X) - 2.6, Y + 8) - 2) < .7), 'cyan', True)
-    tilt = Y - 3.4 - X * .3
-    i.add((abs(tilt) < 1.1) & (np.hypot(X, Z) < 11.9) & (np.hypot(X, Z) > 8.4), 'pink', True)
-    i.add((abs(tilt) < 1.1) & (np.hypot(X, Z) <= 8.6) & (np.hypot(X, Z) > 6.4), 'orange')
-    i.ell(0, 3.8, 0, 6.6, color='ink')
+    # Infinite Black Hole: the shop picture's bag, small (art/shop/models.py)
+    i.rbox(-6, -11, 6, 2, 3, 'purple', z=(-4, -1), neon=True).rbox(-5, -10, 5, 1, 2, 'ink', z=(-4, 1))
+    i.box(-10, -9, 10, -3, 'violet', z=(-1, 2)).box(-9, -8, 9, -4, 'void', z=(1, 3)).box(-9, -8, 1, -4, 'purple', z=(1, 3), neon=True)
+    i.disc(2, -6, 3.2, 'yellow', z=(1, 4), neon=True).disc(2, -6, 1.6, 'void', z=(1, 4))
+    for s in (-1, 1):
+        i.add((abs(X - s * 10) + abs(Y + 6) < 3.2) & (Z > 1) & (Z < 4), 'cyan', True)
+    y = 5
+    lean, r = Y - y - X * .16 + Z * .22, np.hypot(X, Z * 1.1)
+    for near, far, c in ((3, 6, 'yellow'), (6, 8.4, 'glow_pink'), (8.4, 10.8, 'glow_violet')):
+        i.add((abs(lean) < 1) & (r > near) & (r <= far), c, True)
+    a, b = X * math.cos(vi.YAW) + Z * math.sin(vi.YAW), Z * math.cos(vi.YAW) - X * math.sin(vi.YAW)
+    up, out = (Y - y) * math.cos(vi.PITCH) - b * math.sin(vi.PITCH), b * math.cos(vi.PITCH) + (Y - y) * math.sin(vi.PITCH)
+    ring = np.hypot(a, up)
+    i.add((ring < 6) & (ring > 4) & (abs(out) < 1), 'yellow', True).ell(0, y, 0, 4.6, color='void')

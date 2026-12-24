@@ -179,19 +179,62 @@ def unlimited_bag(i):
     i.poly(i.star(13, 14, 3.6, .4, 4), 'yellow', z=(-1, 1), neon=True).poly(i.star(-13.6, 11, 2.8, .4, 4), 'white', z=(-1, 1), neon=True)
 
 
+def fine(n):
+    """Draw this model n voxels wide instead of 36, for one that needs small details."""
+    def wrap(fn):
+        def run(i):
+            global X, Y, Z
+            vi.grid(n)
+            X, Y, Z = vi.X, vi.Y, vi.Z
+            i.__init__(i.rim)
+            fn(i)
+            vi.grid(36)
+            X, Y, Z = vi.X, vi.Y, vi.Z
+        run.__name__ = fn.__name__
+        return run
+    return wrap
+
+
 @model('violet')
+@fine(70)
 def black_hole_bag(i):
-    # the Infinite Black Hole: a pack with a bar across it, and a black hole eating toy parts above it
-    i.rbox(-10, -17, 10, -3, 4, 'purple', z=(-6, 4))
-    i.rbox(-16, -13, 16, -4, 2, 'violet', z=(2, 8)).box(-13.6, -11, 13.6, -6, 'ink', z=(7, 10)).box(-13.6, -10.6, 4, -6.4, 'pink', z=(8, 11), neon=True)
-    i.disc(4, -8.5, 3.6, 'yellow', z=(9, 12), hole=2.2, neon=True).disc(4, -8.5, 2.2, 'ink', z=(9, 11))
-    r = np.hypot(X, Z)
-    lean = Y - 7 - X * .28
-    for near, far, c, lit in ((8.6, 11, 'yellow', True), (11, 14, 'orange', False), (14, 17.4, 'pink', True)):
-        i.add((abs(lean) < 1.1) & (r > near) & (r <= far), c, lit)
-    i.ell(0, 7, 0, 8.4, color='ink')
-    for x, y, z, s, c in ((-14, 15, 2, 2, 'lime'), (-5, 18, 1, 1.6, 'red'), (13, 1.6, 6, 1.7, 'cyan'), (6, 17, 3, 2.1, 'cyan'), (-15.4, .6, 5, 1.5, 'yellow')):
-        i.box(x - s, y - s, x + s, y + s, c, z=(z - s, z + s))
+    # the Infinite Black Hole as it is worn (Models/Packs/blackhole.luau), 9 voxels to a stud
+    i.rbox(-18, -29, 18, 9, 9, 'purple', z=(-9, -1), neon=True).rbox(-16, -27, 16, 7, 8, 'violet', z=(-9, 2)).rbox(-13.6, -25, 13.6, 4.6, 6, 'ink', z=(-9, 3))
+    # claws that hold the hole
+    for s in (-1, 1):
+        i.poly([(s * 7, 5), (s * 13, 5), (s * 18.6, 15), (s * 17.4, 25), (s * 14, 25), (s * 14.4, 16)], 'violet', z=(-5, 1))
+        i.add(abs(X - s * 15.8) + abs(Y - 26) + abs(Z + 2) < 4, 'cyan', True)
+    # the bar: rails, a purple fill, and a small black hole where the fill ends
+    i.rbox(-23, -20, 23, -4, 2, 'violet', z=(-1, 6)).rbox(-23, -4, 23, -2.4, 1, 'pink', z=(-1, 5), neon=True)
+    i.box(-21, -17, 21, -7, 'void', z=(5, 7)).box(-21, -17, 5, -7, 'purple', z=(5, 7), neon=True).box(-21, -9.6, 5, -8, 'pink', z=(5, 7), neon=True)
+    i.disc(6, -12, 7.6, 'pink', z=(5, 8), neon=True).disc(6, -12, 6.2, 'yellow', z=(5, 9), neon=True).disc(6, -12, 4.4, 'void', z=(5, 10))
+    for s in (-1, 1):
+        d = abs(X - s * 24) + abs(Y + 12)
+        i.add((d < 7.6) & (Z > 3) & (Z < 8), 'violet').add((d < 4.4) & (Z > 3) & (Z < 9), 'cyan', True)
+        i.disc(s * 4.1, -25.4, 4.6, 'cyan', z=(1, 5), hole=2.2, neon=True)
+    # the disc of light, tipped toward you
+    y, z = 20, 3
+    lean, r = Y - y - X * .16 + (Z - z) * .22, np.sqrt(X * X + (Z - z) ** 2 * 1.2)
+    for near, far, c in ((8, 13.4, 'yellow'), (13.4, 16.8, 'glow_orange'), (16.8, 21.4, 'glow_pink'), (21.4, 25.6, 'glow_violet')):
+        i.add((abs(lean) < 1.05) & (r > near) & (r <= far), c, True)
+    # the hole, with a bright rim round it
+    a, b = X * math.cos(vi.YAW) + (Z - z) * math.sin(vi.YAW), (Z - z) * math.cos(vi.YAW) - X * math.sin(vi.YAW)
+    up, out = (Y - y) * math.cos(vi.PITCH) - b * math.sin(vi.PITCH), b * math.cos(vi.PITCH) + (Y - y) * math.sin(vi.PITCH)
+    ring = np.hypot(a, up)
+    i.add((ring < 13.6) & (ring > 11) & (abs(out) < 1.3), 'violet', True).add((ring <= 11.8) & (ring > 9.4) & (abs(out - .6) < 1.6), 'yellow', True)
+    i.ell(0, y, z, 10, color='void')
+
+
+def cube(color):
+    """A loose block of a toy, on its way into the black hole."""
+    def draw(i):
+        i.box(-5, -5, 5, 5, color, z=(-5, 5)).front((abs(X) < 5) & (abs(Y) < 5) & (np.maximum(abs(X), abs(Y)) < 3), 'white' if color == 'white' else color, True)
+    draw.__name__ = f'cube_{color}'
+    model(color)(draw)
+
+
+for _c in ('red', 'orange', 'yellow', 'lime', 'cyan', 'blue', 'pink', 'white'):
+    cube(_c)
 
 
 @model('lime')

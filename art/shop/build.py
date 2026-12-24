@@ -34,7 +34,7 @@ def ramp(hue):
     return voxicon.RAMP[voxicon.NAMES.index(hue)]
 
 
-def backdrop(w, h, hue, seed, hot):
+def backdrop(w, h, hue, seed, hot, confetti=True):
     """Sun rays in the hue, darker to the edges, with voxel confetti or embers."""
     hi, mid, lo = ramp(hue)
     q = 3  # rays and glows are soft, so a third of the size is enough
@@ -52,7 +52,7 @@ def backdrop(w, h, hue, seed, hot):
     d = ImageDraw.Draw(im, 'RGBA')
     rng = np.random.default_rng(seed)
     palette = ['yellow', 'orange', 'white'] if hot else ['yellow', 'cyan', 'pink', 'white', 'lime']
-    for n in range(int(34 * w / h)):
+    for n in range(int(34 * w / h) if confetti else 0):
         px, py, s = rng.uniform(0, w), rng.uniform(0, h * (1 if hot else .9)), rng.uniform(.009, .026) * h
         a, b, c = ramp(palette[n % len(palette)])
         s = s * (.6 + py / h) if hot else s
@@ -81,7 +81,7 @@ def scene(name, w, h, squeeze=1.0, shrink=1.0):
     hue, layers = SQUARES[name] if name in SQUARES else WIDES[name]
     if isinstance(layers, str):
         layers = [(layers, 0, .5, 1.0, 0)]
-    im = backdrop(w, h, hue, zlib.crc32(name.lstrip('_').encode()), name.lstrip('_').startswith(HOT))
+    im = backdrop(w, h, hue, zlib.crc32(name.lstrip('_').encode()), name.lstrip('_').startswith(HOT), name not in BAG_SQUARE)
     for model, x, y, size, turn in layers:
         sprite = voxicon.render(models.build(model), int(size * shrink * h))
         place(im, sprite, x * squeeze, .5 + (y - .5) * (.5 + .5 * shrink), turn)
