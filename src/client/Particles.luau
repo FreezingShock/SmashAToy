@@ -174,6 +174,21 @@ local function budget(): number
 	return if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then PHONE_BUDGET else BUDGET
 end
 
+local paced = 1
+
+-- slow motion (client/FinalSmash): every burst, those in the air too, runs at `rate` of full speed
+function Particles.pace(rate: number)
+	if rate == paced then
+		return
+	end
+	paced = rate
+	for _, pool in pools do
+		for _, slot in pool do
+			slot.emitter.TimeScale = rate
+		end
+	end
+end
+
 -- how many of `count` particles the i-th of `places` gets, so thinning out spares no place twice
 local function share(count: number, places: number, i: number): number
 	return math.floor(count * i / places + 0.5) - math.floor(count * (i - 1) / places + 0.5)
@@ -196,6 +211,7 @@ local function burst(layer: any, at: CFrame, color: Color3, scale: number, amoun
 				alive -= n
 			end)
 			local slot = slotFor(layer)
+			slot.emitter.TimeScale = paced
 			slot.free = os.clock() + layer.life[2]
 			if layer.spots then
 				slot.attachment.WorldCFrame = at * CFrame.new(spot.x * scale, spot.y * scale, 0) * CFrame.Angles(0, 0, -math.rad(spot.way))

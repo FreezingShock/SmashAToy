@@ -149,7 +149,7 @@ check(string.find(opened(nil), "tierup", 1, true), "what has no rarity keeps the
 -- coins and bursts fly behind everything there is to read or press ----------------------------
 local rich = LootReveal.new(game.gui, false, { name = "Chest", color = C.gold, strength = 1, auto = 0.1, thing = function()
 	return {}
-end, prizes = { { icon = "coin", text = "+500", label = "Coins", color = C.gold, coins = 500 } } })
+end, prizes = { { id = "coins", icon = "coin", name = "Coins", value = "+500", color = C.gold, coins = 500 } } })
 local rained = false
 for _ = 1, 160 do
 	Mock.step(0.05, 0.05)
