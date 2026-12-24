@@ -36,7 +36,10 @@ local NEAR, FAR = 5, 85 -- studs: the billboard goes up out of the player's way,
 local ARRIVE = 1.4 -- the first two build themselves faster than what is bought
 local TICK = 0.05 -- seconds between two landing sounds
 
+local LOOK = 0.1 -- seconds between two looks at what is on offer
+
 local state: any = nil
+local nextLook = 0
 local folder: Folder? = nil
 
 local function home(): Folder
@@ -687,7 +690,14 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 		local grow = clamp((age - 0.15) / 0.3)
 		local leave = if bought then 1 - smooth((now - bought - T.open - 0.5) / 0.4) else 1
 		-- it reads from across the room, and gets out of the way close up
-		pad.scale.Scale = math.max(0.01, math.clamp(26 / math.max(1, far), 0.42, 1) * phone * backOut(grow, 1.7) * leave * pulse)
+		local scale = math.clamp(26 / math.max(1, far), 0.42, 1) * phone
+		if Hud.nearPad() then
+			-- the toy's health bar is up there: small enough to stay under it
+			local spot = Workspace.CurrentCamera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
+			local room = spot.Y - Hud.barBottom() - 6
+			scale = math.max(math.min(scale, room / pad.sign.height), scale * 0.65)
+		end
+		pad.scale.Scale = math.max(0.01, scale * backOut(grow, 1.7) * leave * pulse)
 		pad.lift += ((if off < NEAR then 5 else 1.7) - pad.lift) * 0.15
 		pad.gui.StudsOffsetWorldSpace = Vector3.new(0, pad.lift, 0)
 	end
@@ -713,7 +723,8 @@ end
 
 function BuildButtons.update()
 	Unbuilt.update()
-	if state then
+	if state and os.clock() >= nextLook then
+		nextLook = os.clock() + LOOK
 		offers()
 	end
 	for i = #shows, 1, -1 do

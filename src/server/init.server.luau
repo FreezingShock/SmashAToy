@@ -130,6 +130,7 @@ RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 		if session.dirty then
 			session.dirty = false
 			Snapshot.send(session)
+			Room.tellBuilt(session)
 			RebirthStand.show(session.plot, session.data)
 		end
 	end
