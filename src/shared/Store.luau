@@ -58,7 +58,7 @@ Store.FrenzySeconds = 120 -- a bought Frenzy; an earned one starts at 6 (Economy
 Store.ChargeOrder = { "nuke", "frenzy", "confetti" }
 
 Store.Passes = {
-	{ id = "double_coins", name = "Double Coins", about = "Every sale pays double, forever", price = 249, hue = "orange", icon = "double",
+	{ id = "double_coins", name = "Double Coins", about = "Every sale pays double, forever", price = 199, hue = "orange", icon = "double",
 		perk = { sell = 1 } },
 	{ id = "vip", name = "VIP Smasher", about = "+25% on every sale, +25% on every hit and a golden Arcade sign and arch", price = 199, hue = "violet",
 		icon = "trophy", perk = { sell = 0.25, power = 0.25, sign = 1, arch = 1 } },
