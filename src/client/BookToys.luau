@@ -66,11 +66,16 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 		return Traits.ranked(last.finds and last.finds[id])
 	end
 
-	-- how often the player's claw machine puts out a toy of this rarity right now
+	-- how often the player's claw machine puts out this very toy right now: its rarity's chance, shared by
+	-- the rarity's toys
 	local function chanceOf(tier: number): string
+		local many = 0
+		for _, other in tierOf do
+			many += if other == tier then 1 else 0
+		end
 		local at = last.tier or 1
 		local mine = last.tiers and last.tiers[at]
-		return Pool.said(Pool.odds(Economy, at, mine and mine.stage or 1, { luck = last.luck ~= nil and last.luck.other > 1 })[tier] / 100)
+		return Pool.said(Pool.odds(Economy, at, mine and mine.stage or 1, { luck = last.luck ~= nil and last.luck.other > 1 })[tier] / 100 / math.max(1, many))
 	end
 
 	local function stats(id: string): { BookParts.Benefit }

@@ -369,7 +369,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		local picture = Icons.new(section.icon, icon, panel.root)
 		picture.Position, picture.ZIndex = UDim2.fromOffset(edge + 6, edge + math.floor((L.head - edge - icon) / 2)), 4
 		local left = edge + icon + (if compact then 12 else 20)
-		local right = if compact then 150 else 290
+		local right = if compact then 150 else 236 -- the count and its blocks
 		local noted = if compact then 118 else 206 -- the note, or the CLAIM button, between the title and the count
 		local title = Ui.text({ Name = "SectionTitle", Position = UDim2.fromOffset(left, edge), FontFace = Theme.Fonts.heading,
 			TextSize = L.title, TextScaled = true, TextWrapped = false, TextColor3 = color:Lerp(C.text, 0.72), TextXAlignment = Enum.TextXAlignment.Left,
@@ -397,7 +397,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			owed = coins
 			note.Visible = coins == nil and not narrowed
 			if coins and not claim then
-				claim = Ui.button({ parent = panel.root, face = "lime", icon = "coin", text = "", size = UDim2.fromOffset(if compact then 112 else 200, L.head - edge - (if compact then 4 else 14)),
+				claim = Ui.button({ parent = panel.root, face = "lime", icon = "coin", text = "", size = UDim2.fromOffset(if compact then 112 else 180, L.head - edge - (if compact then 4 else 14)),
 					anchor = Vector2.new(1, 0), position = UDim2.new(1, -edge - right - (if compact then 12 else 34), 0, edge + (if compact then 2 else 7)), textSize = if compact then 14 else 23 }, function()
 					if spec.claim then
 						spec.claim(section)

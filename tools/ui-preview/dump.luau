@@ -488,6 +488,17 @@ end
 bookPage("rich-toys", { "Set_toys:Divine" }, rich)
 bookPage("rich-tools", { "TOOLS", "Entry_nuke" }, rich)
 bookPage("rich-machines", { "MACHINES" }, rich)
+-- a reward waiting beside a billion coins
+bookPage("claim-machines", { "MACHINES" }, function(s: any)
+	local seen, coins = s.seen, s.coins
+	s.coins, s.seen = 1000000000, {}
+	for _, rarity in load("Rarity").Order do
+		s.seen[`claw_{string.lower(rarity)}_1`] = true
+	end
+	return function()
+		s.seen, s.coins = seen, coins
+	end
+end)
 -- every common toy won just now, so the finds are new and the shelf is complete
 bookPage("done", { "Set_toys:Common" }, function(s: any)
 	local before = table.clone(s.won)
