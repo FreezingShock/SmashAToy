@@ -369,8 +369,16 @@ local function nextUp(): number?
 end
 
 -- shows what is waiting, as far as there is room
+local quiet = 0 -- no new ticket before this
+
+-- new tickets wait this many seconds: a shot is on (client/FinalSmash)
+function Popups.hush(seconds: number)
+	quiet = math.max(quiet, os.clock() + seconds)
+	task.delay(seconds + 0.02, pump)
+end
+
 function pump()
-	if paused or not layer then
+	if paused or not layer or os.clock() < quiet then
 		return
 	end
 	while #live > limit() do
