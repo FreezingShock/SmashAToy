@@ -255,7 +255,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local clawPoint = machine:FindFirstChild("PromptPoint", true) :: BasePart
 	-- the machine's own prompt upgrades it, on a card the owner's client draws (UpgradeCard)
 	local function upgradePrompt(point: BasePart, id: string, name: string): ProximityPrompt
-		local prompt = Build.prompt(point, name, "Upgrade", "Machine", "upgrades", { UpgradeCard = id })
+		local prompt = Build.prompt(point, name, "Upgrade", "Machine", "machine", { UpgradeCard = id })
 		return prompt
 	end
 	local upPrompt = upgradePrompt(clawPoint, "claw", "ClawUpgrade")

@@ -22,5 +22,7 @@ The six gear upgrades also stand in every Arcade (Nate): on the door wall: a Wor
 - Top to bottom: name with the steps done in the corner ("14/21"), label now and next (`Tag`), a bordered line for each number it changes, UPGRADE and MAX with their keys. No progress bar and no link at the bottom (Nate).
 - A value about coins wears a coin and its line is gold, a cost orange, bag room blue, the rest green (`unit` and `cost` of a row).
 - Short of coins: grey button and a bar with how many are left. It moves in place, because coins change all the time.
+- It arrives, sways, jumps and leaves exactly like the prompt that plays the machine: both use `PromptBody` with the same `enter` and `idle` (`PromptStyles`: `machine`, `gear`, `claw`, `capsule`, `fuse`). Nate asked for one behavior.
+- It floats over the thing with a pointer, and slides beside the player when it would cover them. On a phone it stays docked at the bottom.
 - A new kind of thing returns a `Facts`; nothing in the drawing changes.
 - A tap in the first 0.4 seconds buys nothing. E or gamepad X buys one, R or Y as many as the coins reach.

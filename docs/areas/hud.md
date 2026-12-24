@@ -25,7 +25,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - Phones keep slots a thumb wide and page. Slots shrunk to fit are too small to tap.
 - On phones the pop-ups stack under the toy bar with no spare room: 28 units of tag height already pushes the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
 - On a phone a window's own buttons are where pop-ups would go. A window with buttons along its foot returns `notices = kit.notices(compact, x)`, room in its header.
-- Prompts move in `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
+- Prompts and the upgrade card move through `PromptBody.luau`, not `Anim.luau`.
 - The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
 - Move a voxel shape by one frame for the whole shape: arrowheads whose cubes had gaps and hops of their own fell apart into loose dots (Nate).
 - A goal is reached where its prompt works, not at its fixture's nearest side.
@@ -78,7 +78,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/SaleShow.luau` | A sale in the world: parts to the shop, coins back |
 | `src/shared/CoinFlight.luau` | Pure: their paths and counts |
 | `src/client/Prompts.luau` | Custom proximity prompts |
-| `src/client/PromptAnim.luau` | Pure: their motion |
+| `src/client/PromptBody.luau` | Its card in motion |
+| `src/client/PromptAnim.luau` | Its curves |
 | `src/shared/PromptStyles.luau` | Their look per object |
 | `src/client/KeyCap.luau` | The key that clicks down |
 | `src/shared/Sprint.luau` | Sprint speed, bar and refill numbers |

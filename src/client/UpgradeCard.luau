@@ -1,7 +1,7 @@
 -- The card that upgrades whatever the player walks up to: the claw machine, Toy Drop, the Toy Cannon
 -- and every gear stand by the workbench. The thing's own prompts (attribute UpgradeCard) say it is in
 -- reach, and Prompts leaves them to this. One layout for all of them, beside the thing on a computer
--- and along the bottom on a phone: what it is and what the next step makes it, what you get for it,
+-- and along the bottom on a phone, moving as every prompt does (PromptBody): what it is and what the next step makes it, what you get for it,
 -- how many of its steps are done, and two buttons, one step and as many as the coins reach.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -14,6 +14,7 @@ local Drop = require(Shared:WaitForChild("Drop"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local Pool = require(Shared:WaitForChild("Pool"))
+local PromptStyles = require(Shared:WaitForChild("PromptStyles"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
@@ -25,6 +26,7 @@ local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local KeyCap = require(script.Parent.KeyCap)
 local Panorama = require(script.Parent.Panorama)
+local PromptBody = require(script.Parent.PromptBody)
 local Prompts = require(script.Parent.Prompts)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
@@ -36,6 +38,8 @@ local UpgradeCard = {}
 
 -- a tap this soon after the card opens is ignored: walking up must not spend coins
 local ARM = 0.4
+local TAIL = 26 -- how far over the thing the card floats, for its pointer
+local ROOM, HEAD = 70, 90 -- kept clear at each side of the player, and above their middle
 local MAX_KEY, MAX_PAD = Enum.KeyCode.R, Enum.KeyCode.ButtonY
 
 type Row = { name: string, now: string, next: string?, unit: string?, cost: boolean? }
@@ -58,8 +62,12 @@ type Facts = {
 local send: (string, any?) -> () = function() end
 local state: any = nil
 local near: { [ProximityPrompt]: boolean } = {} -- offered by Roblox: in reach
-local open: { id: string, root: Frame, compact: boolean, since: number, drawn: string?, max: (() -> ())?,
-	saving: { set: (number) -> (), label: TextLabel }?, price: number? }? = nil
+-- a card on the screen: `root` stands at the thing, and `body` moves in it as every prompt does (PromptBody)
+type Card = { id: string, prompt: ProximityPrompt, root: Frame, body: PromptBody.Body, tail: { Frame }, style: PromptStyles.Style, compact: boolean,
+	since: number, drawn: string?, max: (() -> ())?, saving: { set: (number) -> (), label: TextLabel }?, price: number?,
+	aside: boolean, slid: number } -- beside the player instead of over the thing, and how far it has slid there, 0 to 1
+local open: Card? = nil
+local leaving: { Card } = {} -- walked away from, still on their way out
 
 local function colorOf(rarity: string): Color3
 	local trim = Rarity.Info[rarity].trim
@@ -77,7 +85,8 @@ end
 
 local function close()
 	if open then
-		open.root:Destroy()
+		open.root.Interactable = false
+		table.insert(leaving, open)
 		open = nil
 	end
 end
@@ -92,6 +101,7 @@ local function spend(price: number, act: () -> ())
 		return
 	end
 	Fx.play("bought")
+	PromptBody.punch(open.body)
 	act()
 end
 
@@ -406,16 +416,21 @@ local function draw()
 		saving()
 		return
 	end
-	local first = card.drawn == nil
 	card.drawn, card.max, card.saving, card.price = key, nil, nil, nil
 
 	local root = card.root
-	root:ClearAllChildren()
+	local holder = card.body.card
+	local old = holder:FindFirstChild("Face")
+	if old then
+		old:Destroy()
+	end
 	local size = if card.compact then SMALL else FULL
 	local pad = size.pad
 	local width = if card.compact then LEFT else size.w - pad * 2
-	local body = Ui.box({ Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = C.window, Parent = root }, 9)
+	local body = Ui.box({ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, ZIndex = 2, Parent = holder }, 9)
+	for _, part in card.tail do
+		part.BackgroundColor3 = said.rim
+	end
 	Ui.rim(body, said.rim)
 	Theme.glow(body, said.rim, 24, 0.35)
 
@@ -472,12 +487,7 @@ local function draw()
 	end
 
 	root.Size = UDim2.fromOffset(size.w, height)
-
-	if first then
-		Anim.show(body, { from = 0.7 })
-	else
-		Anim.punch(body, 1.03)
-	end
+	holder.Size = root.Size
 end
 
 -- when to show it ----------------------------------------------------------------------------------
@@ -513,50 +523,86 @@ local function wanted(): ProximityPrompt?
 	return best
 end
 
--- beside the thing, never off the screen
-local function place(card: any, prompt: ProximityPrompt)
+-- Over the thing with its pointer on it, like a prompt. A card this big would often stand in front of the
+-- player, and then it slides beside them. Never off the screen, nor over the toy's bar, the coins, the bag or the hotbar.
+local function place(card: Card, dt: number)
 	local root = card.root
 	if card.compact then
 		root.AnchorPoint, root.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -66)
 		return
 	end
 	local camera = Workspace.CurrentCamera
-	local at = positionOf(prompt)
+	local at = positionOf(card.prompt)
 	local _, _, scaler = Hud.stage()
 	if not camera or not at then
 		return
 	end
 	local screen = camera.ViewportSize / scaler.Scale
-	local point = camera:WorldToViewportPoint(at + camera.CFrame.RightVector * 7 + Vector3.new(0, 3, 0))
-	local x = if point.Z > 0 then point.X / scaler.Scale else screen.X * 0.72
-	local y = if point.Z > 0 then point.Y / scaler.Scale else screen.Y * 0.45
-	local tall = root.Size.Y.Offset
-	root.AnchorPoint = Vector2.new(0, 0.5)
-	x = math.clamp(x, 16, math.max(16, screen.X - FULL.w - 16))
-	-- never over the coins and the bag, top right, nor the hotbar
-	local top = tall / 2 + if x + FULL.w > screen.X - 300 then 156 else 70
-	root.Position = UDim2.fromOffset(x, math.clamp(y, top, math.max(top, screen.Y - tall / 2 - 100)))
+	local function on(point: Vector3): Vector2?
+		local seen = camera:WorldToViewportPoint(point)
+		return if seen.Z > 0 then Vector2.new(seen.X, seen.Y) / scaler.Scale else nil
+	end
+	local size = root.Size
+	local half, tall = size.X.Offset / 2, size.Y.Offset
+	local point = on(at + Vector3.new(0, 1.5, 0)) or screen * 0.5
+	local bottom = math.max(tall + 128, math.min(point.Y - TAIL, screen.Y - 100))
+	local character = Players.LocalPlayer.Character
+	local me = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local body = me and on(me.Position)
+	local x = point.X
+	if body then
+		-- once aside it stays there, so it never hops back and forth
+		card.aside = card.aside or (math.abs(point.X - body.X) < half + ROOM and bottom > body.Y - HEAD)
+		if card.aside then
+			local right = body.X + half + ROOM
+			local goal = if right + half <= screen.X - 16 then right else body.X - half - ROOM
+			card.slid = if card.body.open <= 0 then 1 else math.min(1, card.slid + dt * 5)
+			x += (goal - x) * card.slid
+		end
+	end
+	x = math.clamp(x, half + 16, math.max(half + 16, screen.X - half - 16))
+	if x + half > screen.X - 300 then
+		bottom = math.max(bottom, tall + 156)
+	end
+	for _, part in card.body.card:GetChildren() do
+		if part.Name == "Tail" or part.Name == "TailEdge" then
+			(part :: Frame).Visible = not card.aside and math.abs(x - point.X) < 30
+		end
+	end
+	root.AnchorPoint, root.Position = Vector2.new(0.5, 1), UDim2.fromOffset(x, bottom)
 end
 
-function UpgradeCard.update()
+function UpgradeCard.update(dt: number)
 	local prompt = wanted()
 	local id = prompt and prompt:GetAttribute("UpgradeCard")
 	local shown = prompt ~= nil and Hud.free() and not Hud.isPanelOpen() and not Panorama.active() and not Prompts.quiet()
 	if not shown or (open and open.id ~= id) then
 		close()
 	end
-	if not shown or not prompt then
-		return
+	for i = #leaving, 1, -1 do
+		local card = leaving[i]
+		PromptBody.step(card.body, dt, false, card.style)
+		if card.body.open <= 0 then
+			card.root:Destroy()
+			table.remove(leaving, i)
+		end
 	end
-	if not open then
-		local parent, compact = Hud.stage()
-		local root = Ui.clear({ Name = "UpgradeCard", Size = UDim2.fromOffset(if compact then SMALL.w else FULL.w, 200), ZIndex = 8, Parent = parent })
-		open = { id = id, root = root, compact = compact, since = os.clock() }
+	if shown and prompt then
+		if not open then
+			local parent, compact = Hud.stage()
+			local style = PromptStyles.resolve(prompt)
+			local root = Ui.clear({ Name = "UpgradeCard", Size = UDim2.fromOffset(if compact then SMALL.w else FULL.w, 200), ZIndex = 8, Parent = parent })
+			local holder = Ui.clear({ Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = root.Size, Parent = root })
+			local tail = if compact then {} else PromptBody.tail(holder, C.text)
+			open = { id = id :: any, prompt = prompt, root = root, body = PromptBody.new(holder, C.text, style.enter), tail = tail, style = style,
+				compact = compact, since = os.clock(), aside = false, slid = 0 }
+		end
+		draw()
+		local card = open :: Card
+		place(card, dt)
+		PromptBody.step(card.body, dt, true, card.style)
 	end
-	draw()
-	if open then
-		place(open, prompt)
-	end
+	Prompts.setCarded(if open then open.prompt else nil)
 end
 
 function UpgradeCard.init(sender: (string, any?) -> ())
