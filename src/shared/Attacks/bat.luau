@@ -5,7 +5,7 @@ return {
 	off = { 0, -0.75, 0 },
 	tip = { 0, 2.4, -0.2 },
 	carry = { right = { 20, 0, -4 }, rightElbow = { 90 }, tool = { 40, 0, 0 } },
-	trail = { a = { 0, 1.4, 0 }, b = { 0, 3.2, 0 }, from = 0.16, to = 0.36, color = { 255, 120, 120 }, life = 0.2 },
+	trail = { a = { 0, 1.4, 0 }, b = { 0, 3.5, 0 }, from = 0.16, to = 0.36, color = { 255, 120, 120 }, life = 0.2 },
 	freeze = 0.085,
 	jolt = { 1.1, 0 },
 	combo = {
