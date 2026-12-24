@@ -253,6 +253,11 @@ function ClawHud.landing(tags: { { at: Vector2, chance: number, picked: boolean 
 		layer = Ui.clear({ Name = "Landing", Size = UDim2.fromScale(1, 1), Parent = aimLayer })
 	end
 	layer.Visible = tags ~= nil
+	-- on a phone the name card draws in while the chances show, to stand clear of them
+	if compact and prize then
+		local shrink = prize:FindFirstChild("Shrink") or Ui.make("UIScale", { Name = "Shrink", Parent = prize })
+		shrink.Scale = if tags then 0.78 else 1
+	end
 	if not tags then
 		return
 	end
@@ -265,10 +270,10 @@ function ClawHud.landing(tags: { { at: Vector2, chance: number, picked: boolean 
 		local percent = entry.chance * 100
 		local text = if percent >= 9.95 then `{math.floor(percent + 0.5)}%` elseif percent >= 0.05 then `{math.floor(percent * 10 + 0.5) / 10}%` else "<0.1%"
 		local big = entry.picked
-		chip.Size = if big then UDim2.fromOffset(if compact then 76 else 132, if compact then 24 else 38)
-			else UDim2.fromOffset(if compact then 44 else 68, if compact then 17 else 26)
+		chip.Size = if big then UDim2.fromOffset(if compact then 66 else 132, if compact then 20 else 38)
+			else UDim2.fromOffset(if compact then 36 else 68, if compact then 14 else 26)
 		chip.Text.Text = if big then `KEEP {text}` else text
-		chip.Text.TextSize = if big then (if compact then 15 else 24) else (if compact then 11 else 17)
+		chip.Text.TextSize = if big then (if compact then 13 else 24) else (if compact then 10 else 17)
 		chip.Text.TextColor3 = if big then C.green else C.cream
 		chip.ZIndex = if big then 3 else 2
 		local point = entry.at / scaler.Scale
