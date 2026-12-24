@@ -22,6 +22,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 ## Lessons
 
+- A square piece on a stepped corner hides the step: use `Pixel.foot` and `BookParts.corners`.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
 - 2026-12-23: fade only what is on screen, because a tween for each of the SHOP's thousands of objects froze the frame it closed on, and it showed up as the next window opening slowly.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; the teleport left a bare strip in Studio until it did. On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
@@ -37,13 +38,13 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 ## Changelog
 
-Built from git history, so a pull request's title is what players read. How versions work: [changelog](../reference/changelog.md).
+Built from git history: PR titles are what players read. Versions: [changelog](../reference/changelog.md).
 
 ## Gaps
 
-- `icons_9.png` (the update icons) is uploaded but not yet seen drawing.
-- No page for pets in the book until pets exist.
-- `Icons.luau` still carries pixel art for icons whose sheets are now uploaded.
+- `icons_9.png` is uploaded, not yet seen drawing.
+- No pets page in the book yet.
+- `Icons.luau` keeps art for uploaded icons.
 
 ## Files
 

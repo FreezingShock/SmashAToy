@@ -386,7 +386,7 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 		voxels = math.max(1, #coreVoxels) * info.unit,
 		value = info.core * Rules.stat(session.data, Economy, "core") * (if twin then 2 else 1),
 		core = true,
-		charm = not (session.data.pad and (session.data.pad :: any).keeper), -- only toys the player won hold charms
+		charm = true, -- may hold one; a Keeper, which was not won, leaves no Core
 		rarity = view.toy.rarity,
 		from = position.Position,
 		fling = 1,
@@ -409,7 +409,7 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 		send(session.player, "capsule", { position = position.Position, count = session.data.capsules })
 	end
 	if Rules.rollWorkerTicket(session.data, Economy, Config.Rarity[view.toy.rarity].tier, math.random()) then
-		Sessions.toast(session.player, "Ride the Worker Chute for a new worker!", "good", { kind = "workerTicket" })
+		Sessions.toast(session.player, "Ride the Worker Chute for a new worker!", "good", { kind = "ticketFound" })
 	end
 	session.dirty = true
 	view:destroy()

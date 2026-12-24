@@ -57,6 +57,15 @@ Mock.step(5) -- the starter toy lands on the pad
 me.padInfo.first = false
 menu(true)
 check(named("Leaving") and named("Take_smash") and named("Take_toy"), "both gifts are offered")
+for _, d in named("Leaving"):GetDescendants() do
+	if d.Name == "Card" then
+		-- the toy breathes about its middle; its words start below that, on any screen
+		local stage, words = d:FindFirstChild("Stage"), d:FindFirstChild("About")
+		local foot = stage.Position.Y.Offset + stage.Size.Y.Offset * (1 + 1.07) / 2
+		local head = d.Parent.Size.Y.Offset + words.Position.Y.Offset - words.Size.Y.Offset
+		check(foot <= head, "the words are clear of the toy")
+	end
+end
 menu(false)
 check(named("Leaving") and Hud.isPanelOpen(), "and are there when the menu shuts")
 game.click("NoThanks")

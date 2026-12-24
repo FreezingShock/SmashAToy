@@ -11,9 +11,10 @@
 - 1 in 8 Cores holds a charm (`Economy.Charms.chance`). The Core's rarity picks the row, and it is always one the player is missing. A full row's Cores hold none.
 - A full row pays its coins once, claimed in the BOOK like the other sets (`Codex`, id `charms:<Rarity>:full`).
 - Charms give no power, survive a rebirth, and are never sold or tied to Robux.
-- Only a won toy's Core can hold one. `ToyPad` leaves `charm` off the Core when the pad's record says `keeper`.
+- Only a won toy's Core can hold one. A Keeper leaves no Core, so it gives none.
 - It is found when the Core goes into the bag, by hand, by a worker, or when it is banked as the player leaves. Nothing on the floor gives it away.
 - The BOOK's "next reward" line never points at an unfinished charm row: charms are luck, not a goal.
+- Found while a window is open, it is a ticket that waits for the window to close, never the banner over it.
 - Saved as one map, `charms = { [id] = true }`. Never rename an id. An id the build does not know is kept.
 
 ## Adding one

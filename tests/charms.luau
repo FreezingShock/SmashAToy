@@ -120,14 +120,15 @@ check(string.find(game.texts(), Charms.get(id).name, 1, true) and string.find(ga
 Mock.step(5)
 check(CharmFind.count() == 0 and not Mock.workspace:FindFirstChild("CharmLight"), "and clears itself away")
 
--- a Keeper's Core never holds one
-ToyPad.set(session, toy, 1, 0)
-session.data.pad.keeper = true
+-- a Keeper leaves no Core, so no charm either
+ToyPad.set(session, toy, 1, 0, nil, nil, nil, true)
 game.goTo(game.padPosition + V.new(0, 0, 30))
-core = finish()
-game.goTo(core.position)
-Mock.step(0.3)
-check(not core.charm and Charms.count(session.data.charms) == 1, "a toy that was not won gives no charm")
+ToyPad.finish(session)
+Mock.step(3)
+for _, piece in Loose.list(game.player) do
+	check(not piece.core and not piece.charm, "a toy that was not won holds no charm")
+end
+check(Charms.count(session.data.charms) == 1, "and none was found")
 
 -- left on the floor, it still counts
 do
@@ -182,6 +183,11 @@ session.data.charms.halo_cloud = true
 CharmFinds.show(session, Charms.get("halo_cloud"), game.padPosition)
 Mock.step(1)
 check(string.find(game.texts(), counted(), 1, true), "and counts a new one without being opened again")
+local news = "Halo Cloud! Sky Box 1/4"
+check(not string.find(game.texts(), news, 1, true) and not string.find(game.texts(), "New charm!", 1, true), "nothing covers the window")
+Mock.require(Arcade.client:FindFirstChild("Hud")).closePanel()
+Mock.step(0.5)
+check(string.find(game.texts(), news, 1, true), "the news comes once it is closed")
 game.goTo((middle * roblox.CFrame.new(0, 1, 30)).Position)
 Mock.step(1)
 check(not prompt.Enabled, "not from across the room")
