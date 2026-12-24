@@ -22,17 +22,17 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 
 - A ticket is a fee of 0 (`Rules.playFee`); `tests/arcade` suites turn tickets off.
 - Studio bloom stacks glows: they bleach.
-- Every toy machine is played from the stand beside it (Nate), its tickets or fuses piled up for the owner. Code uses the part its prompt sits on.
-- The guide's arrow hangs over the ticket stand (`PlayStandModels.High`). Moving things stay behind or below a prize.
+- Every toy machine is played from the stand beside it (Nate), its tickets or fuses piled up for the owner. Code uses its prompt's part; it keeps `PlayStands.Gap` from its machine.
+- The guide's arrow hangs over the stand (`PlayStandModels.High`). Moving things stay behind or below a prize.
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after payment, within the server's clock. Keep the opening free (`tests/insert`).
 - Players pick the best visible roll: balance for that, not the average.
 - A full pit slowed the game 20%: two plain toys swap after a win.
 - The server drops messages under 0.08 s apart: a test that sends two settings must step between.
 - `BeltQueue.hold(true)` hides the won toy: every way out calls `Delivery.stop`.
 - The claw game ends at the grade, before the reveal closes: the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
-- The camera cuts once, then stands (Nate: moving ones sicken).
+- The camera cuts once, then holds (Nate: moving ones sicken).
 - Bring a quiet screen to a later step (`onDrift`, `onRolls`).
-- Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws `ClawPath.Machines` and the gear stands: [the card](../reference/upgrades-window.md#the-card-you-walk-up-to).
+- Upgrading is at the machine (Nate), playing at the stand. `UpgradeCard` draws `ClawPath.Machines` and the gear stands: [the card](../reference/upgrades-window.md#the-card-you-walk-up-to).
 - A paid play needs the chances one press away: PLAY starts a free or ticket play, else opens ODDS (`Hud.playStand`). The stand has PLAY (E) and ODDS (F, D-pad down).
 - Set phase "done" before `Reveal.show`, or a press mid-count starts a second one.
 
