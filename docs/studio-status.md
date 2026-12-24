@@ -182,6 +182,9 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| The Arcade's five stages | arcade_looks | Test save, `/coins`: UPGRADES, ARCADE, buy the floor, close: the square of light runs from your feet and the new floor follows it, no blank signs, banner at the end. Then every part at Crystal and at Cosmic: frame rate standing at the door, desktop and phone view; do Neon, glass and gold read well |
+| Blueprint Table and the rugs | arcade_looks | The last floor button (after Neon Trim) builds the table by the collection; its prompt opens ARCADE, the small Arcade over it follows your stages. A rug before each toy machine, none flickering, none under a play stand |
+| Someone else's stages | arcade_looks | Two players: the other's Arcade shows their looks, and their upgrade plays for you too |
 | ROLL ANYWHERE pass: the pop-up from a far PLAY or RIDE, the arrow after NO THANKS, and playing all four machines from across the hall once bought (free in a play test with `NoPasses`): does the far room draw, does the toy's trip after the win look right | shop | Play tab, stand at another Arcade, ODDS, PLAY |
 | The 20 backpacks and their fill bars | models | On a test save with coins, behind your character, desktop and phone: buy bags in UPGRADES and wear each in ITEMS. The number on the bar is readable from the normal camera, the bar grows with every part and says FULL!, rings and sparks move, nothing sticks through the body on R6 and R15 while running, jumping and swinging. Frame rate with several players in view. The bag shop's 16 stands |
 | VIP, members' and pass bags | shop | With passes on (your account): the VIP bag is in ITEMS; the Infinite Black Hole is hidden until its pass has an id. `NoPasses`, then buy VIP in the test: the Velvet Vault goes on by itself. Bag meter and guide with the black hole say NO LIMIT and still send you to sell |

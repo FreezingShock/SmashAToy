@@ -282,7 +282,12 @@ session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
 saved, plot = session.data, session.plot.model
 check(saved.coins == 12345 and saved.tier == 6 and saved.clawStage == 2 and saved.cannonTier == 5 and saved.cannonStage == 2 and saved.upgrades.bag == 4,
 	"an old save keeps its coins, machines and upgrades")
+local LATER = { blueprint = true } -- came after the buttons did: an old player buys it like everyone else
 for _, thing in Builds.List do
+	if LATER[thing.id] then
+		check(not Unbuilt.stands(plot, thing.id) and Client.spot(thing.id), `an old player gets a button for the {thing.name}`)
+		continue
+	end
 	check(thing.vip or Unbuilt.stands(plot, thing.id), `an old player still has the {thing.name}`)
 	check(thing.vip or not Client.spot(thing.id), `and no button for the {thing.name}`)
 end

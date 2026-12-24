@@ -36,10 +36,10 @@ function BlueprintTable.build(room: Instance, frame: CFrame): ProximityPrompt
 	-- the drawing: blue paper with white lines, and a roll at each end
 	block("TableSheet", 5, 0.06, 3.5, at(0, 2.8, 0), BLUE)
 	for i = -2, 2 do
-		block("TableLine", 0.05, 0.02, 3.3, at(i * 1, 2.84, 0), PAPER)
+		block("TableLine", 0.05, 0.02, 2.45, at(i * 1, 2.84, 0), PAPER)
 	end
 	for i = -1, 1 do
-		block("TableLine", 4.8, 0.02, 0.05, at(0, 2.852, i * 1.2), PAPER)
+		block("TableLine", 4.05, 0.02, 0.05, at(0, 2.852, i * 1.2), PAPER)
 	end
 	for _, x in { -1, 1 } do
 		local roll = block("TableRoll", 3.5, 0.36, 0.36, at(x * 2.62, 2.95, 0) * CFrame.Angles(0, math.pi / 2, 0), PAPER)

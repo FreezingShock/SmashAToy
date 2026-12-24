@@ -36,7 +36,7 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 
 - Not seen yet: two players, and a real phone.
 - The Toy Cannon and the Rebirth Gate are not in the economy sim's buttons.
-- Left for later: looks, more room and themes for the Arcade. A look would be a second row for the same place.
+- Left for later: more room. Looks are their own system: [arcade_looks](arcade_looks.md).
 
 ## Files
 

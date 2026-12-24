@@ -735,6 +735,7 @@ function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
 	local hat = Instance_.new("Accessory", model)
 	local handle = Instance_.new("Part", hat)
 	handle.Name = "Handle"
+	handle.Shape = roblox.Enum.PartType.Ball -- a hat is a mesh: no flat faces to find
 	local weld = Instance_.new("Weld", handle)
 	weld.Part0, weld.Part1 = handle, head
 	weld.C0, weld.C1 = roblox.CFrame.new(), roblox.CFrame.new(0, -0.5, 0)
