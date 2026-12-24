@@ -56,7 +56,7 @@ A press opens, the next lands everything, the next ends (one less with one thing
 
 - A Mini Nuke takes the whole toy on your pad for the usual parts and Core. Not the very first toy. It is spent only when it lands.
 - One Mini Nuke purchase is three uses (Nate).
-- A bought Frenzy runs `Store.FrenzySeconds`: two minutes (Nate; an earned one starts at 6 seconds), and its parts pay `Store.FrenzyValue` more. Buying it gives no Toy Cannon fuse, because a fuse wins a random toy. The smash meter goes on filling meanwhile. Leaving the game ends it.
+- A bought Frenzy runs `Store.FrenzySeconds`: two minutes (Nate; an earned one starts at 6 seconds), and its parts pay `Store.FrenzyValue` more. Buying it gives no Toy Cannon fuse, because a fuse wins a random toy. Leaving the game ends it.
 - Charges can't be gifts, and a rebirth keeps them.
 
 Deals also pop up while playing: [pop-deals](pop-deals.md).
