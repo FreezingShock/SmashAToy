@@ -1,7 +1,7 @@
 -- A won toy's trip from the reveal to its place: a claw of the ceiling line lifts it off the table and
--- up the shaft, the shaft's wall passes down the screen, and behind it the claw comes up out of the
--- hatch and on to the rail, or lowers the toy onto the empty pad. The camera cuts once, behind the
--- wall, and otherwise stands still.
+-- up the shaft, the shaft's wall passes down the screen, and behind it the toy comes up its machine's
+-- chute onto the rail, with the camera going along, or a claw lowers it onto the empty pad. A press
+-- skips it (each machine's game calls `stop`).
 --
 -- The whole show is for special wins (shared/Delivery); the rest get the wall and the toy's arrival.
 -- Every game that gives a toy calls `hold` when it opens and `stop` however it ends.
@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Chute = require(Shared:WaitForChild("Chute"))
 local Plan = require(Shared:WaitForChild("Delivery"))
 
 local Anim = require(script.Parent.Anim)
@@ -29,7 +30,8 @@ local STRIPES = 6
 local send: (string, any?) -> () = function() end
 
 local wall: Frame? = nil
-local shot: { eye: Vector3, look: Vector3, fov: number, frame: CFrame }? = nil -- nil while still in the prize chamber
+-- nil while still in the prize chamber; with a `chute`, the camera follows the trip up it
+local shot: { eye: Vector3, look: Vector3, fov: number, frame: CFrame, chute: Chute.Chute? }? = nil
 
 -- A press belongs to the game if it began before the game ended. The weapon is back in the hand while
 -- that finger is still down, and the won toy is right under it: see `spent`.
@@ -133,7 +135,7 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		Motion.over(Plan.Cover, cover)
 	end
 	cover(1)
-	local place, tall, claw = BeltQueue.held()
+	local place, tall, claw, chute = BeltQueue.held()
 	local frame = roomFrame()
 	Reveal.close()
 	leaving()
@@ -147,15 +149,26 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		end)
 		return
 	end
-	local view = Plan.view(place, tall, claw)
-	shot = { eye = view.eye, look = view.look, fov = view.fov, frame = frame }
+	if place == "line" and chute then
+		shot = { eye = Vector3.zero, look = Vector3.zero, fov = Plan.LineFov, frame = frame, chute = chute }
+	else
+		local view = Plan.view(place, tall, claw)
+		shot = { eye = view.eye, look = view.look, fov = view.fov, frame = frame }
+	end
+	local speed = if full then 1 else Plan.Repeat
+	BeltQueue.hold(false, if full then "carried" else nil, speed)
+	if gentle and place == "line" then
+		BeltQueue.skip() -- less motion: it is simply there on the rail
+	end
 	Delivery.update()
-	BeltQueue.hold(false, if full then "carried" else nil)
 	local began = os.clock()
 	Motion.over(Plan.Clear, function(t)
 		cover(1 + t)
 	end)
-	local watch = Plan.watch(place, full)
+	if not gentle then
+		ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" elseif UserInputService.GamepadEnabled then "Press A to skip" else "Click to skip")
+	end
+	local watch = if gentle and place == "line" then 0.8 else Plan.watch(place, full)
 	Motion.over(math.max(0, watch - (os.clock() - began)), function() end)
 	if place == "line" or gentle then
 		-- back to the machine, ready for another play, through the dark
@@ -174,6 +187,9 @@ end
 
 function Delivery.update()
 	if shot then
+		if shot.chute then
+			shot.eye, shot.look = Chute.camera(shot.chute, if Anim.reduced() then Chute.Held else BeltQueue.tripTime())
+		end
 		local camera = Workspace.CurrentCamera
 		camera.CFrame = CFrame.lookAt(shot.frame * shot.eye, shot.frame * shot.look)
 		camera.FieldOfView = shot.fov
@@ -183,7 +199,8 @@ end
 -- over, or called off half way: the toy goes on to its place by itself
 function Delivery.stop()
 	watching, overAt = false, os.clock()
-	send("seen") -- the server lets the toy be hit from now on
+	send("seen") -- the server lets the toy be hit from now on, and the arm take it from the line
+	BeltQueue.skip() -- still in its chute: straight to its place
 	BeltQueue.hold(false)
 	shot, wall = nil, nil
 end

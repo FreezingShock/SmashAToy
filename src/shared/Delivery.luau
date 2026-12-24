@@ -1,5 +1,6 @@
 -- How a won toy gets from the reveal to its room, as pure numbers: which wins get the whole show and
 -- where the shaft's wall is as it passes down the screen. Pure. Drawn by client/Delivery.luau.
+local Chute = require(script.Parent.Chute)
 local Config = require(script.Parent.Config)
 local QueueLine = require(script.Parent.QueueLine)
 
@@ -9,11 +10,13 @@ local Delivery = {}
 Delivery.Cover, Delivery.Clear = 0.2, 0.26 -- seconds the wall takes to cover the screen, and to leave it
 Delivery.Dim = 0.15 -- seconds to go dark before going back to the machine
 
--- where the camera stands, from the middle of the pad on the floor, with the door on +Z
+-- where the camera stands, from the middle of the pad on the floor, with the door on +Z. For the line it
+-- follows the capsule up its chute (shared/Chute).
 Delivery.Views = {
-	line = { eye = Vector3.new(-34, 8.5, -2), look = Vector3.new(-26, 8.6, -25), fov = 47 },
 	pad = { eye = Vector3.new(-18, 8, 33), look = Vector3.new(0, 8.3, 0), fov = 46 },
 }
+Delivery.LineFov = 64
+Delivery.Repeat = 2.2 -- how much faster the trip up the chute plays for a toy won before
 
 -- The view for a toy `tall` studs high in a claw of size `claw` (LineClaw's scale). On the pad, one that
 -- the usual view would cut off is seen from further back, with room for the open claw and its top.
@@ -21,9 +24,6 @@ local PLAIN, TALLEST = 14, Config.MaxToyHeight
 local ROOM = math.rad(4) -- kept free at the top, where a phone has its bar
 function Delivery.view(place: string, tall: number, claw: number): { eye: Vector3, look: Vector3, fov: number }
 	local view = Delivery.Views[place]
-	if place ~= "pad" then
-		return view
-	end
 	local reach = 2.6 * claw -- how far its open arms come toward the camera, and how high over the toy
 	local over = tall + 1.3 * claw
 	local size = math.max(tall, claw * Config.Conveyor.ToySize) -- a claw is as big as the toy's longest side
@@ -49,7 +49,7 @@ function Delivery.watch(place: string, full: boolean): number
 	if place == "pad" then
 		return if full then QueueLine.Lowered else QueueLine.Arrival - K.Carry
 	end
-	return if full then K.Open + K.Pull + 0.9 else QueueLine.HatchSeconds
+	return Chute.Watch / (if full then 1 else Delivery.Repeat)
 end
 
 Delivery.FullFrom = 4 -- Epic: wins from this rarity up always get the whole show (Nate)

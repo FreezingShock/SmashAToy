@@ -98,7 +98,7 @@ function Snapshot.send(session: Session)
 			})
 		end
 	end
-	Conveyor.show(session.plot, data.stash, toys)
+	Conveyor.show(session.plot, data.stash, toys, session.from)
 	PlayStand.price(session.plot.prompts, data)
 	-- the bags that are not bought with coins, by id: what each holds for this player, and whether it is theirs
 	local special = {}

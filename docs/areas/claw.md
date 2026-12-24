@@ -27,10 +27,14 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after payment, within the server's clock. Keep the opening free (`tests/insert`).
 - Players pick the best visible roll: balance for that, not the average.
 - A full pit slowed the game 20%: two plain toys swap after a win.
+- A test sets the dice (`Economy.Drift.dice`) or `claw.cards`; in code a face is a "card".
+- A scramble moves every toy (`Drift.scramble`).
+- The server drops messages under 0.08 s apart.
 - The server drops messages under 0.08 s apart: a test that sends two settings must step between.
 - `BeltQueue.hold(true)` hides the won toy: every way out calls `Delivery.stop`.
 - The claw game ends at the grade, before the reveal closes: the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
-- The camera cuts once, then stands (Nate: moving ones sicken).
+- The camera cuts once, then stands (Nate), except up a chute.
+- With the Toy Line built a win goes to the line, never straight to the pad.
 - Bring a quiet screen to a later step (`onDrift`, `onRolls`).
 - Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws `ClawPath.Machines` and the gear stands: [the card](../reference/upgrades-window.md#the-card-you-walk-up-to).
 - A paid play needs the chances one press away: PLAY starts a free or ticket play, else opens ODDS (`Hud.playStand`). The stand has PLAY (E) and ODDS (F, D-pad down).

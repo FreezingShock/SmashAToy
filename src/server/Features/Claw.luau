@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Builds = require(Shared.Builds)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
@@ -22,6 +23,8 @@ local sessions, send, toast, near = Sessions.all, Sessions.send, Sessions.toast,
 local toys, toysByTier = ToyList.byId, ToyList.byTier
 
 local REVEAL_SPARE = 16 -- seconds for the lift, a slow connection and the trip to the pad
+
+local SEEN_HOLD = 1.2 -- seconds after that for a toy to ride down the line before the arm may take it
 
 local Claw = {}
 
@@ -46,8 +49,12 @@ function Claw.init()
 			ToyPad.stepAside(session) -- a Keeper makes room
 			-- with a line waiting the new toy joins the back of it
 			local lined = ToyPad.queued(session) and #session.data.stash < Rules.StashMax
-			if session.pad or lined then
+			-- with the Toy Line built every win comes up a chute onto the rail; the arm then takes it to the pad
+			local rail = Builds.has(session.data, "rail") and #session.data.stash < Rules.StashMax
+			if session.pad or lined or rail then
 				table.insert(session.data.stash, { id = toy.id, mult = mult, removed = 0, trait = trait, size = size })
+				-- it stays up there while its owner watches: `seen` says when they are done
+				session.lineHold = os.clock() + Config.Claw.AutoClose + REVEAL_SPARE
 			else
 				ToyPad.set(session, toy, mult, 0, trait, size)
 				ToyPad.deliver(session, 0.2)
@@ -106,6 +113,10 @@ end
 
 -- the reveal is over and the toy is on the pad, or dropping onto it
 handlers.seen = function(session)
+	if session.lineHold then
+		-- long enough for it to get down the rail to the front
+		session.lineHold, session.feedAt = nil, os.clock() + SEEN_HOLD
+	end
 	if session.unseen then
 		session.risingUntil, session.unseen = os.clock() + Config.Conveyor.Fall, false
 	end

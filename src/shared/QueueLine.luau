@@ -1,9 +1,9 @@
 --!strict
--- The ceiling line that waiting toys hang from, as numbers: from the claw machine, over the
--- hatch where new toys come up, to the places beside the smash pad, and the arm that takes the first one over the pad. Pure.
+-- The ceiling line that waiting toys hang from, as numbers: from the toy machines' stations (shared/Chute)
+-- to the places beside the smash pad, and the arm that takes the first one over the pad. Pure.
 -- Everything is measured from the middle of the pad on the floor, with the door on +Z.
 --
--- A toy's spot on the line is one number: 1 is next, 5 the last place, QueueLine.Dock standing in the open hatch.
+-- A toy's spot on the line is one number: 1 is next, 5 the last place, anything past 5 further back up the rail, towards the machines.
 local Config = require(script.Parent.Config)
 local Layout = require(script.Parent.MapLayout)
 
@@ -13,10 +13,7 @@ local K = Config.Conveyor
 local QueueLine = {}
 
 QueueLine.Shown = SPEC.shown
-QueueLine.Dock = SPEC.shown + 1 -- where a new toy is picked up
 QueueLine.Rail = SPEC.rail
-local LIFTED = SPEC.shown + 0.6 -- over the hatch, up at the rail
-QueueLine.Lifted = LIFTED
 
 type Leg = { length: number, x: number, z: number, dx: number, dz: number, turn: number, r: number }
 
@@ -81,19 +78,6 @@ end
 
 -- how far along the rail the spots are: the places run back from its far end
 local firstAt = length - math.abs(SPEC.first - SPEC.path[#SPEC.path][2])
-local dockAt = 0
-do
-	local best = math.huge
-	for i = 0, 2000 do
-		local s = length * i / 2000
-		local x, z = QueueLine.at(s)
-		local off = (x - SPEC.dockX) ^ 2 + (z - SPEC.dockZ) ^ 2
-		if off < best then
-			best, dockAt = off, s
-		end
-	end
-end
-local lastAt = firstAt - (SPEC.shown - 1) * SPEC.spacing
 
 local function smooth(t: number): number
 	return t * t * (3 - 2 * t)
@@ -104,23 +88,18 @@ local function lerp(a: number, b: number, t: number): number
 end
 
 -- toys face -Z in their data. On the rail they look out between the pad and the door
-local FACE, DOCK_FACE = -math.pi / 2 - 0.55, -math.pi / 2
+local FACE = -math.pi / 2 - 0.55
+
+-- Spots are counted in places, and run on past the last one all the way back to the rail's start: the
+-- spot `s` studs along the rail.
+function QueueLine.spotAt(s: number): number
+	return 1 + (firstAt - s) / SPEC.spacing
+end
 
 -- where a toy at `spot` has the middle of its floor, and which way it looks
 function QueueLine.pose(spot: number): CFrame
-	if spot > LIFTED then
-		local y = lerp(SPEC.rail - SPEC.hang, SPEC.dockTop, smooth(math.min(1, (spot - LIFTED) / (QueueLine.Dock - LIFTED))))
-		return CFrame.new(SPEC.dockX, y, SPEC.dockZ) * CFrame.Angles(0, DOCK_FACE, 0)
-	end
-	local s, face
-	if spot > SPEC.shown then
-		local t = (spot - SPEC.shown) / (LIFTED - SPEC.shown)
-		s, face = lerp(lastAt, dockAt, smooth(t)), lerp(FACE, DOCK_FACE, t)
-	else
-		s, face = firstAt - (spot - 1) * SPEC.spacing, FACE
-	end
-	local x, z = QueueLine.at(s)
-	return CFrame.new(x, SPEC.rail - SPEC.hang, z) * CFrame.Angles(0, face, 0)
+	local x, z = QueueLine.at(math.clamp(firstAt - (spot - 1) * SPEC.spacing, 0, length))
+	return CFrame.new(x, SPEC.rail - SPEC.hang, z) * CFrame.Angles(0, FACE, 0)
 end
 
 -- the arm: it turns on the first place and reaches to the middle of the pad
@@ -130,26 +109,6 @@ QueueLine.Along = Vector3.new(-SPEC.x, 0, -SPEC.first) / QueueLine.Reach
 
 QueueLine.Landing = K.Carry + K.Fall -- seconds from leaving the line to touching down
 QueueLine.Arrival = QueueLine.Landing + K.Settle
-
--- the hatch, `t` seconds after it began to open: how far open, 0 to 1
-QueueLine.HatchSeconds = K.Open + K.Raise -- until the claw has the toy
-function QueueLine.hatch(t: number): number
-	local shut = QueueLine.HatchSeconds + K.Shut
-	if t < shut then
-		return smooth(math.clamp(t / K.Open, 0, 1))
-	end
-	return 1 - smooth(math.clamp((t - shut) / K.Open, 0, 1))
-end
-
--- how far a toy this tall is still down inside it
-function QueueLine.sunk(t: number, tall: number): number
-	return (SPEC.dockTop + tall + 0.3) * (1 - smooth(math.clamp((t - K.Open) / K.Raise, 0, 1)))
-end
-
--- the same for one a claw pulls straight up to the rail, measured down from there
-function QueueLine.pulled(t: number, tall: number): number
-	return (SPEC.rail - SPEC.hang + tall + 0.3) * (1 - smooth(math.clamp((t - K.Open) / K.Pull, 0, 1)))
-end
 
 -- A toy just won, lowered onto the empty pad at full size by a claw of its own, `t` seconds after it
 -- set off: how high its floor is above the pad, how tall it is squashed, how far open the claw is and
