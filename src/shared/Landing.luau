@@ -57,14 +57,27 @@ end
 function Landing.prepare(config: any, economy: any, rolls: { { Move } }, pit: { Claw.Prize }, shapes: { Claw.Shape },
 	tier: number, level: number, pause: (() -> ())?): (number) -> { number }
 	local work = 0
+	-- one card's move, by the same pieces Drift.play uses (tests/landing holds the two together)
+	local function moved(card: Drift.Card, x: number, z: number): (number, number)
+		local way = card.way
+		if way then
+			local push = Drift.push(economy, card, tier, level)
+			x, z = Claw.limit(config, x + (if way == "left" then -push elseif way == "right" then push else 0),
+				z + (if way == "up" then -push elseif way == "down" then push else 0))
+		elseif card.id == "magnet" then
+			local prize = pit[Claw.nearest(pit, x, z)]
+			x, z = prize.x, prize.z
+		end
+		return Claw.offHole(config, x, z)
+	end
 	local function advance(from: States, moves: { Move }): States
 		local out: States = {}
 		for _, state in from do
 			for _, move in moves do
 				local card = move.card
 				if card and move.chance > 0 then
-					local next = Drift.play(config, economy, { card }, 1, tier, level, state.x, state.z, pit)
-					add(out, next.x, next.z, state.mixes + (if move.scramble then 1 else 0), state.weight * move.chance)
+					local x, z = moved(card, state.x, state.z)
+					add(out, x, z, state.mixes + (if move.scramble then 1 else 0), state.weight * move.chance)
 				end
 			end
 			work += 1

@@ -17,6 +17,7 @@ local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Drift"))
 local Pool = require(Shared:WaitForChild("Pool"))
+local Landing = require(Shared:WaitForChild("Landing"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
@@ -38,6 +39,7 @@ local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
 local ToyModel = require(script.Parent.ToyModel)
 
 local K = Config.Claw
@@ -320,6 +322,55 @@ local function light(g: any, index: number?)
 		else nil)
 end
 
+-- The odds of every toy for the lit pick, worked out from the same rules that play the cards. The sum takes
+-- a moment, so it runs beside the game, a few milliseconds a frame.
+local function reckon(g: any)
+	if g.busy or g.odds[g.picked] then
+		return
+	end
+	g.busy = true -- set here: a quick sum is done before task.spawn returns
+	g.working = task.spawn(function()
+		local since = os.clock()
+		local function breathe()
+			if os.clock() - since > 0.006 then
+				task.wait()
+				since = os.clock()
+			end
+		end
+		if not g.sum then
+			local rolls = table.create(Economy.Drift.cards, Landing.deck(Economy))
+			g.sum = Landing.prepare(K, Economy, rolls, g.toys, g.shapes, g.tier, g.level, breathe)
+		end
+		while game_ == g and g.phase == "aim" and not g.odds[g.picked] do
+			local index = g.picked
+			g.odds[index] = g.sum(index)
+		end
+		g.busy = false
+	end)
+end
+
+-- a chance over every toy, and the price on GRAB!. Nothing that costs can be grabbed before they show.
+local function show(g: any)
+	local odds = g.odds[g.picked]
+	ClawHud.price(g.price, odds ~= nil or g.price == nil)
+	local page = ClawHud.page()
+	if not odds or not page then
+		ClawHud.landing(nil)
+		return
+	end
+	local tags = {}
+	for i, prize in g.toys do
+		local top = g.origin * Vector3.new(prize.x, K.Floor + g.shapes[i].height + 0.3, prize.z)
+		local point = Workspace.CurrentCamera:WorldToScreenPoint(top)
+		tags[i] = { at = Vector2.new(point.X, point.Y) - page.AbsolutePosition, chance = odds[i], picked = i == g.picked }
+	end
+	local function percent(id: string): string
+		return `{math.floor(Landing.any(Economy, id) * 1000 + 0.5) / 10}%`
+	end
+	local touch = if UserInputService.TouchEnabled then "Tap a toy to see its odds. " else ""
+	ClawHud.landing(tags, `{touch}Where this grab can end. Twin grab {percent("twin")}  •  Trait for all {percent("trait")}  •  Scramble {percent("scramble")}`)
+end
+
 local function card(g: any, prize: Claw.Prize)
 	ClawHud.aim(g.deadline - now(), Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size),
 		math.floor(Economy.ToyTiers[prize.rarity or g.tier].value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5),
@@ -354,6 +405,10 @@ local function stepGuides(g: any)
 		g.ringStroke.Color = if locked then Theme.Colors.gold else Theme.Colors.text
 		light(g, g.picked)
 		card(g, g.toys[g.picked])
+		if g.phase == "aim" then
+			reckon(g)
+			show(g)
+		end
 	end
 end
 
@@ -887,6 +942,7 @@ local function stepTravel(g: any, dt: number)
 end
 
 local function travel(g: any)
+	ClawHud.landing(nil)
 	phase(g, "travel")
 	local prize = g.toys[g.picked]
 	g.fromX, g.fromZ, g.travel, g.homing = g.x, g.z, 0, false
@@ -900,6 +956,15 @@ end
 -- the player's pick, or the one already lit: tells the server, and the claw goes there
 grab = function(g: any, index: number?)
 	if g.phase ~= "aim" or os.clock() - g.since < K.SkipAfter / 2 then
+		return
+	end
+	-- a tap on another toy only lights it when the play costs something: its own odds show first
+	if g.price and index and index ~= g.picked then
+		g.picked = index
+		Fx.play("claw_over")
+		return
+	end
+	if g.price and not g.odds[g.picked] then
 		return
 	end
 	g.picked = index or g.picked
@@ -990,8 +1055,12 @@ end
 
 local function stepAim(g: any, dt: number)
 	if g.deadline - now() <= 0 then
-		send("drop", { toy = g.picked, time = now() })
-		travel(g)
+		if g.price then
+			send("back") -- time running out buys nothing
+		else
+			send("drop", { toy = g.picked, time = now() })
+			travel(g)
+		end
 		return
 	end
 	if g.homing then
@@ -1044,6 +1113,8 @@ local function open(data: any, machine: Model)
 		tier = data.tier, level = data.level, bonus = data.bonus or 1, golden = data.golden, first = data.first,
 		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline,
 		toys = pit.toys, shapes = shapes(), rocking = {},
+		odds = {}, -- by picked toy, filled by `reckon`
+		price = if data.ticket then "1 TICKET" elseif (data.fee or 0) > 0 then Ui.number(data.fee) else nil,
 		homing = true, x = K.Hole.x, z = K.Hole.z, picked = 1, lower = K.AimLower, prong = OPEN, travel = 0,
 		lastX = K.Hole.x, lastZ = K.Hole.z, lastVx = 0, lastVz = 0, ax = 0, az = 0, sx = 0, sz = 0,
 		stick = Vector2.zero, pressed = 0, shake = 0, sag = 0, tipX = 0, tipZ = 0,
@@ -1065,6 +1136,7 @@ local function open(data: any, machine: Model)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
 	ClawHud.open(page, compact, scale, Economy.ToyTiers[data.tier].rarity, g.color, press, tap)
+	ClawHud.price(g.price, g.price == nil)
 	ContextActionService:BindActionAtPriority("Claw", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
 			local key = if input then input.KeyCode else Enum.KeyCode.Space
@@ -1087,10 +1159,17 @@ local function open(data: any, machine: Model)
 		hide(hidden, true)
 		Fx.play("claw_start")
 		startAiming(g)
+		if g.price then
+			ClawHud.back(function()
+				if g.phase == "aim" then
+					send("back")
+				end
+			end)
+		end
 	end)
 end
 
--- the server has taken the fee: open the game, or say that it cannot be shown to get the fee back
+-- the server has started a play: open the game, or say that it cannot be shown to get the fee back
 function ClawGame.start(data: any)
 	if game_ then
 		send("noshow")
@@ -1123,6 +1202,9 @@ function ClawGame.leave()
 	game_ = nil
 	if g.thread then
 		task.cancel(g.thread)
+	end
+	if g.busy then
+		task.cancel(g.working)
 	end
 	ContextActionService:UnbindAction("Claw")
 	Insert.stop(g)

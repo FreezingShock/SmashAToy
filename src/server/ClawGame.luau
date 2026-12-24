@@ -27,7 +27,8 @@ export type Round = {
 	deadline: number,
 	fee: number,
 	ticket: boolean, -- a claw ticket paid for this go
-	lucky: boolean, -- a ticket paid and was not used up
+	lucky: boolean?, -- a ticket paid and was not used up
+	paid: boolean?, -- false while the player is still picking
 	x: number, -- the picked toy, where the cards start
 	z: number,
 	cards: { Drift.Card },
@@ -261,12 +262,6 @@ function ClawGame.play(session: any, tier: any)
 		return
 	end
 	local free = tier == 1 and fee == 0 and not ticket
-	session.data.coins -= fee
-	-- a lucky ticket pays and stays
-	local lucky = ticket and math.random() < Prestige.perk(session.data, "ticketKeep")
-	if ticket and not lucky then
-		session.data.tickets -= 1
-	end
 	ClawGame.stock(session, free)
 	-- a golden play: a pit of its own, kept until it has been played
 	local golden = not free and Pool.golden(Economy, session.data.dry.claw or 0)
@@ -287,8 +282,8 @@ function ClawGame.play(session: any, tier: any)
 		start = now,
 		deadline = now + Config.Insert.Time + Economy.Qte.aimTime,
 		fee = fee,
-		ticket = ticket and not lucky,
-		lucky = lucky,
+		ticket = ticket,
+		paid = false, -- nothing is taken until a toy is grabbed, with its odds on screen
 		x = 0,
 		z = 0,
 		cards = {},
@@ -302,7 +297,7 @@ function ClawGame.play(session: any, tier: any)
 		golden = golden,
 		first = session.data.grabs == 0, -- the cards are explained, and not skipped
 		fee = fee,
-		ticket = round.ticket,
+		ticket = ticket,
 		item = if ticket then "ticket" else "coin", -- what the screen puts into the machine
 		level = session.data.upgrades.claw,
 		bonus = machinePay(session, free),
@@ -312,7 +307,12 @@ function ClawGame.play(session: any, tier: any)
 		while host.alive(session) and session.game == round and round.phase == "aim" do
 			local left = round.deadline + K.Latency - Workspace:GetServerTimeNow()
 			if left <= 0 then
-				ClawGame.drop(session, { toy = Claw.favorite(session.pit), time = round.deadline })
+				-- time running out buys nothing: only a play that costs nothing goes on by itself
+				if round.fee > 0 or round.ticket then
+					ClawGame.back(session)
+				else
+					ClawGame.drop(session, { toy = Claw.favorite(session.pit), time = round.deadline })
+				end
 				return
 			end
 			task.wait(left)
@@ -473,6 +473,33 @@ local function land(session: any, round: Round)
 	finish(session, round, index, toys[index], aim, second, toys)
 end
 
+-- takes the play's price, now that its odds have been on screen. False if it can no longer be paid.
+local function pay(session: any, round: Round): boolean
+	local data = session.data
+	if data.coins < round.fee or (round.ticket and data.tickets < 1) then
+		return false
+	end
+	data.coins -= round.fee
+	-- a lucky ticket pays and stays
+	round.lucky = round.ticket and math.random() < Prestige.perk(data, "ticketKeep")
+	if round.ticket and not round.lucky then
+		data.tickets -= 1
+	end
+	round.ticket = round.ticket and not round.lucky
+	round.paid = true
+	session.dirty = true
+	return true
+end
+
+-- the player left the pick without grabbing: nothing was taken
+function ClawGame.back(session: any)
+	local round: Round? = session.game
+	if round and round.phase == "aim" then
+		ClawGame.cancel(session)
+		host.send(session.player, "cancel", {})
+	end
+end
+
 -- the player picked a toy: the claw goes to it, then the cards are dealt
 function ClawGame.drop(session: any, payload: any)
 	local round: Round? = session.game
@@ -482,6 +509,10 @@ function ClawGame.drop(session: any, payload: any)
 	local toy, at = payload.toy, payload.time
 	local prize = type(toy) == "number" and session.pit[toy]
 	if not prize then
+		return
+	end
+	if not pay(session, round) then
+		ClawGame.back(session)
 		return
 	end
 	local x, z = prize.x, prize.z
@@ -520,8 +551,9 @@ function ClawGame.cancel(session: any)
 	local round: Round? = session.game
 	if round then
 		session.game = nil
-		session.data.coins += round.fee
-		if round.ticket then
+		local paid = (round :: any).paid ~= false -- a claw play is not paid for until the grab
+		session.data.coins += if paid then round.fee else 0
+		if paid and round.ticket then
 			Rules.refundTicket(session.data, Economy)
 		end
 		if (round :: any).capsule then -- a round of Toy Drop (DropGame)

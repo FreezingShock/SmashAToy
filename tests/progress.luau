@@ -218,7 +218,9 @@ fresh(function(saved)
 end)
 goToClaw()
 send("play", 1)
-check(session().game and data().tickets == 0, "a ticket pays for the go")
+check(session().game and data().tickets == 1, "nothing is spent while picking")
+send("drop", { toy = 1, time = Mock.now })
+check(data().tickets == 0, "a ticket pays for the go at the grab")
 humanoid.Died:Fire()
 Mock.step(0.3)
 check(session().game == nil and data().tickets == 1 and data().coins == 500, "dying mid-claw gives the ticket back")
@@ -226,6 +228,8 @@ check(session().game == nil and data().tickets == 1 and data().coins == 500, "dy
 data().tickets = 0
 goToClaw()
 send("play", 1)
+check(data().coins == 500, "no coins are taken while picking")
+send("drop", { toy = 1, time = Mock.now })
 local paid = 500 - data().coins
 humanoid.Died:Fire()
 Mock.step(0.3)
@@ -234,6 +238,8 @@ check(paid > 0 and data().coins == 500, "and the coins")
 -- leaving in the middle of a claw go
 goToClaw()
 send("play", 1)
+send("drop", { toy = 1, time = Mock.now })
+check(data().coins < 500, "the fee is taken at the grab")
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
 check(record().coins == 500, "leaving mid-claw gives the fee back")
@@ -389,7 +395,9 @@ local closed = shutdownWith(function()
 	swing() -- still in the air as the server closes
 	Mock.step(0.1) -- past the flood guard
 	goToClaw()
-	toServer:FireServer("play", 1) -- and a claw go just paid for
+	toServer:FireServer("play", 1) -- and a claw go just paid for, at its grab
+	Mock.step(0.3)
+	toServer:FireServer("drop", { toy = 1, time = Mock.now })
 	Mock.step(0.04)
 	check(session().game and data().coins < 500, "a claw go is under way")
 	before = { removed = data().pad.removed, value = parts(data()) }

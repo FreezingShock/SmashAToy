@@ -70,9 +70,22 @@ function ClawPlayer.press(_, key: string?)
 	Mock.bound.Claw("Claw", BEGIN, if key then { KeyCode = roblox.Enum.KeyCode[key] } else nil)
 end
 
+-- waits until a paid play can be grabbed: its odds are on screen
+function ClawPlayer.ready(self)
+	Mock.step(1 / 30) -- the screen catches up with what was just lit
+	for _ = 1, 900 do
+		if not string.find(self:texts(), "ODDS...", 1, true) then
+			return
+		end
+		Mock.step(1 / 30)
+	end
+	error("the odds never showed")
+end
+
 -- lets the claw go over a toy and sees the cards through, or skips them ("skip")
 function ClawPlayer.drop(self, how: string?)
 	Mock.step(0.5)
+	self:ready()
 	self:press()
 	self:cardsHit(how)
 end

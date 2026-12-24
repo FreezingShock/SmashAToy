@@ -5,6 +5,7 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
+local Rarity = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rarity"))
 local Icons = require(script.Parent.Icons)
 local Settings = require(script.Parent.Settings)
 local Tag = require(script.Parent.Tag)
@@ -16,6 +17,8 @@ local ClawHud = {}
 
 local page: Frame? = nil
 local compact = false
+local grabWords: TextLabel? = nil
+local kind: TextLabel? = nil -- the rarity over the prize's name
 local aimLayer: Frame, clock: TextLabel, prize: Frame, prizeName: TextLabel, prizeWorth: TextLabel
 local tags: Frame
 local tagged = ""
@@ -75,7 +78,7 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 	local picture = Icons.new(`claw_{string.lower(rarity)}`, high, prize)
 	picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, high * 0.36, 0.5, 0), 3
 	local words = Ui.clear({ Position = UDim2.fromOffset(high * 0.86, 0), Size = UDim2.new(1, -high * 0.86 - 12, 1, 0), ZIndex = 2, Parent = prize })
-	Ui.text({ Position = UDim2.fromScale(0, 0.09), Size = UDim2.fromScale(1, 0.22), FontFace = Theme.Fonts.button, TextWrapped = false,
+	kind = Ui.text({ Position = UDim2.fromScale(0, 0.09), Size = UDim2.fromScale(1, 0.22), FontFace = Theme.Fonts.button, TextWrapped = false,
 		TextSize = if compact then 11 else 16, TextColor3 = color:Lerp(C.text, 0.6), TextXAlignment = Enum.TextXAlignment.Left,
 		Text = string.upper(rarity), Parent = words })
 	prizeName = Ui.text({ Position = UDim2.fromScale(0, 0.31), Size = UDim2.fromScale(1, 0.36), TextScaled = true, TextWrapped = false,
@@ -94,9 +97,10 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 		TextSize = if compact then 21 else 34, TextColor3 = C.gold, Text = "", ZIndex = 2, Parent = clockBox })
 
 	local dropSize = if compact then UDim2.fromOffset(136, 78) else UDim2.fromOffset(220, 108)
-	Ui.button({ parent = aimLayer, face = "red", text = "GRAB!", size = dropSize, anchor = Vector2.new(1, 1),
+	local grab = Ui.button({ parent = aimLayer, face = "red", text = "GRAB!", size = dropSize, anchor = Vector2.new(1, 1),
 		position = UDim2.new(1, if compact then -26 else -44, 1, if compact then -22 else -44),
-		textSize = if compact then 32 else 50 }, onDrop)
+		textSize = if compact then 28 else 42 }, onDrop)
+	grabWords = grab.label
 
 	if not UserInputService.TouchEnabled then
 		local hint = Ui.card({ Name = "Keys", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 36, 1, -40),
@@ -106,7 +110,7 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 			local key = Ui.box({ Position = UDim2.fromOffset(14, y + 2), Size = UDim2.fromOffset(84, 28), BackgroundColor3 = C.cream,
 				ZIndex = 2, Parent = hint }, 7)
 			Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = 18, TextColor3 = C.ink, Text = line[1], Parent = key })
-			Ui.text({ Position = UDim2.fromOffset(108, y), Size = UDim2.new(1, -120, 0, 32), FontFace = Theme.Fonts.body, TextSize = 19,
+			Ui.text({ Name = if i == 1 then "First" else "Then", Position = UDim2.fromOffset(108, y), Size = UDim2.new(1, -120, 0, 32), FontFace = Theme.Fonts.body, TextSize = 19,
 				TextXAlignment = Enum.TextXAlignment.Left, Text = line[2], ZIndex = 2, Parent = hint })
 		end
 	end
@@ -159,6 +163,12 @@ function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, odds: s
 		clock.TextColor3 = tone
 		clockRim(tone)
 	end
+	-- the lit toy's own rarity, which need not be the machine's
+	if kind and rarity then
+		kind.Text = string.upper(rarity)
+		local trim = Rarity.Info[rarity].trim
+		kind.TextColor3 = Color3.fromRGB(trim[1], trim[2], trim[3]):Lerp(C.text, 0.6)
+	end
 	prizeName.Text = name or "Pick a toy"
 	prizeName.TextColor3 = if name then C.text else C.muted
 	local more = (if odds then `  •  {odds}` else "") .. (if note then `  •  {note}` else "")
@@ -182,6 +192,71 @@ end
 
 function ClawHud.tip(text: string)
 	tip.Text = text
+end
+
+-- A paid play: the price on GRAB!, and BACK, which leaves without paying. `ready` false while the odds are
+-- still being worked out: nothing can be bought before they show.
+function ClawHud.price(price: string?, ready: boolean)
+	if not aimLayer or not grabWords then
+		return
+	end
+	grabWords.Text = if not ready then "ODDS..." elseif price then `GRAB {price}` else "GRAB!"
+	local hint = price and aimLayer:FindFirstChild("Keys")
+	local first = hint and hint:FindFirstChild("First")
+	if first then
+		first.Text = "a toy to see its odds"
+	end
+end
+
+function ClawHud.back(onBack: () -> ())
+	if aimLayer and not aimLayer:FindFirstChild("Back") then
+		local button = Ui.button({ parent = aimLayer, face = "violet", text = "BACK", size = if compact then UDim2.fromOffset(92, 44) else UDim2.fromOffset(150, 66),
+			anchor = Vector2.new(1, 1), position = UDim2.new(1, if compact then -26 else -44, 1, if compact then -108 else -166),
+			textSize = if compact then 20 else 30 }, onBack)
+		button.root.Name = "Back"
+	end
+end
+
+-- The chance of ending on each toy if the lit one is grabbed: a tag over every toy, adding up to 100%, and a
+-- line for what else the cards can do. `tags` are { at = place on the page in pixels, chance, picked }.
+function ClawHud.landing(tags: { { at: Vector2, chance: number, picked: boolean } }?, extra: string?)
+	if not aimLayer then
+		return
+	end
+	local layer = aimLayer:FindFirstChild("Landing")
+	if not layer then
+		layer = Ui.clear({ Name = "Landing", Size = UDim2.fromScale(1, 1), Parent = aimLayer })
+	end
+	layer.Visible = tags ~= nil
+	if not tags then
+		return
+	end
+	for i, entry in tags do
+		local chip = layer:FindFirstChild("Chance" .. i)
+		if not chip then
+			chip = Ui.card({ Name = "Chance" .. i, AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = C.window, Parent = layer }, C.edge)
+			Ui.text({ Name = "Text", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextWrapped = false, ZIndex = 2, Parent = chip })
+		end
+		local percent = entry.chance * 100
+		local text = if percent >= 9.95 then `{math.floor(percent + 0.5)}%` elseif percent >= 0.05 then `{math.floor(percent * 10 + 0.5) / 10}%` else "<0.1%"
+		local big = entry.picked
+		chip.Size = if big then UDim2.fromOffset(if compact then 76 else 132, if compact then 24 else 38)
+			else UDim2.fromOffset(if compact then 44 else 68, if compact then 17 else 26)
+		chip.Text.Text = if big then `KEEP {text}` else text
+		chip.Text.TextSize = if big then (if compact then 15 else 24) else (if compact then 11 else 17)
+		chip.Text.TextColor3 = if big then C.green else C.cream
+		chip.ZIndex = if big then 3 else 2
+		local point = entry.at / scaler.Scale
+		chip.Position = UDim2.fromOffset(point.X, point.Y)
+	end
+	local note = layer:FindFirstChild("Extra")
+	if not note then
+		note = Ui.text({ Name = "Extra", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -10 else -18),
+			Size = UDim2.fromOffset(if compact then 380 else 640, if compact then 20 else 30), FontFace = Theme.Fonts.body,
+			TextSize = if compact then 12 else 19, TextColor3 = C.cream, ZIndex = 4, Parent = layer })
+		Theme.outline(note, nil, 0.14)
+	end
+	note.Text = extra or ""
 end
 
 -- a hit word that pops and fades
