@@ -618,7 +618,7 @@ end
 function BuildButtons.setState(new: any)
 	state = new
 	local plot = ownPlot()
-	if arriving == nil and plot and new.built and Hud.freshStart() and Panorama.active() and Unbuilt.known(plot) then
+	if arriving == nil and plot and new.built and not new.built.claw and Hud.freshStart() and Panorama.active() and Unbuilt.known(plot) then
 		arriving = "held"
 		for _, id in { "pad", "sell", "toy" } do
 			Unbuilt.hold(plot, id)
@@ -735,9 +735,17 @@ function BuildButtons.update()
 	local covered = Hud.isPanelOpen() or Panorama.active() or not Hud.free()
 	local now, eye = os.clock(), Workspace.CurrentCamera.CFrame.Position
 	for id, pad in pads do
-		stepPad(id, pad, now, eye, root and root.Position, covered, if compact then math.clamp(scaler.Scale * 1.15, 0.5, 0.8) else 1)
+		stepPad(id, pad, now, eye, root and root.Position, covered, if compact then math.clamp(scaler.Scale * 0.85, 0.45, 0.62) else 1)
 	end
 end
+
+Settings.changed(function(id)
+	if id == "glow" then
+		for _, pad in pads do
+			pad.key = "" -- drawn again, with or without its glow
+		end
+	end
+end)
 
 -- the buttons on the floor now, for the guide
 function BuildButtons.spot(id: string): Vector3?

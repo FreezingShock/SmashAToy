@@ -30,6 +30,7 @@ export type Button = {
 local function picture(kind: string, on: BasePart)
 	local gui = Ui.make("SurfaceGui", { Name = "Picture", Face = Enum.NormalId.Top, SizingMode = Enum.SurfaceGuiSizingMode.FixedSize, LightInfluence = 0,
 		CanvasSize = Vector2.new(168, 168), Brightness = 1.1, ClipsDescendants = false, Parent = on })
+	gui:SetAttribute("Icon", kind)
 	local cell, edge = 12, 6
 	-- a dark edge all round keeps the white apart from the lit cap
 	for layer, color in { INK, WHITE } do
