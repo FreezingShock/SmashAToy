@@ -16,7 +16,7 @@ Roblox's rules below were read on 2026-12-24: [passes](https://create.roblox.com
 3. Nothing extra for members: Roblox takes its Plus discount off by itself, and the shop shows that price.
 4. Gifts are parked. When they come back: one more product for each pass and product that is not a first-time deal, a party or a charge, at the normal price, named "Gift: ...", id under `gifts`.
 5. When everything under [Before it opens](shop.md#before-it-opens) is done and Nate says go: put the passes on sale and set `Store.Open` to true.
-6. In a private test server, buy one pass and one product, rejoin, and check both are still there.
+6. Before letting the public in, one real purchase with a **second account**: Studio only pretends to sell, and the creator owns every pass. The account must not be the group's owner and needs about 55 Robux. With the build of step 5 live and the experience still private, let that account in, buy Confetti Smash (49) and Loose Change (5), and look for the reveal, the coins and YOURS on the pass. Leave, join again: the pass is still YOURS, the coins are there once, and a finished toy bursts into confetti.
 7. After launch, free trials for passes can go on (the code is ready), and Roblox's own shop button stays off.
 
 The tables come from `Store.luau`: run `lune run tools/shop_launch` after any change to an item. Coin amounts are left out of the texts, since they grow and are tuned; the shop shows them.
@@ -26,7 +26,7 @@ The tables come from `Store.luau`: run `lune run tools/shop_launch` after any ch
 | Id | Name | Robux | Description to paste | Make it now |
 |---|---|---|---|---|
 | `double_coins` | Double Coins | 249 | Every sale pays double, forever. | yes |
-| `vip` | VIP Smasher | 199 | Every sale pays 25% more, every hit breaks 25% more, and your Arcade gets a golden sign. Forever. | yes |
+| `vip` | VIP Smasher | 199 | Every sale pays 25% more, every hit breaks 25% more, and your Arcade gets a golden sign and arch. Forever. | yes |
 | `titan_arms` | Titan Arms | 149 | Every hit breaks 50% more, with every tool. Forever. | yes |
 | `quick_fuse` | Quick Fuse | 79 | Big tools recharge 50% faster. Forever. | yes |
 | `mega_magnet` | Mega Magnet | 79 | Pick up toy parts from three times as far. Forever. | yes |

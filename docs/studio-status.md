@@ -304,6 +304,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Confetti Smash and Rainbow Claw | shop | Buy both in a play test: a finished toy bursts into confetti and the claw runs slowly through the colors, also on a second player's screen |
 | SHOP, small fixes | shop | With Reduce flashing on, the labels on a prize's card and the rays behind the title's logo and pop-ups hold still. Scrolling on a real phone |
 | Shop section buttons, cart picture in the middle | shop | SHOP, computer and phone: point at, press and pick each section button; the picked one is bright, glows and points at the page, and its picture rocks. The cart sits in the middle of its buttons on cards and in the header, and beside ADD TO CART |
+| Roblox Plus prices in the cart, pop-up deals and coin cards | shop | With Roblox Plus: the normal price is crossed out on each cart row, under the total, beside BUY on the big deal, on the small card, and on coin cards that also say what the next pack holds |
+| Buying a pass without owning it | shop | `Kit.arm({ passes = false })`, Play: no pass says YOURS. Buy each: reveal, YOURS, and its perk works (VIP: golden sign; Rainbow Claw: colors; Mega Magnet: parts from three times as far). Play again: none owned |
 | Real prices in SHOP, gifts parked | shop | Every price is the one Roblox asks. On an account with Roblox Plus: the lower price on the button and the old one struck through beside it, on cards, item page, cart and pop-up deals. No gift button anywhere |
 | The collection book, the rest | ui | Phone, gamepad, CLAIM ALL, NEW tags clearing |
 | The collection book and settings on a phone | ui | Layout |
