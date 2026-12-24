@@ -4,22 +4,22 @@ The steps on Roblox, and every pass and product with its text. How the shop work
 
 ## Going on sale
 
-Nate decides this step; prices and sales are on Nate's account.
+Nate decides this; sales are on Nate's account.
 
 Roblox's rules below were read on 2026-12-24: [passes](https://create.roblox.com/docs/production/monetization/passes), [developer products](https://create.roblox.com/docs/production/monetization/developer-products), [its Shop](https://create.roblox.com/docs/production/monetization/shop).
 
-1. Upload any new sheet in `art/shop/sheets/` and put its Image id in `StoreIds.sheets`. Nine are up (2026-12-24).
+1. Upload any new sheet in `art/shop/sheets/` and put its Image id in `StoreIds.sheets`. Ten are up (2026-12-24).
 2. Make each pass and product marked "yes" below, with the picture `art/shop/products/<id>.png` (512 x 512; Roblox cuts it to a circle), and put its id in `StoreIds.luau`. Done 2026-12-24 for all but the three with Lucky Potion time; `python3 tools/shop_check.py` compares them with Roblox.
-   - **Passes stay off sale until launch.** Roblox always lists a pass in its own shop, so one on sale can be bought while ours is closed.
-   - **Products stay unlisted** (Monetization, Shop, Item catalog, Hide from Shop). Our shop still sells them; a listed one can be bought past our checks.
-   - **Managed pricing off** for each item. New ones [join by themselves](https://create.roblox.com/docs/production/monetization/managed-pricing), and it could make a pack dearer than its parts.
+   - **Passes stay off sale until launch.** Roblox always lists a pass in its own shop, even while ours is closed.
+   - **Products stay unlisted** (Monetization, Shop, Item catalog, Hide from Shop). Our shop still sells them; listed, it skips our checks.
+   - **Managed pricing off** for each item. New ones [join by themselves](https://create.roblox.com/docs/production/monetization/managed-pricing) and could make a pack dearer than its parts.
 3. Nothing extra for members: Roblox takes its Plus discount off by itself, and the shop shows that price.
-4. Gifts are parked. When they come back: one more product for each pass and product that is not a first-time deal, a party or a charge, at the normal price, named "Gift: ...", id under `gifts`.
-5. When everything under [Before it opens](shop.md#before-it-opens) is done and Nate says go: answer the questionnaire again, publish a build with `Store.Open` true, then put the seven passes on sale: [Creations](https://create.roblox.com/dashboard/creations), the game, Monetization, Passes, open one, Sales, turn on "Item for Sale", type its price from the table below, save. The shop shows a pass to everyone who joins after that. To close again: `Store.Open` false, publish, passes off sale.
-6. Before letting the public in, one real purchase with a **second account**: Studio only pretends to sell, and the creator owns every pass. The account must not be the group's owner and needs about 55 Robux. With the build of step 5 live and the experience still private, let that account in, buy Confetti Smash (49) and Loose Change (5), and look for the reveal, the coins and YOURS on the pass. Leave, join again: the pass is still YOURS, the coins are there once, and a finished toy bursts into confetti.
+4. Gifts are parked. When they come back: one more product per pass and product (not first-time deals, parties or charges), at the normal price, named "Gift: ...", id under `gifts`.
+5. When everything under [Before it opens](shop.md#before-it-opens) is done and Nate says go: answer the questionnaire again, publish a build with `Store.Open` true, then put the seven passes on sale: [Creations](https://create.roblox.com/dashboard/creations), the game, Monetization, Passes, open one, Sales, turn on "Item for Sale", type its price from the table below, save. Players who join after that see it. To close again: `Store.Open` false, publish, passes off sale.
+6. Before letting the public in, one real purchase with a **second account**: Studio only pretends, and the creator owns every pass. The account must not be the group's owner and needs about 55 Robux. With the build of step 5 live and the experience still private, let that account in, buy Confetti Smash (49) and Loose Change (5), and look for the reveal, the coins and YOURS on the pass. Leave, join again: the pass is still YOURS, the coins are there once, and a finished toy bursts into confetti.
 7. After launch, free trials for passes can go on (the code is ready), and Roblox's own shop button stays off.
 
-The tables come from `Store.luau`: run `lune run tools/shop_launch` after any change to an item. Coin amounts are left out of the texts, since they grow and are tuned; the shop shows them.
+The tables come from `Store.luau`: run `lune run tools/shop_launch` after any change to an item. Texts leave out coin amounts, which grow; the shop shows them.
 
 ### Passes
 

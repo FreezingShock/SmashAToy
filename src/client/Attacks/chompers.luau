@@ -11,6 +11,7 @@ local Shots = require(script.Parent.Parent.Shots)
 
 local HOP = 0.13 -- seconds from one bite to the next spot
 local GAPE = 0.12 -- seconds before a bite is due that the mouth starts to open
+local BIG, STEPS = 1.6, 6 -- how much they grow on the way to the toy, and in how many steps
 local FREE = 2 -- hops across the floor when there is no toy to eat
 local IDLE = 1.3 -- with no bite for this long the toy is gone and they leave
 
@@ -52,7 +53,7 @@ function Chompers.launch(ctx: any)
 	-- the toy's middle is on past the spot that was hit
 	local away = if root then (ctx.target - root.Position) * Vector3.new(1, 0, 1) else Vector3.zAxis
 	local middle = ctx.target + (if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis) * 4
-	local prop = Prop.new("chompers", 1.6, nil, tier)
+	local prop = Prop.new("chompers", 1, nil, tier) -- as big as in the hand
 	local me: any = { from = start, to = facing(ctx.target, middle), time = 0, span = ctx.delay, height = 4, quiet = -ctx.delay, snap = 1, left = bites, own = ctx.own, tier = tier, calm = ctx.calm, turn = 0 }
 	local running: RBXScriptConnection
 	function me.finish()
@@ -78,6 +79,11 @@ function Chompers.launch(ctx: any)
 		me.quiet += dt
 		me.snap = math.min(1, me.snap + dt / 0.3)
 		local t = math.min(1, me.time / me.span)
+		if me.left == bites and me.quiet < 0 then
+			prop:size(1 + (BIG - 1) * math.floor(t * STEPS) / STEPS)
+		else
+			prop:size(BIG)
+		end
 		me.at = me.from:Lerp(me.to, t) + Vector3.new(0, 4 * t * (1 - t) * me.height, 0)
 		-- shut on the bite, bouncing off its own teeth, then chattering, and wide open for the next one
 		local due = ctx.info.biteGap or 0.5

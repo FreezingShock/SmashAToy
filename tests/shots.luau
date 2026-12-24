@@ -36,6 +36,44 @@ local function shotOf(tool, changes: { [string]: any }?)
 	return shot
 end
 
+-- what flies is what was held: the same pieces, sizes, colors and materials at every stage
+local ToolModels = load("ToolModels", shared:FindFirstChild("Models"))
+local Attacks = shared:FindFirstChild("Attacks")
+for id, groups in { disc = { "disc" }, dynamite = { "stick" }, anvil = { "anvil" }, nuke = { "bomb" }, blackhole = { "orb", "ring" }, rocket = { "nose" } } do
+	local hidden = load(id, Attacks).hide
+	for tier = 0, 5 do
+		local drawn = {}
+		List[id].frame(shotOf(Tools.get(id), { tier = tier }), 0, function(_, look, _, size, color, clear)
+			if Kit.Looks[look] then
+				local material, shape = table.unpack(Kit.Looks[look])
+				table.insert(drawn, { size = size, color = color, material = material, shape = shape, clear = clear or 0 })
+			end
+		end)
+		for _, group in groups do
+			check(hidden[group], `{id} takes its {group} out of the hand`)
+			local held = 0
+			for _, spec in ToolModels.dressed(id, tier) do
+				if spec.group == group then
+					held += 1
+					local size, color = V.new(table.unpack(spec[1])), C3.fromRGB(table.unpack(spec[3]))
+					local found
+					for i, one in drawn do
+						local off = V.new(one.color.R - color.R, one.color.G - color.G, one.color.B - color.B)
+						if (one.size - size).Magnitude < 1e-3 and off.Magnitude < 1e-3 and one.material == spec[4]
+							and one.shape == (spec[5] or "Block") and one.clear == (spec.clear or 0) then
+							found = i
+							break
+						end
+					end
+					assert(found, `FAILED: {id} at stage {tier} flies without a piece of its {group} as held: {spec[4]} {size}`)
+					table.remove(drawn, found)
+				end
+			end
+			check(held > 0, `{id} has a {group} at stage {tier}`)
+		end
+	end
+end
+
 local MOST = 110 -- pieces in one frame
 local kinds = { effect = true, follow = true, light = true, sound = true, shake = true }
 for _, tool in Tools.List do
