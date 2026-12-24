@@ -158,7 +158,8 @@ function Pool.oneIn(chance: number): string
 	if chance <= 0 then
 		return "0%"
 	end
-	local n = math.max(1, 1 / math.max(chance, 1e-15))
+	-- rounded before the letter is picked, or a hair under a billion reads "1 in 1000M"
+	local n = Pool.rounded(chance)
 	local suffix = ""
 	for _, big in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" } } do
 		if n >= big[1] then
@@ -166,18 +167,8 @@ function Pool.oneIn(chance: number): string
 			break
 		end
 	end
-	local digits = math.floor(math.log10(n)) + 1
-	local step = 10 ^ (digits - (if suffix == "" then 3 else 2))
-	if suffix == "" and n < 10 then
+	if suffix ~= "" or n < 10 then
 		-- a decimal for the common ones, or 75% would read "1 in 1"
-		return `1 in {string.gsub(string.format("%.1f", n), "%.0$", "")}`
-	end
-	if step > 0 and (suffix ~= "" or step >= 1) then
-		n = math.floor(n / step + 0.5) * step
-	else
-		n = math.floor(n + 0.5)
-	end
-	if suffix ~= "" then
 		return `1 in {string.gsub(string.format("%.1f", n), "%.0$", "")}{suffix}`
 	end
 	local text = tostring(math.floor(n + 0.5))

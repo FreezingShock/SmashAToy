@@ -64,7 +64,7 @@ do
 end
 
 -- the reset ------------------------------------------------------------------
-local TIER = { duck = 1, frog = 2, dragon = 7 }
+local TIER = { duck = 1, frog = 2, dragon = 7, beyond = 9 }
 local function tierOf(id)
 	return TIER[id]
 end
@@ -128,6 +128,14 @@ do
 	check(Rules.openVault(data, tierOf) == 0 and #data.vault == 2, "never into a full line")
 	table.remove(data.stash)
 	check(Rules.openVault(data, tierOf) == 1 and #data.vault == 1 and data.vault[1].id == "from_the_future", "an unknown toy stays put away")
+
+	-- a toy past Divine (tier 8 and up) comes back with the Divine machine, the last there is
+	data.stash = {}
+	data.vault = { toy("beyond") }
+	data.tier = 6
+	check(Rules.openVault(data, tierOf) == 0, "a toy past Divine waits for the Divine machine")
+	data.tier = 7
+	check(Rules.openVault(data, tierOf) == 1 and #data.vault == 0 and data.stash[1].id == "beyond", "and comes back with it")
 
 	-- a full line and a toy on the pad: nothing is dropped
 	data = rich()
