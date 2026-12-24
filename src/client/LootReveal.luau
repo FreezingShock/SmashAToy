@@ -149,6 +149,25 @@ local function rain(layer: Frame, w: number, h: number, tx: number, ty: number, 
 	end
 end
 
+-- the striped rays turn and sway a little for as long as they are there
+local TURN, SWAY = 9, 0.7 -- degrees a second, radians of the sway a second
+local function turn(root: Frame, rays: GuiObject, at: UDim2, reach: number)
+	if Anim.reduced() then
+		return
+	end
+	local clock = 0
+	local running: RBXScriptConnection
+	running = RunService.RenderStepped:Connect(function(dt: number)
+		if not root.Parent then
+			running:Disconnect()
+			return
+		end
+		clock += dt
+		rays.Rotation = clock * TURN % 360
+		rays.Position = at + UDim2.fromOffset(math.sin(clock * SWAY) * reach, math.sin(clock * SWAY * 1.6) * reach * 0.6)
+	end)
+end
+
 -- where each of `count` prizes stands, by its middle, and how big they are
 local function places(count: number, wide: number, compact: boolean): ({ Vector2 }, Vector2)
 	local rows = math.ceil(count / ACROSS)
@@ -186,7 +205,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 	if Art.ready("burst") then
 		local made = Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side * 2.1, side * 2.1),
 			ImageColor3 = color, ImageTransparency = 0.45, ZIndex = 2, Parent = root })
-		Anim.drift(made, 60, { Rotation = 240 })
+		turn(root, made, at, side * 0.03)
 		rays = made
 	end
 	local motes = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side * 1.9, side * 1.1), ZIndex = 3, Parent = root })

@@ -145,4 +145,39 @@ local function opened(rarity: string?): string
 end
 check(string.find(opened("Mythic"), "reveal_mythic", 1, true) and not string.find(opened("Mythic"), "tierup", 1, true), "a chest of a rarity opens in its way")
 check(string.find(opened(nil), "tierup", 1, true), "what has no rarity keeps the plain burst")
+
+-- the striped rays behind it never stop turning ----------------------------------------------
+local Art, Anim = get(Arcade.client, "Art"), get(Arcade.client, "Anim")
+local ready, new = Art.ready, Art.new
+local rays: any = nil
+Art.ready = function(name: string)
+	return name == "burst" or ready(name)
+end
+Art.new = function(name: string, props: any)
+	local made = if ready(name) then new(name, props) else Mock.Instance.new("ImageLabel", props.Parent)
+	if name == "burst" then
+		rays = made
+	end
+	return made
+end
+local function waiting(): any
+	return LootReveal.new(game.gui, false, { name = "Chest", color = C.gold, strength = 0.8, rarity = "Epic", prizes = {}, thing = function()
+		return {}
+	end })
+end
+local scene = waiting()
+for _, after in { 1, 90 } do
+	Mock.step(after, 1 / 10)
+	local turned, place = rays.Rotation, rays.Position
+	Mock.step(1, 1 / 30)
+	check(rays.Rotation ~= turned and rays.Position ~= place, `still turning and swaying after {after} seconds`)
+end
+scene.root:Destroy()
+Anim.setReducedMotion(true)
+scene = waiting()
+local turned = rays.Rotation
+Mock.step(1, 1 / 30)
+check(rays.Rotation == turned, "but not for who asked for less motion")
+Anim.setReducedMotion(false)
+scene.root:Destroy()
 Arcade.done("particles")
