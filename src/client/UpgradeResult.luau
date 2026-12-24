@@ -29,7 +29,7 @@ function UpgradeResult.panel(parent: Instance, compact: boolean, actions: Panels
 	local rarity = Rarity.Order[b]
 	local kit = Panels.kit
 	local window, header = kit.frame(parent, compact, kind.rim, `{kind.title} UPGRADED`, if compact then 380 else 620)
-	kit.closeAndCoins(header, compact, actions.close)
+	local coins = kit.closeAndCoins(header, compact, actions.close)
 
 	local wide, top = if compact then 804 else 1120, if compact then 62 else 108
 	local picture = if compact then 112 else 196
@@ -67,7 +67,9 @@ function UpgradeResult.panel(parent: Instance, compact: boolean, actions: Panels
 		size = UDim2.fromOffset(if compact then 260 else 420, if compact then 46 else 84), position = UDim2.new(0.5, 0, 1, if compact then -10 else -22) }, actions.close)
 	go.root.Name = "Continue"
 
-	return { name = "upgraded", root = window, draw = function() end }
+	return { name = "upgraded", root = window, draw = function(state: any)
+		Ui.setCoins(coins, state.coins)
+	end }
 end
 
 return UpgradeResult

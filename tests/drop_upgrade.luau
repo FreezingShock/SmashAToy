@@ -80,14 +80,21 @@ check(data.coins == coins and data.dropTier == 1, "no further without a better c
 
 game.toServer:FireServer("clawUp", Rules.clawPath(data, Economy)[3].index)
 Mock.step(Morph.times(3).total + 1)
-local continued = false
+local continued, badge = false, false
+local shown = string.reverse((string.gsub(string.reverse(tostring(math.floor(data.coins + 0.5))), "(%d%d%d)", "%1,")))
+shown = string.gsub(shown, "^,", "")
+Mock.step(1) -- the badge counts up to the coins
 for _, d in game.gui:GetDescendants() do
 	if d.Name == "Continue" then
 		continued = true
+		for _, label in d.Parent:GetDescendants() do
+			badge = badge or (label:IsA("TextLabel") and label.Text == shown)
+		end
 		d.Activated:Fire()
 	end
 end
 check(continued, "the result card is up after the whole camera move, with no tap")
+check(badge, "and its badge shows the coins the player has")
 Mock.step(0.5)
 walkUp()
 Mock.step(0.5)
