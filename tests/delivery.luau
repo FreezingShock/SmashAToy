@@ -175,7 +175,11 @@ check(Mock.now >= session.risingUntil and session.pad.grid.count == session.pad.
 local settled = lowest(onPad)
 
 -- the next one waits in line; clicking during the trip skips it
-winning(8)
+local fresh = 8
+while claw.pit.toys[fresh].id == claw.last.result.id do
+	fresh -= 1 -- a toy won before would only get the short trip
+end
+winning(fresh)
 local queue = plot:FindFirstChild("Conveyor"):FindFirstChild("Queue")
 local waiting = queue:GetChildren()[1]
 check(waiting and lowest(waiting) < floor, "a toy for the line is under the hatch until then")
