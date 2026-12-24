@@ -94,7 +94,10 @@ for job, count in { claw = "tickets", drop = "capsules", cannon = "fuses" } do
 	Mock.step(15)
 	session().game = nil
 	if within(20, function()
-		return bots().t1:GetAttribute("Act") == "walk" and bots().t1:GetAttribute("Status") == "Off to win you a toy"
+		local bot = bots().t1
+		-- a long enough leg: a few studs' one is over before the player could sit down
+		return bot:GetAttribute("Act") == "walk" and bot:GetAttribute("Status") == "Off to win you a toy"
+			and (bot:GetAttribute("To") - bot:GetAttribute("From")).Magnitude > 8
 	end) then
 		Mock.step(0.3)
 		local state = bots().t1

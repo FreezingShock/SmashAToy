@@ -308,11 +308,6 @@ Config.Conveyor = {
 	Settle = 0.3, -- seconds it squashes and springs back once down
 	Retract = 0.35, -- seconds the arm takes to pull back
 	Step = 0.55, -- seconds for the line to move up
-	Open = 0.4, -- seconds the hatch's doors take to swing open, or shut
-	Raise = 0.6, -- seconds a new toy then takes to come up out of it, as a claw comes down for it
-	Pull = 1.2, -- or seconds a claw that already has the toy takes to pull it from there to the rail
-	Shut = 0.7, -- seconds the hatch stays open after the claw has taken the toy
-	Enter = 1.6, -- seconds it then takes to the back of the line
 	Lower = 0.85, -- seconds a claw takes to lower a toy just won onto an empty pad
 	LetGo = 0.2, -- then to open
 	Leave = 0.5, -- and to go back up out of sight
@@ -342,6 +337,14 @@ Config.Rarity = {
 	Legendary = { tier = 5, color = Color3.fromRGB(255, 180, 40) },
 	Mythic = { tier = 6, color = Color3.fromRGB(255, 80, 200) },
 	Divine = { tier = 7, color = Color3.fromRGB(90, 235, 255) },
+	Astral = { tier = 8, color = Color3.fromRGB(255, 232, 140) },
+	Primal = { tier = 9, color = Color3.fromRGB(255, 70, 48) },
+	Abyssal = { tier = 10, color = Color3.fromRGB(0, 214, 178) },
+	Eternal = { tier = 11, color = Color3.fromRGB(255, 128, 168) },
+	Paradox = { tier = 12, color = Color3.fromRGB(232, 230, 250) },
+	Infinite = { tier = 13, color = Color3.fromRGB(170, 120, 255) },
+	Cosmic = { tier = 14, color = Color3.fromRGB(127, 168, 255) },
+	Singularity = { tier = 15, color = Color3.fromRGB(255, 150, 24) },
 }
 
 -- the toy's reactions

@@ -18,11 +18,11 @@ Odds.Note = "Chances are rounded, so the ones shown may not add up to exactly 10
 export type Line = { id: string?, name: string, percent: number, oneIn: number?, value: number?, color: { number }? }
 
 -- the chance of each rarity from a machine of a level, or of its golden play
-function Odds.rarities(tier: number, stage: number, golden: boolean?, lucky: boolean?): { Line }
+function Odds.rarities(tier: number, stage: number, golden: boolean?, lucky: boolean?, rebirths: number?): { Line }
 	local out = {}
-	for rarity, percent in Pool.odds(Economy, tier, stage, { golden = golden, luck = lucky }) do
+	for rarity, percent in Pool.odds(Economy, tier, stage, { golden = golden, luck = lucky, rebirths = rebirths }) do
 		if percent > 0 then
-			local name = Rarity.Order[rarity]
+			local name = Rarity.All[rarity]
 			table.insert(out, { name = name, percent = percent, oneIn = math.floor(1000 / percent + 0.5) / 10, color = Rarity.Info[name].trim })
 		end
 	end
@@ -38,7 +38,7 @@ function Odds.pool(names: { { string } }, tier: number, stage: number, lucky: bo
 			for i, name in names[rarity] do
 				lines[i] = { name = name, percent = percent / #names[rarity] }
 			end
-			table.insert(out, { rarity = Rarity.Order[rarity], lines = lines })
+			table.insert(out, { rarity = Rarity.All[rarity], lines = lines })
 		end
 	end
 	return out

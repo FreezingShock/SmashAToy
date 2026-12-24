@@ -245,7 +245,7 @@ function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 },
 	end
 	live.prize = key
 	local held = cups[best]
-	local rarity = Economy.ToyTiers[held.rarity or tier]
+	local rarity = Economy.toy(held.rarity or tier)
 	live.kicker.Text = `{string.upper(rarity.rarity)}{if held.new then "  •  NEW" else ""}{if gold > 1 then `  •  GOLD x{gold}` else ""}`
 	live.name.Text = Traits.title(names(held.id), held.trait, held.size)
 	live.worth.Text = `{percent}%  •  Worth {Ui.number(math.floor(rarity.value * Economy.Worth * gold * stage * Traits.value(held.trait, held.size) + 0.5))}`

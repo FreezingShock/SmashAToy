@@ -198,6 +198,8 @@ check(last.result and last.result.grade == "Mint", "round is won")
 check(last.result.trait == "golden" and last.result.size == "huge", "the result carries the roll")
 check(math.abs(last.result.mult - 1.25 * Traits.value("golden", "huge")) < 1e-6, "the result shows the full multiplier")
 Mock.step(2)
+toServer:FireServer("seen") -- the reveal is read: the arm takes it off the rail
+Mock.step(5)
 
 local toyFolder = plot:FindFirstChild("Toy")
 local aura = find(toyFolder, "Aura")

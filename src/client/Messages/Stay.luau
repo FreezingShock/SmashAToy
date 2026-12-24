@@ -44,7 +44,7 @@ local function reveal(won: Won)
 			name = won.name,
 			hidden = "A free toy!",
 			color = Color3.fromRGB(info.trim[1], info.trim[2], info.trim[3]),
-			strength = table.find(Rarity.Order, won.rarity) :: number / #Rarity.Order,
+			strength = math.min(1, table.find(Rarity.All, won.rarity) :: number / #Rarity.Order),
 			auto = 1.1,
 			quick = false,
 			prizes = prizes,

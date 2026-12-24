@@ -133,6 +133,10 @@ check(Drift.value(Economy, { { id = "divine" } }, 0, 1) == D.divineValue, "and w
 made = become({ { id = "rankup" }, { id = "rankup" } }, plain, 2)
 check(made.tier == 4 and made.lifted == 2, "two rank ups are two rarities")
 check(become({ { id = "rankup" } }, plain, 7).tier == 7 and Drift.value(Economy, { { id = "rankup" } }, 0, 7) == D.divineValue, "a Divine that ranks up is worth more instead")
+for _, id in { "rankup", "mythic", "divine" } do
+	made = become({ { id = id } }, plain, 12)
+	check(made.tier == 12 and made.id == "duck" and Drift.value(Economy, { { id = id } }, 0, 12) == D.divineValue, "a toy past Divine stays what it is, and pays more")
+end
 check(become({ { id = "mythic" } }, plain, 7).id == "duck", "a MYTHIC ROLL never makes a toy worse")
 made = become({ { id = "bigbang", trait = "galaxy" } }, { id = "duck", trait = "wooden" }, 3)
 check(made.size == "colossal" and made.trait == "galaxy" and made.id == "duck", "a Big Bang: Colossal, with a rare trait, and the same toy")

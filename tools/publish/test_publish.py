@@ -10,7 +10,7 @@ GOOD = {
     "target": {"placeChecked": True, "placeId": 1, "universeId": 2},
     "on_integration": True, "checks": "success", "studio": "success",
     "older": False, "rollback": False, "save_version": 2, "last_save_version": 2,
-    "store_changed": False, "robux_ok": False,
+    "store_changed": False, "robux_ok": False, "has_settings": True,
 }
 
 
@@ -27,7 +27,7 @@ class Gate(unittest.TestCase):
             {"studio": "none"}, {"studio": "failure"}, {"studio": "pending"},
             {"target": {"placeChecked": False, "placeId": 1, "universeId": 2}},
             {"target": {"placeChecked": True, "placeId": 0, "universeId": 2}},
-            {"older": True}, {"save_version": 1}, {"store_changed": True},
+            {"older": True}, {"has_settings": False}, {"save_version": 1}, {"store_changed": True},
         ]:
             self.assertEqual(len(self.refused(**change)), 1, change)
 

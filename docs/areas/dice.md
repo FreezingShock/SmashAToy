@@ -9,7 +9,7 @@ The dice of all three toy machines and the workers: kinds, odds, bad to DIVINE r
 ## Rules
 
 - Then 3 dice roll, up to 7 (Nate), all of one kind (Nate): nothing to time. Kinds and more dice are bought in UPGRADES > DICE; the best kind owned sets the luck, any owned kind can be worn. The claw gear polishes them.
-- Bad, good and rare rolls up to a DIVINE ROLL (Nate): it always makes the toy Divine, x3, enchanted and a size bigger. A rebirth resets the dice.
+- Bad, good and rare rolls up to a DIVINE ROLL (Nate): it always makes the toy Divine, x3, enchanted and a size bigger. A rebirth resets the dice; saves from before the overhaul keep five and a matching kind.
 - A press skips the dice from the second play on, never a huge roll (`big` in `DiceKinds`): its scene always plays.
 - The dice sit in a row at the bottom (Nate). Keep the top middle clear: the claw hangs there.
 - One set of dice for every machine and the workers, with ordinary rolls that fit the machine (Nate): `Economy.Drift.decks`. The rare rolls and the STAR are the same everywhere. At Toy Drop and the Toy Cannon a rare roll changes every toy on show, because which one is won is not known yet.

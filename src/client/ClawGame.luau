@@ -142,7 +142,7 @@ local function fillPit(limit: number)
 			}
 			local rarity = prize.rarity or pit.tier
 			if rarity ~= pit.tier or prize.new then
-				shown[i].toy:base(rgb(Rarity.Info[Economy.ToyTiers[rarity].rarity].trim), if prize.new then 2.3 else 1.9)
+				shown[i].toy:base(rgb(Rarity.Info[Economy.toy(rarity).rarity].trim), if prize.new then 2.3 else 1.9)
 			end
 		end
 	end
@@ -355,9 +355,9 @@ end
 
 local function card(g: any, prize: Claw.Prize)
 	ClawHud.aim(g.deadline - now(), Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size),
-		math.floor(Economy.ToyTiers[prize.rarity or g.tier].value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5),
+		math.floor(Economy.toy(prize.rarity or g.tier).value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5),
 		if prize.chance then Pool.oneIn(prize.chance) else nil, prize.trait, prize.size,
-		Economy.ToyTiers[prize.rarity or g.tier].rarity,
+		Economy.toy(prize.rarity or g.tier).rarity,
 		if prize.new then "NEW!" elseif prize.left then `{prize.left} {if prize.left == 1 then "play" else "plays"} left` else nil)
 end
 
@@ -630,7 +630,7 @@ local function become(g: any)
 	slot.toy:destroy()
 	shown[g.index] = { prize = prize, toy = ToyModel.new(folder :: Folder, prize.id, shape(prize).scale, standing(prize), prize.trait, prize.size, "label", 2.1, true) }
 	shown[g.index].toy:label(false)
-	local rarity = Economy.ToyTiers[into.tier].rarity
+	local rarity = Economy.toy(into.tier).rarity
 	g.shake = 0.5
 	Fx.play("up_built")
 	Particles.play("reveal", standing(prize).Position + Vector3.new(0, 1, 0), { rarity = rarity, trait = into.trait, tier = into.tier, scale = 0.45 })

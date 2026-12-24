@@ -41,6 +41,7 @@ local Shops = require(script.Parent.Shops)
 local Showcase = require(script.Parent.Showcase)
 local SmashPad = require(script.Parent.SmashPad)
 local Stations = require(script.Parent.Stations)
+local SpawnPad = require(script.Parent.SpawnPad)
 local Statues = require(script.Parent.Statues)
 local Surfaces = require(script.Parent.Surfaces)
 local WallSigns = require(script.Parent.WallSigns)
@@ -599,17 +600,7 @@ local function buildHall(root: Folder): Hall
 	Belts.build(hall)
 	Showcase.hall(hall)
 
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Anchored = true
-	spawn.CanCollide = false
-	spawn.Size = Vector3.new(Layout.atrium.spawnSize, 0.2, Layout.atrium.spawnSize)
-	spawn.CFrame = CFrame.new(0, 0.15, 0)
-	spawn.Color = COLORS.aqua
-	spawn.Material = Enum.Material.Neon
-	spawn.Transparency = 0.4
-	spawn.Neutral = true
-	spawn.Duration = 0
-	spawn.Parent = hall
+	local spawn = SpawnPad.build(hall)
 
 	return {
 		model = hall,
@@ -634,10 +625,7 @@ function World.build(): ({ Plot }, Hall)
 	if baseplate then
 		baseplate:Destroy()
 	end
-	local default = Workspace:FindFirstChildOfClass("SpawnLocation")
-	if default then
-		default:Destroy()
-	end
+	SpawnPad.clearDefaults()
 
 	Lights.apply(Lighting)
 

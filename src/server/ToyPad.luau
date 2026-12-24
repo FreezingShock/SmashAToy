@@ -187,7 +187,7 @@ function ToyPad.set(session: Session, toy: any, mult: number, removed: number, t
 	end
 	session.pad = view
 	-- bag space per voxel: a whole toy fills its tier's target, however detailed it is; a Colossal one more
-	local unit = Economy.ToyTiers[tier].voxels / view.grid.total * (if size == "colossal" then Economy.ColossalBulk else 1)
+	local unit = Economy.toy(tier).voxels / view.grid.total * (if size == "colossal" then Economy.ColossalBulk else 1)
 		* (if keeper then Economy.Keepers.share else 1) -- a Keeper's parts pay less and take less room
 	local pace = if keeper then nil else Starter.pace(session.data, toy)
 	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size) * Pool.ease(Economy, tier, session.data.tier), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, number = number or given,
@@ -298,6 +298,10 @@ function ToyPad.feed(session: Session)
 	local queued = ToyPad.queued(session)
 	if queued and session.pad and session.padInfo.keeper and not session.game and os.clock() > session.landsAt then
 		ToyPad.stepAside(session)
+	end
+	if session.lineHold and os.clock() < session.lineHold and not session.pad then
+		session.feedAt = nil
+		return
 	end
 	if session.pad or session.game or session.below or World.padDue(session.plot) or not queued then
 		session.feedAt = nil

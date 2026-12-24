@@ -143,19 +143,19 @@ end
 -- the three sections ---------------------------------------------------------------------
 
 local function tierOf(toy: any): number
-	return table.find(Rarity.Order, toy.rarity) or 1
+	return table.find(Rarity.All, toy.rarity) or 1
 end
 
 -- what a toy's Core pays at the counter: its trait and size, the grip it was won with and the bonuses
 local function coreOf(state: any, toy: any): number
-	local whole = Economy.ToyTiers[tierOf(toy)].value * (toy.mult or 1) * Traits.value(toy.trait, toy.size)
+	local whole = Economy.toy(tierOf(toy)).value * (toy.mult or 1) * Traits.value(toy.trait, toy.size)
 	local cracker = (state.stats and state.stats.core) or 1
 	return whole * Economy.CoreShare * Economy.CoreBonus * cracker * sellBonus(state)
 end
 
 -- about what a toy still pays: the `share` of it that is left, and its Core, the last part to come off
 local function worthOf(state: any, toy: any, share: number): number
-	local whole = Economy.ToyTiers[tierOf(toy)].value * (toy.mult or 1) * Traits.value(toy.trait, toy.size)
+	local whole = Economy.toy(tierOf(toy)).value * (toy.mult or 1) * Traits.value(toy.trait, toy.size)
 	return math.floor(whole * (1 - Economy.CoreShare) * share * sellBonus(state) + coreOf(state, toy))
 end
 
@@ -166,7 +166,7 @@ end
 
 -- the bag space the rest of a toy takes
 local function bulkOf(toy: any, share: number): number
-	return Economy.ToyTiers[tierOf(toy)].voxels * (if toy.size == "colossal" then Economy.ColossalBulk else 1) * share
+	return Economy.toy(tierOf(toy)).voxels * (if toy.size == "colossal" then Economy.ColossalBulk else 1) * share
 end
 
 -- a toy standing on the podium, made once for each look
@@ -236,7 +236,7 @@ local function toyEntries(state: any, actions: Panels.Actions): { Entry }
 			end
 		end
 		table.insert(rows, { name = "Grip bonus", value = times(toy.mult or 1) })
-		table.insert(rows, { name = "Ticket chance", value = percent(Economy.Tickets.chance[tier]) })
+		table.insert(rows, { name = "Ticket chance", value = percent(Economy.Tickets.chance[math.min(tier, #Economy.Tickets.chance)]) })
 		table.insert(rows, { name = "Sell bonus", value = `+{percent((Economy.ToyBonus :: any)[toy.rarity] or 0)}` })
 		table.insert(rows, { name = "Times won", value = Ui.number((state.won and state.won[toy.id]) or 0) })
 		table.insert(out, {
@@ -557,7 +557,7 @@ local function tipOf(entry: Entry): TooltipCard.Tip
 		rows[i] = { icon = iconOf(info), name = info.name, value = info.value,
 			gain = if info.gain and #info.value + #info.gain <= TIP_ROOM then info.gain else nil, good = info.good }
 	end
-	local rarity = if entry.toy and entry.tags[1] then table.find(Rarity.Order, entry.tags[1].text) else nil
+	local rarity = if entry.toy and entry.tags[1] then table.find(Rarity.All, entry.tags[1].text) else nil
 	return { title = entry.name, kicker = entry.status, icon = entry.icon, toy = entry.toy, color = entry.color,
 		glow = rarity or 2, tags = entry.tags, text = if entry.toy then nil else entry.about, rows = rows }
 end
@@ -694,10 +694,10 @@ end
 -- "1 DIVINE, 2 RARE", the rarest first; empty while no Core is carried
 local function coresCarried(state: any): string
 	local names = {}
-	for i = #Rarity.Order, 1, -1 do
-		local n = (state.bagCores or {})[Rarity.Order[i]]
+	for i = #Rarity.All, 1, -1 do
+		local n = (state.bagCores or {})[Rarity.All[i]]
 		if n and n > 0 then
-			table.insert(names, `{n} {string.upper(Rarity.Order[i])}`)
+			table.insert(names, `{n} {string.upper(Rarity.All[i])}`)
 		end
 	end
 	return table.concat(names, ", ")

@@ -21,14 +21,94 @@
     },
     "StarterPlayer": {
       "$ignoreUnknownInstances": true,
-      "$properties": { "EnableMouseLockOption": false },
+      "$properties": {
+        "EnableMouseLockOption": false,
+        "CameraMaxZoomDistance": 128,
+        "CharacterUseJumpPower": false,
+        "CharacterBreakJointsOnDeath": false,
+        "AvatarJointUpgrade": "Enabled"
+      },
       "StarterPlayerScripts": {
         "$ignoreUnknownInstances": true,
         "Client": { "$path": "src/client" }
       }
     },
     "Workspace": {
-      "$ignoreUnknownInstances": true
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamOutBehavior": "Opportunistic",
+        "StreamingIntegrityMode": "PauseOutsideLoadedArea",
+        "SignalBehavior": "Deferred",
+        "PlayerCharacterDestroyBehavior": "Enabled",
+        "PlayerScriptsUseInputActionSystem": "Enabled"
+      }
+    },
+    "Players": {
+      "$properties": { "RespawnTime": 3, "MaxPlayers": 30, "PreferredPlayers": 30 }
+    },
+    "SoundService": {
+      "$ignoreUnknownInstances": true,
+      "$properties": { "RespectFilteringEnabled": true, "DefaultListenerLocation": "Camera" }
+    },
+    "VoiceChatService": {
+      "$ignoreUnknownInstances": true,
+      "$properties": { "UseAudioApi": "Enabled" }
+    },
+    "TextChatService": {
+      "$ignoreUnknownInstances": true,
+      "$properties": { "ChatVersion": "TextChatService" }
+    },
+    "Lighting": {
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true,
+        "Technology": "ShadowMap",
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.2
+      },
+      "Sky": {
+        "$className": "Sky",
+        "$properties": {
+          "SkyboxBk": "rbxassetid://6444884337",
+          "SkyboxDn": "rbxassetid://6444884785",
+          "SkyboxFt": "rbxassetid://6444884337",
+          "SkyboxLf": "rbxassetid://6444884337",
+          "SkyboxRt": "rbxassetid://6444884337",
+          "SkyboxUp": "rbxassetid://6412503613",
+          "SunTextureId": "rbxassetid://6196665106",
+          "MoonTextureId": "rbxassetid://6444320592",
+          "SunAngularSize": 11,
+          "MoonAngularSize": 11,
+          "StarCount": 3000
+        }
+      },
+      "SkyPlain": {
+        "$className": "Sky",
+        "$properties": {
+          "SkyboxBk": "rbxasset://sky/null_plainsky512_bk.jpg",
+          "SkyboxDn": "rbxasset://sky/null_plainsky512_dn.jpg",
+          "SkyboxFt": "rbxasset://sky/null_plainsky512_ft.jpg",
+          "SkyboxLf": "rbxasset://sky/null_plainsky512_lf.jpg",
+          "SkyboxRt": "rbxasset://sky/null_plainsky512_rt.jpg",
+          "SkyboxUp": "rbxasset://sky/null_plainsky512_up.jpg",
+          "SunTextureId": "rbxasset://sky/sun.jpg",
+          "MoonTextureId": "rbxasset://sky/moon.jpg",
+          "SunAngularSize": 21,
+          "MoonAngularSize": 11,
+          "StarCount": 3000
+        }
+      },
+      "DepthOfField": {
+        "$className": "DepthOfFieldEffect",
+        "$properties": {
+          "FarIntensity": 0.1,
+          "FocusDistance": 0.05,
+          "InFocusRadius": 30,
+          "NearIntensity": 0.75
+        }
+      }
     }
   }
 }

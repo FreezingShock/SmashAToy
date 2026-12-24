@@ -29,6 +29,7 @@ Every toy looks like a chunky collectible figure from one toy line. Helpers are 
 | Legendary | Gold trim, wings or a crown | 1100–1800 |
 | Mythic | Floating-looking parts on thin posts | 1400–2200 |
 | Divine | A halo or orbit, white, gold and aqua glow | 1700–2600 |
+| Past Divine | One strong idea of its own: a ring, a portal or a pair behind or above the body | 1700–3000 |
 
 ## Where toys live
 

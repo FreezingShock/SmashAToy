@@ -223,7 +223,8 @@ check(data.cannons == 1 and data.won[last.result.id] >= 1, "the win is saved")
 Mock.step(1.5)
 check(#toys:GetChildren() == 23, "new toys stand on the shelves")
 check(session.pad, "the toy is on the pad")
-do -- and it can be smashed at once
+do -- and it can be smashed as soon as the arm has set it down
+	Mock.step(3)
 	local toy = session.pad
 	game.goTo(game.padPosition + V.new(0, 0, 9))
 	for _ = 1, 3 do

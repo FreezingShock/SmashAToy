@@ -436,7 +436,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			{ label = "Sell bonus", value = `+{math.round(Economy.ToyBonus[rarity] * 1000) / 10}%`, icon = "up", hue = "cyan" },
 			{ label = "Times won", value = Ui.number(entry.toy.won), icon = "trophy", hue = "orange" },
 			{ label = "Toughness", value = Ui.number(Breaking.power(require(Toys:FindFirstChild(id)) :: any, entry.tier)), icon = "heart", hue = "red" },
-			{ label = "Ticket drop", value = `{math.round(Economy.Tickets.chance[entry.tier] * 100)}%`, icon = "ticket", hue = "pink" },
+			{ label = "Ticket drop", value = `{math.round(Economy.Tickets.chance[math.min(entry.tier, #Economy.Tickets.chance)] * 100)}%`, icon = "ticket", hue = "pink" },
 		}
 		open.show({ key = id, stage = { template = ToyPreview.template(id), front = -1, found = got, color = color, dark = BookPage.shadow(color) },
 			title = entry.toy.name, color = color, found = got, tags = { Tag.rarity(rarity) },
@@ -451,6 +451,11 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		end
 	end
 
+	-- a rarity's numbers and toys: a machine's own seven, or one past Divine
+	local function tierInfo(i: number): any
+		return state.tiers[i] or (state.beyond and state.beyond[i - #state.tiers])
+	end
+
 	-- the list: built again only when the machine or the player's luck changes
 	local function build(tier: number, stage: number, luck: Luck)
 		if page then
@@ -458,11 +463,11 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		end
 		table.clear(entries)
 		table.clear(order)
-		local odds = Pool.odds(Economy, tier, stage, { luck = luck.rarity })
+		local odds = Pool.odds(Economy, tier, stage, { luck = luck.rarity, rebirths = state.rebirths })
 		local sections: { BookPage.Section } = {}
-		for i = #state.tiers, 1, -1 do
-			local rarity = state.tiers[i]
-			if odds[i] > 0 then
+		for i = #Rarity.All, 1, -1 do
+			local rarity = tierInfo(i)
+			if rarity and (odds[i] or 0) > 0 then
 				local items = {}
 				for n, toy in rarity.toys do
 					items[n] = { id = toy.id, name = toy.name }
@@ -473,10 +478,13 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			end
 		end
 		local never: { Odds.Line } = {}
-		for i = #state.tiers, 1, -1 do
-			if odds[i] <= 0 then
-				local rarity = state.tiers[i].rarity
-				table.insert(never, { name = rarity, percent = 0, color = Rarity.Info[rarity].trim })
+		for i = #Rarity.All, 1, -1 do
+			local info = tierInfo(i)
+			if info and (odds[i] or 0) <= 0 then
+				local rarity = info.rarity
+				-- one past Divine says when it opens
+				local name = if not info.rebirths then rarity elseif info.rebirths > 0 then `{rarity} (Divine claw, rebirth {info.rebirths})` else `{rarity} (Divine claw)`
+				table.insert(never, { name = name, percent = 0, color = Rarity.Info[rarity].trim })
 			end
 		end
 		if #never > 0 then
@@ -536,7 +544,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			local machineTier, machineStage = kind.level(state)
 			local dry = (state.dry and state.dry[kind.dry]) or 0
 			local counter, words = luckyPlay(machineTier, dry)
-			return { { title = counter, color = C.gold, note = words, lines = Odds.rarities(machineTier, machineStage, true, kind.luck(state).rarity) } }
+			return { { title = counter, color = C.gold, note = words, lines = Odds.rarities(machineTier, machineStage, true, kind.luck(state).rarity, state.rebirths) } }
 		end)
 		lucky.divider = "MORE"
 		table.insert(sections, lucky)
@@ -589,13 +597,13 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		current.draw(function(item)
 			local entry = entries[item.id]
 			if entry.toy then
-				local toy = state.tiers[entry.tier].toys
+				local toy = tierInfo(entry.tier).toys
 				for _, one in toy do
 					if one.id == item.id then
 						entry.toy = one
 					end
 				end
-				entry.pays = math.floor(state.tiers[entry.tier].value * Economy.Worth * pay + 0.5)
+				entry.pays = math.floor(tierInfo(entry.tier).value * Economy.Worth * pay + 0.5)
 				return { found = entry.toy.won > 0, lines = { { text = Odds.text(entry.each), color = C.cream },
 					{ text = OddsWindow.oneIn(entry.each), color = C.soft }, { icon = "coins", text = Ui.number(entry.pays), color = C.gold } } }
 			end

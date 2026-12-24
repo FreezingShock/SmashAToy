@@ -129,9 +129,10 @@ end
 -- what the plate climbs: a label, a color and how richly it is dressed (RarityDress, 1 to 7) at each step
 export type Rung = { tag: Tag.Spec, color: Color3, dress: number }
 
-local function rarities(): { Rung }
+-- the seven rarities, or all of them for a toy past Divine
+local function rarities(tier: number): { Rung }
 	local out = {}
-	for i, name in Rarity.Order do
+	for i, name in if tier > #Rarity.Order then Rarity.All else Rarity.Order do
 		out[i] = { tag = Tag.rarity(name), color = RarityDress.color(i), dress = i }
 	end
 	return out
@@ -143,8 +144,8 @@ end
 function OddsPlate.new(layer: Instance, compact: boolean, look: { chance: number, tier: number, low: number, beat: ((number, boolean) -> ())?, ladder: { Rung }?, unit: string? }): Plate
 	local L = if compact then PHONE else WIDE
 	local tier, goal = look.tier, OddsRoll.goal(look.chance)
-	local ladder = look.ladder or rarities()
-	local grade = ladder[tier].dress
+	local ladder = look.ladder or rarities(tier)
+	local grade = math.min(ladder[tier].dress, #Rarity.Order)
 	local long = goal >= FULL or look.unit ~= nil
 	local width, height = L.width + L.wider * grade, L.height + (if long then L.sub else 0)
 	-- a common toy with a wild trait is still a big moment
@@ -164,8 +165,9 @@ function OddsPlate.new(layer: Instance, compact: boolean, look: { chance: number
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		Padding = UDim.new(0, L.gap), Parent = pips })
 	local lights = {}
+	local wide = math.min(L.pip.X, math.floor(L.pip.X * 9 / #ladder)) -- nine fit at full width
 	for i = 1, #ladder do
-		lights[i] = Ui.box({ Name = "Pip", Size = UDim2.fromOffset(L.pip.X, L.pip.Y), LayoutOrder = i, Parent = pips }, 0)
+		lights[i] = Ui.box({ Name = "Pip", Size = UDim2.fromOffset(wide, L.pip.Y), LayoutOrder = i, Parent = pips }, 0)
 		Ui.border(lights[i], if compact then 1 else 2)
 	end
 

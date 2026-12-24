@@ -32,7 +32,7 @@ for i = 0, 40 do
 	check(top > before, "it only ever moves down")
 	before = top
 end
-check(Plan.Cover + Plan.watch("pad", false) + Plan.Dim < 1.25 and Plan.Cover + Plan.watch("line", false) + Plan.Dim < 1.4,
+check(Plan.Cover + Plan.watch("pad", false) + Plan.Dim < 1.25 and Plan.Cover + Plan.watch("line", false) + Plan.Dim < 2,
 	"the short version takes about a second")
 do
 	local high, _, open, away = QueueLine.lowered(0, 5)
@@ -46,7 +46,7 @@ end
 -- every size fits on screen on the pad, with the claw over it, from inside the room
 do
 	local usual = Plan.Views.pad
-	check(Plan.view("pad", 10, 2.4) == usual and Plan.view("line", 30, 1) == Plan.Views.line, "an ordinary toy keeps the usual view")
+	check(Plan.view("pad", 10, 2.4) == usual, "an ordinary toy keeps the usual view")
 	-- where a point is on the screen: 1 is the top edge
 	local function up(view, height: number, toward: number): number
 		local away = math.sqrt(view.eye.X ^ 2 + view.eye.Z ^ 2)
@@ -155,49 +155,44 @@ local function watch(): (number, boolean, boolean)
 	return seconds, room, walled
 end
 
--- the first win, with an empty pad
+-- the first win, with an empty pad and the Toy Line built: up the chute onto the rail, then the arm
+local queue = plot:FindFirstChild("Conveyor"):FindFirstChild("Queue")
 winning(6)
+local first = queue:GetChildren()[1]
+check(first and lowest(first) < floor - 20, "the won toy is out of sight while its reveal is up")
+Mock.step(8)
+check(claw:playing() and #plot:FindFirstChild("Toy"):GetChildren() == 0, "and waits for its owner to read it")
+local seconds, room, walled = watch()
+check(room and walled and seconds > 3 and seconds < 5, `a first win is followed up the chute in full ({seconds})`)
+Mock.step(6)
 local onPad = plot:FindFirstChild("Toy"):GetChildren()[1]
-check(onPad and lowest(onPad) < floor - 20, "the won toy is out of sight while its reveal is up")
+check(onPad and lowest(onPad) > floor and not onPad:GetAttribute("Arrive"), "and the arm puts it on the pad")
 local Sessions
 for _, d in server:GetDescendants() do
 	Sessions = Sessions or (d.Name == "Sessions" and Mock.require(d))
 end
 local session = Sessions.all[player]
-Mock.step(8)
-check(claw:playing() and Mock.now < session.risingUntil, "no worker may hit it while its owner reads the reveal")
-local seconds, room, walled = watch()
-check(room and walled and seconds > 2.5 and seconds < 4, `a first win is carried to the pad in full ({seconds})`)
-Mock.step(0.5)
-check(lowest(onPad) > floor and not onPad:GetAttribute("Arrive"), "and stands on the pad")
-Mock.step(0.1)
-check(Mock.now >= session.risingUntil and session.pad.grid.count == session.pad.grid.total, "whole, and workers may start now")
+check(session.pad.grid.count == session.pad.grid.total, "whole")
 local settled = lowest(onPad)
 
--- the next one waits in line; clicking during the trip skips it
+-- the next one waits in line; a press during the trip skips it
 local fresh = 8
 while claw.pit.toys[fresh].id == claw.last.result.id do
 	fresh -= 1 -- a toy won before would only get the short trip
 end
 winning(fresh)
-local queue = plot:FindFirstChild("Conveyor"):FindFirstChild("Queue")
 local waiting = queue:GetChildren()[1]
-check(waiting and lowest(waiting) < floor, "a toy for the line is under the hatch until then")
+check(waiting and lowest(waiting) < floor - 20, "a toy for the line waits out of sight until then")
 claw:press()
-Mock.step(2.2)
-check(claw:playing(), "the trip is on")
-local head = 0
-for _, part in Mock.workspace:FindFirstChild("LineClaws"):GetChildren() do
-	if part.Name == "Head" and (part.Position - waiting:GetPivot().Position).Magnitude < 8 then
-		head = part.Position.Y
-	end
-end
-check(lowest(waiting) > floor - 8 and head > floor and head < lowest(waiting) + 8, "the claw comes up holding it")
+Mock.step(1.6)
+check(claw:playing() and lowest(waiting) < floor - 20, "it is still in its chute")
+check(string.find(claw:texts(), "to skip", 1, true), "and the screen says it can be skipped")
 claw:press()
 Mock.step(0.1)
-check(not claw:playing(), "a click ends it")
-Mock.step(6)
-check(lowest(waiting) > floor + 12, "and the toy still gets to the rail by itself")
+check(not claw:playing(), "a press ends it")
+check(lowest(waiting) > floor + 12, "and the toy is on the rail at once")
+Mock.step(3)
+check(lowest(waiting) > floor + 12, "where it stays")
 check(math.abs(lowest(onPad) - settled) < 0.01, "the one on the pad did not move")
 
 -- a toy won before gets the short version, and the camera goes back to the machine
@@ -207,7 +202,7 @@ session.data.won[claw.pit.toys[4].id] = 3
 winning(4)
 check(claw.last.result.won == 4 and claw.last.result.tier < Plan.FullFrom, "a repeat win of a common toy")
 seconds, room, walled = watch()
-check(room and walled and seconds < 1.7, `is quick, but the toy is still seen arriving ({seconds})`)
+check(room and walled and seconds < 2.5, `is quick, but the toy is still seen arriving ({seconds})`)
 check((camera.CFrame.Position - home.Position).Magnitude < 0.01, "after a toy for the line the view is back at the machine")
 
 -- the tap that ends the game never swings at the toy just won
@@ -218,6 +213,9 @@ do
 	end
 	ToyPad.clear(session)
 	table.clear(session.data.stash)
+	-- no Toy Line yet: a claw lowers the toy straight onto the empty pad
+	session.data.built = load("Builds").sanitize(nil)
+	session.data.built.rail = nil
 	winning(10)
 	local view = session.pad
 	local whole = view.grid.total

@@ -119,7 +119,7 @@ local function makeToy(cup: Drop.Cup, at: CFrame): any
 	-- a lit plate marks one rarer than the machine, or not won yet
 	local rarity = cup.rarity or board.tier
 	if rarity > board.tier or cup.new then
-		local look = Rarity.Info[Economy.ToyTiers[rarity].rarity]
+		local look = Rarity.Info[Economy.toy(rarity).rarity]
 		model:base(Color3.fromRGB(look.trim[1], look.trim[2], look.trim[3]), 1.5)
 	end
 	return model
@@ -375,7 +375,7 @@ local function remake(g: any, cup: number, quick: boolean)
 	slot.toy = makeToy(held, g.origin * CFrame.new(cupX(cup), K.Floor, K.Deep))
 	if not quick then
 		Particles.play("reveal", g.origin * Vector3.new(cupX(cup), K.Floor + 0.6, K.Deep),
-			{ rarity = Economy.ToyTiers[held.rarity or g.tier].rarity, trait = held.trait, tier = held.rarity, scale = 0.16 })
+			{ rarity = Economy.toy(held.rarity or g.tier).rarity, trait = held.trait, tier = held.rarity, scale = 0.16 })
 	end
 end
 
