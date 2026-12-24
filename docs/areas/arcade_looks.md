@@ -12,6 +12,7 @@ Eleven parts of a player's Arcade (floor, walls, roof, beams, signs, decorations
 - Everything new in the room needs all five stages. Nate approved the looks and, on December 24, the prismatic Crystal.
 - The room itself never changes on the server. It carries the stages in its `Stages` attribute, and each screen repaints its parts and adds pieces (`ArcadeShow`), only while the camera is near that room.
 - A look finds a part by its name under the room (`Looks.areaOf`, `Looks.paint`). Renaming a part in `World`, `Room` or a stand makes it lose its looks: `arcade_stages` counts them.
+- With six players there are never six rooms of pieces: at most two rooms are within 113 studs of the camera, and a touch device or a slow one gets the nearest only (about 1,650 pieces at Cosmic). The others are only repainted, which adds no parts.
 - Pieces never collide, cast no shadow, and keep clear of prompts, doors and the walkways.
 - A part can only be upgraded once its thing is built. Stages survive a rebirth.
 - The toy machines, the front and the golden arch stay out: they have looks of their own.
@@ -37,7 +38,7 @@ Eleven parts of a player's Arcade (floor, walls, roof, beams, signs, decorations
 ## Gaps
 
 - Not seen in Studio: materials, reflections, frame rate with a full Crystal or Cosmic room, phones.
-- The economy sim does not buy stages. Prices and bonuses are Claude's guess.
+- `python design/economy_sim.py --looks` (2026-12-24, simulated): the Divine machine at about 56 minutes, 54 without looks. A part costs about 1.5 minutes of play for Neon, 4 for Gold, 14 for Crystal while still Mythic (1.5 once Divine) and 7 for Cosmic. All eleven are Neon at about 42 minutes and Cosmic at about 190. The collection's and the crew's bonus are not counted. Prices and bonuses are Claude's.
 - Back rooms (enchanting, workers) are parked by Nate.
 
 ## Files

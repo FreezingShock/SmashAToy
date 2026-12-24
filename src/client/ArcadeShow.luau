@@ -6,6 +6,7 @@
 -- pieces shrink away and new ones pop in. Your own waits until the window it was bought in is closed.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -672,6 +673,17 @@ local function check()
 			read(plot)
 		end
 	end
+	-- at most two rooms are ever that near; a phone or a slow device gets the pieces of the nearest one only
+	local nearest: Room? = nil
+	if UserInputService.TouchEnabled or Pace.light() then
+		local least = math.huge
+		for _, room in rooms do
+			local away = (room.frame.Position - eye).Magnitude - (if room.near then SLACK else 0)
+			if away < least then
+				least, nearest = away, room
+			end
+		end
+	end
 	for plot, room in rooms do
 		if not plot:IsDescendantOf(Workspace) then
 			cut(room)
@@ -683,10 +695,10 @@ local function check()
 			continue
 		end
 		local away = (room.frame.Position - eye).Magnitude
-		if room.near and away > NEAR + SLACK then
+		if room.near and (away > NEAR + SLACK or nearest and room ~= nearest) then
 			cut(room)
 			leave(room)
-		elseif away < NEAR then
+		elseif away < NEAR and (not nearest or room == nearest) then
 			room.near = true
 		end
 		release(room)

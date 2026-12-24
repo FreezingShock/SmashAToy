@@ -143,6 +143,51 @@ Mock.step(2)
 check(#folder():GetChildren() > 300, "and all of them back again")
 check(plot:FindFirstChild("BlueprintTable"), "the Blueprint Table stands")
 
+-- six players: a neighbor's room has its looks too, but a phone gets the pieces of the nearest one only
+do
+	local input = rawget(Mock.game:GetService("UserInputService"), "_props")
+	local touch = input.TouchEnabled
+	local Settings = Mock.require(Arcade.client:FindFirstChild("Settings"))
+	Settings.set("particles", 1) -- off, as the suites have it, is the light way too
+	local full = plot:GetAttribute("Stages")
+	local all = {}
+	for _, other in plot.Parent:GetChildren() do
+		if string.match(other.Name, "^Plot%d+$") and other ~= plot then
+			table.insert(all, { plot = other, built = other:GetAttribute("Built"), stages = other:GetAttribute("Stages") })
+			other:SetAttribute("Built", plot:GetAttribute("Built"))
+			other:SetAttribute("Stages", full)
+		end
+	end
+	local function rooms(): (number, number)
+		local count, pieces = 0, 0
+		for _, one in Mock.workspace.ArcadeLooks:GetChildren() do
+			count, pieces = count + 1, pieces + #one:GetChildren()
+		end
+		return count, pieces
+	end
+	local worst = { [true] = 0, [false] = 0 }
+	for _, phone in { false, true } do
+		input.TouchEnabled = phone
+		for x = -132, 132, 66 do -- down the hall and between the rooms
+			for _, z in { -100, 0, 100 } do
+				Mock.workspace.CurrentCamera.CFrame = roblox.CFrame.new(x, 14, z)
+				Mock.step(2)
+				worst[phone] = math.max(worst[phone], (if Mock.workspace:FindFirstChild("ArcadeLooks") then rooms() else 0))
+			end
+		end
+	end
+	print("rooms with pieces at once", worst[false], "on a computer,", worst[true], "on a phone")
+	check(worst[false] == 2 and worst[true] == 1, "never all six")
+	input.TouchEnabled = touch
+	Settings.set("particles", 0)
+	for _, one in all do
+		one.plot:SetAttribute("Built", one.built)
+		one.plot:SetAttribute("Stages", one.stages)
+	end
+	stand()
+	Mock.step(2)
+end
+
 -- pictures for the menu
 local View = Mock.require(Arcade.client:FindFirstChild("ArcadeView"))
 for _, part in Stages.List do
@@ -156,4 +201,4 @@ session.plot.model:SetAttribute("Stages", nil)
 session.plot.model:SetAttribute("Owner", nil)
 Mock.step(1)
 check(floor.Color == before, "a free room is as it was built")
-Arcade.done()
+Arcade.done("Arcade stage")

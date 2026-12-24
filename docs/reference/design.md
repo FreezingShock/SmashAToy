@@ -52,6 +52,8 @@ Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, C
 - **Workers** are rolled in the Worker Chute with tickets found in Cores (`Economy.Workers`): 21 kinds in seven rarities, up to 5 stars, a trait, 10 levels. Four work at once, 20 fit at first.
 - **Prices** are written as minutes of play at a rarity, `{ 5, 0.7 }` = 0.7 minutes at Legendary, times a yardstick for what a player earns there (`Economy.Income`, set below real earnings since the 2026-12-22 payout raise). The table is fixed: a price never follows the player's own income, so idling or hoarding cannot change it. After a payout change, run the sim; raising `Economy.Income` to match would raise every price with it.
 
+The Arcade itself has five looks per part ([card](../areas/arcade_looks.md)): the long goal after the machines, all Cosmic at about 190 simulated minutes.
+
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
 Pacing (`design/economy_sim.py`, 2026-12-24 with the mixed pool, simulated, not played, with a finished Arcade: `--no-builds`): an average player buys a first upgrade in about 1 minute, reaches the Uncommon machine in about 2, Rare in about 4, Divine in about 54, first wins a Divine toy in about 70, has a weapon at the top level in about 98 and everything in about 105 (medians of 24 runs, with the 17 bags). The longest wait between purchases is about 5 minutes. A first rebirth takes about 92 minutes, the next ones about 60, the eighth about 80 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
