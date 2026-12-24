@@ -98,7 +98,7 @@ local function state(): any
 		stats[key] = Rules.stat(data, Economy, key)
 		costs[key] = { level = level, max = #Economy.Upgrades[key].cost, cost = Rules.nextCost(data, Economy, key) }
 	end
-	return { coins = data.coins, tier = data.tier, upgrades = costs, stats = stats, tools = data.tools, toolLevels = data.toolLevels, workers = data.workers, crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4 }
+	return { coins = data.coins, tier = data.tier, upgrades = costs, stats = stats, tools = data.tools, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = data.toolLevels, workers = data.workers, crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4 }
 end
 local function wanted(payload: any): (string, boolean)
 	return if type(payload) == "table" then payload.id else payload, type(payload) == "table"

@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Claw = require(Shared:WaitForChild("Claw"))
 local Config = require(Shared:WaitForChild("Config"))
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
+local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
 local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Drift"))
@@ -326,19 +327,7 @@ end
 
 -- what the player's dice can show
 local function panel(g: any)
-	local dice = Rules.dice(Economy, g.level)
-	local counts, order = {}, {}
-	for _, die in dice do
-		if not counts[die.name] then
-			table.insert(order, die.name)
-		end
-		counts[die.name] = (counts[die.name] or 0) + 1
-	end
-	local kinds = {}
-	for _, name in order do
-		table.insert(kinds, `{counts[name]} {name}`)
-	end
-	ClawHud.dice(Odds.cards(g.level), table.concat(kinds, ", "))
+	ClawHud.dice(Odds.cards(g.dice), Odds.rolls(g.dice), `{g.dice.count} {DiceKinds.get(g.dice.worn).name}`)
 end
 
 -- a chance over every toy, and the price on GRAB!. Nothing that costs can be grabbed before they show.
@@ -349,8 +338,8 @@ local function show(g: any)
 	if not page then
 		return
 	end
-	g.odds[g.picked] = g.odds[g.picked] or Landing.odds(K, Economy, g.toys, g.shapes, g.level, g.picked)
-	local odds, specials = g.odds[g.picked], Landing.specials(Economy)
+	g.odds[g.picked] = g.odds[g.picked] or Landing.odds(K, Economy, g.toys, g.shapes, g.dice, g.picked)
+	local odds, specials = g.odds[g.picked], Landing.specials(Economy, g.dice)
 	local tags = {}
 	for i, prize in g.toys do
 		local top = g.origin * Vector3.new(prize.x, K.Floor + g.shapes[i].height + 0.3, prize.z)
@@ -627,8 +616,32 @@ local function skipToReveal(g: any)
 	end)
 end
 
+-- the rare rolls turn the toy into what they said, in a burst, just before the claw closes on it
+local function become(g: any)
+	local into, slot = g.answer.into, shown[g.index]
+	if not into or (into.id == slot.prize.id and into.trait == slot.prize.trait and into.size == slot.prize.size) then
+		return
+	end
+	local prize = table.clone(slot.prize)
+	prize.id, prize.trait, prize.size, prize.rarity = into.id, into.trait, into.size, into.tier
+	g.toys = table.clone(g.toys)
+	g.toys[g.index] = prize
+	g.shapes[g.index] = shape(prize)
+	slot.toy:destroy()
+	shown[g.index] = { prize = prize, toy = ToyModel.new(folder :: Folder, prize.id, shape(prize).scale, standing(prize), prize.trait, prize.size, "label", 2.1, true) }
+	shown[g.index].toy:label(false)
+	local rarity = Economy.ToyTiers[into.tier].rarity
+	g.shake = 0.5
+	Fx.play("up_built")
+	Particles.play("reveal", standing(prize).Position + Vector3.new(0, 1, 0), { rarity = rarity, trait = into.trait, tier = into.tier, scale = 0.45 })
+	-- the claw rests on the new toy, which may stand higher
+	g.touchLower = Claw.reach(K, g.shapes[g.index].height)
+	g.lower = g.touchLower
+end
+
 -- the prongs close on the toy; how centred it is decides the grade
 local function bite(g: any)
+	become(g)
 	local info = GRABS[g.answer.aim]
 	ClawHud.pop(info[1], info[2], 0.8)
 	Fx.play(info[3])
@@ -794,6 +807,14 @@ function Hits.pull(g, card, color)
 	shove(g, card, color, 0.3, 1.2, 1)
 	Fx.play("brace_perfect")
 end
+function Hits.chip(g, card, color)
+	shove(g, card, color, 0.2, 0.7, 0.7)
+end
+function Hits.rare(g, card, color) -- after its scene: the die goes into the claw
+	g.shake = 0.5
+	Fx.play("brace_perfect")
+	Particles.play("push_gold", hubFrame(g).Position, { color = color, scale = 1.3 })
+end
 function Hits.twin(g, _, color)
 	g.shake = 0.4
 	Fx.play("beat_perfect")
@@ -837,7 +858,7 @@ end
 
 local function skipDrift(g: any)
 	-- only once the cards are known, and never with the press that dropped the claw
-	if g.phase == "drift" and g.dealt and not g.first and os.clock() - g.since >= K.SkipAfter then
+	if g.phase == "drift" and g.dealt and not g.first and os.clock() - g.since >= K.SkipAfter and Drift.skip() then
 		settle(g)
 	end
 end
@@ -858,13 +879,14 @@ local function drift(g: any)
 	circle(g, g.mark, g.picked, 1.7)
 	Drift.open({
 		first = g.first,
-		level = g.level, tier = g.tier, x = g.x, z = g.z, toys = g.toys,
+		dice = g.dice, tier = g.tier, x = g.x, z = g.z, toys = g.toys,
 		claw = function()
 			return hubFrame(g).Position
 		end,
 		onHit = function(state, card_, color)
 			g.toX, g.toZ, g.toys = state.x, state.z, state.toys
-			Hits[card_.id](g, card_, color)
+			local run = Hits[card_.id] or Hits.rare
+			run(g, card_, color)
 		end,
 		onSkip = function()
 			skipDrift(g)
@@ -1091,7 +1113,7 @@ local function open(data: any, machine: Model)
 	local look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12)
 	local g: any = {
 		origin = origin, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
-		tier = data.tier, level = data.level, bonus = data.bonus or 1, golden = data.golden, first = data.first,
+		tier = data.tier, dice = data.dice, bonus = data.bonus or 1, golden = data.golden, first = data.first,
 		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline,
 		toys = pit.toys, shapes = shapes(), rocking = {},
 		odds = {}, -- by picked toy

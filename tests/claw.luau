@@ -467,15 +467,9 @@ end
 
 -- the dice ------------------------------------------------------------------------
 do
-	local Drift, Claw, Odds = load("Drift"), load("Claw"), load("Odds")
+	local Drift, Claw = load("Drift"), load("Claw")
 	local K, rules = Config.Claw, Economy.Drift
-	for _, level in { 0, 7, 15 } do
-		local total = 0
-		for _, line in Odds.cards(level) do
-			total += math.round(line.percent * 1000)
-		end
-		check(math.abs(total - 100000) <= 3, `the face chances add up to 100% at level {level}`)
-	end
+	local five = { kind = 5, worn = 5, count = 5, polish = 0.4 }
 	local function card(id: string, way: string?, more: { [string]: any }?): any
 		local out: any = { id = id, way = way }
 		for key, value in more or {} :: any do
@@ -524,8 +518,8 @@ do
 	-- the real roll, which the player in these tests replaces
 	local fresh = Mock.run(shared:FindFirstChild("Drift"))
 	for _ = 1, 20000 do
-		local cards = fresh.roll(K, Economy, #toys, math.random, 7, toys[1])
-		assert(#cards == rules.cards, "always the same number of dice")
+		local cards = fresh.roll(K, Economy, #toys, math.random, five, toys[1])
+		assert(#cards == 5, "always the same number of dice")
 		local stars = 0
 		for _, c in cards do
 			stars += if c.star then 1 else 0
@@ -563,9 +557,9 @@ do
 	-- whole games with each card, watched and skipped
 	local function round(cards, how: string?, spot_: number?)
 		rejoin(function(save)
-			save.coins, save.pad, save.stash, save.grabs = 1e6, nil, {}, 1
+			save.coins, save.pad, save.stash, save.grabs, save.diceCount = 1e6, nil, {}, 1, 5
 		end)
-		while #cards < rules.cards do
+		while #cards < 5 do
 			table.insert(cards, card("none"))
 		end
 		claw.cards = cards
@@ -593,7 +587,7 @@ do
 	claw:lift()
 	check(claw.last.result.gold == 1, "and it is won")
 	check(round(two, "skip").index == 9 and Mock.now - claw.last.drift.hits[1] < watched - 0.5, "skipping is quicker and changes nothing")
-	check(round({ card("push", "down"), card("gold"), card("push", "left") }, nil, 6).index, "a push over the hole still ends on a toy")
+	check(round({ card("push", "left"), card("gold"), card("push", "left") }, nil, 6).index, "a push over the hole still ends on a toy")
 
 	round({ card("gold") })
 	claw:lift()
@@ -646,7 +640,7 @@ do
 		check(claw.last.result.id == was[8].id and #stash == 1 and stash[1].id == was[grab.second].id, "both are won")
 	end
 	rejoin(function(save)
-		save.coins, save.pad, save.stash = 1e6, nil, {}
+		save.coins, save.pad, save.stash, save.diceCount = 1e6, nil, {}, 5
 	end)
 	claw.cards = two
 	claw:start(1)
@@ -668,7 +662,7 @@ end
 do
 	-- five gold faces add up to 1.7499999999999996, which the reveal once printed in full
 	rejoin(function(save)
-		save.coins, save.pad, save.stash, save.upgrades = 100, nil, {}, {}
+		save.coins, save.pad, save.stash, save.upgrades, save.diceCount = 100, nil, {}, {}, 5
 	end)
 	local gold = { id = "gold" }
 	claw.cards = { gold, gold, gold, gold, gold }

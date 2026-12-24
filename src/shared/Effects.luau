@@ -150,6 +150,58 @@ Effects.List = {
 		layer(SPARKS, { z = -3, n = 24, delay = 0.6, tint = "white", tier = 7 }),
 		layer(FLASH, { z = -5, size = { 3, 10, 3 }, delay = 0.6, tint = "white", tier = 7 }),
 	},
+	-- round the claw's dice, one for every kind (client/Drift): sized for a die one stud across
+	dice_oak = { -- leaves
+		layer(GLINT, { sprite = "confetti", box = { 1, 0.2, 1 }, drop = -0.6, rate = 5, speed = { 0.2, 0.6 }, life = { 0.7, 1.1 }, size = { 0.12, 0.12, 0 }, pull = -1.6, tint = { 134, 226, 96 }, light = 0.3, flip = true }),
+	},
+	dice_frost = { -- snow and cold air
+		layer(GLINT, { sprite = "cube", box = { 1.3, 0.2, 1.3 }, drop = -0.7, rate = 9, speed = { 0.1, 0.4 }, life = { 0.7, 1.1 }, size = { 0.08, 0.08, 0 }, pull = -1.6, tint = "white" }),
+		layer(GLINT, { sprite = "puff", box = { 0.9, 0.9, 0.9 }, rate = 4, speed = { 0.1, 0.3 }, size = { 0.4, 0.8, 0.9 }, fade = { 0.7, 0.8, 1 }, tint = { 190, 236, 255 } }),
+	},
+	dice_inferno = { -- flames and embers
+		layer(GLINT, { sprite = "glow", box = { 0.9, 0.3, 0.9 }, drop = -0.4, rate = 16, spread = 12, speed = { 0.8, 1.8 }, life = { 0.3, 0.6 }, size = { 0.5, 0.34, 0 }, fade = { 0.35, 0.5, 1 }, pull = 2, spin = 0, tint = { 255, 112, 24 } }),
+		layer(GLINT, { sprite = "cube", box = { 1, 0.8, 1 }, rate = 8, spread = 30, speed = { 0.8, 2 }, life = { 0.4, 0.8 }, size = { 0.08, 0.06, 0 }, pull = 2, tint = { 255, 214, 90 } }),
+	},
+	dice_thunder = { -- sparks
+		layer(GLINT, { sprite = "streak", box = { 1.1, 1.1, 1.1 }, rate = 16, speed = { 3, 6 }, life = { 0.07, 0.16 }, size = { 0.3, 0.5, 0 }, pull = 0, drag = 0, spin = 0, tint = { 255, 240, 110 }, along = true }),
+	},
+	dice_midas = { -- glints and a coin now and then
+		layer(GLINT, { box = { 1.2, 1.2, 1.2 }, rate = 9, speed = { 0, 0.2 }, size = { 0, 0.4, 0 }, tint = { 255, 236, 140 } }),
+		layer(GLINT, { sprite = "coin", box = { 1, 0.3, 1 }, drop = -0.6, rate = 3, spread = 40, speed = { 1, 2 }, size = { 0.2, 0.2, 0 }, pull = -5, spin = 160, flip = true, tint = GOLD }),
+	},
+	dice_brilliant = { -- hard white glints
+		layer(GLINT, { box = { 1.2, 1.2, 1.2 }, rate = 14, speed = { 0, 0.05 }, life = { 0.2, 0.5 }, size = { 0, 0.6, 0 }, tint = "white" }),
+	},
+	dice_prism = {
+		layer(GLINT, { sprite = "glow", box = { 1.3, 1.3, 1.3 }, rate = 5, speed = { 0.2, 0.6 }, size = { 0.2, 0.3, 0 }, tint = { 255, 90, 110 } }),
+		layer(GLINT, { sprite = "glow", box = { 1.3, 1.3, 1.3 }, rate = 5, speed = { 0.2, 0.6 }, size = { 0.2, 0.3, 0 }, tint = { 255, 214, 70 } }),
+		layer(GLINT, { sprite = "glow", box = { 1.3, 1.3, 1.3 }, rate = 5, speed = { 0.2, 0.6 }, size = { 0.2, 0.3, 0 }, tint = { 90, 235, 120 } }),
+		layer(GLINT, { sprite = "glow", box = { 1.3, 1.3, 1.3 }, rate = 5, speed = { 0.2, 0.6 }, size = { 0.2, 0.3, 0 }, tint = { 90, 190, 255 } }),
+	},
+	dice_galaxy = { -- stardust, and a nebula it hangs in
+		layer(GLINT, { radius = 0.95, rate = 14, speed = { 0, 0.15 }, life = { 0.6, 1.3 }, size = { 0, 0.32, 0 }, pull = 0, tint = "white" }),
+		layer(GLINT, { sprite = "glow", radius = 0.7, rate = 8, speed = { 0.1, 0.3 }, life = { 0.8, 1.4 }, size = { 0.4, 0.8, 0 }, fade = { 0.7, 0.7, 1 }, pull = 0, tint = { 176, 80, 255 } }),
+	},
+	dice_celestial = { -- light rising, feathers sinking
+		layer(GLINT, { sprite = "streak", box = { 1.1, 0.2, 1.1 }, drop = 0.6, rate = 9, spread = 0, speed = { 1.2, 2.2 }, life = { 0.4, 0.7 }, size = { 0.2, 0.7, 0 }, fade = { 0.3, 0.3, 1 }, pull = 0, drag = 0, spin = 0, tint = { 255, 232, 140 }, along = true }),
+		layer(GLINT, { box = { 1.5, 1.3, 1.3 }, rate = 9, speed = { 0, 0.1 }, size = { 0, 0.42, 0 }, tint = "white" }),
+	},
+	dice_land = { -- one comes to rest: sparks off its edges and a ring
+		layer(RING, { size = { 0.3, 1.9, 2.5 }, life = { 0.3, 0.3 } }),
+		layer(SPARKS, { n = 8, speed = { 4, 8 }, size = { 0.5, 0.36, 0 }, life = { 0.2, 0.4 } }),
+		layer(CUBES, { n = 7, speed = { 2.5, 5 }, spread = 120, size = { 0.16, 0.14, 0 }, pull = -12, life = { 0.35, 0.6 } }),
+	},
+	dice_good = {
+		layer(FLASH, { size = { 0.8, 2.2, 0.8 } }),
+		layer(RING, { size = { 0.3, 2.4, 3.2 }, life = { 0.4, 0.4 } }),
+		layer(STARS, { n = 12, speed = { 2, 6 }, size = { 0.2, 0.55, 0 }, life = { 0.4, 0.8 }, pull = -3 }),
+		layer(CUBES, { n = 10, speed = { 3, 7 }, spread = 90, size = { 0.18, 0.16, 0 }, pull = -14, life = { 0.4, 0.8 } }),
+	},
+	dice_bad = { -- a puff and a few chips
+		layer(PUFF, { n = 5, speed = { 0.6, 1.8 }, size = { 0.3, 0.8, 1 }, tint = { 120, 90, 120 }, life = { 0.4, 0.7 } }),
+		layer(CUBES, { n = 6, speed = { 2, 4 }, size = { 0.13, 0.12, 0 }, pull = -14, life = { 0.3, 0.6 } }),
+	},
+
 	confetti = {
 		layer(CONFETTI, { n = 22 }),
 		layer(CONFETTI, { n = 22, tint = "accent" }),
