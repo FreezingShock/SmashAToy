@@ -317,16 +317,34 @@ do
 			end
 			return wide
 		end
+		-- in the bag's own space, with every Transform back to nothing, as a character's Animator leaves it
+		local function edges(): (number, number)
+			local low, high = math.huge, -math.huge
+			for _, part in worn:GetChildren() do
+				local piece = part:GetAttribute("Piece")
+				if piece and list[piece].part == "fill" and part.Transparency < 1 then
+					local at = worn:GetAttribute("Frame"):Inverse() * part.Joint.C0
+					low, high = math.min(low, at.X - part.Size.X / 2), math.max(high, at.X + part.Size.X / 2)
+				end
+			end
+			return low / worn:GetAttribute("Scale"), high / worn:GetAttribute("Scale")
+		end
 		Mock.step(1.5, 0.05)
 		check(filled() < 0.02, `{bag.id}: an empty bar, {filled()}`)
 		local room = if bag.endless then 4000 else Rules.stat(session.data, Economy, "bag")
-		local last = 0
+		local last, start = 0, nil
 		for _, share in { 0.5, 1 } do
 			session.data.bagVoxels = room * share
 			pack.fillBag(session)
 			Mock.step(1.5, 0.05)
 			check(filled() > last + 0.1, `{bag.id}: the bar grows, {last} to {filled()}`)
 			last = filled()
+			if not bar.pop then
+				local low, high = edges()
+				local from = if bar.way > 0 then low else high -- the end it fills from
+				start = start or from
+				check(math.abs(from - start) < 0.05, `{bag.id}: it fills from one end, {start} to {from}`)
+			end
 		end
 		check(bag.endless or last > 0.97 and worn:GetAttribute("Words") == "FULL!", `{bag.id}: full, {last}`)
 	end

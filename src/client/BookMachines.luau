@@ -184,7 +184,7 @@ function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, s
 			for _, toy in list do
 				won += if (state.won[toy.id] or 0) > 0 then 1 else 0
 			end
-			local special = if kind.id == "claw" then { label = "Dice a play", value = tostring(Economy.Drift.cards), icon = "star", hue = "pink" }
+			local special = if kind.id == "claw" then { label = "Dice a play", value = tostring(state.diceCount), icon = "star", hue = "pink" }
 				elseif kind.id == "drop" then { label = "Gold pegs", value = tostring(Economy.Drop.litPegs[stage]), icon = "star", hue = "pink" }
 				else { label = "Shots a play", value = tostring(Economy.Cannon.balls), icon = "skill", hue = "pink" }
 			return {

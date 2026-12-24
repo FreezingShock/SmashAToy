@@ -20,7 +20,7 @@ local Goals, Economy, Tools, HudLayout = load("Goals"), load("Economy"), load("T
 local function state(over: { [string]: any }?): any
 	local s: any = {
 		coins = 0, sold = true, grabs = 1, bagValue = 0, bagVoxels = 0, capacity = 220, loose = 0, stash = {}, playing = false, tier = 1, clawStage = 1,
-		tiers = { { playCost = 20 } }, tools = { hammer = true }, toolLevels = {}, workers = {}, crew = {},
+		tiers = { { playCost = 20 } }, tools = { hammer = true }, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = {}, workers = {}, crew = {},
 		upgrades = { claw = { level = 0, cost = 45 }, bag = { level = 0, cost = 35 },
 			buyer = { level = 0, cost = 80 }, room = { level = 0, cost = 600 } },
 	}
@@ -60,6 +60,8 @@ check(left({ loose = 30 }) == "grab", "a floor full of parts is left behind")
 check(left({ bagValue = 90, bagVoxels = 180 }) == "grab", "the last parts of a toy, before the sale")
 id, goal = step({ bagValue = 40, bagVoxels = 110 })
 check(id == "sell" and goal.target == "sell" and goal.count == "BAG 50%", "selling")
+id, goal = step({ bagValue = 195, bagVoxels = 1200, endless = true, capacity = 1e9, load = 450 })
+check(id == "sell" and goal.count == "1,200 PARTS" and not goal.progress, "a bag that never fills shows its parts, not a share")
 id, goal = step({ bagValue = 90, bagVoxels = 220, toy = { name = "x", left = 1, total = 2 } })
 check(id == "sell" and goal.count == "BAG FULL", "a full bag does not come first")
 id, goal = step({ stash = { {} } })
@@ -127,6 +129,7 @@ local top = { tier = #Economy.ToyTiers, clawStage = #Economy.ToyTiers[#Economy.T
 unlock = Goals.unlock(state(top))
 check(unlock.name == "Hammer level 1" and unlock.focus.tab == "tools" and unlock.focus.item == "hammer", "cheapest: " .. unlock.name)
 top.tools, top.toolLevels, top.upgrades = all, maxed, {}
+top.diceKind, top.diceCount = #Economy.Drift.cost, Economy.Drift.start + #Economy.Drift.slots
 top.workers, top.crew = { w1 = { kind = "sweeper", name = "Dot", level = 10, stars = 1, look = 1 } }, { "w1" }
 unlock = Goals.unlock(state(top))
 check(unlock == nil or unlock.focus.tab == "workers", "offers something already maxed")

@@ -1,23 +1,32 @@
 --!strict
--- Pure rules of the five dice rolled between the pick and the grab: faces that move the claw, hold it or
--- pay more, and stars that move the toys or change them. A rolled face is a "card". The server rolls; the
--- client shows them and works out the same landing spot from the same numbers.
+-- Pure rules of the dice rolled between the pick and the grab: faces that move the claw, hold it or change
+-- what the toy is worth, stars that move the toys or change them, and rare rolls that change what is won. A
+-- rolled face is a "card". The server rolls; the client shows them and works out the same landing spot from
+-- the same numbers. Names of kinds and faces are in DiceKinds, chances in Economy.Drift.
 -- Places are studs from the machine's centre: x runs right, z runs toward the player.
 local Claw = require(script.Parent.Claw)
+local DiceKinds = require(script.Parent.DiceKinds)
+local Rarity = require(script.Parent.Rarity)
 local Traits = require(script.Parent.Traits)
 
 local Drift = {}
 
 export type Card = {
-	id: string, -- "push", "none" (hold), "gold", "pull", "star", or a star special: "trait", "twin", "scramble"
-	way: string?, -- push: "up", "down", "left" or "right"
-	die: string?, -- which kind of die rolled it
+	-- "push", "none" (hold), "chip", "gold", "pull", "star", a star special ("trait", "twin", "scramble") or a
+	-- rare roll by its id in DiceKinds
+	id: string,
+	way: string?, -- push: "up", "left" or "right"
 	star: boolean?, -- it shows the star face
 	x: number?, -- pull: the place it pulls toward, the picked toy
 	z: number?,
 	order: { number }?, -- scramble: toy i goes to where toy order[i] stood
-	trait: string?, -- trait: what every toy gets
+	trait: string?, -- trait: what every toy gets; enchant, bigbang, divine: what the won toy gets
+	tier: number?, -- rankup, mythic, divine: the rarity the toy ends on, once it is known (Drift.become)
+	kept: boolean?, -- and it was that rare already, so its worth goes up instead
 }
+-- a player's dice: `kind` is the best one owned, which sets the luck; `worn` the one on show, which sets the
+-- trait they favor; `polish` runs from 0 to 1
+export type Set = { kind: number, worn: number, count: number, polish: number }
 -- the machine once some cards have hit
 export type State = {
 	x: number, -- where the claw hangs
@@ -26,24 +35,93 @@ export type State = {
 	twin: boolean, -- the claw brings a second toy
 }
 
-Drift.Ways = { "up", "down", "left", "right" }
+Drift.Divine = table.find(Rarity.Order, "Divine") :: number -- what a rank up stops at and a DIVINE ROLL gives
+Drift.Ways = { "up", "left", "right" }
 local PUSH: { [string]: { number } } = { up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } }
 
--- which kind each of the five dice is at this upgrade level (0 to 15): they go up one die at a time
-function Drift.dice(economy: any, level: number): { any }
-	local rules, out = economy.Drift, {}
-	for i = 1, rules.cards do
-		local tier = 1 + math.floor((level + rules.cards - i) / rules.cards)
-		out[i] = rules.dice[math.clamp(tier, 1, #rules.dice)]
+-- how lucky a set is, 0 to 1
+function Drift.luck(economy: any, set: Set): number
+	local share = economy.Drift.kinds
+	return math.clamp(share * (set.kind - 1) / (#DiceKinds.List - 1) + (1 - share) * set.polish, 0, 1)
+end
+
+local function mix(range: { number }, luck: number): number
+	return range[1] + (range[2] - range[1]) * luck
+end
+
+export type Chance = { id: string, chance: number }
+
+-- the chance of each face when one die of this set is rolled, adding up to 1
+function Drift.chances(economy: any, set: Set): { Chance }
+	local rules, luck = economy.Drift, Drift.luck(economy, set)
+	local bad = mix(rules.bad, luck)
+	local out: { Chance } = {}
+	local left = 1
+	local function add(id: string, chance: number)
+		table.insert(out, { id = id, chance = chance })
+		left -= chance
+	end
+	for _, way in { "up", "left", "right" } do
+		add(way, bad * (1 - rules.chips) / 3)
+	end
+	add("chip", bad * rules.chips)
+	add("gold", mix(rules.gold, luck))
+	add("pull", mix(rules.pull, luck))
+	add("star", rules.star)
+	for _, rare in rules.rare do
+		-- from one to the other by the same factor for every bit of luck
+		add(rare.id, 1 / (rare.from * (rare.to / rare.from) ^ luck))
+	end
+	table.insert(out, 5, { id = "hold", chance = left })
+	return out
+end
+
+function Drift.chance(economy: any, set: Set, id: string): number
+	for _, one in Drift.chances(economy, set) do
+		if one.id == id then
+			return one.chance
+		end
+	end
+	return 0
+end
+
+-- the chance that at least one die of a play shows this face
+function Drift.often(economy: any, set: Set, id: string): number
+	local chance = Drift.chance(economy, set, id)
+	-- the same as 1 - (1 - chance) ^ count, without losing the smallest ones to rounding
+	return if chance < 1e-6 then chance * set.count else 1 - (1 - chance) ^ set.count
+end
+
+-- the traits an enchantment, a Big Bang or a divine roll can bring, each with its share
+function Drift.traits(economy: any, set: Set, id: string): { { trait: Traits.Trait, share: number } }
+	local list = Traits.List
+	local first = if id == "bigbang" then #list - 4 elseif id == "divine" then #list // 2 + 1 else 1
+	local own = DiceKinds.get(set.worn).trait
+	local out, all = {}, 0
+	for i = first, #list do
+		local weight = (if id == "bigbang" then 1 else 1 / list[i].oneIn) * (if id == "enchant" and list[i].id == own then economy.Drift.favor else 1)
+		table.insert(out, { trait = list[i], share = weight })
+		all += weight
+	end
+	for _, one in out do
+		one.share /= all
 	end
 	return out
+end
+
+local function fraction(random: (number) -> number): number
+	-- two draws, so that a chance of one in millions still comes out true
+	return ((random(1000000) - 1) + (random(1000000) - 1) / 1000000) / 1000000
 end
 
 -- the card a face makes. `stars` counts the star faces so far in this play, this one included: three set a
 -- trait on every toy or bring a twin (`first` says which), four scramble, five do the other one too.
 function Drift.card(config: any, face: string, toys: number, random: (number) -> number, stars: number, first: string, pick: { x: number, z: number }): Card
 	local card: Card = { id = "none" }
-	if PUSH[face] then
+	local roll = DiceKinds.roll(face)
+	if roll and roll.rank or face == "chip" then
+		card.id = face
+	elseif PUSH[face] then
 		card.id, card.way = "push", face
 	elseif face == "gold" then
 		card.id = "gold"
@@ -75,22 +153,92 @@ function Drift.card(config: any, face: string, toys: number, random: (number) ->
 	return card
 end
 
--- one throw of the player's five dice
-function Drift.roll(config: any, economy: any, toys: number, random: (number) -> number, level: number, pick: { x: number, z: number }): { Card }
-	local out: { Card } = {}
+-- one throw of the player's dice. The rare rolls come last, the rarest at the very end: they never move the
+-- claw, so the order changes nothing but the suspense.
+function Drift.roll(config: any, economy: any, toys: number, random: (number) -> number, set: Set, pick: { x: number, z: number }): { Card }
+	local plain: { Card }, rare: { Card } = {}, {}
+	local chances = Drift.chances(economy, set)
 	local stars, first = 0, if random(2) == 1 then "trait" else "twin"
-	for i, die in Drift.dice(economy, level) do
-		local face = die.faces[random(#die.faces)]
+	for _ = 1, set.count do
+		local face, at = "hold", fraction(random)
+		for _, one in chances do
+			at -= one.chance
+			if at < 0 then
+				face = one.id
+				break
+			end
+		end
 		stars += if face == "star" then 1 else 0
-		out[i] = Drift.card(config, face, toys, random, stars, first, pick)
-		out[i].die = die.id
+		local card = Drift.card(config, face, toys, random, stars, first, pick)
+		if card.id == "enchant" or card.id == "bigbang" or card.id == "divine" then
+			local roll = fraction(random)
+			for _, one in Drift.traits(economy, set, card.id) do
+				card.trait = one.trait.id
+				roll -= one.share
+				if roll < 0 then
+					break
+				end
+			end
+		end
+		table.insert(if Drift.rank(card) > 0 then rare else plain, card)
+	end
+	table.sort(rare, function(a, b)
+		return Drift.rank(a) < Drift.rank(b)
+	end)
+	return table.move(rare, 1, #rare, #plain + 1, plain)
+end
+
+-- 0 for an everyday card, then higher the rarer the roll
+function Drift.rank(card: Card): number
+	local roll = DiceKinds.roll(card.id)
+	return roll and roll.rank or 0
+end
+
+-- the rarest roll among some cards, 0 for none
+function Drift.top(cards: { Card }): number
+	local top = 0
+	for _, card in cards do
+		top = math.max(top, Drift.rank(card))
+	end
+	return top
+end
+
+local BIGGER = { tiny = "huge", small = "large", large = "huge", huge = "colossal", colossal = "colossal" }
+
+-- What the claw's toy, of rarity `tier`, turns into once the rare rolls are through. `pick` gives a random toy
+-- of a rarity. Writes on each card that changes the rarity which one it ends on. `lifted` counts the rarities.
+function Drift.become(cards: { Card }, prize: { id: string, trait: string?, size: string? }, tier: number, pick: (tier: number) -> string): { id: string, trait: string?, size: string?, tier: number, lifted: number }
+	local out = { id = prize.id, trait = prize.trait, size = prize.size, tier = tier, lifted = 0 }
+	local top, mythic = Drift.Divine, Drift.Divine - 1
+	for _, card in cards do
+		local to = if card.id == "rankup" then math.min(out.tier + 1, top)
+			elseif card.id == "mythic" then mythic
+			elseif card.id == "divine" then top
+			else nil
+		if to then
+			card.kept = out.tier >= to
+			out.tier = math.max(out.tier, to)
+			card.tier = out.tier
+		end
+		if card.id == "grow" or card.id == "divine" then
+			out.size = if out.size then BIGGER[out.size] or out.size else "large"
+		elseif card.id == "bigbang" then
+			out.size = "colossal"
+		end
+		if card.trait and card.id ~= "trait" and Traits.value(card.trait) > Traits.value(out.trait) then
+			out.trait = card.trait
+		end
+	end
+	out.lifted = out.tier - tier
+	if out.lifted > 0 then
+		out.id = pick(out.tier)
 	end
 	return out
 end
 
 -- seconds from the hit before a card, or from the wait, to this card's own
 function Drift.gap(config: any, card: Card): number
-	return if card.id == "none" then config.Drift.Blank else config.Drift.Gap
+	return (if card.id == "none" then config.Drift.Blank else config.Drift.Gap) + (config.Drift.Tease[Drift.rank(card)] or 0)
 end
 
 -- how long a card's effect plays before the next one may come
@@ -174,13 +322,35 @@ function Drift.beside(toys: { Claw.Prize }, index: number): number
 	return best
 end
 
--- what gold faces multiply the toy's parts by. `more` is the share a gold face pays on top
-function Drift.value(economy: any, cards: { Card }, more: number?): number
-	local value = 1
+-- What the dice multiply the toy's parts by, for a toy that was of rarity `tier`. `more` is the share a gold
+-- face pays on top.
+function Drift.value(economy: any, cards: { Card }, more: number?, tier: number?): number
+	local rules = economy.Drift
+	local value, times = 1, 1
+	local at = tier or 1
 	for _, card in cards do
-		value += if card.id == "gold" then economy.Drift.goldValue * (1 + (more or 0)) else 0
+		if card.id == "gold" then
+			value += rules.goldValue * (1 + (more or 0))
+		elseif card.id == "sweet" then
+			value += rules.sweetValue
+		elseif card.id == "chip" then
+			value -= rules.chipValue
+		elseif card.id == "jackpot" then
+			times *= 10
+		elseif card.id == "vault" then
+			times *= 100
+		elseif card.id == "rankup" then
+			times *= if at >= Drift.Divine then rules.divineValue else 1
+			at = math.max(at, math.min(at + 1, Drift.Divine))
+		elseif card.id == "mythic" then
+			times *= if at >= Drift.Divine - 1 then rules.divineValue else 1
+			at = math.max(at, Drift.Divine - 1)
+		elseif card.id == "divine" then
+			times *= rules.divineValue
+			at = math.max(at, Drift.Divine)
+		end
 	end
-	return value
+	return math.min(math.max(value, rules.floor) * times, rules.cap)
 end
 
 return Drift

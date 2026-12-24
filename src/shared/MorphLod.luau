@@ -271,9 +271,10 @@ function MorphLod.of(parts: { any }, limit: number): Lod
 	return known[limit]
 end
 
--- what stays a plain part beside the cubes: glass, and a face, which is moved to lie on them
+-- what stays a plain part beside the cubes: glass, and a face, which is moved to lie on them. A thing with
+-- several faces, such as dice, names each one's `side`: a side moves by itself, and only onto cubes near it
 function MorphLod.drawn(parts: { any }, lod: Lod): { any }
-	local out, face, off = {}, {}, {}
+	local out, sides = {}, {} :: { [number]: { face: { any }, off: { number } } }
 	for _, part in parts do
 		if solidPart(part) then
 			continue
@@ -282,25 +283,29 @@ function MorphLod.drawn(parts: { any }, lod: Lod): { any }
 			continue
 		end
 		local copy = table.clone(part)
-		table.insert(face, copy)
+		local side = sides[part.side or 0] or { face = {}, off = {} }
+		sides[part.side or 0] = side
+		table.insert(side.face, copy)
 		table.insert(out, copy)
 		local front = -math.huge -- how far out the cubes behind it come
 		for _, voxel in lod.voxels do
 			local to = voxel.at - part.cf.Position
 			local out = to:Dot(part.face)
-			if math.abs(to.Y) < lod.cell * 0.6 and (to - part.face * out).Magnitude < lod.cell * 0.75 then
+			if (if part.side then math.abs(out) < lod.cell * 1.6 else math.abs(to.Y) < lod.cell * 0.6) and (to - part.face * out).Magnitude < lod.cell * 0.75 then
 				front = math.max(front, out + lod.cell / 2)
 			end
 		end
 		if front > -math.huge then
-			table.insert(off, front + math.min(part.size[1], part.size[2], part.size[3]) * 0.4)
+			table.insert(side.off, front + math.min(part.size[1], part.size[2], part.size[3]) * 0.4)
 		end
 	end
 	-- all of it by the same, so a glint stays on its eye and hair still hangs over it
-	table.sort(off)
-	local move = off[math.ceil(#off / 2)] or 0
-	for _, part in face do
-		part.cf += part.face * move
+	for _, side in sides do
+		table.sort(side.off)
+		local move = side.off[math.ceil(#side.off / 2)] or 0
+		for _, part in side.face do
+			part.cf += part.face * move
+		end
 	end
 	return out
 end

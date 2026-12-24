@@ -26,6 +26,8 @@ export type Offer = {
 	title: string, -- why it is here
 	line: string, -- the same in a sentence
 	free: string?, -- how to get there without paying, for a player who is short
+	works: { { icon: string, name: string } }?, -- what it works on, drawn as tiles instead of the item's own rows
+	note: string?, -- the small print under those tiles
 }
 
 -- what is remembered for one visit
