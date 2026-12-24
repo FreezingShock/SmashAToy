@@ -33,13 +33,13 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - Animate each part from its true place, not `PivotTo` nudges.
 - A swinging model needs a `PrimaryPart` at its hinge.
 
-## Draw cost limits
+## Draw cost
 
 `ablate`, Nate's PC, 2026-12-23: 9.4 ms a frame, 7.4 with the world hidden; no real phone yet. Within noise: back-facing signs, small-part and character shadows, humanoid states, lamps, particles, beams, neon, decor. Sun shadows .75 ms. A sign is about a draw call.
 
 ## Gaps
 
-- Before publishing: max players 6, not 30.
+- Before publishing: max 6 players, not 30.
 - Teleport skips clothes.
 
 ## Files
@@ -63,7 +63,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/shared/ArcadeColors.luau` | Each Arcade's colour |
 | `src/server/World.luau` | Builds the hall and the six rooms |
 | `src/server/SpawnPad.luau` | The hall's spawn pad |
-| `src/client/SpawnPad.luau` | It, moving |
+| `src/client/SpawnPad.luau` | It moving |
 | `src/shared/SpawnPad.luau` | Pure: its voxels |
 | `src/server/Build.luau` | Part, sign and prompt helpers |
 | `src/server/Shops.luau` | The walk-in tool and bag shops |
