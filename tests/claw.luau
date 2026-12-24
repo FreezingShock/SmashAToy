@@ -200,7 +200,7 @@ end
 claw:start()
 Mock.step(0.3)
 local cost = claw.last.aim.fee
-check(coins() == 100 - cost, "the fee is taken up front")
+check(coins() == 100, "nothing is taken before a toy is grabbed")
 Mock.step(1)
 do
 	local at = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin"):PointToObjectSpace(claw:find("Trolley").Position)
@@ -219,9 +219,12 @@ do
 	Mock.step(1)
 	claw:hover(origin * roblox.Vector3.new(spot.x, Config.Claw.Floor + 0.8, spot.z))
 end
+claw:ready()
+check(string.find(claw:texts(), "KEEP ", 1, true) and string.find(claw:texts(), "Where this grab can end", 1, true), "every toy's chance shows before paying")
 claw:press()
 Mock.step(0.3)
 check(claw.last.drift.toy == 6, "the claw goes to the toy the mouse was on")
+check(claw.last.state.coins == 100 - cost, "the grab is what costs")
 rejoin()
 check(saves.record(9).Data.coins == 100, "leaving mid-game gives the fee back")
 check(not claw:playing() and humanoid.WalkSpeed == 16, "the client puts everything back")
@@ -353,8 +356,15 @@ do
 	end
 	check(not claw:playing(), "and closes")
 end
+-- a play that costs something buys nothing when the clock runs out
 rejoin(function(data)
-	data.coins, data.pad, data.stash, data.won = 3, nil, {}, {}
+	data.coins, data.tickets, data.pad, data.stash = 100, 2, nil, {}
+end)
+claw:start()
+Mock.step(Economy.Qte.aimTime + 4)
+check(not claw:playing() and not claw.last.grab and claw.last.state.tickets == 2 and coins() == 100, "time running out spends no ticket")
+rejoin(function(data)
+	data.coins, data.tickets, data.pad, data.stash, data.won = 3, 0, nil, {}, {}
 end)
 
 -- broke: the Common play is free, and the clock running out drops the claw

@@ -10,6 +10,7 @@ local BuyWords = require(Shared:WaitForChild("BuyWords"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Gloves = require(Shared:WaitForChild("Models"):WaitForChild("Gloves"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
+local Drift = require(Shared:WaitForChild("Drift"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
 local Keepers = require(Shared:WaitForChild("Keepers"))
 local Prestige = require(Shared:WaitForChild("Prestige"))
@@ -201,8 +202,23 @@ end
 -- the lines beside each gear upgrade at a level; names and icons are in Shared/GearInfo
 local GEAR_ROWS: { [string]: (number, any) -> { { string } } } = {
 	claw = function(at)
-		local info = Economy.Upgrades.claw
-		return { { "Dead center", times(info.reach[at + 1]) }, { "Arrow push", percent(1 - Economy.Drift.steady * at) } }
+		local counts, order, arrows, faces = {}, {}, 0, 0
+		for _, die in Drift.dice(Economy, at) do
+			if not counts[die.name] then
+				table.insert(order, die.name)
+			end
+			counts[die.name] = (counts[die.name] or 0) + 1
+			for _, face in die.faces do
+				faces += 1
+				arrows += if table.find(Drift.Ways, face) then 1 else 0
+			end
+		end
+		local kinds = {}
+		for _, name in order do
+			table.insert(kinds, `{counts[name]} {name}`)
+		end
+		return { { "Dice", table.concat(kinds, ", ") }, { "Arrow rolls", percent(arrows / faces) },
+			{ "Dead center", times(Economy.Upgrades.claw.reach[at + 1]) } }
 	end,
 	bag = function(at, state)
 		local bag = Bags.List[at + 1]

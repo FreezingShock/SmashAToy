@@ -132,6 +132,10 @@ function ToyModel.base(self, color: Color3, wide: number)
 	plate.CanCollide, plate.CanTouch, plate.CanQuery, plate.CastShadow = false, false, false, false
 	plate.Size = Vector3.new(0.08, wide, wide)
 	plate.Color, plate.Material, plate.Transparency = color, Enum.Material.Neon, 0.25
+	-- a white one glows like a spotlight, and reads as the toy picked
+	if math.max(color.R, color.G, color.B) - math.min(color.R, color.G, color.B) < 0.15 then
+		plate.Color, plate.Material = color:Lerp(Color3.new(0, 0, 0), 0.45), Enum.Material.SmoothPlastic
+	end
 	local offset = CFrame.new(0, 0.05, 0) * CFrame.Angles(0, 0, math.pi / 2)
 	plate.CFrame = self.cframe * offset
 	plate.Parent = self.model

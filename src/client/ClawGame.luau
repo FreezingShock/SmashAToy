@@ -40,6 +40,7 @@ local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
 local ToyModel = require(script.Parent.ToyModel)
 
 local K = Config.Claw
@@ -322,8 +323,8 @@ local function light(g: any, index: number?)
 		else nil)
 end
 
--- the dice panel, and the chance of keeping the picked toy above it
-local function chance(g: any)
+-- what the player's dice can show
+local function panel(g: any)
 	local dice = Rules.dice(Economy, g.level)
 	local counts, order = {}, {}
 	for _, die in dice do
@@ -337,14 +338,29 @@ local function chance(g: any)
 		table.insert(kinds, `{counts[name]} {name}`)
 	end
 	ClawHud.dice(Odds.cards(g.level), table.concat(kinds, ", "))
-	g.keeps = g.keeps or {}
-	g.keeps[g.picked] = g.keeps[g.picked] or Landing.odds(K, Economy, g.toys, g.shapes, g.level, g.picked)[g.picked]
-	local prize, page = g.toys[g.picked], ClawHud.page()
-	if page then
-		local top = g.origin * Vector3.new(prize.x, K.Floor + g.shapes[g.picked].height + 0.5, prize.z)
-		local point, visible = Workspace.CurrentCamera:WorldToScreenPoint(top)
-		ClawHud.keep(g.keeps[g.picked], if visible then Vector2.new(point.X, point.Y) - page.AbsolutePosition else nil)
+end
+
+-- a chance over every toy, and the price on GRAB!. Nothing that costs can be grabbed before they show.
+local function show(g: any)
+	ClawHud.price(g.price)
+	panel(g)
+	local page = ClawHud.page()
+	if not page then
+		return
 	end
+	g.odds[g.picked] = g.odds[g.picked] or Landing.odds(K, Economy, g.toys, g.shapes, g.level, g.picked)
+	local odds, specials = g.odds[g.picked], Landing.specials(Economy)
+	local tags = {}
+	for i, prize in g.toys do
+		local top = g.origin * Vector3.new(prize.x, K.Floor + g.shapes[i].height + 0.3, prize.z)
+		local point = Workspace.CurrentCamera:WorldToScreenPoint(top)
+		tags[i] = { at = Vector2.new(point.X, point.Y) - page.AbsolutePosition, chance = odds[i], picked = i == g.picked }
+	end
+	local function percent(chance: number): string
+		return `{math.floor(chance * 1000 + 0.5) / 10}%`
+	end
+	local touch = if UserInputService.TouchEnabled then "Tap a toy to see its odds. " else ""
+	ClawHud.landing(tags, `{touch}Where this grab can end. Twin grab {percent(specials.twin)}  •  Trait for all {percent(specials.trait)}  •  Scramble {percent(specials.scramble)}`)
 end
 
 local function card(g: any, prize: Claw.Prize)
@@ -382,7 +398,7 @@ local function stepGuides(g: any)
 		light(g, g.picked)
 		card(g, g.toys[g.picked])
 		if g.phase == "aim" then
-			chance(g)
+			show(g)
 		end
 	end
 end
@@ -905,6 +921,7 @@ local function stepTravel(g: any, dt: number)
 end
 
 local function travel(g: any)
+	ClawHud.landing(nil)
 	phase(g, "travel")
 	local prize = g.toys[g.picked]
 	g.fromX, g.fromZ, g.travel, g.homing = g.x, g.z, 0, false
@@ -918,6 +935,15 @@ end
 -- the player's pick, or the one already lit: tells the server, and the claw goes there
 grab = function(g: any, index: number?)
 	if g.phase ~= "aim" or os.clock() - g.since < K.SkipAfter / 2 then
+		return
+	end
+	-- a tap on another toy only lights it when the play costs something: its own odds show first
+	if g.price and index and index ~= g.picked then
+		g.picked = index
+		Fx.play("claw_over")
+		return
+	end
+	if g.price and not g.odds[g.picked] then
 		return
 	end
 	g.picked = index or g.picked
@@ -1008,8 +1034,12 @@ end
 
 local function stepAim(g: any, dt: number)
 	if g.deadline - now() <= 0 then
-		send("drop", { toy = g.picked, time = now() })
-		travel(g)
+		if g.price then
+			send("back") -- time running out buys nothing
+		else
+			send("drop", { toy = g.picked, time = now() })
+			travel(g)
+		end
 		return
 	end
 	if g.homing then
@@ -1062,6 +1092,8 @@ local function open(data: any, machine: Model)
 		tier = data.tier, level = data.level, bonus = data.bonus or 1, golden = data.golden, first = data.first,
 		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline,
 		toys = pit.toys, shapes = shapes(), rocking = {},
+		odds = {}, -- by picked toy
+		price = if data.ticket then "1 TICKET" elseif (data.fee or 0) > 0 then Ui.number(data.fee) else nil,
 		homing = true, x = K.Hole.x, z = K.Hole.z, picked = 1, lower = K.AimLower, prong = OPEN, travel = 0,
 		lastX = K.Hole.x, lastZ = K.Hole.z, lastVx = 0, lastVz = 0, ax = 0, az = 0, sx = 0, sz = 0,
 		stick = Vector2.zero, pressed = 0, shake = 0, sag = 0, tipX = 0, tipZ = 0,
@@ -1083,6 +1115,7 @@ local function open(data: any, machine: Model)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
 	ClawHud.open(page, compact, scale, Economy.ToyTiers[data.tier].rarity, g.color, press, tap)
+	ClawHud.price(g.price)
 	ContextActionService:BindActionAtPriority("Claw", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
 			local key = if input then input.KeyCode else Enum.KeyCode.Space
@@ -1105,10 +1138,17 @@ local function open(data: any, machine: Model)
 		hide(hidden, true)
 		Fx.play("claw_start")
 		startAiming(g)
+		if g.price then
+			ClawHud.back(function()
+				if g.phase == "aim" then
+					send("back")
+				end
+			end)
+		end
 	end)
 end
 
--- the server has taken the fee: open the game, or say that it cannot be shown to get the fee back
+-- the server has started a play: open the game, or say that it cannot be shown to get the fee back
 function ClawGame.start(data: any)
 	if game_ then
 		send("noshow")

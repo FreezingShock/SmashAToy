@@ -10,7 +10,7 @@ local UpgradeShow = require(script.Parent.UpgradeShow)
 local GearInfo = {}
 
 GearInfo.List = {
-	claw = { name = "Claw", about = "Easier dead center grabs, and arrows push it less", icon = "claw" },
+	claw = { name = "Claw dice", about = "A better die every level: fewer arrows, and easier dead center grabs", icon = "claw" },
 	bag = { name = "Bag", about = "", icon = "bag" },
 	buyer = { name = "Buyer deal", about = "Every sale pays more", icon = "deal" },
 	magnet = { name = "Parts magnet", about = "Loose parts jump into your bag from further off", icon = "magnet" },

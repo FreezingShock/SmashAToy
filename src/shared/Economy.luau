@@ -250,9 +250,12 @@ Economy.Weapon = {
 -- Everything in GEAR, in the order it is listed. Tiers are a fifth of the levels each.
 Economy.GearOrder = { "claw", "bag", "buyer", "magnet", "core", "frenzy" }
 Economy.Upgrades = {
+	-- each claw level turns one of the five dice into the next kind: all Steel at 5, Gold at 10, Cosmic at 15
 	claw = {
-		price = { { 1, 0.18 }, { 1, 0.34 }, { 2, 0.29 }, { 2, 0.56 }, { 3, 0.5 }, { 3, 0.8 }, { 5, 0.7 }, { 6, 0.8 }, { 7, 1.2 }, { 7, 3 } },
-		reach = { 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.67, 1.73, 1.8, 1.87 }, -- times how far off a toy's middle still counts (Economy.Qte)
+		price = { { 1, 0.12 }, { 1, 0.2 }, { 1, 0.3 }, { 2, 0.18 }, { 2, 0.25 }, { 2, 0.35 }, { 3, 0.3 }, { 3, 0.45 }, { 4, 0.5 },
+			{ 5, 0.6 }, { 5, 0.7 }, { 6, 0.75 }, { 7, 0.9 }, { 7, 1.2 }, { 7, 1.8 } },
+		-- times how far off a toy's middle still counts (Economy.Qte)
+		reach = { 1, 1.06, 1.12, 1.18, 1.24, 1.3, 1.36, 1.42, 1.48, 1.53, 1.58, 1.63, 1.69, 1.75, 1.81, 1.87 },
 	},
 	bag = {
 		price = { { 1, 0.14 }, { 1, 0.26 }, { 2, 0.21 }, { 2, 0.37 }, { 3, 0.23 }, { 3, 0.6 }, { 4, 0.25 }, { 4, 0.4 }, { 4, 0.7 }, { 5, 1 } },

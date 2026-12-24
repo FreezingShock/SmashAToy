@@ -138,29 +138,34 @@ buyer=lambda l:SELL[l]
 AIM_PERFECT,AIM_GOOD=.32,.7 # studs off the toy's centre, before claw upgrades
 STUDS=4      # how many studs off a player aims, for each second of `sd`
 MULT={1:1.0,2:1.10,3:1.25}
-# the cards between the drop and the grab. Same numbers as Economy.Drift; the deck is read from the game
-DRIFT=dict(cards=5,push=1,bigPush=2.4,goldPush=1.8,goldValue=.25,tierGrow=.05,steady=.06)
-DECK={i:float(c) for i,c in re.findall(r'\{ id = "(\w+)", name = "[^"]*", chance = ([\d.]+) \}',(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Economy.luau').read_text().split('Economy.Drift = {')[1])}
+# the dice between the pick and the grab. Same numbers as Economy.Drift; the faces are read from the game
+DRIFT=dict(cards=5,step=2.2,goldValue=.15)
+DICE=[re.findall(r'"(\w+)"',f) for f in re.findall(r'faces = \{([^}]*)\}',(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Economy.luau').read_text().split('Economy.Drift = {')[1])]
 # a trait for all is worth its average value, against what a random toy has anyway; a twin adds a random toy
 DRIFTS='--still' not in sys.argv
 CELLS=[(x,z) for z in (-2.5,-.25) for x in (-4.4,-2.2,0,2.2,4.4)]+[(0,2.05),(2.2,2.05),(4.4,2.05)] # Config.Claw.Cells
 RAILS=(4.9,3) # Config.Claw.Range
 def drift(t,claw,r,off):
-  # returns how far off a toy the claw lands, whether it is still the toy aimed at, and what the cards multiply the pay by
+  # returns how far off a toy the claw lands, whether it is still the toy aimed at, and what the dice multiply the pay by
   D=DRIFT; i=r.randrange(len(CELLS)); a=r.random()*math.tau; gold,more,trait=1,0,False; kept=True
   x,z=CELLS[i][0]+math.cos(a)*off,CELLS[i][1]+math.sin(a)*off
+  px,pz=x,z; stars,trait_first=0,r.random()<.5
   near=lambda:min(range(len(CELLS)),key=lambda j:math.dist(CELLS[j],(x,z)))
-  for k in r.choices(list(DECK),list(DECK.values()),k=D['cards']):
-    if k in ('push','big','gold'):
-      s=D['push']*(1+D['tierGrow']*(t['tier']-1))*(1-D['steady']*claw)*{'big':D['bigPush'],'gold':D['goldPush']}.get(k,1)
-      if k=='gold': gold+=D['goldValue']
-      dx,dz=r.choice(((1,0),(-1,0),(0,1),(0,-1)))
-      x,z=max(-RAILS[0],min(RAILS[0],x+dx*s)),max(-RAILS[1],min(RAILS[1],z+dz*s))
-    elif k=='magnet': x,z=CELLS[near()]
-    elif k=='twister': x,z=r.uniform(-RAILS[0],RAILS[0]),r.uniform(-RAILS[1],RAILS[1])
-    elif k=='scramble': kept=False
-    elif k=='trait': trait=True
-    elif k=='twin': more=1
+  for n in range(D['cards']):
+    face=r.choice(DICE[max(0,min(len(DICE)-1,(claw+D['cards']-n-1)//D['cards']))])
+    if face in ('up','down','left','right'):
+      dx,dz={'up':(0,-1),'down':(0,1),'left':(-1,0),'right':(1,0)}[face]
+      x,z=max(-RAILS[0],min(RAILS[0],x+dx*D['step'])),max(-RAILS[1],min(RAILS[1],z+dz*D['step']))
+    elif face=='gold': gold+=D['goldValue']
+    elif face=='pull':
+      far=math.dist((x,z),(px,pz)); part=1 if far<=D['step']*1.1 else D['step']/far
+      x,z=x+(px-x)*part,z+(pz-z)*part
+    elif face=='star':
+      stars+=1
+      if stars==4: kept=False
+      elif stars in (3,5):
+        if (stars==3)==trait_first: trait=True
+        else: more=1
   j=near()
   return math.dist(CELLS[j],(x,z)),kept and j==i,gold,more,trait
 CACHE={}
@@ -189,7 +194,7 @@ def cycle(t,u,sd,r,pit,s,got=frozenset(),dry=0):
   aim=max(range(PIT),key=lambda i:(TOYS[pit[i]['r']]['value']*pit[i]['v'],-pit[i]['h']))
   ws=[j for j,x in enumerate(pit) if x.get('w') and (x['r'],x['i']) not in got]
   if ws and pit[aim]['r']<=t and r.random()<CHASE: aim=ws[0]
-  if pit[aim]['r']>t: kept=kept and r.random()<.64+.024*u['claw'] # rarer toys stand on the hard spots
+  if pit[aim]['r']>t: kept=kept and r.random()<.64+.016*u['claw'] # rarer toys stand on the hard spots
   i=aim if kept and r.random()<AIM else r.randrange(PIT)
   won=pit[i]; rar,v,h=won['r'],won['v'],won['h']
   if trait: v,h=max(v,TRAIT[0]),max(h,TRAIT[1])
