@@ -55,6 +55,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/client/PurchaseReveal.luau` | What was bought, on the whole screen: the queue, and when one may play |
 | `src/server/Features/Charges.luau` | Message: using a Mini Nuke, Frenzy or Confetti Pop that was bought |
 | `src/client/FirstDeal.luau` | The First Smash Kit card, shown once |
+| `src/client/DealPopup.luau` | A deal in the middle of the screen. Drawn only, not wired in yet; preview: `tools/ui-preview/popdeals` |
 | `src/client/RainbowClaw.luau` | The Rainbow Claw pass: colors on every marked claw |
 | `src/client/Shop.luau` | The SHOP window: the long page, its drawers, what opens over it |
 | `src/client/ShopItem.luau` | An item's page: for me or a friend, buy, cart |

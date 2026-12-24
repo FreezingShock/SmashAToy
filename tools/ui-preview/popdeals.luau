@@ -1,0 +1,100 @@
+-- lune run tools/ui-preview/popdeals <out.json>     (from the game folder)
+-- The deal pop-up over the play screen, on a computer and a phone. Then render.mjs, with a picture of the
+-- game behind.
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+local Mock = require("../../tests/mock")
+local write = require("./write")
+
+local _, client, shared = Mock.loadProject(".")
+local player = Mock.Instance.new("Player")
+rawget(player, "_props").UserId = 1
+Mock.localPlayer = player
+rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
+local function load(name: string)
+	return Mock.require(shared:FindFirstChild(name))
+end
+local function screen(name: string)
+	return Mock.require(client:FindFirstChild(name))
+end
+local Store, StoreIds, Rules, Economy, Tools = load("Store"), load("StoreIds"), load("Rules"), load("Economy"), load("Tools")
+for i, id in StoreIds.sheets do
+	StoreIds.sheets[i] = if id == 0 then 700000 + i else id
+end
+local images = write.images(load, true)
+local playerGui = Mock.Instance.new("PlayerGui", player)
+screen("Prices").load = function() end
+Store.Open = true
+for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members, StoreIds.gifts } do
+	for id in group do
+		group[id] = 1
+	end
+end
+
+local data = Rules.newData()
+data.coins, data.tier = 640, 1
+data.tools = { nunchucks = true }
+local toy = Mock.require(shared:FindFirstChild("Toys"):FindFirstChild(process.args[2] or "burger_frog"))
+local costs, stats = {}, {}
+for key, level in data.upgrades do
+	stats[key] = Rules.stat(data, Economy, key)
+	costs[key] = { level = level, max = #Economy.Upgrades[key].cost, cost = Rules.nextCost(data, Economy, key) }
+end
+local tiers = {}
+for i, info in Economy.ToyTiers do
+	tiers[i] = { rarity = info.rarity, value = info.value, playCost = info.playCost, toys = {} }
+end
+local power = load("Breaking").power(toy, table.find(load("Rarity").Order, toy.rarity))
+local state = {
+	coins = data.coins, bagValue = 18, toyBonus = 0.02, bagVoxels = 60, capsules = 0, capsuleToys = 0, fuses = 0, cannonTier = 0, cannonStage = 0, dropTier = 0, dropStage = 0,
+	drops = 0, tickets = 1, ticketLeft = 80, ticketEvery = 180, bagCores = {}, capacity = stats.bag, tier = 1, clawStage = 1, upgrades = costs, stats = stats, tiers = tiers,
+	bag = 1, bags = 1, stash = {}, stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = { [toy.id] = 1 }, seen = { claw = true }, claimed = {},
+	grabs = 3, plot = 1, expansion = 0, workers = {}, crew = {}, workerRoom = 0, workerTickets = 0, workerSince = 0, workerRolls = 0, loose = 0, playing = false, sold = 3,
+	toy = { id = toy.id, name = toy.name, number = 1, power = power, mult = 1, rarity = toy.rarity, left = 820, total = 1000 },
+	keepers = {}, store = { boosts = {}, full = {}, charges = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 900, scale = 1 },
+}
+local actions = { send = function() end, equip = function() end, held = function()
+	return "hammer"
+end, play = function() end, close = function() end, menu = function() end, open = function() end }
+local screens = {}
+local Hud = screen("Hud")
+Hud.init(function() end, function() end)
+Hud.setTool(Tools.List[2])
+local gui = playerGui:FindFirstChild("FactoryHud")
+Hud.setState(state)
+Mock.step(0.5)
+for _, d in gui:GetDescendants() do
+	if d.Name == "Title_play" then
+		d.Activated:Fire()
+	end
+end
+Mock.step(4)
+local DealPopup = screen("DealPopup")
+local camera, input = Mock.workspace.CurrentCamera, Mock.game:GetService("UserInputService")
+local nothing = { buy = function() end, more = function() end, no = function() end }
+local offers = {
+	short = { id = "loose_change", title = "NOT ENOUGH COINS", line = "You need 60 more coins. This gives 100.",
+		free = "Or earn it free: smash your toy and sell the parts." },
+	kit = { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player. It stays in the SHOP too." },
+	nuke = { id = "mini_nuke", title = "THAT'S A BIG ONE!", line = "Blow up the whole toy and keep the parts." },
+}
+for _, one in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
+	rawget(input, "_props").TouchEnabled = one[4]
+	camera.ViewportSize = if one[4] then roblox.Vector2.new(1280, 720) else roblox.Vector2.new(844, 390)
+	Hud.resize()
+	camera.ViewportSize = roblox.Vector2.new(one[2], one[3])
+	Hud.resize()
+	Hud.setState(state)
+	Mock.step(3)
+	for name, offer in offers do
+		local page = gui:FindFirstChild("Root")
+		local card = DealPopup.new(page, one[4], state, 0, offer, nothing)
+		Mock.step(1.2)
+		screens[name .. one[1]] = write.gui(page)
+		card:Destroy()
+		Mock.step(0.3)
+	end
+end
+fs.writeFile(process.args[1], serde.encode("json", { images = images, screens = screens }))
