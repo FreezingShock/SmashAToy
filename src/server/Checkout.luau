@@ -33,6 +33,9 @@ local TESTING = RunService:IsStudio()
 -- Studio only, read when Play starts: every pass counts as not owned until it is bought in this visit. The creator of
 -- a pass always owns it, so without this they can neither buy one nor play like a new player (docs/guides/studio.md).
 local NO_PASSES = TESTING and game:GetService("ServerStorage"):GetAttribute("NoPasses") == true
+-- Studio only, read when Play starts: the shop shows what a player of the live game sees, so without the items that
+-- have no id yet or are off sale on Roblox.
+local LIVE_SHOP = TESTING and game:GetService("ServerStorage"):GetAttribute("LiveShop") == true
 
 type Game = {
 	sessions: { [Player]: any },
@@ -80,7 +83,7 @@ function Checkout.buyer(session: any): Store.Buyer
 		trials = session.trials,
 		purchases = session.data.purchases,
 		restricted = session.restricted,
-		testing = TESTING,
+		testing = TESTING and not LIVE_SHOP,
 	}
 end
 
@@ -99,7 +102,7 @@ function Checkout.state(session: any): any
 		full = session.data.boostFull,
 		charges = session.data.charges,
 		restricted = session.restricted,
-		testing = TESTING,
+		testing = TESTING and not LIVE_SHOP,
 		member = Checkout.isMember(session.player),
 		earned = session.data.earned,
 		scale = (Store.scale(session.data.earned)),

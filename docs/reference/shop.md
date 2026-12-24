@@ -65,7 +65,7 @@ Deals also pop up while playing: [pop-deals](pop-deals.md).
 
 ## Roblox rules (paid random items checked again 2026-12-24, the rest 2026-12-22; check again before selling)
 
-- **Coins count as a paid random item**, because claw plays cost coins and give a random toy ([rules](https://create.roblox.com/docs/en-us/production/monetization/paid-random-items)). Before a play costs coins, every outcome must be shown with its percentage, adding up to 100%. Players with `ArePaidRandomItemsRestricted` must not get them; the shop hides everything with coins for them. A change that hides or breaks the odds must turn `Store.Open` off again.
+- **Coins count as a paid random item**, because claw plays cost coins and give a random toy ([rules](https://create.roblox.com/docs/en-us/production/monetization/paid-random-items)). Before a play costs coins, every outcome must be shown with its percentage, adding up to 100%. Players with `ArePaidRandomItemsRestricted` must not get them; the shop hides everything with coins for them. A change that breaks the odds must turn `Store.Open` off.
 - **The Lucky Potion is one too** ("probability modifier"): it doubles traits and rarities above the machine's own on toys put out while it runs, never ones already standing. Everything that holds it (Boost Buffet, Clover Patch) is hidden from players with `ArePaidRandomItemsRestricted`, like coins (`Store.holdsLuck`).
 - Double Coins and Double Fizz raise coins earned by playing. The rules do not name that case; full odds first settles it.
 - **Deals must be real** ([rules](https://en.help.roblox.com/hc/en-us/articles/47965051378324-Presenting-Experience-Items-and-Subscriptions)): no timer that restarts for the same offer, no made-up "before" price, and say how long it lasts. Every hot deal's items sell at their normal price all year.
@@ -93,7 +93,7 @@ Checked against [Roblox's odds rules](https://create.roblox.com/docs/en-us/produ
 | Rounded chances keep four more decimals than their first digit that is not zero (1.6667%, not 1.667%), and a line says they are rounded | Built: use `Odds.text()` and `Odds.Note` for any other chance shown |
 | Anything else random that changes a toy's worth, such as gold cards, has its own chances listed | Waits for that feature |
 | Lucky Potion: its card says the change in numbers, and every ODDS list shows the raised chances while it runs ("dynamically updated when these items are active") | Built (`state.luck`, `Odds.traits(luck)`, `Odds.rarities(..., lucky)`). Not seen in Studio. Lucky Star stays `soon` |
-| The chance to land on the picked toy is on screen before a paid claw play | Built (#390), seen in Studio |
+| The chance to land on the picked toy is on screen before a paid claw play | Built with "pick a toy" (#390); passed in Studio 2026-12-24 |
 | The [Maturity & Compliance Questionnaire](https://create.roblox.com/docs/production/promotion/content-ratings) says yes to digital purchases and yes to random items in them | Nate, on the Creator Hub, before the build is published |
 | A test purchase works in Studio | All seven passes, free in Studio, 2026-12-24. No product bought since the new list, and no real purchase yet: step 6 of [shop-launch](shop-launch.md) |
 
