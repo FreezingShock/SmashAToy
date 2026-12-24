@@ -15,7 +15,7 @@ for id, real in Mock.storeIds.passes do -- the ids on Roblox, which the mock kee
 		table.insert(onSale, id)
 	end
 end
-check(#onSale == 8, "eight passes are made")
+check(#onSale == 9, "nine passes are made")
 local storage = Mock.game:GetService("ServerStorage")
 storage:SetAttribute("NoPasses", true)
 
@@ -33,7 +33,7 @@ check(not session().plot.machine:GetAttribute("Rainbow") and not string.find(ses
 -- what the server multiplies by before and after each one. Checkout.perk is what hits, magnet and signs ask.
 local gives = {
 	double_coins = { sell = 2 }, vip = { sell = 1.25, power = 1.25, sign = 2, arch = 2 }, titan_arms = { power = 1.5 }, quick_fuse = { recharge = 0.5 },
-	mega_magnet = { reach = 3 }, confetti_smash = { confetti = 2 }, rainbow_claw = { rainbow = 2 },
+	mega_magnet = { reach = 3 }, confetti_smash = { confetti = 2 }, rainbow_claw = { rainbow = 2 }, unlimited_bag = {}, -- its bag: tests/pass_effects
 	roll_anywhere = { anywhere = 2 },
 }
 local plain = 1 + Sales.saleBonus(session())

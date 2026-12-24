@@ -89,7 +89,7 @@ buttonNamed("^ X$").Activated:Fire()
 Mock.step(0.4)
 check(not findButton("^ GEAR"), "UPGRADES closes")
 
--- the toy's health bar is for the pad: gone at the claw and the counter (46.6 studs off), there while
+-- the toy's health bar is for the pad: gone at the claw (37 studs off) and the counter (46.6), there while
 -- smashing and grabbing, and back for a moment when your own hit lands from farther away
 do
 	local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
@@ -112,7 +112,7 @@ do
 		end
 		local spot = prompt.Parent.Position
 		local flat = ((spot - pad) * V.new(1, 0, 1)).Magnitude
-		check(flat > 42 and flat < 48, `the {name} prompt is {flat} studs from the pad`)
+		check(flat > 36 and flat < 48, `the {name} prompt is {flat} studs from the pad`)
 		check(not at(spot), `the health bar stays up at the {name} prompt`)
 	end
 	check(at(off(20)), "no health bar at the pad's corner")
@@ -163,6 +163,14 @@ buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
 check(not last.aim and string.find(texts(), "ROLL FROM ANYWHERE", 1, true), "a far away PLAY offers the ROLL ANYWHERE pass")
 click("NoThanks") -- and turning it down shows the way there
+Mock.step(0.5)
+buttonNamed("ODDS").Activated:Fire()
+Mock.step(0.5)
+buttonNamed("^ PLAY %d").Activated:Fire()
+Mock.step(0.5)
+check(string.find(texts(), "Press PLAY anywhere.", 1, true) and not findButton("NO THANKS"), "every time after it is the small card")
+click("CloseDeal")
+Mock.step(0.5)
 
 -- a second win
 local second = play(1)

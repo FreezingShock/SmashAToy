@@ -33,7 +33,7 @@ The tables come from `Store.luau`: run `lune run tools/shop_launch` after any ch
 | `confetti_smash` | Confetti Smash | 49 | Every toy you finish bursts into confetti that everyone nearby can see. Just for looks. | yes |
 | `rainbow_claw` | Rainbow Claw | 49 | Your claw changes color as it moves. Just for looks. | yes |
 | `roll_anywhere` | ROLL ANYWHERE | 49 | Play your claw machine, Toy Drop, Toy Cannon and Worker Chute from anywhere. You still need the coins, ticket, capsule or fuse for each play. Forever. | yes |
-| `unlimited_bag` | Infinite Black Hole | 349 | A black hole on your back: a bag that never fills up. | yes |
+| `unlimited_bag` | Infinite Black Hole | 349 | A black hole on your back: a bag that never fills up. Yours forever. | yes |
 | `auto_smash` | Auto Smash | 199 | A little robot keeps hitting while you rest. | no: not built yet |
 | `pocket_counter` | Pocket Counter | 299 | Sell your parts from anywhere. | no: not built yet |
 | `twin_claw` | Twin Claw | 449 | Two claws, two toys, one play. | no: not built yet |

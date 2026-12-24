@@ -529,10 +529,28 @@ Effects.Screen = {
 function Effects.reveal(rarity: string): string
 	return "reveal_" .. string.lower(rarity)
 end
+-- the effects of weapons, which client/Particles thins out further at the Low setting: these, and all of
+-- MeleeEffects and BlastEffects
+Effects.Weapon = {
+	impact = true, impact_quick = true, impact_blast = true, impact_shock = true, crumbs = true, explosion = true, blast = true, muzzle = true,
+	marble_hit = true, fuse = true, rocket_fire = true, backblast = true, zap = true, zap_charge = true, zap_hit = true, slam = true,
+	saw_sparks = true, void_open = true, void_pull = true, void_snap = true,
+} :: { [string]: boolean }
 local BASES = { STARS = STARS, CUBES = CUBES, RING = RING, FLASH = FLASH, PUFF = PUFF, CONFETTI = CONFETTI, SPARKS = SPARKS, GLINT = GLINT }
 for _, more in { BlastEffects(layer, BASES), MeleeEffects(layer, BASES) } do
 	for name, layers in more do
 		Effects.List[name] = layers
+		Effects.Weapon[name] = true
+	end
+end
+-- of a weapon's bursts, Low keeps the first two single pictures (a flash, a ring) and drops the rest
+for name in Effects.Weapon do
+	local pictures = 0
+	for _, one in Effects.List[name] or {} do
+		if one.n == 1 and not one.spots then
+			pictures += 1
+			one.extra = pictures > 2
+		end
 	end
 end
 for rarity, layers in RevealEffects(layer, { STARS = STARS, CUBES = CUBES, RING = RING, FLASH = FLASH, PUFF = PUFF, CONFETTI = CONFETTI, SPARKS = SPARKS }) do

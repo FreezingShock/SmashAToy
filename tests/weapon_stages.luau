@@ -128,7 +128,45 @@ local character, away = wield(Tools.get("hammer"), 5)
 for _, beam in all(character, "Beam") do
 	check(beam.Enabled == false, "no streaks with particles off")
 end
+-- Low is clearly lighter, changed while the weapon is held, and full comes back as it was
+local function lit(): number
+	local n = 0
+	for _, beam in all(character, "Beam") do
+		n += if beam.Enabled then 1 else 0
+	end
+	return n
+end
+local function rates(): number
+	local n = 0
+	for _, emitter in all(character, "ParticleEmitter") do
+		n += if emitter.Enabled then emitter.Rate else 0
+	end
+	return n
+end
 Settings.set("particles", 1)
+Mock.step(0.2, 1 / 30)
+local beams, held = lit(), rates()
+Settings.set("particles", 0.4)
+Mock.step(0.2, 1 / 30)
+check(lit() == 2, `{lit()} of {beams} streaks at Low`)
+check(rates() < held * 0.35, `Low sheds {rates()} a second instead of {held}`)
+Settings.set("particles", 1)
+Mock.step(0.2, 1 / 30)
+check(lit() == beams and math.abs(rates() - held) < 0.01, "full is full again")
 away()
+local function played(name: string, setting: number): number
+	Settings.set("particles", setting)
+	emitted = 0
+	Particles.play(name, V.new(0, 5, 0), { tier = 6 })
+	Mock.step(3)
+	return emitted
+end
+for name in Effects.Weapon do
+	if Effects.List[name] and count(name, 5) >= 25 then
+		local full, low = played(name, 1), played(name, 0.4)
+		check(low > 0 and low <= full * 0.36, `{name} plays {low} of {full} at Low`)
+	end
+end
+Settings.set("particles", 1)
 check(#Mock.errors == 0, `no errors: {table.concat(Mock.errors, "; ")}`)
 print(`weapon_stages: {passed} checks passed`)

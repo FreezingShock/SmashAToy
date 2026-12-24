@@ -498,7 +498,7 @@ local shown = ""
 local shownItems = ""
 
 -- The toy's health bar and smash meter show near the smash pad, and for a moment after one of your own
--- hits from farther off (a shot reaches 70 studs). The claw and the counter are 46.6 studs from the
+-- hits from farther off (a shot reaches 70 studs). The claw is 37 studs and the counter 46.6 from the
 -- pad's middle and a toy is smashed or grabbed from within 30; the gap between the two distances stops
 -- the bar flickering at the edge.
 local PAD_SHOW, PAD_HIDE = 30, 34

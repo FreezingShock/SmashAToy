@@ -9,6 +9,7 @@ local PopupDeals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local Anim = require(script.Parent.Anim)
 local BookParts = require(script.Parent.BookParts)
 local DealCard = require(script.Parent.DealCard)
+local Icons = require(script.Parent.Icons)
 local Prices = require(script.Parent.Prices)
 local Shine = require(script.Parent.Shine)
 local Struck = require(script.Parent.Struck)
@@ -37,6 +38,22 @@ local function words(parent: Instance, name: string, position: UDim2, size: UDim
 		TextWrapped = false, Text = text, TextScaled = true, ZIndex = 3, Parent = parent })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = textSize, MinTextSize = 9, Parent = label })
 	return label
+end
+
+-- one machine the pass works on: its icon, its name, and a tick that stamps on
+local function tile(parent: Instance, work: any, position: UDim2, width: number, height: number, color: Color3, delay: number): Frame
+	local panel = BookParts.panel({ Name = "Works_" .. work.name, Position = position, Size = UDim2.fromOffset(width, height), ZIndex = 3,
+		Parent = parent }, color, color:Lerp(C.ink, 0.72), 4, 2)
+	local icon = height - 16
+	Icons.new(work.icon, icon, panel.root).Position = UDim2.fromOffset(8, 7)
+	local x, mark = icon + 16, math.floor(height * 0.4)
+	local name = words(panel.root, "Name", UDim2.fromOffset(x, 4), UDim2.fromOffset(width - x - mark - 12, height - 10), math.floor(height * 0.3),
+		C.text, Theme.Fonts.button, work.name)
+	name.TextXAlignment, name.TextWrapped = Enum.TextXAlignment.Left, true
+	local check = Icons.new("check", mark, panel.root)
+	check.Position = UDim2.new(1, -mark - 8, 0.5, -mark // 2)
+	Anim.stamp(check, 2.4, -20, delay)
+	return panel.root
 end
 
 -- With Roblox Plus: the crossed-out normal price, left of the buy button. Returns how much width it takes.
@@ -70,6 +87,11 @@ function DealPopup.new(parent: Instance, compact: boolean, state: any, now: numb
 	local width, pad = look.width, look.pad
 	local tall = if #inside == 1 then math.max(look.row, 64) + look.row // 3 else look.row -- one thing alone gets a bigger panel
 	local rows = #inside * (tall + look.gap) - look.gap
+	local works = offer.works
+	local tileTall = if compact then 40 else 84
+	if works then -- two tiles across, and the small print under them
+		rows = math.ceil(#works / 2) * (tileTall + look.gap) + look.line + 4
+	end
 	local middle = math.max(look.art, look.name + look.gap + rows)
 	local freeTall = if offer.free then look.line + look.gap * 2 else 0
 	local height = look.head + middle + freeTall + pad + look.buy + look.gap + look.foot + pad
@@ -102,15 +124,28 @@ function DealPopup.new(parent: Instance, compact: boolean, state: any, now: numb
 
 	local left = pad + look.art + pad
 	local room = width - left - pad
-	local name = words(card, "ItemName", UDim2.fromOffset(left, y), UDim2.fromOffset(room, look.name), look.name, C.cream, Theme.Fonts.name, item.name)
+	local name = words(card, "ItemName", UDim2.fromOffset(left, y), UDim2.fromOffset(room, look.name), look.name, C.cream, Theme.Fonts.name, if works then `WORKS ON ALL {#works}` else item.name)
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	-- the rows sit in the middle of what is left beside the picture
 	local top = y + look.name + look.gap + math.max(0, (middle - look.name - look.gap - rows) // 2)
-	-- a benefit panel's words have a fixed size, so on a big screen the whole panel is enlarged
-	local grow = if compact then 1 else 1.2
-	local list = Ui.clear({ Name = "Inside", Position = UDim2.fromOffset(left, top), Size = UDim2.fromOffset(room / grow, rows / grow), ZIndex = 3, Parent = card })
-	Ui.make("UIScale", { Scale = grow, Parent = list })
-	DealCard.panels(inside, list, 0, 0, math.floor(room / grow), math.floor(tall / grow), 1)
+	if works then
+		local each = (room - look.gap) // 2
+		local tiles = {}
+		for n, work in works do
+			local column, row = (n - 1) % 2, (n - 1) // 2
+			table.insert(tiles, tile(card, work, UDim2.fromOffset(left + column * (each + look.gap), top + row * (tileTall + look.gap)),
+				each, tileTall, color, 0.3 + n * 0.12))
+		end
+		Anim.stagger(tiles, { delay = 0.15 })
+		words(card, "Note", UDim2.fromOffset(left, top + math.ceil(#works / 2) * (tileTall + look.gap)), UDim2.fromOffset(room, look.line + 4),
+			look.line - (if compact then 3 else 6), C.soft, Theme.Fonts.body, offer.note or "").TextXAlignment = Enum.TextXAlignment.Left
+	else
+		-- a benefit panel's words have a fixed size, so on a big screen the whole panel is enlarged
+		local grow = if compact then 1 else 1.2
+		local list = Ui.clear({ Name = "Inside", Position = UDim2.fromOffset(left, top), Size = UDim2.fromOffset(room / grow, rows / grow), ZIndex = 3, Parent = card })
+		Ui.make("UIScale", { Scale = grow, Parent = list })
+		DealCard.panels(inside, list, 0, 0, math.floor(room / grow), math.floor(tall / grow), 1)
+	end
 	y += middle + look.gap
 
 	if offer.free then
@@ -230,7 +265,7 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 		also(width - x - room, 4, 11)
 		left("Title", x, 4, room - 72, 13, C.cream, Theme.Fonts.button, offer.title)
 		left("ItemName", x, 19, room, 16, C.text, Theme.Fonts.name, item.name)
-		left("Gives", x, 38, room, 12, C.soft, Theme.Fonts.body, what)
+		left("Gives", x, 38, room, 12, C.soft, Theme.Fonts.body, if offer.works then "Press PLAY anywhere. No walking." else what)
 		-- the crossed-out price goes under the button, which gets lower for it
 		local struck = DealCard.struck(item)
 		buyButton(width - right - buyWide - 6, 6, buyWide, height - (if struck then 30 else 18), `BUY {price}`)
@@ -248,7 +283,17 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 		local x = edge + 8 + 84 + 12
 		local room = width - x - edge - 8
 		left("ItemName", x, 38, room, 25, C.text, Theme.Fonts.name, item.name)
-		if #what > 34 then
+		if offer.works then
+			left("Gives", x, 66, room, 17, C.green, Theme.Fonts.body, "Press PLAY anywhere.")
+			local chips, each = {}, (room - 18) // 4
+			for n, work in offer.works do
+				local chip = BookParts.panel({ Name = "Works_" .. work.name, Position = UDim2.fromOffset(x + (n - 1) * (each + 6), 89),
+					Size = UDim2.fromOffset(each, 35), ZIndex = 3, Parent = body }, color, color:Lerp(C.ink, 0.72), 3, 2)
+				Icons.new(work.icon, 26, chip.root).Position = UDim2.fromOffset((each - 26) // 2, 3)
+				table.insert(chips, chip.root)
+			end
+			Anim.stagger(chips, { delay = 0.3 })
+		elseif #what > 34 then
 			local list = left("Gives", x, 67, room, 40, C.green, Theme.Fonts.body, what)
 			list.TextWrapped, list.TextYAlignment = true, Enum.TextYAlignment.Top;
 			(list:FindFirstChildOfClass("UITextSizeConstraint") :: any).MaxTextSize = 16
