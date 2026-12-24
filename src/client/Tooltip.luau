@@ -46,6 +46,7 @@ local isCompact: () -> boolean
 local over: { Entry } = {} -- everything under the pointer, or selected
 local shown: { entry: Entry, card: TooltipCard.Card, spot: Frame, side: Side, at: Rect, asked: number }? = nil
 local closedAt = -math.huge
+local fading: Frame? = nil -- the card on its way out
 local pinned: { entry: Entry, untilTime: number }? = nil -- opened by touch
 local finger: { entry: Entry, input: InputObject, from: Vector2, since: number, held: boolean }? = nil
 
@@ -132,6 +133,7 @@ local function close()
 	end
 	shown = nil
 	closedAt = os.clock()
+	fading = now.spot
 	now.card.leave(function()
 		now.spot:Destroy()
 	end)
@@ -150,6 +152,11 @@ local function open(entry: Entry, again: boolean?)
 		old.spot:Destroy() -- the same card with other rows: no motion
 	elseif old then
 		close()
+	end
+	-- a card still on its way out goes at once, or it shows round the edges of the new one
+	if fading then
+		fading:Destroy()
+		fading = nil
 	end
 	local quick = os.clock() - closedAt < WARM
 	local spot = Ui.clear({ Name = "Spot", Parent = layer })
