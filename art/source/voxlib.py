@@ -28,7 +28,11 @@ PALETTE = {
 }
 
 RARITY_COLOR = {"Common": "BEC4CC", "Uncommon": "60C878", "Rare": "5096FF", "Epic": "B464F0",
-                "Legendary": "FFB428", "Mythic": "FF55C8", "Divine": "55F0FF"}
+                "Legendary": "FFB428", "Mythic": "FF55C8", "Divine": "55F0FF",
+                "Astral": "FFE88C", "Primal": "FF4630", "Abyssal": "00D6B2", "Eternal": "FF80A8",
+                "Paradox": "E8E6FA", "Infinite": "AA78FF", "Cosmic": "7FA8FF", "Singularity": "FF9618"}
+# past Divine: the Divine's limits, and a plinth that glows
+BEYOND = ["Astral", "Primal", "Abyssal", "Eternal", "Paradox", "Infinite", "Cosmic", "Singularity"]
 
 # largest grid, most voxels, most blocks (parts) per rarity. Every toy needs at least MIN_VOXELS.
 LIMITS = {
@@ -36,6 +40,7 @@ LIMITS = {
     "Epic": ((18, 20, 18), 2400, 420), "Legendary": ((20, 22, 20), 2600, 450), "Mythic": ((20, 22, 20), 3000, 500),
     "Divine": ((22, 24, 22), 3400, 550),
 }
+LIMITS.update({name: LIMITS["Divine"] for name in BEYOND})
 MIN_VOXELS = 200
 
 class Vox:
@@ -145,7 +150,7 @@ class Vox:
         x1 = self.g.shape[0] - 1 if x1 is None else x1
         z1 = self.g.shape[2] - 1 if z1 is None else z1
         self.use("dusk")
-        self.col("rim", RARITY_COLOR[self.rarity], "Neon" if self.rarity in ("Legendary", "Mythic", "Divine") else "Trim")
+        self.col("rim", RARITY_COLOR[self.rarity], "Neon" if self.rarity in ("Legendary", "Mythic", "Divine", *BEYOND) else "Trim")
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):
                 ex, ez = x in (x0, x1), z in (z0, z1)

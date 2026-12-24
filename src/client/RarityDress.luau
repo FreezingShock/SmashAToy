@@ -28,7 +28,7 @@ local function trim(name: string): Color3
 end
 
 function RarityDress.color(tier: number): Color3
-	return trim(Rarity.Order[math.clamp(tier, 1, #Rarity.Order)])
+	return trim(Rarity.All[math.clamp(tier, 1, #Rarity.All)])
 end
 
 -- the same color for words: Rare and Epic are too dark to read as they are
@@ -58,6 +58,7 @@ function RarityDress.new(host: GuiObject, width: number, height: number, compact
 		end
 		table.clear(worn)
 		local color = own or RarityDress.color(tier)
+		tier = math.min(tier, #Rarity.Order + 1) -- past Divine: its dress, a touch fuller, in their own color
 		local light = color:Lerp(C.text, 0.45)
 		local back = Ui.clear({ Name = "DressBack", Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = host })
 		local front = Ui.clear({ Name = "Dress", Size = UDim2.fromScale(1, 1), ZIndex = options.front or 5, Parent = host })

@@ -193,7 +193,7 @@ counter({ name = "stars", icon = "star", title = "Stars", about = "To spend in t
 local toyOptions: { Option } = {}
 for tier, toys in ToyList.byTier do
 	for _, toy in toys do
-		table.insert(toyOptions, { id = toy.id, name = toy.name, rarity = Rarity.Order[tier] })
+		table.insert(toyOptions, { id = toy.id, name = toy.name, rarity = Rarity.All[tier] })
 	end
 end
 local function named(things: { any }): { Option }

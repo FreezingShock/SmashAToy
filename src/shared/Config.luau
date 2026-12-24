@@ -346,6 +346,14 @@ Config.Rarity = {
 	Legendary = { tier = 5, color = Color3.fromRGB(255, 180, 40) },
 	Mythic = { tier = 6, color = Color3.fromRGB(255, 80, 200) },
 	Divine = { tier = 7, color = Color3.fromRGB(90, 235, 255) },
+	Astral = { tier = 8, color = Color3.fromRGB(255, 232, 140) },
+	Primal = { tier = 9, color = Color3.fromRGB(255, 70, 48) },
+	Abyssal = { tier = 10, color = Color3.fromRGB(0, 214, 178) },
+	Eternal = { tier = 11, color = Color3.fromRGB(255, 128, 168) },
+	Paradox = { tier = 12, color = Color3.fromRGB(232, 230, 250) },
+	Infinite = { tier = 13, color = Color3.fromRGB(170, 120, 255) },
+	Cosmic = { tier = 14, color = Color3.fromRGB(127, 168, 255) },
+	Singularity = { tier = 15, color = Color3.fromRGB(255, 150, 24) },
 }
 
 -- the toy's reactions

@@ -116,7 +116,7 @@ local function makeToy(cup: Drop.Cup, at: CFrame): any
 	-- a lit plate marks one rarer than the machine, or not won yet
 	local rarity = cup.rarity or board.tier
 	if rarity > board.tier or cup.new then
-		local look = Rarity.Info[Economy.ToyTiers[rarity].rarity]
+		local look = Rarity.Info[Economy.toy(rarity).rarity]
 		model:base(Color3.fromRGB(look.trim[1], look.trim[2], look.trim[3]), 1.5)
 	end
 	return model

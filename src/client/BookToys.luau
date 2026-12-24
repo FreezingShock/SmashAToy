@@ -75,16 +75,21 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 		end
 		local at = last.tier or 1
 		local mine = last.tiers and last.tiers[at]
-		return Pool.said(Pool.odds(Economy, at, mine and mine.stage or 1, { luck = last.luck ~= nil and last.luck.other > 1 })[tier] / 100 / math.max(1, many))
+		local share = Pool.odds(Economy, at, mine and mine.stage or 1, { luck = last.luck ~= nil and last.luck.other > 1, rebirths = last.rebirths })[tier]
+		if not share or share <= 0 then
+			local past = Economy.Beyond[tier - #Economy.ToyTiers]
+			return if past and (last.rebirths or 0) < past.rebirths then `Rebirth {past.rebirths}` else "Divine claw"
+		end
+		return Pool.said(share / 100 / math.max(1, many))
 	end
 
 	local function stats(id: string): { BookParts.Benefit }
 		local toy, tier = toys[id], tierOf[id]
 		return {
-			{ label = "Parts pay", value = Ui.number(math.floor(Economy.ToyTiers[tier].value * Economy.Worth)), icon = "coin_bag", hue = "yellow" },
+			{ label = "Parts pay", value = Ui.number(math.floor(Economy.toy(tier).value * Economy.Worth)), icon = "coin_bag", hue = "yellow" },
 			{ label = "Sell bonus", value = "+" .. percent(Economy.ToyBonus[toy.rarity]), icon = "up", hue = "lime" },
 			{ label = "Toughness", value = Ui.number(Breaking.power(toy, tier)), icon = "heart", hue = "red" },
-			{ label = "Ticket drop", value = `{math.round(Economy.Tickets.chance[tier] * 100)}%`, icon = "ticket", hue = "pink" },
+			{ label = "Ticket drop", value = `{math.round(Economy.Tickets.chance[math.min(tier, #Economy.Tickets.chance)] * 100)}%`, icon = "ticket", hue = "pink" },
 			{ label = "Your odds", value = chanceOf(tier), icon = "luck", hue = "cyan" },
 			{ label = "Times won", value = Ui.number(won(id)), icon = "trophy", hue = "orange" },
 		}
@@ -92,6 +97,7 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 
 	local function tip(id: string): TooltipCard.Tip
 		local toy, found = toys[id], won(id) > 0
+		local past = Economy.Beyond[tierOf[id] - #Economy.ToyTiers] -- nil for the machines' own seven
 		local rows: { TooltipCard.Row } = {}
 		for i, info in stats(id) do
 			if i <= 4 then
@@ -99,7 +105,7 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 			end
 		end
 		return { title = toy.name, kicker = if found then `{toy.rarity} toy` else "Not found yet", toy = { id = id, unknown = not found }, rarity = toy.rarity,
-			color = rgb(Rarity.Info[toy.rarity].trim), text = if found then "Press to see your best ones." else "Win it from a toy machine.", rows = rows }
+			color = rgb(Rarity.Info[toy.rarity].trim), text = if found then "Press to see your best ones." else if not past then "Win it from a toy machine." elseif past.rebirths > 0 then `Drops from a Divine machine after rebirth {past.rebirths}.` else "Drops from a Divine machine.", rows = rows }
 	end
 
 	local function look(id: string)

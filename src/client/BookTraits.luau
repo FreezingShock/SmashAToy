@@ -82,7 +82,7 @@ function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, siz
 		local list = {}
 		for i, toy in toys do
 			local with = wins(state, id, toy.id)
-			local score = (if with > 0 then 2000 else 0) + (if (state.won[toy.id] or 0) > 0 then 1000 + (table.find(Rarity.Order, toy.rarity) :: number) * 10 else 0)
+			local score = (if with > 0 then 2000 else 0) + (if (state.won[toy.id] or 0) > 0 then 1000 + (table.find(Rarity.All, toy.rarity) :: number) * 10 else 0)
 			table.insert(list, { toy = toy, with = with, score = score, at = i })
 		end
 		table.sort(list, function(a, b)
@@ -152,7 +152,7 @@ function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, siz
 				model = asked
 			end
 			local toy = if model and byId[model] then byId[model] else list[1].toy
-			local tier = table.find(Rarity.Order, toy.rarity) :: number
+			local tier = table.find(Rarity.All, toy.rarity) :: number
 			local numbers = (if sized then Economy.Sizes else Economy.Traits)[info.id]
 			local change = math.round((numbers.health - 1) * 100)
 			local spec = (if sized then Tag.size(info.id) else Tag.trait(info.id)) :: any
@@ -183,7 +183,7 @@ function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, siz
 				stats = {
 					{ label = "Chance", value = Pool.oneIn(1 / info.oneIn), icon = "luck", hue = "lime" },
 					{ label = "Sells for", value = `x{info.value}`, icon = "coin", hue = "yellow" },
-					{ label = "This toy pays", value = Ui.number(math.floor(Economy.ToyTiers[tier].value * Economy.Worth * info.value)), icon = "coin_bag", hue = "orange" },
+					{ label = "This toy pays", value = Ui.number(math.floor(Economy.toy(tier).value * Economy.Worth * info.value)), icon = "coin_bag", hue = "orange" },
 					{ label = "Tougher", value = if change == 0 then "Same" else `{if change > 0 then "+" else ""}{change}%`, icon = "heart", hue = "red" },
 					if sized then { label = "Size", value = `x{info.scale}`, icon = "expand", hue = "cyan" }
 						else { label = "Toughness", value = Ui.number(Breaking.power(toy, tier, info.id)), icon = "power", hue = "cyan" },
