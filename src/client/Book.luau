@@ -284,7 +284,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 		benefit("Ticket drop", share(Economy.Tickets.chance[tier]), "ticket", "pink"),
 	}
 	local line = if found then "You have seen this one up close." else "Walk up to it out in the arcade hall."
-	return line, list, "PRIZES", "machine"
+	return line, list, "SEE ODDS", "machine"
 end
 
 -- the same, for the pointer resting on its card

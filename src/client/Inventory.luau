@@ -740,7 +740,7 @@ local function newPage(section: Section, body: Frame, compact: boolean, actions:
 	local none = Ui.clear({ Name = "None", Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 6, Parent = stage.root })
 	Ui.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.new(1, -24, 0, if compact then 60 else 90), FontFace = Theme.Fonts.name,
 		TextSize = if compact then 15 else 22, TextColor3 = C.cream, Text = "No toys waiting. Win one from your claw machine.", Parent = none })
-	Ui.button({ parent = none, face = "cyan", text = "PRIZES", icon = "claw", glow = false, size = UDim2.new(0.8, 0, 0, if compact then 42 else 60),
+	Ui.button({ parent = none, face = "cyan", text = "ODDS", icon = "claw", glow = false, size = UDim2.new(0.8, 0, 0, if compact then 42 else 60),
 		anchor = Vector2.new(0.5, 1), position = UDim2.new(0.5, 0, 1, if compact then -12 else -24), textSize = if compact then 17 else 25 }, function()
 		actions.open("machine")
 	end)

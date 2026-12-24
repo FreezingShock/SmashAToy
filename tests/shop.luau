@@ -563,7 +563,7 @@ do
 		Hud.open(name)
 		Mock.step(1.5)
 		allSurvive(name)
-		local tabs = if name == "book" then { "TOOLS", "MACHINES", "TRAITS" } elseif name == "machine" then { "ODDS" } else {}
+		local tabs = if name == "book" then { "TOOLS", "MACHINES", "TRAITS" } else {}
 		for _, tab in tabs do
 			pressWords(tab)
 			Mock.step(0.5)

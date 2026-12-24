@@ -222,10 +222,10 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 			table.insert(list, `Kept ones are {Rich.paint("saved", C.blue)} and wait as a button on the play screen.`)
 		end
 		if Store.holdsLuck(item) then
-			table.insert(list, `Traits twice as often on new toys. Every chance: {Rich.paint("PRIZES", C.blue)}, under ODDS.`)
+			table.insert(list, `Traits twice as often on new toys. Every chance is in {Rich.paint("ODDS", C.blue)}.`)
 		end
 		if Store.holdsCoins(item) then
-			table.insert(list, `Coins can pay for claw plays. Every chance is in {Rich.paint("PRIZES", C.blue)}, under ODDS.`)
+			table.insert(list, `Coins can pay for claw plays. Every chance is in {Rich.paint("ODDS", C.blue)}.`)
 		end
 		if DealCard.status(item, view) == "ok" then
 			table.insert(list, "Roblox asks you once more before any Robux are spent.")

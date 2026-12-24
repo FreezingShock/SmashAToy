@@ -12,7 +12,7 @@ local _, _, shared = Mock.loadProject(".")
 local Store = Mock.require(shared:FindFirstChild("Store"))
 
 local GROWS = " Coins grow with what your Arcade has earned; the shop shows the exact amount."
-local LUCK = "Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are in the game under PRIZES."
+local LUCK = "Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are in the game under ODDS."
 local TEXT = {
 	double_coins = "Every sale pays double, forever.",
 	vip = "Every sale pays 25% more, every hit breaks 25% more, and your Arcade gets a golden sign. Forever.",

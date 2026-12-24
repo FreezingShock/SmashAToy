@@ -249,8 +249,6 @@ do
 	claw.last.aim = nil
 	point:FindFirstChild("Claw").Triggered:Fire(player)
 	Mock.step(0.3)
-	claw:gui("Shelf1").Activated:Fire()
-	Mock.step(0.1)
 	claw:gui("Play").Activated:Fire()
 	Mock.step(0.5)
 	check(not claw.last.aim and coins() == 100 and string.find(claw:texts(), "still loading", 1, true), "the menu does not send a play that cannot be shown")

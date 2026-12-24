@@ -54,7 +54,7 @@ function BookView.heading(parent: Instance, compact: boolean, y: number, width: 
 	return L.head + 2
 end
 
-function BookView.new(parent: Instance, compact: boolean, position: UDim2, size: Vector2, on: { step: (number) -> (), back: () -> () }): View
+function BookView.new(parent: Instance, compact: boolean, position: UDim2, size: Vector2, on: { step: (number) -> (), back: () -> (), pin: boolean? }): View
 	local L = if compact then LAYOUT.phone else LAYOUT.desktop
 	local broad = size.X >= L.broad
 	local root = Ui.clear({ Name = "View", Position = position, Size = UDim2.fromOffset(size.X, size.Y), Visible = false, ZIndex = 5, Parent = parent })
@@ -62,7 +62,9 @@ function BookView.new(parent: Instance, compact: boolean, position: UDim2, size:
 	plate.root:FindFirstChild("Lip").Visible = false
 	local edge, wide = L.edge, size.X - L.edge * 2
 	-- the scroll bar has the strip at the edge, so nothing moves when it is needed
-	local body = Panels.scroller({ Name = "Scroll", Position = UDim2.fromOffset(edge - 8, L.block * 2), Size = UDim2.fromOffset(wide + 16, size.Y - L.block * 4),
+	-- `pin` keeps the button at the foot of the panel, always in reach, and the rest scrolls above it
+	local pinned = if on.pin then L.button + L.space * 2 else 0
+	local body = Panels.scroller({ Name = "Scroll", Position = UDim2.fromOffset(edge - 8, L.block * 2), Size = UDim2.fromOffset(wide + 16, size.Y - L.block * 4 - pinned),
 		AutomaticCanvasSize = Enum.AutomaticSize.None, ScrollBarThickness = if compact then 3 else 4, ZIndex = 2, Parent = plate.root })
 	local pads = body:FindFirstChildOfClass("UIPadding") :: UIPadding
 	pads.PaddingTop, pads.PaddingBottom = UDim.new(0, edge - L.block * 2), UDim.new(0, edge - L.block * 2)
@@ -74,6 +76,10 @@ function BookView.new(parent: Instance, compact: boolean, position: UDim2, size:
 	local extra = Ui.clear({ Name = "Extra", Parent = body })
 	local stats = Ui.clear({ Name = "Stats", Parent = body })
 	local foot = Ui.clear({ Name = "Foot", Parent = body })
+	if on.pin then
+		foot = Ui.clear({ Name = "Pinned", Position = UDim2.new(0, edge, 1, -L.button - L.space - L.block * 2), Size = UDim2.fromOffset(wide, L.button),
+			ZIndex = 3, Parent = plate.root })
+	end
 	local shut = Ui.button({ parent = plate.root, face = "violet", text = "BACK", glow = false, size = UDim2.fromOffset(L.back.X, L.back.Y),
 		position = UDim2.fromOffset(L.block * 2 + 3, L.block * 2 + 3), textSize = if compact then 14 else 19 }, on.back)
 	shut.root.Name, shut.root.ZIndex = "Back", 8
@@ -89,8 +95,8 @@ function BookView.new(parent: Instance, compact: boolean, position: UDim2, size:
 		local y = tagTop + L.tag + (if compact then 6 else 9)
 		local lineTall = if what.line then L.line * 2 + 6 else 0
 		-- beside the picture, the button stands level with its foot
-		local buttonTop = if broad then math.max(stageTall - L.button, y + lineTall) else 0
-		local tall = if broad then math.max(stageTall, if what.button then buttonTop + L.button else y + lineTall) else y + lineTall
+		local buttonTop = if broad and not on.pin then math.max(stageTall - L.button, y + lineTall) else 0
+		local tall = if broad then math.max(stageTall, if what.button and not on.pin then buttonTop + L.button else y + lineTall) else y + lineTall
 		if not redraw then
 			return tall
 		end
@@ -113,7 +119,7 @@ function BookView.new(parent: Instance, compact: boolean, position: UDim2, size:
 			Ui.make("UITextSizeConstraint", { MaxTextSize = L.line, MinTextSize = 8, Parent = line })
 		end
 		if what.button then
-			local go = Ui.button({ parent = if broad then about else foot, face = what.button.face, text = what.button.text, icon = what.button.icon, size = UDim2.new(1, -8, 0, L.button),
+			local go = Ui.button({ parent = if broad and not on.pin then about else foot, face = what.button.face, text = what.button.text, icon = what.button.icon, size = UDim2.new(1, -8, 0, L.button),
 				anchor = Vector2.new(0.5, 0), position = UDim2.new(0.5, 0, 0, buttonTop), textSize = if compact then 15 else 22 }, function()
 				if press then
 					press()
@@ -129,7 +135,7 @@ function BookView.new(parent: Instance, compact: boolean, position: UDim2, size:
 		local rows = math.ceil(#list / columns)
 		local each = math.floor((wide - (columns - 1) * L.gap) / columns)
 		-- they fill what is left of the panel, up to twice as tall
-		local spare = math.floor((size.Y - edge * 2 - y - (rows - 1) * L.gap) / math.max(1, rows))
+		local spare = math.floor((size.Y - pinned - edge * 2 - y - (rows - 1) * L.gap) / math.max(1, rows))
 		local tall = math.clamp(spare, L.stat, L.stat + (if compact then 14 else 26))
 		local marks = {}
 		for i, info in list do
@@ -173,9 +179,11 @@ function BookView.new(parent: Instance, compact: boolean, position: UDim2, size:
 				extra.Position = UDim2.fromOffset(0, y)
 				y += part.height + L.space
 			end
-			local under = if what.button and not broad then L.button + L.space else 0
+			local under = if what.button and not broad and not on.pin then L.button + L.space else 0
 			y += numbers(what.stats, y + under)
-			foot.Position, foot.Size = UDim2.fromOffset(0, y + L.space), UDim2.fromOffset(wide, under)
+			if not on.pin then
+				foot.Position, foot.Size = UDim2.fromOffset(0, y + L.space), UDim2.fromOffset(wide, under)
+			end
 			body.CanvasSize = UDim2.fromOffset(0, y + under + (edge - L.block * 2) * 2)
 			if opening then
 				body.CanvasPosition = Vector2.zero

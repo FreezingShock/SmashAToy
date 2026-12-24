@@ -1,12 +1,12 @@
--- The Toy Cannon's menu (MachineMenu draws it).
+-- The Toy Cannon's window: its Kind of OddsWindow.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Cannon = require(Shared:WaitForChild("Cannon"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
 
-local ClawMenu = require(script.Parent.ClawMenu)
-local MachineMenu = require(script.Parent.MachineMenu)
+local OddsWindow = require(script.Parent.OddsWindow)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
 local Tips = require(script.Parent.Tips)
@@ -17,60 +17,66 @@ local CannonMenu = {}
 local rules = Economy.Cannon
 local PLACES = { "front", "second", "third", "fourth", "back" }
 
-local KIND: MachineMenu.Kind = {
+local KIND: OddsWindow.Kind = {
 	name = "cannon",
-	title = "TOY CANNON",
+	machine = "CANNON",
 	rim = C.orange,
-	wide = { 260, 440 },
 	icon = "fuse",
-	words = { "FUSE", "FUSES", "NO FUSE" },
-	count = function(state)
-		return state.fuses
+	dry = "cannon",
+	level = function(state)
+		return state.cannonTier, state.cannonStage
 	end,
-	coming = function()
-		return "Every frenzy you start makes one"
+	after = function(state)
+		return Cannon.upgradePath(state, Economy)[1]
 	end,
-	short = function()
-		return "Start a frenzy for a fuse: smash without stopping."
+	luck = function(state)
+		local other = if state.luck then state.luck.other else 1
+		return { trait = other, size = 1, rarity = other > 1 }
 	end,
-	notice = "fuse",
-	tip = Tips.fuse,
-	steps = {
-		{ "cannon", "Hold where you want to shoot. The power swings up and down." },
-		{ "play", "Let go to fire. You win the first toy you hit." },
-		{ "star", "Rows at the back have more traits. The gold one always does." },
-		{ "fuse", `One fuse is {rules.balls} balls, and you always win a toy.` },
-	},
-	tier = function(state)
-		return state.cannonTier
+	intro = `You win the first toy a ball touches, and one place holds a toy you have not won yet, while the machine has one to give. Without a hit in {rules.balls} balls you win a front row toy without a trait.`,
+	offer = function(state, actions)
+		local have = state.fuses
+		local ready = have > 0
+		return { text = if ready then "PLAY" else "NO FUSE", face = if ready then "lime" else "grey", icon = "fuse", ready = ready,
+			count = { icon = "fuse", words = `{have} {if have == 1 then "FUSE" else "FUSES"}`, coming = "Every frenzy you start makes one", tip = Tips.fuse },
+			press = function()
+				if ready then
+					actions.close()
+					actions.send("cannonPlay")
+				else
+					actions.warn("Start a frenzy for a fuse: smash without stopping.", { kind = "fuse" })
+				end
+			end }
 	end,
-	play = "cannonPlay",
-	odds = function(line, chips, state, heading, note, luck)
-		line("You win the first toy a ball touches", C.cream, heading)
-		line(`All the toys are on show, with their trait, before you fire, and nothing about a shot is left to chance but the wind: {math.round(rules.calm * 100)}% of balls have none, the others any strength up to full, left or right as often. It is shown before you fire. Without a hit in {rules.balls} balls you win a front row toy without a trait. {Odds.Note}`,
-			C.soft, note)
-		ClawMenu.mixed(line, chips, state, state.cannonTier, state.cannonStage, heading, note, luck)
-		line("One place holds a toy you have not won yet, while the machine has one to give.", C.soft, note)
-		if luck > 1 then
-			line(ClawMenu.lucky(luck), C.green, note)
-		end
-		for row = 1, #rules.rows do
+	roll = function(luck)
+		return Odds.rowTraits(1, luck.trait)
+	end,
+	-- a row has its own trait chances, so the cards say what a front row toy gets and these say the rest
+	traits = function(_, luck)
+		local blocks: { OddsWindow.Block } = { { note = `The cards are for the front row. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` } }
+		for row = 2, #rules.rows do
 			local times = rules.rows[row].traits
-			if not times then
-				line(`Trait in the gold row at the {PLACES[row]}, always one`, C.gold, heading)
-			else
-				line(`Trait in the {PLACES[row]} row{if times > 1 then `, {times} times as often` else ""}`, C.cream, heading)
-			end
-			chips(Odds.rowTraits(row, luck), "trait_", C.edge)
+			local lines = Odds.rowTraits(row, luck.trait)
+			table.insert(blocks, { title = if not times then `In the gold row at the {PLACES[row]}, always one` else `In the {PLACES[row]} row{if times > 1 then `, {times} times as often` else ""}`,
+				color = if not times then C.gold else C.pink, note = if times then `No trait: {OddsWindow.without(lines)}` else nil, lines = lines })
 		end
-		line("Size, in every row", C.cream, heading)
-		chips(Odds.sizes(), "size_", C.edge)
-		line("A fuse comes from every frenzy you start once the cannon is built. Fuses are never sold.", C.cream, note)
+		return blocks
+	end,
+	parts = function()
+		return {
+			{ id = "how", title = "How it goes", color = C.blue, icon = "play", blocks = { { rows = {
+				{ "cannon", "Hold where you want to shoot. The power swings up and down." },
+				{ "play", "Let go to fire. You win the first toy you hit." },
+				{ "star", "Rows at the back have more traits. The gold one always does." },
+				{ "fuse", `One fuse is {rules.balls} balls, and you always win a toy. Fuses are never sold.` },
+				{ "drop_wind_right", `{math.round(rules.calm * 100)}% of balls have no wind, the others any strength up to full, left or right as often. It is shown before you fire.` },
+			} } } },
+		}
 	end,
 }
 
 function CannonMenu.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
-	return MachineMenu.panel(KIND, parent, compact, actions)
+	return OddsWindow.panel(KIND, parent, compact, actions)
 end
 
 return CannonMenu

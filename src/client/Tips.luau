@@ -420,41 +420,6 @@ function Tips.toy(): Tip?
 		tags = tagsOf(toy.rarity, toy.trait, toy.size), bar = { share = share, face = if share > 0.55 then "lime" elseif share > 0.25 then "yellow" else "red" }, rows = rows }
 end
 
--- a toy in a list of winnable ones: `toy` is one of state.tiers[n].toys
-function Tips.prize(toy: { id: string, name: string, won: number, bonus: number }, rarity: string, hint: string?): Tip
-	local tier = tierOf(rarity)
-	local found = toy.won > 0
-	return { title = toy.name, kicker = if found then `{rarity} toy` else `{rarity}, not won yet`, toy = { id = toy.id, unknown = not found }, rarity = rarity,
-		text = if found then "Yours for good. Its bonus counts on every sale." else `Win it once for {Rich.paint(`+{percent(toy.bonus)}`, C.green)} on every sale, for good.`,
-		rows = {
-			{ icon = "trophy", name = "Times won", value = Ui.number(toy.won) },
-			{ icon = "coin_bag", name = "Parts pay about", value = coins(Economy.ToyTiers[tier].value * Economy.Worth) },
-			{ icon = "ticket", name = "Ticket chance", value = percent(Economy.Tickets.chance[tier]) },
-		},
-		hint = hint }
-end
-
--- one shelf of PRIZES: `tier` is one of state.tiers
-function Tips.shelf(tier: any): Tip?
-	if not state then
-		return nil
-	end
-	local index = tierOf(tier.rarity)
-	local mine = state.tiers[state.tier]
-	local found = 0
-	for _, toy in tier.toys do
-		found += if toy.won > 0 then 1 else 0
-	end
-	local chance = Pool.odds(Economy, state.tier, mine.stage or 1)[index]
-	return { title = `{tier.rarity} Toys`, kicker = "In your claw machine", icon = "machine", rarity = tier.rarity,
-		bar = { share = found / math.max(1, #tier.toys), face = if found == #tier.toys then "lime" else "cyan" },
-		rows = {
-			{ icon = "toys", name = "Toys won", value = `{found} of {#tier.toys}` },
-			{ icon = "luck", name = "Chance of one", value = Pool.oneIn(chance / 100) },
-			{ icon = "coin_bag", name = "Toys pay about", value = coins(Economy.ToyTiers[index].value * Economy.Worth * Pool.pay(Economy, state.tier, mine.stage or 1)) },
-		} }
-end
-
 -- the toys waiting for the pad
 function Tips.queue(): Tip?
 	if not state then

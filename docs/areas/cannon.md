@@ -33,7 +33,7 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 - 23 toys are drawn, up to 3,300 parts: they only slide during a round, everything that moves goes in one `BulkMoveTo` (`moveAll`), and a slow device moves half of them each frame. Shelf toys are built lighter (`VoxelGrid.display`).
 - Sliding toys wear no trait outline (`ToyModel.restless`): it was traced again all the time and trailed behind.
 - The camera stands far back with a narrow view: big toys and no row over another. Lower than about 12 studs, the front rows hide the back ones. The row plates match the power bar.
-- Played from the stand beside it (`src/server/PlayStand.luau`, claw card): its prompt opens the menu. A later "how many" picker goes in the menu's Plays card (`src/client/MachineMenu.luau`).
+- Played from the stand beside it (`src/server/PlayStand.luau`, claw card): its prompt opens the menu. A later "how many" picker goes in the menu's Plays card (`src/client/OddsWindow.luau`).
 
 ## Gaps
 
@@ -53,6 +53,5 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 | `src/client/CannonGame.luau` | The round as played: aim, shot, the way down, camera |
 | `src/client/CannonHud.luau` | Its screen: balls, wind, clock, power bar |
 | `src/client/CannonMenu.luau` | Its window's words and odds |
-| `src/client/MachineMenu.luau` | The window itself, shared with Toy Drop |
 | `src/client/Fuses.luau` | The fuse counter |
 | `src/client/PlayCounter.luau` | A counter of plays, shared with the capsules |

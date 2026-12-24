@@ -80,7 +80,7 @@ local BUILD: { [string]: Build } = {
 Windows.Buttons = {
 	{ text = "SHOP", face = "pink", icon = "shop", opens = "shop" },
 	{ text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
-	{ text = "PRIZES", face = "cyan", icon = "claw", opens = "machine" },
+	{ text = "ODDS", face = "cyan", icon = "claw", opens = "machine" },
 	{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
 	{ text = "WORKERS", face = "blue", icon = "friends", opens = "workers" },
 	{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },

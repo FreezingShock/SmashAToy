@@ -82,8 +82,6 @@ check(gold == Drop.litPegs(Economy, 1), "the gold pegs are lit")
 -- a whole drop, watched and nudged ------------------------------------------------------------------------
 trigger(game.plot:FindFirstChild("CapsuleStand"), "Drop")
 check(string.find(game.texts(), "CAPSULES", 1, true), "the menu counts capsules")
-game.buttonNamed("ODDS").Activated:Fire()
-Mock.step(0.2)
 check(string.find(game.texts(), "Wind left", 1, true) and string.find(game.texts(), "star cups", 1, true) and string.find(game.texts(), "Chances are rounded", 1, true),
 	"every chance is on show before a drop")
 open()

@@ -19,8 +19,8 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 
 ## Lessons
 
-- A shortcut may skip PRIZES only for a free play: a play that costs coins goes through it, where ODDS is (the guide card's PLAY, `Hud.luau`).
-- A ticket is a fee of 0 (`Rules.playFee`). Suites on `tests/arcade` turn tickets off.
+- A coin play needs ODDS one press away first (the guide card's PLAY opens it, `Hud.luau`).
+- A ticket is a fee of 0 (`Rules.playFee`); suites on `tests/arcade` turn tickets off.
 - Studio bloom multiplies glow: fill, light, white neon and reflectance together bleached a Galaxy toy.
 - The guide's arrow hangs over the ticket stand, never before it (`PlayStandModels.High`).
 - Every toy machine is played from the stand beside it (Nate), with its tickets, capsules or fuses piled up for the owner only; without a ticket the claw's shows the coins. Range checks, guide and tests use the part its prompt sits on.
@@ -69,7 +69,8 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 | `src/shared/Pool.luau` | Pure: each level's rarity odds, a toy's chance, price, pay, golden play, the toy not won yet |
 | `src/client/ClawGame.luau` | The claw as played: steering, camera, lift, fall |
 | `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
-| `src/client/ClawMenu.luau` | PRIZES: the shelves, the odds, pay and play |
+| `src/client/ClawMenu.luau` | The claw's ODDS window |
+| `src/client/OddsWindow.luau` | The ODDS window of all three machines |
 | `src/client/ClawPath.luau` | SEE EVERY STEP: the whole path, and each machine's rules |
 | `src/client/Drift.luau` | The cards as they spin, stop and fly |
 | `src/client/Reveal.luau` | The reveal scene |

@@ -818,7 +818,7 @@ local function build()
 				return
 			end
 			local tier = state.tiers[state.tier]
-			-- a play that costs coins goes through PRIZES, where the chances are on show first
+			-- a play that costs coins goes through the ODDS window, where the chances are on show first
 			if tier.ticket or tier.playCost == 0 then
 				actions().play(state.tier)
 			elseif state.coins < tier.playCost and state.tiers[1].playCost == 0 then
