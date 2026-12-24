@@ -24,11 +24,10 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 ## Lessons
 
-- Tests press every card, not one per screen.
 - On a phone, plates on small pictures cover the picture or the text: put the word beside the name.
 - Every row of the page has a key and a sign. Anything new a card shows must be in `DealCard.sign`, or it stays as it was.
 - `CanvasPosition` is in real pixels, sizes in the window's own: go through `pixels()`.
-- Roblox can't sell for someone else or sell a cart: gifts have their own products and the cart opens one window at a time.
+- Roblox can't sell a cart or for a friend: the cart opens one window at a time, gifts have their own products.
 - A test that buys something has a reveal over the screen, and pop-ups wait behind it: press it away first (`dismiss` in `tests/shop.luau`).
 - The mock hands the client the server's own tables, so keep numbers, not tables, when comparing before and after.
 - `lune run tools/ui-preview/shop_plan <out.json>` draws the shop, item pages and USE buttons (`burger_frog plus` after it: as a Roblox Plus member); the `act-` screens want a picture behind them.

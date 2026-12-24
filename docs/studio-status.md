@@ -294,7 +294,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Lucky Potion | shop | Buy it, open PRIZES, ODDS on each of the three machines: a green line says traits come twice as often and every chance is doubled; it goes back when the potion runs out |
 | Confetti Smash and Rainbow Claw | shop | Buy both in a play test: a finished toy bursts into confetti and the claw runs slowly through the colors, also on a second player's screen |
 | SHOP, small fixes | shop | With Reduce flashing on, the labels on a prize's card and the rays behind the title's logo and pop-ups hold still. Scrolling on a real phone |
-| Gifts | shop | Set `TestSave`. Two players (Test tab, 2 clients): BUY NOW, FOR A FRIEND, pick the other, headshots load, they get it and are told who sent it |
+| Real prices in SHOP, gifts parked | shop | Every price is the one Roblox asks. On an account with Roblox Plus: the lower price on the button and the old one struck through beside it, on cards, item page, cart and pop-up deals. No gift button anywhere |
 | The collection book, the rest | ui | Phone, gamepad, CLAIM ALL, NEW tags clearing |
 | The collection book and settings on a phone | ui | Layout |
 | Co-op smashing in others' Arcades | smashing | Test tab, 2 clients. Walk into the other's Arcade: a pop-up says you can help, the health bar shows their toy. Hit it with the hammer, a shot and the drill; both hit at once for TEAM HIT!; TEAM label and frenzy on both screens; each picks up only their own parts; the Core is the owner's; both banners name shares. SETTINGS, Who can help: FRIENDS and OFF stop strangers. Fight camera and frame rate with two smashing. In a narrow window, hit low on a big toy: TEAM HIT! stays above the guide card |

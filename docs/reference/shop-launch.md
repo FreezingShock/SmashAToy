@@ -16,7 +16,7 @@ Roblox's rules below were read on 2026-12-24: [passes](https://create.roblox.com
 3. Nothing extra for members: Roblox takes its Plus discount off by itself, and the shop shows that price.
 4. Gifts are parked. When they come back: one more product for each pass and product that is not a first-time deal, a party or a charge, at the normal price, named "Gift: ...", id under `gifts`.
 5. When everything under [Before it opens](shop.md#before-it-opens) is done and Nate says go: put the passes on sale and set `Store.Open` to true.
-6. In a private test server, buy one pass and one product, send one gift to a second player, rejoin, and check both are still there.
+6. In a private test server, buy one pass and one product, rejoin, and check both are still there.
 7. After launch, free trials for passes can go on (the code is ready), and Roblox's own shop button stays off.
 
 The tables come from `Store.luau`: run `lune run tools/shop_launch` after any change to an item. Coin amounts are left out of the texts, since they grow and are tuned; the shop shows them.
