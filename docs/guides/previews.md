@@ -71,7 +71,7 @@ node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
 
 `burst` is the moment the prize goes off, and `burst..burst+90` films only that stretch to a video.
 
-Other cards: `twin`, `scramble`, `trait_golden` (any trait). Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal.
+Other cards: `twin`, `scramble`, `trait_golden` (any trait). Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal. `insert` starts before PLAY is pressed, to see the ticket go in (`coin`: without tickets; it works for `drop` and `cannon` too), and `only` stops right after it.
 
 ## Toy Drop
 

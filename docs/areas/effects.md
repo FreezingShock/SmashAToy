@@ -26,6 +26,8 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 
 ## Lessons
 
+- 2026-12-23: when a cache is emptied because its result is not shown, the next frame computes it again. Outlines with no room in the pool were cleared, then traced again 47 times a second while hitting. Release what is shared and keep what was worked out.
+
 - 2026-12-23: ask what really changed before redoing per-frame work, because a shaking toy and a claw machine's swaying parts kept the outline tracing without pause, though its blocks already ride on the parts.
 - 2026-12-23: an effect with delayed layers must fix its layout when it starts; a moving camera bent the late ones.
 - Give each moment its own id. 65 calls once shared three clips, so nothing could be swapped.
