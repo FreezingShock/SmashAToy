@@ -17,8 +17,6 @@ local GearStands = {}
 
 GearStands.Tag = "GearStand"
 
-export type Prompts = { [string]: { one: ProximityPrompt, all: ProximityPrompt } }
-
 local TOP = 2.6 -- how high every table is
 local SPACING = 5 -- studs between neighbours on one table
 
@@ -169,34 +167,24 @@ local function setLevel(stand: Instance, level: number)
 	stand:SetAttribute("Level", level) -- last: clients look when it changes
 end
 
-local function newStand(parent: Instance, id: string, frame: CFrame, x: number, spec: Spec): { one: ProximityPrompt, all: ProximityPrompt }
+local function newStand(parent: Instance, id: string, frame: CFrame, x: number, spec: Spec)
 	local stand = Build.model(parent, "Gear_" .. id)
 	stand.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	plates[stand] = PixelSign.new(stand, { name = "Plate", at = frame * CFrame.new(x, 1.45, spec.d / 2 + 0.12), size = v(4.6, 0.9, 0.16), title = "", rim = DARK,
 		font = Fonts.name, step = 0.1, small = true })
 	local point = Build.part(stand, { Name = "PromptPoint", Size = Vector3.one, CFrame = frame * CFrame.new(x, TOP + 1, spec.d / 2),
 		Transparency = 1, CanCollide = false, CanQuery = false })
-	-- two rows of one card (docs/reference/prompts.md); the owner's client writes the prices on them
+	-- in reach of it the client opens the upgrade card (client/UpgradeCard), which does the buying
 	local info = GearInfo.List[id]
-	local function prompt(name: string, action: string, row: number, hold: number): ProximityPrompt
-		local made = Build.prompt(point, name, action, info.name, "gear", { PromptIcon = info.icon, PromptGroup = "gear_" .. id, PromptRow = row, PromptRowIcon = "up", PromptPriced = true })
-		made.HoldDuration = hold -- it spends coins, so a stray tap does nothing
-		return made
-	end
-	local one = prompt("GearBuy", "Buy 1 level", 1, 0.3)
-	one:SetAttribute("PromptCard", true)
-	local all = prompt("GearBuyAll", "Buy all", 2, 0.5)
-	all.KeyboardKeyCode, all.GamepadKeyCode = Enum.KeyCode.F, Enum.KeyCode.ButtonY
+	Build.prompt(point, "GearBuy", "Upgrade", info.name, "gear", { PromptIcon = info.icon, UpgradeCard = "gear:" .. id })
 	stand:SetAttribute("Id", id)
 	stand:SetAttribute("At", frame * CFrame.new(x, TOP, 0))
 	setLevel(stand, 0)
 	stand:AddTag(GearStands.Tag)
-	return { one = one, all = all }
 end
 
 -- `place` says where a layout item stands in this room
-function GearStands.build(room: Instance, place: (spec: any) -> CFrame, accent: Color3): Prompts
-	local prompts: Prompts = {}
+function GearStands.build(room: Instance, place: (spec: any) -> CFrame, accent: Color3)
 	local folder = Instance.new("Folder")
 	folder.Name = "Gear"
 	folder.Parent = room
@@ -215,10 +203,9 @@ function GearStands.build(room: Instance, place: (spec: any) -> CFrame, accent: 
 			return Build.part(model, props)
 		end, spec, accent)
 		for i, id in spec.gear do
-			prompts[id] = newStand(model, id, frame, (i - (#spec.gear + 1) / 2) * SPACING, spec)
+			newStand(model, id, frame, (i - (#spec.gear + 1) / 2) * SPACING, spec)
 		end
 	end
-	return prompts
 end
 
 local function stands(room: Instance): { Instance }

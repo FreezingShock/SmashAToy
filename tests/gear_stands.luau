@@ -54,22 +54,53 @@ local function standBy(id: string)
 	game.goTo((at * roblox.CFrame.new(0, 0, 6)).Position)
 	Mock.step(1)
 end
-local function press(id: string, name: string, who: any?)
-	stand(id).PromptPoint[name].Triggered:Fire(who or player)
-	Mock.step(0.1)
-end
 local function rich(coins: number)
 	data.coins = coins
 	session.dirty = true -- sends it to the client
 	Mock.step(1)
 end
 
+local prompts = Mock.game:GetService("ProximityPromptService")
+local function card(): any
+	return game.gui:FindFirstChild("UpgradeCard", true)
+end
+local function part(name: string): any
+	return card() and card():FindFirstChild(name, true)
+end
+local function words(): string
+	local out = {}
+	for _, d in card() and card():GetDescendants() or {} do
+		if d.ClassName == "TextLabel" or d.ClassName == "TextButton" then
+			table.insert(out, d.Text)
+		end
+	end
+	return table.concat(out, " | ")
+end
+-- the card at a stand: walked up to, then one of its two buttons
+local function walkUp(id: string)
+	standBy(id)
+	prompts.PromptShown:Fire(stand(id).PromptPoint.GearBuy, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(0.6)
+end
+local function walkAway(id: string)
+	prompts.PromptHidden:Fire(stand(id).PromptPoint.GearBuy)
+	Mock.step(0.1)
+end
+local function press(id: string, name: string)
+	walkUp(id)
+	local button = part(name)
+	if button then
+		button.Activated:Fire()
+	end
+	Mock.step(0.1)
+	walkAway(id)
+end
 -- all six stand in every room, and are built where the player is
 local size = 0
 for _, id in Economy.GearOrder do
 	size += 1
 	for i = 1, 6 do
-		check(stand(id, Mock.workspace.Factories["Plot" .. i]).PromptPoint:FindFirstChild("GearBuyAll"), `{id} stands in room {i}`)
+		check(stand(id, Mock.workspace.Factories["Plot" .. i]).PromptPoint:FindFirstChild("GearBuy"), `{id} stands in room {i}`)
 	end
 	standBy(id)
 	check(#look(id) == voxels(id, 0), `{id} stands in the detailed cubes`)
@@ -112,43 +143,77 @@ local magnet = Economy.Upgrades.magnet.cost
 local function level(id: string): number
 	return data.upgrades[id]
 end
-standBy("magnet")
+rich(magnet[level("magnet") + 1] - 1)
+walkUp("magnet")
+check(string.find(words(), "| 1 COINS TO GO", 1, true), "short of coins, it says how many are left: " .. words())
 rich(magnet[level("magnet") + 1] + 5)
+check(not part("Saving"), "and stops saying it once they are there")
 local before = level("magnet")
-local buy = stand("magnet").PromptPoint.GearBuy
-check(string.find(buy.ActionText, "^BUY 1 ") and buy:GetAttribute("PromptPrice") and buy:GetAttribute("PromptAfford") == true and buy.Enabled and buy:GetAttribute("PromptFace") == nil, "the prompt says what it buys, the price beside it: " .. buy.ActionText)
-press("magnet", "GearBuy")
-check(level("magnet") == before + 1 and data.coins == 5, "BUY buys one level")
+check(string.find(words(), "PARTS MAGNET", 1, true) and string.find(words(), `LV {before}`, 1, true) and string.find(words(), `LV {before + 1}`, 1, true), "walking up opens its card, now and next: " .. words())
+check(string.find(words(), "PULL", 1, true) and string.find(words(), "UPGRADE", 1, true), "it says what you get")
+press("magnet", "Buy")
+check(level("magnet") == before + 1 and data.coins == 5, "UPGRADE buys one level")
 Mock.step(0.15) -- the numbers go out a few times a second
 check(stand("magnet"):GetAttribute("Level") == before + 1 and last.state.upgrades.magnet.level == before + 1, "the Arcade and the menu's numbers both change")
 check(cubes() > 0, "voxels show it")
 Mock.step(4)
 check(cubes() == 0, "and are gone after it")
-check(buy:GetAttribute("PromptFace") == "grey", "too few coins turns it grey")
-press("magnet", "GearBuy")
-check(level("magnet") == before + 1 and data.coins == 5, "and nothing is bought")
+press("magnet", "Buy")
+check(level("magnet") == before + 1 and data.coins == 5, "too few coins buys nothing")
+-- the deal that offers the rest covers the screen until it is turned down
+local function noThanks()
+	local no = game.gui:FindFirstChild("NoThanks", true)
+	if no then
+		no.Activated:Fire()
+		Mock.step(0.3)
+	end
+end
+noThanks()
+
+-- the key does the same, but not the moment the card opens
+rich(magnet[level("magnet") + 1])
+standBy("magnet")
+local tap = stand("magnet").PromptPoint.GearBuy
+prompts.PromptShown:Fire(tap, roblox.Enum.ProximityPromptInputType.Keyboard)
+Mock.step(0.1)
+prompts.PromptTriggered:Fire(tap, player)
+Mock.step(0.1)
+check(level("magnet") == before + 1, "a tap the moment it opens buys nothing")
+Mock.step(0.5)
+prompts.PromptTriggered:Fire(tap, player)
+Mock.step(0.1)
+check(level("magnet") == before + 2, "one tap, one level")
+Mock.lastInput = roblox.Enum.UserInputType.Gamepad1
+rich(1e12)
+check(part("BuyKey") and string.find(words(), "| X |", 1, true) and string.find(words(), "| Y", 1, true), "a controller sees its own buttons: " .. words())
+Mock.lastInput = nil
+walkAway("magnet")
+Mock.step(4)
 
 -- all that the coins reach, past a new tier
 rich(1e12)
-check(stand("magnet").PromptPoint.GearBuyAll.ActionText == "BUY ALL", "BUY ALL says what it gets: " .. stand("magnet").PromptPoint.GearBuyAll.ActionText)
-press("magnet", "GearBuyAll")
-check(level("magnet") == #magnet, "BUY ALL goes to the top")
-Mock.step(0.3)
-check(not buy.Enabled, "no prompt while it changes")
+walkUp("magnet")
+check(string.find(words(), `MAX +{#magnet - level("magnet")}`, 1, true), "MAX says how many it buys: " .. words())
+press("magnet", "Max")
+check(level("magnet") == #magnet, "MAX goes to the top")
+walkUp("magnet")
+check(string.find(words(), "Fully upgraded!", 1, true) and not part("Buy") and not part("Max"), "at the top the card stays, with nothing to buy")
+walkAway("magnet")
 Mock.step(8)
-check(not buy.Enabled, "nor at the top")
 check(cubes() == 0 and #look("magnet") > 0, "the new one stands")
-for _, part in look("magnet") do
-	check(part.Transparency < 1, "every piece can be seen again")
+for _, one in look("magnet") do
+	check(one.Transparency < 1, "every piece can be seen again")
 end
 
 -- presses in a row are each counted, whatever is being shown
 local core = #Economy.Upgrades.core.cost
-standBy("core")
+walkUp("core")
 local start = level("core")
 for _ = 1, 3 do
-	stand("core").PromptPoint.GearBuy.Triggered:Fire(player)
+	prompts.PromptTriggered:Fire(stand("core").PromptPoint.GearBuy, player)
+	Mock.step(0.15)
 end
+walkAway("core")
 Mock.step(8)
 check(level("core") == math.min(core, start + 3) and stand("core"):GetAttribute("Level") == level("core"), "quick presses all count")
 
@@ -164,10 +229,7 @@ Mock.step(0.5)
 toServer:FireServer("buy", { id = "frenzy", tier = true })
 Mock.step(1)
 -- an earlier buy came up short, and the deal that offers the rest is over the screen
-local no = game.gui:FindFirstChild("NoThanks", true)
-if no then
-	no.Activated:Fire()
-end
+noThanks()
 check(cubes() == 0 and #look("frenzy") == parts, "nothing plays behind the window")
 Hud.closePanel()
 Mock.step(0.6)
@@ -180,7 +242,7 @@ standBy("bag")
 rich(1e12)
 for turn = 1, 4 do
 	if turn % 2 == 0 then
-		press("bag", "GearBuy")
+		press("bag", "Buy")
 	else
 		toServer:FireServer("buy", "bag")
 		Mock.step(0.1)
@@ -188,7 +250,7 @@ for turn = 1, 4 do
 	check(level("bag") == turn and stand("bag"):GetAttribute("Level") == turn, `bag {turn} is the same in both`)
 end
 for _, id in Economy.GearOrder do
-	press(id, "GearBuyAll")
+	press(id, "Max")
 end
 Mock.step(7)
 for _, id in Economy.GearOrder do
@@ -236,12 +298,12 @@ for _, piece in arch do
 	end
 end
 
--- someone else's stand sells you nothing
-local stranger = Mock.Instance.new("Player")
-stranger.Name = "Stranger"
-data.upgrades.claw = 0
-press("claw", "GearBuy", stranger)
-check(level("claw") == 0, "only the owner buys")
+-- someone else's stand offers no card
+local other = stand("claw", Mock.workspace.Factories[if plot.Name == "Plot1" then "Plot2" else "Plot1"])
+prompts.PromptShown:Fire(other.PromptPoint.GearBuy, roblox.Enum.ProximityPromptInputType.Keyboard)
+Mock.step(0.6)
+check(not card(), "only the owner's gear has a card")
+prompts.PromptHidden:Fire(other.PromptPoint.GearBuy)
 
 -- and an empty room starts over
 game.players.PlayerRemoving:Fire(player)

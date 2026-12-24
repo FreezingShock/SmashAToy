@@ -11,5 +11,16 @@ The six gear upgrades also stand in every Arcade (Nate): on the door wall: a Wor
 - Items of kind `gear` in `MapLayout.json` say where, and which gear each table holds. Table designs are in `src/server/GearStands.luau`.
 - The server writes one number on a stand, `Level`. Each client near enough builds the gear from `GearInfo` on a `Podium`, exactly as UPGRADES does (`MorphModel`), and plays `Morph` when the number changes.
 - Within 45 studs a stand is in the detailed cubes, further off in plain parts.
-- Buying at a stand and in the menu both go through `Upgrades.gear` on the server. The prompts are away while a window is open, and a level bought in the menu plays on the stand once the window shuts.
+- Buying at a stand and in the menu both go through `Upgrades.gear` on the server. Walking up opens the card below. It is away while a window is open, and a level bought in the menu plays on the stand once the window shuts.
 - E buys one level, F every level the coins reach (`Rules.reach`, "all").
+
+## The card you walk up to
+
+`src/client/UpgradeCard.luau` draws one card for the claw machine, Toy Drop, the Toy Cannon and all six gear stands. A prompt with the attribute `UpgradeCard` (`claw`, `drop`, `cannon` or `gear:<id>`) opens it.
+
+- Nate's order (2026-12-23): the prompts' format without the icon, whole rarity labels, centered, and no hole where a part is missing.
+- Top to bottom: name, label now and next (`Tag`), a plate for each number it changes, the road, UPGRADE and MAX with their keys, the link to every step.
+- The road has a block for every step there is, grouped by rarity or tier. The next one blinks white.
+- Short of coins: grey button and a bar with how many are left. It moves in place, because coins change all the time.
+- A new kind of thing returns a `Facts`; nothing in the drawing changes. A row that costs more sets `cost`, so it is not green.
+- A tap in the first 0.4 seconds buys nothing. E or gamepad X buys one, R or Y as many as the coins reach.
