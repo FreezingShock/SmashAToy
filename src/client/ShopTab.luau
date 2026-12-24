@@ -78,9 +78,9 @@ function ShopTab.new(props: { [string]: any }, compact: boolean, info: { label: 
 	icon.Position = UDim2.fromOffset(edge + math.floor(bayWidth / 2), edge + math.floor(inner / 2) - 1)
 	picture = icon
 
-	local left = edge + bayWidth + (if compact then 6 else 12)
+	local left = edge + bayWidth + (if compact then 5 else 10)
 	local title = Ui.text({ Name = "Title", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - 4, 1, -lip),
-		FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 21, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+		FontFace = Theme.Fonts.button, TextSize = if compact then 16 else 26, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 		Text = info.label, ZIndex = 4, Parent = panel.root })
 	Theme.outline(title, nil, 0.14)
 
