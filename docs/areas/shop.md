@@ -24,7 +24,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 ## Lessons
 
-- Every row of the page has a key and a sign. Anything new a card shows must be in `DealCard.sign`, or it stays as it was.
+- Anything new a card shows must be in `DealCard.sign`, or it stays as it was.
 - `CanvasPosition` is in real pixels, sizes in the window's own: go through `pixels()`.
 - Roblox can't sell for someone else or sell a cart: gifts have their own products and the cart opens one window at a time.
 - Short on coins opens a deal, in tests too: press NoThanks. `Deals` asks `UpgradeCard.open()`, which `HudLayout` doesn't know.
