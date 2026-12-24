@@ -444,9 +444,9 @@ function Impact.hit(info: any, hit: Hit)
 	local detail = Settings.get("particles")
 	if detail > 0 and hit.count > 0 then
 		local calm, still = Settings.on("calm"), Anim.reduced()
-		local small = phone()
+		local small = phone() or detail < 1
 		local push = if toEye.Magnitude > 0.1 then toEye.Unit * (5 + 7 * force) else Vector3.zero
-		Voxels.shards(hit.position, hit.color, math.ceil(look.shards * (0.7 + 0.6 * force) * (if own then 1 else 0.4)), push, 0.5 + 0.5 * look.size)
+		Voxels.shards(hit.position, hit.color, math.ceil(look.shards * (0.7 + 0.6 * force) * (if own then 1 else 0.4) * (if detail < 1 then 0.5 else 1)), push, 0.5 + 0.5 * look.size)
 		if own and not calm then
 			light(React.toy(), hit.position, color, 0.9 + 1.6 * size, if small then PHONE_LIT else LIT, glare)
 		end
