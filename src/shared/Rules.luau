@@ -1231,7 +1231,7 @@ function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): n
 	data.diceKind, data.diceWorn, data.diceCount = fresh.diceKind, fresh.diceWorn, fresh.diceCount
 	data.tier = math.min(1 + Prestige.perk(data, "startTier"), #economy.ToyTiers)
 	data.clawStage = 1
-	-- the other machines are never better than the claw: Toy Drop starts over, the Toy Cannon is covered again
+	-- the other machines are never better than the claw: Toy Drop starts over, the Toy Cannon has to be built again
 	data.dropTier, data.dropStage = 1, 1
 	data.cannonTier, data.cannonStage = 0, 0
 	data.tools = {}
