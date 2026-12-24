@@ -32,7 +32,7 @@ check(not session().plot.machine:GetAttribute("Rainbow") and not string.find(ses
 
 -- what the server multiplies by before and after each one. Checkout.perk is what hits, magnet and signs ask.
 local gives = {
-	double_coins = { sell = 2 }, vip = { sell = 1.25, power = 1.25, sign = 2 }, titan_arms = { power = 1.5 }, quick_fuse = { recharge = 0.5 },
+	double_coins = { sell = 2 }, vip = { sell = 1.25, power = 1.25, sign = 2, arch = 2 }, titan_arms = { power = 1.5 }, quick_fuse = { recharge = 0.5 },
 	mega_magnet = { reach = 3 }, confetti_smash = { confetti = 2 }, rainbow_claw = { rainbow = 2 },
 }
 local plain = 1 + Sales.saleBonus(session())
@@ -48,7 +48,7 @@ for _, id in onSale do
 	check(type(game.last.purchased) == "table" and game.last.purchased.id == id, id .. " gets its reveal")
 	check(session().data.coins == coins, "a pass brings no coins")
 	check(gives[id], id .. " has its perk written down here")
-	for _, kind in { "sell", "power", "recharge", "reach", "sign", "confetti", "rainbow" } do
+	for _, kind in { "sell", "power", "recharge", "reach", "sign", "arch", "confetti", "rainbow" } do
 		local wanted, got = gives[id][kind] or 1, Checkout.perk(session(), kind)
 		check(math.abs(got - wanted) < 1e-6, `{id}: {kind} is {got}, not {wanted}`)
 	end
