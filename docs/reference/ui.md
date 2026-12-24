@@ -11,7 +11,7 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | Window | `Panels.frame`, or `Ui.window` without a header | thick cabinet, neon tube and corner brackets in the screen's color, bulbs, arcade carpet |
 | Card | `Ui.card(props, color)` returns the card and a setter for its rim | any item, toy, row or pop-up |
 | Rim only | `Ui.rim(frame, color)` returns the setter | for a frame you already have; the frame needs `Ui.round(9, frame)` |
-| Button | `Ui.button`, `Ui.sideButton` | the color and dark lip come from `Theme.Faces` |
+| Button | `Ui.button`, `Ui.sideButton` | the color and dark lip come from `Theme.Faces`; an icon alone sits in the middle, `together` keeps it beside the words |
 | Bar, coins | `Ui.bar`, `Ui.coins` | block-cut bar in a metal frame, gold-rimmed wallet |
 | Label | `Tag.new(parent, spec, textSize)` | pixel tag for every rarity, trait, size, bonus, name and badge; see [Labels](#labels) |
 | One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, the next step |

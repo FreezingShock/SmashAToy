@@ -2,7 +2,7 @@
 
 What it sells, the rules it follows, and how to put something on sale. Catalog: `src/shared/Store.luau`. Roblox ids: `src/shared/StoreIds.luau`. Looks: [shop-art](shop-art.md).
 
-Nothing is on sale yet (`Store.Open` is false). The window says OPENING SOON, and an item with id 0 shows COMING SOON and cannot be bought. In a Studio play test, finished items with id 0 can be "bought" for free to try them.
+Nothing is on sale yet (`Store.Open` is false). The window says OPENING SOON, and an item with id 0 shows COMING SOON and cannot be bought. In a Studio play test, finished items with id 0 can be "bought" for free to try them; one with an id opens Roblox's own window, which charges nothing in Studio.
 
 ## The page
 
@@ -13,7 +13,7 @@ One page that scrolls (Nate, 2026-12-22). The drawers on the left jump to a sect
 | Quick buys | Ten items from 4 to 49 Robux (Nate, 2026-12-23) | First on the page; a pack costs less than its parts, which are sold beside it all year |
 | Growth strip | How much deals have grown for this player | Updated in place |
 | Deals | Two hot deals a week | They change Monday 15:00 UTC; each returns after three weeks away |
-| First time | First-time deals, the member banner | One per player, no timer, never a gift |
+| First time | First-time deals, the Roblox Plus banner | One per player, no timer, never a gift |
 | Bundles | Tools, coins and boosts together | "Separately" only when every part really is sold alone |
 | Passes | Bought once | `soon = true` until the feature exists |
 | Boosts | Timed perks | Time runs only while playing |
@@ -33,6 +33,8 @@ What coins buy is a separate menu: [upgrades window](upgrades-window.md).
 4. An owned tool in a bundle turns into Double Fizz time; the card says so first.
 
 **The cart** holds up to 8 things, one of each, until the player leaves. Roblox sells one pass or product per window ([bulk purchase](https://create.roblox.com/docs/en-us/reference/engine/classes/MarketplaceService#PromptBulkPurchase) is avatar items only), so `Checkout.cart` opens the windows one after another. Closing one stops there: what was paid is theirs, the rest stays in the cart.
+
+**Gifts are parked** (Nate, 2026-12-23): `Store.Gifting` is false, so no gift button shows and the server refuses one. `tests/gifts` turns it on to keep the code working. To bring them back, make the products, put their ids in `StoreIds.gifts` and set it to true.
 
 **A gift** needs its own developer product (`StoreIds.gifts`): a pass can't be bought for someone else, and a receipt does not say who a product is for. So `Checkout.gift`:
 
@@ -67,15 +69,15 @@ Deals also pop up while playing: [pop-deals](pop-deals.md).
 - **The Lucky Potion is one too** ("probability modifier"): it doubles traits on toys put out while it runs, in all three machines, never toys already standing there. Everything that holds it (Boost Buffet, Clover Patch) is hidden from players with `ArePaidRandomItemsRestricted`, like coins (`Store.holdsLuck`). Rarity is not random in this game, so there is no rarity luck.
 - Double Coins and Double Fizz raise coins earned by playing. The rules do not name that case. Showing the full odds first settles it either way.
 - **Deals must be real** ([rules](https://en.help.roblox.com/hc/en-us/articles/47965051378324-Presenting-Experience-Items-and-Subscriptions)): no timer that restarts for the same offer, no made-up "before" price, and say how long it lasts. Every hot deal's items sell at their normal price all year.
-- **Member price.** [Roblox Plus](https://create.roblox.com/docs/en-us/production/monetization/roblox-plus) replaced new Premium sign-ups in 2026. Roblox itself takes 10 to 20% off passes and products for Plus members. Our member price on cheap items comes on top: a product has one price, so each needs a second, cheaper product, listed under `members`. Passes cannot have one. While a member product's id is missing, no lower price is shown and members pay the normal one (`Prices.luau`).
+- **Roblox Plus prices** (Nate: no member products of our own). [Roblox takes](https://create.roblox.com/docs/en-us/production/monetization/roblox-plus) 10% off passes and products for Plus members, 20% from their third month, and pays for it. `Prices.luau` asks `GetProductInfoAsync` on the client: `PriceInRobux` is what this player pays, `UserBasePriceInRobux` the price before; `PriceDiscountDetails` names Plus. Never work it out: the older Premium may not get it.
 - Gifts are not named in the paid random item rules. We treat a gift as a purchase by the one who gets it: a player who must not get paid random items can neither buy nor be given anything with coins.
 - **Roblox's own shop** sits in its Esc menu and lists every pass on sale. The client hides it while `Store.Open` is false; after that it is where free trials start. Keep its extra button off (Monetization, Shop): two shops confuse, and ours has the odds, gifts and bundles.
 - Prices on screen come from Roblox (`GetProductInfoAsync`), since they differ per player. The prices in `Store.luau` are only the plan.
-- Keep first-time deals, hot deals, gifts and member products **unlisted**: a [listed product](https://create.roblox.com/docs/en-us/production/monetization/developer-products) can be bought outside the game, past these checks.
+- Keep first-time deals, hot deals, gifts **unlisted**: a [listed product](https://create.roblox.com/docs/en-us/production/monetization/developer-products) can be bought outside the game, past these checks.
 
 ## Adding an item
 
-1. Add it to `Store.luau`, and its id with 0 to `StoreIds.luau` (also under `members` if it has a member price, and under `gifts` unless `Store.giftable` says no).
+1. Add it to `Store.luau`, and its id with 0 to `StoreIds.luau` (also under `gifts` unless `Store.giftable` says no).
 2. Draw it: a scene in `art/shop/deals.py`, then `python3 art/shop/build.py`.
 3. Run `lune run tests/shop` and `tests/gifts`. They fail on a missing picture, id, icon or a fake saving.
 

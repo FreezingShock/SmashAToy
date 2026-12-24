@@ -160,8 +160,13 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	Popups.notice({ text = "Claw Machine", kind = "found", machine = "claw_common_1" })
 	Mock.step(10)
 	check(#named(page, "Notice") == 0, `{at}: a find for the book over a window`)
+	Popups.notice({ text = "Ride the Worker Chute for a new worker!", kind = "ticketFound", tone = "good" })
+	check(#named(page, "Notice") == 0, `{at}: a found worker ticket over a window`)
+	Popups.notice({ text = "Smash toys to find a worker ticket.", kind = "workerTicket", tone = "warn" })
+	check(#named(page, "Notice") == 1, `{at}: the answer to a press waits`)
+	Mock.step(10)
 	Popups.place(where)
-	check(#named(page, "Notice") == 1, `{at}: a find for the book is lost with the window`)
+	check(#named(page, "Notice") == 2, `{at}: finds are lost with the window`)
 	Mock.step(20)
 
 	-- news that comes during the claw game waits for its end

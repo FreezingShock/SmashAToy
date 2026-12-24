@@ -102,6 +102,10 @@ function CharmFind.show(data: { id: string, at: Vector3, found: number })
 	Particles.play("unlock", data.at + Vector3.new(0, 1, 0), { color = color })
 	Fx.play("reveal_show")
 	local full = data.found >= #row.charms
+	if Hud.isPanelOpen() then -- the marquee would cover the window: a ticket says it once that is closed
+		Hud.toast(`{charm.name}! {row.name} {data.found}/{#row.charms}` .. (if full then ", row complete" else ""), "good", { kind = "charm", charm = data.id, rarity = charm.rarity })
+		return
+	end
 	Hud.banner({ kind = "charm", charm = data.id, rarity = charm.rarity, text = charm.name, level = if full then 3 else 2, seconds = RISE + HOLD,
 		sub = `New charm! {row.name} {data.found}/{#row.charms}` .. (if full then ". Row complete!" else "") })
 end

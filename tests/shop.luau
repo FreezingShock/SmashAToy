@@ -26,9 +26,6 @@ local Theme = Mock.require(client:FindFirstChild("Theme"))
 local function plain(item)
 	return item.price
 end
-local function memberPrice(item)
-	return item.member or item.price
-end
 
 -- the catalog -------------------------------------------------------------------
 do
@@ -46,11 +43,8 @@ do
 		if item.kind == "pass" then
 			check(StoreIds.passes[id], id .. " has a place in StoreIds")
 			check(item.soon ~= (item.perk ~= nil), id .. " either does something or is marked soon")
-			check(not item.member, id .. " has no member price: a pass can only have one price")
 		else
 			check(StoreIds.products[id], id .. " has a place in StoreIds")
-			check((item.member ~= nil) == (StoreIds.members[id] ~= nil), id .. " has a member product exactly when it has a member price")
-			check(not item.member or item.member < item.price, id .. " costs members less")
 			check(item.contents or item.of, id .. " holds something")
 		end
 		for _, content in item.contents or {} do
@@ -62,9 +56,19 @@ do
 			check(Store.get(part.id) and part.count >= 1, id .. " is made of real items")
 		end
 	end
-	for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members } do
+	for _, group in { StoreIds.passes, StoreIds.products } do
 		for id in group do
 			check(seen[id], "StoreIds lists a real item: " .. id)
+		end
+	end
+	local used: { [number]: string } = {}
+	for group, ids in Mock.storeIds do
+		for id, real in ids do
+			check(real == 0 or not used[real], `{group}.{id} has an id of its own, not that of {used[real]}`)
+			check(real == 0 or not (Store.get(id) :: any).soon, id .. " is only for sale once it is built")
+			if real ~= 0 then
+				used[real] = `{group}.{id}`
+			end
 		end
 	end
 	check(DealSheet.member, "the member banner has a picture")
@@ -76,7 +80,6 @@ end
 -- savings are real, for everyone -------------------------------------------------
 for _, item in Store.Products.hot do
 	check(Store.saving(item, item.price, plain) >= 10, item.id .. " is a real saving")
-	check(Store.saving(item, memberPrice(item), memberPrice) >= 10, item.id .. " is a real saving for members too")
 end
 do
 	local buffet = Store.get("boost_buffet")
@@ -169,7 +172,7 @@ end
 do
 	check(Store.perk("sell", {}, {}) == 1, "nothing changes without passes")
 	check(Store.perk("sell", { double_coins = true }, { double = 5 }) == 3, "two doubles make triple")
-	check(math.abs(Store.perk("recharge", { quick_fuse = true }, {}) - 0.6) < 1e-9, "Quick Fuse leaves 60% of the wait")
+	check(math.abs(Store.perk("recharge", { quick_fuse = true }, {}) - 0.5) < 1e-9, "Quick Fuse leaves half the wait")
 	check(Store.perk("luck", {}, { luck = 5 }) == 2 and Store.perk("luck", {}, {}) == 1, "a Lucky Potion doubles")
 	check(Store.perk("reach", { mega_magnet = true }, {}) == 3, "the magnet reaches three times as far")
 	local data = Rules.newData()
@@ -193,17 +196,17 @@ StoreIds.passes.titan_arms = 501
 StoreIds.passes.vip = 502
 StoreIds.passes.quick_fuse = 503
 StoreIds.products.boost_power = 601
-StoreIds.members.boost_power = 602
 StoreIds.products.first_warmup = 603
 Mock.account.passes[502] = true -- bought on an earlier visit
-do -- a lower member price is only shown when the server can really sell it
+do -- the price Roblox says this player pays, never one worked out here
 	local Prices = Mock.require(client:FindFirstChild("Prices"))
-	local power, fizz = Store.get("boost_power"), Store.get("boost_double")
-	check(Prices.member(power) == power.member and Prices.of(power, true) == power.member and Prices.of(power, false) == power.price, "a member price")
-	StoreIds.products.boost_double = 605
-	check(Prices.member(fizz) == nil and Prices.of(fizz, true) == fizz.price, "no member price while its own product is missing")
-	StoreIds.products.boost_double = 0
-	check(Prices.of(fizz, true) == fizz.member, "before anything is on sale the plan is shown")
+	local power, titan = Store.get("boost_power"), Store.get("titan_arms")
+	check(Prices.of(power) == power.price and Prices.before(power) == nil and not Prices.lower(), "the planned price until Roblox answers")
+	Mock.account.prices = { [601] = { PriceInRobux = 24, UserBasePriceInRobux = 29, PriceDiscountDetails = { { Type = "RobloxPlusSubscription", Percent = 20, AmountInRobux = 5 } } },
+		[501] = { UserBasePriceInRobux = 149, PriceDiscountDetails = {} } }
+	Prices.load("test", function() end)
+	check(Prices.of(power) == 24 and Prices.before(power) == 29 and Prices.lower(), "a Roblox Plus price, and the one before it")
+	check(Prices.of(titan) == 149, "a pass that is not on sale has the planned price")
 end
 
 Mock.run(server)
@@ -410,7 +413,7 @@ check(receipt("A", 601) == Granted, "a paid receipt is granted")
 local power = state().store.boosts.power
 check(power > 1790 and power <= 1800, "half an hour of Power Pepper")
 check(receipt("A", 601) == Granted and state().store.boosts.power < 1800, "the same receipt never pays twice")
-check(receipt("B", 602) == Granted and state().store.boosts.power > 3500, "the member product gives the same thing")
+check(receipt("B", 601) == Granted and state().store.boosts.power > 3500, "a second one adds up")
 check(receipt("C", 999) == Later, "an unknown product is not swallowed")
 check(named("Boost_power").Visible and not named("Boost_double").Visible, "running boosts show on the main screen")
 check(table.find(saves.record(42).Data.receipts, "A"), "receipts are saved with the goods")
@@ -425,6 +428,8 @@ check(state().store.purchases.first_warmup == 1, "the first-time deal is used up
 press("Section_deals")
 check(not named("Deal_first_warmup") and named("Deal_first_smash"), "a used deal leaves the shop")
 
+-- gifts are parked
+check(not named("ForFriend") and Store.giftStatus(Store.get("coins_1"), { passes = {}, purchases = {}, restricted = false, testing = true }, StoreIds, 0) == "never", "gifts are parked")
 -- items without an id are free in a Studio test
 local before = state().coins
 buyNow("first_smash")

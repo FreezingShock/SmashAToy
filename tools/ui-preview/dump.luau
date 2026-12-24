@@ -220,7 +220,7 @@ shop("shop")
 shop("shop-item", nil, { "Deal_boom_box" })
 screen("Prices").load = nothing -- the test engine's own prices are made up
 Store.Open = true
-for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members, StoreIds.gifts } do
+for _, group in { StoreIds.passes, StoreIds.products, StoreIds.gifts } do
 	for id in group do
 		group[id] = 1
 	end
@@ -322,6 +322,15 @@ for name, window in { ["prizes-notice"] = true, ["crew-win"] = false } do
 		return { draw = function() end }
 	end)
 end
+-- a charm found while a window was open, once that is closed
+shoot("charm-ticket", function(root, compact)
+	local Popups = screen("Popups")
+	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+	Popups.place({ x = 0.5, inset = 0, top = 60, low = false })
+	Popups.notice({ text = "Headphones! Arcade Bits 4/4, row complete", kind = "charm", charm = "headphones", rarity = "Rare", tone = "good" })
+	Mock.step(0.9)
+	return { draw = function() end }
+end)
 -- a charm found, at the longest line there is
 shoot("charm-found", function(root, compact)
 	local Popups = screen("Popups")
