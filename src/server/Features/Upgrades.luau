@@ -69,7 +69,7 @@ handlers.expand = function(session)
 	if Rules.expand(session.data, Economy) then
 		Room.refresh(session)
 		Room.refreshTrophies(session)
-		ClawGame.stock(session, session.pitTier) -- the machine moved with the wall
+		ClawGame.stock(session) -- the machine moved with the wall
 		send(session.player, "bought", { key = "room" })
 		local width, depth = Rooms.size(session.data.expansion)
 		toast(session.player, `Arcade expanded to {width} x {depth}!`, "good", { kind = "room" })

@@ -211,7 +211,7 @@ function DropHud.clock(seconds: number)
 end
 
 -- the chance of every cup, and the likeliest toy in the corner. `places` are in the world.
-function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 }, below: Vector3, gold: number, stage: number, names: (string) -> string, value: number)
+function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 }, below: Vector3, gold: number, stage: number, names: (string) -> string, tier: number)
 	if not live then
 		return
 	end
@@ -249,9 +249,10 @@ function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 },
 	end
 	live.prize = key
 	local held = cups[best]
-	live.kicker.Text = `{string.upper(live.setup.rarity)}{if gold > 1 then `  •  GOLD x{gold}` else ""}`
+	local rarity = Economy.ToyTiers[held.rarity or tier]
+	live.kicker.Text = `{string.upper(rarity.rarity)}{if held.new then "  •  NEW" else ""}{if gold > 1 then `  •  GOLD x{gold}` else ""}`
 	live.name.Text = Traits.title(names(held.id), held.trait, held.size)
-	live.worth.Text = `{percent}%  •  Worth {Ui.number(math.floor(value * gold * stage * Traits.value(held.trait, held.size) + 0.5))}`
+	live.worth.Text = `{percent}%  •  Worth {Ui.number(math.floor(rarity.value * Economy.Worth * gold * stage * Traits.value(held.trait, held.size) + 0.5))}`
 end
 
 -- the cards ----------------------------------------------------------------------------------------

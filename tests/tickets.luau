@@ -34,7 +34,7 @@ data.tier, data.tickets, data.coins = 3, 1, 1000
 local fee, ticket = Rules.playFee(data, Economy, 3)
 check(fee == 0 and ticket, "the newest machine takes a ticket")
 fee, ticket = Rules.playFee(data, Economy, 2)
-check(fee == Economy.ToyTiers[2].playCost and not ticket, "an older one takes coins")
+check(fee == nil and not ticket, "an older one is not played any more")
 
 -- Cores
 data = Rules.newData()

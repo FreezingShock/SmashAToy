@@ -56,7 +56,11 @@ check(first.result.won == 1 and first.result.bonus > 0, "first win announces the
 smashAll()
 collectAll()
 local earned = coins()
--- a first Common toy is worth its tier value at x1.0, plus the bonus of the toy just won
+-- a first toy is worth its own rarity's value at x1.0 (a new player's machine can drop one above it), plus
+-- the bonus of the toy just won
+local Toys = Arcade.shared:FindFirstChild("Toys")
+local won = Mock.run(Toys:FindFirstChild(first.result.id))
+whole = Economy.ToyTiers[Config.Rarity[won.rarity].tier].value * (1 + Economy.CoreShare * (Economy.CoreBonus - 1))
 local paid = earned - starter + fee
 check(paid >= whole - 1 and paid <= whole * 1.05, "first win pays its value, got " .. paid)
 check(math.abs(first.result.value - paid) <= 1, "the reveal promised what the toy paid")
@@ -152,7 +156,7 @@ buttonNamed("^ PLAY$").Activated:Fire()
 Mock.step(0.5)
 goTo(V.new(0, 3, 0))
 buttonNamed("PRIZES").Activated:Fire()
-check(string.find(texts(), "upgrades away", 1, true), "PRIZES says how far the next rarity is")
+check(string.find(texts(), "Lucky Play after", 1, true), "PRIZES counts to the Lucky Play")
 table.clear(last)
 buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)

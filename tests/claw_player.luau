@@ -198,7 +198,6 @@ end
 -- one whole game; returns the server's result. `centred`: over the middle of the toy, or else over its edge
 function ClawPlayer.play(self, tier: number, centred: boolean): any
 	self:start(tier)
-	assert(self.pit.tier == tier, "the machine holds the rarity that was picked")
 	local spot = 8
 	local prize = self.pit.toys[spot]
 	self:steer(prize.x, prize.z + (if centred then 0 else 0.85))

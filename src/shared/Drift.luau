@@ -152,6 +152,8 @@ function Drift.play(config: any, economy: any, cards: { Card }, count: number, t
 		elseif card.id == "twin" then
 			state.twin = true
 		end
+		-- no card leaves the claw hanging over the prize hole
+		state.x, state.z = Claw.offHole(config, state.x, state.z)
 	end
 	return state
 end

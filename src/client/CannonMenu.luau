@@ -45,13 +45,12 @@ local KIND: MachineMenu.Kind = {
 		return state.cannonTier
 	end,
 	play = "cannonPlay",
-	odds = function(line, chips, tier, names, color, heading, note, luck)
+	odds = function(line, chips, state, heading, note, luck)
 		line("You win the first toy a ball touches", C.cream, heading)
 		line(`All the toys are on show, with their trait, before you fire, and nothing about a shot is left to chance but the wind: {math.round(rules.calm * 100)}% of balls have none, the others any strength up to full, left or right as often. It is shown before you fire. Without a hit in {rules.balls} balls you win a front row toy without a trait. {Odds.Note}`,
 			C.soft, note)
-		line(`{tier.rarity} toys, for each place`, color:Lerp(C.text, 0.3), heading)
-		chips(Odds.toys(names), nil, color)
-		line("No toy stands there twice while there are enough different ones.", C.soft, note)
+		ClawMenu.mixed(line, chips, state, state.cannonTier, state.cannonStage, heading, note, luck)
+		line("One place holds a toy you have not won yet, while the machine has one to give.", C.soft, note)
 		if luck > 1 then
 			line(ClawMenu.lucky(luck), C.green, note)
 		end

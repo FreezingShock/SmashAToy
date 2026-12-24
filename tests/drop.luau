@@ -14,6 +14,15 @@ local function near(a: number, b: number, slack: number): boolean
 	return math.abs(a - b) <= slack
 end
 
+-- 7 picks of one rarity's toys, as Pool.picks hands them to the machine
+local function picks(ids: { string }): { any }
+	local out = {}
+	for i = 1, 7 do
+		out[i] = { id = ids[(i - 1) % #ids + 1], rarity = 1, share = 100, of = #ids }
+	end
+	return out
+end
+
 -- the cups -----------------------------------------------------------------------------------------
 do
 	local pool = { "a", "b", "c", "d", "e", "f", "g", "h" }
@@ -24,12 +33,9 @@ do
 	check(near(total, 1, 1e-9), "a star cup's traits add up to 100%")
 	local plain, plainTraits = 0, 0
 	for _ = 1, 4000 do
-		local cups = Drop.fill(pool, math.random)
-		local seen = {}
+		local cups = Drop.fill(picks(pool), math.random)
 		check(#cups == 7, "seven toys")
 		for i, cup in cups do
-			check(not seen[cup.id], "no toy twice")
-			seen[cup.id] = true
 			if i == 1 or i == 7 then
 				check(cup.star and Traits.get(cup.trait), "a star cup always has a trait")
 				stars[cup.trait] = (stars[cup.trait] or 0) + 1
@@ -46,8 +52,8 @@ do
 	end
 	check(near(plainTraits / plain, usual, 0.012), "plain cups roll traits as the claw does")
 	check(near(stars[Traits.List[1].id] / 8000, Drop.starChance(Traits.List[1]), 0.02), "star traits come up as often as shown")
-	check(#Drop.fill({ "a", "b" }, math.random) == 7, "a small rarity still fills every cup")
-	local cups = Drop.fill(pool, math.random)
+	check(#Drop.fill(picks({ "a", "b" }), math.random) == 7, "a small rarity still fills every cup")
+	local cups = Drop.fill(picks(pool), math.random)
 	check(Drop.slide(cups, 1)[2] == cups[1] and Drop.slide(cups, 1)[1] == cups[7], "toys move right and the last goes round")
 	check(Drop.slide(cups, -1)[1] == cups[2] and Drop.slide(cups, -1)[7] == cups[1], "and left")
 end
@@ -78,7 +84,7 @@ do
 	for _, card in Economy.Drop.deck do
 		check(near(count[card.id] / 12000, card.chance, 0.02), card.id .. " comes up as often as shown")
 	end
-	local cups = Drop.fill({ "a", "b", "c", "d", "e", "f", "g" }, math.random)
+	local cups = Drop.fill(picks({ "a", "b", "c", "d", "e", "f", "g" }), math.random)
 	local after, lean, lit = Drop.deal(Economy, cups, {}, { { id = "wind_left" }, { id = "cups_right" }, { id = "gold", pegs = { "2_3" } } })
 	check(near(lean, -0.1, 1e-9) and after[2] == cups[1] and lit["2_3"], "every card does what it says")
 end

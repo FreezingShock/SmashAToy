@@ -34,10 +34,36 @@ Economy.ToyTiers = {
 	{ value = 22000, health = 16000, voxels = 1100, rarity = "Mythic", unlockCost = 220000, stageCost = { 280000, 420000 }, playCost = 1150 },
 	{ value = 60000, health = 48000, voxels = 1400, rarity = "Divine", unlockCost = 600000, stageCost = { 450000, 670000 }, playCost = 2900 },
 }
-Economy.StageValue = { 1, 1.05, 1.1 } -- multiplier on toys won from a machine at stage 1, 2, 3
+Economy.StageValue = { 1, 1, 1 } -- one entry a stage; what a machine pays on top is Economy.Pool.pay
 Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's value
 Economy.CoreBonus = 2.5 -- and pays this much extra on it, so a Core is 50% of the toy and worth the walk
 Economy.Worth = 1 + Economy.CoreShare * (Economy.CoreBonus - 1) -- what a whole toy pays, x its value
+
+-- The mixed pool every toy machine draws from (shared/Pool). A machine's level is its rarity and stage, and
+-- each upgrade changes how often each rarity comes, never what a toy of that rarity is.
+Economy.Pool = {
+	-- by stage, in percent: the rarities two below, one below, one above and two above the machine's own.
+	-- Its own rarity is what is left. A rarity further below never comes.
+	shape = {
+		{ 8, 32, 7.5, 0.5 },
+		{ 5, 22, 11, 1 },
+		{ 3, 14, 16, 2 },
+	},
+	-- three rarities above and further: this many percent, and ten times less for each one more
+	beyond = 0.05,
+	-- the top rarity has a ladder of its own (Nate): 1 in 10,000,000 on the first machine, 1 in 100 on its
+	-- own first one, about twice as likely with every upgrade, then these on its stages, in percent
+	top = { first = 0.00001, stages = { 1, 2, 4 } },
+	-- the top machine's share of the rarity two below its own, by stage (one below is what is left)
+	topLow = { 14, 10, 7 },
+	-- what every toy from a machine pays on top, by rarity and stage: the best machines give few top toys
+	pay = {
+		{ 1, 1, 1 }, { 1.3, 1.25, 1.2 }, { 1.25, 1.2, 1.15 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.15, 1.15 }, { 1.3, 1.35, 1.45 }, { 2.4, 2.6, 2.9 },
+	},
+	ease = 1.5, -- each rarity above the machine's own is only this much tougher to break
+	stay = 3, -- plays a toy above the machine's rarity waits in the claw before it leaves
+	pity = 10, -- wins in a row without a toy above its rarity (on the top one: without a top toy), then a golden play
+}
 
 -- Claw tickets: one is one free play on the highest rarity unlocked. A new save starts with `start`,
 -- one more arrives every `every` seconds in the game (`premium` for Roblox Plus and Premium members), and a

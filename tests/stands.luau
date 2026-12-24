@@ -5,6 +5,9 @@ local Arcade = require("./arcade")
 local Mock = require("./mock")
 
 local check = Arcade.check
+local Build = Mock.require(Arcade.server:FindFirstChild("Build"))
+local Rules = Mock.require(Arcade.shared:FindFirstChild("Rules"))
+local Economy = Mock.require(Arcade.shared:FindFirstChild("Economy"))
 Arcade.tickets = true
 local game = Arcade.start()
 game.buttonNamed("^ PLAY$").Activated:Fire()
@@ -33,7 +36,7 @@ again()
 check(prompt("Claw").ActionText == "Play: 1 ticket" and prompt("Claw"):GetAttribute("PromptPrice") == nil, "a ticket is named on the button")
 d.tickets, d.coins, d.tier = 0, 5000, 7
 again()
-check(prompt("Claw").ActionText == "Play" and prompt("Claw"):GetAttribute("PromptPrice") == "2,900" and prompt("Claw"):GetAttribute("PromptAfford"), "without one it says the coins")
+check(prompt("Claw").ActionText == "Play" and prompt("Claw"):GetAttribute("PromptPrice") == Build.commas(Rules.playPrice(d, Economy)) and prompt("Claw"):GetAttribute("PromptAfford"), "without one it says the coins")
 d.coins = 10
 again()
 check(prompt("Claw"):GetAttribute("PromptAfford") == false and prompt("Claw"):GetAttribute("PromptFace") == "grey", "grey when they fall short")

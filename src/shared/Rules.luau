@@ -7,6 +7,7 @@ local Economy = require(script.Parent.Economy)
 local Prestige = require(script.Parent.Prestige)
 local Settings = require(script.Parent.Settings)
 local Tiers = require(script.Parent.Tiers)
+local Pool = require(script.Parent.Pool)
 local Workers = require(script.Parent.Workers)
 
 local Rules = {}
@@ -89,9 +90,11 @@ export type Data = {
 	stars: number, -- to spend in the rebirth area
 	tree: { [string]: boolean }, -- upgrades bought there, by id
 	kept: { [string]: boolean }, -- weapons paid for with Robux: a rebirth never takes them
+	dry: { [string]: number },
 	paidCoins: number, -- how many of `coins` were paid for with Robux; the others are spent first
 	vault: { Pad }, -- toys too rare for this run's machine, until it can play for them again
 	wins: number, -- toys won at the claw, for Make a Wish
+	dry: { [string]: number }, -- wins towards a golden play, by machine
 	playSeconds: number, -- in the game, all time
 	rewardDay: number, -- the day the timed rewards below belong to (Rewards.luau)
 	rewardClock: number, -- seconds in the game toward them
@@ -179,6 +182,7 @@ function Rules.newData(): Data
 		paidCoins = 0,
 		vault = {},
 		wins = 0,
+		dry = {}, -- wins towards a golden play, by machine (shared/Pool)
 		playSeconds = 0,
 		rewardDay = 0,
 		rewardClock = 0,
@@ -993,20 +997,29 @@ function Rules.grade(economy: any, results: { string }): (string, number)
 	return grades[#grades].name, grades[#grades].multiplier
 end
 
--- what one go on the claw costs. Someone who cannot afford the cheapest shelf plays it free,
--- so nobody is ever stuck without a toy.
-function Rules.playCost(coins: number, economy: any, tier: number): number
-	local cost = economy.ToyTiers[tier].playCost
-	return if tier == 1 and coins < cost then 0 else cost
+-- what one go on the player's claw costs: the pool's price at its level (shared/Pool)
+function Rules.playPrice(data: any, economy: any): number
+	return Pool.price(economy, data.tier, data.clawStage)
 end
 
--- The fee for a go on this player's machine, and whether a ticket pays it: a ticket is used on the
--- newest rarity whenever there is one.
-function Rules.playFee(data: Data, economy: any, tier: number): (number, boolean)
-	if tier == data.tier and data.tickets > 0 then
-		return 0, true
+-- The fee for a go on the claw, and whether a ticket pays it: a ticket is used whenever there is one.
+-- `tier` is the player's machine, or 1: the free Common I play of someone who cannot pay theirs, so
+-- nobody is ever stuck without a toy. Nil for any other.
+function Rules.playFee(data: Data, economy: any, tier: number): (number?, boolean)
+	if tier == data.tier then
+		if data.tickets > 0 then
+			return 0, true
+		end
+		local price = Rules.playPrice(data, economy)
+		if tier == 1 and data.coins < price then
+			return 0, false
+		end
+		return price, false
 	end
-	return Rules.playCost(data.coins, economy, tier), false
+	if tier == 1 and data.tickets < 1 and data.coins < Rules.playPrice(data, economy) then
+		return 0, false
+	end
+	return nil, false
 end
 
 function Rules.refundTicket(data: Data, economy: any)
