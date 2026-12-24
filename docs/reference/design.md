@@ -39,7 +39,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 
 Seven tiers, one per rarity from Common to Divine. The claw machine is upgraded at the machine itself, along one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. A higher stage drops the rarer toys more often and pays a little more for them (`Economy.Pool.pay`). The plot gains decorations as you upgrade.
 
-A new Arcade is empty and is bought thing by thing with buttons on the floor ([card](../areas/tycoon.md)). In the economy sim, an average player following the guide gets the first better claw machine after 2 minutes, as before the buttons, and Rare after about 6 instead of 4; a player who buys every button first gets the first better one after about 5. Total time does not change. The last cheap button comes at about 18 minutes.
+A new Arcade is empty and is bought thing by thing with buttons on the floor ([card](../areas/tycoon.md)). In the economy sim with the mixed pool, an average player following the guide gets the first better claw machine after about 4 minutes (2 with a finished Arcade), Rare after about 8 (7) and everything after about 114 (113). The last cheap button comes at about 18 minutes.
 
 Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, Cosmic (`src/shared/Tiers.luau`), a fifth of the levels each. A new tier changes how the thing looks, in the menu and in the world.
 
@@ -50,7 +50,7 @@ Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, C
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-24 with the mixed pool, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Uncommon machine in about 2, Rare in about 7, Divine in about 67, first wins a Divine toy in about 83, has a weapon at the top level in about 120 and everything in about 129 (medians of 24 runs). The longest wait between purchases is about 5 minutes. A first rebirth takes about 92 minutes, the next ones about 60, the eighth about 80 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
+Pacing (`design/economy_sim.py`, 2026-12-24 with the mixed pool, simulated, not played, with a finished Arcade: `--no-builds`): an average player buys a first upgrade in about 1 minute, reaches the Uncommon machine in about 2, Rare in about 7, Divine in about 67, first wins a Divine toy in about 83, has a weapon at the top level in about 120 and everything in about 129 (medians of 24 runs). The longest wait between purchases is about 5 minutes. A first rebirth takes about 92 minutes, the next ones about 60, the eighth about 80 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 1%, Mythic 1.25%, Divine 1.5% (about +59% for all 63 toys; adding toys to a rarity lowers its share, so the whole set stays worth the same). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 
