@@ -35,7 +35,7 @@ local owned = {}
 for _, tool in Tools.List do
 	owned[tool.id] = true
 end
-saves.put(Arcade.USER, { Data = { version = Rules.VERSION, coins = 0, starter = true, tier = 1, won = {}, upgrades = {}, tools = owned,
+saves.put(Arcade.USER, { Data = { version = Rules.VERSION, coins = 0, starter = true, tier = 7, won = {}, upgrades = {}, tools = owned,
 	pad = { id = "world_tree", mult = 1, removed = 0, size = "colossal" } },
 	MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 local ToyPad = Mock.require(Arcade.server:FindFirstChild("ToyPad"))

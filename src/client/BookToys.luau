@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Breaking = require(Shared:WaitForChild("Breaking"))
 local Codex = require(Shared:WaitForChild("Codex"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
@@ -65,6 +66,13 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 		return Traits.ranked(last.finds and last.finds[id])
 	end
 
+	-- how often the player's claw machine puts out a toy of this rarity right now
+	local function chanceOf(tier: number): string
+		local at = last.tier or 1
+		local mine = last.tiers and last.tiers[at]
+		return Pool.said(Pool.odds(Economy, at, mine and mine.stage or 1, { luck = last.luck ~= nil and last.luck.other > 1 })[tier] / 100)
+	end
+
 	local function stats(id: string): { BookParts.Benefit }
 		local toy, tier = toys[id], tierOf[id]
 		return {
@@ -72,7 +80,7 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 			{ label = "Sell bonus", value = "+" .. percent(Economy.ToyBonus[toy.rarity]), icon = "up", hue = "lime" },
 			{ label = "Toughness", value = Ui.number(Breaking.power(toy, tier)), icon = "heart", hue = "red" },
 			{ label = "Ticket drop", value = `{math.round(Economy.Tickets.chance[tier] * 100)}%`, icon = "ticket", hue = "pink" },
-			{ label = "Claw play", value = Ui.number(Economy.ToyTiers[tier].playCost), icon = "coin", hue = "cyan" },
+			{ label = "Your odds", value = chanceOf(tier), icon = "luck", hue = "cyan" },
 			{ label = "Times won", value = Ui.number(won(id)), icon = "trophy", hue = "orange" },
 		}
 	end

@@ -67,9 +67,9 @@ The tables come from `Store.luau`: run `lune run tools/shop_launch` after any ch
 | `coins_6` | Coin Truck | 1499 | A whole truck full of coins, the biggest pack there is. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
 | `boost_double` | Double Fizz | 29 | 30 min of Double Fizz. Every sale pays double. | yes |
 | `boost_power` | Power Pepper | 29 | 30 min of Power Pepper. Every hit breaks twice as much. | yes |
-| `boost_luck` | Lucky Potion | 59 | 30 min of Lucky Potion. Every trait chance on new toys is doubled, such as 5% to 10%. All odds are in the game under PRIZES. | after the mixed rarities |
+| `boost_luck` | Lucky Potion | 59 | 30 min of Lucky Potion. Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are in the game under PRIZES. | yes |
 | `boost_party` | Block Party | 99 | 30 min of Double Fizz for everyone on the server. Every sale pays double. | yes |
-| `boost_buffet` | Boost Buffet | 99 | 1 hour of Double Fizz, 1 hour of Power Pepper and 30 min of Lucky Potion. Every sale pays double and every hit breaks twice as much. Every trait chance on new toys is doubled, such as 5% to 10%. All odds are in the game under PRIZES. | after the mixed rarities |
+| `boost_buffet` | Boost Buffet | 99 | 1 hour of Double Fizz, 1 hour of Power Pepper and 30 min of Lucky Potion. Every sale pays double and every hit breaks twice as much. Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are in the game under PRIZES. | yes |
 | `gadget_crate` | Gadget Crate | 99 | The Buzz Saw, the Zap Rod, 30 min of Power Pepper and a 2 minute Frenzy. | yes |
 | `arcade_starter` | Arcade Starter | 99 | The Slugger Bat, the Marble Blaster, a pile of coins and 30 min of Double Fizz. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
 | `boom_box` | Boom Box | 199 | The Boom Bundle, the Pocket Rocket, a pile of coins and 3 Mini Nuke bombs. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
@@ -82,7 +82,7 @@ The tables come from `Store.luau`: run `lune run tools/shop_launch` after any ch
 | `hot_bucket` | Bucket Splash | 99 | A big bucket of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
 | `hot_power` | Power Hour and a Half | 59 | 1 h 30 min of Power Pepper. Every hit breaks twice as much. | yes |
 | `hot_vault` | Vault Day | 399 | A whole vault of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `hot_luck` | Clover Patch | 89 | 1 hour of Lucky Potion. Every trait chance on new toys is doubled, such as 5% to 10%. All odds are in the game under PRIZES. | after the mixed rarities |
+| `hot_luck` | Clover Patch | 89 | 1 hour of Lucky Potion. Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are in the game under PRIZES. | yes |
 | `hot_boom_box` | Boom Box, Extra Hot | 149 | The Boom Bundle, the Pocket Rocket, a pile of coins and 3 Mini Nuke bombs. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
 | `hot_combo` | Combo Meal | 79 | 1 hour of Double Fizz and 1 hour of Power Pepper. Every sale pays double and every hit breaks twice as much. | yes |
 | `hot_party` | Party All Night | 149 | 1 hour of Double Fizz for everyone on the server. Every sale pays double. | yes |

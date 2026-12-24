@@ -131,6 +131,7 @@ Config.Claw = {
 		{ -4.4, -0.25 }, { -2.2, -0.25 }, { 0, -0.25 }, { 2.2, -0.25 }, { 4.4, -0.25 },
 		{ 0, 2.05 }, { 2.2, 2.05 }, { 4.4, 2.05 },
 	},
+	HardCells = { 8, 9, 7, 3 }, -- the spots the claw lands on least: toys above the machine's rarity stand here
 	Jitter = 0.08, -- studs a toy may stand off its spot
 	Turn = 10, -- degrees a toy may be turned
 	Hole = { x = -3.5, z = 2.3, w = 3.1, d = 2.5 },
