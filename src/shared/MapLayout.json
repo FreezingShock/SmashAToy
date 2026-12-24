@@ -38,7 +38,7 @@
   ],
   "wallSigns": [
     { "id": "workbench", "title": "WORKBENCH", "icon": "hammer", "x": -24, "y": 17, "z": 47.4, "w": 18, "h": 5, "yaw": 180 },
-    { "id": "bags", "title": "BAGS", "icon": "bag", "x": 17, "y": 17, "z": 47.4, "w": 12, "h": 5, "yaw": 180 },
+    { "id": "bags", "title": "BAGS", "icon": "bag", "x": 18.5, "y": 17, "z": 47.4, "w": 11, "h": 5, "yaw": 180 },
     { "id": "workers", "title": "WORKERS", "icon": "friends", "x": -6, "y": 17, "z": -47.4, "w": 16, "h": 5, "yaw": 0, "wall": "back" }
   ],
   "statuePedestals": { "note": "one per room, at its x, this far from the hall's middle on its side: inside the belt, facing the Arcade", "z": 18.5, "size": 9 },
