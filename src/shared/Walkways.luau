@@ -132,6 +132,10 @@ local function roomBoxes(index: number, level: number): { Box }
 		end
 		add(box(x, z, if spec.id == "trophies" then Rooms.shelfWidth(spec, level) else spec.w, spec.d, spec.yaw))
 	end
+	-- the posts of the Golden Arch, just inside the door (server/World)
+	for _, x in { -9.1, 9.1 } do
+		add(box(x, Layout.roomSize / 2 - 3, 1.8, 2))
+	end
 	for _, place in DecorLayout.room(level) do
 		local b = prop(place)
 		if b then
