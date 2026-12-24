@@ -2,7 +2,7 @@
 
 The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus members get, and what friends are worth. Also HEADING OUT?, the free gift offered when Roblox's menu is opened.
 
-**Read:** [ui](../reference/ui.md) for screens; [economy](economy.md) before changing an amount; [shop](../reference/shop.md) before writing about member prices.
+**Read:** [ui](../reference/ui.md) for screens; [economy](economy.md) before changing an amount; [shop](../reference/shop.md) before writing about Roblox Plus prices.
 
 **Check:** `bash tools/test.sh rewards stay coop tickets hud badges run`. Then draw it: `ONLY=rewards` with `dump`, and `tools/ui-preview/rewards.luau` for the models and a chest being opened ([previews](../guides/previews.md)).
 
@@ -10,7 +10,7 @@ The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus mem
 
 - Four pages: home, timed, premium, friends. The times are 5, 10, 15, 20, 25, 30, 40, 50, 60, 70 and 80 minutes: coins first, then rarer chests (Nate).
 - A chest is on the screen, the player presses it, coins rain and the rest is shown (Nate).
-- The page never promises what a player can't get: the shop's member price says "When the shop opens" until `Store.Open`.
+- The page never promises what a player can't get: Roblox Plus shop prices say "When the shop opens" until `Store.Open`.
 - Amounts are minutes of income on the newest claw machine (`Economy.price`), paid with `Rules.refund`. They are not earnings, so waiting never finishes a rebirth goal.
 - No capsules, fuses or worker tickets in here: those only come from playing.
 - The server pays when the chest is pressed, not when the show ends. Closing the window loses nothing.

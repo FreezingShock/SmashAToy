@@ -18,11 +18,13 @@ local RewardsWindow = require(script.Parent.RewardsWindow)
 local ShopCart = require(script.Parent.ShopCart)
 local Teleport = require(script.Parent.Teleport)
 local Tooltip = require(script.Parent.Tooltip)
+local UpgradeCard = require(script.Parent.UpgradeCard)
 
 local Deals = {}
 
 local CALM = 1.5 -- seconds the play screen has to be quiet before a card comes
 local LOOK = 0.5 -- seconds between two looks at whether one fits
+local BACK = 4 -- seconds a card that stepped aside has left at least when it comes back
 
 local send: (string, any?) -> ()
 local memory = PopupDeals.new(os.clock())
@@ -167,6 +169,15 @@ local function updateSmall(one: any, dt: number)
 		dropSmall() -- bought meanwhile, or this week's deal is over
 		return
 	end
+	-- a machine's upgrade card has the same corner, and its buttons spend coins: only one of the two at a time
+	if UpgradeCard.open() then
+		if one.card then
+			one.card.leave()
+			one.card, one.left = nil, math.max(one.left, BACK)
+			Hud.dealing(false)
+		end
+		return
+	end
 	local parent = Hud.dealSlot()
 	if one.card and one.card.root.Parent ~= parent then
 		one.card = nil -- it went with the old layout
@@ -207,7 +218,7 @@ function Deals.update(dt: number)
 		updateSmall(small, dt)
 		return
 	end
-	quiet = if Hud.quiet() and undisturbed() and not Panorama.active() then quiet + dt else 0
+	quiet = if Hud.quiet() and undisturbed() and not UpgradeCard.open() and not Panorama.active() then quiet + dt else 0
 	if quiet < CALM or os.clock() - looked < LOOK then
 		return
 	end

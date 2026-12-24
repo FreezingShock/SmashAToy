@@ -27,7 +27,7 @@ export type Page = {
 
 local LAYOUT = {
 	desktop = { bar = 22, count = 24, gap = 5, tag = 15, tagHeight = 26, name = 18, words = 220, slot = 74, value = 30, coin = 30, button = 236, pick = 21 },
-	phone = { bar = 12, count = 15, gap = 3, tag = 9, tagHeight = 16, name = 11, words = 146, slot = 46, value = 19, coin = 18, button = 150, pick = 14 },
+	phone = { bar = 12, count = 15, gap = 3, tag = 14, tagHeight = 24, name = 15, words = 204, slot = 46, value = 19, coin = 18, button = 150, pick = 14 },
 }
 
 local function tipOf(charm: Charms.Charm, row: Charms.Row, found: boolean): any
@@ -74,7 +74,7 @@ function BookCharms.new(parent: Instance, compact: boolean, position: UDim2, siz
 		local name = Ui.text({ Name = "RowName", TextSize = L.name, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = row.name, Parent = card })
 		if compact then -- side by side: the row is too low for two lines
 			tag.AnchorPoint, tag.Position = Vector2.new(0, 0.5), UDim2.new(0, left, 0.5, 0)
-			name.Position, name.Size = UDim2.fromOffset(left + 66, 0), UDim2.new(0, L.words - 68, 1, 0)
+			name.Position, name.Size = UDim2.fromOffset(left + 100, 0), UDim2.new(0, L.words - 102, 1, 0)
 		else
 			local first = math.floor((tall - L.tagHeight - L.name - 2) / 2)
 			tag.Position = UDim2.fromOffset(left, first)

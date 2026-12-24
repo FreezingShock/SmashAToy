@@ -12,6 +12,9 @@ local Store = {}
 -- Nate chose to open the whole shop at once when that is done, so until then nothing is sold.
 -- See docs/reference/shop.md.
 Store.Open = false
+-- Gifts are built but parked (Nate, 2026-12-23): no gift button shows and none is sold until this is true and the
+-- products under StoreIds.gifts exist.
+Store.Gifting = false
 
 Store.Robux = utf8.char(0xE002) -- Roblox draws this character as the Robux sign
 
@@ -24,7 +27,6 @@ export type Item = {
 	name: string,
 	about: string,
 	price: number, -- planned Robux price; the shop shows Roblox's own price once the id exists
-	member: number?, -- lower price for Roblox Plus and Premium members
 	hue: string, -- a face in Theme
 	icon: string, -- drawn until the art sheets are uploaded
 	soon: boolean?, -- what it gives is not in the game yet
@@ -62,8 +64,8 @@ Store.Passes = {
 		icon = "trophy", perk = { sell = 0.25, power = 0.25, sign = 1, arch = 1 } },
 	{ id = "titan_arms", name = "Titan Arms", about = "Every hit breaks 50% more", price = 149, hue = "red", icon = "power",
 		perk = { power = 0.5 } },
-	{ id = "quick_fuse", name = "Quick Fuse", about = "Big tools recharge 40% faster", price = 79, hue = "pink", icon = "timer",
-		perk = { recharge = 0.6 } },
+	{ id = "quick_fuse", name = "Quick Fuse", about = "Big tools recharge 50% faster", price = 79, hue = "pink", icon = "timer",
+		perk = { recharge = 0.5 } },
 	{ id = "mega_magnet", name = "Mega Magnet", about = "Pick up parts from three times as far", price = 79, hue = "cyan",
 		icon = "magnet", perk = { reach = 3 } },
 	{ id = "confetti_smash", name = "Confetti Smash", about = "Every toy you finish bursts into confetti", price = 49, hue = "pink",
@@ -93,19 +95,19 @@ end
 Store.Products = {
 	coins = {
 		{ id = "coins_0", name = "Handful of Coins", about = "", price = 25, hue = "yellow", icon = "coin", contents = coins(750) },
-		{ id = "coins_1", name = "Pocket Change", about = "", price = 49, member = 39, hue = "cyan", icon = "coin", contents = coins(1700) },
-		{ id = "coins_2", name = "Coin Jar", about = "", price = 99, member = 79, hue = "violet", icon = "coins", contents = coins(4000) },
+		{ id = "coins_1", name = "Pocket Change", about = "", price = 49, hue = "cyan", icon = "coin", contents = coins(1700) },
+		{ id = "coins_2", name = "Coin Jar", about = "", price = 99, hue = "violet", icon = "coins", contents = coins(4000) },
 		{ id = "coins_3", name = "Coin Bucket", about = "", price = 199, hue = "red", icon = "coins", contents = coins(10000) },
 		{ id = "coins_4", name = "Greedy Chest", about = "", price = 399, hue = "orange", icon = "coin_bag", contents = coins(25000) },
 		{ id = "coins_5", name = "Coin Vault", about = "", price = 799, hue = "cyan", icon = "coin_bag", contents = coins(60000) },
 		{ id = "coins_6", name = "Coin Truck", about = "", price = 1499, hue = "pink", icon = "coin_bag", contents = coins(130000) },
 	},
 	boosts = {
-		{ id = "boost_double", name = "Double Fizz", about = "Sales pay double", price = 29, member = 22, hue = "yellow", icon = "double",
+		{ id = "boost_double", name = "Double Fizz", about = "Sales pay double", price = 29, hue = "yellow", icon = "double",
 			contents = { { boost = "double", minutes = 30 } } },
-		{ id = "boost_power", name = "Power Pepper", about = "Hits break twice as much", price = 29, member = 22, hue = "red",
+		{ id = "boost_power", name = "Power Pepper", about = "Hits break twice as much", price = 29, hue = "red",
 			icon = "potion_power", contents = { { boost = "power", minutes = 30 } } },
-		{ id = "boost_luck", name = "Lucky Potion", about = LUCK, price = 59, member = 45, hue = "lime", icon = "potion_luck",
+		{ id = "boost_luck", name = "Lucky Potion", about = LUCK, price = 59, hue = "lime", icon = "potion_luck",
 			contents = { { boost = "luck", minutes = 30 } } },
 		{ id = "boost_party", name = "Block Party", about = "Double sales for everyone on this server", price = 99, hue = "pink", icon = "music",
 			contents = { { party = "double", minutes = 30 } } },
@@ -148,25 +150,25 @@ Store.Products = {
 	},
 	-- one of each per player, ever. No timer: they wait until you want them.
 	first = {
-		{ id = "first_smash", name = "First Smash Kit", about = "", price = 25, member = 19, hue = "pink", icon = "gift",
+		{ id = "first_smash", name = "First Smash Kit", about = "", price = 25, hue = "pink", icon = "gift",
 			contents = { { tool = "drill" }, { coins = 1500 }, { boost = "double", minutes = 30 } } },
-		{ id = "first_warmup", name = "Warm-Up Toast", about = "", price = 15, member = 11, hue = "cyan", icon = "double",
+		{ id = "first_warmup", name = "Warm-Up Toast", about = "", price = 15, hue = "cyan", icon = "double",
 			contents = { { boost = "double", minutes = 60 } } },
-		{ id = "first_boom", name = "First Boom Kit", about = "", price = 79, member = 59, hue = "red", icon = "dynamite", hidden = true,
+		{ id = "first_boom", name = "First Boom Kit", about = "", price = 79, hue = "red", icon = "dynamite", hidden = true,
 			contents = { { tool = "dynamite" }, { coins = 3000 } } },
 	},
 	hot = {
-		{ id = "hot_double", name = "Double Feature", about = "", price = 79, member = 59, hue = "red", icon = "double",
+		{ id = "hot_double", name = "Double Feature", about = "", price = 79, hue = "red", icon = "double",
 			of = { { id = "boost_double", count = 4 } } },
 		{ id = "hot_bucket", name = "Bucket Splash", about = "", price = 99, hue = "cyan", icon = "coins", of = { { id = "coins_3", count = 1 } } },
-		{ id = "hot_power", name = "Power Hour and a Half", about = "", price = 59, member = 45, hue = "orange", icon = "potion_power",
+		{ id = "hot_power", name = "Power Hour and a Half", about = "", price = 59, hue = "orange", icon = "potion_power",
 			of = { { id = "boost_power", count = 3 } } },
 		{ id = "hot_vault", name = "Vault Day", about = "", price = 399, hue = "cyan", icon = "coin_bag", of = { { id = "coins_5", count = 1 } } },
-		{ id = "hot_luck", name = "Clover Patch", about = "", price = 89, member = 69, hue = "lime", icon = "potion_luck",
+		{ id = "hot_luck", name = "Clover Patch", about = "", price = 89, hue = "lime", icon = "potion_luck",
 			of = { { id = "boost_luck", count = 2 } } },
 		{ id = "hot_boom_box", name = "Boom Box, Extra Hot", about = "", price = 149, hue = "red", icon = "dynamite",
 			of = { { id = "boom_box", count = 1 } } },
-		{ id = "hot_combo", name = "Combo Meal", about = "", price = 79, member = 59, hue = "yellow", icon = "power",
+		{ id = "hot_combo", name = "Combo Meal", about = "", price = 79, hue = "yellow", icon = "power",
 			of = { { id = "boost_double", count = 2 }, { id = "boost_power", count = 2 } } },
 		{ id = "hot_party", name = "Party All Night", about = "", price = 149, hue = "pink", icon = "music",
 			of = { { id = "boost_party", count = 2 } } },
@@ -496,7 +498,7 @@ end
 
 -- Whether `buyer` can give this at all: like Store.status, but owning the pass yourself is no reason not to.
 function Store.giftStatus(item: Item, buyer: Buyer, ids: any, now: number): string
-	if not Store.giftable(item) then
+	if not Store.Gifting or not Store.giftable(item) then
 		return "never"
 	end
 	local status = Store.status(item, { passes = {}, purchases = buyer.purchases, restricted = buyer.restricted, testing = buyer.testing }, ids, now)

@@ -94,11 +94,14 @@ local function loop(s: any): Goal
 		return { step = 2, words = `Smash {s.toy.name}! Click or tap to swing.`, short = "Smash the toy!",
 			target = "pad", progress = done, count = percent(done) }
 	end
-	if s.loose > 0 and not scraps(s) then
+	-- after the first sale a new player goes on to the claw: what is left on the floor or in the bag
+	-- waits for the next time round. A Core is still worth going back for.
+	local onward = unplayed(s) and s.sold == true and not s.looseCore
+	if s.loose > 0 and not scraps(s) and not onward then
 		return { step = 3, words = "Grab the loose parts before you sell.", short = "Grab the parts!",
 			target = "pad", count = if Stages.firstRound(s) then nil else `{s.loose} LEFT` }
 	end
-	if s.bagValue >= 1 then
+	if s.bagValue >= 1 and not onward then
 		return { step = 4, words = "Sell your parts at your counter.", short = "Sell your parts",
 			target = "sell", progress = bag, count = `BAG {percent(bag)}` }
 	end

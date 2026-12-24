@@ -920,7 +920,7 @@ service("MarketplaceService", {
 		return { Owned = has == true, Active = has ~= nil and has ~= false }
 	end,
 	GetProductInfoAsync = function(_, id)
-		return { PriceInRobux = id }
+		return Mock.account.prices and Mock.account.prices[id] or { PriceInRobux = id }
 	end,
 	PromptGamePassPurchaseFinished = signal(),
 	PromptProductPurchaseFinished = signal(),
@@ -1280,6 +1280,16 @@ function Mock.loadProject(root: string)
 	local client = add(nil, "LocalScript", "Client", root .. "/src/client/init.client.luau")
 	addFolder(client, root .. "/src/client")
 	add(service("ReplicatedFirst"), "LocalScript", "Loading", root .. "/src/first/Loading.client.luau")
+	-- suites start with nothing made on Roblox, so an item is free to try, and give the few they buy ids of their own;
+	-- tests/shop.luau checks the real ones, kept in Mock.storeIds
+	local ids = Mock.require(shared:FindFirstChild("StoreIds"))
+	Mock.storeIds = {}
+	for _, group in { "passes", "products", "gifts" } do
+		Mock.storeIds[group] = table.clone(ids[group])
+		for id in ids[group] do
+			ids[group][id] = 0
+		end
+	end
 	-- suites count coins and levels from nothing; tests/start.luau puts Economy.Start back and covers it
 	local start = Mock.require(shared:FindFirstChild("Economy")).Start
 	Mock.newPlayer = table.clone(start)
