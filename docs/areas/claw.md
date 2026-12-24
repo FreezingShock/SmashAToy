@@ -4,7 +4,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 
 **Read:** [design](../reference/design.md#claw), [traits](../reference/traits.md) for rolls. How the machines are built is the [models](models.md) card.
 
-**Check:** `bash tools/test.sh claw claw_machines drop_upgrade cannon_upgrade delivery traits run pool`. Then film it and look: [previews](../guides/previews.md#claw).
+**Check:** `bash tools/test.sh claw landing claw_machines drop_upgrade cannon_upgrade delivery traits run pool`. Then film it and look: [previews](../guides/previews.md#claw).
 
 ## Rules
 
@@ -21,15 +21,15 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 
 - Only a free play may skip PRIZES: a paid one goes through it, where ODDS is.
 - A ticket is a fee of 0 (`Rules.playFee`). Suites on `tests/arcade` turn tickets off.
-- Studio bloom multiplies glow: fill, light, neon and reflectance together bleached a Galaxy toy.
-- The guide's arrow hangs over the ticket stand, never before it (`PlayStandModels.High`).
-- Every toy machine is played from the stand beside it (Nate), with its tickets, capsules or fuses piled up for the owner only; without a ticket the claw's shows the coins. Range checks, guide and tests use the part its prompt sits on.
+- Studio bloom multiplies glow: stacked glows bleached a Galaxy toy.
+- The guide's arrow hangs over the ticket stand (`PlayStandModels.High`).
+- Every toy machine is played from the stand beside it (Nate). Range checks, guide and tests use the part its prompt sits on.
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after the payment, within the server's clock. Keep the opening free on a new look (`tests/insert`).
 - Moving things stay behind or below a prize.
 - Players pick the best of the visible rolls, so balance for the best of the shelf, not the average.
 - A pit that keeps its toys made the game 20% longer: two plain toys swap after each win.
 - Cards are random: a test sets the deck (`Economy.Drift.deck`) for the card it needs and puts it back.
-- A card can move every toy: the client turns its own list with `Drift.scramble`, the server's rule.
+- A card can move every toy: the client uses the server's `Drift.scramble`.
 - The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
 - `BeltQueue.hold(true)` hides the won toy until `Delivery` brings it: every way out of the game must call `Delivery.stop`.
 - The claw game ends at the grade, before the reveal closes: what touches the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
@@ -65,6 +65,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 | `src/shared/Claw.luau` | Pure: what is in the pit, stepping between toys, the trip, the grade |
 | `src/shared/Drift.luau` | Pure: the cards: the deck, the pushes, the scramble, the trait for all |
 | `src/shared/Odds.luau` | Pure: exact percentages for every toy, trait and size |
+| `src/shared/Landing.luau` | Pure: where a pick ends, in percent. New card: add it to `Landing.deck` |
 | `src/shared/Pool.luau` | Pure: each level's rarity odds, a toy's chance, price, pay, golden play, the toy not won yet |
 | `src/client/ClawGame.luau` | The claw as played: the pick, the trip, camera, lift, fall |
 | `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
