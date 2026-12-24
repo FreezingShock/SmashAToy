@@ -1,5 +1,6 @@
 {
  "id": "which-toy",
+ "voice": "granny",
  "title": "Which toy will I get?",
  "music": "token_lounge",
  "hook": "come to *granny,* | little one",

@@ -161,6 +161,8 @@ local function work()
 	FrameCost.record(`trace {tostring(now_.key)}`, slice)
 	if not ok or coroutine.status(now_.thread) == "dead" then
 		now_.light.cost = now_.spent
+		-- for `cost`: one call a finished trace, so its ms a call is what a whole trace takes
+		FrameCost.record(`whole trace {tostring(now_.key)}`, os.clock() - now_.spent)
 		job = nil
 		if not ok then
 			error(problem)
@@ -168,8 +170,13 @@ local function work()
 	end
 end
 
+-- why the last yes was said, for `cost` (a `why` line counts traces by cause)
+local why = ""
+
 local function start(light: Light, key: any, eye: Vector3, now: number)
 	traces += 1
+	-- only the count matters here: traces begun, by what asked for them
+	FrameCost.record(`why {tostring(key)}: {why}`, os.clock())
 	job = { light = light, key = key, thread = coroutine.create(function()
 		trace(light, eye, now, breathe)
 	end), spent = 0 }
@@ -184,8 +191,11 @@ end
 local function changed(light: Light, eye: Vector3, now: number): boolean
 	local cage = light.cage
 	if not cage.traced then
-		return true
+		why = "new"
+		-- never traced, or the last trace found nothing it could draw, which is not asked again at once
+		return now - light.made >= LIVE
 	elseif light.stale then
+		why = "parts came or went"
 		return now - light.made >= LIVE
 	end
 	local middle = (cage.low + cage.high) / 2
@@ -196,10 +206,12 @@ local function changed(light: Light, eye: Vector3, now: number): boolean
 	for i, part in light.parts do
 		if not part.Parent or not visible(part) then
 			light.stale = true
+			why = "parts came or went"
 			return now - light.made >= LIVE
 		end
 		local was = light.seats[i]
 		if not was then
+			why = "new"
 			return true
 		end
 		local place = part.CFrame
@@ -211,11 +223,14 @@ local function changed(light: Light, eye: Vector3, now: number): boolean
 	if shaken then
 		local far = (ride * middle - middle).Magnitude > RIDE_FAR
 		if apart then
+			why = if far then "moved far" else "parts moved apart"
 			return far or now - light.made >= LIVE
 		end
 		-- the camera as the thing sees it, now that it has turned
+		why = if far then "moved far" else "shake or turn"
 		return far or (ride:Inverse() * eye - light.eye).Magnitude > (middle - eye).Magnitude * RIDE
 	end
+	why = "camera"
 	return (eye - light.eye).Magnitude > (middle - eye).Magnitude * TURNED
 end
 
@@ -297,7 +312,17 @@ local order: { Light } = {}
 local names: { [Light]: any } = {}
 local cages: { GlowBars.Cage } = {}
 
+-- Studio only (DevClient's `outlines`): leaves every outline out, to see what they cost in all
+Highlighter.off = false
+
 function Highlighter.update(dt: number)
+	if Highlighter.off then
+		for _, light in lights do
+			GlowBars.clear(light.cage)
+		end
+		GlowBars.flush()
+		return
+	end
 	local now = os.clock()
 	local eye = Workspace.CurrentCamera.CFrame.Position
 	local recolor = now - ticked >= TICK
@@ -334,7 +359,7 @@ function Highlighter.update(dt: number)
 		table.insert(cages, light.cage)
 	end
 	local taken: { [Instance]: boolean } = {}
-	local next_: Light?, waited = nil, 0
+	local next_: Light?, waited, cause = nil, 0, ""
 	local share = if halo then SHARE else PHONE_SHARE
 	work()
 	for _, light in order do
@@ -360,7 +385,7 @@ function Highlighter.update(dt: number)
 			and (light.stale or now - light.looked >= GAP) then
 			light.looked = now
 			if changed(light, eye, now) then
-				next_, waited = light, since
+				next_, waited, cause = light, since, why
 			end
 		end
 		light.want = want
@@ -369,6 +394,7 @@ function Highlighter.update(dt: number)
 		end
 	end
 	GlowBars.allot(cages)
+	local drawing = os.clock()
 	for _, light in order do
 		local spec, cage, want = light.spec, light.cage, light.want
 		local step = if want then dt / SWEEP else -dt / LEAVE
@@ -378,11 +404,14 @@ function Highlighter.update(dt: number)
 		end
 		if light.shown > 0 then
 			GlowBars.draw(cage, eye, light.shown, spec.strength or 1, spec.colors, spec.speed or 0.35, now, recolor, halo and not light.small, light.small)
+		elseif want and cage.traced then
+			GlowBars.hide(cage) -- no room in the pool: cleared, it would be traced again every frame
 		else
 			GlowBars.clear(cage)
 		end
 	end
 	if next_ then
+		why = cause
 		start(next_, names[next_], eye, now)
 		if next_.cage.traced and next_.shown > 0 then
 			local spec = next_.spec
@@ -402,7 +431,10 @@ function Highlighter.update(dt: number)
 			GlowBars.draw(cage, eye, light.shown, spec.strength or 1, spec.colors, spec.speed or 0.35, now, recolor, halo and not light.small, light.small)
 		end
 	end
+	FrameCost.record("highlighter.draw", drawing)
+	local flushing = os.clock()
 	GlowBars.flush()
+	FrameCost.record("highlighter.flush", flushing)
 end
 
 -- what is lit, for the tests and the Studio check

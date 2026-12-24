@@ -243,4 +243,32 @@ do
 	Highlighter.set("goal", nil)
 	run(1)
 end
+-- more lit than there are blocks for, and a thing too big to outline: neither is traced over and over
+do
+	Highlighter.set("goal", nil)
+	Highlighter.set("prompt", nil)
+	local many = {}
+	for i = 1, 60 do
+		local thing = Mock.Instance.new("Model", Mock.workspace)
+		block(thing, V.new((i % 8) * 5 - 18, 2, (i // 8) * 5 - 18), V.new(3, 3, 3))
+		Highlighter.set(thing, { model = thing, colors = WARM, priority = Highlighter.Priority.trait, range = 400 })
+		table.insert(many, thing)
+	end
+	local wall = Mock.Instance.new("Model", Mock.workspace)
+	block(wall, V.new(0, 30, -60), V.new(60, 60, 2))
+	Highlighter.set("wall", { model = wall, colors = WARM, range = 400 })
+	run(20)
+	local used = GlowBars.used()
+	check(used > 0 and used <= GlowBars.most(), "the pool is full, not over")
+	local before = Highlighter.stats().traces
+	run(2)
+	local again = Highlighter.stats().traces - before
+	check(again <= 9, `what does not fit keeps its trace, got {again} traces in 2 seconds`)
+	for _, thing in many do
+		Highlighter.set(thing, nil)
+		thing:Destroy()
+	end
+	Highlighter.set("wall", nil)
+	wall:Destroy()
+end
 Arcade.done("highlight")

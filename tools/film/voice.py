@@ -13,14 +13,32 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MODELS = Path(sys.prefix).parent / "models"  # beside the Python that voice_setup.ps1 made
 DESIGN, READ = "VoiceDesign", "Base"
-USUAL = "granny"  # Nate's pick for all the videos
-AUDITION = ["How big is too big?", "First you win one. Then you smash it.", "Or just drop a nuke. Whoops!"]
+USUAL = "velvet"  # the user's pick by ear; the six older videos name "granny"
+AUDITION = ["Get toys at the claw machine for me, dear!", "Smash it now!", "Can you sell it for me?"]
 
 
 def spoken(text):
     """A caption as it is said: no marks, no pictures."""
     text = re.sub(r"\{\w+\}|[*|]", " ", text)
     return re.sub(r"\s+([,.!?])", r"\1", re.sub(r"\s+", " ", text)).strip()
+
+
+def load(path):
+    """A video's file, with the outro and captions every video shares (defaults.json) filled in.
+    `line` is the video's own sentence in the captions; `outro: null` or written `captions` win."""
+    spec = json.loads(Path(path).read_text(encoding="utf-8"))
+    shared = json.loads((HERE / "defaults.json").read_text(encoding="utf-8"))
+    spec.setdefault("outro", shared["outro"])
+    if "captions" not in spec:
+        top, own, tags = shared["headline"], spec.get("line", spec["title"]), shared["hashtags"]
+        spec["captions"] = {
+            "tiktok": f"{top} {own} {tags['tiktok']}",
+            "instagram": f"{top}\n\n{own}\nPlay Smash a Toy on Roblox.\n{tags['instagram']}",
+            "youtube": {"title": f"SMASH A TOY - OUT NOW! 🔨 #shorts", "description": f"{top}\n{own}\nPlay Smash a Toy on Roblox.\n{tags['youtube']}"},
+        }
+    spec.setdefault("cover", {"at": 0.3, "text": spec["hook"]})
+    spec["cover"].setdefault("tag", "*out now!*")
+    return spec
 
 
 def lines(spec):
@@ -63,27 +81,28 @@ def model(name):
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("--out", type=Path, required=True)
-    args.add_argument("--voice", nargs="+", default=[USUAL], help="names from voices.json, or all")
+    args.add_argument("--voice", nargs="+", help="names from voices.json, or all; each video's own when left out")
     args.add_argument("--video", nargs="+", help="ids of videos; all of them when left out")
     args.add_argument("--audition", action="store_true")
     args.add_argument("--list", action="store_true")
     args.add_argument("--again", action="store_true", help="also lines that are there already")
     args = args.parse_args()
     voices = json.loads((HERE / "voices.json").read_text(encoding="utf-8"))
-    chosen = list(voices) if args.voice == ["all"] else args.voice
+    chosen = list(voices) if args.voice == ["all"] else args.voice or []
     for name in chosen:
         if name not in voices:
             raise SystemExit(f'no voice "{name}"; there are {", ".join(voices)}')
     if args.audition:
-        work = [("audition", [(f"{i:02}", t) for i, t in enumerate(AUDITION, 1)])]
+        work = [("audition", name, [(f"{i:02}", t) for i, t in enumerate(AUDITION, 1)]) for name in chosen or [USUAL]]
     else:
         work = []
         for path in sorted((HERE / "videos").glob("*.json")):
-            spec = json.loads(path.read_text(encoding="utf-8"))
+            spec = load(path)
             if not args.video or spec["id"] in args.video:
-                work.append((spec["id"], lines(spec)))
+                work += [(spec["id"], name, lines(spec)) for name in chosen or [spec.get("voice", USUAL)]]
+    chosen = list(dict.fromkeys(name for _, name, _ in work))
     if args.list:
-        for video, said in work:
+        for video, _, said in work:
             print(video, *(f"  {name}: {text}" for name, text in said), sep="\n")
         return
     import torch
@@ -105,7 +124,7 @@ def main():
     count = 0
     for name in chosen:
         prompt = reader.create_voice_clone_prompt(ref_audio=str(cast / f"{name}.wav"), ref_text=voices[name]["says"])
-        for video, said in work:
+        for video, said in [(v, said) for v, n, said in work if n == name]:
             home = args.out / video / name
             home.mkdir(parents=True, exist_ok=True)
             book = home / "lines.json"
