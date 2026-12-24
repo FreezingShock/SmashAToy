@@ -409,6 +409,22 @@ end
 function methods.HasTag(self, tag)
 	return table.find(tagged[tag] or {}, self) ~= nil
 end
+function methods.GetTags(self)
+	local out = {}
+	for tag, list in tagged do
+		if table.find(list, self) then
+			table.insert(out, tag)
+		end
+	end
+	return out
+end
+function methods.RemoveTag(self, tag)
+	local list = tagged[tag] or {}
+	local at = table.find(list, self)
+	if at then
+		table.remove(list, at)
+	end
+end
 function methods.SetAttribute(self, name, value)
 	local old = rawget(self, "_attributes")[name]
 	rawget(self, "_attributes")[name] = value

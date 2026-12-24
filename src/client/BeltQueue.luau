@@ -14,6 +14,7 @@ local QueueLine = require(Shared:WaitForChild("QueueLine"))
 local Fx = require(script.Parent.Fx)
 local LineClaw = require(script.Parent.LineClaw)
 local Particles = require(script.Parent.Particles)
+local Unbuilt = require(script.Parent.Unbuilt)
 
 local BeltQueue = {}
 
@@ -270,6 +271,11 @@ local function arrive(plot: Instance, model: Instance, now: number)
 			model:SetAttribute("Arrive", nil)
 			return -- old news: the toy is already down
 		end
+		if model:GetAttribute("Carried") and not Unbuilt.stands(plot, "rail") then
+			-- no arm to bring it yet: it drops in from the ceiling
+			start = math.max(start, now - K.Carry)
+			t = now - start
+		end
 		state = { parts = {}, dropped = t > K.Carry, landed = t > QueueLine.Landing, start = start, mode = nil, claw = nil,
 			tall = model:GetAttribute("Tall") or K.ToySize }
 		flights[model] = state
@@ -365,7 +371,7 @@ function BeltQueue.update()
 		end
 		local conveyor = plot:FindFirstChild("Conveyor")
 		local frame = conveyor and conveyor:GetAttribute("Frame")
-		if conveyor and frame then
+		if conveyor and frame and Unbuilt.stands(plot, "rail") then
 			local queue = conveyor:FindFirstChild("Queue")
 			local own = mine(plot)
 			for _, model in if queue then queue:GetChildren() else {} do

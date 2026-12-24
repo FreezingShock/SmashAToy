@@ -12,6 +12,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local CharmArt = require(script.Parent.CharmArt)
 local Particles = require(script.Parent.Particles)
+local Unbuilt = require(script.Parent.Unbuilt)
 
 local CharmShelf = {}
 
@@ -108,7 +109,7 @@ function CharmShelf.update(dt: number)
 		local cabinet = plot:FindFirstChild("Charms")
 		local anchor = cabinet and cabinet:FindFirstChild("Middle") :: BasePart?
 		local room = rooms[plot]
-		if not cabinet or not anchor then
+		if not cabinet or not anchor or not Unbuilt.stands(plot, "charms") then
 			clear(plot)
 			continue
 		end

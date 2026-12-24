@@ -36,6 +36,7 @@ local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
 local ToyModel = require(script.Parent.ToyModel)
+local Unbuilt = require(script.Parent.Unbuilt)
 
 local K = Config.Drop
 local C = Theme.Colors
@@ -897,7 +898,7 @@ function DropGame.update(dt: number)
 	local g = game_
 	if not g then
 		local machine = board and Machine.drop(board.room)
-		if machine and not toysHidden and inView(board.origin.Position) then
+		if machine and not toysHidden and Unbuilt.inRoom(board.room, "drop") and inView(board.origin.Position) then
 			fillCups(1)
 			paint(machine)
 		elseif next(shown) then

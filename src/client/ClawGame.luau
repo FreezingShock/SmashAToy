@@ -38,6 +38,7 @@ local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
 local ToyModel = require(script.Parent.ToyModel)
+local Unbuilt = require(script.Parent.Unbuilt)
 
 local K = Config.Claw
 local OPEN, SHUT = 0.36, 0.05 -- prong angles, in radians
@@ -1139,7 +1140,7 @@ function ClawGame.update(dt: number)
 	dt = math.clamp(dt, 1 / 240, 1 / 20)
 	local g = game_
 	if not g then
-		if pit and Machine.find(pit.room) and inView(pit.origin.Position) then
+		if pit and Machine.find(pit.room) and Unbuilt.inRoom(pit.room, "claw") and inView(pit.origin.Position) then
 			fillPit(1)
 		elseif next(shown) then
 			clearPit()

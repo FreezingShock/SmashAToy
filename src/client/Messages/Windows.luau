@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StateDelta = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StateDelta"))
 
 local Client = script.Parent.Parent
+local Builds = require(Client.Builds)
 local Deals = require(Client.Deals)
 local GearStands = require(Client.GearStands)
 local PlayStand = require(Client.PlayStand)
@@ -29,6 +30,7 @@ return {
 		SoundLab.load(data.settings)
 		Hud.setState(data)
 		Deals.setState(data)
+		Builds.setState(data)
 		GearStands.setState(data)
 		PlayStand.setState(data)
 		UpgradeCard.setState(data)

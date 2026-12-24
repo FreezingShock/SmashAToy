@@ -10,6 +10,7 @@ local ZoneLift = require(Shared:WaitForChild("ZoneLift"))
 
 local LineClaw = require(script.Parent.LineClaw)
 local Particles = require(script.Parent.Particles)
+local Unbuilt = require(script.Parent.Unbuilt)
 
 local ZoneClaws = {}
 
@@ -147,7 +148,11 @@ function ZoneClaws.update()
 	for _, plot in if factories then factories:GetChildren() else {} do
 		local stations = plot:FindFirstChild("Stations")
 		for _, station in if stations then stations:GetChildren() else {} do
-			step(station, now, eye)
+			if Unbuilt.stands(plot, "zone" .. string.sub(station.Name, -1)) then
+				step(station, now, eye)
+			elseif zones[station] then
+				remove(station)
+			end
 		end
 	end
 	for station in zones do

@@ -32,6 +32,7 @@ local TOP = {
 	Sell = "sell", ClawMachine = "claw", TicketStand = "claw", MachineSign = "claw", DropMachine = "drop", CapsuleStand = "drop",
 	CannonMachine = "cannon", FuseStand = "cannon", WorkerChute = "chute", Conveyor = "rail", Upgrades = "bench", Shelves = "shelves",
 	Charms = "charms", KeeperShelf = "keepers",
+	Toy = "toy", -- what is on the pad: only ever held back, never bought
 }
 local SECOND: { [string]: { [string]: string } } = {
 	Gear = { ["gear-bench"] = "bench", ["gear-bag"] = "bags", ["gear-buyer"] = "buyer" },
@@ -131,6 +132,25 @@ end
 function Unbuilt.stands(plot: Instance?, id: string): boolean
 	local room = plot and rooms[plot]
 	return not room or room.hidden[id] == nil
+end
+
+-- the same by a room's name, "Plot3"
+function Unbuilt.inRoom(name: string, id: string): boolean
+	local factories = Workspace:FindFirstChild("Factories")
+	return Unbuilt.stands(factories and factories:FindFirstChild(name), id)
+end
+
+-- the room an object is in
+function Unbuilt.plotOf(object: Instance): Instance?
+	local at: Instance? = object
+	while at and not rooms[at] do
+		at = at.Parent
+	end
+	return at
+end
+
+function Unbuilt.known(plot: Instance): boolean
+	return rooms[plot] ~= nil
 end
 
 -- the objects of a hidden thing, for the show that builds it
