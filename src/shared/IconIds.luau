@@ -12,5 +12,5 @@ return {
 	96302368679794, -- icons_9.png: the changelog's major updates
 	112723401848915, -- icons_10.png: the Fists
 	137403635417791, -- icons_11.png: the 8 traits of 2026-12-22
-	0, -- icons_12.png: bags 12 to 17 and the three special ones
+	84004257011626, -- icons_12.png: bags 12 to 17 and the three special ones
 }
