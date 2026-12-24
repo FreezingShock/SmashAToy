@@ -1,5 +1,5 @@
 -- The blow that finishes a toy. For a player's first smash, a Rare toy or better and a Huge or Colossal
--- one: the screen slows down, the fight camera cuts to the burst and then to the drops, black bars close
+-- one (a Keeper excepted): the screen slows down, the fight camera cuts to the burst and then to the drops, black bars close
 -- in, and every drop stands in a column of its own light. For any other toy, a catch in the drops and a
 -- flash of the columns, with nothing held up.
 local Players = game:GetService("Players")
@@ -73,6 +73,9 @@ end
 
 -- whether the toy of a "core" message gets the whole scene
 function FinalSmash.worth(data: any): boolean
+	if data.keeper then
+		return false -- it rebuilds and is smashed over and over
+	end
 	local rarity = (Config.Rarity :: any)[data.rarity]
 	return data.first == true or BIG[data.size] == true or rarity ~= nil and rarity.tier >= RARE
 end

@@ -173,6 +173,7 @@ check(FinalSmash.worth({ first = true, rarity = "Common" }), "the first smash ge
 check(FinalSmash.worth({ rarity = "Rare" }) and FinalSmash.worth({ rarity = "Divine" }), "so do Rare toys and better")
 check(FinalSmash.worth({ rarity = "Common", size = "huge" }) and FinalSmash.worth({ rarity = "Common", size = "colossal" }), "and Huge and Colossal")
 check(not FinalSmash.worth({ rarity = "Common" }) and not FinalSmash.worth({ rarity = "Uncommon", size = "tiny" }), "the rest do not")
+check(not FinalSmash.worth({ rarity = "Divine", keeper = 30 }), "nor a Keeper, which is smashed over and over")
 worldTree = Mock.require(Arcade.shared:FindFirstChild("Toys"):FindFirstChild("world_tree"))
 
 -- a toy finished while the player was not attacking (a worker's doing) is no scene
