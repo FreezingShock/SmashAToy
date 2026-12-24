@@ -792,6 +792,11 @@ function Prompts.quiet(): boolean
 	return next(hidden) ~= nil
 end
 
+-- true on the player's own things: not another player's room, nor an empty one
+function Prompts.mine(prompt: ProximityPrompt): boolean
+	return ownership(prompt) == "mine"
+end
+
 -- true while a machine's upgrade card is in reach: it has the gamepad's Y
 function Prompts.upgrading(): boolean
 	for prompt in offered do
@@ -888,7 +893,7 @@ function Prompts.update(dt: number, quiet: boolean)
 	local nearby = {}
 	if root and not quiet then
 		for prompt in tracked do
-			if shown[prompt] or not prompt.Enabled then
+			if shown[prompt] or not prompt.Enabled or (offered[prompt] and prompt:GetAttribute("UpgradeCard")) then
 				continue
 			end
 			local position = positionOf(prompt)

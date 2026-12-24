@@ -53,7 +53,7 @@ end
 check(machine:GetAttribute("Look") == "cannon_covered", "a new player's cannon is under a cover")
 check(not game.gui:FindFirstChild("Fuses", true).Visible, "and no fuse counter shows")
 walkUp()
-check(string.find(words(), "UPGRADE TOY CANNON", 1, true) and string.find(words(), "NOT BUILT", 1, true), "walking up opens its card")
+check(string.find(words(), "TOY CANNON", 1, true) and string.find(words(), "NOT BUILT", 1, true), "walking up opens its card")
 check(string.find(words(), "Mythic", 1, true), "which says what it waits for")
 prompts.PromptHidden:Fire(prompt)
 data.coins = 1e9
@@ -65,7 +65,7 @@ check(not plot:FindFirstChild("FuseStand"), "a covered cannon cannot be played")
 data.tier, data.clawStage = RULES.needs, 1
 sync()
 walkUp()
-check(string.find(words(), "UPGRADE", 1, true) and string.find(words(), "LEGENDARY I", 1, true), "a Mythic claw lets it be built")
+check(string.find(words(), "BUILD", 1, true) and string.find(words(), "LEGENDARY | I |", 1, true), "a Mythic claw lets it be built")
 local path = Cannon.upgradePath(data, Economy)
 check(path[1].cost == RULES.build and #path == 6, "a Mythic claw opens Legendary and Mythic")
 game.gui:FindFirstChild("UpgradeCard", true):FindFirstChild("Buy", true).Activated:Fire()

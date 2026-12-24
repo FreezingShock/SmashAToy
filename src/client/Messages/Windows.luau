@@ -31,7 +31,6 @@ return {
 		Hud.setState(data)
 		Deals.setState(data)
 		Builds.setState(data)
-		GearStands.setState(data)
 		PlayStand.setState(data)
 		UpgradeCard.setState(data)
 		KeeperShow.setState(data)

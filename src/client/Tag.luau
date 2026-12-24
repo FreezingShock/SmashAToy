@@ -36,6 +36,7 @@ local KINDS: { [string]: { color: Color3, icon: string?, sparkle: boolean? } } =
 	plain = { color = C.window },
 	job = { color = C.gold, icon = "coin" },
 	rarity = { color = C.blue },
+	tier = { color = C.blue }, -- of a weapon or gear (Shared/Tiers)
 	trait = { color = C.pink },
 	size = { color = C.blue },
 	machine = { color = C.gold, icon = "machine" },
