@@ -87,10 +87,15 @@ end
 
 -- Roblox's own shop, in its menu, lists every pass by itself. It stays away until ours opens; after that it is where
 -- free trials of passes start.
-if not require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Store")).Open then
+local shopOpen = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Store")).Open
+if not shopOpen then
 	pcall(function()
 		game:GetService("StarterGui"):SetCoreGuiEnabled((Enum.CoreGuiType :: any).ExperienceShop, false)
 	end)
+end
+-- a deal can pop up before SHOP was ever opened, and has to show the price Roblox will ask
+if shopOpen or game:GetService("RunService"):IsStudio() then
+	require(script.Prices).load("start", function() end)
 end
 
 Settings.init(function(id, value)

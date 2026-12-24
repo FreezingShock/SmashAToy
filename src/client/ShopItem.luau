@@ -88,13 +88,15 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 	local here: { Friend }? = nil
 
 	-- left: the picture, then who it is for
-	local art = DealCard.art(item.id, item.hue, item.icon, L.art.X, L.art.Y, root)
+	local gifting = Store.Gifting
+	local artSize = L.art + Vector2.new(0, if gifting then 0 else L.tile + (if compact then 6 else 12))
+	local art = DealCard.art(item.id, item.hue, item.icon, artSize.X, artSize.Y, root)
 	art.Position, art.ZIndex = UDim2.fromOffset(L.pad, L.pad), 2
 	shine.glint(art, { every = 3.6 })
 	shine.sparkles(art, { count = 6, color = Rich.tone(item.hue), size = if compact then 18 else 30 })
 	shine.motes(art, { count = 5, color = Rich.tone(item.hue), size = if compact then 5 else 8 })
 	local frame = Ui.clear({ Position = art.Position, Size = art.Size, ZIndex = 4, Parent = root })
-	shine.chase(frame, L.art.X, L.art.Y, { count = 3, color = color, block = if compact then 4 else 6 })
+	shine.chase(frame, artSize.X, artSize.Y, { count = 3, color = color, block = if compact then 4 else 6 })
 	local bigger: Frame? = nil
 	if view.store.scale > 1 and Store.holdsCoins(item) then
 		bigger = DealCard.badge(art, `x{view.store.scale} coins`, "worth", if compact then 12 else 17, UDim2.fromOffset(8, 8))
@@ -111,8 +113,11 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		local _, line = ShopParts.words(tile.body, L.tile - (if compact then 4 else 7), icon, title, if compact then 13 else 21, sub)
 		return tile, line :: TextLabel
 	end
-	local me = who("ForMe", 0, "cyan", "bag", "FOR ME", "Buy it or cart it", false)
-	local friend, friendLine = who("ForFriend", tileWidth + (if compact then 6 else 12), "pink", "gift", "FOR A FRIEND", "In this server", true)
+	local me, friend, friendLine
+	if gifting then -- otherwise everything is for the one who buys, and the picture takes this room
+		me = who("ForMe", 0, "cyan", "bag", "FOR ME", "Buy it or cart it", false)
+		friend, friendLine = who("ForFriend", tileWidth + (if compact then 6 else 12), "pink", "gift", "FOR A FRIEND", "In this server", true)
+	end
 
 	-- right: the name, then what is inside or who gets it
 	local left = L.pad * 2 + L.art.X
@@ -286,7 +291,9 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 
 	pick = function(toFriend: boolean)
 		if toFriend and DealCard.giftStatus(item, view) ~= "ok" then
-			Anim.shake(friend.body)
+			if friend then
+				Anim.shake(friend.body)
+			end
 			return
 		end
 		forFriend = toFriend
@@ -317,9 +324,11 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		if bigger then
 			bigger.Visible = not forFriend -- a friend's coins grow with the friend
 		end
-		me.light(not forFriend)
-		friend.light(forFriend, gift ~= "ok")
-		friendLine.Text = if gift == "ok" then "In this server" elseif gift == "never" then "Only for yourself" else "Not yet"
+		if me and friend and friendLine then
+			me.light(not forFriend)
+			friend.light(forFriend, gift ~= "ok")
+			friendLine.Text = if gift == "ok" then "In this server" elseif gift == "never" then "Only for yourself" else "Not yet"
+		end
 
 		local contents, swapped = DealCard.contents(item, view)
 		if forFriend then
@@ -370,14 +379,14 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 
 		-- the price and the buttons
 		local note, _, saving = DealCard.note(item, view)
-		local cost = if forFriend then Prices.gift(item) else Prices.of(item, view.store.member)
+		local cost = if forFriend then Prices.gift(item) else Prices.of(item)
 		local open = status == "ok" or forFriend
 		if open then
 			local line = if forFriend then "Gifts cost the normal price." elseif saving > 0 then `{note}. {Rich.paint(`You save {saving}%`, C.green)}` else note
-			-- a saving takes the card's one line, so the page is where a member price shows beside it
-			local lower = Prices.member(item)
-			if lower and saving > 0 and not forFriend then
-				line ..= if view.store.member then `. {Rich.paint("Member price", C.blue)}` else `. {Rich.paint(`{DealCard.robux(lower)} with Roblox Plus`, C.blue)}`
+			-- a saving takes the card's one line, so the page is where Roblox Plus shows beside it
+			local before = Prices.before(item)
+			if before and saving > 0 and not forFriend then
+				line ..= `. {Rich.paint(`{DealCard.robux(before)} without Roblox Plus`, C.blue)}`
 			end
 			price.Text = line
 		else

@@ -17,7 +17,7 @@ local TEXT = {
 	double_coins = "Every sale pays double, forever.",
 	vip = "Every sale pays 25% more, every hit breaks 25% more, and your Arcade gets a golden sign. Forever.",
 	titan_arms = "Every hit breaks 50% more, with every tool. Forever.",
-	quick_fuse = "Big tools recharge 40% faster. Forever.",
+	quick_fuse = "Big tools recharge 50% faster. Forever.",
 	mega_magnet = "Pick up toy parts from three times as far. Forever.",
 	confetti_smash = "Every toy you finish bursts into confetti that everyone nearby can see. Just for looks.",
 	rainbow_claw = "Your claw changes color as it moves. Just for looks.",
@@ -96,7 +96,7 @@ for _, item in Store.All do
 		luck = luck or content.boost == "luck"
 	end
 	table.insert(out, {
-		id = item.id, name = item.name, price = item.price, member = item.member, kind = item.kind,
+		id = item.id, name = item.name, price = item.price, kind = item.kind,
 		group = GROUPS[if item.kind == "pass" then "pass" else item.section], text = describe(item),
 		gift = Store.giftable(item), luck = luck, coins = coins,
 		state = if item.soon then "later" elseif item.hidden then "hidden" elseif luck then "luck" else "make",
@@ -105,10 +105,10 @@ end
 
 local SAYS = { make = "yes", later = "no: not built yet", hidden = "no: not shown in the shop", luck = "after the mixed rarities" }
 local function rows(kind: string): string
-	local lines = { "| Id | Name | Robux | Members | Description to paste | Make it now |", "|---|---|---|---|---|---|" }
+	local lines = { "| Id | Name | Robux | Description to paste | Make it now |", "|---|---|---|---|---|" }
 	for _, item in out do
 		if item.kind == kind then
-			table.insert(lines, `| \`{item.id}\` | {item.name} | {item.price} | {item.member or ""} | {item.text} | {SAYS[item.state]} |`)
+			table.insert(lines, `| \`{item.id}\` | {item.name} | {item.price} | {item.text} | {SAYS[item.state]} |`)
 		end
 	end
 	return table.concat(lines, "\n")

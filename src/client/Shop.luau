@@ -193,8 +193,8 @@ local function plan(view: DealCard.View, width: number, top: () -> ()): { Row }
 			end
 		end
 		if section.id == "first" then
-			table.insert(rows, { key = "member", sign = tostring(store.member), section = "first", height = ShopParts.memberHeight(compact), build = function(holder, shine)
-				ShopParts.member(holder, compact, width, view.store.member, shine)
+			table.insert(rows, { key = "member", sign = tostring(Prices.lower()), section = "first", height = ShopParts.memberHeight(compact), build = function(holder, shine)
+				ShopParts.member(holder, compact, width, Prices.lower(), shine)
 				return nil
 			end })
 		end
@@ -516,7 +516,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		fill()
 		refresh()
 	end
-	Prices.load(function()
+	Prices.load("shop", function()
 		prices += 1
 		if window.Parent then
 			draw(last)

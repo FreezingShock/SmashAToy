@@ -220,7 +220,7 @@ shop("shop")
 shop("shop-item", nil, { "Deal_boom_box" })
 screen("Prices").load = nothing -- the test engine's own prices are made up
 Store.Open = true
-for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members, StoreIds.gifts } do
+for _, group in { StoreIds.passes, StoreIds.products, StoreIds.gifts } do
 	for id in group do
 		group[id] = 1
 	end

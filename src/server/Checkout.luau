@@ -41,11 +41,9 @@ local host: Game
 
 -- which item each product id sells
 local itemOf: { [number]: Store.Item } = {}
-for _, group in { StoreIds.products, StoreIds.members } do
-	for id, product in group do
-		if product ~= 0 then
-			itemOf[product] = assert(Store.get(id), "StoreIds lists an unknown item: " .. id)
-		end
+for id, product in StoreIds.products do
+	if product ~= 0 then
+		itemOf[product] = assert(Store.get(id), "StoreIds lists an unknown item: " .. id)
 	end
 end
 
@@ -222,10 +220,7 @@ local function ask(session: any, id: any): string?
 	if status ~= "ok" then
 		return nil
 	end
-	local member = Checkout.isMember(session.player)
-	local real = if item.kind == "pass"
-		then StoreIds.passes[item.id]
-		else (if member and (StoreIds.members[item.id] or 0) ~= 0 then StoreIds.members[item.id] else StoreIds.products[item.id])
+	local real = if item.kind == "pass" then StoreIds.passes[item.id] else StoreIds.products[item.id]
 	if (real or 0) == 0 then
 		-- only a Studio play test gets here
 		host.toast(session.player, "Studio test: no Robux spent.")

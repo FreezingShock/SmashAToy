@@ -175,7 +175,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 			TextYAlignment = Enum.TextYAlignment.Top, Text = note, ZIndex = 3, Parent = panel.root })
 		local price = Ui.text({ Position = UDim2.new(1, -size - priceWidth - (if compact then 16 else 24), 0, 0), Size = UDim2.new(0, priceWidth, 1, if compact then -5 else -8),
 			FontFace = Theme.Fonts.value, TextSize = if compact then 19 else 30, TextColor3 = C.green, TextXAlignment = Enum.TextXAlignment.Right,
-			Text = DealCard.robux(Prices.of(item, view.store.member)), ZIndex = 3, Parent = panel.root })
+			Text = DealCard.robux(Prices.of(item)), ZIndex = 3, Parent = panel.root })
 		Theme.outline(price)
 		local x = Ui.button({ parent = panel.root, face = if paying then "grey" else "red", text = "X", glow = false, size = UDim2.fromOffset(size, size),
 			anchor = Vector2.new(1, 0.5), position = UDim2.new(1, if compact then -10 else -16, 0.5, if compact then -2 else -4), textSize = if compact then 17 else 25 }, function()
@@ -194,7 +194,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 		for _, id in ids do
 			local item = Store.get(id) :: any
 			table.insert(items, item)
-			sum += Prices.of(item, view.store.member)
+			sum += Prices.of(item)
 		end
 		count.Text = if #items == 0 then "Nothing yet" elseif #items == 1 then "1 thing" else `{#items} things`
 		total.Text = DealCard.robux(sum)

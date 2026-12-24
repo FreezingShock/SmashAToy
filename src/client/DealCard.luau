@@ -115,26 +115,19 @@ function DealCard.color(item: any): Color3
 	return if item.section == "hot" then C.gold elseif item.section == "first" then C.pink else Theme.Faces[item.hue][1]
 end
 
--- The small line by the price: what it costs otherwise, or what members pay. Then its color and the percent saved.
+-- The small line by the price: what it costs otherwise, or before Roblox Plus. Then its color and the percent saved.
 function DealCard.note(item: any, view: View): (string, Color3, number)
 	if statusOf(item, view) ~= "ok" then
 		return "", C.soft, 0
 	end
-	local member = view.store.member
-	local function priceOf(other: any): number
-		return Prices.of(other, member)
-	end
-	local price = priceOf(item)
-	local saving = Store.saving(item, price, priceOf)
+	local saving = Store.saving(item, Prices.of(item), Prices.of)
 	if saving > 0 then
-		local apart = robux(math.floor(Store.separately(item, priceOf) :: number))
+		local apart = robux(math.floor(Store.separately(item, Prices.of) :: number))
 		return `{Rich.paint(`<s>{apart}</s>`, Rich.tone("red"))} separately`, C.soft, saving
 	end
-	local lower = Prices.member(item)
-	if member and lower then
-		return "Your member price", C.blue, 0
-	elseif lower then
-		return `{robux(lower)} with Roblox Plus`, C.blue, 0
+	local before = Prices.before(item)
+	if before then
+		return `{Rich.paint(`<s>{robux(before)}</s>`, Rich.tone("red"))} with Roblox Plus`, C.blue, 0
 	end
 	return "", C.soft, 0
 end
@@ -148,7 +141,7 @@ function DealCard.sign(item: any, view: View): string
 			table.insert(parts, Store.describe(content))
 		end
 	end
-	table.insert(parts, tostring(Prices.of(item, view.store.member)))
+	table.insert(parts, tostring(Prices.of(item)))
 	table.insert(parts, tostring(Store.firstDoubles(item, view.store.purchases)))
 	return table.concat(parts, "/")
 end
@@ -223,7 +216,7 @@ local function buttons(item: any, view: View, parent: Instance, x: number, y: nu
 	end
 	local gap = if view.compact then 5 else 8
 	local cartWidth = height + (if view.compact then 4 else 8)
-	local buy = Ui.button({ parent = parent, face = "lime", text = robux(Prices.of(item, view.store.member)), glow = false,
+	local buy = Ui.button({ parent = parent, face = "lime", text = robux(Prices.of(item)), glow = false,
 		size = UDim2.fromOffset(width - cartWidth - gap, height), position = UDim2.fromOffset(x, y), textSize = math.floor(height * 0.56) }, function()
 		view.buy(item.id)
 	end)
