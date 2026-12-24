@@ -159,7 +159,7 @@ function Views.rocket(s: Scene): View
 	local way = if along.Magnitude > 0.1 then along.Unit else -s.from.Unit
 	-- off to the side, or the player and the smoke would be in the way
 	local eye = s.at - way * 5 + Vector3.new(-way.Z, 0, way.X) * s.side * 6
-	return view(round(eye), s.at.Y + 3.4, math.max(out(eye), wide(s) + 7), s.at:Lerp(s.to, 0.6), 78)
+	return view(round(eye), s.from.Y + (s.at.Y - s.from.Y) * 0.4 + 3.4, math.max(out(eye), wide(s) + 7), s.at:Lerp(s.to, 0.6), 78)
 end
 
 -- in close while it feeds, back as it snaps shut

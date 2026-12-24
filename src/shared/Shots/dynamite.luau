@@ -87,6 +87,7 @@ function Dynamite.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 end
 
 function Dynamite.cues(shot: Kit.Shot): { Kit.Cue }
+	local main, second = Kit.tints(shot, Color3.fromRGB(255, 190, 70), Color3.fromRGB(255, 80, 50), Kit.WHITE)
 	local knock = shot.delay * FLIGHT
 	local cues: { Kit.Cue } = {
 		{ at = 0, kind = "follow", name = "fuse", id = "spark", life = shot.delay },
@@ -99,7 +100,7 @@ function Dynamite.cues(shot: Kit.Shot): { Kit.Cue }
 		table.insert(cues, { at = Kit.mix(knock, shot.delay, 1 - (1 - i / 6) ^ 1.6), kind = "sound", name = "dynamite_fuse", pitch = 1 + i * 0.11, step = i })
 	end
 	Kit.blastCues(shot, cues, shot.delay, boom(shot), 1)
-	return cues
+	return Kit.color(cues, main, second)
 end
 
 return Dynamite

@@ -92,6 +92,7 @@ function Disc.spray(shot: Kit.Shot, since: number, put: Kit.Put, main: Color3, s
 end
 
 function Disc.cues(shot: Kit.Shot): { Kit.Cue }
+	local main, second = Kit.tints(shot, Color3.fromRGB(61, 245, 255), Color3.fromRGB(255, 120, 74), Kit.WHITE)
 	local ahead, _, wide = ways(shot)
 	local cues: { Kit.Cue } = {
 		{ at = 0, kind = "sound", name = "disc_throw" },
@@ -102,7 +103,7 @@ function Disc.cues(shot: Kit.Shot): { Kit.Cue }
 		table.insert(cues, { at = shot.delay + i * 0.045, kind = "effect", name = "saw_sparks", position = shot.to + ahead * wide * i * 0.6 })
 		table.insert(cues, { at = shot.delay + i * 0.045, kind = "sound", name = "disc_cut", pitch = 1 - i * 0.08 })
 	end
-	return cues
+	return Kit.color(cues, main, second)
 end
 
 return Disc

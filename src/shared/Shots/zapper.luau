@@ -92,6 +92,7 @@ function Zapper.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 end
 
 function Zapper.cues(shot: Kit.Shot): { Kit.Cue }
+	local main, second = Kit.tints(shot, BLUE, YELLOW, Kit.WHITE)
 	local d = shot.delay
 	local cues: { Kit.Cue } = {
 		{ at = 0, kind = "follow", name = "zap_charge", id = "ball", life = d },
@@ -100,14 +101,14 @@ function Zapper.cues(shot: Kit.Shot): { Kit.Cue }
 		{ at = d * 0.7, kind = "sound", name = "zapper_charge", pitch = 2.43, step = 3 },
 		{ at = d, kind = "effect", name = "zap", position = shot.from, scale = 0.6 },
 		{ at = d, kind = "effect", name = "zap_hit", position = shot.to },
-		{ at = d, kind = "light", position = shot.to, color = BLUE, range = 24, bright = 5, life = 0.35 },
+		{ at = d, kind = "light", position = shot.to, color = main, range = 24, bright = 5, life = 0.35 },
 		{ at = d, kind = "sound", name = "zapper_strike" },
 	}
 	for i = 2, math.min(#shot.bits, 6), 2 do
 		table.insert(cues, { at = d + i / 12 * CRAWL, kind = "effect", name = "zap", position = shot.bits[i].at, scale = 0.5 })
 		table.insert(cues, { at = d + i / 12 * CRAWL, kind = "sound", name = "zapper_crawl", pitch = 1 + i * 0.05 })
 	end
-	return cues
+	return Kit.color(cues, main, second)
 end
 
 return Zapper

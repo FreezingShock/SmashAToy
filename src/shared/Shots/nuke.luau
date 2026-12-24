@@ -9,6 +9,7 @@ local HIGH = 60
 local SCALE = 3
 local CLOUD = 2.9 -- seconds the cloud lasts
 local RED = Color3.fromRGB(255, 60, 60)
+local GREYED = Kit.grey(RED)
 local rgb = Color3.fromRGB
 
 local Nuke = {}
@@ -149,6 +150,7 @@ end
 
 function Nuke.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	local d = shot.delay
+	local red = if (shot.tier or 0) == 0 then GREYED else RED
 	local main, second, hot = Kit.tints(shot, rgb(255, 170, 60), rgb(255, 84, 46), rgb(255, 248, 214))
 	if t < d * UP then
 		local x = t / (d * UP)
@@ -174,19 +176,19 @@ function Nuke.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 		local floor = CFrame.new(ground(shot) + Vector3.new(0, 0.12, 0))
 		local n = 14
 		for i = 1, n do
-			put("ring" .. i, "Neon", floor * CFrame.Angles(0, i / n * math.pi * 2 + t, 0) * CFrame.new(r, 0, 0), Vector3.new(0.5, 0.12, r * 4.1 / n), RED, clear)
+			put("ring" .. i, "Neon", floor * CFrame.Angles(0, i / n * math.pi * 2 + t, 0) * CFrame.new(r, 0, 0), Vector3.new(0.5, 0.12, r * 4.1 / n), red, clear)
 		end
 		for i = 1, 4 do
-			put("arm" .. i, "Neon", floor * CFrame.Angles(0, i * math.pi / 2 - t * 1.4, 0) * CFrame.new(r + 1, 0, 0), Vector3.new(2.2, 0.12, 0.6), RED, clear)
+			put("arm" .. i, "Neon", floor * CFrame.Angles(0, i * math.pi / 2 - t * 1.4, 0) * CFrame.new(r + 1, 0, 0), Vector3.new(2.2, 0.12, 0.6), red, clear)
 		end
-		Kit.flat(put, "aim", "Pool", floor, r * 2.6, RED, Kit.calm(shot, 0.45 + 0.35 * (1 - beat)))
+		Kit.flat(put, "aim", "Pool", floor, r * 2.6, red, Kit.calm(shot, 0.45 + 0.35 * (1 - beat)))
 		-- a ring that closes on the middle again and again, faster and faster
 		local pulse = (x * x * 7) % 1
-		Kit.flat(put, "close", "Ring", floor * CFrame.new(0, 0.1, 0), r * 2.6 * (1 - pulse) + 1, rgb(255, 160, 90), 0.2 + 0.6 * (1 - pulse))
+		Kit.flat(put, "close", "Ring", floor * CFrame.new(0, 0.1, 0), r * 2.6 * (1 - pulse) + 1, second, 0.2 + 0.6 * (1 - pulse))
 		-- and a beam that marks the spot from the sky
 		local beam = Kit.ramp(t, d * UP, d * (UP + 0.1)) * (1 - Kit.ramp(t, d * 0.9, d))
 		if beam > 0 then
-			Kit.ray(put, "mark", floor.Position, floor.Position + Vector3.new(0, 70, 0), 1.2 + 1.2 * beat, RED, 1 - 0.75 * beam)
+			Kit.ray(put, "mark", floor.Position, floor.Position + Vector3.new(0, 70, 0), 1.2 + 1.2 * beat, red, 1 - 0.75 * beam)
 		end
 		return
 	end
@@ -194,6 +196,7 @@ function Nuke.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 end
 
 function Nuke.cues(shot: Kit.Shot): { Kit.Cue }
+	local main, second = Kit.tints(shot, rgb(255, 170, 60), rgb(255, 84, 46), Kit.WHITE)
 	local d = shot.delay
 	local cues: { Kit.Cue } = {
 		{ at = 0, kind = "sound", name = "nuke_call" },
@@ -210,7 +213,7 @@ function Nuke.cues(shot: Kit.Shot): { Kit.Cue }
 		table.insert(cues, { at = d * Kit.mix(FALL, 0.97, i / 8), kind = "sound", name = "nuke_fall", pitch = 1 - i * 0.075, step = i + 1 })
 	end
 	Kit.blastCues(shot, cues, d, shot.center, 1.8, "nuke_boom")
-	return cues
+	return Kit.color(cues, main, second)
 end
 
 return Nuke

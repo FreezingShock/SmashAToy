@@ -96,6 +96,7 @@ function Anvil.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 end
 
 function Anvil.cues(shot: Kit.Shot): { Kit.Cue }
+	local main, second = Kit.tints(shot, Color3.fromRGB(255, 190, 80), Color3.fromRGB(150, 180, 255), Kit.WHITE)
 	local d, land = shot.delay, top(shot)
 	local cues: { Kit.Cue } = {
 		{ at = 0, kind = "sound", name = "anvil_call" },
@@ -107,7 +108,7 @@ function Anvil.cues(shot: Kit.Shot): { Kit.Cue }
 	for i = 1, 5 do
 		table.insert(cues, { at = d * Kit.mix(UP, 0.95, i / 5), kind = "sound", name = "anvil_fall", pitch = 1.1 - i * 0.1, step = i })
 	end
-	return cues
+	return Kit.color(cues, main, second)
 end
 
 return Anvil

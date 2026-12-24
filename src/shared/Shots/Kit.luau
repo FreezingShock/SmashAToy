@@ -10,6 +10,7 @@
 --   follows(shot, t)     optional: true while `from` should keep up with the hand
 --   cues(shot)            particles, sounds, lights and shakes, each at a time (see Cue)
 
+local Tiers = require(script.Parent.Parent.Tiers)
 local ToolModels = require(script.Parent.Parent.Models.ToolModels) :: any
 
 local Kit = {}
@@ -184,8 +185,26 @@ function Kit.calm(shot: Shot, clear: number): number
 	return if shot.calm then math.max(clear, 0.8) else clear
 end
 
--- the colors a stage shoots in: main, second and hot. Stage 0 has the weapon's own.
 local rgb = Color3.fromRGB
+-- A new weapon plays every effect in full, in its own colors halfway to BASIC's grey (as WeaponGlow does for
+-- the held ones). What has little color to lose, white light and black smoke, stays as it is.
+local GREY = Color3.fromRGB(table.unpack(Tiers.get(0).main))
+function Kit.grey(color: Color3): Color3
+	local most, least = math.max(color.R, color.G, color.B), math.min(color.R, color.G, color.B)
+	return color:Lerp(GREY, 0.5 * math.min(1, (most - least) * 2))
+end
+-- a list of colors for a shot's stage: greyed for a new weapon, bright from the first stage up
+function Kit.faded(colors: { Color3 }): (shot: Shot) -> { Color3 }
+	local grey = table.create(#colors)
+	for i, color in colors do
+		grey[i] = Kit.grey(color)
+	end
+	return function(shot: Shot)
+		return if (shot.tier or 0) == 0 then grey else colors
+	end
+end
+
+-- the colors a stage shoots in: main, second and hot. Stage 0 has the weapon's own, greyed.
 local STAGES = {
 	{ rgb(90, 214, 255), rgb(150, 170, 255), rgb(240, 252, 255) },
 	{ rgb(124, 255, 91), rgb(255, 74, 206), rgb(240, 255, 214) },
@@ -198,7 +217,7 @@ function Kit.tints(shot: Shot, main: Color3, second: Color3, hot: Color3): (Colo
 	if own then
 		return own[1], own[2], own[3]
 	end
-	return main, second, hot
+	return Kit.grey(main), Kit.grey(second), Kit.grey(hot)
 end
 
 -- every color a stage's sparks may be
@@ -220,6 +239,9 @@ local FIRE = {
 	{ rgb(255, 246, 255), rgb(255, 156, 238), rgb(112, 232, 255), rgb(156, 96, 246), rgb(140, 112, 200), rgb(104, 84, 164) },
 	{ rgb(255, 255, 255), rgb(130, 240, 255), rgb(190, 112, 255), rgb(255, 80, 200), rgb(84, 48, 150), rgb(44, 26, 92) },
 }
+for i, color in FIRE[0] do
+	FIRE[0][i] = Kit.grey(color)
+end
 function Kit.fire(x: number, tier: number?): (Color3, string)
 	local ramp = FIRE[tier or 0]
 	local color = ramp[#ramp]
@@ -369,6 +391,16 @@ function Kit.blastCues(shot: Shot, cues: { Cue }, at: number, position: Vector3,
 	table.insert(cues, { at = at + 0.05, kind = "effect", name = "embers", position = position, scale = scale, color = main, accent = second })
 	table.insert(cues, { at = at, kind = "light", position = position, color = main, range = 30 * scale, bright = 6, life = 0.6 })
 	table.insert(cues, { at = at, kind = "sound", name = sound or "boom" })
+end
+
+-- every effect in `cues` that names no color of its own gets the shot's
+function Kit.color(cues: { Cue }, main: Color3, accent: Color3): { Cue }
+	for _, cue in cues do
+		if cue.kind == "effect" or cue.kind == "follow" then
+			cue.color, cue.accent = cue.color or main, cue.accent or accent
+		end
+	end
+	return cues
 end
 
 -- the held model of a weapon, as it looks at this shot's stage

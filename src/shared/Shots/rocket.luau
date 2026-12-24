@@ -80,6 +80,7 @@ function Rocket.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 end
 
 function Rocket.cues(shot: Kit.Shot): { Kit.Cue }
+	local main, second = Kit.tints(shot, Color3.fromRGB(255, 176, 56), Color3.fromRGB(255, 96, 40), Kit.WHITE)
 	local back = shot.from - Kit.toward(shot.from, shot.to) * 4
 	local cues: { Kit.Cue } = {
 		{ at = 0, kind = "effect", name = "muzzle", position = shot.from, scale = 1.3 },
@@ -89,7 +90,7 @@ function Rocket.cues(shot: Kit.Shot): { Kit.Cue }
 		{ at = 0, kind = "shake", amount = 0.5 },
 	}
 	Kit.blastCues(shot, cues, shot.delay, shot.to, 1.25)
-	return cues
+	return Kit.color(cues, main, second)
 end
 
 return Rocket
