@@ -68,7 +68,7 @@ If the Skill tool does not list one (common when a session starts outside the re
 - The server decides wins, cash and breaks. Loose parts have a per-player cap.
 - Never publish the game. Never insert Toolbox assets that contain scripts.
 - Studio MCP: call `list_roblox_studios` and confirm the dev place before changing anything.
-- Nothing is on sale for Robux yet. Nate approves every id, price and upload; `docs/reference/shop.md` has the rules to recheck first.
+- `Store.Open` turns Robux sales on. Nate approves every id, price and upload; `docs/reference/shop.md` has the rules to recheck first.
 - This repo is public: no secrets, and nothing personal about anyone.
 
 ## Finishing a task

@@ -11,7 +11,6 @@ return {
 	aim = ClawGame.start,
 	drift = ClawGame.onDrift,
 	grab = ClawGame.onGrab,
-	empty = ClawGame.onEmpty,
 	-- the machines share the win and the end of a game
 	result = function(data)
 		(if data.machine == "drop" then DropGame elseif data.machine == "cannon" then CannonGame else ClawGame).onResult(data)
