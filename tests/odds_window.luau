@@ -151,4 +151,37 @@ for _, phone in { false, true } do
 	home:Destroy()
 end
 
+-- a phone's screen is scaled, and CanvasPosition is in real pixels there: a side button lands on the same
+-- place, with the cards there drawn
+for _, scale in { 0.5, 0.92 } do
+	local home = Mock.Instance.new("Frame")
+	local window = Mock.require(Arcade.client:FindFirstChild("ClawMenu")).panel(home, true, actions)
+	window.draw(state)
+	local list = home:FindFirstChild("Shelves", true)
+	local function press(name: string): number
+		home:FindFirstChild(name, true).Activated:Fire()
+		Mock.step(2)
+		return list.CanvasPosition.Y
+	end
+	local names = {}
+	for _, d in home:GetDescendants() do
+		if string.find(d.Name, "^Set_") then
+			table.insert(names, d.Name)
+		end
+	end
+	local whole = {}
+	for _, name in names do
+		whole[name] = press(name)
+	end
+	press(names[1])
+	list.AbsoluteSize = roblox.Vector2.new(list.Size.X.Offset * scale, list.Size.Y.Offset * scale)
+	local furthest = 0
+	for _, name in names do
+		check(math.abs(press(name) - whole[name] * scale) <= 1, `{name} lands on its section at {scale} of the size`)
+		furthest = math.max(furthest, whole[name])
+	end
+	check(furthest > 1000, "a side button goes far down")
+	home:Destroy()
+end
+
 Arcade.done("odds window")
