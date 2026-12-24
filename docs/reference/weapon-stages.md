@@ -8,7 +8,8 @@ A weapon's stage (`Shared/Tiers`, 0 to 5) is its `Tier` attribute, for gloves to
 - **Streak:** `trail` makes a halo, the color and a hot edge; longer with every stage, no halo on phones. `trail.sheds` names a looping effect for the weapon's end during a swing.
 - **Sparks:** `work` loops while a tool runs (drill, saw). `aura` always, not on phones.
 - **Hits:** `client/Strike` plays `<name>_hit`, `_end` (the last blow, toy or not) or `_air` (nothing there) from `Shared/MeleeEffects`. In your own effect use `ctx.paint({ scale = 1 })` for the stage's colors and pass `way = ctx.way`.
-- **CRYSTAL and COSMIC**, every weapon: `client/StageIdle` makes Crystal glow and breathe and turns streaks round Cosmic; `client/Impact` adds `crystal_hit` or `cosmic_hit`. Set `swirl` in the attack data if the streaks sit wrong.
+- **CRYSTAL and COSMIC**, every weapon: `client/StageIdle` makes Crystal glow, with the colors of a cut gem (`ToolKit.Prism`) passing over it, and turns streaks round Cosmic; `client/Impact` adds `crystal_hit` or `cosmic_hit`. Set `swirl` in the attack data if the streaks sit wrong.
+- **Crystal is colored, never white:** Studio's bloom adds a lot of white by itself. Keep one channel of a lit color low, `light` under 0.6, and let `WeaponGlow.glint` turn white sparks gold. Check it with `BLOOM=.9,.7,.6` in front of `render.mjs`.
 - **Low particles:** no halo, no light from Crystal or hits, two thin rings on Cosmic, half the shards.
 - **Held still:** every weapon rides on the breath and every 5 seconds is shown off: turned (`twirls`), revved (`spins`) or hefted. `idle` turns a joint all the time.
 - **Models:** `Shared/Models/Tools/<id>.luau` may be a function of the stage, drawn with `Models/ToolKit`. At most 60 pieces when new, 90 at the top. What floats has `name = "Tier"`.

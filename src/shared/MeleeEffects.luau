@@ -34,16 +34,20 @@ return function(layer: any, base: any): { [string]: { any } }
 	return {
 		-- the two top stages of every weapon: held (client/StageIdle), and on every hit (client/Impact)
 		crystal_idle = { -- in units of how wide the weapon is
-			layer(GLINT, { sprite = "glow", rate = 4, locked = true, life = { 1, 1.4 }, speed = { 0, 0.05 }, size = { 1.8, 3.4, 2.8 }, fade = { 1, 0.55, 1 }, pull = 0, spin = 0, tint = "main" }),
-			layer(GLINT, { sprite = "glow", rate = 2, locked = true, life = { 1, 1.4 }, speed = { 0, 0.05 }, size = { 3, 5.4, 4.6 }, fade = { 1, 0.76, 1 }, pull = 0, spin = 0, tint = "accent" }),
-			layer(GLINT, { rate = 9, life = { 0.5, 1 }, speed = { 0.8, 1.8 }, size = { 0, 0.7, 0 }, pull = 0.6, tint = "white" }),
+			layer(GLINT, { sprite = "glow", rate = 4, locked = true, life = { 1, 1.4 }, speed = { 0, 0.05 }, size = { 1.4, 2.5, 2 }, fade = { 1, 0.72, 1 }, light = 0.6, pull = 0, spin = 0, tint = "main" }),
+			layer(GLINT, { sprite = "glow", rate = 2, locked = true, life = { 1, 1.4 }, speed = { 0, 0.05 }, size = { 2.2, 3.8, 3.2 }, fade = { 1, 0.84, 1 }, light = 0.6, pull = 0, spin = 0, tint = "accent" }),
+			layer(GLINT, { rate = 4, life = { 0.5, 1 }, speed = { 0.8, 1.8 }, size = { 0, 0.7, 0 }, pull = 0.6, light = 0.5, tint = "main" }),
+			layer(GLINT, { rate = 4, life = { 0.5, 1 }, speed = { 0.8, 1.8 }, size = { 0, 0.7, 0 }, pull = 0.6, light = 0.5, tint = "accent" }),
+			layer(GLINT, { rate = 3, life = { 0.5, 1 }, speed = { 0.8, 1.8 }, size = { 0, 0.6, 0 }, pull = 0.6, light = 0.5, tint = "white" }), -- gold (WeaponGlow.glint)
 		},
 		crystal_hit = { -- it shatters: a flash with facets, slivers, and glitter that hangs
-			layer(BLOOM, { size = { 2.2, 6.6, 8.4 }, fade = { 0.45, 0.68, 1 }, life = { 0.34, 0.34 } }),
-			spokes(6, 1, { size = { 5, 4, 0 }, life = { 0.3, 0.36 }, tint = "accent" }),
-			spokes(6, 0.8, { size = { 3, 2.2, 0 }, life = { 0.26, 0.32 }, tint = "main", spots = { n = 6, out = 0.8, start = 30 } }),
-			layer(CUBES, { n = 12, light = 1, tint = "accent", spread = 180, flip = true, size = { 0.7, 0.6, 0 }, speed = { 14, 30 }, pull = -30, life = { 0.5, 0.95 } }),
-			layer(STARS, { n = 12, tint = "white", speed = { 8, 26 }, drag = 6, pull = -2, size = { 0.3, 1.3, 0 }, life = { 0.6, 1.2 } }),
+			layer(BLOOM, { size = { 2.2, 6, 7.6 }, fade = { 0.5, 0.74, 1 }, life = { 0.3, 0.3 }, light = 0.6 }),
+			spokes(6, 1, { size = { 5, 4, 0 }, life = { 0.3, 0.36 }, light = 0.5, tint = "accent" }),
+			spokes(6, 0.8, { size = { 3, 2.2, 0 }, life = { 0.26, 0.32 }, light = 0.5, tint = "main", spots = { n = 6, out = 0.8, start = 30 } }),
+			layer(CUBES, { n = 6, light = 0.4, tint = "accent", spread = 180, flip = true, size = { 0.7, 0.6, 0 }, speed = { 14, 30 }, pull = -30, life = { 0.5, 0.95 } }),
+			layer(CUBES, { n = 6, light = 0.4, tint = { 144, 60, 255 }, spread = 180, flip = true, size = { 0.7, 0.6, 0 }, speed = { 14, 30 }, pull = -30, life = { 0.5, 0.95 } }),
+			layer(STARS, { n = 6, light = 0.4, tint = "white", speed = { 8, 26 }, drag = 6, pull = -2, size = { 0.3, 1.2, 0 }, life = { 0.6, 1.2 } }),
+			layer(STARS, { n = 6, light = 0.4, tint = "main", speed = { 8, 26 }, drag = 6, pull = -2, size = { 0.3, 1.2, 0 }, life = { 0.6, 1.2 } }),
 			layer(RING, { size = { 0.6, 7, 9 }, life = { 0.34, 0.34 }, tint = "main", delay = 0.05 }),
 		},
 		cosmic_idle = {

@@ -321,7 +321,7 @@ end
 -- the glowing pictures of a shot (client/Shots): Beams that face the camera or lie flat
 local sheets: { any } = {}
 local function putSheet(p, beam)
-	local at, across, up = p.Position, p.CFrame.RightVector, p.CFrame.LookVector
+	local at, across, up = p.Position, p.CFrame.RightVector, p.CFrame.UpVector -- wide along its attachments' Y, as in Studio
 	local long = (beam.Attachment1.Position - beam.Attachment0.Position).Magnitude
 	if beam.FaceCamera then
 		up = across:Cross(at - Mock.workspace.CurrentCamera.CFrame.Position)
@@ -404,7 +404,7 @@ local function drawTrail()
 						table.insert(corners, round(n))
 					end
 				end
-				table.insert(bands, { corners, { round(c.R), round(c.G), round(c.B) }, round(at(trail.Transparency.Keypoints, t)), round(at(trail.Transparency.Keypoints, u)) })
+				table.insert(bands, { corners, { round(c.R), round(c.G), round(c.B) }, round(at(trail.Transparency.Keypoints, t)), round(at(trail.Transparency.Keypoints, u)), trail.LightEmission })
 			end
 		end
 	end

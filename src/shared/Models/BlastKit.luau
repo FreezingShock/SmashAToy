@@ -4,8 +4,11 @@
 --   k:box, k:ball, k:tube, k:disc ...      add pieces; k.body and the other colors are the stage's
 --   return k.list
 -- Front is -Z. Neon is what glows, so it is kept for lamps, edges and cores: a weapon that glows all over has no shape.
+local Prism = require(script.Parent.ToolKit).Prism
+
 local BlastKit = {}
 BlastKit.__index = BlastKit
+BlastKit.Prism = Prism
 
 export type Look = { body: { number }, second: { number }, trim: { number }, glow: { number }, glow2: { number }, dark: { number } }
 
@@ -14,7 +17,7 @@ local LOOKS: { Look } = {
 	{ body = { 104, 152, 214 }, second = { 62, 88, 146 }, trim = { 232, 242, 255 }, glow = { 90, 226, 255 }, glow2 = { 255, 255, 255 }, dark = { 34, 42, 72 } },
 	{ body = { 48, 38, 108 }, second = { 74, 54, 158 }, trim = { 150, 255, 110 }, glow = { 124, 255, 91 }, glow2 = { 255, 74, 206 }, dark = { 22, 17, 52 } },
 	{ body = { 255, 186, 36 }, second = { 226, 116, 22 }, trim = { 255, 244, 190 }, glow = { 255, 226, 70 }, glow2 = { 255, 110, 60 }, dark = { 92, 42, 20 } },
-	{ body = { 255, 128, 222 }, second = { 150, 92, 240 }, trim = { 228, 250, 255 }, glow = { 255, 130, 236 }, glow2 = { 110, 238, 255 }, dark = { 72, 32, 110 } },
+	{ body = { 226, 44, 196 }, second = { 116, 52, 232 }, trim = { 84, 206, 255 }, glow = { 255, 36, 170 }, glow2 = { 0, 206, 255 }, dark = { 62, 22, 122 } },
 	{ body = { 62, 32, 152 }, second = { 34, 18, 92 }, trim = { 96, 236, 255 }, glow = { 190, 112, 255 }, glow2 = { 255, 92, 208 }, dark = { 14, 9, 40 } },
 }
 BlastKit.WHITE, BlastKit.INK, BlastKit.STAR = { 255, 255, 255 }, { 30, 26, 48 }, { 255, 226, 120 }
@@ -71,6 +74,10 @@ end
 
 -- a gem standing on `at`, leaning toward `way`: a long lit block and a small one on its shoulder
 function BlastKit:gem(at: Vector3, way: Vector3, long: number, color: { number }?)
+	if self.tier == 4 then -- each the next color of a cut gem
+		self.gems = (self.gems or 0) + 1
+		color = Prism[self.gems % #Prism + 1]
+	end
 	local up = way.Unit
 	local side = if math.abs(up.Y) > 0.9 then Vector3.xAxis else Vector3.yAxis
 	local cf = CFrame.fromMatrix(at + up * long * 0.36, up:Cross(side).Unit, up) * CFrame.Angles(0, math.rad(45), 0)

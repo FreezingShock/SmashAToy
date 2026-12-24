@@ -10,13 +10,17 @@ Kit.__index = Kit
 
 -- body and dark: the shape. trim: edges and caps. glow, glow2: lit. grip: where hands go.
 -- skin is the material of the body, edge of the trim
+-- Lit colors keep one channel low: Studio's bloom turns anything paler into plain white.
 Kit.Looks = {
 	{ body = { 142, 170, 214 }, dark = { 58, 72, 112 }, trim = { 232, 241, 255 }, glow = { 70, 214, 255 }, glow2 = { 70, 214, 255 }, grip = { 44, 54, 88 }, skin = "Metal", edge = "Metal" },
 	{ body = { 62, 46, 132 }, dark = { 34, 24, 76 }, trim = { 96, 74, 190 }, glow = { 110, 255, 70 }, glow2 = { 255, 60, 190 }, grip = { 30, 22, 66 }, skin = "SmoothPlastic", edge = "SmoothPlastic" },
 	{ body = { 255, 186, 36 }, dark = { 158, 84, 22 }, trim = { 255, 236, 140 }, glow = { 255, 206, 30 }, glow2 = { 255, 52, 84 }, grip = { 128, 32, 48 }, skin = "Metal", edge = "Metal" },
-	{ body = { 232, 118, 238 }, dark = { 112, 56, 172 }, trim = { 226, 246, 255 }, glow = { 255, 84, 214 }, glow2 = { 96, 236, 255 }, grip = { 84, 42, 138 }, skin = "SmoothPlastic", edge = "SmoothPlastic" },
+	{ body = { 196, 44, 214 }, dark = { 86, 24, 160 }, trim = { 84, 206, 255 }, glow = { 255, 36, 170 }, glow2 = { 0, 206, 255 }, grip = { 62, 22, 122 }, skin = "SmoothPlastic", edge = "SmoothPlastic" },
 	{ body = { 66, 34, 156 }, dark = { 30, 14, 84 }, trim = { 126, 88, 236 }, glow = { 176, 84, 255 }, glow2 = { 60, 226, 255 }, grip = { 24, 12, 64 }, skin = "SmoothPlastic", edge = "Metal", star = { 255, 224, 96 } },
 }
+
+-- what light turns into in a cut gem: the lit parts of CRYSTAL take turns, and its sparks are any of them
+Kit.Prism = { { 255, 36, 170 }, { 0, 206, 255 }, { 144, 60, 255 }, { 255, 176, 0 }, { 0, 232, 140 } }
 
 local LIT = { glow = true, glow2 = true, star = true }
 local TURN = { x = { 0, 0, 0 }, y = { 0, 0, 90 }, z = { 0, 90, 0 } } -- a cylinder lies along x
@@ -70,6 +74,10 @@ end
 
 -- a block standing on `at` and pointing along `way`, on its edge; `sharp` adds a thinner point
 function Kit.shard(self, at: { number }, way: { number }, long: number, wide: number, color: any, material: string?, sharp: boolean?)
+	if self.tier == 4 and LIT[color] then -- every lit crystal is the next color of the gem
+		self.gems = (self.gems or 0) + 1
+		color, material = Kit.Prism[self.gems % #Kit.Prism + 1], "Neon"
+	end
 	local up = Vector3.new(way[1], way[2], way[3]).Unit
 	local side = (if math.abs(up.Y) > 0.9 then Vector3.xAxis else Vector3.yAxis):Cross(up).Unit
 	local from = Vector3.new(at[1], at[2], at[3])
