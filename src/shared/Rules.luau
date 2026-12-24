@@ -92,6 +92,8 @@ export type Data = {
 	paidCoins: number, -- how many of `coins` were paid for with Robux; the others are spent first
 	vault: { Pad }, -- toys too rare for this run's machine, until it can play for them again
 	wins: number, -- toys won at the claw, for Make a Wish
+	bestOdds: number, -- the rarest win so far, 1 in this (WinFacts.luau); 0 before the first
+	bestPayout: number, -- and the most coins one was worth
 	dry: { [string]: number }, -- wins towards a golden play, by machine
 	playSeconds: number, -- in the game, all time
 	rewardDay: number, -- the day the timed rewards below belong to (Rewards.luau)
@@ -164,6 +166,8 @@ function Rules.newData(): Data
 		boostFull = {},
 		charges = {},
 		receipts = {},
+		bestOdds = 0,
+		bestPayout = 0,
 		earned = 0,
 		gifted = {},
 		gifting = {},

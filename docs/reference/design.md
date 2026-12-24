@@ -22,7 +22,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 - PRIZES shows the chance of every toy, trait and size before paying, behind its ODDS button. Selling coins for Robux depends on that, so keep it.
 - How near the middle of the toy the claw comes down is the grade, and it sets the sale multiplier: Mint 1.25, Clean 1.1, Win 1.0 (`Economy.Qte`; claw upgrades widen both). What the claw touches is always won; it never drops a toy.
 - After a win the empty spot and two plain toys get new ones, and all thirteen swap spots. A toy with a trait or size stays until it is won. Every toy of a rarity is in the machine at once if it has 13 or fewer.
-- The reveal is inside the machine: down the shaft, a dark landing, lights climbing the rarity ladder, then the toy spinning with its name, worth and grade, and last a count-up to "1 in N", the chance of that exact toy, trait and size, louder the rarer. A press skips.
+- The reveal is inside the machine: down the shaft, a dark landing, lights climbing the rarity ladder, then the toy spinning under its name, a count-up through every rarity to "1 in N", the chance of that exact toy, trait and size. Its worth and grade slide in during the count, a row at a time (Nate). The rarer, the richer the plates. A press skips.
 
 ## Smashing and selling
 

@@ -13,6 +13,7 @@ local Bags = require(Shared:WaitForChild("Bags"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
@@ -228,7 +229,7 @@ local function toyEntries(state: any, actions: Panels.Actions): { Entry }
 		for _, special in { Traits.get(toy.trait) or false, Traits.size(toy.size) or false } :: { any } do
 			if special then
 				table.insert(rows, { name = `{special.name} value`, value = times(special.value) })
-				table.insert(rows, { name = `{special.name} odds`, value = `1 in {Ui.number(special.oneIn)}` })
+				table.insert(rows, { name = `{special.name} odds`, value = Pool.oneIn(1 / special.oneIn) })
 			end
 		end
 		table.insert(rows, { name = "Grip bonus", value = times(toy.mult or 1) })
