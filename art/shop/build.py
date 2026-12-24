@@ -15,7 +15,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from deals import BAG_SQUARE, HOT, LATER_SQUARE, LATER_WIDE, SQUARE, WIDE
+from deals import BAG_SQUARE, HOT, LATER_SQUARE, LATER_WIDE, LATEST_SQUARE, SQUARE, WIDE
 import models
 import voxicon
 
@@ -25,8 +25,9 @@ SHEET = 1024
 CELLS = {'square': (340, 340, 3), 'wide': (510, 340, 2)}  # width, height, how many across; three rows each
 ROWS = 3
 # in the order of the sheets: add a group at the end, never in the middle, or the uploaded sheets go wrong
-GROUPS = (('square', SQUARE), ('wide', WIDE), ('square', LATER_SQUARE), ('wide', LATER_WIDE), ('square', BAG_SQUARE))
-SQUARES, WIDES = {**SQUARE, **LATER_SQUARE, **BAG_SQUARE}, {**WIDE, **LATER_WIDE}
+GROUPS = (('square', SQUARE), ('wide', WIDE), ('square', LATER_SQUARE), ('wide', LATER_WIDE), ('square', BAG_SQUARE),
+          ('square', LATEST_SQUARE))
+SQUARES, WIDES = {**SQUARE, **LATER_SQUARE, **BAG_SQUARE, **LATEST_SQUARE}, {**WIDE, **LATER_WIDE}
 BIG = 900  # drawing height, scaled down at the end
 
 

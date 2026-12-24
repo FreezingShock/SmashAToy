@@ -9,7 +9,7 @@ What the zapper, blaster, dynamite, anvil, rocket, Chompers, nuke, black hole an
 
 ## Building blocks in Kit
 
-`blast` (a whole fireball), `shock` (rings racing out), `spikes` (light thrown out), `debris` (burning lumps), `bolt` (lightning). They take the stage's colors: `Kit.tints(shot, main, second, hot)` gives the weapon's own, halfway to grey, at BASIC and the stage's after that, `Kit.faded` does the same for a list, `Kit.color` hands them to the particles, `Kit.pick` every color at COSMIC.
+`blast` (a whole fireball), `shock` (rings racing out), `spikes` (light thrown out), `debris` (burning lumps), `bolt` (lightning). What leaves the hand is what was in it: `Kit.model` with the held group at scale 1, growing only after (`tests/shots` compares every stage). They take the stage's colors: `Kit.tints(shot, main, second, hot)` gives the weapon's own, halfway to grey, at BASIC and the stage's after that, `Kit.faded` does the same for a list, `Kit.color` hands them to the particles, `Kit.pick` every color at COSMIC.
 
 ## Rules
 
