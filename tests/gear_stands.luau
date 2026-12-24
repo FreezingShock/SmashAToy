@@ -123,13 +123,13 @@ for _, id in Economy.GearOrder do
 end
 check(size == 6, "six gear upgrades")
 
--- a stand at the screen's left edge: its card stays off the menu buttons (seen in Studio)
+-- a stand at either edge of the screen: its card stays off the menu buttons and the tickets (seen in Studio)
 do
 	local lens, id = Mock.workspace.CurrentCamera, Economy.GearOrder[1]
 	local was = lens.CFrame
 	walkUp(id)
 	local at = stand(id).PromptPoint.Position
-	for _, degrees in { 0, 25, 50 } do
+	for _, degrees in { 0, 25, 50, -15, -30, -45 } do
 		local eye = roblox.CFrame.lookAt(at + roblox.Vector3.new(0, 4, 12), at) * roblox.CFrame.Angles(0, -math.rad(degrees), 0)
 		for _ = 1, 20 do
 			lens.CFrame = eye
@@ -138,6 +138,9 @@ do
 		local root = card()
 		local edge = root.Position.X.Offset - root.Size.X.Offset / 2
 		check(edge > Mock.require(Arcade.client:FindFirstChild("Hud")).menuEdge(), `turned {degrees}: the card's left edge is at {edge}`)
+		local across, down = Mock.require(Arcade.client:FindFirstChild("Hud")).purseEdge()
+		local top = root.Position.Y.Offset - root.Size.Y.Offset
+		check(edge + root.Size.X.Offset <= 1280 - across or top >= down, `turned {degrees}: the card's top is at {top}`)
 	end
 	lens.CFrame = was
 	walkAway(id)
