@@ -115,11 +115,11 @@ local function loop(s: any): Goal
 	end
 	local tierNow = s.tiers and s.tiers[s.tier]
 	if s.built and not unplayed(s) then
-		-- a button comes before the machine's next step only when that one costs over twice as much, and never takes the
+		-- a button comes before the machine's next step only when that one costs over three times as much, and never takes the
 		-- coins of the next play (design/economy_sim.py buys the same way)
 		local _, step = clawStep(s)
 		for _, thing in Builds.offers(s) do
-			if not thing.vip and Builds.ready(s, thing.id, false) and Builds.price(s, thing.id) <= (step or math.huge) / 2
+			if not thing.vip and Builds.ready(s, thing.id, false) and Builds.price(s, thing.id) <= (step or math.huge) * 0.3
 				and s.coins - Builds.price(s, thing.id) >= (if tierNow then tierNow.playCost else 0) then
 				return { step = 1, words = `Step on the button to build: {thing.name}.`, short = `Build: {thing.name}!`,
 					target = "build", build = thing.id, progress = 1, count = "READY TO BUILD" }
