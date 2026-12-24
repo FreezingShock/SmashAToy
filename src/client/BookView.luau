@@ -116,7 +116,8 @@ function BookView.new(parent: Instance, compact: boolean, position: UDim2, size:
 		if what.line then
 			local line = Ui.text({ Name = "Line", Position = UDim2.fromOffset(2, y), Size = UDim2.new(1, -4, 0, lineTall - 4), FontFace = Theme.Fonts.body,
 				TextSize = L.line, TextScaled = true, TextColor3 = C.soft, Text = what.line, Parent = about })
-			Ui.make("UITextSizeConstraint", { MaxTextSize = L.line, MinTextSize = 8, Parent = line })
+			-- with no button under it there is room to say it louder
+			Ui.make("UITextSizeConstraint", { MaxTextSize = if what.button then L.line else math.floor(L.line * 1.4), MinTextSize = 8, Parent = line })
 		end
 		if what.button then
 			local go = Ui.button({ parent = if broad and not on.pin then about else foot, face = what.button.face, text = what.button.text, icon = what.button.icon, size = UDim2.new(1, -8, 0, L.button),

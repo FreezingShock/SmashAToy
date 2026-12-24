@@ -7,7 +7,7 @@ CharmShelves.WIDTH = 11
 CharmShelves.BASE = 1.4 -- top of the plinth, where the last row stands
 CharmShelves.STEP = 2.02 -- from one shelf to the next
 CharmShelves.TOP = CharmShelves.BASE + CharmShelves.STEP * 7 + 0.1
-CharmShelves.CELL = 0.17 -- one voxel of a charm
+CharmShelves.CELL = 0.113 -- one voxel of a charm
 
 -- the top of a rarity's shelf, Common the highest
 function CharmShelves.y(row: number): number

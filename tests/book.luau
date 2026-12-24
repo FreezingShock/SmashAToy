@@ -72,7 +72,7 @@ local function press(name: string)
 	local button = find(name)
 	if not button then
 		for _, d in root:GetDescendants() do
-			if d.ClassName == "TextButton" and words(d) == name then
+			if d.ClassName == "TextButton" and string.find(`|{words(d)}|`, `|{name}|`, 1, true) then
 				button = d
 				break
 			end
@@ -190,41 +190,62 @@ press("TOOLS")
 press("TOYS")
 check(not shows("NEW"), "nor is any after turning away")
 
+-- the other pages: one scroll, a card opens the enlarged view, BACK and the tab go back
+local function open(): boolean
+	local shown = 0
+	for _, d in root:GetDescendants() do
+		shown += if d.Name == "View" and d.Visible and d.Parent.Visible then 1 else 0
+	end
+	return shown == 1
+end
+
 press("Entry_" .. common[1].id)
--- a toy of yours can be tried on in every trait and size
 press("TRY TRAITS")
-check(shows("1 in 80"), "trait odds are shown")
+check(shows("1 in 80") and shows("1 in 500"), "every trait and size says its odds")
 press("Entry_trait_galaxy")
-check(shows(`1 in 4,000`) and shows("x22"), "the picked trait's chance and worth")
-press("Page_SIZES")
-check(shows("1 in 500"), "size odds are shown")
-press("Entry_size_colossal")
-check(shows("x" .. Economy.Sizes.colossal.value), "the picked size's worth")
+check(open() and shows("1 in 4,000") and shows("x22"), "a pressed trait opens with its chance and worth")
+press("Try_" .. common[1].id)
+check(find("TraitPage") and words(find("TraitPage").View):find(common[1].name, 1, true), "it is tried on the toy that was pressed")
+press("TRAITS")
+check(not open(), "the tab pressed again goes back to all of them")
 
--- tools and machines
 press("TOOLS")
+check(find("Entry_hammer") and find("Entry_nuke") and not open(), "every weapon is on one page")
 press("Entry_nuke")
-check(find("UPGRADES") or shows("UPGRADES"), "a locked tool points to UPGRADES")
-press("MACHINES")
-check(shows("0 of 8 machines found"), "machines are counted")
--- the drawers beside the tools: what you own, and what you do not
-press("TOOLS")
-press("Filter_owned")
-check(find("Entry_hammer") and not find("Entry_nuke"), "OWNED shows only your tools")
-press("Filter_missing")
-check(find("Entry_nuke") and not find("Entry_hammer"), "MISSING shows the rest")
-press("Filter_all")
+check(open() and shows("GET IT"), "a weapon not owned points to UPGRADES")
+press("Tier_COSMIC")
+check(shows("LEVEL 20"), "its last tier can be looked at first")
+find("ToolPage"):FindFirstChild("Back", true).Activated:Fire()
+check(not open(), "BACK goes back")
 
--- what one page wrote under the showcase never stays on the next
-press("TRAITS")
-check(find("Benefit_Chance"), "a trait says its chance")
-press("TOYS")
-check(find("ToyPage").Visible and not find("DetailBox").Visible, "back on TOYS its own page shows")
-press("TRAITS")
-press("TOOLS")
-check(not find("Benefit_Chance") and find("Benefit_Damage") and count("Benefit_Damage") == 1, "and on TOOLS the tool's")
 press("MACHINES")
-check(find("Benefit_Toys inside") and not find("Benefit_Damage"), "and on MACHINES the machine's")
+check(shows("0/7") or shows("1/7"), "machines are counted")
+press("Entry_drop_common_1")
+check(shows("SEE ODDS"), "a machine leads to its odds")
+press("Stage_3")
+check(words(find("MachinePage").View):find("III", 1, true), "its stages can be looked at")
+
+press("CHARMS")
+check(shows("0/28") and shows("+3%") and shows("Bag space"), "the charms say what they give")
+press("Entry_marble")
+check(open() and shows("+8%"), "one opens with its power, and twice that for the full row")
+state.charms = {}
+for _, id in { "lost_button", "lucky_die", "marble", "spare_key" } do
+	state.charms[id] = true
+end
+draw()
+check(shows("POWERS DOUBLED"), "a row that fills up says so while it is open")
+press("Reward_charms:Common:full")
+check(sent[#sent] == "claim charms:Common:full", "and is claimed there")
+state.claimed["charms:Common:full"] = true
+panel.draw(state)
+check(count("Flying") > 0, "its coins fly to the wallet")
+Mock.step(2)
+press("CHARMS")
+check(shows("NEW"), "charms found since the last look are new")
+press("TOOLS")
+press("CHARMS")
+check(not shows("NEW"), "and not after the page was turned")
 
 -- coins fly once the server says a tool reward is paid, and clear themselves away
 press("TOOLS")

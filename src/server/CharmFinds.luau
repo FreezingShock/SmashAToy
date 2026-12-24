@@ -15,7 +15,7 @@ type Session = Sessions.Session
 
 local CharmFinds = {}
 
--- Looks into a Core and writes down the charm it held, if any. Quiet: for a player who is leaving.
+-- Looks into a Core and writes down the charm it held, if any, and pays for the find. Quiet: for a player who is leaving.
 function CharmFinds.roll(data: Rules.Data, core: Loose.Piece): Charms.Charm?
 	if not core.charm or not core.rarity then
 		return nil
@@ -23,13 +23,14 @@ function CharmFinds.roll(data: Rules.Data, core: Loose.Piece): Charms.Charm?
 	local charm = Charms.roll(data.charms, core.rarity, Economy.Charms.chance, math.random(), math.random())
 	if charm then
 		data.charms[charm.id] = true
+		Rules.earn(data, Economy.Charms.find[charm.rarity])
 	end
 	return charm
 end
 
 -- the find itself: the charm rises where the Core lay, and takes its place in the cabinet
 function CharmFinds.show(session: Session, charm: Charms.Charm, at: Vector3)
-	Sessions.send(session.player, "charm", { id = charm.id, at = at, found = Charms.count(session.data.charms, charm.rarity) })
+	Sessions.send(session.player, "charm", { id = charm.id, at = at, found = Charms.count(session.data.charms, charm.rarity), coins = Economy.Charms.find[charm.rarity] })
 	CharmCabinet.show(session.plot.model, session.data.charms)
 	session.dirty = true
 end
