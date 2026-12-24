@@ -137,19 +137,18 @@ local function draw()
 
 	-- now, and what comes next
 	local nowName = if tier < 1 then "NOT BUILT" else ClawPath.nameOf(tier, stage)
-	local row = Ui.clear({ Name = "Step", Position = UDim2.fromOffset(pad, y), Size = UDim2.fromOffset(left, size.name + 6), Parent = body })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = row })
-	local function word(order: number, said: string, color: Color3, textSize: number)
-		local label = Ui.text({ LayoutOrder = order, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1),
-			TextSize = textSize, TextColor3 = color, TextWrapped = false, Text = said, Parent = row })
-		Theme.outline(label, nil, 0.1)
+	-- one line that shrinks to fit: LEGENDARY I > LEGENDARY II is wider than the card
+	local function tinted(said: string, color: Color3): string
+		return `<font color="#{color:ToHex()}">{said}</font>`
 	end
-	word(1, nowName, if tier < 1 then C.muted else colorOf(Rarity.Order[tier]), size.name)
+	local said = tinted(nowName, if tier < 1 then C.muted else colorOf(Rarity.Order[tier]))
 	if stop then
-		word(2, ">", C.text, math.floor(size.name * 0.8))
-		word(3, ClawPath.nameOf(stop.tier, stop.stage), colorOf(Rarity.Order[stop.tier]), size.name)
+		said ..= `  {tinted(">", C.text)}  {tinted(ClawPath.nameOf(stop.tier, stop.stage), colorOf(Rarity.Order[stop.tier]))}`
 	end
+	local step = Ui.text({ Name = "Step", Position = UDim2.fromOffset(pad, y), Size = UDim2.fromOffset(left, size.name + 6), RichText = true,
+		TextScaled = true, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = said, Parent = body })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = size.name, Parent = step })
+	Theme.outline(step, nil, 0.1)
 	y += size.name + 8
 
 	if stop then

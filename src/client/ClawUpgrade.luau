@@ -40,7 +40,7 @@ local KINDS: { [string]: { name: string, find: (string?) -> Model?, models: any,
 	cannon = { name = "Toy Cannon", find = Machine.cannon, models = CannonMachines, owner = CannonGame },
 }
 
-type Show = { data: any, show: MorphShow.Show, plan: any, started: number, origin: CFrame, listener: RBXScriptConnection }
+type Show = { data: any, show: MorphShow.Show, plan: any, started: number, origin: CFrame, listener: RBXScriptConnection, tell: boolean? }
 type Watch = { show: Show, from: CFrame, fov: number, ending: number?, input: RBXScriptConnection }
 
 local shows: { [Instance]: Show } = {}
@@ -54,6 +54,13 @@ end
 -- true while the camera is on the machine
 function ClawUpgrade.watching(): boolean
 	return watch ~= nil
+end
+
+-- after a new rarity: what changed, in one card (UpgradeResult)
+local function result(data: any)
+	if Hud.free() and not Hud.isPanelOpen() then
+		Hud.open("upgraded", { tab = data.machine or "claw", item = `{data.fromTier} {data.from.stage} {data.tier}` })
+	end
 end
 
 -- camera ------------------------------------------------------------------------------------------
@@ -71,6 +78,9 @@ local function endWatch()
 	Prompts.setHidden("clawUpgrade", false)
 	Hud.setBusy(false)
 	setFrozen(false)
+	if w.show.tell then
+		result(w.show.data) -- the machine finished while the camera was still on it
+	end
 end
 
 local function beginWatch(show: Show)
@@ -130,11 +140,6 @@ local function track(show: MorphShow.Show, origin: CFrame, object: Instance, fre
 	end
 end
 
--- after a new rarity: what changed, in one card (UpgradeResult)
-local function result(data: any)
-	Hud.open("upgraded", { tab = data.machine or "claw", item = `{data.fromTier} {data.from.stage} {data.tier}` })
-end
-
 function ClawUpgrade.start(data: any)
 	local kind = KINDS[data.machine or "claw"]
 	local machine = kind.find(data.room)
@@ -191,8 +196,14 @@ function ClawUpgrade.start(data: any)
 			listener:Disconnect()
 			if mine then
 				owner.showToys(true)
-				if data.newRarity and Hud.free() and not Hud.isPanelOpen() then
-					result(data)
+				if data.newRarity then
+					-- the screen is busy until the camera is back: then it is the camera that shows it
+					local w = watch
+					if w and w.show.data == data then
+						w.show.tell = true
+					else
+						result(data)
+					end
 				end
 			end
 		end,
