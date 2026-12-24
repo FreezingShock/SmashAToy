@@ -21,6 +21,7 @@ local WorkerJobs = require(Shared.WorkerJobs)
 local Server = script.Parent.Parent
 local Checkout = require(Server.Checkout)
 local Coop = require(Server.Coop)
+local Funnels = require(Server.Funnels)
 local Loose = require(Server.Loose)
 local Sessions = require(Server.Sessions)
 local ToyPad = require(Server.ToyPad)
@@ -47,6 +48,21 @@ end
 
 local tellNearby = Coop.tell
 
+-- Breaks all that is left of the player's toy at once (the free gift of server/Features/Stay). The parts
+-- and the Core drop as they would from a hit.
+function Smash.burst(session: Session)
+	local view = session.pad
+	if not view then
+		return
+	end
+	local removed, fallen = view:carve(view.grid:ordinary())
+	table.move(fallen, 1, #fallen, #removed + 1, removed)
+	ToyPad.spill(session, removed, view.cframe.Position, { pieces = 40, fling = 1.6 })
+	Coop.took(session, session.player, #removed)
+	Coop.finish(session)
+	session.dirty = true
+end
+
 -- the part of a hit that changes the toy
 local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vector3)
 	local view, info = host.pad, host.padInfo
@@ -57,6 +73,7 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 	if toward then
 		Loose.gather(session.player, toward)
 	end
+	Funnels.hit(session)
 	local data = session.data
 	local big = math.random() < Rules.toolPerk(Economy, tool, Rules.toolLevel(data, tool.id)) + Prestige.perk(data, "bigHit")
 	-- the first hit on a toy nobody has touched yet

@@ -174,7 +174,6 @@ end
 -- the models ------------------------------------------------------------------------------------------------------------
 do
 	local Machines = Mock.require(shared:FindFirstChild("Models"):FindFirstChild("CannonMachines"))
-	local Sign = Mock.require(shared.Models:FindFirstChild("Cannons"):FindFirstChild("Sign"))
 	local K = Config.Cannon
 	local looks = { { "Covered", 0 } }
 	for _, rarity in Machines.Order do
@@ -206,13 +205,6 @@ do
 	end
 	check(counts[2] < counts[3] and counts[3] < counts[4], "every stage is grander")
 	print("parts:", table.concat(counts, " "))
-	for _, state in {
-		{ tier = 0, stage = 0, claw = 2 }, { tier = 0, stage = 0, claw = 6, cost = 500000 }, { tier = 5, stage = 1, claw = 6, cost = 90000 },
-		{ tier = 6, stage = 3, claw = 6 }, { tier = 7, stage = 3, claw = 7 },
-	} do
-		local here, following, price = Sign.words(state)
-		check(#here > 0 and #following > 0 and #price > 0 and #Sign.parts(state) > 30, "the board says something at every step")
-	end
 end
 
 Arcade.done("Toy Cannon rules")

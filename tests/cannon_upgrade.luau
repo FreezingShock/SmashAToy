@@ -1,7 +1,8 @@
 -- lune run tests/cannon_upgrade   (from the game folder)
--- The Toy Cannon's upgrade board, through the real client: locked until a Mythic claw machine, building the
+-- The Toy Cannon's upgrades, through the real client: locked until a Mythic claw machine, building the
 -- cannon, buying its steps, fuses only once it stands, and what a save keeps.
 local Arcade = require("./arcade")
+local roblox = require("@lune/roblox")
 local Mock = require("./mock")
 local check, shared = Arcade.check, Arcade.shared
 
@@ -14,10 +15,28 @@ local RULES = Economy.Cannon
 local game = Arcade.start()
 game.enter()
 local last, player, plot = game.last, game.player, game.plot
-local machine, sign = plot:FindFirstChild("CannonMachine"), plot:FindFirstChild("CannonSign")
+local machine = plot:FindFirstChild("CannonMachine")
 local session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
 local data = session.data
 
+local prompts = Mock.game:GetService("ProximityPromptService")
+local prompt = machine:FindFirstChild("CannonUpgrade", true)
+local function words(): string
+	local out = {}
+	local card = game.gui:FindFirstChild("UpgradeCard", true)
+	for _, d in card and card:GetDescendants() or {} do
+		if d.ClassName == "TextLabel" then
+			table.insert(out, d.Text)
+		end
+	end
+	return table.concat(out, " | ")
+end
+local function walkUp()
+	game.goTo(prompt.Parent.Position)
+	Mock.workspace.CurrentCamera.CFrame = machine:GetAttribute("Origin")
+	prompts.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(0.6)
+end
 local function use(model: any, prompt: string)
 	table.clear(last)
 	local point = model:FindFirstChild("PromptPoint", true)
@@ -33,10 +52,10 @@ end
 
 check(machine:GetAttribute("Look") == "cannon_covered", "a new player's cannon is under a cover")
 check(not game.gui:FindFirstChild("Fuses", true).Visible, "and no fuse counter shows")
-use(sign, "CannonUpgrade")
-check(last.openCannonPath and string.find(game.texts(), "TOY CANNON", 1, true), "its board opens the path")
-check(string.find(game.texts(), "LOCKED", 1, true) and string.find(game.texts(), "Mythic", 1, true), "which says what it waits for")
-check(not string.find(game.texts(), "UNCOMMON", 1, true), "and only shows its own rarities")
+walkUp()
+check(string.find(words(), "UPGRADE TOY CANNON", 1, true) and string.find(words(), "NOT BUILT", 1, true), "walking up opens its card")
+check(string.find(words(), "Mythic", 1, true), "which says what it waits for")
+prompts.PromptHidden:Fire(prompt)
 data.coins = 1e9
 game.toServer:FireServer("cannonUp")
 Mock.step(0.3)
@@ -44,20 +63,22 @@ check(data.cannonTier == 0 and data.coins == 1e9, "no building before the claw m
 check(not plot:FindFirstChild("FuseStand"), "a covered cannon cannot be played")
 
 data.tier, data.clawStage = RULES.needs, 1
-Mock.require(Arcade.server:FindFirstChild("CannonUpgrade")).sign(session) -- a real claw upgrade does this
 sync()
-use(sign, "CannonUpgrade")
-local prompt = sign:FindFirstChild("CannonUpgrade", true)
-check(prompt.ActionText == "BUY 1 TIER" and prompt:GetAttribute("PromptPrice") == "500,000", "the prompt says what it buys, the price beside it")
-check(string.find(game.texts(), "BUY 1 TIER", 1, true), "and so does the window")
+walkUp()
+check(string.find(words(), "UPGRADE", 1, true) and string.find(words(), "LEGENDARY I", 1, true), "a Mythic claw lets it be built")
 local path = Cannon.upgradePath(data, Economy)
 check(path[1].cost == RULES.build and #path == 6, "a Mythic claw opens Legendary and Mythic")
-game.click("Buy")
-Mock.step(Morph.times(3).total + 0.5)
+game.gui:FindFirstChild("UpgradeCard", true):FindFirstChild("Buy", true).Activated:Fire()
+Mock.step(Morph.times(3).total + 1)
+for _, d in game.gui:GetDescendants() do
+	if d.Name == "Continue" then
+		d.Activated:Fire()
+	end
+end
+prompts.PromptHidden:Fire(prompt)
+Mock.step(0.5)
 check(data.cannonTier == 5 and data.cannonStage == 1 and data.coins == 1e9 - RULES.build, "building it costs its price")
 check(machine:GetAttribute("Look") == "cannon_legendary_1", "the cover turns into the first cannon")
-check(string.find(sign:GetAttribute("Look"), "LEGENDARY", 1, true), "the board says so")
-check(prompt.ActionText == "BUY 1 STAGE", "then a stage")
 check(data.fuses == RULES.start, "with fuses to start")
 check(game.gui:FindFirstChild("Fuses", true).Visible, "and a counter for them")
 check(#Mock.workspace:FindFirstChild("CannonToys"):GetChildren() == 23, "its shelves are full")

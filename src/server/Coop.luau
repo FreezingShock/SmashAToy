@@ -18,6 +18,7 @@ local Server = script.Parent
 local Checkout = require(Server.Checkout)
 local Friends = require(Server.Friends)
 local Sessions = require(Server.Sessions)
+local Funnels = require(Server.Funnels)
 local ToyPad = require(Server.ToyPad)
 
 type Session = Sessions.Session
@@ -236,6 +237,7 @@ function Team.finish(host: Session)
 	end
 	local middle = host.plot.padPosition + Vector3.new(0, 6, 0)
 	ToyPad.finish(host, helpers)
+	Funnels.broke(host)
 	if Checkout.perk(host, "confetti") > 1 then
 		-- the Confetti Smash pass: everyone near sees it
 		send(host.player, "confetti", { position = middle, toy = true })
