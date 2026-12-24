@@ -1,6 +1,6 @@
 -- The bag on a player's back, and how full it is. Looks only, no physics. The server builds it, so everyone sees
 -- it; the bar and everything that moves are played by each client (client/BagFills), which reads the model's
--- attributes: Bag, its id; Fill, 0 to 1; Words, what the bar says; Scale; Frame, where it sits on the torso.
+-- attributes: Bag, its id; Fill, 0 to 1; Words, what the bar says; Scale; Frame, where it sits on the torso; Pieces, how many move.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -99,13 +99,13 @@ function BagView.wear(character: Model?, bag: any)
 	end
 	local old = character:FindFirstChild(NAME)
 	local fill, said = old and old:GetAttribute("Fill") or 0, old and old:GetAttribute("Words") or ""
-	if old then
-		old:Destroy()
-	end
 	local torso = (character:FindFirstChild("UpperTorso")
 		or character:FindFirstChild("Torso")
 		or character:FindFirstChild("HumanoidRootPart")) :: BasePart?
 	if not torso then
+		if old then
+			old:Destroy()
+		end
 		return
 	end
 	local list = BagModels.raw(bag.id)
@@ -119,6 +119,7 @@ function BagView.wear(character: Model?, bag: any)
 	model:SetAttribute("Frame", frame)
 	model:SetAttribute("Fill", fill)
 	model:SetAttribute("Words", said)
+	local pieces = 0
 	for _, part in model:GetChildren() :: { any } do
 		local rest = part.CFrame
 		local at = frame * (CFrame.new(rest.Position * s) * rest.Rotation)
@@ -126,6 +127,7 @@ function BagView.wear(character: Model?, bag: any)
 		part.CFrame = torso.CFrame * at
 		local piece = part:GetAttribute("Piece")
 		if piece then
+			pieces += 1
 			-- a client moves these about their rest, which for the bar is a full bag
 			local joint = Instance.new("Motor6D")
 			joint.Name = "Joint"
@@ -143,7 +145,12 @@ function BagView.wear(character: Model?, bag: any)
 	end
 	local trim, color = bag.trim, bag.color
 	straps(model, torso, Color3.fromRGB(color[1] * 0.7, color[2] * 0.7, color[3] * 0.7), Color3.fromRGB(trim[1], trim[2], trim[3]))
+	model:SetAttribute("Pieces", pieces)
+	-- the old one goes last, so the back is never bare
 	model.Parent = character
+	if old then
+		old:Destroy()
+	end
 end
 
 local function short(n: number): string
@@ -172,6 +179,10 @@ function BagView.fill(character: Model?, voxels: number, room: number, endless: 
 	share = math.floor(share * 500 + 0.5) / 500 -- small enough to look smooth, big enough not to send every crumb
 	if model:GetAttribute("Fill") ~= share then
 		model:SetAttribute("Fill", share)
+	end
+	local label = model:FindFirstChild("Words", true)
+	if label and label.Text == "" then
+		label.Text = said -- there from the first frame; from then on each client writes it
 	end
 	if model:GetAttribute("Words") ~= said then
 		model:SetAttribute("Words", said)

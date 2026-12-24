@@ -19,8 +19,8 @@ local TICK, FAR_TICK = 1 / 60, 1 / 20 -- your own bag, and others
 local FOLLOW = 9 -- how quickly the bar catches up
 local HIDDEN = Vector3.one * 0.05
 
-type Piece = { part: BasePart, joint: any, spec: any, rest: CFrame, size: Vector3, back: CFrame, shown: number }
-type Worn = { pieces: { Piece }, bar: any, scale: number, label: TextLabel?, words: string?, share: number, drawn: number, full: number, nextTick: number }
+type Piece = { part: BasePart, joint: any, spec: any, rest: CFrame, size: Vector3, shown: number }
+type Worn = { pieces: { Piece }, bar: any, scale: number, frame: CFrame, label: TextLabel?, words: string?, share: number, drawn: number, full: number, nextTick: number }
 
 local worn: { [Instance]: Worn } = {}
 
@@ -30,7 +30,8 @@ local function read(model: Instance): Worn?
 		return nil
 	end
 	local list, bar = BagModels.raw(id)
-	local made: Worn = { pieces = {}, bar = bar, scale = scale, label = nil, words = nil, share = model:GetAttribute("Fill") or 0, drawn = -1, full = 0, nextTick = 0 }
+	local found = 0
+	local made: Worn = { pieces = {}, bar = bar, scale = scale, frame = frame, label = nil, words = nil, share = model:GetAttribute("Fill") or 0, drawn = -1, full = 0, nextTick = 0 }
 	for _, part in model:GetChildren() do
 		local index = part:GetAttribute("Piece")
 		local joint = part:FindFirstChild("Joint")
@@ -39,6 +40,7 @@ local function read(model: Instance): Worn?
 		elseif not joint then
 			return nil -- still arriving
 		end
+		found += 1
 		local spec = list[index]
 		if spec.part == "pane" then
 			made.label = part:FindFirstChild("Words", true) :: any
@@ -48,10 +50,10 @@ local function read(model: Instance): Worn?
 		local rest = CFrame.new(spec[2][1], spec[2][2], spec[2][3]) * CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3]))
 		table.insert(made.pieces, {
 			part = part :: BasePart, joint = joint, spec = spec, rest = rest,
-			size = Vector3.new(spec[1][1], spec[1][2], spec[1][3]) * scale, back = joint.C0:Inverse() * frame, shown = part.Transparency,
+			size = Vector3.new(spec[1][1], spec[1][2], spec[1][3]) * scale, shown = part.Transparency,
 		})
 	end
-	return if made.label then made else nil
+	return if made.label and found == model:GetAttribute("Pieces") then made else nil -- a piece left out now would stand still for good
 end
 
 local function draw(bag: Worn, share: number, t: number, moves: boolean)
@@ -84,7 +86,8 @@ local function draw(bag: Worn, share: number, t: number, moves: boolean)
 			size *= grown
 		end
 		piece.part.Size = size
-		piece.joint.Transform = piece.back * CFrame.new(rest.Position * scale) * rest.Rotation
+		-- never its Transform: the Animator of the character sets that back every frame
+		piece.joint.C0 = bag.frame * CFrame.new(rest.Position * scale) * rest.Rotation
 	end
 end
 

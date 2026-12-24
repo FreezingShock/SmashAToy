@@ -4,7 +4,7 @@ Numbers live in `src/shared/Economy.luau`. The [design doc](https://claude.ai/ar
 
 ## Loop
 
-Pay, pick the toy you want, watch the claw go to it, see where the dice push it, watch the reveal, smash the toy, collect the parts, sell, upgrade. About 40 to 60 seconds a round.
+Pay, pick the toy you want, watch the claw go to it, see what the dice do to it, watch the reveal, smash the toy, collect the parts, sell, upgrade. About 40 to 60 seconds a round.
 
 ## Start
 
@@ -16,8 +16,12 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 - A toy rarer than the machine stands on the hardest spots, waits 3 plays then leaves, and is only 1.5x tougher to smash per step above the machine. One spot holds a toy not won yet (the lowest rarity missing, never Divine). After 10 wins with nothing above the machine's rarity, the next play is a Lucky Play (`golden` in code): nothing below it (on a Common machine, every rarity above Common twice as often).
 - A play costs coins (the pool's own price per level, about `playCost` of the machine's rarity). Someone who cannot pay plays Common I free, so nobody gets stuck. Dying or leaving mid-game gives the fee back.
 - Thirteen toys stand in the machine, each with its own trait and size roll. One tap or click on a toy picks it (keys or a gamepad step between them), the claw travels there by itself, then the dice push it. It grabs the toy it ends over, or the nearest one; no card leaves it over the shaft. Over every toy is the chance, in percent, of ending on it with the lit pick (`src/shared/Landing.luau`). A play that costs coins or a ticket is charged at GRAB, after those show; the first tap on a toy only picks it, BACK leaves without paying, and the 20 second clock running out buys nothing. A free play goes to the lit toy when the clock runs out.
-- Over a toy, the claw does not go straight down. Five voxel dice tumble, land and fly into it one by one (`src/shared/Drift.luau`, faces in `Economy.Drift.dice`): an arrow moves the claw one toy, hold keeps it still, gold keeps it still and adds 15% to the toy's worth, pull moves it one toy back to the pick, and a star counts toward the specials (three: a trait on every toy, or a second toy; four: every toy swaps places; five: all of them). The claw upgrade turns one die a level from Basic to Steel, Gold and Cosmic, with fewer arrows and more pulls. Then the claw goes down on whatever is under it, or the nearest toy if that is a gap. The server rolls and works out the result.
-  - Less drift: 6% per claw upgrade. More drift: 5% per rarity.
+- Over a toy, the claw does not go straight down. Three to seven voxel dice tumble, land and fly into it one by one (`src/shared/Drift.luau`, numbers in `Economy.Drift`, names in `src/shared/DiceKinds.luau`):
+  - Bad: a slip moves the claw one toy (up, left or right), a chipped die takes 10% off. Steady does nothing.
+  - Good: Pocket Gold adds 15%, a Magnet pulls the claw back, three Stars put a trait on every toy or grab a second one, four scramble the toys.
+  - Rare, each with its own scene: Sweet Deal (+50%), Growth Spurt (a size up), Enchantment (a trait, most likely the dice's own), Rank Up (a rarity up), Jackpot (x10), Mythic Roll, Big Bang (Colossal and a top trait), Vault Buster (x100) and DIVINE ROLL (Divine, x3, a trait, a size up). A roll for a rarity the toy already has pays x3.
+  - Luck comes 65% from the best of nine kinds (Oak, Frost, Inferno, Thunder, Midas, Brilliant, Prism, Galaxy, Celestial) and 35% from the claw gear, "Dice polish". A DIVINE ROLL goes from about 1 in 1,000,000 plays to 1 in 1,000. One play multiplies a toy by 1,000 at most.
+  - Saves from before keep five dice and the kind that matches their claw gear.
   - SKIP (F, or B on a gamepad), or a press once the dice have shown, jumps to the drop. Every die still counts.
 - The ODDS window shows the chance of every toy, trait and size before paying. Selling coins for Robux depends on that, so keep it.
 - How near the middle of the toy the claw comes down is the grade, and it sets the sale multiplier: Mint 1.25, Clean 1.1, Win 1.0 (`Economy.Qte`; claw upgrades widen both). What the claw touches is always won; it never drops a toy.

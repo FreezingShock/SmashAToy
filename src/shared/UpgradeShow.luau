@@ -12,6 +12,7 @@ local BOX = Vector3.new(15.5, 15.5, 13) -- the space a thing may fill
 export type Part = {
 	cf: CFrame, size: { number }, color: { number }, material: string, shape: string?, transparency: number?,
 	face: Vector3?, -- an eye or a mouth: which way it looks. Too fine for cubes, so it is drawn on them (MorphLod.drawn)
+	side: number?, -- which of several faces it belongs to
 	loose: boolean?, -- what a tier hangs around it: not counted in its size, so a thing never shrinks
 }
 
@@ -23,6 +24,7 @@ function UpgradeShow.fromSpecs(specs: { any }): { Part }
 		out[i] = {
 			cf = CFrame.new(at[1], at[2], at[3]) * CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3])),
 			size = spec[1], color = spec[3], material = spec[4], shape = spec[5], loose = spec.name == "Tier", transparency = spec.clear,
+			face = if spec.face then Vector3.new(spec.face[1], spec.face[2], spec.face[3]) else nil, side = spec.side,
 		}
 	end
 	return out

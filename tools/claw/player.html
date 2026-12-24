@@ -82,7 +82,8 @@ function sprite(text, color, [wide, tall, up], head) {
   s.scale.set(wide, tall, 1); s.position.y = head / 2 + up; s.renderOrder = 10
   return s
 }
-const live = new Map()
+const live = new Map(), skins = {}
+await Promise.all([...new Set(JSON.stringify(film.frames.map(f => f.parts.map(p => p[1].x?.skin))).match(/[a-z]{4,}/g) || [])].filter(n => n !== 'null').map(async n => { const t = await new THREE.TextureLoader().loadAsync(`/repo/art/dice/png/${n}.png`); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; skins[n] = t }))
 function put(id, p) {
   let o = live.get(id)
   if (!o) { o = new THREE.Group(); o.matrixAutoUpdate = false; live.set(id, o); scene.add(o) }
@@ -108,6 +109,12 @@ function put(id, p) {
   }
   if (p.t >= .99) return o
   const mesh = new THREE.Mesh(p.wedge ? wedge : p.h === 'Cylinder' ? tube : p.h === 'Ball' ? ball : box, material(p))
+  if (x.skin) { // a die's surface (Shared/DiceTextures)
+    const map = skins[x.skin] ||= Object.assign(new THREE.TextureLoader().load(`/repo/art/dice/png/${x.skin}.png`), { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })
+    const own = map.clone(); own.offset.set(x.u / x.tile, x.v / x.tile); own.repeat.set(p.s[0] / x.tile, p.s[1] / x.tile)
+    const over = new THREE.Mesh(x.clear ? new THREE.PlaneGeometry(1, 1).translate(0, 0, .52) : box, new THREE.MeshStandardMaterial({ map: own, roughness: .5, transparent: x.clear > 0, opacity: 1 - x.clear, emissive: '#fff', emissiveMap: own, emissiveIntensity: .25 }))
+    over.scale.set(...p.s).multiplyScalar(1.004); o.add(over)
+  }
   mesh.scale.set(...p.s); mesh.castShadow = p.t < .3 && p.m !== 'Neon'; mesh.receiveShadow = p.m !== 'Neon'
   o.add(mesh); return o
 }

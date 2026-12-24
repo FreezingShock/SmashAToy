@@ -59,7 +59,7 @@ local power = load("Breaking").power(toy, table.find(load("Rarity").Order, toy.r
 local state = {
 	coins = data.coins, bagValue = 18, toyBonus = 0.02, bagVoxels = 60, capsules = 0, capsuleToys = 0, fuses = 0, cannonTier = 0, cannonStage = 0, dropTier = 0, dropStage = 0,
 	drops = 0, tickets = 1, ticketLeft = 80, ticketEvery = 180, bagCores = {}, capacity = stats.bag, tier = 1, clawStage = 1, upgrades = costs, stats = stats, tiers = tiers,
-	bag = 1, bags = 1, stash = {}, stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = { [toy.id] = 1 }, seen = { claw = true }, claimed = {},
+	bag = 1, bags = 1, stash = {}, stashMax = Rules.StashMax, tools = data.tools, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = data.toolLevels, settings = {}, won = { [toy.id] = 1 }, seen = { claw = true }, claimed = {},
 	grabs = 3, plot = 1, expansion = 0, workers = {}, crew = {}, workerRoom = 0, workerTickets = 0, workerSince = 0, workerRolls = 0, loose = 0, playing = false, sold = 3,
 	toy = { id = toy.id, name = toy.name, number = 1, power = power, mult = 1, rarity = toy.rarity, left = 820, total = 1000 },
 	keepers = {}, store = { boosts = {}, full = {}, charges = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 900, scale = 1 },
@@ -92,8 +92,10 @@ local offers = {
 	kit = { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." },
 	nuke = { id = "mini_nuke", title = "THAT'S A BIG ONE!", line = "Blow up the whole toy and keep the parts." },
 	pass = { id = "double_coins", title = "YOU SELL A LOT!", line = "That's 10 sales this visit already." },
-	anywhere = { id = "roll_anywhere", title = "ROLL FROM ANYWHERE", line = "You're not at the machine. With this pass you don't have to be.",
-		free = "Or walk there for free: NO THANKS shows you the way." },
+	anywhere = { id = "roll_anywhere", title = "ROLL FROM ANYWHERE", line = "No walking back: press PLAY wherever you are and it starts.",
+		free = "Or walk there for free: just follow the arrow.", note = "Yours forever. Each play still costs what it did.",
+		works = { { icon = "claw_common", name = "CLAW" }, { icon = "capsule", name = "TOY DROP" }, { icon = "fuse", name = "TOY CANNON" },
+			{ icon = "worker_ticket", name = "WORKER CHUTE" } } },
 }
 local FPS = 30
 local function run(seconds: number, frame: (() -> ())?)

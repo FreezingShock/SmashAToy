@@ -812,7 +812,8 @@ function Prompts.update(dt: number, quiet: boolean)
 	local nearby = {}
 	if root and not quiet then
 		for prompt in tracked do
-			if shown[prompt] or not prompt.Enabled or (offered[prompt] and prompt:GetAttribute("UpgradeCard")) then
+			-- no reach: what it belongs to is not built yet (Unbuilt), so it has no beacon either
+			if shown[prompt] or not prompt.Enabled or prompt.MaxActivationDistance <= 0 or (offered[prompt] and prompt:GetAttribute("UpgradeCard")) then
 				continue
 			end
 			local position = positionOf(prompt)

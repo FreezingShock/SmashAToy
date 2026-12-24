@@ -3,6 +3,7 @@
 -- Roblox requires them on show before a play that can be paid for with bought coins, rounded no
 -- shorter than four places past the first digit that is not zero, with Odds.Note beside them.
 local Cannon = require(script.Parent.Cannon)
+local DiceKinds = require(script.Parent.DiceKinds)
 local Drop = require(script.Parent.Drop)
 local Drift = require(script.Parent.Drift)
 local Economy = require(script.Parent.Economy)
@@ -72,27 +73,34 @@ function Odds.sizes(luck: number?): { Line }
 	return extras(Traits.Sizes, "Normal size", luck or 1)
 end
 
-local FACES = {
-	{ id = "up", name = "Arrow up" }, { id = "left", name = "Arrow left" }, { id = "right", name = "Arrow right" },
-	{ id = "hold", name = "Hold" }, { id = "gold", name = "Gold", color = { 255, 217, 46 } }, { id = "pull", name = "Pull back" },
-	{ id = "star", name = "Star" },
-}
+local function faceLine(id: string, chance: number): Line
+	local roll = DiceKinds.roll(id) :: DiceKinds.Roll
+	return { id = id, name = roll.name, percent = chance * 100, oneIn = math.floor(10 / chance + 0.5) / 10, value = nil, color = roll.color }
+end
 
--- each face the dice of an upgrade level can show, as a share of all their faces: the chance a die lands on it,
--- averaged over the five. Faces none of them has are left out.
-function Odds.cards(level: number?): { Line }
-	local dice, out = Drift.dice(Economy, level or 0), {}
-	for _, face in FACES do
-		local share = 0
-		for _, die in dice do
-			for _, shown in die.faces do
-				share += if shown == face.id then 1 / #die.faces / #dice else 0
-			end
-		end
-		if share > 0 then
-			table.insert(out, { id = face.id, name = face.name, percent = share * 100, oneIn = math.floor(10 / share + 0.5) / 10, value = if face.id == "gold" then 1 + Economy.Drift.goldValue else 1,
-				color = face.color })
-		end
+-- each face one die of a set can show, with its chance
+function Odds.cards(set: Drift.Set): { Line }
+	local out = {}
+	for i, one in Drift.chances(Economy, set) do
+		out[i] = faceLine(one.id, one.chance)
+	end
+	return out
+end
+
+-- the rare rolls again, for a whole play: the chance that at least one of the dice shows it
+function Odds.rolls(set: Drift.Set): { Line }
+	local out = {}
+	for i, rare in Economy.Drift.rare do
+		out[i] = faceLine(rare.id, Drift.often(Economy, set, rare.id))
+	end
+	return out
+end
+
+-- the traits a rare roll can bring
+function Odds.rollTraits(set: Drift.Set, id: string): { Line }
+	local out = {}
+	for i, one in Drift.traits(Economy, set, id) do
+		out[i] = { id = one.trait.id, name = one.trait.name, percent = one.share * 100, oneIn = math.floor(10 / one.share + 0.5) / 10, value = one.trait.value, color = one.trait.color }
 	end
 	return out
 end
