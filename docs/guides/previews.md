@@ -65,7 +65,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 The upgrade card and the result card are `upgradecard` and `upgraded` of `tools/ui-preview/dump`, with `-phone` for a phone.
 
 ```
-lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [skip] [cards=push_left,big_right,gold_up,magnet,twister]
+lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [skip] [cards=push_left,hold,gold,pull,star]
 node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
 ```
 

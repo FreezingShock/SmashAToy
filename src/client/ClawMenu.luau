@@ -231,9 +231,9 @@ local function drawOdds(stage: Frame, state: any, color: Color3, compact: boolea
 	line("Size, rolled for each toy", C.cream, heading)
 	chips(Odds.sizes(luck.size), "size_", C.edge)
 	line("Trait and size values multiply.", C.soft, note)
-	line(`Each of the {Economy.Drift.cards} cards rolled before the claw goes down`, C.cream, heading)
-	chips(Odds.cards(), nil, C.edge)
-	line(`Arrows push the claw, each way as often as the others. A gold one adds {math.round(Economy.Drift.goldValue * 100)}% to what the toy is worth. A magnet lines the claw up with the nearest toy, a twister throws it anywhere, and a scramble makes all toys trade places. A twin grab brings the toy beside yours along, if you have room for it.`,
+	line(`Your {Economy.Drift.cards} dice, rolled after you pick a toy`, C.cream, heading)
+	chips(Odds.cards(state.upgrades and state.upgrades.claw.level), nil, C.edge)
+	line(`Each die has six faces, each as likely. An arrow moves the claw one toy. Hold keeps it still. Gold keeps it still and adds {math.round(Economy.Drift.goldValue * 100)}% to what the toy is worth. Pull moves it one toy back to your pick. Three stars put a trait on every toy or grab a second one, four scramble the toys, five do all of it. Better dice have fewer arrows.`,
 		C.soft, note)
 	line("Trait for all: which trait every toy gets for that play", C.cream, heading)
 	chips(Odds.starTraits(), "trait_", C.edge)

@@ -1,6 +1,6 @@
 -- Records a claw game from the real server and client scripts, for a preview outside Roblox.
 -- lune run tools/claw/film <out.json> [spot=8] [toy=id] [trait=id] [size=id] [phone] [tier=N]
---   [cards=push_up,gold_left,none,big_right,magnet,twister,twin,trait_golden,scramble] [skip] [leave] [line] [again]
+--   [cards=push_up,hold,gold,pull,star,twin,trait_golden,scramble] (five dice) [skip] [leave] [line] [again]
 --   [cannon] a round of the Toy Cannon: a miss, then a hit; its marks are aim, fly, miss, aim2, fly2, land, reveal, shown
 --   [drop] [stage=1..3] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip]
 -- drop: a round of Toy Drop instead, with those cards and nudges (which bounce, which key); its marks are
@@ -217,8 +217,11 @@ if args.cards and not args.drop then
 	claw.cards = {}
 	for word in string.gmatch(args.cards, "[%w_]+") do
 		local id, what = string.match(word, "^(%a+)_?(.*)$")
-		local card = Drift.card(K, id, #K.Cells, math.random)
-		card.way = if card.way and what ~= "" then what else card.way
+		-- a face of a die (push_left, hold, gold, pull, star) or a star special (trait_golden, twin, scramble)
+		local face = if id == "push" then what elseif id == "trait" or id == "twin" or id == "scramble" then "star" else id
+		local stars = if id == "trait" or id == "twin" then 3 elseif id == "scramble" then 4 else 1
+		local at = K.Cells[spot]
+		local card = Drift.card(K, face, #K.Cells, math.random, stars, id, { x = at[1], z = at[2] })
 		card.trait = if card.trait and what ~= "" then what else card.trait
 		table.insert(claw.cards, card)
 	end

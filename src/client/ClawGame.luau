@@ -17,6 +17,8 @@ local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Drift"))
 local Pool = require(Shared:WaitForChild("Pool"))
+local Landing = require(Shared:WaitForChild("Landing"))
+local Odds = require(Shared:WaitForChild("Odds"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
@@ -320,6 +322,31 @@ local function light(g: any, index: number?)
 		else nil)
 end
 
+-- the dice panel, and the chance of keeping the picked toy above it
+local function chance(g: any)
+	local dice = Rules.dice(Economy, g.level)
+	local counts, order = {}, {}
+	for _, die in dice do
+		if not counts[die.name] then
+			table.insert(order, die.name)
+		end
+		counts[die.name] = (counts[die.name] or 0) + 1
+	end
+	local kinds = {}
+	for _, name in order do
+		table.insert(kinds, `{counts[name]} {name}`)
+	end
+	ClawHud.dice(Odds.cards(g.level), table.concat(kinds, ", "))
+	g.keeps = g.keeps or {}
+	g.keeps[g.picked] = g.keeps[g.picked] or Landing.odds(K, Economy, g.toys, g.shapes, g.level, g.picked)[g.picked]
+	local prize, page = g.toys[g.picked], ClawHud.page()
+	if page then
+		local top = g.origin * Vector3.new(prize.x, K.Floor + g.shapes[g.picked].height + 0.5, prize.z)
+		local point, visible = Workspace.CurrentCamera:WorldToScreenPoint(top)
+		ClawHud.keep(g.keeps[g.picked], if visible then Vector2.new(point.X, point.Y) - page.AbsolutePosition else nil)
+	end
+end
+
 local function card(g: any, prize: Claw.Prize)
 	ClawHud.aim(g.deadline - now(), Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size),
 		math.floor(Economy.ToyTiers[prize.rarity or g.tier].value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5),
@@ -354,6 +381,9 @@ local function stepGuides(g: any)
 		g.ringStroke.Color = if locked then Theme.Colors.gold else Theme.Colors.text
 		light(g, g.picked)
 		card(g, g.toys[g.picked])
+		if g.phase == "aim" then
+			chance(g)
+		end
 	end
 end
 
@@ -732,26 +762,20 @@ local Hits: { [string]: (any, Rules.Card, Color3) -> () } = {}
 local function shove(g: any, card: Rules.Card, color: Color3, shake: number, pitch: number, scale: number)
 	g.shake = shake
 	Fx.play("arrow_push", pitch)
-	Particles.play(if card.id == "gold" then "push_gold" else "push", hubFrame(g).Position, { color = color, scale = scale })
+	Particles.play("push", hubFrame(g).Position, { color = color, scale = scale })
 end
 
 function Hits.push(g, card, color)
 	shove(g, card, color, 0.25, 1, 1)
 end
-function Hits.gold(g, card, color)
-	shove(g, card, color, 0.4, 0.75, 1)
+function Hits.gold(g, _, color)
+	g.shake = 0.25
+	Fx.play("arrow_gold")
+	Particles.play("push_gold", hubFrame(g).Position, { color = color })
 end
-function Hits.big(g, card, color)
-	shove(g, card, color, 0.7, 0.55, 1.7)
-end
-function Hits.magnet(g, _, color)
-	g.shake = 0.3
+function Hits.pull(g, card, color)
+	shove(g, card, color, 0.3, 1.2, 1)
 	Fx.play("brace_perfect")
-	Particles.play("brace", hubFrame(g).Position, { color = color, scale = 1.3 })
-end
-function Hits.twister(g, card, color)
-	shove(g, card, color, 0.5, 1.4, 1.3)
-	g.whirl = os.clock()
 end
 function Hits.twin(g, _, color)
 	g.shake = 0.4
@@ -810,7 +834,7 @@ end
 -- the cards hit the claw and the toys before it goes down
 local function drift(g: any)
 	phase(g, "drift")
-	g.dealt, g.toX, g.toZ, g.whirl = false, g.x, g.z, nil
+	g.dealt, g.toX, g.toZ = false, g.x, g.z
 	Fx.play("claw_lower")
 	-- the picked toy keeps a ring, to see how far the cards carry the claw from it
 	g.mark.Parent = folder
@@ -836,12 +860,6 @@ end
 
 local function stepDrift(g: any, dt: number)
 	local f, toX, toZ = Motion.follow(K.Drift.Follow, dt), g.toX, g.toZ
-	local t = if g.whirl then (os.clock() - g.whirl) / K.Drift.Show.twister else 1
-	if t < 1 then
-		-- a twister swings it round in circles that get smaller
-		local round, wide = t * math.pi * 6, K.Drift.Whirl * (1 - t)
-		toX, toZ = Claw.limit(K, toX + math.cos(round) * wide, toZ + math.sin(round) * wide)
-	end
 	g.x, g.z = Motion.lerp(g.x, toX, f), Motion.lerp(g.z, toZ, f)
 	g.pressed *= math.exp(-6 * dt)
 	g.stick = g.stick:Lerp(Vector2.zero, Motion.follow(8, dt))

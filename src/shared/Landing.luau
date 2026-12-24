@@ -1,156 +1,80 @@
 --!strict
--- How likely a picked toy is to end as each toy in the claw machine, counted from the same rules that play
--- the rolls (Drift.play and Claw.settle), so the odds shown can never drift from the game. Exact, apart from
--- a scramble landing the claw where two toys overlap. Pure: no Instances.
--- A play is a list of rolls; each roll is a list of moves with their chances. Today every roll is the card
--- deck (Landing.deck). Dice give each roll its own faces.
+-- How likely a picked toy is to end as each toy in the claw machine, counted over every way the player's dice
+-- can fall, with the same rules that play them (Drift.play and Claw.settle), so the odds shown can never drift
+-- from the game. Exact, apart from a scramble landing the claw where two toys overlap. Pure: no Instances.
 local Claw = require(script.Parent.Claw)
 local Drift = require(script.Parent.Drift)
 
 local Landing = {}
 
-export type Move = {
-	chance: number,
-	card: Drift.Card?, -- what it does to the claw; nil throws it anywhere, forgetting the rolls before
-	scramble: boolean?, -- and the toys trade places
-}
-type State = { x: number, z: number, mixes: number, weight: number }
-type States = { [number]: State }
+type State = { x: number, z: number, stars: number, mixes: number, weight: number }
 
--- one roll of the card deck
-function Landing.deck(economy: any): { Move }
-	local out: { Move } = {}
-	local still = 0 -- the cards that leave the claw and the toys where they are
-	for _, entry in economy.Drift.deck do
-		local id = entry.id
-		if id == "push" or id == "gold" or id == "big" then
-			for _, way in Drift.Ways do
-				table.insert(out, { chance = entry.chance / #Drift.Ways, card = { id = id, way = way } })
-			end
-		elseif id == "magnet" then
-			table.insert(out, { chance = entry.chance, card = { id = id } })
-		elseif id == "twister" then
-			table.insert(out, { chance = entry.chance })
-		elseif id == "scramble" then
-			table.insert(out, { chance = entry.chance, card = { id = "none" }, scramble = true })
+-- Returns the chance of each toy (by its index in `pit`, adding up to 1) when toy `picked` is picked with the
+-- dice of `level`. `shapes` runs parallel to `pit`.
+function Landing.odds(config: any, economy: any, pit: { Claw.Prize }, shapes: { Claw.Shape }, level: number, picked: number): { number }
+	local prize = pit[picked]
+	local states: { [number]: State } = {}
+	local function add(into: { [number]: State }, x: number, z: number, stars: number, mixes: number, weight: number)
+		local key = (math.floor(x * 1000 + 20000.5) * 100000 + math.floor(z * 1000 + 20000.5)) * 16 + stars * 2 + mixes
+		local state = into[key]
+		if state then
+			state.weight += weight
 		else
-			still += entry.chance
+			into[key] = { x = x, z = z, stars = stars, mixes = mixes, weight = weight }
 		end
 	end
-	table.insert(out, { chance = still, card = { id = "none" } })
+	add(states, prize.x, prize.z, 0, 0, 1)
+	for _, die in Drift.dice(economy, level) do
+		local next: { [number]: State } = {}
+		for _, state in states do
+			for _, face in die.faces do
+				local stars = state.stars + (if face == "star" then 1 else 0)
+				local card: Drift.Card = { id = "none" }
+				if face == "pull" then
+					card = { id = "pull", x = prize.x, z = prize.z }
+				elseif face == "gold" then
+					card = { id = "gold" }
+				elseif face ~= "hold" and face ~= "star" then
+					card = { id = "push", way = face }
+				end
+				local moved = Drift.play(config, economy, { card }, 1, state.x, state.z, pit)
+				-- the fourth star scrambles, once
+				local mixes = if face == "star" and stars == 4 then 1 else state.mixes
+				add(next, moved.x, moved.z, stars, mixes, state.weight / #die.faces)
+			end
+		end
+		states = next
+	end
+	local n = #pit
+	local out = table.create(n, 0)
+	for _, state in states do
+		local spot = Claw.settle(config, pit, shapes, state.x, state.z)
+		for i = 1, n do
+			-- a scramble moves every toy, so each other one is as likely to be under the claw
+			local here = if state.mixes == 0 then (if i == spot then 1 else 0) else (if i == spot then 0 else 1 / (n - 1))
+			out[i] += state.weight * here
+		end
+	end
 	return out
 end
 
-local function add(states: States, x: number, z: number, mixes: number, weight: number)
-	local key = (math.floor(x * 1000 + 20000.5) * 100000 + math.floor(z * 1000 + 20000.5)) * 16 + mixes
-	local state = states[key]
-	if state then
-		state.weight += weight
-	else
-		states[key] = { x = x, z = z, mixes = mixes, weight = weight }
-	end
-end
-
--- Returns a function: the chance of each toy (by its index in `pit`, adding up to 1) for a picked toy.
--- `rolls` is one list of moves per roll; `shapes` runs parallel to `pit`. `pause` is called now and then,
--- for a caller that must not freeze a frame.
-function Landing.prepare(config: any, economy: any, rolls: { { Move } }, pit: { Claw.Prize }, shapes: { Claw.Shape },
-	tier: number, level: number, pause: (() -> ())?): (number) -> { number }
-	local work = 0
-	local function advance(from: States, moves: { Move }): States
-		local out: States = {}
-		for _, state in from do
-			for _, move in moves do
-				local card = move.card
-				if card and move.chance > 0 then
-					local next = Drift.play(config, economy, { card }, 1, tier, level, state.x, state.z, pit)
-					add(out, next.x, next.z, state.mixes + (if move.scramble then 1 else 0), state.weight * move.chance)
-				end
+-- the chance of each star special in a play: a trait on every toy, a twin grab, a scramble
+function Landing.specials(economy: any): { trait: number, twin: number, scramble: number }
+	local count, star = economy.Drift.cards, 1 / #economy.Drift.dice[1].faces
+	local function atLeast(need: number): number
+		local total = 0
+		for k = need, count do
+			local ways = 1
+			for i = 1, k do
+				ways *= (count - k + i) / i
 			end
-			work += 1
-			if pause and work % 500 == 0 then
-				pause()
-			end
+			total += ways * star ^ k * (1 - star) ^ (count - k)
 		end
-		return out
+		return total
 	end
-
-	-- A throw forgets where the claw was, so everything after one is the same whatever was picked. Only the
-	-- number of scrambles before it has to be carried over.
-	local across, deep = table.unpack(Drift.Grid)
-	local places = across * deep
-	local thrown: States = {}
-	local mixed: { [number]: number } = { [0] = 1 } -- chance of this many scrambles so far
-	for _, moves in rolls do
-		thrown = advance(thrown, moves)
-		local throw, scramble = 0, 0
-		for _, move in moves do
-			if not move.card then
-				throw += move.chance
-			elseif move.scramble then
-				scramble += move.chance
-			end
-		end
-		if throw > 0 then
-			for mixes, chance in mixed do
-				for i = 0, across - 1 do
-					for j = 0, deep - 1 do
-						local x = (i / (across - 1) * 2 - 1) * config.Range.x
-						local z = (j / (deep - 1) * 2 - 1) * config.Range.z
-						local next = Drift.play(config, economy, { { id = "twister", x = x, z = z } }, 1, tier, level, 0, 0, pit)
-						add(thrown, next.x, next.z, mixes, chance * throw / places)
-					end
-				end
-			end
-		end
-		local after = {}
-		for mixes, chance in mixed do
-			after[mixes] = (after[mixes] or 0) + chance * (1 - scramble)
-			after[mixes + 1] = (after[mixes + 1] or 0) + chance * scramble
-		end
-		mixed = after
-	end
-
-	-- the chance the toy at a spot is still the one that stood there, after this many scrambles (every toy
-	-- moves in each, so it can only come back with a later one)
-	local n = #pit
-	local same: { number } = { [0] = 1 }
-	for i = 1, #rolls do
-		same[i] = (1 - same[i - 1]) / math.max(1, n - 1)
-	end
-	local function settle(states: States, into: { number })
-		for _, state in states do
-			local spot = Claw.settle(config, pit, shapes, state.x, state.z)
-			local stayed = same[state.mixes]
-			for i = 1, n do
-				into[i] += state.weight * (if i == spot then stayed else (1 - stayed) / (n - 1))
-			end
-		end
-	end
-	local shared = table.create(n, 0)
-	settle(thrown, shared)
-
-	return function(picked: number): { number }
-		local states: States = {}
-		add(states, pit[picked].x, pit[picked].z, 0, 1)
-		for _, moves in rolls do
-			states = advance(states, moves)
-		end
-		local out = table.clone(shared)
-		settle(states, out)
-		return out
-	end
-end
-
--- the chance at least one of `rolls` rolls is the card `id`
-function Landing.any(economy: any, id: string): number
-	local chance = 0
-	for _, entry in economy.Drift.deck do
-		if entry.id == id then
-			chance += entry.chance
-		end
-	end
-	return 1 - (1 - chance) ^ economy.Drift.cards
+	-- the third star sets one of trait or twin, the fifth the other
+	local one = (atLeast(3) + atLeast(5)) / 2
+	return { trait = one, twin = one, scramble = atLeast(4) }
 end
 
 return Landing

@@ -164,17 +164,16 @@ Config.Claw = {
 	CarrySpeed = 6.5, -- studs per second
 	-- the cards between the drop and the grab, in seconds
 	Drift = {
-		Spin = 0.8, -- all cards spin this long, then stop one by one
+		Spin = 0.8, -- all dice tumble this long, then stop one by one
 		LockGap = 0.13,
 		Wait = 0.15,
 		Gap = 0.55, -- from the card before to this one's hit
-		Blank = 0.24, -- the same for an X
-		Fly = 0.42, -- a card's flight from its place to the claw
+		Blank = 0.24, -- the same for a hold face
+		Fly = 0.42, -- a die's flight from its place to the claw
 		-- how long an effect plays before the next card
-		Show = { big = 0.2, magnet = 0.3, twister = 0.85, twin = 0.7, trait = 1.3, scramble = 1.4 },
+		Show = { pull = 0.3, twin = 0.7, trait = 1.3, scramble = 1.4 },
 		Settle = 0.35, -- after the last one, before the claw goes down
 		Follow = 11, -- how fast the claw swings to where a push sends it
-		Whirl = 1.7, -- studs across the circles a twister swings it in
 		Hop = 2.6, -- how high toys jump when they trade places
 		Lost = 4, -- with no answer for this long, the player aims again
 	},

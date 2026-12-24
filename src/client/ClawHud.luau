@@ -184,6 +184,52 @@ function ClawHud.tip(text: string)
 	tip.Text = text
 end
 
+-- While picking: what the player's dice can show, and above the picked toy the chance of keeping it.
+-- `lines` are Odds.cards, `kinds` says which dice they are ("3 Steel, 2 Basic")
+function ClawHud.dice(lines: { any }, kinds: string)
+	if not aimLayer or aimLayer:FindFirstChild("Dice") then
+		return
+	end
+	local row, wide = if compact then 17 else 30, if compact then 150 else 250
+	local panel = Ui.card({ Name = "Dice", AnchorPoint = Vector2.new(1, 0),
+		Position = if compact then UDim2.new(1, -16, 0, 74) else UDim2.new(1, -30, 0, 122),
+		Size = UDim2.fromOffset(wide, row * (#lines + 2) + 14), BackgroundColor3 = C.window, Parent = aimLayer }, C.violet)
+	local function words(text: string, y: number, size: number, color: Color3, x: number, align: Enum.TextXAlignment)
+		Ui.text({ Position = UDim2.fromOffset(x, y), Size = UDim2.new(1, -x - 10, 0, row), FontFace = Theme.Fonts.button, TextSize = size,
+			TextColor3 = color, TextXAlignment = align, TextWrapped = false, Text = text, ZIndex = 2, Parent = panel })
+	end
+	words("YOUR DICE", 6, if compact then 13 else 22, C.cream, 12, Enum.TextXAlignment.Left)
+	words(kinds, 6 + row, if compact then 10 else 15, C.muted, 12, Enum.TextXAlignment.Left)
+	for i, line in lines do
+		local y = 6 + row * (i + 1)
+		local icon = Icons.new(if line.id == "hold" then "drift_none" elseif line.id == "gold" then "gold_up"
+			elseif line.id == "pull" then "magnet" elseif line.id == "star" then "star" else "drift_" .. line.id, row - 4, panel)
+		icon.Position, icon.ZIndex = UDim2.fromOffset(10, y + 2), 2
+		words(line.name, y, if compact then 11 else 17, C.text, row + 14, Enum.TextXAlignment.Left)
+		words(`{math.floor(line.percent * 10 + 0.5) / 10}%`, y, if compact then 11 else 17, C.cream, row + 14, Enum.TextXAlignment.Right)
+	end
+end
+
+-- "Keep it: 43%" over the picked toy; `at` is its place on the screen in pixels, nil hides it
+function ClawHud.keep(chance: number?, at: Vector2?)
+	if not aimLayer then
+		return
+	end
+	local chip = aimLayer:FindFirstChild("Keep")
+	if not chip then
+		chip = Ui.card({ Name = "Keep", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(if compact then 118 else 196, if compact then 30 else 46),
+			BackgroundColor3 = C.window, Parent = aimLayer }, C.green)
+		Ui.text({ Name = "Text", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 15 else 24,
+			TextColor3 = C.text, TextWrapped = false, ZIndex = 2, Parent = chip })
+	end
+	chip.Visible = chance ~= nil and at ~= nil
+	if chance and at then
+		local point = at / scaler.Scale
+		chip.Position = UDim2.fromOffset(point.X, point.Y)
+		chip.Text.Text = `Keep it: {math.floor(chance * 100 + 0.5)}%`
+	end
+end
+
 -- a hit word that pops and fades
 function ClawHud.pop(text: string, color: Color3, seconds: number?)
 	word.Text, word.TextColor3, word.Visible = text, color, true

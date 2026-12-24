@@ -36,11 +36,11 @@ do
 		end
 	end
 	for _, way in Drift.Ways do
-		local state = Drift.play(K, Economy, { { id = "push", way = way } }, 1, 1, 0, hole.x + hole.w / 2 + 0.2, hole.z - hole.d / 2 - 0.2, {})
+		local state = Drift.play(K, Economy, { { id = "push", way = way } }, 1, hole.x + hole.w / 2 + 0.2, hole.z - hole.d / 2 - 0.2, {})
 		check(not over(state.x, state.z), `a push {way} beside the hole stays off it`)
 	end
-	local state = Drift.play(K, Economy, { { id = "twister", x = hole.x, z = hole.z } }, 1, 1, 0, 0, 0, {})
-	check(not over(state.x, state.z), "nor does a twister set it down there")
+	local state = Drift.play(K, Economy, { { id = "pull", x = hole.x, z = hole.z } }, 1, hole.x + 1, hole.z, {})
+	check(not over(state.x, state.z), "nor does a pull set it down there")
 end
 
 -- every toy can actually be won ---------------------------------------------
@@ -311,7 +311,7 @@ claw:start()
 Mock.step(1)
 claw:press()
 Mock.step(2.5)
-check(string.find(claw:texts(), "The cards push the claw", 1, true) and not string.find(claw:texts(), "SKIP", 1, true),
+check(string.find(claw:texts(), "The dice push the claw", 1, true) and not string.find(claw:texts(), "SKIP", 1, true),
 	"the first play says what the cards do")
 claw:press("F")
 claw:press()
@@ -420,7 +420,7 @@ claw:lift()
 check(claw.last.result.grade == "Mint", "the middle of a toy is Mint")
 Mock.step(12)
 check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "GOLDEN", 1, true) and string.find(claw:texts(), "1 IN 400", 1, true), "the reveal names it with its odds")
-local worth = Economy.ToyTiers[1].value * Economy.Worth * 1.25 * Traits.value("golden", "huge")
+local worth = Economy.ToyTiers[claw.last.result.tier].value * Economy.Worth * 1.25 * Traits.value("golden", "huge")
 check(math.abs(claw.last.result.value - worth) <= worth * 0.02 + 1, "the reveal's worth counts the roll")
 local finds = 0
 for _, found in saves.record(9).Data.finds or {} do
@@ -451,15 +451,17 @@ do
 	end
 end
 
--- the cards ------------------------------------------------------------------------
+-- the dice ------------------------------------------------------------------------
 do
 	local Drift, Claw, Odds = load("Drift"), load("Claw"), load("Odds")
 	local K, rules = Config.Claw, Economy.Drift
-	local total = 0
-	for _, line in Odds.cards() do
-		total += math.round(line.percent * 1000)
+	for _, level in { 0, 7, 15 } do
+		local total = 0
+		for _, line in Odds.cards(level) do
+			total += math.round(line.percent * 1000)
+		end
+		check(math.abs(total - 100000) <= 3, `the face chances add up to 100% at level {level}`)
 	end
-	check(total == 100000, "the card chances add up to 100%")
 	local function card(id: string, way: string?, more: { [string]: any }?): any
 		local out: any = { id = id, way = way }
 		for key, value in more or {} :: any do
@@ -475,25 +477,19 @@ do
 	local toys = Claw.stock(K, function(cell: number)
 		return Claw.place(K, cell, pool[math.random(#pool)], math.random)
 	end)
-	local function play(cards, tier: number?, level: number?, x: number?, z: number?)
-		return Drift.play(K, Economy, cards, #cards, tier or 1, level or 0, x or 0, z or 0, toys)
+	local function play(cards, x: number?, z: number?)
+		return Drift.play(K, Economy, cards, #cards, x or 0, z or 0, toys)
 	end
-	local state = play({ card("push", "right"), card("push", "up"), card("none"), card("push", "right") })
-	check(math.abs(state.x - 2 * rules.push) < 1e-9 and math.abs(state.z + rules.push) < 1e-9, "arrows push their own way and an X does nothing")
+	local state = play({ card("push", "right"), card("push", "up"), card("none"), card("gold") })
+	check(math.abs(state.x - rules.step) < 1e-9 and math.abs(state.z + rules.step) < 1e-9, "arrows move one toy their own way; hold and gold do not move")
 	check(state.toys == toys and not state.twin, "and leave the toys alone")
-	local function push(id: string, tier: number, level: number): number
-		return Drift.push(Economy, card(id, "up"), tier, level)
-	end
-	check(push("big", 1, 0) > push("gold", 1, 0) and push("gold", 1, 0) > push("push", 1, 0), "gold pushes further, a big one furthest")
-	check(push("push", 7, 0) > push("push", 1, 0), "rarer machines push further")
-	check(push("push", 1, 6) < push("push", 1, 0) and push("push", 1, 10) > 0, "claw upgrades steady the claw")
-	state = play({ card("big", "left"), card("big", "left"), card("big", "left") }, 7)
+	state = play({ card("push", "left"), card("push", "left"), card("push", "left") })
 	check(state.x == -K.Range.x and state.z == 0, "the rails stop the claw")
-	check(Drift.value(Economy, { card("gold", "up"), card("none"), card("gold", "up") }) == 1 + 2 * rules.goldValue, "gold arrows add up")
-	state = play({ card("magnet") }, 1, 0, toys[4].x + 0.7, toys[4].z - 0.5)
-	check(state.x == toys[4].x and state.z == toys[4].z, "a magnet lines the claw up")
-	state = play({ card("twister", nil, { x = 3, z = -2 }) })
-	check(state.x == 3 and state.z == -2, "a twister throws the claw")
+	check(math.abs(Drift.value(Economy, { card("gold"), card("none"), card("gold") }) - 1 - 2 * rules.goldValue) < 1e-9, "gold faces add up")
+	state = play({ card("pull", nil, { x = toys[8].x, z = toys[8].z }) }, toys[8].x + rules.step * 2, toys[8].z)
+	check(math.abs(state.x - toys[8].x - rules.step) < 1e-9, "a pull comes one toy back")
+	state = play({ card("pull", nil, { x = toys[8].x, z = toys[8].z }) }, state.x, state.z)
+	check(math.abs(state.x - toys[8].x) < 1e-9, "and ends on the pick")
 	check(play({ card("twin") }).twin, "a twin grab brings a second toy")
 	local second = Drift.beside(toys, 8)
 	local function off(i: number): number -- toys do not stand quite straight, so the nearest can be in the next row
@@ -513,14 +509,14 @@ do
 
 	-- the real roll, which the player in these tests replaces
 	local fresh = Mock.run(shared:FindFirstChild("Drift"))
-	local seen, rounds = {}, 12000
-	for _ = 1, rounds do
-		local cards = fresh.roll(K, Economy, #toys, math.random)
-		assert(#cards == rules.cards, "always the same number of cards")
+	for _ = 1, 20000 do
+		local cards = fresh.roll(K, Economy, #toys, math.random, 7, toys[1])
+		assert(#cards == rules.cards, "always the same number of dice")
+		local stars = 0
 		for _, c in cards do
-			seen[c.id] = (seen[c.id] or 0) + 1
-			seen[c.way or ""] = (seen[c.way or ""] or 0) + 1
+			stars += if c.star then 1 else 0
 			if c.id == "scramble" then
+				assert(stars == 4, "only the fourth star scrambles")
 				local taken = {}
 				for i, from in c.order do
 					check(i ~= from and not taken[from], "a scramble moves every toy, each to its own spot")
@@ -529,18 +525,9 @@ do
 				local moved = fresh.scramble(toys, c.order)
 				check(moved[1].id == toys[1].id and moved[1].x == toys[c.order[1]].x, "and they stay the same toys")
 			elseif c.id == "trait" then
-				check(Traits.get(c.trait), "a real trait")
-			elseif c.id == "twister" then
-				check(math.abs(c.x) <= K.Range.x and math.abs(c.z) <= K.Range.z, "a twister stays in the machine")
+				assert(stars >= 3 and Traits.get(c.trait), "a real trait, from the third star on")
 			end
 		end
-	end
-	local all = rounds * rules.cards
-	for _, entry in rules.deck do
-		check(math.abs((seen[entry.id] or 0) / all - entry.chance) < 0.002 + entry.chance * 0.1, `{entry.name} comes up as often as shown`)
-	end
-	for _, way in Drift.Ways do
-		check(math.abs(seen[way] / all - (seen.push + seen.big + seen.gold) / all / 4) < 0.015, way .. " comes up as often as the others")
 	end
 
 	-- shuffling keeps the toys and the spots
@@ -586,26 +573,26 @@ do
 		end
 		return out
 	end
-	local two = { card("push", "right"), card("none"), card("push", "right"), card("none") }
-	check(round(two).index == 9, "two pushes right end on the next toy")
+	local two = { card("push", "right"), card("none"), card("none") }
+	check(round(two).index == 9, "an arrow right ends on the next toy")
 	local watched = Mock.now - claw.last.drift.hits[1]
 	claw:lift()
 	check(claw.last.result.gold == 1, "and it is won")
 	check(round(two, "skip").index == 9 and Mock.now - claw.last.drift.hits[1] < watched - 0.5, "skipping is quicker and changes nothing")
-	check(round({ card("push", "down"), card("gold", "down"), card("push", "left"), card("push", "left") }, nil, 6).index, "a push over the hole still ends on a toy")
+	check(round({ card("push", "down"), card("gold"), card("push", "left") }, nil, 6).index, "a push over the hole still ends on a toy")
 
-	round({ card("gold", "up") })
+	round({ card("gold") })
 	claw:lift()
 	local result = claw.last.result
-	check(result.gold == 1 + rules.goldValue and math.abs(result.mult - result.gradeMult * result.gold) < 1e-9, "a gold arrow raises the worth")
+	check(result.gold == 1 + rules.goldValue and math.abs(result.mult - result.gradeMult * result.gold) < 1e-9, "a gold face raises the worth")
 	-- the sell bonus of the toys won so far is part of it
 	local worth_ = Economy.ToyTiers[result.tier].value * Economy.Worth * result.mult * Mock.state.sellRate
 	check(math.abs(result.value - worth_) <= worth_ * 0.02 + 1, "and the reveal shows it")
 	rejoin()
 	check(math.abs(saves.record(9).Data.pad.mult - result.mult) < 1e-9, "the raise is saved with the toy")
 
-	check(round({ card("push", "up"), card("magnet") }).aim == "Perfect", "a magnet makes the grab dead centre")
-	check(round({ card("twister", nil, { x = claw.pit.toys[1].x, z = claw.pit.toys[1].z }) }).index == 1, "a twister ends where the server said")
+	local from = claw.pit.toys[8]
+	check(round({ card("push", "up"), card("pull", nil, { x = from.x, z = from.z }) }).index == 8, "a pull takes the claw back to the pick")
 
 	for _, how in { "watch", "skip" } do
 		-- a scramble: toy i goes to the next one's spot
