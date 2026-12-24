@@ -7,6 +7,7 @@
 --   toy, trait    draws that toy; `rarity` gives the pop-up its color
 --   tool, bag, worker, item, machine, boost    that thing's own icon (a bag by its number in Bags.List)
 --   charm         draws that charm (Charms.luau)
+-- Until a new player's first sale, the kinds marked `sold` wait, so nothing lies over their first smash.
 --   key           messages with the same key share one pop-up; the kind and text when left out
 local Notices = {}
 
@@ -20,6 +21,7 @@ export type Kind = {
 	low: boolean?, -- its banner sits above the guide card, clear of the middle of the screen
 	sum: boolean?, -- repeats add their amounts together
 	later: boolean?, -- can wait: while a window is open it holds back, clear of the window
+	sold: boolean?, -- waits for a new player's first sale
 	no: boolean?, -- shakes its head
 }
 
@@ -46,15 +48,15 @@ Notices.Kinds = {
 	stay = { face = "pink", icon = "gift", label = "FREE GIFT", sound = "news_win", effect = "good", win = true },
 	timed = { face = "mint", icon = "gift", label = "REWARD READY", sound = "news_win", effect = "good", win = true, later = true },
 	friendGift = { face = "mint", icon = "friends", label = "FRIEND REWARD", sound = "news_win", effect = "coins", win = true },
-	reward = { face = "violet", icon = "book", label = "SET COMPLETE", sound = "news_win", effect = "good", win = true },
-	found = { face = "violet", icon = "book", label = "NEW IN YOUR BOOK", sound = "news_good", effect = "good", later = true },
-	charm = { face = "yellow", icon = "star", label = "NEW CHARM", sound = "news_win", effect = "perfect", win = true, low = true, later = true },
+	reward = { face = "violet", icon = "book", label = "SET COMPLETE", sound = "news_win", effect = "good", win = true, sold = true },
+	found = { face = "violet", icon = "book", label = "NEW IN YOUR BOOK", sound = "news_good", effect = "good", later = true, sold = true },
+	charm = { face = "yellow", icon = "star", label = "NEW CHARM", sound = "news_win", effect = "perfect", win = true, low = true, later = true, sold = true },
 	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", sound = "news_win", effect = "perfect", win = true },
 	room = { face = "lime", icon = "expand", label = "BIGGER ARCADE", sound = "news_win", effect = "perfect", win = true },
 	hired = { face = "cyan", icon = "friends", label = "NEW WORKER", sound = "news_win", effect = "perfect", win = true },
 	keeper = { face = "yellow", icon = "toys", label = "NEW KEEPER", sound = "news_good", effect = "good", win = true },
 	workerTicket = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "good" },
-	ticketFound = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "good", later = true }, -- the kind above also answers a press
+	ticketFound = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "good", later = true, sold = true }, -- the kind above also answers a press
 	crewFull = { face = "orange", icon = "friends", label = "CREW FULL", sound = "news_no", no = true },
 	letGo = { face = "yellow", icon = "coins", label = "GOODBYE", sound = "news_coins", effect = "coins", sum = true },
 	trained = { face = "cyan", icon = "level", label = "LEVEL UP", sound = "news_good", effect = "good" },

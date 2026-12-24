@@ -25,7 +25,8 @@ export type Options = {
 	side: Side?, -- where the card goes when there is room; the other sides are tried after it
 	tap: boolean?,
 }
-type Entry = { object: GuiObject, make: () -> TooltipCard.Tip?, side: Side, tap: boolean, dismissed: boolean, ready: number }
+type Entry = { object: GuiObject, make: () -> TooltipCard.Tip?, side: Side, tap: boolean, dismissed: boolean, ready: number,
+	from: Vector2? } -- where it was on the screen when the mouse came to it; nil for a gamepad
 
 -- seconds
 local REST = 0.2 -- the pointer has to rest this long, so crossing the screen opens nothing
@@ -36,6 +37,7 @@ local STAY = 3 -- how long a card opened by touch stays after the finger lifts
 local FRESH = 0.2 -- between looking up its numbers again
 
 local GAP, MARGIN = 14, 8 -- from what it belongs to, and from the edge of the screen
+local SLACK = 6 -- pixels a thing may move, or lie from the pointer, and still count as under it
 local WANDER = 14 -- pixels a holding finger may move before it is a swipe
 local ORDER: { Side } = { "right", "left", "top", "bottom" }
 
@@ -43,6 +45,7 @@ local layer: Frame? = nil
 local scaler: UIScale
 local isCompact: () -> boolean
 
+local pointer: Vector2? = nil -- the mouse, in the same pixels as AbsolutePosition
 local over: { Entry } = {} -- everything under the pointer, or selected
 local shown: { entry: Entry, card: TooltipCard.Card, spot: Frame, side: Side, at: Rect, asked: number }? = nil
 local closedAt = -math.huge
@@ -50,16 +53,37 @@ local fading: Frame? = nil -- the card on its way out
 local pinned: { entry: Entry, untilTime: number }? = nil -- opened by touch
 local finger: { entry: Entry, input: InputObject, from: Vector2, since: number, held: boolean }? = nil
 
--- whether it can still be seen: nothing around it was hidden or taken away
-local function visible(object: Instance): boolean
+-- whether it can still be seen: nothing around it was hidden or taken away, and no list scrolled it out of sight
+local function visible(object: GuiObject): boolean
+	local from, size = object.AbsolutePosition, object.AbsoluteSize
+	local to = from + size
+	local laidOut = size.X > 0 and size.Y > 0
 	local node: Instance? = object
 	while node and not node:IsA("LayerCollector") do
-		if node:IsA("GuiObject") and not node.Visible then
-			return false
+		if node:IsA("GuiObject") then
+			if not node.Visible then
+				return false
+			end
+			if laidOut and node ~= object and node.ClipsDescendants then
+				local a, b = node.AbsolutePosition, node.AbsolutePosition + node.AbsoluteSize
+				if b.X > a.X and b.Y > a.Y and (to.X <= a.X or from.X >= b.X or to.Y <= a.Y or from.Y >= b.Y) then
+					return false
+				end
+			end
 		end
 		node = node.Parent
 	end
 	return node ~= nil
+end
+
+-- Roblox says that the mouse left something only when the mouse moves, not when a list scrolls away under it. Asked
+-- only once the thing has moved, so a button that grows or bounces under the pointer keeps its card.
+local function slidAway(entry: Entry): boolean
+	local at, size = entry.object.AbsolutePosition, entry.object.AbsoluteSize
+	if not pointer or not entry.from or (at - entry.from).Magnitude <= SLACK then
+		return false
+	end
+	return pointer.X < at.X - SLACK or pointer.Y < at.Y - SLACK or pointer.X > at.X + size.X + SLACK or pointer.Y > at.Y + size.Y + SLACK
 end
 
 local function byTouch(): boolean
@@ -196,7 +220,7 @@ end
 local function step()
 	local now = os.clock()
 	for i = #over, 1, -1 do
-		if not visible(over[i].object) then
+		if not visible(over[i].object) or slidAway(over[i]) then
 			table.remove(over, i)
 		end
 	end
@@ -268,6 +292,11 @@ function Tooltip.mount(root: Frame, scale: UIScale, compact: () -> boolean)
 	scaler, isCompact = scale, compact
 	if first then
 		RunService.RenderStepped:Connect(step)
+		UserInputService.InputChanged:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.MouseWheel then
+				pointer = Vector2.new(input.Position.X, input.Position.Y)
+			end
+		end)
 		UserInputService.InputBegan:Connect(function(input)
 			-- a touch anywhere else puts away what a touch opened
 			if input.UserInputType == Enum.UserInputType.Touch and pinned and (not finger or finger.input ~= input) then
@@ -304,11 +333,13 @@ function Tooltip.attach(object: GuiObject, make: () -> TooltipCard.Tip?, options
 	object.MouseEnter:Connect(function()
 		if not byTouch() then -- a touch also "enters", and never leaves
 			pinned = nil
+			entry.from = object.AbsolutePosition
 			enter(REST)
 		end
 	end)
 	object.MouseLeave:Connect(leave)
 	object.SelectionGained:Connect(function()
+		entry.from = nil
 		enter(PAD_REST)
 	end)
 	object.SelectionLost:Connect(leave)

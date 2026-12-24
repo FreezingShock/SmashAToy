@@ -3,6 +3,7 @@
 --   local Kit = require(game.ReplicatedStorage.Shared.StudioKit)
 -- Edit, before Play:    Kit.arm({ save = "kit1", skip = "menu cutscenes", preset = "mid" })
 --   add passes = false to play as someone who owns no pass, and to test buying one
+--   add plus = true to see the shop as a Roblox Plus member, with made-up prices 10% down
 -- Edit, right after:    Kit.disarm()   -- the running session keeps its save and switches
 -- Edit, any time:       Kit.render({ kind = "toy", id = "..." })   Kit.render() takes it away
 -- Play, either side:    return Kit.run({ { "state" }, { "toy", { trait = "galaxy" } }, { "perf" } })
@@ -17,7 +18,7 @@ local function studioOnly()
 	assert(RunService:IsStudio(), "StudioKit is for Studio only")
 end
 
-function StudioKit.arm(options: { save: string?, skip: string?, preset: string?, passes: boolean? }?): string
+function StudioKit.arm(options: { save: string?, skip: string?, preset: string?, passes: boolean?, plus: boolean? }?): string
 	studioOnly()
 	local o = options or {}
 	local save = o.save or "kit"
@@ -28,6 +29,7 @@ function StudioKit.arm(options: { save: string?, skip: string?, preset: string?,
 	ServerStorage:SetAttribute("TestSave", save)
 	ServerStorage:SetAttribute("Dev", switches)
 	ServerStorage:SetAttribute("NoPasses", if o.passes == false then true else nil)
+	ReplicatedStorage:SetAttribute("PlusTest", if o.plus then true else nil)
 	return `armed: test save "{save}", {switches}. Press Play, then call disarm in Edit.`
 end
 
@@ -36,6 +38,7 @@ function StudioKit.disarm(): string
 	ServerStorage:SetAttribute("TestSave", nil)
 	ServerStorage:SetAttribute("Dev", nil)
 	ServerStorage:SetAttribute("NoPasses", nil)
+	ReplicatedStorage:SetAttribute("PlusTest", nil)
 	return "disarmed: the next Play uses the Studio save"
 end
 

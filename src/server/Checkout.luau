@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Funnels = require(script.Parent.Funnels)
 
 local Shared = ReplicatedStorage.Shared
+local DevFlags = require(Shared.DevFlags)
 local Rules = require(Shared.Rules)
 local Store = require(Shared.Store)
 local StoreIds = require(Shared.StoreIds)
@@ -61,6 +62,9 @@ end
 
 -- Roblox Plus, or the older Premium. Asked separately, so one failing does not hide the other.
 function Checkout.isMember(player: Player): boolean
+	if DevFlags.plus() then
+		return true
+	end
 	local okPlus, plus = pcall(function()
 		return (player :: any).HasRobloxSubscription
 	end)

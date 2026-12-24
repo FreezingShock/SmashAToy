@@ -35,6 +35,9 @@ local EMBERS = 24 -- pieces out of a blast that glow at once: a floor full of ne
 -- while the fight camera is out, parts this many studs from it are gone, and whole again further off;
 -- a price tag that near would fill the screen
 local GONE, WHOLE, TAG_NEAR = 6, 11, 12
+-- a tag is sized in studs: on a phone one this near the camera would fill a corner of the screen, so it
+-- is not worn
+local PHONE_CLOSE = 11
 local FAR = CFrame.new(0, 3000, 0) -- where spare parts wait; Roblox deletes what goes too far down
 
 local Voxels = {}
@@ -651,9 +654,10 @@ local function label(now: number)
 	local view = Workspace.CurrentCamera.CFrame
 	local eye = view.Position
 	local near = {}
+	local close = if phone() then PHONE_CLOSE else 0
 	for _, piece in pile do
 		local far = (piece.at - eye).Magnitude
-		if piece.touched and far < D.LabelRange then
+		if piece.touched and far > close and far < D.LabelRange then
 			table.insert(near, { piece = piece, far = if piece.core then 0 else far, first = if piece.core then 0 elseif piece.count > 1 then 1 else 2 })
 		elseif piece.tag then
 			PriceTag.free(piece.tag)

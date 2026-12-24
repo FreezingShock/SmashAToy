@@ -134,6 +134,9 @@ end
 
 -- "1 in 14", "1 in 1,250", "1 in 2.1M": three figures, two past a million
 function Pool.oneIn(chance: number): string
+	if chance <= 0 then
+		return "0%"
+	end
 	local n = math.max(1, 1 / math.max(chance, 1e-15))
 	local suffix = ""
 	for _, big in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" } } do

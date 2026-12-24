@@ -197,5 +197,16 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	check(not quest.root.Visible, "the guide switch does not hide it")
 end
 
+do -- the line over the card: what to save for, from the first claw win on
+	local base = { grabs = 1, won = { biscuit_bot = 1 }, coins = 100, clawStage = 1, clawTier = 1, tier = 1, tools = {}, upgrades = {}, rebirths = 0, perks = {} }
+	local smash = { step = 2, words = "", short = "", target = "pad" }
+	local saving = Goals.saving(base, smash)
+	check(saving ~= nil and saving.cost > 0 and saving.progress > 0, "nothing to save for after the first win")
+	check(Goals.saving(base, { step = 1, words = "", short = "", target = "clawUp" }) == nil, "said twice while the card asks to buy it")
+	local new = table.clone(base)
+	new.grabs, new.won = 0, {}
+	check(Goals.saving(new, smash) == nil, "shown before the first claw win")
+end
+
 print(`OK: {passed} checks passed`)
 process.exit(0)
