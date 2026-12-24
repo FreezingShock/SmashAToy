@@ -265,6 +265,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
 | Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
+| Larger guide card and bag meter | hud | Desktop and phone: the four step buttons, the words and the count inside the bar read clearly and nothing spills over the card's frame; the bag meter under the coins shows its share inside its bar |
 | UPGRADES: podium, tiers, weapon levels | shop | The podium's light, the shift's frame rate on a phone, quick buying, tier looks in the hand and on moving weapons, worker outfits |
 | Fight camera, rest between jumps | smashing | How it feels, on film or by hand: Colossal toy, hammer and fists, held and clicked; the final burst on a small toy with the hammer. Then anvil and nuke on a small toy: never inside anything. Not seen together with the 2026-12-23 build (centred spawn, film kit) |
 | Fight camera, second version, the rest | smashing | Each side of a combo snaps with a small bounce and holds still; turn, zoom and walk during it; LOW; phone and gamepad |

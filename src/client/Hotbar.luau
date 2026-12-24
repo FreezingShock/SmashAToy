@@ -19,6 +19,7 @@ local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local WorkerJobs = require(Shared:WaitForChild("WorkerJobs"))
 
+local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
@@ -116,35 +117,35 @@ local function buildBag(parent: Frame)
 	end)
 	Tooltip.attach(button, Tips.bag, { side = "left" })
 
-	local inner = height
-	local art = if phone then 24 else 36
+	-- the picture on the left; beside it the count and what it is worth, over a thick bar with its share in it
+	local art = if phone then 28 else 42
 	local picture = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(art, art),
-		Position = UDim2.fromOffset(art / 2 + 6, (inner - (if phone then 8 else 10)) / 2), Parent = body })
+		Position = UDim2.new(0, art / 2 + 5, 0.5, 0), Parent = body })
 	local left = art + 10
-	local count = Ui.text({ Position = UDim2.fromOffset(left, if phone then 5 else 8),
-		Size = UDim2.new(1, -left - 4, 0, if phone then 14 else 18), FontFace = Theme.Fonts.value,
-		TextSize = if phone then 12 else 17, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
+	local lineTop, line = if phone then 3 else 5, if phone then 19 else 26
+	local count = Ui.text({ Name = "Count", Position = UDim2.fromOffset(left, lineTop),
+		Size = UDim2.new(1, -left - 6, 0, line), FontFace = Theme.Fonts.value,
+		TextSize = if phone then 15 else 21, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "", Parent = body })
-	Theme.outline(count, nil, 0.12)
-	local coin = if phone then 12 else 17
-	local worthTop = if phone then 20 else 28
-	Icons.new("coin", coin, body).Position = UDim2.fromOffset(left, worthTop)
-	local worth = Ui.text({ Position = UDim2.fromOffset(left + coin + 3, worthTop),
-		Size = UDim2.new(1, -left - coin - 7, 0, coin), FontFace = Theme.Fonts.value,
-		TextSize = if phone then 13 else 18, TextColor3 = C.gold, TextWrapped = false,
-		TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = body })
-	Theme.outline(worth, nil, 0.12)
+	Theme.outline(count, nil, 0.14)
+	local _, setWorth, worth = Amount.new(body, { size = if phone then 15 else 21, outline = 0.14,
+		color = C.gold, align = Enum.HorizontalAlignment.Right,
+		props = { Name = "Worth", Position = UDim2.fromOffset(left, lineTop), Size = UDim2.new(1, -left - 8, 0, line) } })
+	setWorth("", "coins")
 
-	local thick = if phone then 4 else 6
-	local back = Ui.box({ Position = UDim2.new(0, 9, 1, -thick - 4), Size = UDim2.new(1, -18, 0, thick),
-		BackgroundColor3 = C.well, Parent = body }, 4)
+	local thick = if phone then 14 else 20
+	local back = Ui.box({ Position = UDim2.new(0, left, 1, -thick - (if phone then 5 else 7)),
+		Size = UDim2.new(1, -left - 8, 0, thick), BackgroundColor3 = C.well, Parent = body }, 4)
 	Ui.border(back, 2)
 	-- the white chip left behind when the bag empties
 	local ghost = Ui.box({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.text, Parent = back }, 4)
 	local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), ZIndex = 2, Parent = back }, 4)
+	local percent = Ui.text({ Name = "Percent", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value,
+		TextSize = if phone then 13 else 18, ZIndex = 3, Text = "", Parent = back })
+	Theme.outline(percent, nil, 0.18)
 
 	bag = { body = body, setRim = setRim, picture = picture, art = art, count = count, worth = worth,
-		fill = fill, ghost = ghost, share = nil, icon = "", full = false, punched = 0 }
+		fill = fill, ghost = ghost, percent = percent, share = nil, icon = "", full = false, punched = 0 }
 end
 
 local heldVoxels, heldValue = 0, 0 -- parts already the bag's but still flying to it
@@ -174,6 +175,7 @@ local function drawBag()
 	bag.fill.Visible = share > 0
 	bag.setRim(color)
 
+	bag.percent.Text = if full then "FULL" else `{math.floor(share * 100 + 1e-6)}%`
 	local before = bag.share
 	bag.share = share
 	local size = UDim2.fromScale(share, 1)
