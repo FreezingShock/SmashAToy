@@ -22,7 +22,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 ## Lessons
 
 - Only a free play may skip the ODDS screen: a paid one goes through it.
-- A ticket is a fee of 0 (`Rules.playFee`). Suites on `tests/arcade` turn tickets off.
+- A ticket is a fee of 0 (`Rules.playFee`). `tests/arcade` suites turn tickets off.
 - Studio bloom multiplies glow: stacked glows bleached a Galaxy toy.
 - Every toy machine is played from the stand beside it (Nate), with its tickets, capsules or fuses piled up for the owner only. Code uses the part its prompt sits on.
 - The guide's arrow hangs over the ticket stand (`PlayStandModels.High`). Moving things stay behind or below a prize.
