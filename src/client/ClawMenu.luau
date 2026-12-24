@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Anim = require(script.Parent.Anim)
@@ -25,16 +26,9 @@ local UNFOUND = Color3.fromRGB(70, 60, 112) -- a toy not won yet is a dim silhou
 local ACROSS = 5 -- toys on a shelf board
 
 local chosen: number? = nil -- the rarity last looked at, kept between visits
-local fellBack = false -- Common was picked for a player short of coins, not by them
 
 local function rgb(value: { number }): Color3
 	return Color3.fromRGB(value[1], value[2], value[3])
-end
-
--- how far the next rarity is; the sign beside the machine sells the steps
-local function stepsTo(state: any): string
-	local left = #Economy.StageValue + 1 - (state.clawStage or 1)
-	return if left == 1 then "1 upgrade away" else `{left} upgrades away`
 end
 
 local function colorOf(rarity: string): Color3
@@ -191,18 +185,44 @@ function ClawMenu.lucky(times: number): string
 	return `Your luck is up: traits come {math.floor(times * 100 + 0.5) / 100} times as often on new toys. These are your chances right now.`
 end
 
-local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean, luck: { trait: number, size: number })
+-- the chances of every rarity and every toy from a machine of a level, with the Lucky Play (golden in code). `potion` is
+-- the Lucky Potion's doubling, which also doubles every rarity above the machine's own.
+function ClawMenu.mixed(line: any, chips: any, state: any, tier: number, stage: number, heading: number, note: number, potion: number)
+	local names = {}
+	for rarity, info in state.tiers do
+		names[rarity] = {}
+		for i, toy in info.toys do
+			names[rarity][i] = toy.name
+		end
+	end
+	local lucky = potion > 1
+	line("Rarity of each new toy", C.cream, heading)
+	if lucky then
+		line("Lucky Potion: every rarity above your machine's own comes twice as often.", C.green, note)
+	end
+	chips(Odds.rarities(tier, stage, false, lucky), nil, C.edge)
+	local gives = if tier == 1 then "every rarity above Common comes twice as often"
+		elseif tier == #Economy.ToyTiers then "no toy is below Mythic, and Divine is twice as likely"
+		else "no toy is below the machine's rarity"
+	line(`Win {Economy.Pool.pity} toys in a row no rarer than the machine and your next go is a Lucky Play: {gives}.`, C.soft, note)
+	chips(Odds.rarities(tier, stage, true, lucky), nil, C.edge)
+	for _, group in Odds.pool(names, tier, stage, lucky) do
+		line(`{group.rarity} toys`, colorOf(group.rarity):Lerp(C.text, 0.3), heading)
+		chips(group.lines, nil, colorOf(group.rarity))
+	end
+end
+
+local function drawOdds(stage: Frame, state: any, color: Color3, compact: boolean, luck: { trait: number, size: number }, potion: number)
 	local line, chips = ClawMenu.oddsList(stage, compact)
 	local heading, note = if compact then 15 else 22, if compact then 11 else 16
-	local names = {}
-	for i, toy in tier.toys do
-		names[i] = toy.name
-	end
+	local mine = state.tiers[state.tier]
+	local stageAt = mine.stage or 1
 	line("You always win the toy you touch", C.cream, heading)
-	line(`Every toy in the machine is on show, with its trait and size, before you drop the claw. These are the chances of each one being put on an empty spot. {Odds.Note}`,
+	line(`Every toy in the machine is on show, with its rarity, trait and size, before you drop the claw. These are the chances for one new spot of your {mine.rarity} machine, stage {stageAt}. {Odds.Note}`,
 		C.soft, note)
-	line(`{tier.rarity} toys`, color:Lerp(C.text, 0.3), heading)
-	chips(Odds.toys(names), nil, color)
+	ClawMenu.mixed(line, chips, state, state.tier, stageAt, heading, note, potion)
+	line(`One spot holds a toy you have not won yet, the lowest rarity you are missing up to your machine's own (never a Divine). Toys rarer than your machine stand in the hardest spots, leave after {Economy.Pool.stay} plays, and are tougher to smash.`,
+		C.soft, note)
 	line("Trait, rolled for each toy", C.cream, heading)
 	if luck.trait > 1 then
 		line(ClawMenu.lucky(luck.trait), C.green, note)
@@ -227,16 +247,11 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 	chips(cores, nil, C.edge)
 	line(`Bag a toy's Core for this chance of a claw ticket. A ticket is a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Plus or Premium).`,
 		C.soft, note)
-	local stageBonus = math.round((Economy.StageValue[tier.stage or 1] - 1) * 100)
-	if stageBonus > 0 then
-		line(`Your {tier.rarity} machine is at stage {tier.stage}, so its toys are worth {stageBonus}% more.`, C.cream, note)
-	end
 end
 
 -- the window ----------------------------------------------------------------------------------------
 
 function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
-	local opening = true -- the first state drawn picks the shelf
 	local kit = Panels.kit
 	local window, header = kit.frame(parent, compact, C.blue, "PRIZES")
 	local coins = kit.closeAndCoins(header, compact, actions.close)
@@ -267,49 +282,58 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 
 	local function drawList(state: any)
 		kit.clear(list)
+		local mine = state.tiers[state.tier]
+		-- a Lucky Potion changes what is rolled, so it changes what is shown
+		local odds_ = Pool.odds(Economy, state.tier, mine.stage or 1, { luck = state.luck ~= nil and state.luck.other > 1 })
 		for i, tier in state.tiers do
 			local color = colorOf(tier.rarity)
-			local open, nextUp, picked = i <= state.tier, i == state.tier + 1, i == chosen
+			local own, picked = i == state.tier, i == chosen
 			local high = if compact then 44 else 62
 			local button, body = Anim.tile({ Name = "Shelf" .. i, Size = UDim2.new(1, -2, 0, high), LayoutOrder = i, Parent = list }, { hover = 1.03 })
 			body.BackgroundColor3 = if picked then color:Lerp(C.window, 0.45) else C.card
 			Ui.round(9, body)
-			Ui.rim(body, if picked then C.text elseif open then color else color:Lerp(C.window, 0.55))
+			Ui.rim(body, if picked then C.text else color)
 			local art = if compact then 40 else 60
 			local icon = machineIcon(tier.rarity, art, body)
 			icon.Position = UDim2.new(0, 5, 0.5, -art / 2)
-			if not open and icon:IsA("ImageLabel") then
-				icon.ImageColor3 = Color3.fromRGB(120, 112, 160)
-			end
 			Ui.text({ Position = UDim2.fromOffset(art + 13, if compact then 4 else 7), Size = UDim2.new(1, -art - 20, 0.5, -4),
 				TextSize = if compact then 16 else 23, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
-				TextColor3 = if open then C.text else C.muted, Text = tier.rarity, Parent = body })
-			local note = if open then `{won(tier)} of {#tier.toys} won` elseif nextUp then stepsTo(state) else "Locked"
+				TextColor3 = C.text, Text = tier.rarity, Parent = body })
+			local note = `{won(tier)} of {#tier.toys} won · {Pool.said(odds_[i] / 100)}`
 			Ui.text({ Position = UDim2.new(0, art + 13, 0.5, 0), Size = UDim2.new(1, -art - 20, 0.5, -5), FontFace = Theme.Fonts.body,
 				TextSize = if compact then 12 else 16, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
-				TextColor3 = if nextUp then C.cream elseif open and won(tier) == #tier.toys then C.green else C.soft, Text = note, Parent = body })
-			if not open then
-				local lock = Icons.new("lock", if compact then 20 else 30, body)
-				lock.AnchorPoint, lock.Position = Vector2.new(1, 0.5), UDim2.new(1, -9, 0.5, 0)
-			end
+				TextColor3 = if won(tier) == #tier.toys then C.green elseif own then C.cream else C.soft, Text = note, Parent = body })
 			Tooltip.attach(button, function()
 				return Tips.shelf(tier)
 			end)
 			button.Activated:Connect(function()
-				chosen, fellBack = i, false
+				chosen = i
 				draw(last)
 			end)
 		end
 	end
 
+	-- what PLAY does now: the machine's own play, or a free Common I one for a player who cannot pay it
+	local function offer(state: any): (string, string, number?, boolean)
+		local mine = state.tiers[state.tier]
+		if mine.ticket then
+			return `TICKET x{state.tickets}`, "ticket", state.tier, true
+		elseif mine.playCost == 0 then
+			return "PLAY FREE", "play", state.tier, true
+		elseif state.coins < mine.playCost and state.tiers[1].playCost == 0 then
+			return "PLAY FREE", "play", 1, true
+		end
+		return `PLAY {Ui.number(mine.playCost)}`, "coin", state.tier, state.coins >= mine.playCost
+	end
+
 	local function drawFoot(state: any, tier: any)
 		kit.clear(base)
-		local index = chosen :: number
-		local open, nextUp = index <= state.tier, index == state.tier + 1
+		local mine = state.tiers[state.tier]
 		-- what is in it, on the left
 		local newBonus = bonusLeft(tier)
+		local pays = Pool.pay(Economy, state.tier, mine.stage or 1)
 		local facts = {
-			{ "worth", "coins", `Toys worth about {Ui.number(math.floor(tier.value * Economy.Worth * Economy.StageValue[tier.stage or 1] + 0.5))}` },
+			{ "worth", "coins", `{tier.rarity} toys are worth about {Ui.number(math.floor(tier.value * Economy.Worth * pays + 0.5))}` },
 			if newBonus > 0 then { "bonus", "deal", `Each new toy: +{math.round(newBonus * 1000) / 10}% on every sale` } else { "grade_mint", "trophy", "Every toy won!" },
 		}
 		local size = if compact then 24 else 38
@@ -327,21 +351,11 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			odds = not odds
 			draw(last)
 		end)
-		local label, icon = "LOCKED", "lock" :: string?
-		if open and tier.ticket then
-			label, icon = `TICKET x{state.tickets}`, "ticket"
-		elseif open then
-			label = if tier.playCost == 0 then "PLAY FREE" else `PLAY {Ui.number(tier.playCost)}`
-			icon = if tier.playCost == 0 then "play" else "coin"
-		elseif nextUp then
-			label, icon = "UPGRADE AT SIGN", nil -- the sign beside the machine sells the way there
-		end
+		local label, icon, level = offer(state)
 		play = Ui.button({ parent = base, face = "grey", text = label, icon = icon,
 			size = UDim2.fromOffset(wide, if compact then 52 else 82), anchor = Vector2.new(1, 0.5), position = UDim2.fromScale(1, 0.5),
 			textSize = if compact then 21 else 32 }, function()
-			if open then
-				actions.play(index)
-			end
+			actions.play(level :: number)
 			if not affordable then
 				Anim.shake(play.body)
 			end
@@ -354,44 +368,39 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			return
 		end
 		last = state
-		if opening then
-			opening = false
-			if fellBack then
-				chosen, fellBack = nil, false
-			end
-			-- short for the newest rarity (a ticket would make it free): open on Common instead
-			local newest = state.tiers[state.tier]
-			if (not chosen or chosen == state.tier) and state.tier > 1 and state.coins < newest.playCost then
-				chosen, fellBack = 1, true
-			end
-		end
 		if not chosen or chosen > #state.tiers then
 			chosen = state.tier
 		end
 		local tier = state.tiers[chosen]
 		local color = colorOf(tier.rarity)
 		Ui.setCoins(coins, state.coins)
-		bonus.Text = `Toy bonus +{math.round(state.toyBonus * 1000) / 10}% on every sale`
+		local dry = (state.dry and state.dry.claw) or 0
+		local golden = if Pool.golden(Economy, dry) then "Lucky Play ready: better toys!"
+			else `Lucky Play after {Economy.Pool.pity - dry} more wins with nothing rarer`
+		bonus.Text = `{golden} · Toy bonus +{math.round(state.toyBonus * 1000) / 10}%`
 		-- the toy pictures are the slow part, so they are only drawn again when they change
 		local luck = if state.luck then state.luck.claw else { trait = 1, size = 1 }
-		if changed("stage", chosen, odds, state.tier, state.clawStage, won(tier), luck.trait, luck.size) then
+		local potion = if state.luck then state.luck.other else 1
+		if changed("stage", chosen, odds, state.tier, state.clawStage, state.tiers[state.tier].stage, won(tier), luck.trait, luck.size, potion) then
 			local scroll = list.CanvasPosition
 			drawList(state)
 			list.CanvasPosition = scroll
 			stage:ClearAllChildren()
 			Ui.round(9, stage)
 			if odds then
-				drawOdds(stage, tier, color, compact, luck)
+				drawOdds(stage, state, color, compact, luck, potion)
 			else
 				Anim.stagger(drawStage(stage, tier, color, compact), { from = 0.6 })
 			end
 			Ui.rim(stage, color)
 		end
-		if changed("foot", chosen, odds, state.tier, tier.stage, tier.playCost, state.tickets, bonusLeft(tier)) then
+		local mine = state.tiers[state.tier]
+		local label, _, _, can = offer(state)
+		if changed("foot", chosen, odds, state.tier, mine.stage, label, state.tickets, bonusLeft(tier)) then
 			drawFoot(state, tier)
 		end
 		-- the coins only change the color of PLAY
-		affordable = chosen <= state.tier and state.coins >= tier.playCost
+		affordable = can
 		play.setFace(if affordable then "lime" else "grey")
 	end
 

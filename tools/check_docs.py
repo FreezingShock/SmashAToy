@@ -112,7 +112,6 @@ check("toy bonus", bonus, [shelf[0] for shelf in shelves])
 check("unlock cost", [float(t[2]) for t in tiers], ast.literal_eval(values["UNLOCK"]))
 stages = re.findall(r"stageCost = \{ (\d+), (\d+) \}", luau)
 check("claw stage cost", [float(c) for pair in stages for c in pair], [c for pair in ast.literal_eval(values["STAGE"]) for c in pair])
-check("claw stage value", [float(x) for x in re.search(r"Economy\.StageValue = \{(.*?)\}", luau).group(1).split(",")], ast.literal_eval(values["STAGE_VALUE"]))
 
 def rolls(name):
     block = re.search(rf"Economy\.{name} = \{{(.*?)\n\}}", luau, re.S).group(1)

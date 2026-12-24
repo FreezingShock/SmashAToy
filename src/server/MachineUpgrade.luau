@@ -41,10 +41,6 @@ function MachineUpgrade.init(given: Host)
 	host = given
 end
 
-local function percent(stage: number): number
-	return math.round((Economy.StageValue[stage] - 1) * 100)
-end
-
 function MachineUpgrade.new(kind: Kind): any
 	local made = {}
 
@@ -86,7 +82,6 @@ function MachineUpgrade.new(kind: Kind): any
 				fromTier = shownTier,
 				grand = grand,
 				newRarity = newRarity,
-				bonus = percent(stage),
 				mine = player == session.player,
 			})
 		end

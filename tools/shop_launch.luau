@@ -12,7 +12,7 @@ local _, _, shared = Mock.loadProject(".")
 local Store = Mock.require(shared:FindFirstChild("Store"))
 
 local GROWS = " Coins grow with what your Arcade has earned; the shop shows the exact amount."
-local LUCK = "Every trait chance on new toys is doubled, such as 5% to 10%. All odds are in the game under PRIZES."
+local LUCK = "Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are shown in the game before you play."
 local TEXT = {
 	double_coins = "Every sale pays double, forever.",
 	vip = "Every sale pays 25% more, every hit breaks 25% more, and your Arcade gets a golden sign and arch. Forever.",
@@ -103,7 +103,7 @@ for _, item in Store.All do
 	})
 end
 
-local SAYS = { make = "yes", later = "no: not built yet", hidden = "no: not shown in the shop", luck = "after the mixed rarities" }
+local SAYS = { make = "yes", later = "no: not built yet", hidden = "no: not shown in the shop", luck = "yes" }
 local function rows(kind: string): string
 	local lines = { "| Id | Name | Robux | Description to paste | Make it now |", "|---|---|---|---|---|" }
 	for _, item in out do

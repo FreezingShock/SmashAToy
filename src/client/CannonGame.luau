@@ -96,7 +96,14 @@ end
 
 local function makeToy(toy: Cannon.Toy, at: CFrame): any
 	local scale = Drop.size(K, ToyModel.data(toy.id), toy.size)
-	return ToyModel.new(folder :: Folder, toy.id, scale, at, toy.trait, toy.size, "label", 1.75, true)
+	local model = ToyModel.new(folder :: Folder, toy.id, scale, at, toy.trait, toy.size, "label", 1.75, true)
+	-- a lit plate marks one rarer than the machine, or not won yet
+	local rarity = toy.rarity or range.tier
+	if rarity > range.tier or toy.new then
+		local look = Rarity.Info[Economy.ToyTiers[rarity].rarity]
+		model:base(Color3.fromRGB(look.trim[1], look.trim[2], look.trim[3]), 1.4)
+	end
+	return model
 end
 
 -- brings the toys on show in line with the server's list, `limit` toys at a time

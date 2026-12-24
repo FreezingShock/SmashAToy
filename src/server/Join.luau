@@ -299,7 +299,7 @@ local function addPlayer(player: Player)
 	Funnels.join(session) -- before the free toy marks the save as played
 	giveStarter(session)
 	Room.refresh(session) -- first, because a bigger room moves the machine
-	ClawGame.stock(session, session.data.tier)
+	ClawGame.stock(session)
 	DropGame.stock(session)
 	CannonGame.stock(session)
 	Room.refreshTrophies(session)

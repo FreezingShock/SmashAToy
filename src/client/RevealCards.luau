@@ -4,6 +4,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Pool = require(Shared:WaitForChild("Pool"))
+local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
@@ -29,9 +31,11 @@ local GRADES = {
 
 -- every size, for a wide screen and for a phone
 local WIDE = { card = Vector2.new(262, 100), badge = 92, lean = 30, title = 16, value = 38, coin = 34, edge = 58, gap = 26,
-	chip = 24, name = 66, ribbon = 88, top = 20, art = 120, page = 1280 }
+	chip = 24, name = 66, ribbon = 88, top = 20, art = 120, page = 1280,
+	chance = Vector2.new(330, 76), digits = 46, low = 108, note = 40 }
 local PHONE = { card = Vector2.new(166, 62), badge = 54, lean = 16, title = 11, value = 24, coin = 21, edge = 26, gap = 14,
-	chip = 14, name = 36, ribbon = 46, top = 8, art = 70, page = 844 }
+	chip = 14, name = 36, ribbon = 46, top = 8, art = 70, page = 844,
+	chance = Vector2.new(210, 46), digits = 27, low = 62, note = 26 }
 
 local LETTER = 0.52 -- how wide a letter of the name font is on average, in text sizes, with some to spare
 local CROP = 14 -- pixels of a picture's sheet
@@ -119,9 +123,69 @@ local function ribbon(layer: Instance, L: any, text: string, color: Color3, glow
 	return root, arts
 end
 
+-- How big a chance is, 1 (common) to 7: a step for every ten times rarer, and the color of that rarity
+local function howRare(chance: number): (number, Color3)
+	local level = math.clamp(math.floor(math.log10(1 / chance)) + 1, 1, #Rarity.Order)
+	local trim = Rarity.Info[Rarity.Order[level]].trim
+	return level, Color3.fromRGB(trim[1], trim[2], trim[3])
+end
+
+-- The plate with the chance the toy came with, "1 in 1,250", at the bottom under it. Returns it, its
+-- number and a function that plays the count up to it: longer and louder the rarer it was.
+local function chancePlate(layer: Instance, L: any, chance: number, above: number): (Frame, () -> (), ((() -> boolean), number) -> ())
+	local level, color = howRare(chance)
+	local root = Ui.clear({ Name = "Chance", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -L.low - above),
+		Size = UDim2.fromOffset(L.chance.X, L.chance.Y), Visible = false, ZIndex = 3, Parent = layer })
+	local face = Ui.card({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = root }, color)
+	Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(C.window, 0.55), C.window), Parent = face })
+	Ui.text({ Position = UDim2.fromScale(0, 0.06), Size = UDim2.fromScale(1, 0.26), FontFace = Theme.Fonts.body, ZIndex = 2,
+		TextSize = math.floor(L.digits * 0.36), TextColor3 = C.soft, Text = "THE CHANCE OF THIS ONE", Parent = root })
+	local value = Ui.text({ Name = "Value", Position = UDim2.fromScale(0, 0.32), Size = UDim2.fromScale(1, 0.66), ZIndex = 2,
+		FontFace = Theme.Fonts.value, TextSize = L.digits, TextWrapped = false, TextColor3 = color:Lerp(C.text, 0.45),
+		Text = "1 in 1", Parent = root })
+	Theme.outline(value, nil, 0.08)
+	local function settle()
+		root.Visible = true
+		value.Text = Pool.oneIn(chance)
+	end
+	local function count(live: () -> boolean, pace: number)
+		root.Visible = true
+		Anim.show(root, { from = 0.4, rise = 0, seconds = 0.2 })
+		local tick = 0
+		-- the number climbs through its sizes rather than racing to the end and creeping there
+		Motion.over((0.3 + 0.2 * level) / pace, function(t)
+			if live() then
+				value.Text = Pool.oneIn(chance ^ Motion.out(t))
+				local now = math.floor(t * (8 + level * 3))
+				if now ~= tick then
+					tick = now
+					Fx.play("card_count", 0.8 + t * (0.3 + 0.12 * level))
+				end
+			end
+		end)
+		if not live() then
+			return
+		end
+		settle()
+		Anim.punch(value, 1.15 + level * 0.07)
+		Fx.play(if level >= 4 then "card_stamp" else "card_plain", 1 + level * 0.06)
+		if level >= 3 then
+			Particles.screen(if level >= 5 then "perfect" else "good", root, UDim2.fromScale(0.5, 0.6), { color = color, amount = level / 4 })
+		end
+		if level >= 5 then
+			Particles.screen("coins", root, UDim2.fromScale(0.2, 0.5), { amount = 1 })
+			Particles.screen("coins", root, UDim2.fromScale(0.8, 0.5), { amount = 1 })
+			Fx.play("reveal_show", 1.2 + level * 0.05)
+			Anim.shake(root)
+		end
+		Anim.shimmer(face, 4, 1.8)
+	end
+	return root, settle, count
+end
+
 -- What a reveal says: the labels at the top, the name, the pictures beside it, four cards (left, left, right,
 -- right) and the line over the panel at the end.
-export type Sheet = { chips: { Tag.Spec }, name: string, glow: Color3, won: { any }, cards: { any }, note: { text: string, icon: string }? }
+export type Sheet = { chips: { Tag.Spec }, name: string, glow: Color3, won: { any }, cards: { any }, note: { text: string, icon: string }?, chance: number? }
 
 -- the words for a toy
 function RevealCards.show(s: any, result: any, current: () -> boolean)
@@ -141,8 +205,8 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 	if Traits.get(result.trait) and Traits.size(result.size) then
 		chip({ tag = "double", text = "Double roll" })
 	end
-	if (result.stageBonus or 0) > 0 then
-		chip({ tag = "machine", text = "Machine", value = `+{math.round(result.stageBonus * 100)}%` })
+	if result.golden then
+		chip({ tag = "first", text = "Lucky Play!" })
 	end
 	if result.first == "rarity" then
 		chip({ tag = "first", text = `First {toy.rarity}!` })
@@ -186,6 +250,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 	}
 	RevealCards.present(s, {
 		chips = chips, name = Traits.title(toy.name, result.trait, result.size), glow = if result.trait or result.size then s.accent else s.color, won = won, cards = specs,
+		chance = result.chance,
 		note = if result.stored then { text = "Saved in your inventory", icon = "bag" } else nil,
 	}, current)
 end
@@ -217,8 +282,16 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 		cards[i] = { frame = frame, badge = badge, value = value, spec = spec }
 	end
 
+	local chance, settle, count = nil :: Frame?, nil :: (() -> ())?, nil :: ((() -> boolean, number) -> ())?
+	if sheet.chance then
+		chance, settle, count = chancePlate(layer, L, sheet.chance, if sheet.note then L.note else 0)
+	end
+
 	local function finish()
 		s.done = true
+		if settle then
+			settle()
+		end
 		for _, item in cards do
 			if item.spec.total then
 				item.value.Text = Ui.number(item.spec.total)
@@ -304,6 +377,10 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 				Anim.punch(item.badge, 1.3)
 			end
 		end
+	end
+	-- last of all, how lucky that was
+	if count and live() then
+		count(live, s.pace or 1)
 	end
 	if live() then
 		finish()
