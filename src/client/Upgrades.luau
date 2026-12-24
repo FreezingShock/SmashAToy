@@ -8,17 +8,21 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
 local Builds = require(Shared:WaitForChild("Builds"))
 local BuyWords = require(Shared:WaitForChild("BuyWords"))
+local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
+local DiceModels = require(Shared:WaitForChild("Models"):WaitForChild("DiceModels"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Gloves = require(Shared:WaitForChild("Models"):WaitForChild("Gloves"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local Drift = require(Shared:WaitForChild("Drift"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
 local Keepers = require(Shared:WaitForChild("Keepers"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModels"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local Traits = require(Shared:WaitForChild("Traits"))
 local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
 
 local Amount = require(script.Parent.Amount)
@@ -61,7 +65,9 @@ export type Entry = {
 	main: Press,
 	bulk: { price: number, what: string, act: () -> () }?, -- every level up to the next tier
 	extra: Press?,
-	keeper: { tag: string, rank: string, color: Color3 }?, -- a Keeper: it has no levels, so it says this instead
+	-- something without levels, such as a Keeper or a kind of dice, which says this instead. `toy`: its tile
+	-- shows the toy of its id, not an icon
+	keeper: { tag: string, rank: string, color: Color3, toy: boolean? }?,
 }
 export type Section = {
 	id: string,
@@ -200,26 +206,22 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 	return out
 end
 
+-- what a set of dice does: the bad and the good faces of one die, a rare roll in a play, and a DIVINE ROLL
+local function diceShares(set: Drift.Set): (number, number, number, string)
+	local shares = { bad = 0, plain = 0, good = 0, rare = 0 }
+	for _, one in Drift.chances(Economy, set) do
+		shares[(DiceKinds.roll(one.id) :: DiceKinds.Roll).group] += one.chance
+	end
+	return shares.bad, shares.good, 1 - (1 - shares.rare) ^ set.count, Pool.oneIn(Drift.often(Economy, set, "divine"))
+end
+
 -- the lines beside each gear upgrade at a level; names and icons are in Shared/GearInfo
 local GEAR_ROWS: { [string]: (number, any) -> { { string } } } = {
-	claw = function(at)
-		local counts, order, arrows, faces = {}, {}, 0, 0
-		for _, die in Drift.dice(Economy, at) do
-			if not counts[die.name] then
-				table.insert(order, die.name)
-			end
-			counts[die.name] = (counts[die.name] or 0) + 1
-			for _, face in die.faces do
-				faces += 1
-				arrows += if table.find(Drift.Ways, face) then 1 else 0
-			end
-		end
-		local kinds = {}
-		for _, name in order do
-			table.insert(kinds, `{counts[name]} {name}`)
-		end
-		return { { "Dice", table.concat(kinds, ", ") }, { "Arrow rolls", percent(arrows / faces) },
-			{ "Dead center", times(Economy.Upgrades.claw.reach[at + 1]) } }
+	claw = function(at, state)
+		local set = Rules.diceSet(state, Economy)
+		set.polish = at / #Economy.Upgrades.claw.cost
+		local bad, _, rare = diceShares(set)
+		return { { "Bad rolls", percent(bad) }, { "Rare roll a play", percent(rare) }, { "Dead center", times(Economy.Upgrades.claw.reach[at + 1]) } }
 	end,
 	bag = function(at, state)
 		local bag = Bags.List[at + 1]
@@ -338,7 +340,75 @@ local function keeperEntries(state: any, actions: Panels.Actions): { Entry }
 			extra = if on then { label = "PUT AWAY", face = "grey", act = function()
 				actions.send("putKeeper", "")
 			end } else nil,
-			keeper = { tag = if on then "ON PAD" else "YOURS", rank = if on then "ON THE PAD WHEN NO WON TOY WAITS" else "YOURS FOR GOOD", color = color },
+			keeper = { tag = if on then "ON PAD" else "YOURS", rank = if on then "ON THE PAD WHEN NO WON TOY WAITS" else "YOURS FOR GOOD", color = color, toy = true },
+		})
+	end
+	return out
+end
+
+-- DICE: how many are rolled, then the nine kinds. The best one owned sets the luck, whichever is worn.
+local function diceEntries(state: any, actions: Panels.Actions): { Entry }
+	local out = {}
+	local missing = not Builds.has(state, "claw")
+	local build: Press = { label = "BUILD THE CLAW", face = "grey", icon = "lock", act = nothing }
+	local mine = Rules.diceSet(state, Economy)
+	local function rows(after: Drift.Set): { Row }
+		local bad, good, rare, divine = diceShares(mine)
+		local badAfter, goodAfter, rareAfter, divineAfter = diceShares(after)
+		return { row("Bad rolls", percent(bad), percent(badAfter)), row("Good rolls", percent(good), percent(goodAfter)),
+			row("Rare roll a play", percent(rare), percent(rareAfter)), row("Divine a play", divine, divineAfter) }
+	end
+
+	local most = Economy.Drift.start + #Economy.Drift.slots
+	local more, price = table.clone(mine), Rules.diceCost(state, Economy, "slot")
+	more.count = math.min(mine.count + 1, most)
+	local list = rows(more)
+	list[1] = row("Dice a play", tostring(mine.count), tostring(more.count)) -- a die's own faces stay the same
+	table.remove(list, 2)
+	table.insert(out, {
+		id = "count", name = `{mine.count} Dice`, about = "Every die gets its own roll. More dice, more rare rolls", icon = "luck", owned = true, level = mine.count, max = most,
+		price = if missing then nil else price, locked = missing, rows = list, perk = "", arrive = `{mine.count} Dice`, look = `count{mine.count}{mine.worn}`, style = "claw",
+		parts = function()
+			return UpgradeShow.fit(UpgradeShow.fromSpecs(DiceModels.heap(DiceKinds.get(mine.worn).id, mine.count)))
+		end,
+		main = if missing then build elseif price then buying(state, actions, price, `ROLL {more.count} DICE`, function()
+			actions.send("buyDie")
+		end) else { label = "MAXED", face = "grey", icon = "trophy", act = nothing },
+		keeper = { tag = `{mine.count} OF {most}`, rank = `YOU ROLL {mine.count} OF {most}`, color = C.gold },
+	})
+	for i, kind in DiceKinds.List do
+		local owned, worn = i <= mine.kind, i == mine.worn
+		local color = Color3.fromRGB(kind.color[1], kind.color[2], kind.color[3])
+		local cost = Economy.Drift.cost[i]
+		local after = table.clone(mine)
+		after.kind = math.max(mine.kind, i)
+		local lines = rows(after)
+		table.insert(lines, row("Enchants most", (Traits.get(kind.trait) :: Traits.Trait).name))
+		local main: Press
+		if missing then
+			main = build
+		elseif worn then
+			main = { label = "ROLLING THESE", face = "grey", icon = "check", act = nothing }
+		elseif owned then
+			main = { label = "ROLL THESE", face = "cyan", act = function()
+				actions.send("wearDice", i)
+			end }
+		elseif i == mine.kind + 1 then
+			main = buying(state, actions, cost, "BUY DICE", function()
+				actions.send("buyDice")
+			end)
+		else
+			main = { label = `FIRST {string.upper(DiceKinds.get(i - 1).name)}`, face = "grey", icon = "lock", act = nothing }
+		end
+		local far = missing or i > mine.kind + 1
+		table.insert(out, {
+			id = kind.id, name = `{kind.name} Dice`, about = kind.about, icon = `trait_{kind.trait}`, owned = owned, level = if owned then 1 else 0, max = 1,
+			price = if owned then nil else cost, locked = far and not owned, rows = lines, perk = "", arrive = kind.name, look = kind.id, style = "claw",
+			parts = function()
+				return UpgradeShow.fit(UpgradeShow.fromSpecs(DiceModels.whole(kind.id)))
+			end,
+			main = main,
+			keeper = { tag = if worn then "ROLLING" else "YOURS", rank = if worn then "YOU ROLL THESE" else "YOURS: YOUR BEST DICE SET THE ODDS", color = color:Lerp(C.text, 0.15) },
 		})
 	end
 	return out
@@ -347,6 +417,7 @@ end
 Upgrades.Sections = {
 	{ id = "tools", label = "WEAPONS", face = "orange", icon = "hammer", list = toolEntries },
 	{ id = "gear", label = "GEAR", face = "lime", icon = "up", list = gearEntries },
+	{ id = "dice", label = "DICE", face = "pink", icon = "luck", list = diceEntries },
 	{ id = "keepers", label = "KEEPERS", face = "yellow", icon = "toys", list = keeperEntries },
 	{ id = "workers", label = "WORKERS", face = "cyan", icon = "friends", opens = "workers" },
 } :: { Section }
@@ -377,7 +448,8 @@ end
 
 -- what a tile says before it is picked: its level, what the next one changes, and what it costs
 local ROW_ICONS = { Damage = "power", ["Per second"] = "speed", ["Double hits"] = "double", Recharge = "timer", Speed = "speed", Holds = "bag",
-	["Walk speed"] = "speed", Sweeps = "magnet", Earns = "coin", ["Each smash pays"] = "coin", ["Of a won toy"] = "toys", ["Rebuilds in"] = "timer", ["After a rebirth"] = "star", ["Double pay"] = "double" }
+	["Walk speed"] = "speed", Sweeps = "magnet", Earns = "coin", ["Each smash pays"] = "coin", ["Of a won toy"] = "toys", ["Rebuilds in"] = "timer", ["After a rebirth"] = "star", ["Double pay"] = "double",
+	["Bad rolls"] = "scrap", ["Good rolls"] = "magnet", ["Rare roll a play"] = "luck", ["Divine a play"] = "trophy", ["Dice a play"] = "luck", ["Enchants most"] = "shiny" }
 
 local function tipOf(entry: Entry, coins: number): TooltipCard.Tip
 	local tier = Tiers.of(entry.level, entry.max)
@@ -391,7 +463,7 @@ local function tipOf(entry: Entry, coins: number): TooltipCard.Tip
 	end
 	local keeper = entry.keeper
 	if keeper then
-		return { title = entry.name, kicker = if entry.owned then keeper.tag else "Not yours yet", toy = { id = entry.id }, color = keeper.color, text = entry.about, rows = rows }
+		return { title = entry.name, kicker = if entry.owned then keeper.tag else "Not yours yet", toy = if keeper.toy then { id = entry.id } else nil, icon = if keeper.toy then nil else entry.icon, color = keeper.color, text = entry.about, rows = rows }
 	end
 	return { title = entry.name, kicker = if entry.owned then Tiers.get(tier).name elseif entry.locked then "Locked" else "Not yours yet", icon = entry.icon,
 		color = tierColor(tier), glow = tier + 1, count = if not entry.owned then nil elseif entry.level >= entry.max then "MAX" else `LV{entry.level}`,
@@ -408,7 +480,7 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 	local art = if compact then 38 else 58
 	local slot = Ui.clear({ Position = UDim2.new(0.5, -art / 2, 0, if compact then 4 else 6), Size = UDim2.fromOffset(art, art), Parent = body })
 	local setIcon = iconSlot(slot, art)
-	if entry.keeper then
+	if entry.keeper and entry.keeper.toy then
 		ToyPreview.new(entry.id, slot).Size = UDim2.fromScale(1, 1)
 	end
 	local _, setTag, tag = Amount.new(body, { size = if compact then 13 else 17, align = Enum.HorizontalAlignment.Center, outline = 0.12,
@@ -429,7 +501,7 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 	return function(now, on, coins)
 		latest, purse = now, coins
 		local keeper = now.keeper
-		if not keeper then
+		if not keeper or not keeper.toy then
 			setIcon(now.icon)
 		end
 		local tier = Tiers.of(now.level, now.max)
@@ -556,9 +628,11 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		current = entry
 		ahead.Visible = not compact and not entry.keeper
 		about.Text = Rich.marks(entry.about, C.green)
+		about.Visible = not compact or #entry.rows < 5 -- a phone has room for five rows or the line, not both
 		for i, one in rows do
 			local info = entry.rows[i]
 			one.root.Visible = info ~= nil
+			one.root.Position = UDim2.fromOffset(pad, (if about.Visible then rowY else 8) + (i - 1) * (rowHeight + gap))
 			if info then
 				one.write({ icon = ROW_ICONS[info.name] or "level", name = info.name, unit = ROW_KINDS[info.name], value = info.now, color = if info.next then C.text else nil,
 					gain = if info.next then "> " .. string.gsub(info.next, ">", "") else nil })
@@ -661,6 +735,9 @@ local function newPage(section: Section, body: Frame, compact: boolean, redraw: 
 				stage.show(entry.parts(), tier)
 			elseif entry.owned and not was.owned then
 				stage.evolve(entry.parts(), tier, entry.arrive, math.max(1, Tiers.get(tier).grand - 1), entry.style)
+				detail.punch()
+			elseif entry.level > was.level and keeper then -- one more die
+				stage.evolve(entry.parts(), tier, entry.arrive, 2, entry.style)
 				detail.punch()
 			elseif entry.level > was.level then
 				if tier > Tiers.of(was.level, entry.max) then

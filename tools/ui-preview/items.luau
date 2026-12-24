@@ -46,7 +46,7 @@ local function state(): any
 	up.left, up.total = pad.left * 1000, 1000
 	return { coins = 152000, tier = 5, toy = up, stash = stash, stashMax = load("Rules").StashMax, bag = bag, bags = 7, bagVoxels = 210, bagValue = 312,
 		capacity = Bags.List[bag].capacity, stats = { buyer = 1.4 }, toyBonus = 0.1, bagCores = { Rare = 1 },
-		tools = { nunchucks = true, bat = true, saw = true }, toolLevels = { hammer = 10, nunchucks = 8, bat = 4, saw = 14 } }
+		tools = { nunchucks = true, bat = true, saw = true }, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = { hammer = 10, nunchucks = 8, bat = 4, saw = 14 } }
 end
 local nothing = function() end
 local actions = { play = nothing, close = nothing, menu = nothing, open = nothing, warn = nothing, held = function()

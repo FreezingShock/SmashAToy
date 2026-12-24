@@ -57,7 +57,7 @@ for key, level in data.upgrades do
 end
 for key, value in { coins = 152480, tier = 4, tiers = tiers, bag = 3, bags = 3, bagVoxels = 410, capacity = 600, bagValue = 5312, bagCores = { Common = 3, Uncommon = 2, Rare = 2, Epic = 1, Legendary = 1, Mythic = 1, Divine = 1 },
 	toyBonus = 0.12, tickets = 3, ticketEvery = 180, toy = toy(5, 2, "galaxy", "huge"), stashMax = Rules.StashMax,
-	stash = { toy(3, 1, "golden"), toy(2, 2, nil, "huge"), toy(6, 1) }, toolLevels = { hammer = 16, bat = 8, saw = #Economy.Weapon.cost }, tools = { bat = true, saw = true } } do
+	stash = { toy(3, 1, "golden"), toy(2, 2, nil, "huge"), toy(6, 1) }, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = { hammer = 16, bat = 8, saw = #Economy.Weapon.cost }, tools = { bat = true, saw = true } } do
 	state[key] = value
 end
 Tips.setState(state, { buys = 4, rewards = 2 })

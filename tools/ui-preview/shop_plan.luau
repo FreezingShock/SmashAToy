@@ -61,7 +61,7 @@ local power = load("Breaking").power(toy, table.find(load("Rarity").Order, toy.r
 local state = {
 	coins = data.coins, bagValue = 18, toyBonus = 0.02, bagVoxels = 60, capsules = 0, capsuleToys = 0, fuses = 0, cannonTier = 0, cannonStage = 0, dropTier = 0, dropStage = 0,
 	drops = 0, tickets = 1, ticketLeft = 80, ticketEvery = 180, bagCores = {}, capacity = stats.bag, tier = 1, clawStage = 1, upgrades = costs, stats = stats, tiers = tiers,
-	bag = 1, bags = 1, stash = {}, stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = { [toy.id] = 1 }, seen = { claw = true }, claimed = {},
+	bag = 1, bags = 1, stash = {}, stashMax = Rules.StashMax, tools = data.tools, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = data.toolLevels, settings = {}, won = { [toy.id] = 1 }, seen = { claw = true }, claimed = {},
 	grabs = 3, plot = 1, expansion = 0, workers = {}, crew = {}, workerRoom = 0, workerTickets = 0, workerSince = 0, workerRolls = 0, loose = 0, playing = false, sold = 3,
 	toy = { id = toy.id, name = toy.name, number = 1, power = power, mult = 1, rarity = toy.rarity, left = 820, total = 1000 },
 	keepers = {}, keeperClock = {}, charms = {}, stars = 0, tree = {},
