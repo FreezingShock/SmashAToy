@@ -31,6 +31,8 @@ Notices.Kinds = {
 	good = { face = "lime", icon = "check", label = "NICE", sound = "news_good", effect = "good" },
 	warn = { face = "orange", icon = "bell", label = "HOLD ON", sound = "news_no", no = true },
 
+	owner = { face = "red", icon = "bell", label = "NEWS FROM THE OWNER", sound = "news_win", effect = "good", win = true }, -- /say and /sayall
+
 	-- something is in the way
 	broke = { face = "red", icon = "coin", label = "NOT ENOUGH COINS", sound = "news_no", no = true },
 	bagFull = { face = "orange", icon = "bag", label = "BAG FULL", sound = "news_no", no = true },
