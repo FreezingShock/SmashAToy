@@ -254,20 +254,31 @@ function Traits.parseKey(key: string): (string?, string?)
 	return if trait ~= "" then trait else nil, if size ~= "" then size else nil
 end
 
--- the most valuable version of a toy the player has won, to show off on the shelf
-function Traits.best(finds: { [string]: number }?): (string?, string?)
-	local bestTrait: string?, bestSize: string?, bestValue, bestKey = nil, nil, 0, ""
-	for key in finds or {} do
+export type Find = { key: string, trait: string?, size: string?, value: number, count: number }
+
+-- every special version of a toy the player has won, the most valuable first
+function Traits.ranked(finds: { [string]: number }?): { Find }
+	local out: { Find } = {}
+	for key, count in finds or {} do
 		local trait, size = Traits.parseKey(key)
-		if Traits.get(trait) or Traits.size(size) then
-			local value = Traits.value(trait, size)
-			-- ties go to the first key by name, so the shelf never changes by itself
-			if value > bestValue or (value == bestValue and key < bestKey) then
-				bestTrait, bestSize, bestValue, bestKey = trait, size, value, key
-			end
+		if count > 0 and (Traits.get(trait) or Traits.size(size)) then
+			table.insert(out, { key = key, trait = trait, size = size, value = Traits.value(trait, size), count = count })
 		end
 	end
-	return bestTrait, bestSize
+	table.sort(out, function(a, b)
+		-- ties go to the first key by name, so the shelf never changes by itself
+		return if a.value == b.value then a.key < b.key else a.value > b.value
+	end)
+	return out
+end
+
+-- the most valuable one of those, to show off on the shelf
+function Traits.best(finds: { [string]: number }?): (string?, string?)
+	local first = Traits.ranked(finds)[1]
+	if first then
+		return first.trait, first.size
+	end
+	return nil, nil
 end
 
 -- size -------------------------------------------------------------------------

@@ -117,6 +117,7 @@ function Snapshot.send(session: Session)
 		toolLevels = data.toolLevels,
 		settings = data.settings,
 		won = data.won,
+		finds = data.finds,
 		seen = data.seen,
 		claimed = data.claimed,
 		charms = data.charms,
