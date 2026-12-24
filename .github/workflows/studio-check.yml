@@ -1,0 +1,34 @@
+# Records on a commit that the Studio check passed or failed; publish.yml asks for a pass.
+# Started by the Studio runner after a playtest. Guide: docs/guides/publishing.md
+name: studio-check
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full id of the commit that was synced and played in Studio
+        required: true
+        type: string
+      result:
+        type: choice
+        options: [success, failure]
+        required: true
+      seen:
+        description: One line on what was checked
+        required: true
+        type: string
+permissions:
+  statuses: write
+jobs:
+  record:
+    if: github.ref == 'refs/heads/integration' && github.actor == 'FreezingShock'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+          RESULT: ${{ inputs.result }}
+          SEEN: ${{ inputs.seen }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::give the full 40 character commit id"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$COMMIT" -f state="$RESULT" -f context=studio-check -f description="${SEEN:0:140}"

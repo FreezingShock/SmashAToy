@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Bags = require(Shared.Bags)
 local Breaking = require(Shared.Breaking)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
@@ -90,6 +91,12 @@ function Snapshot.send(session: Session)
 	end
 	Conveyor.show(session.plot, data.stash, toys)
 	PlayStand.price(session.plot.prompts, data)
+	-- the bags that are not bought with coins, by id: what each holds for this player, and whether it is theirs
+	local special = {}
+	for _, bag in Bags.Special do
+		special[bag.id] = { owned = Rules.ownsBag(data, bag.index), room = Rules.bagRoom(data, Economy, bag.index) }
+	end
+	local worn = Rules.equippedBag(data)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
 	local state = {
 		coins = data.coins,
@@ -120,8 +127,11 @@ function Snapshot.send(session: Session)
 		upgrades = costs,
 		stats = stats,
 		tiers = tiers,
-		bag = Rules.equippedBag(data),
+		bag = worn,
 		bags = data.upgrades.bag + 1, -- bags 1 to this are owned
+		special = special,
+		endless = Bags.get(worn).endless, -- it never fills up
+		load = Rules.bagRoom(data, Economy, data.upgrades.bag + 1), -- the biggest bag bought: a full load, for the guide
 		stash = stash,
 		stashMax = Rules.StashMax,
 		tools = data.tools,

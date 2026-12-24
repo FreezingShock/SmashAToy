@@ -32,6 +32,7 @@ export type Handle = { stop: (Handle) -> (), rate: (number) -> () }
 
 local SLOTS = 4 -- emitters kept ready for each layer
 local PHONE_BUDGET, BUDGET = 260, 700 -- particles alive at once before bursts thin out
+local WEAPON_LOW = 0.6 -- what weapons' effects keep of the Low setting: they go off all the time
 local SCREEN_MAX = 120 -- pictures on a screen at once
 
 local anchor: Part? = nil
@@ -178,6 +179,23 @@ function Particles.phone(): boolean
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 end
 
+-- the Low setting: whatever else lights up a weapon or a hit is left out too
+function Particles.low(): boolean
+	local setting = Settings.get("particles")
+	return setting > 0 and setting < 1
+end
+
+-- how much of a layer the Particles setting leaves
+local function level(name: string, layer: any): number
+	local setting = Settings.get("particles")
+	if not Effects.Weapon[name] or not Particles.low() then
+		return setting
+	elseif layer.extra then
+		return 0
+	end
+	return if layer.locked then setting else setting * WEAPON_LOW -- a glow that is held blinks if it gets thinner
+end
+
 local function budget(): number
 	return if Particles.phone() then PHONE_BUDGET else BUDGET
 end
@@ -268,7 +286,7 @@ function Particles.play(name: string, position: Vector3, options: Options?)
 	local main, accent = colors(name, opts)
 	local tier = opts.tier or 1
 	local scale = opts.scale or 1
-	local amount = (opts.amount or 1) * setting
+	local amount = opts.amount or 1
 	if opts.tier then -- rarer prizes go off bigger
 		scale *= 0.82 + tier * 0.06
 		amount *= 0.65 + tier * 0.12
@@ -277,12 +295,13 @@ function Particles.play(name: string, position: Vector3, options: Options?)
 	local look = Workspace.CurrentCamera.CFrame.LookVector
 	local at = CFrame.new(position) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
 	for _, layer in effect do
-		if layer.n and not skipped(layer, tier) then
+		local left = level(name, layer)
+		if layer.n and left > 0 and not skipped(layer, tier) then
 			local color = tintOf(layer, main, accent)
 			if layer.delay then
-				task.delay(layer.delay, burst, layer, at, color, scale, amount, opts.glow, opts.way)
+				task.delay(layer.delay, burst, layer, at, color, scale, amount * left, opts.glow, opts.way)
 			else
-				burst(layer, at, color, scale, amount, opts.glow, opts.way)
+				burst(layer, at, color, scale, amount * left, opts.glow, opts.way)
 			end
 		end
 	end
@@ -297,7 +316,7 @@ function Particles.attach(name: string, part: BasePart, options: Options?): Hand
 	local scale = opts.scale or 1
 	local tier = opts.tier or 1
 	local made: { Instance } = {}
-	local running: { { emitter: ParticleEmitter, rate: number, life: number } } = {}
+	local running: { { emitter: ParticleEmitter, rate: number, life: number, layer: any } } = {}
 	local followers: { any } = {}
 	local follow: RBXScriptConnection? = nil
 	for _, layer in effect do
@@ -331,14 +350,14 @@ function Particles.attach(name: string, part: BasePart, options: Options?): Hand
 				end
 				holder.Parent = part
 			end
-			emitter.Rate = layer.rate * (opts.amount or 1) * Settings.get("particles")
+			emitter.Rate = layer.rate * (opts.amount or 1) * level(name, layer)
 			emitter.Enabled = emitter.Rate > 0
 			emitter.Parent = holder
 			table.insert(made, if holder == opts.on then emitter else holder)
-			table.insert(running, { emitter = emitter, rate = layer.rate * (opts.amount or 1), life = layer.life[2] })
+			table.insert(running, { emitter = emitter, rate = layer.rate * (opts.amount or 1), life = layer.life[2], layer = layer })
 		end
 	end
-	local handle = { share = 1 }
+	local handle = { share = 1, name = name }
 	handle.running = running
 	function handle.rate(share: number)
 		if share == handle.share then
@@ -346,7 +365,7 @@ function Particles.attach(name: string, part: BasePart, options: Options?): Hand
 		end
 		handle.share = share
 		for _, one in running do
-			one.emitter.Rate = one.rate * share * Settings.get("particles")
+			one.emitter.Rate = one.rate * share * level(name, one.layer)
 			one.emitter.Enabled = one.emitter.Rate > 0
 		end
 	end
@@ -387,10 +406,9 @@ end
 
 Settings.changed(function(id)
 	if id == "particles" then
-		local level = Settings.get("particles")
 		for handle in looping do
 			for _, one in handle.running do
-				one.emitter.Rate = one.rate * handle.share * level
+				one.emitter.Rate = one.rate * handle.share * level(handle.name, one.layer)
 				one.emitter.Enabled = one.emitter.Rate > 0
 			end
 		end

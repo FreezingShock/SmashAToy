@@ -31,6 +31,7 @@ Options, all optional: `color`, `accent`, `rarity`, `trait`, `tier` (1-7, bigger
 
 - A new effect is a new entry in `Effects.luau`, built from the layers at its top. Do not create a `ParticleEmitter` elsewhere.
 - The Particles and Reduce flashing settings are applied inside. Callers do not check them.
+- Low thins weapons' effects (`Effects.Weapon`: `MeleeEffects`, `BlastEffects` and the list there) further than others, and keeps two single pictures of each burst. What lights a weapon or a hit by other means checks `Particles.low()`.
 - `Fx.burst` is the "chips" effect.
 - Trait auras (`src/shared/Aura.luau`) and dust motes (`Atmosphere.luau`) still make their own emitters.
 

@@ -31,7 +31,7 @@ local function update()
 end
 
 function Flare.at(position: Vector3, color: Color3, strength: number)
-	if Particles.phone() or Settings.on("calm") or Settings.get("particles") <= 0 then
+	if Particles.phone() or Settings.on("calm") or Settings.get("particles") < 1 then
 		return
 	end
 	if not holder or not holder.Parent then

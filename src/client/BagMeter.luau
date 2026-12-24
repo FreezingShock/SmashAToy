@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BagPose = require(Shared:WaitForChild("Models"):WaitForChild("BagPose"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
 local Amount = require(script.Parent.Amount)
@@ -91,7 +92,7 @@ function BagMeter.draw(state: any, heldVoxels: number, heldValue: number)
 		return
 	end
 	local voxels = math.max(0, state.bagVoxels - heldVoxels)
-	local share = math.clamp(voxels / state.capacity, 0, 1)
+	local share = if state.endless then BagPose.endless(voxels) else math.clamp(voxels / state.capacity, 0, 1)
 	local full = voxels >= state.capacity
 	local name = Icons.bag(state.bag)
 	if name ~= bag.icon then
@@ -99,18 +100,18 @@ function BagMeter.draw(state: any, heldVoxels: number, heldValue: number)
 		bag.picture:ClearAllChildren()
 		Icons.new(name, bag.art, bag.picture)
 	end
-	local face = if full then FACES.full elseif share >= 0.8 then FACES.near else FACES.room
+	local face = if full then FACES.full elseif share >= 0.8 and not state.endless then FACES.near else FACES.room
 	if face ~= bag.face then
 		bag.face = face
 		bag.plate.recolor(face)
 		bag.fillColor.Color = ColorSequence.new(face[2], face[1])
 	end
 	-- the last piece in can run past the bag's size; the counter stops at it
-	bag.count.Text = `{short(math.min(voxels, state.capacity))}<font color="#C6BCF5">/{short(state.capacity)}</font>`
+	bag.count.Text = if state.endless then short(voxels) else `{short(math.min(voxels, state.capacity))}<font color="#C6BCF5">/{short(state.capacity)}</font>`
 	bag.worth.Text = short(math.max(0, state.bagValue - heldValue * (state.sellRate or 1)))
 	bag.fill.Visible = share > 0
 
-	bag.percent.Text = if full then "FULL!" else `{math.floor(share * 100 + 1e-6)}%`
+	bag.percent.Text = if full then "FULL!" elseif state.endless then "NO LIMIT" else `{math.floor(share * 100 + 1e-6)}%`
 	local before = bag.share
 	bag.share = share
 	local size = UDim2.fromScale(share, 1)

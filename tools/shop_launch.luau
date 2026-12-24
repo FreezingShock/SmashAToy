@@ -19,6 +19,7 @@ local TEXT = {
 	titan_arms = "Every hit breaks 50% more, with every tool. Forever.",
 	quick_fuse = "Big tools recharge 50% faster. Forever.",
 	mega_magnet = "Pick up toy parts from three times as far. Forever.",
+	unlimited_bag = "A black hole on your back: a bag that never fills up. Yours forever.",
 	confetti_smash = "Every toy you finish bursts into confetti that everyone nearby can see. Just for looks.",
 	rainbow_claw = "Your claw changes color as it moves. Just for looks.",
 	confetti_pop = "3 pops of confetti that everyone nearby can see. Use them whenever you like.",

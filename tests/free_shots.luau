@@ -107,7 +107,7 @@ for _, tool in Tools.List do
 		end
 		Mock.step(0.3, 1 / 60)
 		check(facing(shot.to) > 0.98, `{id} turns the character to the {name}`)
-		Mock.step(tool.delay + 2.4, 1 / 30)
+		Mock.step(tool.delay + 3, 1 / 30) -- no shot lasts longer (tests/shots)
 		check(count("hit") == 0 and count("cooldown") == 0, `{id} breaks nothing and recharges nothing`)
 		check(humanoid.AutoRotate, `{id} gives turning back`)
 		check(pieces() == 0, `{id} leaves nothing behind`)

@@ -61,12 +61,17 @@ end
 
 local FEW, SCRAPS = 5, 0.25 -- pieces, and share of the bag
 
+-- what counts as a full load: for a bag that never fills up, the best one bought with coins
+local function room(s: any): number
+	return math.max(1, if s.endless then s.load else s.capacity)
+end
+
 -- A few parts missed before a sale are not worth going back for: they stay on the floor and are
 -- picked up in passing. A Core always is, and so is anything while the next toy cannot be had.
 local function scraps(s: any): boolean
 	local tier = s.tiers and s.tiers[s.tier]
 	local onward = s.stash and #s.stash > 0 or s.coins >= (if tier then tier.playCost else 0)
-	return onward and s.loose <= FEW and not s.looseCore and s.bagVoxels + (s.looseVoxels or math.huge) < s.capacity * SCRAPS
+	return onward and s.loose <= FEW and not s.looseCore and s.bagVoxels + (s.looseVoxels or math.huge) < room(s) * SCRAPS
 end
 
 -- The next step at the sign beside the claw machine (a stage, then the next rarity), or nil at the top.
@@ -84,7 +89,7 @@ end
 
 -- What the loop asks for, wherever the player is.
 local function loop(s: any): Goal
-	local bag = math.clamp(s.bagVoxels / math.max(1, s.capacity), 0, 1)
+	local bag = math.clamp(s.bagVoxels / room(s), 0, 1)
 	if s.bagVoxels >= s.capacity then
 		return { step = 4, words = "Your bag is full. Sell at your counter.", short = "Bag full. Go sell!",
 			target = "sell", progress = 1, count = "BAG FULL" }

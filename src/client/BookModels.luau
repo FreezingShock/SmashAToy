@@ -54,7 +54,7 @@ function BookModels.tool(id: string, tier: number): Model
 	if not templates[key] then
 		local list = {}
 		for i, spec in ToolModels.dressed(id, tier) do
-			list[i] = { size = spec[1], pos = spec[2], color = spec[3], material = spec[4], shape = spec[5], rot = spec.rot }
+			list[i] = { size = spec[1], pos = spec[2], color = spec[3], material = spec[4], shape = spec[5], rot = spec.rot, transparency = spec.clear }
 		end
 		templates[key] = fromParts(list)
 	end

@@ -4,7 +4,7 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback, [coop](../reference/coop.md) for co-op.
 
-**Check:** `bash tools/test.sh attacks attacks_seen combos weapon_stages combat_cam final_smash pad_edge free_shots shots impacts breaking loose coop coop_play aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `bash tools/test.sh attacks attacks_seen combos weapon_stages combat_cam final_smash pad_edge free_shots shots impacts breaking loose coop coop_play aim toys run held`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
 
@@ -28,9 +28,10 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 - Attacks near the toy aim themselves (client/AutoAim). Big toys score aims on 2x2x2 blocks (voxels cost 28 ms).
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
 - Count pieces from voxels, not hits.
+- A thrown weapon still showed in the hand under the fight camera, because the camera's own fading undid `Attack.hide`.
+- Arms cannot reach a grip far in front of a square chest. Turn the waist, or let the hand join only for the shot (`brace`).
 
 - Before touching the finishing blow, read [game-feel](../reference/game-feel.md#finishing-blow); before a stage, its glow or a held weapon's effects, [weapon stages](../reference/weapon-stages.md).
-- A client module that waits (`WaitForChild`) on something the mock lacks ends a film tool with exit 0 and no file.
 
 ## Gaps
 
@@ -68,9 +69,7 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 | `src/client/StageIdle.luau` | Crystal glow, Cosmic streaks |
 | `src/client/Flare.luau` | Real light at a blow |
 | `src/shared/WeaponGlow.luau` | Pure: a stage's two colors |
-| `src/shared/MeleeEffects.luau` | Particles of the held weapons and the two top stages |
-| `src/shared/BlastEffects.luau` | Particles of the weapons that shoot and explode |
-| `src/shared/Shots/` | What weapons shoot, throw and drop, as math |
+| `src/shared/Shots/` | What weapons shoot, throw and drop, as math ([how](../reference/shots.md)) |
 | `src/shared/Reactions.luau` | Pure: the pad toy's moods and where its eyes are |
 | `src/shared/Frenzy.luau` | Pure: the smash meter and its frenzy |
 | `src/shared/Coop.luau` | Pure: team boost, team hits, a helper's share |
