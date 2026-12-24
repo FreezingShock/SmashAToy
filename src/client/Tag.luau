@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
@@ -65,8 +66,15 @@ function Tag.rarity(name: string): Spec
 	return { tag = "rarity", text = name, color = rgb(info.trim), icon = ("shard_" .. string.lower(name)) }
 end
 
+-- a rarity with the chance the thing came with: "LEGENDARY 1 in 2,400"
+function Tag.odds(rarity: string, chance: number): Spec
+	local spec = Tag.rarity(rarity)
+	spec.value = Pool.oneIn(chance)
+	return spec
+end
+
 local function extra(kind: string, key: string, info: any): Spec
-	return { tag = kind, text = info.name, value = `1 in {Ui.number(info.oneIn)}`, color = rgb(info.color), icon = `{kind}_{key}`,
+	return { tag = kind, text = info.name, value = Pool.oneIn(1 / info.oneIn), color = rgb(info.color), icon = `{kind}_{key}`,
 		theme = `{kind}_{key}` }
 end
 

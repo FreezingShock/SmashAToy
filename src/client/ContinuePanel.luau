@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
+local RarityDress = require(script.Parent.RarityDress)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -41,8 +42,9 @@ local function row(parent: Instance, gap: number): Frame
 	return line
 end
 
--- `note` is one more line on a small plate over it, with its icon, such as where the toy went
-function ContinuePanel.new(parent: Instance, compact: boolean, color: Color3, note: { text: string, icon: string }?): Frame
+-- `note` is one more line on a small plate over it, with its icon, such as where the toy went; `tier` dresses
+-- the panel for a rarity
+function ContinuePanel.new(parent: Instance, compact: boolean, color: Color3, note: { text: string, icon: string }?, tier: number?): Frame
 	local L = if compact then PHONE else WIDE
 	local root = Ui.clear({ Name = "Continue", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -L.edge),
 		Size = UDim2.fromOffset(L.size.X, L.size.Y + (if note then L.plate else 0)), ZIndex = 4, Parent = parent })
@@ -58,6 +60,11 @@ function ContinuePanel.new(parent: Instance, compact: boolean, color: Color3, no
 	end
 	local face = plate({ Name = "Plate", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
 		Size = UDim2.new(1, 0, 0, L.size.Y), ZIndex = 2, Parent = root }, color)
+	if tier then
+		-- never brighter than the plate over it, so it stops at Legendary's
+		local dressed = Ui.clear({ Name = "Dressed", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, L.size.Y), ZIndex = 1, Parent = root })
+		RarityDress.new(dressed, L.size.X, L.size.Y, compact, { delay = 1.2 })(math.min(tier, 5), color)
+	end
 	local line = row(face, L.gap)
 	local ok, last = pcall(function()
 		return UserInputService:GetLastInputType()

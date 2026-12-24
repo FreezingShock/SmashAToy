@@ -608,8 +608,8 @@ startReveal = function(g: any)
 		return
 	end
 	Reveal.hush()
+	phase(g, "done") -- before the show: a press during the count finishes it, and never starts a second one
 	Reveal.show(g.result, false)
-	phase(g, "done")
 	Motion.over(K.AutoClose, function() end)
 	task.defer(deliver, g)
 end

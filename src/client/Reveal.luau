@@ -13,6 +13,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Effects = require(Shared:WaitForChild("Effects"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
+local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 
 local ClawHud = require(script.Parent.ClawHud)
 local Fx = require(script.Parent.Fx)
@@ -251,7 +252,14 @@ end
 
 -- the toy and camera -------------------------------------------------------------------
 
+-- `theme` is the machine's own. A toy shines, climbs and goes off in its own rarity, not the machine's, whose
+-- pool holds all seven.
 local function begin(color: Color3, theme: any, tier: number, prize: any)
+	local own = theme
+	if not prize.actor then
+		local rarity = ToyModel.data(prize.id).rarity
+		tier, color, own = table.find(Rarity.Order, rarity) :: number, rgb(Rarity.Info[rarity].trim), ClawThemes[rarity]
+	end
 	if not room then
 		build()
 	end
@@ -262,7 +270,7 @@ local function begin(color: Color3, theme: any, tier: number, prize: any)
 	RevealLight.on()
 	-- a trait shines in its own color beside the rarity's
 	local special = if prize.actor then nil else Traits.color(prize.trait, prize.size)
-	local accent = prize.accent or rgb(special or theme.glow)
+	local accent = prize.accent or rgb(special or own.glow)
 	dress(theme, color, accent)
 	-- `actor` puts something else than a toy in the show: it moves, hides in the dark and leaves as a toy does
 	local toy: any
@@ -366,6 +374,7 @@ end
 -- the prize drops through the shaft with the camera behind it, and lands in the dark
 function Reveal.fall(color: Color3, theme: any, tier: number, prize: any)
 	local s = begin(color, theme, tier, prize)
+	color, tier = s.color, s.tier
 	lights(0.5, 1.4, 0.6, color)
 	s.spinSpeed = 3
 	room.heart.CFrame = HOME * CFrame.new(0, s.y, 0)
@@ -526,6 +535,20 @@ function Reveal.show(result: any, quick: boolean)
 			s.fov = FOV
 		end)
 	end)
+	-- the ladder at the sides, the ring and the floor climb along with the odds (OddsPlate)
+	s.beat = function(step: number, last: boolean)
+		if now_ ~= s then
+			return
+		end
+		local tint = rgb(Rarity.Info[Rarity.Order[step]].trim)
+		ladder(step, if last then 0.4 else 0.9)
+		room.ring.Color = tint
+		wave(tint, if last then 34 + step * 5 else 16 + step * 3, if last then 0.7 else 0.35)
+		s.shake = math.max(s.shake, if last then 0.12 + step * 0.05 else 0.04 + step * 0.015)
+		if last then
+			Particles.play("rung", (HOME * CFrame.new(0, MIDDLE, 0)).Position, { color = tint, tier = step })
+		end
+	end
 	local cards = result.cards or RevealCards.show -- its own words, for what is not a toy
 	local function current(): boolean
 		return now_ == s
@@ -542,6 +565,8 @@ end
 function Reveal.finish()
 	if now_ and now_.finish then
 		now_.finish()
+	elseif now_ then
+		now_.hurried = true -- pressed before the words began: they stand as soon as they are made
 	end
 end
 

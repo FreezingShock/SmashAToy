@@ -481,7 +481,7 @@ function Tips.variant(kind: string, id: string): Tip?
 	local change = math.floor((numbers.health - 1) * 100 + 0.5)
 	local rare = numbers.oneIn
 	local rows: { Row } = {
-		{ icon = "luck", name = "Chance", value = `1 in {Ui.number(rare)}` },
+		{ icon = "luck", name = "Chance", value = Pool.oneIn(1 / rare) },
 		{ icon = "coin", name = "Worth", value = times(numbers.value) },
 		{ icon = "heart", name = "Toughness", value = if change == 0 then "same" else `{if change > 0 then "+" else ""}{change}%`,
 			color = if change > 0 then C.red elseif change < 0 then C.green else nil },
