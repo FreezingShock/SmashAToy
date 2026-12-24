@@ -98,7 +98,7 @@ Scenes.sweet = {
 
 -- it swells in three jumps while stacks of blocks climb at both sides
 Scenes.grow = {
-	burst = 0.95, dim = 0.45, voxels = 40, die = 0.62, shake = 0.35, rings = 2,
+	burst = 0.6, dim = 0.45, voxels = 40, die = 0.62, shake = 0.35, rings = 2,
 	colors = { { 255, 168, 60 }, { 255, 224, 130 }, { 240, 104, 24 } },
 	place = function(i, n, t, burst)
 		local half = floor(n / 2)
