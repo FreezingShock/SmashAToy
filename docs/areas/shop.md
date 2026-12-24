@@ -15,6 +15,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Every purchase and gift opens the full-screen reveal, never a ticket at the top (Nate). `Checkout.celebrate` starts it; nothing else has to.
 - SHOP is one endless page; a gift only goes through BUY NOW, to someone on the server (Nate).
 - Anything that changes a random chance says it in numbers before it is bought, and every ODDS list shows this player's chances now (`state.luck`).
+- After changing any item, run `lune run tools/shop_launch`: it rewrites the tables of names, prices and texts Nate makes the passes and products from.
 - After changing a coin pack or its growth, run `python3 design/pack_minutes.py`: it shows how many minutes of play each pack is worth on every machine.
 - Deals grow by the coins inside, never by price, and only with coins earned by playing.
 - Something bought to use once is a charge (`Store.Charges`): it is spent only when it lands. A bomb pays what smashing by hand pays and never fills the smash meter. Buying a Frenzy never gives a fuse; a meter filled by smashing during it does, and adds its seconds.

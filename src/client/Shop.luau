@@ -90,7 +90,7 @@ function Shop.shownBy(state: any): string
 	local store = state.store
 	local parts = { tostring(store.member), tostring(store.restricted), tostring(store.earned) }
 	for _, item in Store.All do
-		table.insert(parts, if store.passes[item.id] then "p" else tostring(store.purchases[item.id] or 0))
+		table.insert(parts, if store.passes[item.id] then (if store.trials and store.trials[item.id] then "t" else "p") else tostring(store.purchases[item.id] or 0))
 	end
 	-- the tools, since a bundle says which ones are owned already
 	for _, tool in Tools.List do

@@ -420,7 +420,8 @@ end
 -- who can buy what --------------------------------------------------------------------
 
 export type Buyer = {
-	passes: { [string]: boolean }, -- owned passes
+	passes: { [string]: boolean }, -- passes that work for them now
+	trials: { [string]: boolean }?, -- those of them that are only a free trial, so still for sale
 	purchases: { [string]: number }, -- how often each product was bought
 	restricted: boolean, -- Roblox does not allow this player paid random items
 	testing: boolean, -- a Studio play test: anything finished can be tried for free
@@ -459,7 +460,7 @@ end
 
 -- "ok", "owned", "gone" (one per player, or a deal that is not on), "hidden" or "soon"
 function Store.status(item: Item, buyer: Buyer, ids: any, now: number): string
-	if item.kind == "pass" and buyer.passes[item.id] then
+	if item.kind == "pass" and buyer.passes[item.id] and not (buyer.trials and buyer.trials[item.id]) then
 		return "owned"
 	end
 	if item.section == "first" and (buyer.purchases[item.id] or 0) > 0 then

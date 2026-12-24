@@ -82,6 +82,7 @@ end
 function DealCard.status(item: any, view: View): string
 	return Store.status(item, {
 		passes = view.store.passes,
+		trials = view.store.trials,
 		purchases = view.store.purchases,
 		restricted = view.store.restricted,
 		testing = view.store.testing,
@@ -93,6 +94,7 @@ local statusOf = DealCard.status
 function DealCard.giftStatus(item: any, view: View): string
 	return Store.giftStatus(item, {
 		passes = view.store.passes,
+		trials = view.store.trials,
 		purchases = view.store.purchases,
 		restricted = view.store.restricted,
 		testing = view.store.testing,

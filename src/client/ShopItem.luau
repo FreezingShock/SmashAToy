@@ -374,6 +374,11 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		local open = status == "ok" or forFriend
 		if open then
 			local line = if forFriend then "Gifts cost the normal price." elseif saving > 0 then `{note}. {Rich.paint(`You save {saving}%`, C.green)}` else note
+			-- a saving takes the card's one line, so the page is where a member price shows beside it
+			local lower = Prices.member(item)
+			if lower and saving > 0 and not forFriend then
+				line ..= if view.store.member then `. {Rich.paint("Member price", C.blue)}` else `. {Rich.paint(`{DealCard.robux(lower)} with Roblox Plus`, C.blue)}`
+			end
 			price.Text = line
 		else
 			price.Text = ""

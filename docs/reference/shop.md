@@ -29,7 +29,7 @@ What coins buy is a separate menu: [upgrades window](upgrades-window.md).
 
 1. The client sends `buyRobux` with an item id. `src/server/Checkout.luau` checks `Store.status` and opens Roblox's own window.
 2. Products are given in `ProcessReceipt`, never in a "prompt finished" event. The receipt id is saved with the goods, and Roblox hears PurchaseGranted only after the save worked.
-3. Passes are given only when `UserOwnsGamePassAsync` says so, on joining and after a purchase.
+3. Passes are given only when `GetPassOwnershipAsync` says so, on joining and after a purchase. A Roblox [free trial](https://create.roblox.com/docs/production/monetization/passes#free-trials) works like the pass but sits in `session.trials`: still for sale, never saved, and asked about every 30 seconds, since Roblox doesn't say when it ends.
 4. An owned tool in a bundle turns into Double Fizz time; the card says so first.
 
 **The cart** holds up to 8 things, one of each, until the player leaves. Roblox sells one pass or product per window ([bulk purchase](https://create.roblox.com/docs/en-us/reference/engine/classes/MarketplaceService#PromptBulkPurchase) is avatar items only), so `Checkout.cart` opens the windows one after another. Closing one stops there: what was paid is theirs, the rest stays in the cart.
@@ -67,8 +67,9 @@ A press opens, the next lands everything, the next ends (one less with one thing
 - **The Lucky Potion is one too** ("probability modifier"): it doubles traits on toys put out while it runs, in all three machines, never toys already standing there. Everything that holds it (Boost Buffet, Clover Patch) is hidden from players with `ArePaidRandomItemsRestricted`, like coins (`Store.holdsLuck`). Rarity is not random in this game, so there is no rarity luck.
 - Double Coins and Double Fizz raise coins earned by playing. The rules do not name that case. Showing the full odds first settles it either way.
 - **Deals must be real** ([rules](https://en.help.roblox.com/hc/en-us/articles/47965051378324-Presenting-Experience-Items-and-Subscriptions)): no timer that restarts for the same offer, no made-up "before" price, and say how long it lasts. Every hot deal's items sell at their normal price all year.
-- **Member price.** [Roblox Plus](https://create.roblox.com/docs/en-us/production/monetization/roblox-plus) replaced new Premium sign-ups in 2026. Roblox itself takes 10 to 20% off passes and products for Plus members. Our member price on cheap items comes on top: a product has one price, so each needs a second, cheaper product, listed under `members`. Passes cannot have one.
+- **Member price.** [Roblox Plus](https://create.roblox.com/docs/en-us/production/monetization/roblox-plus) replaced new Premium sign-ups in 2026. Roblox itself takes 10 to 20% off passes and products for Plus members. Our member price on cheap items comes on top: a product has one price, so each needs a second, cheaper product, listed under `members`. Passes cannot have one. While a member product's id is missing, no lower price is shown and members pay the normal one (`Prices.luau`).
 - Gifts are not named in the paid random item rules. We treat a gift as a purchase by the one who gets it: a player who must not get paid random items can neither buy nor be given anything with coins.
+- **Roblox's own shop** sits in its Esc menu and lists every pass on sale. The client hides it while `Store.Open` is false; after that it is where free trials start. Keep its extra button off (Monetization, Shop): two shops confuse, and ours has the odds, gifts and bundles.
 - Prices on screen come from Roblox (`GetProductInfoAsync`), since they differ per player. The prices in `Store.luau` are only the plan.
 - Keep first-time deals, hot deals, gifts and member products **unlisted**: a [listed product](https://create.roblox.com/docs/en-us/production/monetization/developer-products) can be bought outside the game, past these checks.
 

@@ -191,10 +191,20 @@ end
 -- a few items have ids, as they will once they exist on Roblox; the rest are Studio tests
 StoreIds.passes.titan_arms = 501
 StoreIds.passes.vip = 502
+StoreIds.passes.quick_fuse = 503
 StoreIds.products.boost_power = 601
 StoreIds.members.boost_power = 602
 StoreIds.products.first_warmup = 603
 Mock.account.passes[502] = true -- bought on an earlier visit
+do -- a lower member price is only shown when the server can really sell it
+	local Prices = Mock.require(client:FindFirstChild("Prices"))
+	local power, fizz = Store.get("boost_power"), Store.get("boost_double")
+	check(Prices.member(power) == power.member and Prices.of(power, true) == power.member and Prices.of(power, false) == power.price, "a member price")
+	StoreIds.products.boost_double = 605
+	check(Prices.member(fizz) == nil and Prices.of(fizz, true) == fizz.price, "no member price while its own product is missing")
+	StoreIds.products.boost_double = 0
+	check(Prices.of(fizz, true) == fizz.member, "before anything is on sale the plan is shown")
+end
 
 Mock.run(server)
 local last: { [string]: any } = {}
@@ -366,6 +376,30 @@ check(not state().store.passes.titan_arms, "a faked purchase gives nothing")
 Mock.account.passes[501] = true
 Mock.step(3)
 check(state().store.passes.titan_arms and named("Opening") and shows("Titan Arms"), "the pass works as soon as Roblox confirms it")
+
+-- a free trial, started in Roblox's own shop: works at once, stays for sale, ends by itself and is never saved
+Mock.account.passes[503] = "trial"
+market.PromptGamePassPurchaseFinished:Fire(player, 503, true)
+Mock.step(2)
+check(state().store.passes.quick_fuse and state().store.trials.quick_fuse, "a trial gives the perk")
+press("Section_passes")
+check(not string.find(texts(named("Deal_quick_fuse")), "YOURS"), "and the pass can still be bought: " .. texts(named("Deal_quick_fuse")))
+Mock.account.passes[503] = nil
+Mock.step(31)
+check(not state().store.passes.quick_fuse and not state().store.trials.quick_fuse, "the perk goes when the trial ends")
+Mock.account.passes[503] = "trial"
+market.PromptGamePassPurchaseFinished:Fire(player, 503, true)
+Mock.step(2)
+Mock.account.passes[503] = true
+market.PromptGamePassPurchaseFinished:Fire(player, 503, true)
+Mock.step(6)
+check(state().store.passes.quick_fuse and not state().store.trials.quick_fuse and shows("Quick Fuse"), "bought during the trial, it is theirs")
+for _ = 1, 6 do -- put the reveal away
+	if named("Opening") then
+		named("Opening"):FindFirstChild("Dark").Activated:Fire()
+		Mock.step(0.5)
+	end
+end
 
 -- a product: given once per receipt, and only when it was saved
 press("Section_boosts")
