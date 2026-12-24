@@ -1,6 +1,6 @@
 # Toy Cannon
 
-The third machine that gives toys, late in the game: toys slide past on five shelves, and the first one a cannonball touches is won. It stands in the back left corner under a cover until it is built.
+The third machine that gives toys, late in the game: toys slide past on five shelves, and the first one a cannonball touches is won. It stands in the back left corner once its [button](tycoon.md) has built it.
 
 **Read:** the [drop](drop.md) and [claw](claw.md) cards. The menu, counter, path window, reveal and delivery are shared.
 
@@ -26,6 +26,7 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 
 ## Lessons
 
+- There is one look for an unbuilt cannon: the real Legendary one, hidden on the owner's screen (`Unbuilt`). Free rooms and Studio's map preview show it (`World.firstMachines`).
 - Change a number in `Economy.Cannon`, then run `tests/cannon`: it prints how often someone who does not aim hits, and what a round is worth.
 - The field is squeezed to fit the room (`Config.Cannon.Scale`), so the barrel's angle on screen is not the rules' angle (`facing`).
 - Keep the screen's top middle empty: the gold row is there.
@@ -47,7 +48,7 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 |---|---|
 | `src/shared/Cannon.luau` | Pure: rows, flight, wind, fuses, upgrade path |
 | `src/server/CannonGame.luau` | Server side: deals the toys, takes the fuse, decides the win |
-| `src/server/CannonUpgrade.luau` | Building it and its steps, bought on the card at the machine |
+| `src/server/CannonUpgrade.luau` | Its steps, bought on the card at the machine; its button builds it (`BuildPads`) |
 | `src/server/MachineUpgrade.luau` | Buying and rebuilding, shared by all three machines |
 | `src/server/Features/Cannon.luau` | Its messages |
 | `src/client/CannonGame.luau` | The round as played: aim, shot, the way down, camera |

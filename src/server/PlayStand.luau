@@ -80,11 +80,6 @@ function PlayStand.beside(room: Instance, id: string, reach: number)
 	model:SetAttribute("Aside", aside)
 end
 
--- a stand is only there with its machine: the Toy Cannon is under a cover at first
-function PlayStand.open(room: Instance, id: string, on: boolean)
-	built[room][id].Parent = if on then room else nil
-end
-
 -- what a play costs right now, on the button of each stand
 function PlayStand.price(prompts: { [string]: ProximityPrompt }, data: any)
 	local fee, ticket = Rules.playFee(data, Economy, data.tier)

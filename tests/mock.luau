@@ -196,8 +196,11 @@ meta.__newindex = function(self, key, value)
 			local node = value
 			while node do
 				local added = rawget(node, "_props").DescendantAdded
-				if added then
+				if added then -- once for the object and once for everything already in it
 					added:Fire(self)
+					for _, inside in methods.GetDescendants(self) do
+						added:Fire(inside)
+					end
 				end
 				node = rawget(node, "_parent")
 			end

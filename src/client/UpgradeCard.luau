@@ -164,17 +164,17 @@ local function stageTag(tier: number, stage: number): Tag.Spec
 	return spec
 end
 
-local function machineFacts(id: string): Facts
+local function machineFacts(id: string): Facts?
 	local machine = ClawPath.Machines[id]
 	local path, reach = machine.path(state), machine.reach(state)
 	local tier, stage = machine.here(state)
-	if id == "cannon" and state.cannonTier == 0 then
-		tier, stage = 0, 0 -- under its cover
+	if tier < machine.first then
+		return nil -- the Toy Cannon before its button has built it
 	end
 	local stop = path[1]
 	local first = machine.first
 	local stages = #Economy.StageValue
-	local at = if tier < first then 0 else (tier - first) * stages + stage
+	local at = (tier - first) * stages + stage
 	local function send_(index: number)
 		return function()
 			send(machine.buys, index)
@@ -182,15 +182,15 @@ local function machineFacts(id: string): Facts
 	end
 	local facts: Facts = {
 		title = if id == "claw" then "CLAW MACHINE" else machine.title,
-		rim = if tier < 1 then machine.rim else colorOf(Rarity.Order[tier]),
-		now = if tier < 1 then { tag = "plain", text = "Not built" } else stageTag(tier, stage),
+		rim = colorOf(Rarity.Order[tier]),
+		now = stageTag(tier, stage),
 		after = if stop then stageTag(stop.tier, stop.stage) else nil,
 		rows = if stop then gains(id, stop, tier, stage) else {},
 		at = at, steps = (#Rarity.Order - first + 1) * stages,
 		note = if stop then nil else machine.ended(state),
 	}
 	if stop then
-		facts.buy = { label = if tier < 1 then "BUILD" else "UPGRADE", price = stop.total, ready = state.coins >= stop.total, act = send_(stop.index) }
+		facts.buy = { label = "UPGRADE", price = stop.total, ready = state.coins >= stop.total, act = send_(stop.index) }
 		if reach and reach.index ~= stop.index then
 			facts.max = { label = `MAX +{reach.index - stop.index + 1}`, price = reach.total, ready = true, act = send_(reach.index) }
 		end
