@@ -1,10 +1,4 @@
--- What the drill throws back while it is in the toy.
-local Particles = require(script.Parent.Parent.Particles)
+-- What the drill screws out of the toy. The sparks off its point while it turns are `work` in Shared/Attacks.
+local Strike = require(script.Parent.Parent.Strike)
 
-return {
-	hit = function(ctx: any)
-		if ctx.target then
-			Particles.play("shavings", ctx.target)
-		end
-	end,
-}
+return { hit = Strike.new("drill", { air = false, flare = 0.5 }) }

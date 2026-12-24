@@ -59,6 +59,11 @@ function ChuteGame.playing(): boolean
 	return g_ ~= nil
 end
 
+-- where the ride is; the film kit (client/Film.luau) waits for "done"
+function ChuteGame.phase(): string?
+	return g_ and g_.phase
+end
+
 local function rowY(floor: number): number
 	return K.Top - (floor - 1) * K.Step
 end
@@ -482,6 +487,8 @@ local function press()
 		skip(g)
 	end
 end
+
+ChuteGame.press = press
 
 -- any time before the door opens; it takes them up once they have landed
 local function fan()

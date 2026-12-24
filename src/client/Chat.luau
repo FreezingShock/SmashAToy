@@ -60,6 +60,12 @@ local onScreen = false
 -- the play screen sets this: the open chat lies over the menu tray, which steps aside
 Chat.onOpen = function(_open: boolean) end
 
+-- Set for the owner alone (server/OwnerKit): gets every line before it is sent, and whether "/" opened the box.
+-- Returning true keeps the line on this screen. A line it takes is never given to Roblox at all.
+Chat.hold = nil :: ((text: string, slash: boolean) -> boolean)?
+local slashed = false -- the box was opened with the "/" key
+local private = false -- the owner's /adminchat: nothing typed is sent
+
 local function isOpen(): boolean
 	return pinned or typing
 end
@@ -498,19 +504,32 @@ local function hint()
 		return
 	end
 	local small = (at :: HudLayout.Layout).compact
-	view.box.TextEditable = allowed
+	view.box.TextEditable = allowed or Chat.hold ~= nil
 	local short = small or view.well.Size.X.Offset < 190
-	view.box.PlaceholderText = if not allowed then (if short then "Chat is off" else "Chat is off for you")
+	view.box.PlaceholderText = if private then (if short then "Only you" else "Only you see this...")
+		elseif not allowed then (if short then "Chat is off" else "Chat is off for you")
 		elseif whisperTo then (if short then "Private..." else "Private message...")
 		elseif short then "Chat" else "Say something..."
-	view.box.PlaceholderColor3 = if whisperTo then C.pink else C.muted
+	view.box.PlaceholderColor3 = if whisperTo or private then C.pink else C.muted
 	if view.cap then
 		view.cap.Visible = allowed and not typing and view.box.Text == ""
 	end
 end
 
-local function submit(text: string)
+-- the owner's /adminchat, which shows in the text box
+function Chat.setPrivate(on: boolean)
+	private = on
+	hint()
+end
+
+local function submit(text: string, slash: boolean)
 	local line = ChatLog.clean(text)
+	if Chat.hold and Chat.hold(line or "", slash) then
+		return
+	end
+	if not allowed then
+		return
+	end
 	if not line then
 		-- Enter on an empty box ends a private conversation
 		whisperTo = nil
@@ -531,7 +550,7 @@ end
 
 -- Opens the chat ready to type, with `start` already in the box
 function Chat.focus(start: string?)
-	if not view or not onScreen or native or not allowed then
+	if not view or not onScreen or native or not (allowed or Chat.hold) then
 		return
 	end
 	if start then
@@ -679,10 +698,12 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 			draft = text
 		end
 		typing = false
+		local slash = slashed
+		slashed = false
 		hint()
 		arrange()
 		if entered then
-			submit(text)
+			submit(text, slash)
 			if view == mine then
 				hint()
 			end
@@ -792,7 +813,12 @@ function Chat.init()
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.Slash and onScreen then
+			if native and Chat.hold then
+				Chat.hold("/", true) -- Roblox's own text box cannot be asked first
+				return
+			end
 			task.wait() -- or the "/" that opened it is typed into it
+			slashed = true
 			Chat.focus()
 		end
 	end)

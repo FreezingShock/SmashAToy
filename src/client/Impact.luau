@@ -414,6 +414,7 @@ export type Hit = {
 	share: number?, worth: number?, big: boolean?, -- of the toy, 0 to 1; raw coins; a double hit
 	who: Player?, -- somebody else's hit: a smaller burst and no number
 	crew: string?, -- a worker's hit, "shown" with a small number or "far" without; its `worth` is the coins to show
+	tint: Color3?, second: Color3?, stage: number?, -- the colors of the weapon's stage instead of its own, and which it is
 	toy: Instance?, -- what was hit, if not the toy this player smashes
 	team: boolean?, -- two players' hits landed together; the partner's screen shows the number too
 }
@@ -424,7 +425,7 @@ function Impact.hit(info: any, hit: Hit)
 	local own = (hit.who == nil and hit.crew == nil) or team
 	local share = hit.share or 0
 	local force = Impacts.force(share, info.shake, hit.big)
-	local color = Color3.fromRGB(look.color[1], look.color[2], look.color[3])
+	local color = hit.tint or Color3.fromRGB(look.color[1], look.color[2], look.color[3])
 	-- a little toward the camera, so the burst is on the toy's face and not inside it
 	local toEye = Workspace.CurrentCamera.CFrame.Position - hit.position
 	local spot = if toEye.Magnitude > 4 then hit.position + toEye.Unit * 0.9 else hit.position
@@ -432,6 +433,13 @@ function Impact.hit(info: any, hit: Hit)
 
 	local glare = Impacts.glare(toEye.Magnitude, hit.count)
 	Particles.play(look.effect, spot, { glow = glare, color = hit.color, accent = color, scale = size, amount = (0.7 + 0.5 * force) * (if own then 1 else 0.5) })
+
+	-- the top two stages add a burst of their own to every weapon
+	local grand = if hit.stage == 5 then "cosmic_hit" elseif hit.stage == 4 then "crystal_hit" else nil
+	if grand then
+		local quick = look.effect == "impact_quick" -- it lands many times a second
+		Particles.play(grand, spot, { glow = glare, color = color, accent = hit.second or color, scale = size * (if quick then 0.75 else 1), amount = (if quick then 0.45 else 1) * (if own then 1 else 0.5) })
+	end
 
 	local detail = Settings.get("particles")
 	if detail > 0 and hit.count > 0 then

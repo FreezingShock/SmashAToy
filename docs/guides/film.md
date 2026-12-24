@@ -15,6 +15,13 @@ Once: `python -m venv <film>/env`, then `<film>/env/Scripts/python -m pip instal
 
 `python tools/film/record.py --try-screen` turns the second screen for 5 seconds and back, and does nothing else.
 
+### The game page's video
+
+Roblox shows one 16:9 video first on the game's page: mp4, 60 seconds and 100 MB at most, 3 uploads a month, and a refused one counts. No voice, no ads or claims ("free", "best", "out now"), few words, only what the live game has. The user uploads it, once the build it shows is live.
+
+1. Record with `record.py --takes <folder> --landscape` (no screen is turned) and `Kit.run({{"film", "page"}})`.
+2. `python tools/film/edit.py tools/film/videos/game-page.json --takes <folder> --out <page folder>`. It uses wide takes only; `"draft": true` lets it use tall ones, for a rough cut.
+
 ## 2. Voices (the computer with an NVIDIA card)
 
 Once, about 15 GB: `powershell -ExecutionPolicy Bypass -File tools/film/voice_setup.ps1 <voice folder>`. It has its own Python and models, so deleting the folder removes it.
