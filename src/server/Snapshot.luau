@@ -67,6 +67,15 @@ function Snapshot.send(session: Session)
 		tiers[i] = { rarity = info.rarity, value = info.value, stage = Rules.clawStage(data, Economy, i),
 			playCost = fee or Pool.price(Economy, i, Rules.clawStage(data, Economy, i)), ticket = ticket, toys = names }
 	end
+	-- the rarities past Divine, tiers 8 and on: their toys, apart from the machines' `tiers`
+	local beyond = {}
+	for i, info in Economy.Beyond do
+		local names = {}
+		for _, toy in toysByTier[#Economy.ToyTiers + i] do
+			table.insert(names, { id = toy.id, name = toy.name, won = data.won[toy.id] or 0, bonus = Economy.ToyBonus[toy.rarity] })
+		end
+		beyond[i] = { rarity = info.rarity, value = info.value, rebirths = info.rebirths, toys = names }
+	end
 	local looseVoxels, looseCore = Loose.left(session.player, session.plot.padPosition)
 	local stash = {}
 	for i, record in data.stash do
@@ -89,7 +98,7 @@ function Snapshot.send(session: Session)
 			})
 		end
 	end
-	Conveyor.show(session.plot, data.stash, toys)
+	Conveyor.show(session.plot, data.stash, toys, session.from)
 	PlayStand.price(session.plot.prompts, data)
 	-- the bags that are not bought with coins, by id: what each holds for this player, and whether it is theirs
 	local special = {}
@@ -127,6 +136,7 @@ function Snapshot.send(session: Session)
 		upgrades = costs,
 		stats = stats,
 		tiers = tiers,
+		beyond = beyond,
 		bag = worn,
 		bags = data.upgrades.bag + 1, -- bags 1 to this are owned
 		special = special,

@@ -61,7 +61,9 @@ function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, s
 		inside[rarity] = {}
 	end
 	for _, toy in toys do
-		table.insert(inside[toy.rarity], toy)
+		if inside[toy.rarity] then -- a toy past Divine is no machine's own
+			table.insert(inside[toy.rarity], toy)
+		end
 	end
 	local sections: { BookPage.Section } = {}
 	local about: { [string]: { kind: any, rarity: string, tier: number } } = {}

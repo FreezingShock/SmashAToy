@@ -75,7 +75,7 @@ end
 -- could almost win, so nobody skips the climb by visiting a rich friend.
 function Coop.cut(economy: any, toyTier: number, helperTier: number): (number, number)
 	local tiers = economy.ToyTiers
-	local toy, most = tiers[toyTier], tiers[math.clamp(helperTier + C.TiersAbove, 1, #tiers)]
+	local toy, most = economy.toy(toyTier), tiers[math.clamp(helperTier + C.TiersAbove, 1, #tiers)]
 	return C.Share * math.min(1, most.value / toy.value), C.Share * math.min(1, most.voxels / toy.voxels)
 end
 

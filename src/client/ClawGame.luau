@@ -142,7 +142,7 @@ local function fillPit(limit: number)
 			}
 			local rarity = prize.rarity or pit.tier
 			if rarity ~= pit.tier or prize.new then
-				shown[i].toy:base(rgb(Rarity.Info[Economy.ToyTiers[rarity].rarity].trim), if prize.new then 2.3 else 1.9)
+				shown[i].toy:base(rgb(Rarity.Info[Economy.toy(rarity).rarity].trim), if prize.new then 2.3 else 1.9)
 			end
 		end
 	end
@@ -355,9 +355,9 @@ end
 
 local function card(g: any, prize: Claw.Prize)
 	ClawHud.aim(g.deadline - now(), Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size),
-		math.floor(Economy.ToyTiers[prize.rarity or g.tier].value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5),
+		math.floor(Economy.toy(prize.rarity or g.tier).value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5),
 		if prize.chance then Pool.oneIn(prize.chance) else nil, prize.trait, prize.size,
-		Economy.ToyTiers[prize.rarity or g.tier].rarity,
+		Economy.toy(prize.rarity or g.tier).rarity,
 		if prize.new then "NEW!" elseif prize.left then `{prize.left} {if prize.left == 1 then "play" else "plays"} left` else nil)
 end
 

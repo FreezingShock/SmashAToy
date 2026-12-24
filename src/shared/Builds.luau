@@ -192,6 +192,7 @@ local SECOND: { [string]: { [string]: string } } = {
 	Decor = { WallTrim = "trim", Arch = "arch" },
 	Dressing = { plant_cactus = "plants", rug_small = "plants" },
 	Bay = { RebirthStand = "rebirth" },
+	Conveyor = { DropChute = "drop", CannonChute = "cannon" },
 }
 local OTHER = { Bay = "pad", Dressing = "art" } -- everything else in these
 
@@ -207,6 +208,10 @@ function Builds.thingOf(plot: Instance, object: Instance): string?
 		top = up
 	end
 	local id = TOP[top.Name]
+	-- a chute hangs on the line but belongs to its machine
+	if second and top.Name == "Conveyor" then
+		return SECOND.Conveyor[second.Name] or id
+	end
 	if id or not second then
 		return id
 	end

@@ -14,7 +14,7 @@ local ToyList = {}
 local toys: { [string]: any } = {}
 local toyVoxels: { [string]: number } = {} -- solid voxels that can be smashed off
 local toysByTier: { { any } } = {}
-for i = 1, #Economy.ToyTiers do
+for i = 1, #Economy.ToyTiers + #Economy.Beyond do
 	toysByTier[i] = {}
 end
 for _, module in Shared.Toys:GetChildren() do

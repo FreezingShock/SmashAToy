@@ -29,8 +29,10 @@ function WinFacts.past(data: any, economy: any, pools: { { string } }, odds: { n
 				if id == now then
 					trait, size = nil, nil -- this win is in its finds already
 				end
-				rarest = math.max(rarest, 100 / math.max(odds[tier], 1e-9) * #pool * Traits.oneIn(trait, size))
-				payout = math.max(payout, economy.ToyTiers[tier].value * economy.Worth * Traits.value(trait, size) * rate)
+				if odds[tier] then -- a toy the machine cannot put out now sets no rarity record
+					rarest = math.max(rarest, 100 / math.max(odds[tier], 1e-9) * #pool * Traits.oneIn(trait, size))
+				end
+				payout = math.max(payout, economy.toy(tier).value * economy.Worth * Traits.value(trait, size) * rate)
 			end
 		end
 	end

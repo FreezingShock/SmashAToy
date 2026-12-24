@@ -1,16 +1,20 @@
 -- Moves the ceiling lines, on this screen only: waiting toys glide along in their claws, a new one
--- comes up out of the hatch, and the arm takes the next toy over the pad and drops it, growing to
+-- comes up a machine's chute (shared/Chute, drawn by client/ChutePod), and the arm takes the next toy over the pad and drops it, growing to
 -- full size. The server says where things belong (server/Conveyor, ToyPad.deliver); where that is
 -- at each moment is shared/QueueLine.
+-- A won toy waits unseen until whoever shows the win lets go; `skip` puts it straight on the rail.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Chute = require(Shared:WaitForChild("Chute"))
 local Config = require(Shared:WaitForChild("Config"))
 local Layout = require(Shared:WaitForChild("MapLayout"))
 local QueueLine = require(Shared:WaitForChild("QueueLine"))
+local Rarity = require(Shared:WaitForChild("Rarity"))
 
+local ChutePod = require(script.Parent.ChutePod)
 local Fx = require(script.Parent.Fx)
 local LineClaw = require(script.Parent.LineClaw)
 local Particles = require(script.Parent.Particles)
@@ -26,11 +30,15 @@ local FAR = 160 -- studs from the camera: no dust or rings for a landing further
 local BEAMS = { Color3.fromRGB(58, 62, 92), Color3.fromRGB(255, 196, 61), Color3.fromRGB(154, 167, 184) }
 
 type Claw = LineClaw.Claw
--- `spot`: where on the line it is now; it goes `from` -> `to`, starting at `start`
-type Glide = { offset: CFrame, claw: Claw, tall: number, spot: number, from: number, to: number, start: number, still: boolean, held: boolean, opened: boolean, gripped: boolean, waiting: boolean }
+-- a toy on its way up a chute. `homes`: where each of its parts belongs, to put itself together from
+type Trip = { chute: Chute.Chute, start: number, speed: number, flown: boolean, waiting: boolean, pod: ChutePod.Pod?,
+	homes: { [BasePart]: { rel: CFrame, size: Vector3 } }, heard: number }
+-- `spot`: where on the line it is now; it goes `from` -> `to`, starting at `start`. `riding`: down the
+-- rail from a station, at the rail's own speed
+type Glide = { offset: CFrame, claw: Claw, tall: number, spot: number, from: number, to: number, start: number, still: boolean, held: boolean,
+	riding: boolean, trip: Trip? }
 -- where each part really stands and its size (the server's), and where this screen last put it
 type Home = { rel: CFrame, size: Vector3, shown: CFrame, shownSize: Vector3 }
-type Hatch = { doors: { Model }, lift: BasePart?, lifts: boolean, start: number, still: boolean, frame: CFrame? }
 -- `mode`: "held" hidden until whoever shows the win lets go, "lowered" by a claw of its own, else dropped
 type Flight = { parts: { [BasePart]: Home }, dropped: boolean, landed: boolean, start: number, mode: string?, claw: Claw?, tall: number }
 type Arm = { claw: Claw, beams: { Part }, start: number, tall: number, still: boolean, frame: CFrame? }
@@ -38,18 +46,24 @@ type Arm = { claw: Claw, beams: { Part }, start: number, tall: number, still: bo
 local glides: { [Instance]: Glide } = {}
 local flights: { [Instance]: Flight } = {}
 local arms: { [Instance]: Arm } = {}
-local hatches: { [Instance]: Hatch } = {}
+-- the effects of each trip, which outlast it
+local pods: { [Instance]: { pod: ChutePod.Pod, start: number, speed: number, tall: number, flown: boolean, frame: CFrame } } = {}
+-- the trip this player is watching: what the camera follows (client/Delivery)
+local watched: { model: Instance, start: number, speed: number, chute: Chute.Chute }? = nil
 local holding, gripped = false, false
 local folder: Folder
 
-BeltQueue.HatchSeconds = QueueLine.HatchSeconds
+local pace = 1 -- how fast the trip being let go is played
 
--- While on, a toy that just joined this player's line stays under the shut hatch: whoever shows it
--- being won lets go when the hatch should open. `how` "carried": a claw already has it, and pulls it
--- from under the floor to the rail in one go; otherwise a lift brings it up and the claw comes down.
--- The same goes for a toy won straight onto the empty pad: carried, a claw lowers it at full size.
-function BeltQueue.hold(on: boolean, how: string?)
+-- While on, a toy that just joined this player's line stays unseen in its chute: whoever shows it being
+-- won lets go. For one won straight onto the empty pad, `how` "carried": a claw lowers it at full size.
+-- `speed` plays the trip up the chute faster, for a win of a toy seen before.
+function BeltQueue.hold(on: boolean, how: string?, speed: number?)
 	holding, gripped = on, not on and how == "carried"
+	pace = speed or 1
+	if on then
+		watched = nil
+	end
 	local now = Workspace:GetServerTimeNow()
 	for _, state in flights do
 		if state.mode == "held" and not on then
@@ -61,20 +75,26 @@ function BeltQueue.hold(on: boolean, how: string?)
 end
 
 -- where the toy being held will come out: "line" or "pad", or nil when it will not be seen (the
--- line is full, or it has moved on by itself), how tall it is there
--- and the size of the claw that lowers it
-function BeltQueue.held(): (string?, number, number)
+-- line is full, or it has moved on by itself), how tall it is there, the size of the claw that lowers
+-- it, and the chute it comes up
+function BeltQueue.held(): (string?, number, number, Chute.Chute?)
 	for model, state in flights do
 		if state.mode == "held" then
-			return "pad", state.tall, 1 / (model:GetAttribute("Small") or 0.3)
+			return "pad", state.tall, 1 / (model:GetAttribute("Small") or 0.3), nil
 		end
 	end
 	for _, state in glides do
-		if state.waiting and not state.opened then
-			return "line", state.tall, 1
+		if state.trip and state.trip.waiting then
+			return "line", state.tall, 1, state.trip.chute
 		end
 	end
-	return nil, 0, 1
+	return nil, 0, 1, nil
+end
+
+-- seconds into the trip this player is watching, by the trip's own clock
+function BeltQueue.tripTime(): number
+	local one = watched
+	return if one then (Workspace:GetServerTimeNow() - one.start) * one.speed else Chute.Watch
 end
 
 function BeltQueue.init()
@@ -94,40 +114,125 @@ local function mine(plot: Instance): boolean
 	return player ~= nil and plot:GetAttribute("Owner") == player.UserId
 end
 
--- the hatch's doors and lift, for as long as they move
-local function moveHatch(conveyor: Instance, frame: CFrame, now: number)
-	local hatch = hatches[conveyor]
-	if not hatch then
-		hatch = { doors = {}, lift = nil, lifts = true, start = -100, still = true, frame = nil }
-		hatches[conveyor] = hatch
+local function show(claw: Claw, seen: boolean)
+	for _, part in claw.parts do
+		part.Transparency = if seen then 0 else 1
 	end
-	if hatch.still and hatch.frame == frame then
-		return
+end
+
+-- every part back where it belongs, on a toy standing at `at`
+local function assemble(state: Glide, at: CFrame)
+	for part, home in (state.trip :: Trip).homes do
+		part.Size, part.CFrame = home.size, at * home.rel
 	end
-	if #hatch.doors < 2 or not hatch.lift then -- the room may still be streaming in
-		table.clear(hatch.doors)
-		for _, child in conveyor:GetChildren() do
-			if child.Name == "HatchDoor" and (child :: Model).PrimaryPart then
-				table.insert(hatch.doors, child :: Model)
-			end
+end
+
+-- the trip is over: the toy hangs at the station and goes down the rail from there
+local function arrived(model: Instance, state: Glide, frame: CFrame, now: number)
+	local trip = state.trip :: Trip
+	local station = QueueLine.spotAt(Layout.queueLine.path[1][2] - trip.chute.z)
+	assemble(state, frame * QueueLine.pose(station))
+	state.trip = nil
+	state.spot, state.from, state.start, state.held, state.riding, state.still = station, station, now, true, true, false
+	show(state.claw, true)
+end
+
+local function newTrip(model: Model, conveyor: Instance, own: boolean, enters: number): Trip
+	local from = model:GetAttribute("From")
+	local chute = Chute.of(from)
+	local flown = from ~= nil
+	local homes = {}
+	local pivot = model:GetPivot()
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			homes[part] = { rel = pivot:ToObjectSpace(part.CFrame), size = part.Size }
 		end
-		hatch.lift = conveyor:FindFirstChild("HatchLift") :: BasePart?
 	end
-	local t = now - hatch.start
-	local open = QueueLine.hatch(t)
-	for _, door in hatch.doors do
-		door:PivotTo(frame * door:GetAttribute("Hinge") * CFrame.Angles(0, 0, -door:GetAttribute("Side") * open * math.rad(112)))
+	-- a toy from anywhere but a machine only appears at the station
+	return { chute = chute, start = enters - (if flown then 0 else Chute.Out), speed = 1, flown = flown, waiting = false, homes = homes, heard = 0 }
+end
+
+-- one frame of a trip up a chute; false once the toy has its claw
+local function travel(model: Model, conveyor: Instance, frame: CFrame, own: boolean, state: Glide, now: number): boolean
+	local trip = state.trip :: Trip
+	if own and holding then
+		trip.waiting = true
+		model:PivotTo(frame * CFrame.new(0, -60, 0) * state.offset) -- unseen under the floor
+		show(state.claw, false)
+		return true
 	end
-	if hatch.lift then
-		-- up with the toy, and down again as the doors shut
-		local up = if t < QueueLine.HatchSeconds + K.Shut then 1 - QueueLine.sunk(t, 0) / QueueLine.sunk(0, 0) else open
-		local dock = QueueLine.pose(QueueLine.Dock)
-		if not hatch.lifts then
-			up = 0
+	if trip.waiting then -- let go
+		trip.waiting, trip.speed = false, pace
+		trip.start = now - (if trip.flown then 0 else Chute.Out / pace)
+	end
+	local t = (now - trip.start) * trip.speed
+	if own and not watched then
+		watched = { model = model, start = trip.start, speed = trip.speed, chute = trip.chute }
+	end
+	if t >= Chute.Held then
+		arrived(model, state, frame, now)
+		if own then
+			Fx.play("claw_grab")
 		end
-		hatch.lift.CFrame = frame * CFrame.new(dock.X, 0.3 + (dock.Y - 0.4) * up, dock.Z)
+		return false
 	end
-	hatch.still, hatch.frame = t > QueueLine.HatchSeconds + K.Shut + K.Open, frame
+	local camera = Workspace.CurrentCamera
+	local near = own or (camera and (camera.CFrame.Position - frame.Position).Magnitude < FAR)
+	if near and not pods[model] then
+		local info = Rarity.Info[model:GetAttribute("Rarity")]
+		local color = if info then Color3.fromRGB(info.trim[1], info.trim[2], info.trim[3]) else Color3.fromRGB(95, 255, 140)
+		local pod = ChutePod.new(folder, trip.chute, color, conveyor:FindFirstChild(Chute.Models[trip.chute.id]))
+		pods[model] = { pod = pod, start = trip.start, speed = trip.speed, tall = state.tall, flown = trip.flown, frame = frame }
+	end
+	-- its sounds: off it goes, the doors, the burst
+	if own then
+		if trip.heard < 1 and trip.flown then
+			trip.heard = 1
+			Fx.play("claw_lift")
+		elseif trip.heard < 2 and t >= Chute.Out then
+			trip.heard = 2
+			Fx.play("claw_open")
+		elseif trip.heard < 3 and t >= Chute.Burst then
+			trip.heard = 3
+			Fx.play("reveal_land")
+			Fx.shake(0.5)
+		end
+	end
+	local station = QueueLine.spotAt(Layout.queueLine.path[1][2] - trip.chute.z)
+	local pose = QueueLine.pose(station)
+	local at = frame * pose
+	if t < Chute.Burst then
+		model:PivotTo(frame * CFrame.new(0, -60, 0) * state.offset)
+		show(state.claw, false)
+		return true
+	end
+	-- the toy puts itself together, from the feet up
+	local k = (t - Chute.Burst) / (Chute.Held - Chute.Burst - 0.05)
+	local centre = at.Position + Vector3.new(0, state.tall / 2, 0)
+	local index = 0
+	for part, home in trip.homes do
+		index += 1
+		local height = math.clamp(home.rel.Y / math.max(state.tall, 0.1), 0, 1)
+		local share = math.clamp((k - height * 0.35) / 0.65, 0, 1)
+		if k < height * 0.35 then
+			part.CFrame = at * CFrame.new(0, -60, 0)
+		else
+			local u = share - 1
+			local e = 1 + u * u * (2.7 * u + 1.7) -- a little past, then home
+			local belongs = at * home.rel
+			local out = centre + ChutePod.way(index) * (3.5 + 3 * ChutePod.noise(index, 3))
+			local loose = math.max(0, 1 - e)
+			part.Size = home.size * (0.45 + 0.55 * math.min(e, 1))
+			part.CFrame = CFrame.new(out:Lerp(belongs.Position, e)) * belongs.Rotation * CFrame.Angles(loose * 4 * ChutePod.noise(index, 4), loose * 5, 0)
+		end
+	end
+	-- and its claw comes down out of the station to catch it
+	local down = smooth(math.clamp((t - Chute.Burst - 0.1) / (Chute.Held - Chute.Burst - 0.1), 0, 1))
+	local high, caught = RAIL - 1.2, pose.Y + state.tall + 0.5
+	show(state.claw, true)
+	LineClaw.pose(state.claw, frame * (CFrame.new(pose.X, RAIL, pose.Z) * pose.Rotation), frame.Y + high + (caught - high) * down,
+		math.clamp((Chute.Held - t) / 0.12, 0, 1))
+	return true
 end
 
 -- a waiting toy and its claw go from where they are to the toy's place
@@ -142,18 +247,18 @@ local function glide(model: Model, conveyor: Instance, frame: CFrame, own: boole
 	end
 	if not state then
 		local enters = model:GetAttribute("Enters")
-		local fresh = enters ~= nil and now - enters < QueueLine.HatchSeconds + K.Enter
+		local fresh = enters ~= nil and now - enters < Chute.Held
 		state = { offset = stand:ToObjectSpace(model:GetPivot()), claw = LineClaw.new(folder), tall = model:GetAttribute("Tall") or K.ToySize,
-			spot = place, from = place, to = place, start = -10, still = false, held = not fresh, opened = false, gripped = false, waiting = false }
+			spot = place, from = place, to = place, start = -10, still = false, held = not fresh, riding = false, trip = nil }
 		if fresh then
-			state.spot, state.from, state.start = QueueLine.Dock, QueueLine.Dock, enters
+			state.trip = newTrip(model, conveyor, own, enters)
 		end
 		glides[model] = state
 	end
 	if place ~= state.to then
-		-- one still waiting for its claw keeps waiting, for the new place
+		-- one still on its way keeps coming, for the new place
 		if state.held then
-			state.from, state.start = state.spot, now
+			state.from, state.start, state.riding = state.spot, now, false
 			if own then
 				Fx.play("claw_motor")
 			end
@@ -162,60 +267,50 @@ local function glide(model: Model, conveyor: Instance, frame: CFrame, own: boole
 	elseif state.still then
 		return
 	end
-	local age = now - state.start
-	local grab, sunk = 1, 0 -- how far down the claw has come, and how deep in the hatch the toy still is
-	if not state.held then
-		if own and holding and not state.opened then
-			state.start, age, state.waiting = now, 0, true
-		elseif not state.opened then
-			state.opened, state.gripped = true, own and gripped
-			gripped = gripped and not own
-			local hatch = hatches[conveyor]
-			if hatch then
-				hatch.start, hatch.still, hatch.lifts = state.start, false, not state.gripped
-			end
-			if own then
-				Fx.play(if state.gripped then "claw_lift" else "claw_lower")
-				Particles.play("poof", (frame * QueueLine.pose(QueueLine.Dock)).Position, { scale = 1.4 })
-			end
-		end
-		local lead = QueueLine.HatchSeconds
-		if state.gripped then
-			lead = K.Open + K.Pull
-			state.spot = QueueLine.Lifted
-			sunk = QueueLine.pulled(age, state.tall)
-		else
-			sunk = QueueLine.sunk(age, state.tall)
-			grab = math.clamp(age / lead, 0, 1)
-		end
-		age -= lead
-		if age >= 0 then
-			state.held = true
-			state.start += lead
-			if state.gripped then
-				state.from, sunk = QueueLine.Lifted, 0
-			elseif own then
-				Fx.play("claw_grab")
-			end
+	if state.trip then
+		if travel(model, conveyor, frame, own, state, now) then
+			return
 		end
 	end
-	local entering = state.from > QueueLine.Shown
-	local seconds = if entering then math.max(K.Step, K.Enter * (state.from - QueueLine.Shown)) else K.Step
-	local t = math.clamp(age / seconds, 0, 1)
-	if state.held then
-		state.spot = state.from + (state.to - state.from) * smooth(t)
-	end
+	local far = math.abs(state.from - state.to) * Layout.queueLine.spacing
+	local seconds = if state.riding then math.max(K.Step, far / Chute.Ride) else K.Step
+	local t = math.clamp((now - state.start) / seconds, 0, 1)
+	state.spot = state.from + (state.to - state.from) * smooth(t)
 	-- sent to the front: down, along under the others, and up
-	local dip = if not entering and state.from - state.to > 1.01 then K.Dip * math.min(1, math.sin(t * math.pi) * 1.6) else 0
+	local dip = if not state.riding and state.from - state.to > 1.01 then K.Dip * math.min(1, math.sin(t * math.pi) * 1.6) else 0
 	local pose = QueueLine.pose(state.spot)
-	model:PivotTo(frame * (pose - Vector3.new(0, dip + sunk, 0)) * state.offset)
-	-- a claw that already has the toy comes up with it
-	local head = pose.Y - dip - (if state.gripped then sunk else 0) + state.tall + 0.5
-	if grab < 1 then
-		head += (RAIL - 2 - head) * (1 - smooth(grab))
+	model:PivotTo(frame * (pose - Vector3.new(0, dip, 0)) * state.offset)
+	LineClaw.pose(state.claw, frame * (CFrame.new(pose.X, RAIL, pose.Z) * pose.Rotation), frame.Y + pose.Y - dip + state.tall + 0.5, 0)
+	state.still = t >= 1
+	if state.still then
+		state.riding = false
 	end
-	LineClaw.pose(state.claw, frame * (CFrame.new(pose.X, RAIL, pose.Z) * pose.Rotation), frame.Y + head, 1 - grab)
-	state.still = t >= 1 and state.held
+end
+
+-- puts a toy still on its way straight onto the rail, in its place (the player skipped, or wants less motion)
+function BeltQueue.skip()
+	holding = false
+	local now = Workspace:GetServerTimeNow()
+	for model, state in glides do
+		local conveyor = model.Parent and model.Parent.Parent
+		local plot = conveyor and conveyor.Parent
+		local frame = conveyor and conveyor:GetAttribute("Frame")
+		if not state.trip or not plot or not frame or not mine(plot) then
+			continue
+		end
+		arrived(model, state, frame, now)
+		state.spot, state.from, state.riding, state.start = state.to, state.to, false, now - K.Step
+		local pose = QueueLine.pose(state.spot)
+		local toy = model :: Model
+		toy:PivotTo(frame * pose * state.offset)
+		LineClaw.pose(state.claw, frame * (CFrame.new(pose.X, RAIL, pose.Z) * pose.Rotation), frame.Y + pose.Y + state.tall + 0.5, 0)
+		state.still = true
+		local one = pods[model]
+		if one then
+			ChutePod.destroy(one.pod)
+			pods[model] = nil
+		end
+	end
 end
 
 -- the arm --------------------------------------------------------------------------------------------
@@ -377,7 +472,6 @@ function BeltQueue.update()
 			for _, model in if queue then queue:GetChildren() else {} do
 				glide(model, conveyor, frame, own, now)
 			end
-			moveHatch(conveyor, frame, now)
 			moveArm(conveyor, frame, now)
 		end
 	end
@@ -395,9 +489,12 @@ function BeltQueue.update()
 			flights[model] = nil
 		end
 	end
-	for conveyor in hatches do
-		if gone(conveyor) then
-			hatches[conveyor] = nil
+	for model, one in pods do
+		if gone(model) then
+			ChutePod.destroy(one.pod)
+			pods[model] = nil
+		elseif not ChutePod.draw(one.pod, one.frame, (now - one.start) * one.speed, one.tall, one.flown) then
+			pods[model] = nil
 		end
 	end
 	for conveyor, arm in arms do

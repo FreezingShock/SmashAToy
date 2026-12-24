@@ -272,7 +272,7 @@ function RevealCards.specs(s: any, result: any): { any }
 			text = `{Ui.number(hits.count)} {if hits.count == 1 then "HIT" else "HITS"}`, tint = C.orange:Lerp(C.text, 0.4) })
 	end
 	for _, spec in extras do
-		if #left + #right >= FILL[s.tier] then
+		if #left + #right >= FILL[math.min(s.tier, #FILL)] then
 			break
 		end
 		table.insert(if #right < SIDE then right else left, spec)

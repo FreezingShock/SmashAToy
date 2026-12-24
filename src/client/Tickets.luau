@@ -69,8 +69,8 @@ local function drawChips()
 		return
 	end
 	local kinds = {}
-	for i = #Rarity.Order, 1, -1 do -- the rarest first, on the left
-		local name = Rarity.Order[i]
+	for i = #Rarity.All, 1, -1 do -- the rarest first, on the left
+		local name = Rarity.All[i]
 		if (cores[name] or 0) > 0 then
 			table.insert(kinds, { name = name, n = cores[name] })
 		end

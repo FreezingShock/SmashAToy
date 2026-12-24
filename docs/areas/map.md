@@ -16,30 +16,30 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - One claw per room, upgraded at the sign. Gear stands (JSON kind `gear`): [gear](../reference/upgrades-window.md).
 - Toy collection (right wall): [the cabinet](../reference/collection.md).
 - Everyone starts, respawns and teleports into a room centred, facing straight in from the door (Nate; `Layout.spawn`). The first ever arrival stands a step from the pad, facing the free toy (`Plot.starterCFrame`), also centred.
-- Across the belt from each door stands a pedestal in the Arcade's colour with a giant idling statue of its owner (Nate). The spot (`statuePedestals` in the JSON) stays clear.
+- Across the belt from each door: a giant idling statue of the owner (Nate). Its spot (`statuePedestals`) stays clear.
 
 ## Lessons
 
-- To skip moving an unseen part, test where it stands now as well as where it is going (`tests/belts`).
+- Before skipping an unseen part's move, test where it is and where it is going (`tests/belts`).
 - Before touching a door front, the hall or a teleport, read [the hall](../reference/hall.md).
 - A thing on the door wall (yaw 180) at x = ±28.5 drops the pilaster there (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
-- Re-pressable animations run on one reversible number (`Warp`).
-- Turn cameras: `Map.face`. It takes the camera Scriptable, because a phone's follow camera undoes a turn set on it.
+- Re-pressable animations: one reversible number (`Warp`).
+- Turn cameras with `Map.face`: a phone's follow camera undoes a plain turn.
 - Keep folder names unique: tests find them by name.
-- Keep animated avatars out of `Factories`: `Flush.separate` nudges its parts and would pull joints apart.
+- Keep animated avatars out of `Factories`: `Flush.separate` would pull joints apart.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
-- Keep the mock from walking the whole map each frame.
+- Keep the mock from walking the map each frame.
 - Animate each part from its true place, not `PivotTo` nudges.
 - A swinging model needs a `PrimaryPart` at its hinge.
 
-## Draw cost limits
+## Draw cost
 
 `ablate`, Nate's PC, 2026-12-23: 9.4 ms a frame, 7.4 with the world hidden; no real phone yet. Within noise: back-facing signs, small-part and character shadows, humanoid states, lamps, particles, beams, neon, decor. Sun shadows .75 ms. A sign is about a draw call.
 
 ## Gaps
 
-- Before publishing set max players to 6, not 30.
+- Before publishing: max 6 players, not 30.
 - Teleport skips clothes.
 
 ## Files
@@ -55,32 +55,36 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/client/Collection.luau` | Their toys and prompts |
 | `src/shared/Collection.luau` | Pure: places, prices |
 | `src/server/HallShow.luau` | Statue and leaderboard |
-| `src/server/Statues.luau` | A pedestal across the belt from each Arcade, with a giant idling statue of its owner |
+| `src/server/Statues.luau` | Each owner's statue across the belt |
 | `src/server/Features/Travel.luau` | Messages: my room, title tour |
 | `src/shared/MapLayout.json` | Every position and size, in studs |
 | `src/shared/Rooms.luau` | Pure: a room's size and where its fixtures stand |
 | `src/shared/BeltPath.luau` | Pure: the hall belt's path |
 | `src/shared/ArcadeColors.luau` | Each Arcade's colour |
 | `src/server/World.luau` | Builds the hall and the six rooms |
+| `src/server/SpawnPad.luau` | The hall's spawn pad |
+| `src/client/SpawnPad.luau` | It moving |
+| `src/shared/SpawnPad.luau` | Pure: its voxels |
 | `src/server/Build.luau` | Part, sign and prompt helpers |
 | `src/server/Shops.luau` | The walk-in tool and bag shops |
 | `src/server/SmashPad.luau` | The main smash pad |
 | `src/server/SellStand.luau` | The bank where parts are sold |
-| `src/server/WallSigns.luau` | The big picture sign over a place in a room |
-| `src/server/Stations.luau` | The workers' four small smash zones; what happens in them is in [workers](workers.md) |
+| `src/server/WallSigns.luau` | The big signs over places |
+| `src/server/Stations.luau` | The workers' smash zones ([workers](workers.md)) |
 | `src/server/Conveyor.luau` | The waiting toys' ceiling line |
 | `src/server/PixelSign.luau` | A lit sign with stepped corners, a title and a plate |
 | `src/shared/QueueLine.luau` | Pure: its path, places and times |
+| `src/shared/Chute.luau` | Pure: the machines' chutes into the rail |
 | `src/server/Belts.luau` | The hall's conveyor loop |
 | `src/server/Ceiling.luau` | Roofs and ceiling lights |
-| `src/server/Lights.luau` | Base lighting, bloom, lamp strength |
+| `src/server/Lights.luau` | Base lighting, bloom, lamps |
 | `src/server/Surfaces.luau` | What walls and floors are made of |
 | `src/client/NeonFlow.luau` | The neon's slow wave |
 | `src/server/Showcase.luau` | Lamps and shafts on attractions |
 | `src/server/Landmarks.luau` | The Fizz Bar and Toy Showcase |
 | `src/server/Decor.luau` | Stands the props and the centrepiece in the hall and rooms |
 | `src/shared/DecorLayout.luau` | Where every prop goes |
-| `src/server/Teleport.luau` | The only way to move a player who can see it |
+| `src/server/Teleport.luau` | The only way to move a seen player |
 | `src/shared/Warp.luau` | Pure: the teleport's times and paths |
 | `src/shared/WarpArt.luau` | The pictures its voxels make |
 | `src/client/Teleport.luau` | The voxel break-up and rebuild |
@@ -88,7 +92,8 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/client/Map.luau` | The map's client side |
 | `src/client/Belts.luau` | The hall belt's moving slats |
 | `src/shared/FloorArrow.luau` | Pure: the solid floor arrow |
-| `src/client/BeltQueue.luau` | Moves its toys, arm and hatch |
+| `src/client/BeltQueue.luau` | Moves its toys and arm |
+| `src/client/ChutePod.luau` | A chute trip's effects |
 | `src/client/LineClaw.luau` | Its claw |
 | `src/client/Roofs.luau` | Hides ceilings |
 | `src/shared/Sunlight.luau` | Pure: leaves, gaps, rays, looks |
