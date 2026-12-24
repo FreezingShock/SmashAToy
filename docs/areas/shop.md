@@ -2,9 +2,9 @@
 
 The SHOP window (Robux only), the UPGRADES window (coins only), passes, products, bundles, deals and receipts.
 
-**Read:** [shop](../reference/shop.md); [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
+**Read:** [shop](../reference/shop.md); [pop-deals](../reference/pop-deals.md) for deals that pop up; [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
 
-**Check:** `bash tools/test.sh shop gifts reveal upgrades gear_stands buy_words run`
+**Check:** `bash tools/test.sh shop deals gifts reveal upgrades gear_stands buy_words run`
 **Check:** `bash tools/test.sh shop gifts charges upgrades gear_stands buy_words run`
 
 ## Rules
@@ -17,7 +17,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - SHOP is one endless page; a gift only goes through BUY NOW, to someone on the server (Nate).
 - Deals grow by the coins inside, never by price, and only with coins earned by playing.
 - Something bought to use once is a charge (`Store.Charges`): it is spent only when it lands, pays what smashing by hand pays, never fills the smash meter and never gives a fuse.
-- No price buttons on the play screen (Nate): Robux is spent in SHOP. The First Smash Kit card is the one exception, once ever, after the first sale.
+- Deals pop up while playing (Nate): a small card slides in, and only a press or being short on coins opens the whole screen. The card's bar is its own time, never the offer's. Times and limits are Nate's, in `PopupDeals.luau`; no other price buttons on the play screen.
 - Recheck Roblox's rules in the reference before each launch.
 
 ## Lessons
@@ -29,8 +29,9 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Roblox can't sell for someone else or sell a cart: gifts have their own products and the cart opens one window at a time.
 - A test that buys something has a reveal over the screen, and pop-ups wait behind it: press it away first (`dismiss` in `tests/shop.luau`).
 - The mock hands the client the server's own tables, so keep numbers, not tables, when comparing before and after.
-- `lune run tools/ui-preview/shop_plan <out.json>` draws the quick buys, item pages, USE buttons and the kit card; the `act-` screens want a picture behind them.
+- `lune run tools/ui-preview/shop_plan <out.json>` draws the quick buys, item pages and USE buttons; the `act-` screens want a picture behind them.
 - Uploaded picture sheets must not change: new pictures go on new sheets at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
+- `lune run tools/ui-preview/popdeals <out folder>` draws every pop-up deal and films one sliding in and opening.
 - To see UPGRADES move, film it: `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`. `tiers` instead of a film draws everything at every tier. It showed boxes floating around a round part and a flat disc seen edge on.
 
 ## Gaps
@@ -54,7 +55,9 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/server/Checkout.luau` | The only place Robux turns into things |
 | `src/client/PurchaseReveal.luau` | What was bought, on the whole screen: the queue, and when one may play |
 | `src/server/Features/Charges.luau` | Message: using a Mini Nuke, Frenzy or Confetti Pop that was bought |
-| `src/client/FirstDeal.luau` | The First Smash Kit card, shown once |
+| `src/shared/PopupDeals.luau` | Pure: which deal pops up at which moment, and how often |
+| `src/client/Deals.luau` | Pop-up deals: watches the moment, shows the card, opens the whole screen |
+| `src/client/DealPopup.luau` | Draws both: the small card and the whole screen |
 | `src/client/RainbowClaw.luau` | The Rainbow Claw pass: colors on every marked claw |
 | `src/client/Shop.luau` | The SHOP window: the long page, its drawers, what opens over it |
 | `src/client/ShopItem.luau` | An item's page: for me or a friend, buy, cart |

@@ -310,6 +310,23 @@ function Leaderboard.fold()
 	end
 end
 
+-- folds to its header while a deal card stands over it, and opens again after
+local tucked: string? = nil
+function Leaderboard.tuck(on: boolean)
+	if on and at and not at.players.chip and open[at.kind] then
+		if tucked then
+			open[tucked] = true -- the screen changed kind meanwhile
+		end
+		tucked = at.kind
+		setOpen(false)
+	elseif not on and tucked then
+		if at and at.kind == tucked and not open[tucked] then
+			setOpen(true)
+		end
+		open[tucked], tucked = true, nil
+	end
+end
+
 function Leaderboard.init()
 	Players.PlayerAdded:Connect(function()
 		Leaderboard.refresh()

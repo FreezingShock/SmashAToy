@@ -27,6 +27,7 @@ local ClawUpgrade = require(script.ClawUpgrade)
 local CombatCam = require(script.CombatCam)
 local CharmShelf = require(script.CharmShelf)
 local Collection = require(script.Collection)
+local Deals = require(script.Deals)
 local DevClient = require(script.DevClient)
 local FirstView = require(script.FirstView)
 local Fx = require(script.Fx)
@@ -174,6 +175,7 @@ Rebirth.init(send, freeze)
 
 Weapons.init(send)
 PurchaseReveal.init(send)
+Deals.init(send)
 
 player.CharacterAdded:Connect(Talk.leave)
 player.CharacterAdded:Connect(ClawGame.leave)
@@ -233,6 +235,7 @@ local frame = {
 		Guide.setGoal(Hud.goal())
 	end),
 	timed("purchaseReveal", PurchaseReveal.update),
+	timed("deals", Deals.update),
 	timed("react", React.update),
 	timed("meter", Meter.update),
 	timed("map", Map.update),
