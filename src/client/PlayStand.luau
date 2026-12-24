@@ -9,12 +9,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-<<<<<<< HEAD
-local Booth = require(Shared:WaitForChild("Models"):WaitForChild("Cannons"):WaitForChild("Booth"))
-local Config = require(Shared:WaitForChild("Config"))
 local FrameCost = require(Shared:WaitForChild("FrameCost"))
-=======
->>>>>>> origin/integration
 local PlayStandModels = require(Shared:WaitForChild("Models"):WaitForChild("PlayStandModels"))
 local PlayStands = require(Shared:WaitForChild("PlayStands"))
 local TicketModels = require(Shared:WaitForChild("Models"):WaitForChild("TicketModels"))
@@ -363,13 +358,8 @@ function PlayStand.init()
 	CollectionService:GetInstanceAddedSignal(PlayStands.Tag):Connect(draw)
 	CollectionService:GetInstanceRemovedSignal(PlayStands.Tag):Connect(draw)
 	local since = 0
-<<<<<<< HEAD
 	RunService.RenderStepped:Connect(FrameCost.wrap("playstand", function(dt: number)
-		step(dt)
-=======
-	RunService.RenderStepped:Connect(function(dt: number)
 		step()
->>>>>>> origin/integration
 		since += dt
 		if since >= 0.5 then
 			since = 0
