@@ -1,0 +1,76 @@
+# Publishing
+
+How a build reaches players without Alt+P: the `publish` workflow on GitHub builds one commit with Rojo and sends it to Roblox ([place publishing API](https://create.roblox.com/docs/cloud/guides/usage-place-publishing)).
+
+**Not switched on yet.** It refuses everything until `placeChecked` in `tools/publish/target.json` is true (see [What must be true first](#what-must-be-true-first)) and the key is set.
+
+## The rule (Nate, 2026-12-24)
+
+A build may go live without asking once GitHub's tests and its Studio check have both passed. Say what went live afterwards. A push or a merge never publishes. Still ask Nate first about anything on `main` and anything sold for Robux.
+
+## Publish a build
+
+1. The Studio runner passes a commit of `integration` in Studio, then records it:
+   `gh api -X POST repos/FreezingShock/SmashAToy/actions/workflows/studio-check.yml/dispatches -f ref=integration -f "inputs[commit]=<full commit id>" -f "inputs[result]=success" -f "inputs[seen]=<what was checked>"`
+   Record only the exact commit that was synced and played, and only what was seen. A fail is `failure`.
+2. Start the run, on GitHub under Actions, publish, Run workflow (branch `integration`), or:
+   `gh api -X POST repos/FreezingShock/SmashAToy/actions/workflows/publish.yml/dispatches -f ref=integration -f "inputs[commit]=<full commit id>"`
+3. Read the run's summary: the new version, the one before, the commit. It also tags the commit `published/v<number>`.
+
+Give `live_version` from Version History when you can; without it the summary shows the last version this workflow knows of.
+
+The run refuses a commit that is not on `integration`, lacks a passed `checks` run or `studio-check`, is older than the live one (tick `rollback`), has an older save format, or changes `src/shared/StoreIds.luau` (tick `robux_ok` only after Nate approves).
+
+If it says the outcome is unknown, look at Version History before running it again.
+
+## What it changes, and what it doesn't
+
+- The whole place file is replaced by what `rojo build` makes from the commit. Anything that lives only in Studio is lost.
+- Game settings on the Creator Hub (name, icon, passes, max players, security, questionnaire) are not in the file and stay.
+- Running servers keep the old build until they empty. New servers get the new one.
+- The API does not update places holding unions, `SurfaceAppearance`, `EditableMesh`, `EditableImage` or `BaseWrap`. Publish those from Studio.
+- A Studio window left open on the place still holds its old copy. Alt+P there would put it back over the new version, so sync or reopen Studio first.
+- After publishing by hand, tag the commit so the run knows what is live:
+  `gh api repos/FreezingShock/SmashAToy/git/refs -f ref=refs/tags/published/v<number> -f sha=<full commit id>`
+
+## Roll back
+
+Note the earlier version number first: the run summary has it, and Version History shows which versions were published.
+
+**Never go back past a change of `Rules.VERSION`** (`src/shared/Rules.luau`). Players who saved on the newer build could not join. Fix forward instead.
+
+- **From GitHub:** run the workflow with the earlier commit (its `published/v<number>` tag) and tick `rollback`. It needs a `studio-check` on that commit.
+- **From Roblox** ([docs](https://create.roblox.com/docs/projects/version-history)): Studio, Window, Version History, the three dots on the earlier version, Open Local Copy, then File, Save to Roblox As over the game's place, then File, Publish. Restoring alone does not publish.
+
+Then restart servers from the game's page on the Creator Hub if the bad build must go at once.
+
+## Setting up the key (Nate, once)
+
+Never paste the key into chat, a file or code.
+
+**Roblox**
+
+1. Open [API keys](https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab), signed in as your own account, with your own account selected rather than the group.
+2. Create API Key. Name: `smash-a-toy-publish`.
+3. Access Permissions, Select API System: `universe`. Keep Restrict by Experience on and pick Smash a Toy (universe 10792561783). Operation: `publish`. Add nothing else.
+4. Security: leave IP restriction off, since GitHub's addresses change. If an address is required, enter `0.0.0.0/0`. No expiry date.
+5. Save & Generate key, then copy it. Keep the tab open until step 10.
+
+**GitHub**
+
+6. Open [the repo's environments](https://github.com/FreezingShock/SmashAToy/settings/environments), New environment, name it `publish`, Configure environment.
+7. Deployment branches and tags: choose Selected branches and tags, Add deployment branch or tag rule, type `integration`, Add rule.
+8. Leave Required reviewers off, or every publish waits for your click.
+9. Environment secrets, Add environment secret. Name: `ROBLOX_PUBLISH_KEY`.
+10. Paste the key as the value, Add secret.
+
+Roblox switches off a key unused for 60 days; turn Enable Key off and on again. To cut off publishing at once, delete the key on Roblox.
+
+## Who can reach the key
+
+Only the `publish` job reads it, only from the `publish` environment on `integration`, and that job runs no code from the commit being published. The workflow runs only for FreezingShock, and pull requests and forks cannot start it. Anyone who can merge into `integration` can change the workflow, so keep write access to yourself.
+
+## What must be true first
+
+- A copy of the live place has been compared with the `rojo build` output, everything found only in Studio is in the repo, and `placeChecked` is true.
+- The key is in the `publish` environment.
