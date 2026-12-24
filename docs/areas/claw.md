@@ -4,7 +4,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 
 **Read:** [design](../reference/design.md#claw), [traits](../reference/traits.md) for rolls. How the machines are built is the [models](models.md) card.
 
-**Check:** `bash tools/test.sh claw landing claw_machines drop_upgrade cannon_upgrade delivery traits run pool win_facts`. Then film it and look: [previews](../guides/previews.md#claw).
+**Check:** `bash tools/test.sh claw landing claw_machines drop_upgrade cannon_upgrade delivery traits run pool win_facts`. Then film it: [previews](../guides/previews.md#claw).
 
 ## Rules
 
@@ -27,7 +27,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - Every toy machine is played from the stand beside it (Nate), with its tickets, capsules or fuses piled up for the owner only. Code uses the part its prompt sits on.
 - The guide's arrow hangs over the ticket stand (`PlayStandModels.High`). Moving things stay behind or below a prize.
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after payment, within the server's clock. Keep the opening free on a new look (`tests/insert`).
-- Players pick the best visible roll: balance for that, not the average.
+- Players pick the best visible roll: balance for that.
 - A full pit made the game 20% longer: two plain toys swap after a win.
 - Cards are random: a test sets the deck (`Economy.Drift.deck`) and puts it back.
 - A card can move every toy: the client uses the server's `Drift.scramble`.
