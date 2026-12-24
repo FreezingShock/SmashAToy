@@ -18,6 +18,7 @@ local BuildSign = {}
 
 local WIDE, PAD, TAIL = 324, 14, 22 -- the tail is how far the steps under the plate reach down
 BuildSign.Wide = WIDE
+local READS, BLURS = 0.68, 0.62 -- the scale, on a computer, at which the small line comes in, and at which it goes
 
 local function percent(share: number): string
 	return `+{math.round(share * 100)}%`
@@ -61,6 +62,7 @@ export type Sign = {
 	height: number,
 	price: TextLabel?, -- counts down while the coins fly
 	save: ((view: Builds.View) -> ())?, -- moves the saving bar; only while coins are missing
+	near: (scale: number) -> (), -- drawn this small: the line under the name shows only while it can be read
 }
 
 -- `building`: it was just bought, and says so
@@ -74,9 +76,18 @@ function BuildSign.draw(parent: Instance, thing: Builds.Build, view: Builds.View
 		Ui.box({ Name = "Tail", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, -TAIL + 1 + (i - 1) * 7), Size = UDim2.fromOffset(wide, 7),
 			BackgroundColor3 = tone, Parent = root }, 0)
 	end
-	line(card, "Title", string.upper(thing.name), 10, 32, 27, C.text, Theme.Fonts.heading)
-	line(card, "About", thing.about, 43, 22, 19, C.soft, Theme.Fonts.button)
-	local sign: Sign = { root = root, height = 0 }
+	local title = line(card, "Title", string.upper(thing.name), 8, 60, 44, C.text, Theme.Fonts.heading)
+	local most = title:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
+	local about = line(card, "About", thing.about, 42, 26, 23, C.text, Theme.Fonts.button)
+	about.Visible = false
+	local sign: Sign = { root = root, height = 0, near = function(scale)
+		local close = scale > (if about.Visible then BLURS else READS)
+		if close ~= about.Visible then
+			about.Visible = close
+			title.Size = UDim2.new(1, -PAD * 2, 0, if close then 32 else 60) -- far off, the name takes the whole space
+			most.MaxTextSize = if close then 27 else 44
+		end
+	end }
 	local y = 74
 	if building then
 		sign.price = face(card, if thing.vip then "yellow" else "lime", "BUILDING", y, view.price, C.green)

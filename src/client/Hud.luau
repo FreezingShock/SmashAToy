@@ -438,6 +438,7 @@ local shownItems = ""
 local PAD_SHOW, PAD_HIDE = 30, 34
 local HIT_SHOWS = 4 -- seconds
 local hits = 0 -- of yours, still recent enough to keep the bar up
+local awaited = false -- a new player's first toy has not dropped onto the pad yet
 function recentHits()
 	return hits
 end
@@ -449,7 +450,7 @@ local function watchPad(s: any)
 		local flat = Vector2.new(off.X, off.Z).Magnitude
 		atPad = flat <= (if atPad then PAD_HIDE else PAD_SHOW)
 	end
-	toyHud.near(atPad or hits > 0)
+	toyHud.near(not awaited and (atPad or hits > 0))
 end
 
 -- the number of this player's own room
@@ -459,6 +460,14 @@ end
 
 function Hud.nearPad(): boolean
 	return atPad
+end
+
+-- keeps the health bar away until the first toy is there to be seen
+function Hud.awaitToy(on: boolean)
+	awaited = on
+	if state then
+		watchPad(atToy(state))
+	end
 end
 
 -- one of your own hits landed

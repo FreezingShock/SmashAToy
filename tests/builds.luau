@@ -159,10 +159,23 @@ for _, d in plot.ClawMachine:GetDescendants() do
 	check(not d:IsA("ProximityPrompt") or d.MaxActivationDistance == 0, "no prompt on what is not there")
 end
 
+local eye = Mock.workspace.CurrentCamera
+eye.CFrame = session.plot.origin * roblox.CFrame.lookAt(roblox.Vector3.new(0, 10, 23), roblox.Vector3.new(0, 4, 0))
+local function health(): boolean
+	local bar = game.gui:FindFirstChild("ToyHealth", true)
+	return bar ~= nil and bar.Visible
+end
 game.enter()
 Mock.step(2)
 check(pieces() > 10, "the smash zone builds itself")
-Mock.step(9)
+check(not health(), "no health bar before there is a toy")
+Mock.step(3)
+check(health(), "it comes with the toy")
+check(Unbuilt.stands(plot, "pad") and not Unbuilt.stands(plot, "sell"), "the sell stand waits behind the player's back")
+eye.CFrame = session.plot.origin * roblox.CFrame.lookAt(roblox.Vector3.new(0, 10, 0), roblox.Vector3.new(26, 4, 26))
+Mock.step(1.5)
+check(pieces() > 10 and not Unbuilt.stands(plot, "sell"), "it builds itself when they turn to it")
+Mock.step(4.5)
 check(Unbuilt.stands(plot, "pad") and Unbuilt.stands(plot, "sell"), "both stand")
 off = hidden(plot.Bay.Deck)
 check(off == 0, "and nothing of them is left out of sight")

@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Builds = require(Shared:WaitForChild("Builds"))
 local BuildShow = require(Shared:WaitForChild("BuildShow"))
+local Config = require(Shared:WaitForChild("Config"))
 local Layout = require(Shared:WaitForChild("MapLayout"))
 local PartAnim = require(Shared:WaitForChild("Models"):WaitForChild("PartAnim"))
 
@@ -34,6 +35,7 @@ local SEE = 150 -- studs from the camera at which another room's show is left ou
 local RISE, GAP = 0.45, 0.16 -- a button comes out of the floor, the next one this much later
 local NEAR, FAR = 5, 85 -- studs: the billboard goes up out of the player's way, and is put away
 local ARRIVE = 1.4 -- the first two build themselves faster than what is bought
+local SIGHT, CLOSE, PATIENCE = 75, 24, 40 -- the sell stand builds once it is looked at from this near, or walked up to, or after so many seconds
 local TICK = 0.05 -- seconds between two landing sounds
 
 local LOOK = 0.1 -- seconds between two looks at what is on offer
@@ -587,6 +589,7 @@ local function ownPlot(): Instance?
 end
 
 local arriving: string? = nil -- a new player's first visit: "held" until PLAY, "building" until the pad stands
+local sellBy: number? = nil -- the sell stand is held back until somebody looks, at the latest until then
 
 local function offers()
 	local plot = ownPlot()
@@ -626,10 +629,12 @@ function BuildButtons.setState(new: any)
 		for _, id in { "pad", "sell", "toy" } do
 			Unbuilt.hold(plot, id)
 		end
+		Hud.awaitToy(true)
 	end
 end
 
--- The first time past the title: the smash zone and the sell stand build themselves, and `drop` brings the toy.
+-- The first time past the title: the smash zone builds itself and `drop` brings the toy. The sell stand is behind
+-- a new player's back, so it waits until they turn to it (`stepSell`).
 function BuildButtons.arrive(drop: () -> ())
 	local plot = ownPlot()
 	if arriving ~= "held" or not plot then
@@ -640,12 +645,27 @@ function BuildButtons.arrive(drop: () -> ())
 	BuildButtons.play(plot, "pad", ARRIVE, function()
 		Unbuilt.finish(plot, "toy")
 		drop()
+		task.delay(Config.Conveyor.Fall, Hud.awaitToy, false)
+		arriving, sellBy = "done", os.clock() + PATIENCE
 	end)
-	task.delay(1.6, function()
-		BuildButtons.play(plot, "sell", ARRIVE, function()
-			arriving = "done"
-		end)
-	end)
+end
+
+local function stepSell(now: number, body: Vector3?)
+	local plot = ownPlot()
+	local frame, thing = plot and frameOf(plot), Builds.get("sell") :: Builds.Build
+	if not plot or not frame then
+		return
+	end
+	local spot = frame * Vector3.new(thing.at[1], 4, thing.at[2])
+	local camera = Workspace.CurrentCamera
+	local p = camera.CFrame:PointToObjectSpace(spot)
+	local screen = camera.ViewportSize
+	local slope = math.tan(math.rad(camera.FieldOfView) / 2) * 0.8 -- well inside the picture, not at its edge
+	local seen = p.Z < 0 and p.Magnitude < SIGHT and math.abs(p.Y / p.Z) < slope and math.abs(p.X / p.Z) < slope * screen.X / screen.Y
+	if now >= (sellBy :: number) or (Hud.free() and (seen or (body and (body - spot).Magnitude < CLOSE))) then
+		sellBy = nil
+		BuildButtons.play(plot, "sell", ARRIVE)
+	end
 end
 
 local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Vector3?, covered: boolean, phone: number)
@@ -690,7 +710,7 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 		local grow = clamp((age - 0.15) / 0.3)
 		local leave = if bought then 1 - smooth((now - bought - T.open - 0.5) / 0.4) else 1
 		-- it reads from across the room, and gets out of the way close up
-		local scale = math.clamp(26 / math.max(1, far), 0.42, 1) * phone
+		local scale = math.clamp(26 / math.max(1, far), 0.55, 1) * phone
 		if Hud.nearPad() then
 			-- the toy's health bar is up there: small enough to stay under it
 			local spot = Workspace.CurrentCamera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
@@ -698,6 +718,7 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 			scale = math.max(math.min(scale, room / pad.sign.height), scale * 0.5)
 		end
 		pad.scale.Scale = math.max(0.01, scale * backOut(grow, 1.7) * leave * pulse)
+		pad.sign.near(scale / phone)
 		pad.lift += ((if off < NEAR then 5 else 1.7) - pad.lift) * 0.15
 		pad.gui.StudsOffsetWorldSpace = Vector3.new(0, pad.lift, 0)
 	end
@@ -737,11 +758,14 @@ function BuildButtons.update()
 			finish(show)
 		end
 	end
-	if next(pads) == nil then
+	if next(pads) == nil and not sellBy then
 		return
 	end
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if sellBy then
+		stepSell(os.clock(), root and root.Position)
+	end
 	local _, compact, scaler = Hud.stage()
 	local covered = Hud.isPanelOpen() or Panorama.active() or not Hud.free()
 	local now, eye = os.clock(), Workspace.CurrentCamera.CFrame.Position
