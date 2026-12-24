@@ -65,4 +65,10 @@ film({ "S4" }, 60)
 check(#late.data.crew == 0 and #late.data.stash == 0, "and the next one does not")
 check(said("name=hit") or said("name=finish"), "and the anvil lands on the toy that is on the pad")
 
+-- the Worker Chute plays itself to the reveal, and the claw rebuilds into the next rarity
+film({ "W1" }, 90)
+check(said("value=reveal") and said("name=shown") and said("done takes=1"), "a whole ride is filmed:\n" .. table.concat(lines, "\n"))
+film({ "U1" }, 60)
+check(said("name=upgrade value=Divine"), "and the upgrade is marked:\n" .. table.concat(lines, "\n"))
+
 Arcade.done("film crew")

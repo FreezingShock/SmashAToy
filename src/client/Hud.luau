@@ -141,6 +141,11 @@ function Hud.isPanelOpen(): boolean
 	return openPanel ~= nil or menuOpen or talking or covered ~= nil
 end
 
+-- whether the window of this name (Windows.luau) is the open one
+function Hud.isWindow(name: string): boolean
+	return openPanel ~= nil and openAs == name
+end
+
 -- Whether a full-screen reveal may open now. A window is fine, also over the title screen, since that is where
 -- things are bought; a machine, a show, a conversation and the bare title screen are not.
 function Hud.canCover(): boolean

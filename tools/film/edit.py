@@ -20,12 +20,39 @@ ROOT = draw.ROOT
 W, H, FPS, RATE = 1080, 1920, 60, 48000
 # The apps cover the top 150, the bottom 470 and the right 140 pixels.
 MIDDLE, HOOK_Y, TITLE_Y, SAY_Y, CARD_Y, BADGE = (W - 90) // 2, 410, 640, 1130, 1310, (36, 160)
+TEXT = 880  # the widest a line of words gets
 BAR = 60 / 1920  # Roblox's own buttons sit in the top of the game's view, and no script can hide them
 BPM = {"neon_after_closing": 88, "slow_quarters": 88}  # the others are 94
 VOICE = 1.5  # the lines come at -16 LUFS
 SONG = 0.6  # how loud the music sits under the game's own sounds
 KEYS = {"shot", "take", "film", "from", "len", "speed", "zoom", "x", "y", "push", "kicks", "in", "sound", "say", "say_at", "title",
         "card", "counter", "steps", "ribbon", "point", "sfx", "hush", "read"}
+# Words Roblox refuses on a game page's video: claims, offers and asks (docs/guides/film.md, "The game page's video").
+CLAIMS = re.compile(r"\b(free|sale|off|best|out now|new|limited|robux|like|follow|join|play now|exclusive|bonus)\b|[%$!]", re.I)
+
+
+def shape(spec):
+    """The picture's size: 1080x1920 for the apps, or 1920x1080 for a file with "format": "wide". Every process sets its own."""
+    global W, H, MIDDLE, HOOK_Y, TITLE_Y, SAY_Y, CARD_Y, BADGE, TEXT
+    if spec.get("format") == "wide":
+        W, H, MIDDLE, HOOK_Y, TITLE_Y, SAY_Y, CARD_Y, BADGE, TEXT = 1920, 1080, 960, 200, 215, 915, 900, (36, 30), 1780
+    else:
+        W, H, MIDDLE, HOOK_Y, TITLE_Y, SAY_Y, CARD_Y, BADGE, TEXT = 1080, 1920, 495, 410, 640, 1130, 1310, (36, 160), 880
+
+
+def page_faults(spec):
+    """What Roblox would refuse in the game page's video."""
+    out = []
+    if spec.get("voice") != "none":
+        out.append('no voice is allowed: "voice": "none"')
+    if spec.get("outro") or spec.get("hook"):
+        out.append("no hook and no ending card: it shows the game and nothing else")
+    for i, cut in enumerate(spec["cuts"], 1):
+        if set(cut) & {"ribbon", "card", "counter", "steps", "film"}:
+            out.append(f"cut {i}: only words and the logo may be laid over the game")
+        if cut.get("say") and CLAIMS.search(cut["say"].replace("*", "")):
+            out.append(f'cut {i}: "{cut["say"]}" reads as a claim or an ad')
+    return out
 
 
 # reading a video -------------------------------------------------------------------------------------
@@ -33,6 +60,7 @@ KEYS = {"shot", "take", "film", "from", "len", "speed", "zoom", "x", "y", "push"
 def plan(path, folder, spoken=None):
     """`spoken` is a folder of lines from voice.py: hook.mp3, 03.mp3 ..., outro.mp3."""
     spec = voice.load(path)
+    shape(spec)
     said = {p.stem: (str(p), takes.seconds(p)) for p in Path(spoken).glob("*.mp3")} if spoken else {}
     if spoken and "hook" not in said:
         raise SystemExit(f"no spoken lines in {spoken}; run voice.py, or use --voice none")
@@ -48,7 +76,9 @@ def plan(path, folder, spoken=None):
             source = Path(spec.get("films", ".")) / cut["film"]
             start, marks, crop = float(cut.get("from", 0)), [], None
         else:
-            options = [t for t in have.values() if t["take"] == cut.get("take") or t["shot"] == cut.get("shot")]
+            # A shot can be filmed both ways round; each video takes the ones of its own shape.
+            options = [t for t in have.values() if (t["take"] == cut.get("take") or t["shot"] == cut.get("shot"))
+                       and (spec.get("draft") or (t.get("width", 9) > t.get("height", 16)) == (W > H))]
             if not options:
                 raise SystemExit(f'cut {i + 1}: nothing filmed for {cut.get("take") or cut.get("shot")} in {folder}')
             take = options[-1]
@@ -73,7 +103,7 @@ def plan(path, folder, spoken=None):
         end = round((at / FPS + beats * half) * FPS) if spec.get("music") else at + round(need * FPS)
         info = takes.probe(source)
         if crop == "bar":
-            top = round(info["height"] * BAR)
+            top = round(max(info["width"], info["height"]) * BAR if info["height"] > info["width"] else info["height"] * BAR * 16 / 9)
             crop = (0, top, info["width"], info["height"] - top)
         if start + (end - at) / FPS * speed > info["seconds"] + 0.05:
             raise SystemExit(f'cut {i + 1}: {source.name} is {info["seconds"]:.1f} s long, too short for this cut')
@@ -139,10 +169,12 @@ def caption(frame, text, t, end, y, size, spoken=None):
     """Words land one after another, at the voice's pace if there is one; the line jumps a little with each."""
     count = len([w for w in draw.tokens(text) if w[1] != "|"])
     pace = spoken * 0.9 / count if spoken else min(0.13, max(0.05, (end - 0.5) / max(1, count)))
+    if W > H:
+        pace = min(pace, 0.07)  # read at a glance: nobody says these lines
     shown = min(count, int(t / pace) + 1)
     fresh = t - (shown - 1) * pace
     jump = 1 + 0.07 * max(0, 1 - fresh / 0.12)
-    put(frame, art("words", text=text, size=size, only=shown), MIDDLE, y, jump, gone(t, end))
+    put(frame, art("words", text=text, size=size, only=shown, width=TEXT), MIDDLE, y, jump, gone(t, end))
 
 
 def overlays(frame, spec, cut, t):
@@ -178,11 +210,11 @@ def overlays(frame, spec, cut, t):
         r = cut["ribbon"]
         put(frame, art("ribbon", **r), MIDDLE - 1100 * (1 - ease(t / 0.25)), 330, 1, gone(t, end), 2)
     if cut.get("title"):
-        put(frame, draw.logo(800), MIDDLE, TITLE_Y, pop(t, 0.3) * (1 + 0.02 * t), gone(t, end))
+        put(frame, draw.logo(640 if W > H else 800), MIDDLE, TITLE_Y, pop(t, 0.3) * (1 + 0.02 * t), gone(t, end))
     if cut.get("say"):
         since = t - cut.get("say_at", 0)
         if since >= 0:
-            caption(frame, cut["say"], since, end - cut.get("say_at", 0), SAY_Y if low == CARD_Y else low - 420, 104, cut["voice"] and cut["voice"][1])
+            caption(frame, cut["say"], since, end - cut.get("say_at", 0), SAY_Y if low == CARD_Y else low - 420, 156 if W > H else 104, cut["voice"] and cut["voice"][1])
 
 
 def body(frame, spec, cut, n):
@@ -191,7 +223,7 @@ def body(frame, spec, cut, n):
     t = n / FPS
     if hook and t < spec.get("hook_len", 2.2):
         # The first frame already shows all of it: it is what stops a thumb.
-        put(frame, art("words", text=hook, size=150, width=880), MIDDLE, HOOK_Y, 1 + 0.12 * (1 - ease(t / 0.2)), gone(t, spec.get("hook_len", 2.2)))
+        put(frame, art("words", text=hook, size=150, width=TEXT), MIDDLE, HOOK_Y, 1 + 0.12 * (1 - ease(t / 0.2)), gone(t, spec.get("hook_len", 2.2)))
     elif spec.get("badge", True) and not cut.get("title") and not cut.get("ribbon"):
         logo = draw.logo(210)
         put(frame, logo, BADGE[0] + logo.width / 2, BADGE[1] + logo.height / 2, 1, 0.92)
@@ -314,6 +346,7 @@ def frames(spec, first, last):
 def part(job):
     """One stretch of the video, encoded by one process. Returns what looked wrong in it."""
     spec, first, last, path, codec = job
+    shape(spec)
     work = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                              *codec, "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-pix_fmt", "yuv420p", "-colorspace", "bt709",
                              "-color_primaries", "bt709", "-color_trc", "bt709", "-g", str(FPS), path], stdin=subprocess.PIPE)
@@ -321,7 +354,7 @@ def part(job):
     for n, frame in enumerate(frames(spec, first, last), first):
         work.stdin.write(frame.tobytes())
         if n % 6 == 0:
-            small = np.asarray(frame.resize((27, 48), Image.BOX)).astype(int)
+            small = np.asarray(frame.resize((W // 40, H // 40), Image.BOX)).astype(int)
             if small.max() < 40:
                 wrong.append((n, "black"))
             pink = (small[..., 0] > 225) & (small[..., 2] > 225) & (small[..., 1] < 50)
@@ -480,6 +513,9 @@ def cover(spec):
     cut = next(x for x in reversed(spec["cuts"]) if x["first"] <= n)
     frame = moved(next(iter(reader(cut, n - cut["first"], 1))), dict(cut, **{"in": "cut"}, kicks=[]), 0).copy()
     # Profiles crop covers to the middle, so the words sit there.
+    if W > H:
+        put(frame, draw.logo(900), W / 2, H / 2)
+        return frame
     put(frame, art("words", text=c.get("text", spec.get("hook", "")), size=170, width=960), W / 2, 700)
     put(frame, draw.logo(420), W / 2, 1370)
     if c.get("tag"):
@@ -489,6 +525,8 @@ def cover(spec):
 
 def texts(spec):
     c = spec["captions"]
+    if not c:
+        return {}
     tube = c["youtube"]
     return {"tiktok.txt": c["tiktok"], "instagram.txt": c["instagram"], "youtube.txt": tube["title"] + "\n\n" + tube["description"]}
 
@@ -513,7 +551,7 @@ def main():
     args.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 2),
                       help="pieces made at once; a graphics card only encodes a few videos at a time")
     args = args.parse_args()
-    videos = args.video or [p for p in sorted((ROOT / "tools/film/videos").glob("*.json")) if not json.loads(p.read_text(encoding="utf-8")).get("draft")]
+    videos = args.video or [p for p in sorted((ROOT / "tools/film/videos").glob("*.json")) if not {"draft", "format"} & set(json.loads(p.read_text(encoding="utf-8")))]
     bad = 0
     for path in videos:
         # One video that lacks a take does not stop the others.
@@ -536,12 +574,15 @@ def make(path, args):
     if reads not in (own, "none"):
         spec["id"] += f"-{reads}"
     seconds = spec["total"] / FPS
+    if W > H and page_faults(spec):
+        raise SystemExit("; ".join(page_faults(spec)))
     if args.still:
-        shown = [one(spec, round(t * FPS)).resize((360, 640), Image.LANCZOS) for t in args.still]
-        columns = min(6, len(shown))
-        sheet = Image.new("RGB", (366 * columns, 646 * math.ceil(len(shown) / columns)))
+        w, h = (640, 360) if W > H else (360, 640)
+        shown = [one(spec, round(t * FPS)).resize((w, h), Image.LANCZOS) for t in args.still]
+        columns = min(6 if h > w else 4, len(shown))
+        sheet = Image.new("RGB", ((w + 6) * columns, (h + 6) * math.ceil(len(shown) / columns)))
         for i, frame in enumerate(shown):
-            sheet.paste(frame, (i % columns * 366, i // columns * 646))
+            sheet.paste(frame, (i % columns * (w + 6), i // columns * (h + 6)))
         sheet.save("stills.jpg", quality=88)
         print(f"stills.jpg: {len(shown)} moments of a {seconds:.1f} s video")
         return 0
@@ -551,6 +592,8 @@ def make(path, args):
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp)
         codec = encoder()
+        if W > H:  # Roblox takes 100 MB and asks for about 15 Mbps
+            codec = ["15M" if x == "28M" else "20M" if x == "40M" else x for x in codec]
         each = math.ceil(spec["total"] / args.workers)
         jobs = [(spec, a, min(spec["total"], a + each), str(temp / f"part{i:02}.mp4"), codec)
                 for i, a in enumerate(range(0, spec["total"], each))]
@@ -562,7 +605,7 @@ def make(path, args):
         whole = temp / "video.mp4"
         takes.run("ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", 0, "-i", temp / "parts.txt", "-i", temp / "sound.m4a",
                   "-map", "0:v", "-map", "1:a", "-c", "copy", "-t", f"{seconds:.4f}", "-movflags", "+faststart", whole)
-        takes.run("ffmpeg", "-v", "error", "-y", "-i", whole, "-vf", "scale=540:960", "-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-c:a", "aac",
+        takes.run("ffmpeg", "-v", "error", "-y", "-i", whole, "-vf", f"scale={W // 2}:{H // 2}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-c:a", "aac",
                   "-b:a", "128k", "-movflags", "+faststart", temp / "preview.mp4")
         cover(spec).save(temp / "cover.jpg", quality=92)
         info = takes.probe(whole)
@@ -570,6 +613,8 @@ def make(path, args):
             wrong.append((0, f"size or length: {info}"))
         if not seconds <= 60:
             wrong.append((0, "longer than a minute"))
+        if W > H and whole.stat().st_size > 100e6:
+            wrong.append((0, f"{whole.stat().st_size / 1e6:.0f} MB; Roblox takes 100"))
         if abs(loudness + 14) > 1.5:
             wrong.append((0, f"loudness {loudness:.1f}"))
         for name in ("video.mp4", "preview.mp4", "cover.jpg"):
@@ -577,11 +622,12 @@ def make(path, args):
     for name, text in texts(spec).items():
         (home / name).write_text(text + "\n", encoding="utf-8")
     (home / "info.json").write_text(json.dumps({
-        "id": spec["id"], "title": spec["title"], "hook": re.sub(r"[*|]|\{\w+\}", "", spec.get("hook", "")).replace("  ", " ").strip(), "seconds": round(seconds, 2),
+        "id": spec["id"], "title": spec["title"], "hook": re.sub(r"[*|]|\{\w+\}", "", spec.get("hook") or "").replace("  ", " ").strip(), "seconds": round(seconds, 2),
         "width": W, "height": H, "fps": FPS, "bytes": (home / "video.mp4").stat().st_size, "made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "draft": bool(spec.get("draft")), "shots": [c.get("take") or c.get("shot") or c["film"] for c in spec["cuts"]], "music": spec.get("music"), "voice": None if reads == "none" else reads,
         "captions": spec["captions"]}, indent=1, ensure_ascii=False), encoding="utf-8")
-    index(out)
+    if W < H:  # the dashboard lists the videos for the apps
+        index(out)
     print(f"{home}: {seconds:.1f} s, {len(spec['cuts'])} cuts, made in {time.time() - began:.0f} s", flush=True)
     for n, what in wrong:
         print(f"  CHECK {n / FPS:.2f} s: {what}")

@@ -36,14 +36,14 @@ def load(path):
             "instagram": f"{top}\n\n{own}\nPlay Smash a Toy on Roblox.\n{tags['instagram']}",
             "youtube": {"title": f"SMASH A TOY - OUT NOW! 🔨 #shorts", "description": f"{top}\n{own}\nPlay Smash a Toy on Roblox.\n{tags['youtube']}"},
         }
-    spec.setdefault("cover", {"at": 0.3, "text": spec["hook"]})
+    spec.setdefault("cover", {"at": 0.3, "text": spec.get("hook", "")})
     spec["cover"].setdefault("tag", "*out now!*")
     return spec
 
 
 def lines(spec):
     """[(name, words)]: the hook, each cut with a caption, the outro. `read` says it differently from the caption."""
-    out = [("hook", spec.get("hook_read") or spoken(spec["hook"]))]
+    out = [("hook", spec.get("hook_read") or spoken(spec["hook"]))] if spec.get("hook") else []
     for i, cut in enumerate(spec["cuts"], 1):
         words = cut.get("read") or spoken(cut.get("say", ""))
         if words:
@@ -98,7 +98,7 @@ def main():
         work = []
         for path in sorted((HERE / "videos").glob("*.json")):
             spec = load(path)
-            if not args.video or spec["id"] in args.video:
+            if spec.get("voice") != "none" and (not args.video or spec["id"] in args.video):
                 work += [(spec["id"], name, lines(spec)) for name in chosen or [spec.get("voice", USUAL)]]
     chosen = list(dict.fromkeys(name for _, name, _ in work))
     if args.list:

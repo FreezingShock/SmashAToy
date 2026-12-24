@@ -1,14 +1,4 @@
--- The blow: a ring and dust where the head lands. A finisher shakes the floor, toy or not.
-local Particles = require(script.Parent.Parent.Particles)
+-- The blow: a star of light and a heavy ring. The last of a combo makes the ground jump, toy or not.
+local Strike = require(script.Parent.Parent.Strike)
 
-return {
-	hit = function(ctx: any)
-		if ctx.target then
-			Particles.play("pound", ctx.target)
-		end
-		if ctx.last then
-			local at = ctx.target or (ctx.point("tip") or CFrame.identity).Position
-			Particles.play("slam", at, { scale = 0.7 })
-		end
-	end,
-}
+return { hit = Strike.new("hammer", { floor = true, last = "fist_slam", flare = 1 }) }

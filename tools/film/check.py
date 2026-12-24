@@ -124,6 +124,18 @@ def video(folder):
     for name in ("video.mp4", "preview.mp4", "cover.jpg", "tiktok.txt", "instagram.txt", "youtube.txt"):
         check((out / "t" / name).stat().st_size > 1, name)
     check(Image.open(out / "t/cover.jpg").size == (1080, 1920), "the cover's size")
+    page = {"id": "w", "title": "W", "format": "wide", "voice": "none", "outro": None, "captions": None, "badge": False, "music": "loose_change", "draft": True,
+            "cuts": [{"shot": "S2", "from": "hit-0.4", "len": 0.9, "say": "Smash toys", "title": True}]}
+    (folder / "w.json").write_text(json.dumps(page))
+    told = subprocess.run([sys.executable, HERE / "edit.py", folder / "w.json", "--takes", folder / "takes", "--out", folder / "page", "--workers", "2"], capture_output=True, text=True)
+    check(told.returncode == 0, told.stdout + told.stderr)
+    info = takes.probe(folder / "page/w/video.mp4")
+    check((info["width"], info["height"]) == (1920, 1080) and not (folder / "page/index.json").exists(), "the game page's video is wide, and not in the apps' list")
+    check(len(edit.page_faults(dict(page, voice="velvet", hook="x", cuts=[{"say": "50% *off*!"}, {"say": "Free toys"}, {"say": "Sell the parts"}]))) == 4, "what Roblox refuses is found")
+    page["draft"] = False
+    (folder / "w.json").write_text(json.dumps(page))
+    told = subprocess.run([sys.executable, HERE / "edit.py", folder / "w.json", "--takes", folder / "takes", "--out", folder / "page"], capture_output=True, text=True)
+    check(told.returncode != 0 and "nothing filmed" in told.stderr, "a tall take is not used in a wide video")
 
 
 def small(folder):
@@ -156,7 +168,7 @@ def making():
     path, spec = make.video("can-i-have-it")
     check(spec["outro"]["line"] == "*out now* on Roblox" and spec["captions"]["tiktok"].startswith("SMASH A TOY - OUT NOW!"), "the shared ending and captions")
     check(spec["captions"]["instagram"].count("#") <= 5 and spec["captions"]["tiktok"].count("#") <= 5, "five hashtags at most")
-    check(not make.faults(spec) and "Granny says" in make.script(spec, "nowhere") and make.missing(spec, "nowhere") is None, "the script")
+    check(not make.faults(spec) and "She says" in make.script(spec, "nowhere") and make.missing(spec, "nowhere") is None, "the script")
     for wrong in (None, "00000000"):
         try:
             make.build(path, spec, wrong)
@@ -173,7 +185,8 @@ def plans():
         shots = (draw.ROOT / "src/shared/FilmShots.luau").read_text(encoding="utf-8")
         check(spec["id"] == path.stem or spec.get("draft"), f"{path.name}: the id is the file's name")
         check((draw.ROOT / f"art/music/{spec['music']}.ogg").exists(), f"{path.name}: music")
-        for text in [spec["hook"]] + [c["say"] for c in spec["cuts"] if c.get("say")]:
+        check(spec.get("format") != "wide" or not edit.page_faults(spec), f"{path.name}: {edit.page_faults(spec)}")
+        for text in [spec.get("hook", "")] + [c["say"] for c in spec["cuts"] if c.get("say")]:
             for what, word, _ in draw.tokens(text):
                 check(what != "icon" or word in draw._cells(), f"{path.name}: icon {word}")
         for cut in spec["cuts"]:
@@ -207,6 +220,7 @@ class Slow:
 
 waiting.obs = Slow()
 check(waiting.find(20) == ((10, 150, 1080, 1920), (1100, 2100)) and not seen, "the view, once the capture has settled")
+check(record.crop(1920, 1080, 16 / 9) == (0, 0, 1920, 1080) and record.crop(1920, 1040, 16 / 9) == (36, 0, 1848, 1040), "the wide middle")
 check(record.tall(1080, 1920) == (0, 0, 1080, 1920) and record.tall(1920, 1080) == (656, 0, 608, 1080), "the tall middle")
 plans()
 making()

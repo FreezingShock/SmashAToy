@@ -13,7 +13,10 @@
 --   Attack.point(character, "muzzle")                where a named point of the held weapon is
 --   Attack.add(model), Attack.remove(model)          a worker, which fights like a player
 --   Attack.hide(character, "bomb", seconds)          takes a group out of the hand for a while
--- Effect functions get ctx: character, tool, info, own, calm, target, last (a combo's finisher), delay, position, and
+--   Attack.glow(character, id)                       the two colors its weapon glows in, and its stage (0 to 5)
+-- Effect functions get ctx: character, tool, info, own, calm, target, last (a combo's finisher), delay, position, tier
+-- (0 to 5), way (the direction of the blow), floor (the height the character stands at), and
+-- ctx.paint({ scale = 1 }), options for Particles.play in the stage's colors and size,
 -- ctx.point(name), ctx.hide(group, seconds), ctx.keep(instance or function) to clean up.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,7 +28,8 @@ local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local AttackPose = require(Shared:WaitForChild("AttackPose"))
 local Combo = require(Shared:WaitForChild("Combo"))
 local Config = require(Shared:WaitForChild("Config"))
-local Tiers = require(Shared:WaitForChild("Tiers"))
+local Impacts = require(Shared:WaitForChild("Impacts"))
+local WeaponGlow = require(Shared:WaitForChild("WeaponGlow"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Anim = require(script.Parent.Anim)
@@ -34,6 +38,7 @@ local Ghost = require(script.Parent.Ghost)
 local Particles = require(script.Parent.Particles)
 local Rig = require(script.Parent.Rig)
 local Settings = require(script.Parent.Settings)
+local StageIdle = require(script.Parent.StageIdle)
 local SlowMo = require(script.Parent.SlowMo)
 
 local Attack = {}
@@ -53,6 +58,13 @@ local function effectsOf(id: string): any
 	return effects[id]
 end
 
+-- the way a blow goes: from where it comes from to what it hits, or straight ahead
+local function wayOf(state: any, stands: CFrame, target: Vector3?): Vector3
+	local from = state and state.source or stands.Position
+	local way = if target then target - from else stands.LookVector
+	return if way.Magnitude > 0.1 then way.Unit else stands.LookVector
+end
+
 -- calls the weapon's own effect, if it has one. A shot can land after its weapon was put away, so
 -- this works without a state.
 local function call(character: Model, info: any, name: string, extra: { [string]: any }?): boolean
@@ -64,7 +76,21 @@ local function call(character: Model, info: any, name: string, extra: { [string]
 	if state and state.info ~= info then
 		state = nil
 	end
+	local tier = state and state.tier or 0
+	local main, accent = WeaponGlow.of(info.id, tier)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local stands = if root then root.CFrame else CFrame.identity
+	local target = extra and extra.target or state and state.target
 	local ctx = {
+		tier = tier, way = wayOf(state, stands, target), floor = stands.Position.Y - 3,
+		paint = function(options: any?): any
+			local out = table.clone(options or {})
+			local at = out.near or target or stands.Position
+			out.color, out.accent, out.tier = out.color or main, out.accent or accent, tier + 1
+			-- close to the camera, light on light adds up to white
+			out.glow = Impacts.glare((Workspace.CurrentCamera.CFrame.Position - at).Magnitude, 0)
+			return out
+		end,
 		character = character, tool = state and state.tool, info = info, target = state and state.target,
 		last = state ~= nil and state.strike ~= nil and state.strike.last,
 		own = character == Players.LocalPlayer.Character,
@@ -91,20 +117,31 @@ local function call(character: Model, info: any, name: string, extra: { [string]
 	return true
 end
 
-local function ribbon(spec: any, on: BasePart, from: Vector3, to: Vector3, color: { number }): Trail
-	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.CFrame, b.CFrame = CFrame.new(from), CFrame.new(to)
-	a.Parent, b.Parent = on, on
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = a, b
-	trail.Color = ColorSequence.new(Color3.fromRGB(color[1], color[2], color[3]))
-	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
-	trail.LightEmission = 0.8
-	trail.Lifetime = spec.life or 0.16
-	trail.MinLength = 0.05
-	trail.Enabled = false
-	trail.Parent = on
-	return trail
+-- One streak is up to three ribbons on top of each other: a wide soft halo, the color, and a hot thin
+-- edge where the weapon's end goes. Phones leave the halo out. Higher stages leave longer streaks.
+local function ribbon(state: any, on: BasePart, from: Vector3, to: Vector3)
+	local spec, tier = state.data.trail, state.tier
+	local main, accent = WeaponGlow.of(state.info.id, tier)
+	local life = (spec.life or 0.16) * (1 + 0.14 * tier)
+	local across = to - from
+	local function add(a: Vector3, b: Vector3, colors: ColorSequence, clear: number, lasts: number)
+		local first, second, trail = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Trail")
+		first.CFrame, second.CFrame = CFrame.new(a), CFrame.new(b)
+		first.Parent, second.Parent = on, on
+		trail.Attachment0, trail.Attachment1 = first, second
+		trail.Color = colors
+		trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, clear), NumberSequenceKeypoint.new(0.45, clear + (1 - clear) * 0.35), NumberSequenceKeypoint.new(1, 1) })
+		trail.LightEmission, trail.LightInfluence = 1, 0
+		trail.Lifetime, trail.MinLength, trail.FaceCamera = lasts, 0.05, false
+		trail.Enabled = false
+		trail.Parent = on
+		table.insert(state.trails, { trail = trail, first = first, second = second, side = state.side })
+	end
+	if not Particles.phone() then
+		add(from - across * 0.5, to + across * 0.3, ColorSequence.new(main, accent), 0.8, life * 1.3)
+	end
+	add(from, to, ColorSequence.new({ ColorSequenceKeypoint.new(0, main), ColorSequenceKeypoint.new(0.4, main), ColorSequenceKeypoint.new(1, accent) }), 0.3, life)
+	add(from + across * 0.74, to + across * 0.06, ColorSequence.new(main:Lerp(Color3.new(1, 1, 1), 0.7), main), 0.08, life * 0.75)
 end
 
 -- the tier of the gloves being worn, 0 with bare hands
@@ -113,35 +150,94 @@ local function gloveTier(character: Model): number
 	return gloves and gloves:GetAttribute("Tier") or 0
 end
 
--- the streaks behind the two fists, in the color of the gloves
-local function fistTrails(state: any): { [string]: Trail }
-	local spec = state.data.trail
-	local tier = gloveTier(state.character)
-	local color = if tier > 0 then Tiers.get(tier).glow else spec.color
-	local out = {}
-	for _, side in { "right", "left" } do
-		local hand, down = state.rig:fist(side)
-		if hand then
-			out[side] = ribbon(spec, hand, Vector3.new(spec.a[1], spec.a[2] - down, spec.a[3]),
-				Vector3.new(spec.b[1], spec.b[2] - down, spec.b[3]), color)
-		end
-	end
-	return out
-end
-
--- the streak behind a swing: two points on the weapon joined by a fading ribbon
-local function trailFor(state: any): Trail?
-	local spec = state.data.trail
-	local motor = spec and state.motors[spec.on or "Body"]
+-- where a point of the model is on the part that moves its group; nil if nothing does
+local function partAt(state: any, group: string?, at: { number }): (BasePart?, Vector3?)
+	local motor = state.motors[group or "Body"]
 	if not motor then
-		return nil
+		return nil, nil
 	end
 	-- the model is written about its handle; the joint knows where its own pivot is on both
-	local on = motor.Part1
-	local fromModel = motor.C1 * CFrame.new(-AttackPose.vector(state.pivots[spec.on or "Body"]))
-	local from = (fromModel * CFrame.new(AttackPose.vector(spec.a))).Position
-	local to = (fromModel * CFrame.new(AttackPose.vector(spec.b))).Position
-	return ribbon(spec, on, from, to, spec.color)
+	local fromModel = motor.C1 * CFrame.new(-AttackPose.vector(state.pivots[group or "Body"]))
+	return motor.Part1, (fromModel * CFrame.new(AttackPose.vector(at))).Position
+end
+
+-- The light that goes with a weapon: streaks behind a swing, what the swing sheds (`trail.sheds`), what
+-- pours off a tool while it works (`work`), and what always drifts off it (`aura`).
+local dress
+
+-- the crystal and cosmic stages, round the weapon or round each glove
+local function dressIdle(state: any)
+	local data, tier, id = state.data, state.tier, state.info.id
+	state.idles = {}
+	if tier < StageIdle.Crystal then
+		return
+	end
+	local parts = {}
+	local worn = if data.bare then state.character:FindFirstChild("Gloves") else state.tool
+	for _, part in if worn then worn:GetDescendants() else {} do
+		if part:IsA("BasePart") then
+			table.insert(parts, part)
+		end
+	end
+	if data.bare then
+		for _, side in { "right", "left" } do
+			local hand, down = state.rig:fist(side)
+			if hand then
+				table.insert(state.idles, StageIdle.new(id, tier, hand, CFrame.new(0, data.tip[2] - down, 0), data.swirl, if side == "right" then parts else {}))
+			end
+		end
+		return
+	end
+	local swirl = StageIdle.swirl(id, tier, data)
+	local on, at = partAt(state, swirl.on, swirl.at)
+	if on and at then
+		-- the part may be turned in the model; the rings are not
+		local motor = state.motors[swirl.on or "Body"]
+		table.insert(state.idles, StageIdle.new(id, tier, on, CFrame.new(at) * motor.C1.Rotation, swirl, parts))
+	end
+end
+
+function dress(state: any)
+	dressIdle(state)
+	local data, spec, info = state.data, state.data.trail, state.info
+	state.trails, state.loops = {}, {}
+	local main, accent = WeaponGlow.of(info.id, state.tier)
+	local function loop(name: string?, when: string, on: BasePart?, at: Vector3?)
+		if name and on then
+			local handle = Particles.attach(name, on, { at = at, color = main, accent = accent, tier = state.tier + 1, amount = if Particles.phone() then 0.5 else 1 })
+			handle.rate(0)
+			table.insert(state.loops, { handle = handle, when = when, side = state.side })
+		end
+	end
+	local function all(on: BasePart?, at: Vector3?)
+		loop(spec and spec.sheds, "streak", on, at)
+		loop(data.work, "work", on, at)
+		if not Particles.phone() then
+			loop(data.aura, "always", on, at)
+		end
+	end
+	if data.bare then
+		for _, side in { "right", "left" } do
+			local hand, down = state.rig:fist(side)
+			if hand then
+				state.side = side
+				ribbon(state, hand, Vector3.new(spec.a[1], spec.a[2] - down, spec.a[3]), Vector3.new(spec.b[1], spec.b[2] - down, spec.b[3]))
+				all(hand, Vector3.new(0, data.tip[2] - down, 0))
+			end
+		end
+		state.side = nil
+		return
+	end
+	if spec then
+		local on, from = partAt(state, spec.on, spec.a)
+		local _, to = partAt(state, spec.on, spec.b)
+		if on and from and to then
+			ribbon(state, on, from, to)
+		end
+	end
+	if data.tip and (data.aura or data.work or (spec and spec.sheds)) then
+		all(partAt(state, data.tipOn, data.tip))
+	end
 end
 
 -- `tool` is nil for the Fists, which hold nothing
@@ -154,7 +250,8 @@ local function newState(character: Model, tool: Instance?, info: any): any
 	local state: any = {
 		character = character, tool = tool, info = info, data = data, rig = rig, own = character == Players.LocalPlayer.Character,
 		motors = {}, pivots = { Body = { 0, data.grip, 0 } }, spin = {}, spinSpeed = {}, hidden = {}, kept = {},
-		pose = data.carry, weight = 0, carry = 0, turn = 0, next = 0, step = CFrame.identity, time = 0,
+		tier = if tool then tool:GetAttribute("Tier") or 0 else gloveTier(character),
+		pose = data.carry, weight = 0, carry = 0, turn = 0, next = 0, step = CFrame.identity, time = 0, twirl = 0, still = 0,
 	}
 	for _, d in if tool then tool:GetDescendants() else {} do
 		if d:IsA("Motor6D") then
@@ -166,11 +263,7 @@ local function newState(character: Model, tool: Instance?, info: any): any
 		state.spin[name] = Vector3.zero
 		state.spinSpeed[name] = 0
 	end
-	if data.bare then
-		state.fists, state.gloves = fistTrails(state), gloveTier(character)
-	else
-		state.trail = trailFor(state)
-	end
+	dress(state)
 	state.chain = data.chain and Chain.new(data)
 	return state
 end
@@ -181,15 +274,16 @@ local function drop(state: any)
 	for group in state.hidden do
 		Attack.hide(state.character, group, 0)
 	end
-	if state.trail then
-		state.trail.Attachment0:Destroy()
-		state.trail.Attachment1:Destroy()
-		state.trail:Destroy()
+	for _, one in state.trails do
+		one.first:Destroy()
+		one.second:Destroy()
+		one.trail:Destroy()
 	end
-	for _, trail in state.fists or {} do
-		trail.Attachment0:Destroy()
-		trail.Attachment1:Destroy()
-		trail:Destroy()
+	for _, one in state.loops do
+		one.handle:stop()
+	end
+	for _, one in state.idles do
+		one:destroy()
 	end
 	for _, item in state.kept do
 		if type(item) == "function" then
@@ -216,7 +310,7 @@ local function current(character: Model?, want: any?): any
 	end
 	-- new gloves mean new streaks
 	if state and (state.tool ~= tool or state.info ~= info or not character.Parent
-		or (state.fists and state.gloves ~= gloveTier(character))) then
+		or (info.bare and state.tier ~= gloveTier(character))) then
 		drop(state)
 		state = nil
 	end
@@ -227,11 +321,16 @@ local function current(character: Model?, want: any?): any
 	return state
 end
 
+-- how the weapon is turned in the hand; `twirl` is round its own handle
+local function held(state: any, pose: any): CFrame
+	return AttackPose.turn(pose.tool) * CFrame.Angles(0, state.twirl, 0)
+end
+
 -- the model's own space, seen from the root part
 local function modelFrame(state: any, turns: any, pose: any): (CFrame, CFrame)
 	local chest, handle = state.rig:solve(turns)
 	local grip = CFrame.new(0, state.data.grip, 0)
-	return chest, handle * grip * AttackPose.turn(pose.tool) * grip:Inverse()
+	return chest, handle * grip * held(state, pose) * grip:Inverse()
 end
 
 -- a joint's turn: posed, plus how far it has spun
@@ -336,9 +435,9 @@ end
 
 -- leaves a ghost where the body was; it is somewhere else the next frame
 local function blink(state: any)
-	local color = state.data.trail and state.data.trail.color or { 160, 225, 255 }
-	Ghost.leave(state.character, Color3.fromRGB(color[1], color[2], color[3]))
-	Particles.play("poof", (state.rig.root.CFrame * state.step).Position, { scale = 0.6 })
+	local main, accent = WeaponGlow.of(state.info.id, state.tier)
+	Ghost.leave(state.character, main)
+	Particles.play("blink", (state.rig.root.CFrame * state.step).Position, { color = main, accent = accent, tier = state.tier + 1 })
 	if state.chain then
 		state.chain:reset()
 	end
@@ -470,6 +569,30 @@ local function homeStep(home: any): CFrame
 	return at * AttackPose.turn({ home.flip[1] * (1 - ease), home.flip[2] * (1 - ease), home.flip[3] * (1 - ease) })
 end
 
+-- A weapon is never quite still in the hand: it rides on the breath, and now and then the player
+-- shows it off: a turn of the handle, a rev of the motor, or a heft.
+local REST, SHOW = 5, 0.7 -- seconds of standing still before the first, and how long one takes
+local function fidget(state: any, pose: any, dt: number, busy: boolean): any
+	local data = state.data
+	if data.bare or Anim.reduced() then
+		return pose
+	end
+	state.still = if busy or walking(state) then 0 else state.still + dt
+	local along = if state.still > REST then (state.still - REST) % (REST + SHOW) / SHOW else 1
+	state.revs = data.spins ~= nil and along < 1
+	state.twirl = if data.twirls and along < 1 then AttackPose.Ease.smooth(along) * math.pi * 2 else 0
+	if busy then
+		return pose
+	end
+	local t, ease = os.clock() * 2, math.min(1, state.still * 2)
+	local heft = if along < 1 then math.sin(along * math.pi) else 0
+	local out = table.clone(pose)
+	local arm, tool = pose.right or { 0, 0, 0 }, pose.tool or { 0, 0, 0 }
+	out.right = { arm[1] + (math.sin(t) * 2.4 + heft * 9) * ease, arm[2], arm[3] + math.sin(t * 0.5) * 1.2 * ease }
+	out.tool = { tool[1] + math.sin(t + 0.8) * 3 * ease, tool[2], tool[3] + math.cos(t * 0.5) * 2 * ease }
+	return out
+end
+
 local function update(state: any, dt: number)
 	if state.own then
 		dt *= SlowMo.body() -- the last swing is seen slowly too
@@ -530,6 +653,10 @@ local function update(state: any, dt: number)
 		state.pose = data.carry
 	end
 	pose = state.pose
+	pose = fidget(state, pose, dt, posing or state.weight > 0)
+	for _, one in state.idles do
+		one:step(dt, state.weight, Anim.reduced())
+	end
 
 	if home then
 		state.step = homeStep(home)
@@ -547,8 +674,12 @@ local function update(state: any, dt: number)
 	end
 
 	-- the weapon's own parts
+	for name, rate in if state.calm then {} else data.idle or {} do
+		local spun = state.spin[name] + AttackPose.vector(rate) * dt
+		state.spin[name] = Vector3.new(spun.X % 360, spun.Y % 360, spun.Z % 360)
+	end
 	for name, rate in data.spins or {} do
-		state.spinSpeed[name] = approach(state.spinSpeed[name], if working then 1 else 0, dt / (if working then 0.1 else 0.7))
+		state.spinSpeed[name] = approach(state.spinSpeed[name], if working or state.revs then 1 else 0, dt / (if working then 0.1 elseif state.revs then 0.3 else 0.7))
 		local spun = state.spin[name] + AttackPose.vector(rate) * state.spinSpeed[name] * dt
 		state.spin[name] = Vector3.new(spun.X % 360, spun.Y % 360, spun.Z % 360)
 	end
@@ -569,7 +700,7 @@ local function update(state: any, dt: number)
 
 	local motors = state.motors
 	if motors.Body then
-		motors.Body.Transform = AttackPose.turn(pose.tool)
+		motors.Body.Transform = held(state, pose)
 	end
 	if state.chain then
 		state.chain:step(dt, rig.root.CFrame * model, rig.root.CFrame * state.step, if state.move then pose.flail else nil, state.weight)
@@ -594,12 +725,13 @@ local function update(state: any, dt: number)
 	end
 	local spec = data.trail
 	local streaking = spec ~= nil and attacking and state.time >= spec.from and state.time <= spec.to and Settings.get("particles") > 0
-	if state.trail then
-		state.trail.Enabled = streaking
+	local hand = state.strike and state.strike.hand
+	for _, one in state.trails do
+		one.trail.Enabled = streaking and (not one.side or hand == one.side or hand == "both")
 	end
-	for side, trail in state.fists or {} do
-		local hand = state.strike and state.strike.hand
-		trail.Enabled = streaking and (hand == side or hand == "both")
+	for _, one in state.loops do
+		local on = one.when == "always" or (one.when == "work" and working) or (one.when == "streak" and streaking)
+		one.handle.rate(if on and (one.when == "always" or not one.side or hand == one.side or hand == "both") then 1 else 0)
 	end
 end
 
@@ -609,6 +741,13 @@ function Attack.hold(character: Model?, seconds: number)
 	if state and state.move and state.struck and not state.calm then
 		state.frozen = math.max(state.frozen, math.min(HOLD, seconds))
 	end
+end
+
+function Attack.glow(character: Model?, id: string): (Color3, Color3, number)
+	local state = character and states[character]
+	local tier = if state and state.info.id == id then state.tier else 0
+	local main, accent = WeaponGlow.of(id, tier)
+	return main, accent, tier
 end
 
 -- 0 seconds shows the group again
@@ -679,7 +818,7 @@ function Attack.update(dt: number)
 		end
 	end
 	local function step(character: Model?)
-		local state = current(character)
+		local state = if character and character.Parent then current(character) else nil
 		if state then
 			if (state.rig.root.Position - eye).Magnitude <= C.See and workers[character :: Model] ~= "unseen" then
 				state.away = false
@@ -688,6 +827,15 @@ function Attack.update(dt: number)
 				state.away = true
 				state.rig:apply({}, 0, 0, 0)
 				state.rig:loosen(false)
+				for _, one in state.trails do
+					one.trail.Enabled = false
+				end
+				for _, one in state.loops do
+					one.handle.rate(0)
+				end
+				for _, one in state.idles do
+					one:show(false)
+				end
 				state.move, state.home, state.rest, state.weight, state.step = nil, nil, nil, 0, CFrame.identity
 			end
 		end

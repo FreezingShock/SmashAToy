@@ -54,6 +54,7 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 | `src/client/Particles.luau` | The one place particles are made |
 | `src/shared/Effects.luau` | Every particle effect, as data |
 | `src/shared/RevealEffects.luau` | What goes off for each rarity |
+| `src/shared/BlastEffects.luau`, `src/shared/MeleeEffects.luau` | The weapons' own: shooters and explosives, and held ones |
 | `src/shared/ParticleIds.luau` | Uploaded particle pictures |
 | `src/client/Highlighter.luau` | What is lit, by whom and in which colors |
 | `src/client/GlowBars.luau` | Draws outlines from one pool of neon blocks |
