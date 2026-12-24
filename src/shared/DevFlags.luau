@@ -20,4 +20,11 @@ function DevFlags.skip(name: string): boolean
 	return type(set) == "string" and string.find(` {set} `, ` {name} `, 1, true) ~= nil
 end
 
+DevFlags.Plus = "PlusTest" -- on ReplicatedStorage, set in Edit before Play (StudioKit.arm)
+
+-- true to play as a Roblox Plus member, with made-up prices 10% down. The real ones only come with a real membership.
+function DevFlags.plus(): boolean
+	return RunService:IsStudio() and ReplicatedStorage:GetAttribute(DevFlags.Plus) == true
+end
+
 return DevFlags
