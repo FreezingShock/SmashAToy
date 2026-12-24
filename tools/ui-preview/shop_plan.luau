@@ -1,5 +1,5 @@
 -- lune run tools/ui-preview/shop_plan <out.json>     (from the game folder)
--- The shop plan as a player would see it: the shop's sections, item pages, the one-time kit card and the
+-- The shop plan as a player would see it: the shop's sections, item pages and the
 -- play screen with bought charges. Then render.mjs; the "act-" screens want a picture of the game behind them.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -117,7 +117,6 @@ local function snap(name: string)
 	screens[name] = write.gui(gui:FindFirstChild("Root"))
 end
 local camera, input = Mock.workspace.CurrentCamera, Mock.game:GetService("UserInputService")
-local HudLayout = load("HudLayout")
 for _, one in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
 	rawget(input, "_props").TouchEnabled = one[4]
 	camera.ViewportSize = if one[4] then roblox.Vector2.new(1280, 720) else roblox.Vector2.new(844, 390)
@@ -152,22 +151,5 @@ for _, one in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
 	Mock.step(1)
 	snap("act-frenzy" .. one[1])
 	Mock.step(6)
-	-- the kit, once
-	state.store.charges = {}
-	state.toy.left = 1000
-	Hud.setState(state)
-	Hud.meter(0)
-	local layout = HudLayout.get(one[2], one[3], one[4])
-	local hud = gui:FindFirstChild("Hud", true)
-	local card = screen("FirstDeal").new(hud, one[4], layout.dock.left + layout.dock.width + 14, math.floor(layout.dock.top + layout.dock.height / 2) + (if one[4] then 40 else -8), state, 0,
-		{ buy = function() end, more = function() end, close = function() end })
-	Mock.step(2)
-	for _, d in gui:GetDescendants() do
-		if one[4] and d.Name == "Next" then
-			d.Visible = false -- the guide makes room on a phone
-		end
-	end
-	snap("act-kit" .. one[1])
-	card:Destroy()
 end
 fs.writeFile(process.args[1], serde.encode("json", { images = images, screens = screens }))

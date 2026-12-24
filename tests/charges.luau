@@ -1,6 +1,6 @@
 -- lune run tests/charges          (from the game folder)
 -- Things bought to be used once: saving them, and the bomb, the frenzy and the confetti in play. Also the
--- First Smash Kit card after the first sale, and the two passes that only change looks.
+-- two passes that only change looks.
 local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")
@@ -151,42 +151,6 @@ if not me.pad then
 end
 Coop.finish(me)
 check(count("confetti") == 2, "a finished toy bursts into confetti")
-
--- the kit ------------------------------------------------------------------------------
-local Hud, Sales = Mock.require(Arcade.client:FindFirstChild("Hud")), Mock.require(Arcade.server:FindFirstChild("Sales"))
-local function card(): any
-	for _, d in game.gui:GetDescendants() do
-		if d.Name == "FirstDeal" then
-			return d
-		end
-	end
-	return nil
-end
-
-data.sold, data.bagValue, data.bagVoxels = false, 50, 10
-Sales.sell(me, home)
-Mock.step(0.5)
-local kit = false
-for _, one in sent do
-	kit = kit or (one.kind == "sold" and one.data.first == true)
-end
-check(kit, "a Studio test hears that the kit may be offered")
-check(not card(), "not on top of the sale")
-Mock.step(9, 0.1)
-check(card(), "it comes when the screen is quiet")
-Hud.open("shop")
-Mock.step(1)
-check(not card(), "a window sends it away")
-Hud.closePanel()
-Mock.step(3)
-check(card(), "and it comes back after")
-card():FindFirstChild("CloseDeal", true).Activated:Fire()
-Mock.step(1)
-check(not card(), "X closes it")
-data.bagValue, data.bagVoxels = 50, 10
-Sales.sell(me, home)
-Mock.step(9, 0.1)
-check(not card(), "and it never comes back")
 
 check(#Mock.errors == 0, "no errors: " .. table.concat(Mock.errors, " | "))
 Arcade.done("bought charges")

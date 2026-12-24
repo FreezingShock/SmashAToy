@@ -65,6 +65,12 @@ Hud.setBusy(false)
 Hud.openMenu()
 Mock.step(0.6)
 
+-- a deal card may be waiting on the hidden play screen; its X would be found before a window's
+local deal = game.gui:FindFirstChild("CloseDeal", true)
+if deal then
+	deal.Activated:Fire()
+	Mock.step(0.6)
+end
 for _, id in { "shop", "upgrades", "prizes", "items", "book", "settings", "howto", "progress", "changelog" } do
 	press("Title_" .. id)
 	check(Hud.isPanelOpen() and not shown("Title_play"), id .. " opens over the title")

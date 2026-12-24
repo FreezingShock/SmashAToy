@@ -1,6 +1,6 @@
--- lune run tools/ui-preview/popdeals <out.json>     (from the game folder)
--- The deal pop-up over the play screen, on a computer and a phone. Then render.mjs, with a picture of the
--- game behind.
+-- lune run tools/ui-preview/popdeals <out folder>     (from the game folder)
+-- The deals that pop up while playing. screens.json is for render.mjs: the small card and the whole screen for
+-- several deals. film.json and film-phone.json are for popups.mjs: the card slides in, stays and opens.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -36,7 +36,7 @@ end
 local data = Rules.newData()
 data.coins, data.tier = 640, 1
 data.tools = { nunchucks = true }
-local toy = Mock.require(shared:FindFirstChild("Toys"):FindFirstChild(process.args[2] or "burger_frog"))
+local toy = Mock.require(shared:FindFirstChild("Toys"):FindFirstChild("burger_frog"))
 local costs, stats = {}, {}
 for key, level in data.upgrades do
 	stats[key] = Rules.stat(data, Economy, key)
@@ -71,15 +71,30 @@ for _, d in gui:GetDescendants() do
 	end
 end
 Mock.step(4)
-local DealPopup = screen("DealPopup")
+local Deals, DealPopup = screen("Deals"), screen("DealPopup")
+local PopupDeals = load("PopupDeals")
+local stepTweens = require("./tweens")(Mock)
+screen("Fx").play = function() end
 local camera, input = Mock.workspace.CurrentCamera, Mock.game:GetService("UserInputService")
 local nothing = { buy = function() end, more = function() end, no = function() end }
 local offers = {
-	short = { id = "loose_change", title = "NOT ENOUGH COINS", line = "You need 60 more coins. This gives 100.",
-		free = "Or earn it free: smash your toy and sell the parts." },
-	kit = { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player. It stays in the SHOP too." },
+	short = { id = "loose_change", title = "NOT ENOUGH COINS", line = "You need 60 more. This gives 100.",
+		free = "Or earn them free: smash toys and sell the parts." },
+	kit = { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." },
 	nuke = { id = "mini_nuke", title = "THAT'S A BIG ONE!", line = "Blow up the whole toy and keep the parts." },
+	pass = { id = "double_coins", title = "YOU SELL A LOT!", line = "That's 10 sales this visit already." },
 }
+local FPS = 30
+local function run(seconds: number, frame: (() -> ())?)
+	for _ = 1, math.floor(seconds * FPS + 0.5) do
+		stepTweens()
+		if frame then
+			frame()
+		end
+		Mock.step(1 / FPS, 1 / FPS)
+	end
+end
+Deals.init(function() end)
 for _, one in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
 	rawget(input, "_props").TouchEnabled = one[4]
 	camera.ViewportSize = if one[4] then roblox.Vector2.new(1280, 720) else roblox.Vector2.new(844, 390)
@@ -87,14 +102,49 @@ for _, one in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
 	camera.ViewportSize = roblox.Vector2.new(one[2], one[3])
 	Hud.resize()
 	Hud.setState(state)
-	Mock.step(3)
+	run(3)
+	local root = gui:FindFirstChild("Root")
 	for name, offer in offers do
-		local page = gui:FindFirstChild("Root")
-		local card = DealPopup.new(page, one[4], state, 0, offer, nothing)
-		Mock.step(1.2)
-		screens[name .. one[1]] = write.gui(page)
-		card:Destroy()
-		Mock.step(0.3)
+		local parent, compact, slot = Hud.dealSlot()
+		Hud.dealing(true)
+		local card = DealPopup.small(parent, compact, slot, state, 0, offer, nothing)
+		card.time(0.7)
+		run(1)
+		screens["small-" .. name .. one[1]] = write.gui(root)
+		card.root:Destroy()
+		Hud.dealing(false)
+		Hud.cover(function() end)
+		local full = DealPopup.new(root, compact, state, 0, offer, nothing)
+		run(1.2)
+		screens["full-" .. name .. one[1]] = write.gui(root)
+		full:Destroy()
+		Hud.cover(nil)
+		run(1)
 	end
+	-- the real thing: a first sale, then the game's own timing
+	Deals.init(function() end)
+	Deals.setState(state)
+	Deals.sold(true)
+	local frames = {}
+	local function frame()
+		Deals.update(1 / FPS)
+		table.insert(frames, write.gui(root))
+	end
+	run(5.5, frame)
+	for _, d in root:GetDescendants() do
+		if d.Name == "OpenDeal" then
+			d.Activated:Fire()
+			break
+		end
+	end
+	run(3, frame)
+	fs.writeFile(`{process.args[1]}/film{one[1]}.json`, serde.encode("json", { images = images, frames = frames, size = { one[2], one[3] }, fps = FPS }))
+	for _, d in root:GetDescendants() do
+		if d.Name == "NoThanks" then
+			d.Activated:Fire()
+			break
+		end
+	end
+	run(1)
 end
-fs.writeFile(process.args[1], serde.encode("json", { images = images, screens = screens }))
+fs.writeFile(process.args[1] .. "/screens.json", serde.encode("json", { images = images, screens = screens }))

@@ -494,7 +494,11 @@ do
 	dismiss()
 	held.Activated:Fire()
 	Mock.step(0.3)
-	check(shows("You still need"), "and pressing it says why nothing was bought")
+	check(shows("NOT ENOUGH COINS"), "and pressing it offers the missing coins")
+	press("NoThanks")
+	held.Activated:Fire()
+	Mock.step(0.3)
+	check(shows("You still need"), "the next time it only says why nothing was bought")
 
 	menu("shop")
 	for _, section in ROBUX do

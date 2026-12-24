@@ -66,7 +66,7 @@ A press opens, the next lands everything, the next ends (one less with one thing
 - A bought Frenzy runs `Store.FrenzySeconds` (15; an earned one starts at 6). It gives no Toy Cannon fuse, because a fuse wins a random toy.
 - Charges can't be gifts, and a rebirth keeps them.
 
-**The First Smash Kit card** comes once, after the first sale ever, when the screen is quiet (`Hud.firstDeal`). No timer; X or a minute closes it. The kit stays in SHOP.
+Deals also pop up while playing: [pop-deals](pop-deals.md).
 
 `Store.perk` adds up `sell`, `power`, `recharge`, `reach`, `sign`, and the looks-only `confetti` (`Coop.finish`) and `rainbow` (`Room.paintSign`). New payments must use `Sales.saleBonus(session)` in `src/server/Sales.luau`, not `toyBonus`.
 
