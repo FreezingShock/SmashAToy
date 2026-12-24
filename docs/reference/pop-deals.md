@@ -1,0 +1,17 @@
+# Deals that pop up
+
+A small card slides in while playing, stays 15 seconds and leaves; its bar runs out for the card, not the offer, and it says ALSO IN SHOP. A press opens the deal on the whole screen; BUY on either goes to Roblox's window. The first that fits, from `PopupDeals.luau`:
+
+| Moment | Deal |
+|---|---|
+| First sale ever | First Smash Kit |
+| Toy needs 40 or more hits, Uncommon machine or better, no nuke held | One Mini Nuke |
+| An earned Frenzy just ended | Frenzy Now |
+| Third full bag this visit | Fizz Sip |
+| 10 sales this visit, Rare machine or better | Double Coins |
+| 10 minutes in | Warm-Up Toast |
+| 20 minutes in, Uncommon machine or better | A hot deal of the week, 199 Robux at most |
+
+Limits: 5 minutes apart, 4 a visit; a deal turned down, left alone or bought rests 30 minutes. They wait for a quiet screen, and never offer what can't be bought or holds an owned tool.
+
+**Short on coins:** every "You still need" notice (`kind = "broke"`) first asks `Hud.onShort`. The whole screen opens with the cheapest coin pack that covers what is missing, 199 Robux at most, and names the free way. Every 2 minutes at most; otherwise the notice shows as before. A notice about coins that must be earned sets `earn = true`.

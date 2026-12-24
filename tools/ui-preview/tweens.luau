@@ -10,7 +10,7 @@ return function(Mock: any): () -> ()
 			Play = function()
 				local from = {}
 				for key in goal do
-					from[key] = if object[key] == nil then 0 else object[key]
+					from[key] = if object[key] == nil then (if key == "Scale" then 1 else 0) else object[key]
 				end
 				-- a newer tween of the same property wins
 				for other, tween in tweens do

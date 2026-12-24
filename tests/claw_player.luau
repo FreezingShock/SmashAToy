@@ -114,7 +114,12 @@ function ClawPlayer.start(self, tier: number?)
 	button("ODDS").Activated:Fire()
 	Mock.step(0.1)
 	assert(string.find(self:texts(), "Gold arrow", 1, true), "so are the arrow cards")
-	assert(string.find(self:texts(), "1 in 4,000", 1, true) and string.find(self:texts(), "0.025%", 1, true) and string.find(self:texts(), "Chances are rounded", 1, true), "trait odds are one press away")
+	assert(string.find(self:texts(), "Chances are rounded", 1, true), "trait odds are one press away")
+	if Mock.state.luck.claw.trait > 1 then -- a potion or the rebirth tree
+		assert(string.find(self:texts(), "Your luck is up", 1, true) and not string.find(self:texts(), "0.025%", 1, true), "with this player's own chances")
+	else
+		assert(string.find(self:texts(), "1 in 4,000", 1, true) and string.find(self:texts(), "0.025%", 1, true), "with the rarest one spelled out")
+	end
 	button("TOYS").Activated:Fire()
 	Mock.step(0.1)
 	self:gui("Play").Activated:Fire()
@@ -152,6 +157,9 @@ end
 -- holds the keys until the claw hangs over a spot of the machine
 function ClawPlayer.steer(self, x: number, z: number)
 	local trolley, origin = self:find("Trolley"), self:find("ClawMachine"):GetAttribute("Origin")
+	-- let the trolley reach where this game starts: read too soon it still shows where the last one ended,
+	-- and if that happens to be over the toy nobody steers at all
+	Mock.step(0.5)
 	for _ = 1, 900 do
 		local at = origin:PointToObjectSpace(trolley.Position)
 		local dx, dz = x - at.X, z - at.Z

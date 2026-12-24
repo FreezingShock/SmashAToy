@@ -31,6 +31,7 @@ Film.Gap = 1.5 -- seconds between takes, for the file to be closed
 Film.Slate = 0.4 -- seconds the screen is one color before the action, which is where the takes are lined up
 Film.After = 2.5 -- seconds that follow what a shot waited for
 
+local won: { [string]: { id: string, trait: string?, size: string? } } = {} -- what each claw shot left on the pad
 local run: { stopped: boolean, shot: string, done: number, of: number, failed: { string } }? = nil
 local heard: { [string]: boolean } = {} -- marks the acting player's screen has sent back for this take
 local channel: RemoteEvent? = nil
@@ -121,7 +122,10 @@ local function prepare(kit: Kit, id: string, shot: FilmShots.Shot)
 		task.wait(0.3)
 		kit.act("collect")
 	end
-	if shot.toy then
+	if shot.prize then
+		local prize = assert(won[shot.prize], `film {shot.prize} first: {id} smashes the toy it wins`)
+		kit.act("toy", { id = prize.id, trait = prize.trait, size = prize.size })
+	elseif shot.toy then
 		kit.act("toy", shot.toy)
 	end
 	local anchor = Film.anchor(s.plot, shot.anchor)
@@ -204,6 +208,11 @@ local function film(kit: Kit, id: string, number: number)
 	task.wait(Film.Tail)
 	say(`stop take={take}`)
 	show(s.player, { op = "leave" })
+	if shot.anchor == "claw" and found then
+		local view, info = s.pad, s.padInfo
+		won[id] = if view and info then { id = view.toy.id, trait = info.trait, size = info.size } else nil
+		say(`prize shot={id} toy={if view then view.toy.id else "none"}`)
+	end
 	if shot.untilMark and not found and not me.stopped then
 		say(`drop take={take} why=never reached "{shot.untilMark}"`)
 		return false

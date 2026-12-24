@@ -13,6 +13,7 @@ local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rarity = require(Shared.Rarity)
 local Server = script.Parent
+local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
 local World = require(Server.World)
 
@@ -51,7 +52,7 @@ local function deal(session: any)
 	for _, toy in host.toysByTier[session.data.cannonTier] do
 		table.insert(pool, toy.id)
 	end
-	session.range = { tier = session.data.cannonTier, toys = Cannon.fill(Economy, pool, math.random) }
+	session.range = { tier = session.data.cannonTier, toys = Cannon.fill(Economy, pool, math.random, Checkout.perk(session, "luck")) }
 end
 
 -- dresses the machine for its rarity and stage and shows its toys, dealing new ones when the rarity changed

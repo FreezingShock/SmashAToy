@@ -897,7 +897,11 @@ service("MarketplaceService", {
 		table.insert(Mock.account.prompts, { kind = "product", id = id })
 	end,
 	UserOwnsGamePassAsync = function(_, _user, id)
-		return Mock.account.passes[id] == true
+		return Mock.account.passes[id] ~= nil and Mock.account.passes[id] ~= false
+	end,
+	GetPassOwnershipAsync = function(_, _player, id)
+		local has = Mock.account.passes[id] -- true, or "trial"
+		return { Owned = has == true, Active = has ~= nil and has ~= false }
 	end,
 	GetProductInfoAsync = function(_, id)
 		return { PriceInRobux = id }

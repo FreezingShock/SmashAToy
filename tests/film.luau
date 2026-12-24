@@ -39,6 +39,8 @@ for id, shot in FilmShots.List do
 	check(not shot.path or not FilmPath.check(shot.path), `{id} has a camera path that works`)
 	check(not shot.tool or Tools.get(shot.tool), `{id} has a real weapon`)
 	local toy = shot.toy
+	local from = shot.prize and FilmShots.List[shot.prize]
+	check(not shot.prize or (from and from.anchor == "claw"), `{id} takes its toy from a claw shot`)
 	check(not toy or ((not toy.id or ToyList[toy.id]) and (not toy.trait or traits[toy.trait]) and (not toy.size or sizes[toy.size])), `{id} has a real toy`)
 	for _, step in shot.does or {} do
 		check(step[1] < shot.seconds, `{id} does everything before it ends`)

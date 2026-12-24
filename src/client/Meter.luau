@@ -4,6 +4,8 @@ local Settings = require(script.Parent.Settings)
 
 local Meter = {}
 
+local BRIEF = 15 -- longer than any earned frenzy
+
 local meter, full, ends, seconds = 0, 100, 0, 1
 
 function Meter.set(data: { meter: number, full: number, seconds: number })
@@ -17,6 +19,12 @@ end
 function Meter.move(data: { meter: number, full: number, seconds: number, whole: number })
 	meter, full = data.meter, data.full
 	ends, seconds = os.clock() + data.seconds, math.max(data.whole, 0.1)
+end
+
+-- the last seconds, or one so short that nothing should cover it. A bought Frenzy lasts minutes.
+function Meter.brief(): boolean
+	local left = ends - os.clock()
+	return left > 0 and left < BRIEF
 end
 
 function Meter.frenzied(): boolean

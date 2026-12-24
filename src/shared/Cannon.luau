@@ -37,14 +37,14 @@ for _, trait in Traits.List do
 end
 
 -- the chance that a toy in this row has a trait
-function Cannon.traitChance(economy: any, row: number): number
+function Cannon.traitChance(economy: any, row: number, luck: number?): number
 	local times = economy.Cannon.rows[row].traits
-	return if times then anyTrait * times else 1
+	return if times then math.min(1, anyTrait * times * (luck or 1)) else 1
 end
 
 -- a trait for a toy in this row, or none
-local function rollTrait(economy: any, row: number, roll: number): string?
-	local share = Cannon.traitChance(economy, row)
+local function rollTrait(economy: any, row: number, roll: number, luck: number?): string?
+	local share = Cannon.traitChance(economy, row, luck)
 	for _, trait in Traits.List do
 		roll -= share * Drop.starChance(trait)
 		if roll < 0 then
@@ -55,7 +55,7 @@ local function rollTrait(economy: any, row: number, roll: number): string?
 end
 
 -- a toy for every place, none twice while the pool lasts. `random` returns 0 to 1, never 1.
-function Cannon.fill(economy: any, pool: { string }, random: () -> number): { Toy }
+function Cannon.fill(economy: any, pool: { string }, random: () -> number, luck: number?): { Toy }
 	local bag: { string } = {}
 	local out: { Toy } = {}
 	for index, row in economy.Cannon.rows do
@@ -66,7 +66,7 @@ function Cannon.fill(economy: any, pool: { string }, random: () -> number): { To
 			local id = table.remove(bag, math.floor(random() * #bag) + 1) :: string
 			local _, size = Traits.roll(random)
 			local first = if index % 2 == 1 then 0.25 else 0.75
-			table.insert(out, { id = id, trait = rollTrait(economy, index, random()), size = size, row = index,
+			table.insert(out, { id = id, trait = rollTrait(economy, index, random(), luck), size = size, row = index,
 				x = Cannon.Half * (2 * (i - 1 + first) / row.count - 1) })
 		end
 	end
