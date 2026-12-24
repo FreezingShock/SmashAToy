@@ -102,6 +102,8 @@ do
 		check(total(Odds.toys(table.create(count, "toy"))) == 100, count .. " toys add up to 100%")
 	end
 	check(total(Odds.traits()) == 100 and total(Odds.sizes()) == 100, "traits and sizes add up to 100%")
+	check(total(Odds.traits(2)) == 100 and total(Odds.traits(3)) == 100 and total(Odds.rowTraits(1, 2)) > total(Odds.rowTraits(1)), "also with luck")
+	check(math.abs(Odds.traits(2)[2].percent - 2 * Odds.traits()[2].percent) < 1e-9, "a potion shows twice the chance")
 	check(#Odds.traits() == #Traits.List + 1 and #Odds.sizes() == #Traits.Sizes + 1, "none is left out")
 	-- Roblox: rounded no shorter than four places past the first digit that is not zero
 	check(Odds.text(10) == "10%" and Odds.text(100 / 60) == "1.6667%" and Odds.text(100 / 3000) == "0.033333%" and Odds.text(100 / 7) == "14.286%" and Odds.text(100) == "100%", "chances are rounded far enough")

@@ -47,7 +47,8 @@ local function starTrait(roll: number): string
 end
 
 -- a toy for every cup, none twice while the pool lasts. `random` returns 0 to 1, never 1.
-function Drop.fill(pool: { string }, random: () -> number): { Cup }
+-- `luck` is how many times more often the other cups have a trait
+function Drop.fill(pool: { string }, random: () -> number, luck: number?): { Cup }
 	local bag: { string } = {}
 	local cups: { Cup } = {}
 	for cup = 1, Drop.Cups do
@@ -55,7 +56,7 @@ function Drop.fill(pool: { string }, random: () -> number): { Cup }
 			bag = table.clone(pool)
 		end
 		local id = table.remove(bag, math.floor(random() * #bag) + 1) :: string
-		local trait, size = Traits.roll(random)
+		local trait, size = Traits.roll(random, { trait = luck or 1, size = 1 })
 		local star = Drop.star(cup)
 		cups[cup] = { id = id, trait = if star then starTrait(random()) else trait, size = size, star = star }
 	end

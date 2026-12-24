@@ -53,6 +53,7 @@ local state = {
 	bag = 1, bags = 1, stash = {}, stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = { [toy.id] = 1 }, seen = { claw = true }, claimed = {},
 	grabs = 3, plot = 1, expansion = 0, workers = {}, crew = {}, workerRoom = 0, workerTickets = 0, workerSince = 0, workerRolls = 0, loose = 0, playing = false, sold = 3,
 	toy = { id = toy.id, name = toy.name, number = 1, power = power, mult = 1, rarity = toy.rarity, left = 820, total = 1000 },
+	keepers = {}, keeperClock = {}, charms = {}, stars = 0, tree = {},
 	store = { boosts = {}, full = {}, charges = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 900, scale = 1 },
 }
 local actions = { send = function() end, equip = function() end, held = function()
@@ -95,6 +96,10 @@ for _, section in { "quick", "first", "passes", "boosts", "coins" } do
 end
 shop("shop-quick2", "quick", nil, 220)
 shop("shop-passes2", "passes", nil, 300)
+shop("item-luck", "boosts", "boost_luck")
+shop("item-mogul", "bundles", "big_bang")
+shop("shop-bundles", "bundles")
+shop("shop-deals", "deals")
 shop("item-nuke", "quick", "mini_nuke")
 shop("item-frenzy", "quick", "frenzy_now")
 state.store.passes = {}

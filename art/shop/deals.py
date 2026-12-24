@@ -15,15 +15,15 @@ SQUARE = {
     'pet_pal': ('lime', 'pet_pal'), 'toy_lab': ('purple', 'toy_lab'),
     'coins_1': ('teal', 'coins_1'), 'coins_2': ('violet', 'coins_2'), 'coins_3': ('blue', 'coins_3'),
     'coins_4': ('purple', 'coins_4'), 'coins_5': ('red', 'coins_5'), 'coins_6': ('pink', 'coins_6'),
-    'boost_double': ('yellow', 'boost_double'), 'boost_power': ('orange', 'boost_power'), 'boost_quick': ('pink', 'boost_quick'),
-    'boost_luck': ('violet', 'boost_luck'), 'boost_party': ('blue', 'boost_party'),
+    'boost_double': ('yellow', 'boost_double'), 'boost_power': ('orange', 'boost_power'), '_boost_quick': ('pink', 'boost_quick'),
+    '_boost_luck': ('violet', 'boost_luck'), 'boost_party': ('blue', 'boost_party'),
 }
 WIDE = {
     # bundles
-    'arcade_starter': ('teal', [('coins', -.52, .72, .5, 0), ('arcade_cabinet', -.12, .48, .95, 0), ('bat', .4, .44, .74, 8), ('boost_double', .12, .74, .44, 8), ('coin', .56, .8, .28, -12)]),
+    '_arcade_starter': ('teal', [('coins', -.52, .72, .5, 0), ('arcade_cabinet', -.12, .48, .95, 0), ('bat', .4, .44, .74, 8), ('boost_double', .12, .74, .44, 8), ('coin', .56, .8, .28, -12)]),
     'boom_box': ('violet', [('rocket', -.5, .32, .6, -24), ('dynamite', .5, .34, .56, 16), ('boombox', 0, .56, .92, 0), ('coins', .54, .82, .32, 0), ('coin', -.54, .82, .26, 12)]),
-    'gadget_crate': ('pink', [('zapper', -.5, .38, .56, -14), ('gadget_crate', .04, .5, .94, 0), ('boost_quick', .5, .74, .44, 6), ('saw', -.48, .78, .36, 10)]),
-    'boost_buffet': ('blue', [('boost_double', -.44, .5, .78, -10), ('boost_quick', .44, .54, .72, 8), ('boost_power', 0, .5, .92, 0)]),
+    '_gadget_crate': ('pink', [('zapper', -.5, .38, .56, -14), ('gadget_crate', .04, .5, .94, 0), ('boost_quick', .5, .74, .44, 6), ('saw', -.48, .78, .36, 10)]),
+    '_boost_buffet': ('blue', [('boost_double', -.44, .5, .78, -10), ('boost_quick', .44, .54, .72, 8), ('boost_power', 0, .5, .92, 0)]),
     'big_bang': ('blue', [('blast', 0, .46, 1.02, 0), ('coins', -.52, .76, .46, 0), ('coin', .56, .82, .28, 14), ('nuke_big', .04, .58, .74, 0), ('boost_power', .48, .5, .5, 12)]),
     'arcade_mogul': ('purple', [('coins_4', -.46, .62, .64, 0), ('zapper', .32, .26, .46, 10), ('golden_claw_machine', -.02, .47, .96, 0), ('nuke', .5, .4, .46, 12), ('rocket', .34, .74, .46, 20), ('coin', .6, .84, .24, -10)]),
     # one per player
@@ -34,14 +34,14 @@ WIDE = {
     # hot deals
     'hot_double': ('red', [('boost_double', -.5, .5, .62, -14), ('boost_double', .5, .5, .62, 14), ('boost_double', .3, .4, .56, 6), ('boost_double', -.3, .4, .56, -6), ('coin_popcorn', 0, .56, .84, 0)]),
     'hot_power': ('orange', [('boost_power', -.46, .44, .62, -10), ('boost_power', .46, .46, .62, 10), ('alarm_clock', 0, .52, .9, 0)]),
-    'hot_quick': ('violet', [('boost_quick', -.5, .3, .5, -8), ('boost_quick', .46, .3, .5, -4), ('boost_quick', -.36, .7, .56, -4), ('boost_quick', .2, .6, .8, -6)]),
+    '_hot_quick': ('violet', [('boost_quick', -.5, .3, .5, -8), ('boost_quick', .46, .3, .5, -4), ('boost_quick', -.36, .7, .56, -4), ('boost_quick', .2, .6, .8, -6)]),
     'hot_combo': ('yellow', [('boost_double', -.44, .46, .72, -8), ('burger', .08, .58, .8, 0), ('boost_power', .5, .5, .62, 10)]),
     'hot_party': ('purple', [('speaker', -.5, .54, .86, 0), ('speaker', .5, .54, .86, 0), ('boost_party', 0, .44, .8, 0), ('music', -.26, .8, .26, -12), ('music', .3, .82, .24, 12)]),
     'hot_bucket': ('blue', [('coin_bag', -.5, .66, .46, -8), ('coins_3', 0, .5, .94, 0), ('coins', .5, .74, .44, 0), ('coin', .5, .24, .24, 16), ('coin', -.48, .24, .22, -14)]),
     'hot_vault': ('teal', [('coins', -.54, .72, .46, 0), ('coins_5', 0, .49, .96, 0), ('gem', .52, .72, .36, 10), ('coin', .56, .28, .26, 14), ('coin', -.52, .28, .24, -14)]),
     'hot_boom_box': ('red', [('fire', -.42, .44, .82, 0), ('fire', .42, .44, .82, 0), ('fire', 0, .34, .84, 0), ('boombox', 0, .6, .86, 0), ('dynamite', -.52, .74, .4, -10), ('rocket', .52, .7, .44, 16)]),
     # the member price banner
-    'member': ('violet', [('coins_1', -.48, .56, .56, -8), ('boost_quick', .5, .56, .56, 8), ('plus_badge', 0, .5, .9, 0)]),
+    '_member': ('violet', [('coins_1', -.48, .56, .56, -8), ('boost_quick', .5, .56, .56, 8), ('plus_badge', 0, .5, .9, 0)]),
 }
 # Added after the first six sheets were uploaded. They get sheets of their own, so the uploaded ones stay right.
 LATER_SQUARE = {
@@ -53,8 +53,14 @@ LATER_SQUARE = {
     'frenzy_three': ('violet', [('frenzy_now', -.22, .36, .56, -10), ('frenzy_now', .24, .38, .56, 10), ('frenzy_now', 0, .62, .66, 0)]),
     'nuke_three': ('orange', [('nuke_big', -.24, .4, .58, -12), ('nuke_big', .24, .4, .58, 12), ('nuke_big', 0, .6, .68, 0)]),
     'confetti_smash': ('blue', 'confetti_smash'), 'rainbow_claw': ('purple', 'rainbow_claw'),
+    'boost_luck': ('violet', 'lucky_potion'),
 }
 LATER_WIDE = {
     'first_smash': ('cyan', [('gift_box', .1, .5, .94, 0), ('drill', -.4, .4, .78, 58), ('coins', -.5, .82, .34, 0), ('boost_double', .54, .62, .54, 10)]),
+    'boost_buffet': ('blue', [('boost_double', -.44, .5, .78, -10), ('lucky_potion', .44, .52, .8, 10), ('boost_power', 0, .5, .92, 0)]),
+    'gadget_crate': ('pink', [('zapper', -.5, .38, .56, -14), ('gadget_crate', .04, .5, .94, 0), ('frenzy_now', .5, .3, .44, 10), ('boost_power', .52, .74, .44, 6), ('saw', -.48, .78, .36, 10)]),
+    'hot_luck': ('violet', [('lucky_potion', -.34, .46, .8, -12), ('lucky_potion', .3, .54, .92, 8)]),
+    'member': ('violet', [('coins_1', -.48, .56, .56, -8), ('boost_double', .5, .56, .56, 8), ('plus_badge', 0, .5, .9, 0)]),
+    'arcade_starter': ('teal', [('coins', -.52, .72, .5, 0), ('blaster', -.5, .32, .5, -14), ('arcade_cabinet', -.1, .48, .95, 0), ('bat', .4, .44, .74, 8), ('boost_double', .16, .74, .44, 8), ('coin', .56, .8, .28, -12)]),
 }
 HOT = 'hot_'  # these get embers in the background instead of confetti

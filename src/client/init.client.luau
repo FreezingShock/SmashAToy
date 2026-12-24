@@ -84,6 +84,14 @@ for _, part in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList, Enum.Co
 	end)
 end
 
+-- Roblox's own shop, in its menu, lists every pass by itself. It stays away until ours opens; after that it is where
+-- free trials of passes start.
+if not require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Store")).Open then
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled((Enum.CoreGuiType :: any).ExperienceShop, false)
+	end)
+end
+
 Settings.init(function(id, value)
 	send("setting", { id = id, value = value })
 end)

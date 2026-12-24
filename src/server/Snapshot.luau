@@ -14,6 +14,7 @@ local StateDelta = require(Shared.StateDelta)
 
 local Server = script.Parent
 local Checkout = require(Server.Checkout)
+local ClawGame = require(Server.ClawGame)
 local Conveyor = require(Server.Conveyor)
 local Rewards = require(Server.Features.Rewards)
 local KeeperShelf = require(Server.KeeperShelf)
@@ -160,6 +161,8 @@ function Snapshot.send(session: Session)
 		keepers = data.keepers,
 		keeperOut = data.keeperOut,
 		keeperClock = data.keeperClock, -- when it has rebuilt itself
+		-- how many times as often as usual new toys have a trait or size, for the odds: the claw also counts the tree
+		luck = { claw = ClawGame.luck(session), other = Checkout.perk(session, "luck") },
 		store = Checkout.state(session),
 		rewards = Rewards.state(session),
 	}

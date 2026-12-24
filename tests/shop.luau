@@ -80,7 +80,7 @@ for _, item in Store.Products.hot do
 end
 do
 	local buffet = Store.get("boost_buffet")
-	check(Store.separately(buffet, plain) == 2 * (39 + 39 + 29), "a bundle is compared with buying its boosts one by one")
+	check(Store.separately(buffet, plain) == 2 * (29 + 29) + 59, "a bundle is compared with buying its boosts one by one")
 	check(not Store.separately(Store.get("boom_box"), plain), "no made-up saving for things not sold by themselves")
 	local big, small = Store.get("coins_6"), Store.get("coins_1")
 	check(big.contents[1].coins / big.price > small.contents[1].coins / small.price, "bigger coin packs are better value")
@@ -116,8 +116,8 @@ end
 do
 	local pack = Store.get("coins_1")
 	local contents = Store.contents(pack, {}, {})
-	check(contents[1].coins == 3000, "the first coin pack is doubled")
-	check(Store.contents(pack, {}, { coins_1 = 1 })[1].coins == 1500, "only the first one")
+	check(contents[1].coins == 3400, "the first coin pack is doubled")
+	check(Store.contents(pack, {}, { coins_1 = 1 })[1].coins == 1700, "only the first one")
 	local gadget, swapped = Store.contents(Store.get("gadget_crate"), { saw = true }, {})
 	check(#swapped == 1 and swapped[1] == Tools.get("saw").name, "an owned tool is swapped and named")
 	local fizz = false
@@ -169,7 +169,8 @@ end
 do
 	check(Store.perk("sell", {}, {}) == 1, "nothing changes without passes")
 	check(Store.perk("sell", { double_coins = true }, { double = 5 }) == 3, "two doubles make triple")
-	check(math.abs(Store.perk("recharge", { quick_fuse = true }, { quick = 5 }) - 0.3) < 1e-9, "recharge shares multiply")
+	check(math.abs(Store.perk("recharge", { quick_fuse = true }, {}) - 0.6) < 1e-9, "Quick Fuse leaves 60% of the wait")
+	check(Store.perk("luck", {}, { luck = 5 }) == 2 and Store.perk("luck", {}, {}) == 1, "a Lucky Potion doubles")
 	check(Store.perk("reach", { mega_magnet = true }, {}) == 3, "the magnet reaches three times as far")
 	local data = Rules.newData()
 	Rules.give(data, { coins = 500 })
@@ -190,10 +191,20 @@ end
 -- a few items have ids, as they will once they exist on Roblox; the rest are Studio tests
 StoreIds.passes.titan_arms = 501
 StoreIds.passes.vip = 502
+StoreIds.passes.quick_fuse = 503
 StoreIds.products.boost_power = 601
 StoreIds.members.boost_power = 602
 StoreIds.products.first_warmup = 603
 Mock.account.passes[502] = true -- bought on an earlier visit
+do -- a lower member price is only shown when the server can really sell it
+	local Prices = Mock.require(client:FindFirstChild("Prices"))
+	local power, fizz = Store.get("boost_power"), Store.get("boost_double")
+	check(Prices.member(power) == power.member and Prices.of(power, true) == power.member and Prices.of(power, false) == power.price, "a member price")
+	StoreIds.products.boost_double = 605
+	check(Prices.member(fizz) == nil and Prices.of(fizz, true) == fizz.price, "no member price while its own product is missing")
+	StoreIds.products.boost_double = 0
+	check(Prices.of(fizz, true) == fizz.member, "before anything is on sale the plan is shown")
+end
 
 Mock.run(server)
 local last: { [string]: any } = {}
@@ -366,6 +377,30 @@ Mock.account.passes[501] = true
 Mock.step(3)
 check(state().store.passes.titan_arms and named("Opening") and shows("Titan Arms"), "the pass works as soon as Roblox confirms it")
 
+-- a free trial, started in Roblox's own shop: works at once, stays for sale, ends by itself and is never saved
+Mock.account.passes[503] = "trial"
+market.PromptGamePassPurchaseFinished:Fire(player, 503, true)
+Mock.step(2)
+check(state().store.passes.quick_fuse and state().store.trials.quick_fuse, "a trial gives the perk")
+press("Section_passes")
+check(not string.find(texts(named("Deal_quick_fuse")), "YOURS"), "and the pass can still be bought: " .. texts(named("Deal_quick_fuse")))
+Mock.account.passes[503] = nil
+Mock.step(31)
+check(not state().store.passes.quick_fuse and not state().store.trials.quick_fuse, "the perk goes when the trial ends")
+Mock.account.passes[503] = "trial"
+market.PromptGamePassPurchaseFinished:Fire(player, 503, true)
+Mock.step(2)
+Mock.account.passes[503] = true
+market.PromptGamePassPurchaseFinished:Fire(player, 503, true)
+Mock.step(6)
+check(state().store.passes.quick_fuse and not state().store.trials.quick_fuse and shows("Quick Fuse"), "bought during the trial, it is theirs")
+for _ = 1, 6 do -- put the reveal away
+	if named("Opening") then
+		named("Opening"):FindFirstChild("Dark").Activated:Fire()
+		Mock.step(0.5)
+	end
+end
+
 -- a product: given once per receipt, and only when it was saved
 press("Section_boosts")
 buyNow("boost_power")
@@ -394,14 +429,14 @@ check(not named("Deal_first_warmup") and named("Deal_first_smash"), "a used deal
 local before = state().coins
 buyNow("first_smash")
 local after = state()
-check(after.coins == before + 1000 and after.tools.drill, "a test purchase gives coins and the tool")
+check(after.coins == before + 1500 and after.tools.drill, "a test purchase gives coins and the tool")
 local topped = after.store.boosts.double -- a number, since the mock hands over the server's own table
 check(topped > double, "boost time adds up")
 toServer:FireServer("buyRobux", "first_smash")
 toServer:FireServer("buyRobux", "unlimited_bag")
 toServer:FireServer("buyRobux", { "coins_6" })
 toServer:FireServer("buyRobux", "nonsense")
-check(state().coins == before + 1000, "made-up and used-up requests do nothing")
+check(state().coins == before + 1500, "made-up and used-up requests do nothing")
 
 -- the coin menu: every card can be described
 menu("upgrades")
@@ -543,7 +578,7 @@ end
 Mock.step(3)
 menu("shop")
 press("Section_boosts")
-buyNow("boost_quick")
+buyNow("boost_luck")
 check(state().store.boosts.double < topped, "boost time runs down while playing")
 
 -- drawing limits
@@ -572,7 +607,7 @@ menu("shop")
 press("Section_coins")
 check(not named("Deal_coins_1"), "coins are not offered to them")
 press("Section_bundles")
-check(named("Deal_boost_buffet") and not named("Deal_boom_box"), "bundles without coins still are")
+check(named("Deal_gadget_crate") and not named("Deal_boom_box") and not named("Deal_boost_buffet"), "only bundles without coins and luck still are")
 
 -- while nothing is on sale the shop says so once, and no card has a dead button
 do

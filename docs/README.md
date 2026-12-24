@@ -80,6 +80,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [players](reference/players.md) | The player list, the card with its avatar, name plates, OWNER and PREMIUM |
 | [shop](reference/shop.md) | How the Robux shop works, its cart and gifts, Roblox's rules |
 | [pop-deals](reference/pop-deals.md) | Which deal pops up when, its limits, the short-on-coins offer |
+| [upgrades-window](reference/upgrades-window.md) | The UPGRADES menu and the gear standing in every Arcade |
 | [shop-launch](reference/shop-launch.md) | Putting it on sale: steps, prices, descriptions |
 | [shop-art](reference/shop-art.md) | Pictures for passes and deals |
 | [store-page](reference/store-page.md) | Roblox page: icon, thumbnail, genre, description |
