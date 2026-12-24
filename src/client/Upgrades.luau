@@ -222,6 +222,16 @@ local GEAR_ROWS: { [string]: (number, any) -> { { string } } } = {
 	end,
 }
 
+-- the same lines for the card at a gear stand: what it gives now, and after the next level
+function Upgrades.gearRows(id: string, level: number, state: any): { Row }
+	local now, after = GEAR_ROWS[id](level, state), GEAR_ROWS[id](math.min(level + 1, GearInfo.max(id)), state)
+	local rows = {}
+	for i, value in now do
+		rows[i] = row(value[1], value[2], after[i][2])
+	end
+	return rows
+end
+
 local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 	local out = {}
 	for _, id in Economy.GearOrder do
@@ -234,10 +244,7 @@ local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 		local main, bulk, price = climbing(state, actions, { level = level, max = #cost, cost = function(at)
 			return cost[at + 1]
 		end, set = nothing }, "buy", id)
-		local rows, now, after = {}, GEAR_ROWS[id](level, state), GEAR_ROWS[id](math.min(level + 1, #cost), state)
-		for i, value in now do
-			rows[i] = row(value[1], value[2], after[i][2])
-		end
+		local rows = Upgrades.gearRows(id, level, state)
 		local bag = GearInfo.bag(id, level)
 		local following = if bag then Bags.List[level + 2] else nil
 		if following then

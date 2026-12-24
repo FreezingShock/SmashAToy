@@ -1,6 +1,6 @@
 -- The gear upgrades standing in the Arcades: the same things on the same podium as in UPGRADES
--- (GearInfo, Podium), small enough for a table, turning to face you as you come near. Their two
--- prompts, BUY and BUY ALL, buy with your coins.
+-- (GearInfo, Podium), small enough for a table, turning to face you as you come near. Walking up
+-- to one opens the upgrade card (UpgradeCard).
 -- What stands there follows the Level the server writes on the stand (server/GearStands), whoever
 -- bought it and wherever, so the menu and the Arcade can't disagree. A level bought in the menu is
 -- shown here once the menu shuts. The change is Shared/Morph, like everywhere else.
@@ -12,10 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local BuyWords = require(Shared:WaitForChild("BuyWords"))
-local Economy = require(Shared:WaitForChild("Economy"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
-local Rules = require(Shared:WaitForChild("Rules"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
 
@@ -26,7 +23,6 @@ local MorphShow = require(script.Parent.MorphShow)
 local Pace = require(script.Parent.Pace)
 local Particles = require(script.Parent.Particles)
 local Podium = require(script.Parent.Podium)
-local Ui = require(script.Parent.Ui)
 
 local GearStands = {}
 
@@ -47,8 +43,6 @@ type View = {
 }
 
 local views: { [Instance]: View } = {}
-local state: any = nil
-local textDue = false
 local lastTurn = 0
 
 local function ownerOf(stand: Instance): number?
@@ -94,7 +88,6 @@ local function build(at: Instance, distance: number)
 	view.standing.show(GearInfo.parts(view.id, view.level), if near(view, distance) then budget(view) else nil)
 	paint(view)
 	views[at] = view
-	textDue = true
 end
 
 local function forget(at: Instance)
@@ -112,14 +105,6 @@ local function sparksOf(view: View): (string, Vector3, number) -> ()
 	local look = Tiers.get(GearInfo.tier(view.id, view.level))
 	return function(name, at, scale)
 		Particles.play(name, frameOf(view) * (at * SCALE), { color = Podium.rgb(look.glow), accent = Podium.rgb(look.trim), scale = scale * SPARKS } :: any)
-	end
-end
-
-local function setPrompts(at: Instance, on: boolean)
-	for _, prompt in at:GetDescendants() do
-		if prompt:IsA("ProximityPrompt") and prompt.Enabled ~= on then
-			prompt.Enabled = on
-		end
 	end
 end
 
@@ -148,60 +133,15 @@ local function change(at: Instance, view: View, level: number, distance: number)
 		end
 		return
 	end
-	if view.mine then
-		setPrompts(at, false) -- back when it stands again
-	end
 	view.standing.change(parts, budget(view), {
 		glow = Podium.glow(tier),
 		-- a new tier says its name; a new bag within one tier says its level
 		word = if tier > tierBefore then Tiers.get(tier).name else `LV {level}`,
 		grand = if tier > tierBefore then Tiers.get(tier).grand else 1,
 		style = view.id, quick = true, sound = if view.mine then Fx.play else nil, sparks = sparks,
-		ended = function()
-			textDue = true
-		end,
 	})
 end
 
--- prompts ----------------------------------------------------------------------------------------------
-
-local function writePrompts(at: Instance, view: View)
-	local point = at:FindFirstChild("PromptPoint")
-	local one, all = point and point:FindFirstChild("GearBuy") :: any, point and point:FindFirstChild("GearBuyAll") :: any
-	if not one or not all or not view.mine or not state or not state.upgrades[view.id] then
-		return
-	end
-	local cost = (Economy.Upgrades :: any)[view.id].cost
-	local step: Rules.Step = { level = state.upgrades[view.id].level, max = #cost, set = function() end, cost = function(level)
-		return cost[level + 1]
-	end }
-	local _, price = Rules.reach(state.coins, step, "one")
-	local count, total = Rules.reach(state.coins, step, "all")
-	if view.standing.playing() ~= "change" then
-		setPrompts(at, price ~= nil)
-	end
-	if not price or not total then
-		return
-	end
-	local name = `{GearInfo.name(view.id, step.level)} LV {step.level}`
-	one.ObjectText, all.ObjectText = name, name
-	one.ActionText = BuyWords.levels(step.level, step.level + 1, step.max)
-	local every = BuyWords.upTo(BuyWords.levels(step.level, step.level + count, step.max),
-		count > 1 and step.level + count == step.max)
-	-- with only one level in reach the two rows would read the same
-	all.ActionText = if count > 1 then every else (string.gsub(every, "^BUY ", "BUY ALL: "))
-	local can = state.coins >= price
-	for prompt, cost in { [one] = price, [all] = total } do
-		prompt:SetAttribute("PromptPrice", Ui.number(cost))
-		prompt:SetAttribute("PromptAfford", can)
-		prompt:SetAttribute("PromptFace", if can then nil else "grey")
-	end
-end
-
-function GearStands.setState(new: any)
-	state = new
-	textDue = true
-end
 
 -- every frame. `menuOpen` is true while a window covers the Arcade
 function GearStands.update(menuOpen: boolean)
@@ -244,7 +184,6 @@ function GearStands.update(menuOpen: boolean)
 		-- a change being shown is let finish; whatever was bought meanwhile comes as one
 		if level ~= view.level and view.standing.playing() ~= "change" and not (menuOpen and view.mine) then
 			change(at, view, level, distance)
-			textDue = true
 		end
 
 		if turning then
@@ -270,12 +209,6 @@ function GearStands.update(menuOpen: boolean)
 		end
 	end
 
-	if textDue then
-		textDue = false
-		for at, view in views do
-			writePrompts(at, view)
-		end
-	end
 end
 
 function GearStands.init()
