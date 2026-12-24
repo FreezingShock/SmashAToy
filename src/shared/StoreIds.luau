@@ -13,7 +13,7 @@ return {
 		mega_magnet = 2130602072,
 		confetti_smash = 2132918312,
 		rainbow_claw = 2132976303,
-		roll_anywhere = 0,
+		roll_anywhere = 2132948691,
 		unlimited_bag = 0,
 		auto_smash = 0,
 		pocket_counter = 0,

@@ -8,8 +8,8 @@ Nate decides this step; prices and sales are on Nate's account.
 
 Roblox's rules below were read on 2026-12-24: [passes](https://create.roblox.com/docs/production/monetization/passes), [developer products](https://create.roblox.com/docs/production/monetization/developer-products), [its Shop](https://create.roblox.com/docs/production/monetization/shop).
 
-1. Upload any new sheet in `art/shop/sheets/` and put its Image id in `StoreIds.sheets`. All nine are up since 2026-12-24.
-2. Make each pass and product marked "yes" below, with the picture `art/shop/products/<id>.png` (512 x 512, the largest Roblox takes; it is cut to a circle), and put its id in `StoreIds.luau`. Done 2026-12-24 for all but the three with Lucky Potion time; `python3 tools/shop_check.py` compares them with Roblox.
+1. Upload any new sheet in `art/shop/sheets/` and put its Image id in `StoreIds.sheets`. Nine are up (2026-12-24).
+2. Make each pass and product marked "yes" below, with the picture `art/shop/products/<id>.png` (512 x 512; Roblox cuts it to a circle), and put its id in `StoreIds.luau`. Done 2026-12-24 for all but the three with Lucky Potion time; `python3 tools/shop_check.py` compares them with Roblox.
    - **Passes stay off sale until launch.** Roblox always lists a pass in its own shop, so one on sale can be bought while ours is closed.
    - **Products stay unlisted** (Monetization, Shop, Item catalog, Hide from Shop). Our shop still sells them; a listed one can be bought past our checks.
    - **Managed pricing off** for each item. New ones [join by themselves](https://create.roblox.com/docs/production/monetization/managed-pricing), and it could make a pack dearer than its parts.

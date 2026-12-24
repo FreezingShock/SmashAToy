@@ -15,7 +15,7 @@ for id, real in Mock.storeIds.passes do -- the ids on Roblox, which the mock kee
 		table.insert(onSale, id)
 	end
 end
-check(#onSale == 7, "seven passes are made")
+check(#onSale == 8, "eight passes are made")
 local storage = Mock.game:GetService("ServerStorage")
 storage:SetAttribute("NoPasses", true)
 
@@ -34,6 +34,7 @@ check(not session().plot.machine:GetAttribute("Rainbow") and not string.find(ses
 local gives = {
 	double_coins = { sell = 2 }, vip = { sell = 1.25, power = 1.25, sign = 2, arch = 2 }, titan_arms = { power = 1.5 }, quick_fuse = { recharge = 0.5 },
 	mega_magnet = { reach = 3 }, confetti_smash = { confetti = 2 }, rainbow_claw = { rainbow = 2 },
+	roll_anywhere = { anywhere = 2 },
 }
 local plain = 1 + Sales.saleBonus(session())
 for _, id in onSale do
@@ -48,7 +49,7 @@ for _, id in onSale do
 	check(type(game.last.purchased) == "table" and game.last.purchased.id == id, id .. " gets its reveal")
 	check(session().data.coins == coins, "a pass brings no coins")
 	check(gives[id], id .. " has its perk written down here")
-	for _, kind in { "sell", "power", "recharge", "reach", "sign", "arch", "confetti", "rainbow" } do
+	for _, kind in { "sell", "power", "recharge", "reach", "sign", "arch", "confetti", "rainbow", "anywhere" } do
 		local wanted, got = gives[id][kind] or 1, Checkout.perk(session(), kind)
 		check(math.abs(got - wanted) < 1e-6, `{id}: {kind} is {got}, not {wanted}`)
 	end
