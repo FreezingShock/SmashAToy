@@ -1,4 +1,4 @@
--- The claw machine as the player sees it: toys in the pit, steering, the drop, the cards, the
+-- The claw machine as the player sees it: toys in the pit, picking one, the trip to it, the cards, the
 -- lift, the fall down the shaft, then the reveal. It reacts at once by applying the shared rules
 -- (Shared/Claw) to the same numbers it sends; the server's answer is what counts.
 local ContextActionService = game:GetService("ContextActionService")
@@ -69,6 +69,7 @@ local shownAt: CFrame? = nil -- where the machine stood for `shown`: a bigger ro
 local folder: Folder? = nil
 local game_: any = nil -- while playing
 local opening: any = nil -- a game paid for, while the machine is not all here
+local grab: (any, number?) -> ()
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -303,39 +304,57 @@ local function shapes(): { Claw.Shape }
 	return out
 end
 
+-- lights toy `index` as the one the claw is for, or nothing
+local function light(g: any, index: number?)
+	if index == g.over then
+		return
+	end
+	for _, i in { g.over or false, index or false } :: { any } do
+		if i and shown[i] then
+			shown[i].toy:focus(i == index)
+		end
+	end
+	g.over = index
+	Highlighter.set("claw", if index and shown[index]
+		then { model = shown[index].toy.body, colors = g.glow, priority = Highlighter.Priority.claw, speed = 0.6, strength = 0.3 }
+		else nil)
+end
+
+local function card(g: any, prize: Claw.Prize)
+	ClawHud.aim(g.deadline - now(), Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size),
+		math.floor(Economy.ToyTiers[prize.rarity or g.tier].value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5),
+		if prize.chance then Pool.oneIn(prize.chance) else nil, prize.trait, prize.size,
+		Economy.ToyTiers[prize.rarity or g.tier].rarity,
+		if prize.new then "NEW!" elseif prize.left then `{prize.left} {if prize.left == 1 then "play" else "plays"} left` else nil)
+end
+
+-- a ring on toy `index`, `wide` studs across
+local function circle(g: any, ring: Part, index: number, wide: number)
+	local prize = g.toys[index]
+	ring.Size = Vector3.new(wide, 0.05, wide)
+	ring.CFrame = g.origin * CFrame.new(prize.x, K.Floor + g.shapes[index].height + 0.12, prize.z)
+end
+
 local function stepGuides(g: any)
-	local index, distance = Claw.touch(K, g.toys, g.shapes, g.x, g.z)
-	local height = if index then g.shapes[index].height else 0
-	local touching = index ~= nil
-	-- over a gap the claw still takes the toy beside it, so that one lights up
-	index = index or Claw.catch(K, g.toys, g.shapes, g.x, g.z)
-	local prize = index and g.toys[index]
-	g.ring.CFrame = g.origin * CFrame.new(g.x, K.Floor + height + 0.12, g.z)
-	local aim = if index and touching then Claw.aim(Economy, distance, g.level) else nil
-	g.ringStroke.Color = if not index then Theme.Colors.red elseif not aim then Theme.Colors.text elseif aim == "Perfect" then Theme.Colors.gold else Theme.Colors.green
-	if index ~= g.over then
-		for _, i in { g.over or false, index or false } :: { any } do
-			if i and shown[i] then
-				shown[i].toy:focus(i == index)
-			end
-		end
-		g.over = index
-		Highlighter.set("claw", if index and shown[index]
-			then { model = shown[index].toy.body, colors = g.glow, priority = Highlighter.Priority.claw, speed = 0.6, strength = 0.3 }
-			else nil)
-		if index then
-			Fx.play("claw_over")
-		end
+	if g.phase == "drift" then
+		-- the ring rides with the claw, and the toy it would take now lights up
+		local index = Claw.settle(K, g.toys, g.shapes, g.x, g.z)
+		local touching = Claw.touch(K, g.toys, g.shapes, g.x, g.z) ~= nil
+		g.ring.Size = Vector3.new(2.2, 0.05, 2.2)
+		g.ring.CFrame = g.origin * CFrame.new(g.x, K.Floor + (if touching then g.shapes[index].height else 0) + 0.12, g.z)
+		g.ringStroke.Color = Theme.Colors.text
+		light(g, index)
+	else
+		-- on the picked toy: breathing while choosing, snapping shut once chosen
+		local locked = g.phase ~= "aim"
+		local wide = if locked
+			then 2.2 + 1.6 * math.max(0, 1 - (os.clock() - g.since) / 0.25)
+			else 2.3 + 0.18 * math.sin(os.clock() * 6)
+		circle(g, g.ring, g.picked, wide)
+		g.ringStroke.Color = if locked then Theme.Colors.gold else Theme.Colors.text
+		light(g, g.picked)
+		card(g, g.toys[g.picked])
 	end
-	if aim == "Perfect" and g.wasAim ~= "Perfect" then
-		Fx.play("claw_lined")
-	end
-	g.wasAim = aim
-	ClawHud.aim(g.deadline - now(), if prize then Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size) else nil,
-		if prize then math.floor(Economy.ToyTiers[prize.rarity or g.tier].value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5) else nil,
-		if prize and prize.chance then Pool.oneIn(prize.chance) else nil, prize and prize.trait, prize and prize.size,
-		if prize then Economy.ToyTiers[prize.rarity or g.tier].rarity else nil,
-		if not prize then nil elseif prize.new then "NEW!" elseif prize.left then `{prize.left} {if prize.left == 1 then "play" else "plays"} left` else nil)
 end
 
 -- camera -----------------------------------------------------------------------------------
@@ -370,8 +389,9 @@ end
 
 local function startAiming(g: any)
 	phase(g, "aim")
-	g.index, g.answer = nil, nil
-	g.over, g.wasAim = nil, nil
+	g.index, g.answer, g.dealing = nil, nil, nil
+	g.over = nil
+	g.picked = Claw.favorite(g.toys)
 	g.ring.Parent = folder
 	labels(true)
 	ClawHud.setAiming(true)
@@ -575,26 +595,8 @@ local function bite(g: any)
 	carry(g)
 end
 
--- comes up with nothing and hands control back
-local function missed(g: any)
-	Fx.play("claw_missed")
-	ClawHud.pop("NOTHING THERE!", Theme.Colors.blue, 1.1)
-	Motion.over(0.16, function(t)
-		g.prong = Motion.lerp(OPEN, SHUT, t)
-	end)
-	local from = g.lower
-	Motion.over(K.DropTime * 0.8, function(t)
-		g.lower = Motion.lerp(from, K.AimLower, Motion.smooth(t))
-		g.prong = Motion.lerp(SHUT, OPEN, t)
-	end)
-	while now() < g.freeAt do
-		RunService.RenderStepped:Wait()
-	end
-	startAiming(g)
-end
-
--- the claw goes down at x, z, onto toy `index` or onto nothing
-local function plunge(g: any, x: number, z: number, index: number?, at: number)
+-- the claw goes down at x, z, onto toy `index`
+local function plunge(g: any, x: number, z: number, index: number, at: number)
 	g.index = index
 	if g.over and shown[g.over] then
 		shown[g.over].toy:focus(false)
@@ -603,31 +605,24 @@ local function plunge(g: any, x: number, z: number, index: number?, at: number)
 	phase(g, "drop")
 	Highlighter.set("claw", nil)
 	g.ring.Parent = nil
+	g.mark.Parent = nil
 	labels(false)
-	ClawHud.setAiming(false)
 	Fx.play("claw_lower")
 	scene(g, function()
 		local x0, z0, from = g.x, g.z, g.lower
-		local height = if index then g.shapes[index].height else 0
+		local height = g.shapes[index].height
 		g.touchLower = Claw.reach(K, height)
-		if index then
-			view(g, Vector3.new(x * 0.62, 14.4, z + 7.6), Vector3.new(x * 0.96, 5, z), 44, 5)
-		end
+		view(g, Vector3.new(x * 0.62, 14.4, z + 7.6), Vector3.new(x * 0.96, 5, z), 44, 5)
 		local wound = 0.12 -- a small hop up before the plunge
 		Motion.over(K.DropTime, function(t)
 			local slide = Motion.smooth(math.min(1, t * 1.6))
 			g.x, g.z = Motion.lerp(x0, x, slide), Motion.lerp(z0, z, slide)
-			g.pressed = math.max(0, 1 - t * 2)
 			g.prong = Motion.lerp(OPEN, OPEN + 0.05, t)
 			local dive = math.max(0, (t - wound) / (1 - wound))
 			g.lower = if t < wound then from - 0.35 * math.sin(t / wound * math.pi / 2)
 				else Motion.lerp(from - 0.35, g.touchLower, Motion.into(dive))
 		end)
 		g.shake = 0.22
-		if not index then
-			missed(g)
-			return
-		end
 		-- contact
 		Fx.play("claw_touch")
 		rock(g, g.x, g.z, 0.16, index)
@@ -635,7 +630,7 @@ local function plunge(g: any, x: number, z: number, index: number?, at: number)
 		-- without the server's answer the drop never arrived
 		while not g.answer do
 			if now() > at + K.DropTime + K.Answer then
-				missed(g)
+				task.defer(ClawGame.leave)
 				return
 			end
 			RunService.RenderStepped:Wait()
@@ -806,25 +801,36 @@ local function skipDrift(g: any)
 	end
 end
 
+-- the server's cards, shown once the claw is at its toy
+local function deal(g: any, data: any)
+	g.dealt = true
+	Drift.deal(data.cards, data.hits)
+end
+
 -- the cards hit the claw and the toys before it goes down
-local function drift(g: any, x: number, z: number)
+local function drift(g: any)
 	phase(g, "drift")
-	g.dealt, g.toX, g.toZ, g.whirl = false, x, z, nil
-	ClawHud.setAiming(false)
+	g.dealt, g.toX, g.toZ, g.whirl = false, g.x, g.z, nil
 	Fx.play("claw_lower")
+	-- the picked toy keeps a ring, to see how far the cards carry the claw from it
+	g.mark.Parent = folder
+	circle(g, g.mark, g.picked, 1.7)
 	Drift.open({
-		level = g.level, tier = g.tier, x = x, z = z, toys = g.toys,
+		level = g.level, tier = g.tier, x = g.x, z = g.z, toys = g.toys,
 		claw = function()
 			return hubFrame(g).Position
 		end,
-		onHit = function(state, card, color)
+		onHit = function(state, card_, color)
 			g.toX, g.toZ, g.toys = state.x, state.z, state.toys
-			Hits[card.id](g, card, color)
+			Hits[card_.id](g, card_, color)
 		end,
 		onSkip = function()
 			skipDrift(g)
 		end,
 	})
+	if g.dealing then
+		deal(g, g.dealing)
+	end
 end
 
 local function stepDrift(g: any, dt: number)
@@ -837,63 +843,108 @@ local function stepDrift(g: any, dt: number)
 	end
 	g.x, g.z = Motion.lerp(g.x, toX, f), Motion.lerp(g.z, toZ, f)
 	g.pressed *= math.exp(-6 * dt)
-	-- lower and further back than while aiming, to see the claw swing
+	g.stick = g.stick:Lerp(Vector2.zero, Motion.follow(8, dt))
+	-- lower and further back than while picking, to see the claw swing
 	view(g, Vector3.new(g.x * 0.15 - 0.8, 15.6, 15), Vector3.new(g.x * 0.12 - 0.8, 6.6, 0.4), 52, 6)
 	stepGuides(g)
 	Drift.step()
 	if not g.dealt and os.clock() - g.since > K.Drift.Lost then
-		-- the drop never reached the server
+		-- the pick never reached the server
 		Drift.close()
+		g.mark.Parent = nil
 		startAiming(g)
 	elseif g.dealt and Drift.done() then
 		settle(g)
 	end
 end
 
-local function drop(g: any)
-	local at = now()
-	if g.phase ~= "aim" or at < g.freeAt then
+-- the claw's own trip to the picked toy
+local function stepTravel(g: any, dt: number)
+	local t = math.min(1, (os.clock() - g.since) / g.tripTime)
+	local prize = g.toys[g.picked]
+	-- speeds up, then runs a touch past and comes back
+	local s = if t < 0.5 then 4 * t * t * t else 1 + 2.1 * (t - 1) ^ 3 + 1.1 * (t - 1) ^ 2
+	local x, z = Claw.limit(K, Motion.lerp(g.fromX, prize.x, s), Motion.lerp(g.fromZ, prize.z, s))
+	local moved = Vector2.new(x - g.x, z - g.z)
+	g.travel += moved.Magnitude
+	g.stick = g.stick:Lerp(if moved.Magnitude > 0.001 and t < 0.7 then moved.Unit else Vector2.zero, Motion.follow(18, dt))
+	g.x, g.z = x, z
+	if g.travel > OVER_PIT then
+		g.travel = 0
+		Fx.play("claw_motor", 1 + 0.5 * t)
+	end
+	g.pressed *= math.exp(-6 * dt)
+	view(g, Vector3.new(g.x * 0.35, 16, 10.6), Vector3.new(g.x * 0.45, 4.8, 0.6 + g.z * 0.35), 47, 5)
+	stepGuides(g)
+	if t >= 1 then
+		g.x, g.z = prize.x, prize.z
+		g.shake = 0.18
+		Fx.play("claw_lined")
+		Particles.play("beat_good", shown[g.picked].toy.cframe.Position + Vector3.new(0, 1.4, 0), { color = Theme.Colors.gold, scale = 0.7 })
+		drift(g)
+	end
+end
+
+local function travel(g: any)
+	phase(g, "travel")
+	local prize = g.toys[g.picked]
+	g.fromX, g.fromZ, g.travel, g.homing = g.x, g.z, 0, false
+	g.tripTime = Claw.travel(K, prize.x, prize.z)
+	g.pressed = 1
+	ClawHud.setAiming(false)
+	ClawHud.pop("LOCKED ON!", Theme.Colors.gold, g.tripTime)
+	Fx.play("card_stamp")
+end
+
+-- the player's pick, or the one already lit: tells the server, and the claw goes there
+grab = function(g: any, index: number?)
+	if g.phase ~= "aim" or os.clock() - g.since < K.SkipAfter / 2 then
 		return
 	end
-	if g.homing then
-		g.homing, g.x, g.z = false, K.Start.x, K.Start.z -- let go on the way there: from there
-	end
-	local x, z = Claw.limit(K, g.x, g.z)
-	send("drop", { x = x, z = z, time = at })
-	local index = Claw.catch(K, g.toys, g.shapes, x, z)
-	if not index and at >= g.deadline - K.LastCall then
-		index = Claw.nearest(g.toys, x, z)
-		x, z = g.toys[index].x, g.toys[index].z
-	end
-	g.freeAt = at + K.DropTime * 2
-	g.vx, g.vz, g.stick, g.pressed = 0, 0, Vector2.zero, 1
-	if index then
-		drift(g, x, z)
-	else
-		plunge(g, x, z, nil, at)
-	end
+	g.picked = index or g.picked
+	send("drop", { toy = g.picked, time = now() })
+	travel(g)
 end
 
 -- input ---------------------------------------------------------------------------------------
 
 local thumb = Vector2.zero
+local DIRECTIONS: { [Enum.KeyCode]: { number } } = {
+	[Enum.KeyCode.W] = { 0, -1 }, [Enum.KeyCode.Up] = { 0, -1 }, [Enum.KeyCode.DPadUp] = { 0, -1 },
+	[Enum.KeyCode.S] = { 0, 1 }, [Enum.KeyCode.Down] = { 0, 1 }, [Enum.KeyCode.DPadDown] = { 0, 1 },
+	[Enum.KeyCode.A] = { -1, 0 }, [Enum.KeyCode.Left] = { -1, 0 }, [Enum.KeyCode.DPadLeft] = { -1, 0 },
+	[Enum.KeyCode.D] = { 1, 0 }, [Enum.KeyCode.Right] = { 1, 0 }, [Enum.KeyCode.DPadRight] = { 1, 0 },
+}
 
-local function steer(): Vector2
-	local move = ClawHud.pull()
-	local function held(a: Enum.KeyCode, b: Enum.KeyCode): number
-		return if UserInputService:IsKeyDown(a) or UserInputService:IsKeyDown(b) then 1 else 0
+local function highlight(g: any, index: number)
+	if g.phase == "aim" and index ~= g.picked then
+		g.picked = index
+		Fx.play("claw_over")
 	end
-	move += Vector2.new(
-		held(Enum.KeyCode.D, Enum.KeyCode.Right) - held(Enum.KeyCode.A, Enum.KeyCode.Left),
-		held(Enum.KeyCode.S, Enum.KeyCode.Down) - held(Enum.KeyCode.W, Enum.KeyCode.Up)
-	)
-	if thumb.Magnitude > 0.15 then
-		move += Vector2.new(thumb.X, -thumb.Y)
-	end
-	return if move.Magnitude > 1 then move.Unit else move
 end
 
--- any press that is not steering
+local function step(g: any, dx: number, dz: number)
+	if g.phase == "aim" then
+		highlight(g, Claw.step(g.toys, g.picked, dx, dz))
+	end
+end
+
+-- the toy a finger or the mouse is on, from a place in the screen's own pixels
+local function toyAt(g: any, at: Vector2): number?
+	local camera = Workspace.CurrentCamera
+	local best: number?, least = nil, camera.ViewportSize.Y * 0.1
+	for i, prize in g.toys do
+		local middle = g.origin * Vector3.new(prize.x, K.Floor + g.shapes[i].height / 2, prize.z)
+		local point, visible = camera:WorldToScreenPoint(middle)
+		local off = (Vector2.new(point.X, point.Y) - at).Magnitude
+		if visible and off < least then
+			best, least = i, off
+		end
+	end
+	return best
+end
+
+-- any press that is not a pick
 local function press()
 	local g = game_
 	if not g then
@@ -903,7 +954,7 @@ local function press()
 	if g.phase == "insert" then
 		Insert.skip(g)
 	elseif g.phase == "aim" then
-		drop(g)
+		grab(g)
 	elseif g.phase == "drift" then
 		skipDrift(g)
 	elseif (g.phase == "carry" or g.phase == "reveal") and settled then
@@ -919,29 +970,36 @@ local function press()
 	end
 end
 
-local function stepAim(g: any, dt: number)
-	if g.deadline - now() <= 0 then
-		drop(g)
+-- a click or a tap: on a toy it picks it, anywhere else it only skips
+local function tap(at: Vector2)
+	local g = game_
+	if not g then
 		return
 	end
-	local input = steer()
+	if g.phase ~= "aim" then
+		press()
+		return
+	end
+	local page, _, scale = ClawHud.page()
+	local index = page and toyAt(g, at * scale + page.AbsolutePosition)
+	if index then
+		grab(g, index)
+	end
+end
+
+local function stepAim(g: any, dt: number)
+	if g.deadline - now() <= 0 then
+		send("drop", { toy = g.picked, time = now() })
+		travel(g)
+		return
+	end
 	if g.homing then
-		-- from over the shaft to the toys, unless the player takes over
+		-- from over the shaft to the toys
 		local f = Motion.follow(K.Glide, dt)
 		g.x, g.z = Motion.lerp(g.x, K.Start.x, f), Motion.lerp(g.z, K.Start.z, f)
-		g.homing = input.Magnitude < 0.05 and math.abs(g.x - K.Start.x) > 0.03
+		g.homing = math.abs(g.x - K.Start.x) > 0.03
 	end
-	g.stick = g.stick:Lerp(input, Motion.follow(18, dt))
-	local f = Motion.follow(K.Response, dt)
-	g.vx = Motion.lerp(g.vx, input.X * K.Speed, f)
-	g.vz = Motion.lerp(g.vz, input.Y * K.Speed, f)
-	local x, z = Claw.limit(K, g.x + g.vx * dt, g.z + g.vz * dt)
-	g.travel += math.abs(x - g.x) + math.abs(z - g.z)
-	g.x, g.z = x, z
-	if g.travel > OVER_PIT then
-		g.travel = 0
-		Fx.play("claw_motor")
-	end
+	g.stick = g.stick:Lerp(Vector2.zero, Motion.follow(8, dt))
 	viewPit(g)
 	stepGuides(g)
 end
@@ -983,9 +1041,9 @@ local function open(data: any, machine: Model)
 	local g: any = {
 		origin = origin, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
 		tier = data.tier, level = data.level, bonus = data.bonus or 1, golden = data.golden,
-		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline, freeAt = 0,
+		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline,
 		toys = pit.toys, shapes = shapes(), rocking = {},
-		homing = true, x = K.Hole.x, z = K.Hole.z, vx = 0, vz = 0, lower = K.AimLower, prong = OPEN, travel = 0,
+		homing = true, x = K.Hole.x, z = K.Hole.z, picked = 1, lower = K.AimLower, prong = OPEN, travel = 0,
 		lastX = K.Hole.x, lastZ = K.Hole.z, lastVx = 0, lastVz = 0, ax = 0, az = 0, sx = 0, sz = 0,
 		stick = Vector2.zero, pressed = 0, shake = 0, sag = 0, tipX = 0, tipZ = 0,
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = look, fov = camera.FieldOfView or 70,
@@ -994,25 +1052,34 @@ local function open(data: any, machine: Model)
 	game_ = g
 	Delivery.hold()
 	g.ring, g.ringStroke = reticle()
-	g.ring.Parent = nil -- until aiming starts
+	g.ring.Parent = nil -- until picking starts
+	local markStroke
+	g.mark, markStroke = reticle()
+	markStroke.Color, markStroke.Transparency = Theme.Colors.gold, 0.35
+	g.mark.Name, g.mark.Parent = "Picked", nil
 	g.glow = GlowLooks.dim(g.color) -- the toy under the claw, in its rarity
 	setFrozen(true)
 	ProximityPromptService.Enabled = false
 	Hud.setBusy(true)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
-	ClawHud.open(page, compact, scale, Economy.ToyTiers[data.tier].rarity, g.color, press, press)
+	ClawHud.open(page, compact, scale, Economy.ToyTiers[data.tier].rarity, g.color, press, tap)
 	ContextActionService:BindActionAtPriority("Claw", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
 			local key = if input then input.KeyCode else Enum.KeyCode.Space
-			if key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
+			local way = DIRECTIONS[key]
+			if way then
+				step(g, way[1], way[2])
+			elseif key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
 				press()
 			elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonB then
 				skipDrift(g)
 			end
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB)
+	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB,
+		Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.Left,
+		Enum.KeyCode.Right, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight)
 	ClawHud.setAiming(false)
 	phase(g, "insert")
 	Insert.start(g, data.item, function()
@@ -1065,6 +1132,7 @@ function ClawGame.leave()
 	ClawHud.close()
 	Hud.setBusy(false)
 	g.ring:Destroy()
+	g.mark:Destroy()
 	Highlighter.set("claw", nil)
 	putBack(g)
 	PlayStage.showCharacters(g)
@@ -1102,19 +1170,18 @@ function ClawGame.onDrift(data: any)
 		return
 	end
 	Insert.now(g)
-	if g.phase == "aim" or g.phase == "drop" and not g.index then
-		-- The server let go by itself while this screen stood still (a phone in the background): go along
-		-- with it. Aiming again would wait forever for an answer to a second drop.
-		if g.thread then
-			task.cancel(g.thread)
-			g.thread = nil
-		end
-		g.homing, g.lower, g.prong = false, K.AimLower, OPEN
-		drift(g, data.x, data.z)
+	if g.phase == "aim" then
+		-- The server picked by itself while this screen stood still (a phone in the background): go along
+		-- with it.
+		g.picked, g.lower, g.prong = data.toy, K.AimLower, OPEN
+		g.x, g.z, g.homing = data.x, data.z, false
+		ClawHud.setAiming(false)
+		drift(g)
 	end
-	if g.phase == "drift" then
-		g.dealt = true
-		Drift.deal(data.cards, data.hits)
+	if g.phase == "travel" then
+		g.dealing = data
+	elseif g.phase == "drift" then
+		deal(g, data)
 	end
 end
 
@@ -1123,12 +1190,6 @@ function ClawGame.onGrab(data: any)
 	if g then
 		g.answer = data
 		g.index = data.index
-	end
-end
-
-function ClawGame.onEmpty(data: any)
-	if game_ then
-		game_.deadline = data.deadline
 	end
 end
 
@@ -1179,6 +1240,8 @@ function ClawGame.update(dt: number)
 		Insert.step(g)
 	elseif g.phase == "aim" then
 		stepAim(g, dt)
+	elseif g.phase == "travel" then
+		stepTravel(g, dt)
 	elseif g.phase == "drift" then
 		stepDrift(g, dt)
 	end
@@ -1196,7 +1259,21 @@ function ClawGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())
 	end)
 	UserInputService.InputChanged:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
-			thumb = Vector2.new(input.Position.X, input.Position.Y)
+			-- a flick steps once; it has to come back before the next
+			local at = Vector2.new(input.Position.X, input.Position.Y)
+			if game_ and at.Magnitude > 0.6 and thumb.Magnitude <= 0.6 then
+				if math.abs(at.X) > math.abs(at.Y) then
+					step(game_, math.sign(at.X), 0)
+				else
+					step(game_, 0, -math.sign(at.Y))
+				end
+			end
+			thumb = at
+		elseif input.UserInputType == Enum.UserInputType.MouseMovement and game_ and game_.phase == "aim" then
+			local index = toyAt(game_, Vector2.new(input.Position.X, input.Position.Y))
+			if index then
+				highlight(game_, index)
+			end
 		end
 	end)
 end

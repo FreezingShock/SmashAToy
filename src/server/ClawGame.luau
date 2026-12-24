@@ -24,11 +24,10 @@ export type Round = {
 	phase: string, -- "aim" or "drift" (the cards hit)
 	start: number,
 	deadline: number,
-	freeAt: number, -- no drop before this (an empty grab is still coming up)
 	fee: number,
 	ticket: boolean, -- a claw ticket paid for this go
 	lucky: boolean, -- a ticket paid and was not used up
-	x: number, -- where the claw was let go
+	x: number, -- the picked toy, where the cards start
 	z: number,
 	cards: { Drift.Card },
 	hits: { number }, -- when each card reaches the claw
@@ -285,7 +284,6 @@ function ClawGame.play(session: any, tier: any)
 		phase = "aim",
 		start = now,
 		deadline = now + Config.Insert.Time + Economy.Qte.aimTime,
-		freeAt = now,
 		fee = fee,
 		ticket = ticket and not lucky,
 		lucky = lucky,
@@ -311,7 +309,7 @@ function ClawGame.play(session: any, tier: any)
 		while host.alive(session) and session.game == round and round.phase == "aim" do
 			local left = round.deadline + K.Latency - Workspace:GetServerTimeNow()
 			if left <= 0 then
-				ClawGame.drop(session, { x = 0, z = 0, time = round.deadline })
+				ClawGame.drop(session, { toy = Claw.favorite(session.pit), time = round.deadline })
 				return
 			end
 			task.wait(left)
@@ -472,33 +470,23 @@ local function land(session: any, round: Round)
 	finish(session, round, index, toys[index], aim, second, toys)
 end
 
+-- the player picked a toy: the claw goes to it, then the cards are dealt
 function ClawGame.drop(session: any, payload: any)
 	local round: Round? = session.game
 	if not round or round.phase ~= "aim" or type(payload) ~= "table" then
 		return
 	end
-	local x, z, at = payload.x, payload.z, payload.time
-	if type(x) ~= "number" or type(z) ~= "number" or x ~= x or z ~= z or at < round.freeAt - 0.05 then
+	local toy, at = payload.toy, payload.time
+	local prize = type(toy) == "number" and session.pit[toy]
+	if not prize then
 		return
 	end
-	x, z = Claw.limit(K, x, z)
-	local index = Claw.catch(K, session.pit, shapesOf(session.pit), x, z)
-	if not index and at >= round.deadline - K.LastCall then
-		-- out of time over a gap: the cards start from the nearest toy
-		index = Claw.nearest(session.pit, x, z)
-		x, z = session.pit[index :: number].x, session.pit[index :: number].z
-	end
-	if not index then
-		round.freeAt = at + K.DropTime * 2
-		round.deadline = math.max(round.deadline, round.freeAt + K.Retry)
-		host.send(session.player, "empty", { deadline = round.deadline })
-		return
-	end
+	local x, z = prize.x, prize.z
 	round.phase = "drift"
 	round.x, round.z = x, z
 	round.cards = Drift.roll(K, Economy, #session.pit, math.random)
-	round.hits = Drift.hits(K, round.cards, at)
-	host.send(session.player, "drift", { x = x, z = z, cards = round.cards, hits = round.hits })
+	round.hits = Drift.hits(K, round.cards, at + Claw.travel(K, x, z))
+	host.send(session.player, "drift", { toy = toy, x = x, z = z, cards = round.cards, hits = round.hits })
 	-- the client says when it is done; this catches one that never does
 	task.delay(round.hits[#round.hits] + Drift.show(K, round.cards[#round.cards]) + K.Drift.Settle + K.Latency - Workspace:GetServerTimeNow(), function()
 		if host.alive(session) and session.game == round and round.phase == "drift" then

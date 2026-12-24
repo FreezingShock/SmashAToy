@@ -60,15 +60,26 @@ do
 				check(sizes[i].height <= K.ToyMax + 1e-9, "toys stay clear of the hanging claw")
 				check(Claw.reach(K, sizes[i].height) > K.AimLower, "the claw always comes down to a toy")
 			end
-			check(Claw.catch(K, pit, sizes, K.Start.x, K.Start.z), "a grab right at the start takes a toy")
-			-- away from the shaft there is no gap to fall into
-			for gx = -16, 16 do
-				for gz = -10, 10 do
-					local x, z = Claw.limit(K, gx / 3, gz / 3)
-					local shaft = math.abs(x - K.Hole.x) <= K.Hole.w / 2 and math.abs(z - K.Hole.z) <= K.Hole.d / 2
-					check(shaft or Claw.catch(K, pit, sizes, x, z), "nothing to grab away from the shaft")
+			-- keys and a gamepad reach every toy from any toy, one step at a time
+			local reached, open = { [1] = true }, { 1 }
+			while #open > 0 do
+				local from_ = table.remove(open) :: number
+				for _, way in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+					local to = Claw.step(pit, from_, way[1], way[2])
+					if not reached[to] then
+						reached[to] = true
+						table.insert(open, to)
+					end
 				end
 			end
+			for i = 1, #pit do
+				check(reached[i], `toy {i} can be stepped to`)
+				check(Claw.travel(K, pit[i].x, pit[i].z) <= 1.2, "the claw is never long on its way")
+			end
+			local want = math.random(#pit)
+			pit[want].new = true
+			check(Claw.favorite(pit) == want, "the one not won yet is lit first")
+			pit[want].new = nil
 			local index = math.random(#pit)
 			local before = table.clone(pit)
 			Claw.refill(K, pit, index, draw, math.random, Economy.Qte.freshToys, 1)
@@ -172,17 +183,17 @@ do
 	local start = Config.Claw.Start
 	check(math.abs(at.X - start.x) < 0.15 and math.abs(at.Z - start.z) < 0.15, "the claw glides in over the toys by itself")
 end
-claw:steer(Config.Claw.Hole.x, Config.Claw.Hole.z)
-claw:press()
-Mock.step(0.3)
-check(claw.last.empty and not claw.last.grab, "over the hole the claw comes up empty")
-Mock.step(2)
-check(not claw.last.result and claw:playing(), "and the same play goes on")
+-- nothing can be picked that is not a toy of the machine
+for _, bad in { 0, 99, 1.5, "1" } do
+	toServer:FireServer("drop", { toy = bad, time = Mock.now })
+	Mock.step(0.1)
+end
+check(not claw.last.drift and claw:playing(), "a pick that is no toy does nothing")
 local spot = claw.pit.toys[6]
 claw:steer(spot.x, spot.z)
 claw:press()
 Mock.step(0.3)
-check(claw.last.drift, "the second try is over a toy")
+check(claw.last.drift.toy == 6, "the claw goes to the toy that was picked")
 rejoin()
 check(saves.record(9).Data.coins == 100, "leaving mid-game gives the fee back")
 check(not claw:playing() and humanoid.WalkSpeed == 16, "the client puts everything back")
@@ -271,8 +282,7 @@ Mock.step(0.5)
 table.clear(claw.last)
 do
 	local sessions = Mock.require(server:FindFirstChild("Sessions")).all
-	local spot_ = claw.pit.toys[6]
-	Mock.require(server:FindFirstChild("ClawGame")).drop(sessions[player], { x = spot_.x, z = spot_.z, time = Mock.now })
+	Mock.require(server:FindFirstChild("ClawGame")).drop(sessions[player], { toy = 6, time = Mock.now })
 	Mock.step(0.8)
 	check(claw.last.drift, "the cards are out")
 	claw:press("F")

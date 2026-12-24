@@ -72,6 +72,7 @@ end
 
 -- lets the claw go over a toy and sees the cards through, or skips them ("skip")
 function ClawPlayer.drop(self, how: string?)
+	Mock.step(0.5)
 	self:press()
 	self:cardsHit(how)
 end
@@ -80,7 +81,7 @@ function ClawPlayer.cardsHit(self, how: string?)
 	Mock.step(0.1)
 	assert(self.last.drift and not self.last.grab, "the cards come before the grab")
 	if how == "skip" then
-		Mock.step(0.8)
+		Mock.step(1.8) -- the trip to the toy, then long enough that the press counts
 		self:press("F")
 	end
 	for _ = 1, 900 do
@@ -149,28 +150,29 @@ function ClawPlayer.startCannon(self)
 	assert(self.last.cannonAim, "the round starts")
 end
 
--- holds the keys until the claw hangs over a spot of the machine
+-- moves the mouse over the toy nearest to a spot of the machine, which lights it as the pick
 function ClawPlayer.steer(self, x: number, z: number)
-	local trolley, origin = self:find("Trolley"), self:find("ClawMachine"):GetAttribute("Origin")
-	for _ = 1, 900 do
-		local at = origin:PointToObjectSpace(trolley.Position)
-		local dx, dz = x - at.X, z - at.Z
-		local near = math.abs(dx) <= 0.5 and math.abs(dz) <= 0.5
-		if math.abs(dx) < 0.1 and math.abs(dz) < 0.1 then
-			break
-		end
-		-- let go a little early, as the claw glides to a stop, then tap for the last bit
-		local slack = if near then 0.08 else 0.5
-		Mock.keys = { D = dx > slack, A = dx < -slack, S = dz > slack, W = dz < -slack }
-		Mock.step(1 / 60)
-		if near then
-			Mock.keys = {}
-			Mock.step(0.25)
+	local origin = self:find("ClawMachine"):GetAttribute("Origin")
+	local prize = self.pit.toys[1]
+	for _, other in self.pit.toys do
+		if (other.x - x) ^ 2 + (other.z - z) ^ 2 < (prize.x - x) ^ 2 + (prize.z - z) ^ 2 then
+			prize = other
 		end
 	end
-	Mock.keys = {}
-	Mock.step(0.3)
+	Mock.step(0.5)
+	self:hover(origin * V.new(prize.x, Mock.require(Mock.game:GetService("ReplicatedStorage").Shared:FindFirstChild("Config")).Claw.Floor + 0.8, prize.z))
+	Mock.step(0.1)
 end
+
+-- the mouse over a place in the world
+function ClawPlayer.hover(_, at: any)
+	local point = Mock.workspace.CurrentCamera:WorldToScreenPoint(at)
+	Mock.game:GetService("UserInputService").InputChanged:Fire({
+		UserInputType = roblox.Enum.UserInputType.MouseMovement,
+		Position = V.new(point.X, point.Y, 0),
+	})
+end
+
 
 function ClawPlayer.gui(self, name: string): any
 	for _, d in self.player:FindFirstChild("PlayerGui"):GetDescendants() do

@@ -744,6 +744,7 @@ end
 local function pixelRay(self)
 	return { Origin = self.CFrame.Position, Direction = self.CFrame.LookVector }
 end
+rawget(camera, "_props").WorldToScreenPoint = rawget(camera, "_props").WorldToViewportPoint
 rawget(camera, "_props").ScreenPointToRay = pixelRay
 rawget(camera, "_props").ViewportPointToRay = pixelRay
 rawget(workspace, "_props").CurrentCamera = camera
