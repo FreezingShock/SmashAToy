@@ -1,6 +1,6 @@
--- The furniture in every Arcade that the gear upgrades stand on: all on the
--- door wall: a bench for the bag, a plinth for the claw and a workbench for the magnet, the Core
--- cracker and Frenzy left of the door, and a money counter by the bank. MapLayout.items of kind "gear" say where, and which gear each one holds.
+-- The furniture in every Arcade that the gear upgrades stand on, all on the door wall: a Workbench for
+-- the claw, the magnet, the Core cracker and Frenzy left of the door, a rack for the bag right of it,
+-- and a money counter by the bank. MapLayout.items of kind "gear" say where, and which gear each one holds.
 -- The gear itself is built and turned on each client (client/GearStands) from what is written here
 -- on each stand: Id, Level, and At, the middle of the table top it stands on.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +20,7 @@ GearStands.Tag = "GearStand"
 export type Prompts = { [string]: { one: ProximityPrompt, all: ProximityPrompt } }
 
 local TOP = 2.6 -- how high every table is
-local SPACING = 6 -- studs between neighbours on one table
+local SPACING = 5 -- studs between neighbours on one table
 
 local DARK = Color3.fromRGB(34, 36, 52)
 local PANEL = Color3.fromRGB(52, 48, 82)
@@ -55,18 +55,14 @@ end
 
 local furniture: { [string]: (Block, Spec, Color3) -> () } = {}
 
--- a prize plinth
-furniture["gear-claw"] = function(block, spec, accent)
-	block("Foot", v(spec.w, 0.35, spec.d), v(0, 0.175, 0), DARK, "Metal")
-	block("Body", v(spec.w - 0.7, TOP - 0.75, spec.d - 0.7), v(0, 0.35 + (TOP - 0.75) / 2, 0), PANEL)
-	block("Top", v(spec.w, 0.4, spec.d), v(0, TOP - 0.2, 0), DARK, "Metal")
-	strip(block, spec, accent)
-	for _, x in { -1, 1 } do
-		block("Edge", v(0.14, TOP - 0.95, 0.14), v(x * (spec.w / 2 - 0.38), 1.3, spec.d / 2 - 0.38), accent, "Neon", { CanCollide = false })
-	end
+local function hangingBag(block: Block, x: number, y: number, z: number, color: Color3)
+	block("Strap", v(0.14, 0.9, 0.14), v(x, y + 1.35, z - 0.1), DARK, "Fabric", { CanCollide = false })
+	block("Sack", v(1.5, 1.8, 0.8), v(x, y, z), color, "Fabric", { CanCollide = false })
+	block("Flap", v(1.56, 0.6, 0.86), v(x, y + 0.66, z), color:Lerp(Color3.new(), 0.3), "Fabric", { CanCollide = false })
+	block("Buckle", v(0.3, 0.3, 0.1), v(x, y + 0.45, z + 0.46), GOLD, "Foil", { CanCollide = false })
 end
 
--- a coat bench with a rail of hooks
+-- a rack for bags: a bench with shoes under it, and spare bags hung on the rail
 furniture["gear-bag"] = function(block, spec, accent)
 	legs(block, spec, TOP - 0.4)
 	block("Top", v(spec.w, 0.4, spec.d), v(0, TOP - 0.2, 0), WOOD, "WoodPlanks")
@@ -83,8 +79,9 @@ furniture["gear-bag"] = function(block, spec, accent)
 		block("Post", v(0.35, 6.4, 0.35), v(x * (spec.w / 2 - 0.2), TOP + 3.2, back), STEEL, "Metal")
 	end
 	block("Rail", v(spec.w, 0.8, 0.3), v(0, TOP + 6.1, back), WOOD, "WoodPlanks")
-	for i = -1, 1 do
-		block("Hook", v(0.22, 0.22, 0.7), v(i * 1.7, TOP + 6, back + 0.45), GOLD, "Metal", { CanCollide = false })
+	for i, x in { -spec.w / 2 + 1.3, spec.w / 2 - 1.3 } do
+		block("Hook", v(0.22, 0.22, 0.8), v(x, TOP + 6, back + 0.5), GOLD, "Metal", { CanCollide = false })
+		hangingBag(block, x, TOP + 3.8, back + 0.75, if i == 1 then RED else BLUE)
 	end
 end
 
@@ -121,7 +118,7 @@ furniture["gear-bench"] = function(block, spec, accent)
 		block("Battery", v(0.5, 0.9, 0.5), v(-0.9 + 0.7 * n, 1.3, 0.3), ({ BLUE, GOLD, RED })[n + 1])
 		block("BatteryCap", v(0.24, 0.14, 0.24), v(-0.9 + 0.7 * n, 1.82, 0.3), STEEL, "Metal")
 	end
-	-- the board, with tools hung between the three stands
+	-- the board, with tools hung between the stands
 	local back = -spec.d / 2 + 0.2
 	block("Board", v(spec.w, 6.2, 0.3), v(0, TOP + 3.3, back), PANEL)
 	for _, y in { 0.2, 6.4 } do
@@ -136,15 +133,15 @@ furniture["gear-bench"] = function(block, spec, accent)
 		block(name, size, CFrame.new(x, TOP + y, face + z) * CFrame.Angles(0, 0, math.rad(turn)), color, material, { CanCollide = false })
 	end
 	-- a hammer
-	tool("Tool", v(0.28, 2.4, 0.2), -3, 3.6, 0, 0, PALE, "Wood")
-	tool("Tool", v(1.4, 0.6, 0.34), -3, 4.8, 0.05, 0, STEEL, "Metal")
+	tool("Tool", v(0.28, 2.4, 0.2), -5, 3.6, 0, 0, PALE, "Wood")
+	tool("Tool", v(1.4, 0.6, 0.34), -5, 4.8, 0.05, 0, STEEL, "Metal")
 	-- a wrench
-	tool("Tool", v(0.34, 2.3, 0.2), 3, 3.6, 0, 12, STEEL, "Metal")
-	tool("Tool", v(1, 0.36, 0.26), 2.72, 4.82, 0.05, 12, STEEL, "Metal")
-	tool("Tool", v(0.32, 0.6, 0.26), 2.26, 5.1, 0.07, 12, STEEL, "Metal")
-	tool("Tool", v(0.32, 0.6, 0.26), 2.98, 5.26, 0.07, 12, STEEL, "Metal")
+	tool("Tool", v(0.34, 2.3, 0.2), 5, 3.6, 0, 12, STEEL, "Metal")
+	tool("Tool", v(1, 0.36, 0.26), 4.72, 4.82, 0.05, 12, STEEL, "Metal")
+	tool("Tool", v(0.32, 0.6, 0.26), 4.26, 5.1, 0.07, 12, STEEL, "Metal")
+	tool("Tool", v(0.32, 0.6, 0.26), 4.98, 5.26, 0.07, 12, STEEL, "Metal")
 	-- screwdrivers at both ends
-	for i, x in { -8.5, 8.5 } do
+	for i, x in { -spec.w / 2 + 0.8, spec.w / 2 - 0.8 } do
 		tool("Tool", v(0.42, 1, 0.3), x, 4.7, 0.05, 0, if i == 1 then RED else BLUE)
 		tool("Tool", v(0.16, 1.5, 0.16), x, 3.5, 0, 0, STEEL, "Metal")
 	end

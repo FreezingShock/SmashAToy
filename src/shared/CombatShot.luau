@@ -49,6 +49,8 @@ CombatShot.Plans = {
 	rocket = { rank = 4, lock = 0.4, stay = 0.8, rate = 17 },
 	blackhole = { rank = 4, lock = 0.4, stay = 0.65, rate = 13 },
 	nuke = { rank = 5, lock = 0.9, stay = 1.7, rate = 13 },
+	-- the toy is finished; nothing takes the camera until the drops have been seen
+	final = { rank = 6, lock = 1.9, stay = 2.6, rate = 14 },
 } :: { [string]: Plan }
 
 CombatShot.Low = 6.5 -- the least for a combo, which is seen from a little above
@@ -178,6 +180,24 @@ function Views.nuke(s: Scene): View
 		return view(a + s.side * 1.5, 2.6, back(s, 14), upTo(s.at, top + 13):Lerp(Vector3.new(0, top * 0.6, 0), 0.45), 78)
 	end
 	return view(a + s.side * 1.1, 6, back(s, 25), Vector3.new(0, 10, 0), 76)
+end
+
+-- two cuts, both going by where the player stands so they are never in the way: side on to the burst,
+-- then high on the other side over everything it dropped. The bigger the toy, the bigger its blocks, so
+-- the camera goes up and back to see past the near ones.
+function Views.final(s: Scene): View
+	local wide = math.max(s.half.X, s.half.Z, s.half.Y * 0.7)
+	local big = math.clamp((wide - 3) / 6, 0, 1)
+	local reach = math.clamp(wide + 12, 17, 27)
+	local high = big * s.half.Y -- the blocks of a tall toy still hang up there when it starts
+	local a = round(s.stand)
+	if s.t < 1 then
+		return view(a + s.side * (1.7 + 0.12 * s.t), 7 + 10 * big, reach + 6 * big - s.t, Vector3.new(0, 3 + 0.55 * high, 0),
+			60 + 14 * big - 6 * s.t, s.side * 0.05)
+	end
+	local on = math.min(1, (s.t - 1) / 1.6)
+	return view(a - s.side * (0.9 + 0.2 * on), math.clamp(reach * 0.75, 12, 17) + 3 * big, reach + 3 * big - 1 - 2 * on * (1 - big),
+		Vector3.new(0, 1 + 0.5 * high * (1 - on), 0), 68 + 10 * big - 8 * on)
 end
 
 CombatShot.Views = Views
