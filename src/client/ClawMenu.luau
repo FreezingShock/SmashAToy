@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
@@ -13,12 +14,6 @@ local Theme = require(script.Parent.Theme)
 local C = Theme.Colors
 
 local ClawMenu = {}
-
--- the picture of each face of the dice
-local FACES: { [string]: string } = {
-	up = "drift_up", left = "drift_left", right = "drift_right", hold = "drift_none", gold = "gold_up",
-	pull = "magnet", star = "star",
-}
 
 local KIND: OddsWindow.Kind = {
 	name = "machine",
@@ -62,12 +57,22 @@ local KIND: OddsWindow.Kind = {
 	-- the faces of this player's own dice, which better dice change
 	cards = function(state)
 		local list = {}
-		local level = state.upgrades and state.upgrades.claw.level
-		for i, line in Odds.cards(level) do
-			list[i] = { id = `face_{line.id}`, name = line.name, icon = FACES[line.id :: string], line = line }
+		local set = Rules.diceSet(state, Economy)
+		for i, line in Odds.cards(set) do
+			list[i] = { id = `face_{line.id}`, name = line.name, icon = (DiceKinds.roll(line.id :: string) :: DiceKinds.Roll).icon, line = line }
+		end
+		local lines = {}
+		for _, roll in DiceKinds.Rolls do
+			if roll.rank then
+				table.insert(lines, `{roll.name}: {string.lower(string.sub(roll.line, 1, 1))}{string.sub(roll.line, 2)}.`)
+			end
 		end
 		return list, {
-			{ note = `{Economy.Drift.cards} dice are rolled before the claw goes down. These are the chances for one die, averaged over your five. An arrow moves the claw one toy, hold keeps it still, gold keeps it still and adds {math.round(Economy.Drift.goldValue * 100)}% to what the toy is worth, and pull moves it one toy back to your pick. Three stars put a trait on every toy or grab a second one, four scramble the toys, five do all of it.` },
+			{ note = `You roll {set.count} {DiceKinds.get(set.worn).name} dice before the claw goes down. These are the chances for one die. A slip knocks the claw one toy away, a chipped die takes {math.round(Economy.Drift.chipValue * 100)}% off the toy's worth, steady does nothing, Pocket Gold adds {math.round(Economy.Drift.goldValue * 100)}%, and a magnet pulls the claw one toy back to your pick. Three stars put a trait on every toy or grab a second one, four scramble the toys, five do all of it. Better and more dice are in UPGRADES, under DICE.` },
+			{ title = "Rare rolls in a play", color = C.gold, note = `The chance that at least one of your {set.count} dice shows it. {table.concat(lines, " ")}`, lines = Odds.rolls(set) },
+			{ title = "Enchantment: which trait", color = C.pink, note = `{DiceKinds.get(set.worn).name} dice favor their own. A toy whose own trait is worth more keeps it.`, lines = Odds.rollTraits(set, "enchant") },
+			{ title = "Big Bang: which trait", color = C.violet, lines = Odds.rollTraits(set, "bigbang") },
+			{ title = "Divine Roll: which trait", color = C.gold, lines = Odds.rollTraits(set, "divine") },
 			{ title = "Trait for all: which trait every toy gets", color = C.pink, note = "A toy whose own trait is worth more keeps it.", lines = Odds.starTraits() },
 		}
 	end,

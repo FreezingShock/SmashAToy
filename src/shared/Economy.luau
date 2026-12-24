@@ -284,7 +284,7 @@ Economy.Weapon = {
 -- Everything in GEAR, in the order it is listed. Tiers are a fifth of the levels each.
 Economy.GearOrder = { "claw", "bag", "buyer", "magnet", "core", "frenzy" }
 Economy.Upgrades = {
-	-- each claw level turns one of the five dice into the next kind: all Steel at 5, Gold at 10, Cosmic at 15
+	-- each level polishes the dice: fewer bad rolls, and every rare roll more often (Economy.Drift)
 	claw = {
 		price = { { 1, 0.12 }, { 1, 0.2 }, { 1, 0.3 }, { 2, 0.18 }, { 2, 0.25 }, { 2, 0.35 }, { 3, 0.3 }, { 3, 0.45 }, { 4, 0.5 },
 			{ 5, 0.6 }, { 5, 0.7 }, { 6, 0.75 }, { 7, 0.9 }, { 7, 1.2 }, { 7, 1.8 } },
@@ -391,20 +391,52 @@ Economy.Qte = {
 	},
 }
 
--- The cards rolled between the drop and the grab (shared/Drift). Each one is rolled on its own from the deck.
+-- The dice rolled between the pick and the grab (shared/Drift). Every die in a set is of the same kind.
 Economy.Drift = {
-	cards = 5, -- dice rolled a play
+	start = 3, -- dice a new player rolls; `slots` buys the others, one at a time
 	step = 2.2, -- studs an arrow or a pull moves the claw: one toy
 	goldValue = 0.15, -- a gold face adds this to the toy's worth
-	-- the six faces of each kind of die, each as likely as the others (shared/Drift reads them). Every kind
-	-- has exactly one star, so upgrades never change how often the specials come.
-	dice = {
-		{ id = "basic", name = "Basic", faces = { "up", "left", "right", "hold", "gold", "star" } },
-		{ id = "steel", name = "Steel", faces = { "left", "right", "hold", "hold", "gold", "star" } },
-		{ id = "gold", name = "Gold", faces = { "left", "right", "hold", "gold", "pull", "star" } },
-		{ id = "cosmic", name = "Cosmic", faces = { "right", "hold", "gold", "pull", "pull", "star" } },
+	sweetValue = 0.5, -- a Sweet Deal adds this
+	chipValue = 0.1, -- a chipped die takes this off, never below `floor` of the worth
+	floor = 0.5,
+	divineValue = 3, -- a DIVINE ROLL also multiplies the worth by this; so does a roll for a rarity the toy already has
+	cap = 1000, -- the most one play can multiply a toy by
+	favor = 10, -- times as likely a kind's own trait is, against the others, when a die enchants
+	-- Luck runs from 0 (first kind, no polish) to 1 (last kind, all polish). `kinds` is the share of it that
+	-- comes from the best kind owned; the rest is the polish, which is the claw gear's level (Economy.Upgrades.claw).
+	kinds = 0.65,
+	-- chances of one die at luck 0 and at luck 1. What is left over is a hold.
+	bad = { 0.44, 0.12 },
+	chips = 0.2, -- share of the bad rolls that chip the toy; the others are arrows
+	star = 0.12, -- the same at any luck
+	pull = { 0.04, 0.2 },
+	gold = { 0.15, 0.2 },
+	-- the rare rolls, one in so many dice at luck 0 and at luck 1, least rare first
+	rare = {
+		{ id = "sweet", from = 40, to = 16 },
+		{ id = "grow", from = 150, to = 60 },
+		{ id = "enchant", from = 400, to = 120 },
+		{ id = "rankup", from = 3000, to = 400 },
+		{ id = "jackpot", from = 20000, to = 1000 },
+		{ id = "mythic", from = 100000, to = 2400 },
+		{ id = "bigbang", from = 400000, to = 4000 },
+		{ id = "vault", from = 1500000, to = 6000 },
+		{ id = "divine", from = 3000000, to = 7000 },
 	},
+	-- what each kind costs, and each die past the first ones
+	price = { { 1, 0 }, { 2, 0.5 }, { 3, 0.6 }, { 4, 0.7 }, { 5, 1 }, { 6, 1.2 }, { 7, 1.5 }, { 7, 4 }, { 7, 10 } },
+	slotPrice = { { 2, 0.6 }, { 3, 1 }, { 5, 1.2 }, { 7, 3 } },
+	cost = {} :: { number },
+	slots = {} :: { number },
+	-- a save from before kinds existed gets the kind and the number of dice it was already rolling
+	legacy = { dice = 5, kinds = { 1, 3, 5, 7 } }, -- by five claw levels
 }
+for i, at in Economy.Drift.price do
+	Economy.Drift.cost[i] = if at[2] == 0 then 0 else Economy.price(at[1], at[2])
+end
+for i, at in Economy.Drift.slotPrice do
+	Economy.Drift.slots[i] = Economy.price(at[1], at[2])
+end
 
 -- one swing removes damage * voxels / health voxels (before merging leftovers)
 Economy.Smash = { swingInterval = 0.55 }

@@ -25,6 +25,7 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 
 ## Lessons
 
+- A prompt's beacon and card are in `PlayerGui`, so hiding the room's parts does not hide them. `Unbuilt` sets the prompt's reach to 0 and `Prompts` draws no beacon for it. Anything else drawn from `PlayerGui` over a thing has to ask too.
 - Tiles fill a block exactly, so the real part replaces them without a visible change. Neon parts keep their tiles, dark, until the lamps come on: that way the real part's color is never touched.
 - A move is cheap; a new size or color is not. Tiles change both in five steps.
 - Two shows at once share the pool of tiles. Whatever lies on the floor must clear the neon lines there (`flicker` finds it).

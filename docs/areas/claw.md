@@ -1,6 +1,6 @@
 # Claw machine
 
-Playing the claw, the dice that move it, the prize reveal, the odds and upgrading at the machine.
+Playing the claw, the prize reveal, the odds and upgrading at the machine.
 
 **Read:** [design](../reference/design.md#claw), [traits](../reference/traits.md) for rolls. How the machines are built is the [models](models.md) card.
 
@@ -16,8 +16,7 @@ Playing the claw, the dice that move it, the prize reveal, the odds and upgradin
 - Plays are at the player's own machine, or a free Common I one for someone who cannot pay.
 - A paid play is charged at GRAB, after every toy's chance shows (`Landing`); BACK or time out buys nothing.
 - No steering (Nate): the player picks a toy and the claw goes there. Over a gap it takes the nearest (`Claw.settle`); no die leaves it over the shaft (`Claw.offHole`).
-- Then five dice roll and move the claw or the toys (Nate): nothing to time. A press only skips, from the second play on. The claw upgrade upgrades the dice; every die keeps one star.
-- The dice sit in a centred row at the bottom (Nate). Keep the top middle clear: the claw hangs there.
+- Then the dice roll and change where the claw goes or what the toy is: the [dice](dice.md) card.
 
 ## Lessons
 
@@ -28,8 +27,6 @@ Playing the claw, the dice that move it, the prize reveal, the odds and upgradin
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after payment, within the server's clock. Keep the opening free (`tests/insert`).
 - Players pick the best visible roll: balance for that, not the average.
 - A full pit slowed the game 20%: two plain toys swap after a win.
-- Dice are random: a test sets a die's faces (`Economy.Drift.dice`) or `claw.cards`. In code a rolled face is a "card".
-- A scramble moves every toy: the client uses `Drift.scramble`.
 - The server drops messages under 0.08 s apart: a test that sends two settings must step between.
 - `BeltQueue.hold(true)` hides the won toy: every way out calls `Delivery.stop`.
 - The claw game ends at the grade, before the reveal closes: the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
@@ -37,13 +34,12 @@ Playing the claw, the dice that move it, the prize reveal, the odds and upgradin
 - Bring a quiet screen to a later step (`onDrift`, `onRolls`).
 - Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws `ClawPath.Machines` and the gear stands: [the card](../reference/upgrades-window.md#the-card-you-walk-up-to).
 - A paid play needs the chances one press away: PLAY starts a free or ticket play, else opens ODDS (`Hud.playStand`). The stand has PLAY (E) and ODDS (F, D-pad down).
-- The server times the cards from the pick plus `Claw.travel`. Tests and films wait `SkipAfter` before pressing.
 - Set phase "done" before `Reveal.show`, or a press mid-count starts a second one.
 
 ## Gaps
 
 - The pit is not saved. Only the owner sees the toys.
-- `Economy.Drift` and `Economy.Qte` are not tuned with real players.
+- `Economy.Qte` is not tuned with real players.
 
 ## Files
 
@@ -65,17 +61,13 @@ Playing the claw, the dice that move it, the prize reveal, the odds and upgradin
 | `src/client/UpgradeCard.luau` | The card beside a machine or a gear stand that upgrades it |
 | `src/client/UpgradeResult.luau` | The window after a new rarity |
 | `src/shared/Claw.luau` | Pure: what is in the pit, stepping between toys, the trip, the grade |
-| `src/shared/Drift.luau` | Pure: the dice, their faces and star specials |
 | `src/shared/Odds.luau` | Pure: exact percentages for every toy, trait and size |
-| `src/shared/Landing.luau` | Pure: where a pick ends, in percent. New face: add it to `Landing.odds` |
 | `src/shared/Pool.luau` | Pure: rarity odds, a toy's chance, price, pay, Lucky Play |
 | `src/client/ClawGame.luau` | The claw as played: the pick, the trip, camera, lift, fall |
 | `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
 | `src/client/ClawMenu.luau` | The claw's ODDS window |
 | `src/client/OddsWindow.luau` | The ODDS window of all three machines |
 | `src/client/ClawPath.luau` | SEE EVERY STEP: the whole path, and each machine's rules |
-| `src/client/Drift.luau` | The dice as they tumble and fly |
-| `src/client/Dice.luau` | The voxel dice |
 | `src/client/Reveal.luau` | The reveal scene |
 | `src/client/ContinuePanel.luau` | "To continue" at the bottom of every reveal |
 | `src/client/Delivery.luau` | A won toy's trip from the reveal to the pad or line |

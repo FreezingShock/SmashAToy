@@ -5,6 +5,7 @@
 local ArcadeColors = require(script.Parent.ArcadeColors)
 local Bags = require(script.Parent.Bags)
 local Builds = require(script.Parent.Builds)
+local DiceKinds = require(script.Parent.DiceKinds)
 local Economy = require(script.Parent.Economy)
 local Rules = require(script.Parent.Rules)
 local Stages = require(script.Parent.Stages)
@@ -108,7 +109,9 @@ local function loop(s: any): Goal
 	end
 	if s.bagValue >= 1 and not onward then
 		return { step = 4, words = "Sell your parts at your counter.", short = "Sell your parts",
-			target = "sell", progress = bag, count = `BAG {percent(bag)}` }
+			-- a bag that never fills has no share to show: it says how many parts are in it, as the one on their back does
+			target = "sell", progress = if s.endless then nil else bag,
+			count = if s.endless then `{coins(s.bagVoxels)} {if s.bagVoxels == 1 then "PART" else "PARTS"}` else `BAG {percent(bag)}` }
 	end
 	if s.stash and #s.stash > 0 then
 		return { step = 2, words = "A toy is waiting for your smash pad.", short = "A toy is waiting",
@@ -193,7 +196,7 @@ export type Unlock = {
 }
 
 local GEAR = {
-	claw = { "Claw grip", "claw" },
+	claw = { "Dice polish", "claw" },
 	bag = { "Next bag", "bag" },
 	buyer = { "Buyer deal", "deal" },
 	magnet = { "Parts magnet", "magnet" },
@@ -244,6 +247,12 @@ function Goals.unlock(s: any): Unlock?
 			end
 			offer(name, icon, upgrade.cost, { tab = "gear", item = key })
 		end
+	end
+	offer("One more die", "luck", Rules.diceCost(s, Economy, "slot"), { tab = "dice", item = "count" })
+	local kind = Rules.diceCost(s, Economy, "kind")
+	if kind then
+		local after = DiceKinds.get(s.diceKind + 1)
+		offer(`{after.name} dice`, "trait_" .. after.trait, kind, { tab = "dice", item = after.id })
 	end
 	for _, entry in Workers.crew(s) do
 		local worker = entry.worker

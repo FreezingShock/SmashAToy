@@ -193,7 +193,7 @@ if hudOut then
 	Hud.init(function() end, function() end)
 	local data = Rules.newData()
 	state = { coins = 6200, bagValue = 312, sellRate = 1.5, toyBonus = 0, bagVoxels = 60, capacity = 330, tier = 1, upgrades = {}, stats = {}, tiers = {},
-		bag = 3, bags = 3, stash = {}, stashMax = 9, tools = {}, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3,
+		bag = 3, bags = 3, stash = {}, stashMax = 9, tools = {}, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3,
 		workers = {}, resting = {}, loose = 0, playing = false, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false } }
 	for key, upgrade in Economy.Upgrades do
 		state.stats[key] = Rules.stat(data, Economy, key)

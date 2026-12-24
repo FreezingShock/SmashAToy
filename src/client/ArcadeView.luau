@@ -84,8 +84,7 @@ function ArcadeView.new(parent: Instance, props: { position: UDim2, size: UDim2 
 		Ambient = Color3.fromRGB(176, 170, 200), LightColor = Color3.fromRGB(255, 246, 232), LightDirection = V(-0.4, -1, -0.5), Parent = root })
 	local camera = Ui.make("Camera", { Parent = view })
 	view.CurrentCamera = camera
-	local plate = Ui.make("Frame", { Name = "Plate", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.479), Size = UDim2.fromScale(3, 0.14), BackgroundColor3 = Theme.Colors.dark, BorderSizePixel = 0, Visible = false, ZIndex = 2, Parent = root })
-	Ui.make("UIAspectRatioConstraint", { AspectRatio = 3.5, Parent = plate }) -- the picture fits its height, so the sign does too
+	local plate = Ui.make("Frame", { Name = "Plate", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.755, 0.14), BackgroundColor3 = Theme.Colors.dark, BorderSizePixel = 0, Visible = false, ZIndex = 2, Parent = root })
 	local words = Ui.text({ Name = "Words", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.479), Size = UDim2.fromScale(0.62, 0.08), FontFace = Theme.Fonts.sign,
 		TextScaled = true, TextWrapped = false, Text = "", ZIndex = 3, Parent = root })
 	-- dark behind the name above and the ladder below
@@ -108,6 +107,11 @@ function ArcadeView.new(parent: Instance, props: { position: UDim2, size: UDim2 
 		local aspect = if size.Y > 0 then size.X / size.Y else 0.7
 		local half = math.tan(math.rad(spec.wide / 2))
 		camera.FieldOfView = math.clamp(math.deg(2 * math.atan(half / math.min(aspect, 1.4))), 30, 84)
+		-- the picture is as wide as its frame, so the sign in it is a share of the width
+		local wide = math.min(aspect, 1.4)
+		local tall, middle = 0.2 * wide, UDim2.fromScale(0.5, 0.5 - 0.03 * wide)
+		plate.Size, plate.Position = UDim2.fromScale(0.72 * wide / aspect, tall), middle
+		words.Size, words.Position = UDim2.fromScale(0.62 * wide / aspect, tall * 0.6), middle
 		local turn = if Anim.reduced() then 0 else math.sin(now * 0.5) * (if words.Text ~= "" then 0 else 0.05)
 		local away = CFrame.new(spec.to) * CFrame.Angles(0, turn, 0) * (spec.from - spec.to)
 		camera.CFrame = CFrame.lookAt(away, spec.to)

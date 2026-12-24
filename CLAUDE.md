@@ -12,7 +12,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 
 | Area | Card |
 |---|---|
-| Playing the claw, its cards, reveal, odds, upgrading at the machine | `docs/areas/claw.md` |
+| Playing the claw, reveal, odds, upgrading at the machine; its dice and rare rolls | `docs/areas/claw.md`, `docs/areas/dice.md` |
 | Toy Drop, the peg board machine | `docs/areas/drop.md` |
 | Toy Cannon, the late shooting machine | `docs/areas/cannon.md` |
 | Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |

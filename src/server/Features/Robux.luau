@@ -21,6 +21,13 @@ handlers.buyRobux = function(session, id)
 	end
 end
 
+-- ROLL ANYWHERE has had its turn on the whole screen: from now on it comes as the small card
+handlers.sawDeal = function(session, id)
+	if id == "roll_anywhere" then
+		session.data.offered[id] = true
+	end
+end
+
 -- everything in the cart, one of Roblox's windows after another
 handlers.buyCart = function(session, ids)
 	if not session.game then

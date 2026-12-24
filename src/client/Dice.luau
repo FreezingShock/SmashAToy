@@ -1,117 +1,224 @@
--- The claw's dice as they look: chunky voxel cubes with a glowing picture on every face, built here and
--- moved by client/Drift. What a face does is in Shared/Drift.
+-- The claw's dice as they look: voxel cubes of nine kinds with a glowing picture on every side, built here
+-- and moved by client/Drift and client/RollShow. What they are built from is in Shared/Models/DiceModels.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Theme = require(script.Parent.Theme)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
+local DiceModels = require(Shared:WaitForChild("Models"):WaitForChild("DiceModels"))
+local DiceTextures = require(Shared:WaitForChild("DiceTextures"))
+
+local Anim = require(script.Parent.Anim)
+local Particles = require(script.Parent.Particles)
+local Settings = require(script.Parent.Settings)
 
 local Dice = {}
 
-local PICTURES = {
-	up = { "..#..", ".###.", "#.#.#", "..#..", "..#.." },
-	down = { "..#..", "..#..", "#.#.#", ".###.", "..#.." },
-	left = { "..#..", ".#...", "#####", ".#...", "..#.." },
-	right = { "..#..", "...#.", "#####", "...#.", "..#.." },
-	hold = { "#...#", ".#.#.", "..#..", ".#.#.", "#...#" },
-	gold = { "..#..", ".###.", "#####", ".###.", "..#.." },
-	pull = { ".###.", "#...#", "#.#.#", "#...#", ".###." },
-	star = { "..#..", "..#..", "#####", ".###.", "#...#" },
-}
--- each face's plate and the picture on it
-local FACES: { [string]: { plate: Color3, ink: Color3 } } = {
-	up = { plate = Theme.hex("E8365D"), ink = Theme.hex("FFF4F6") },
-	down = { plate = Theme.hex("E8365D"), ink = Theme.hex("FFF4F6") },
-	left = { plate = Theme.hex("E8365D"), ink = Theme.hex("FFF4F6") },
-	right = { plate = Theme.hex("E8365D"), ink = Theme.hex("FFF4F6") },
-	hold = { plate = Theme.hex("B9C4EE"), ink = Theme.hex("2B2A55") },
-	gold = { plate = Theme.hex("B57A00"), ink = Theme.hex("FFE066") },
-	pull = { plate = Theme.hex("0B6E8E"), ink = Theme.hex("7FF0FF") },
-	star = { plate = Theme.hex("6A2FC4"), ink = Theme.hex("F1DCFF") },
-}
--- the glow along a die's edges, by its kind
-Dice.Rims = {
-	basic = Theme.hex("DCE4FF"),
-	steel = Theme.hex("7FB4E8"),
-	gold = Theme.hex("FFC93C"),
-	cosmic = Theme.hex("C77BFF"),
-}
+local WHITE = Color3.new(1, 1, 1)
+local SHARES = 5 -- a die's lights change a fifth at a time, one fifth a frame
 
--- where each of the six faces sits: its way out, and its picture's up
-local SIDES = {
-	{ Vector3.zAxis, Vector3.yAxis },
-	{ Vector3.xAxis, Vector3.yAxis },
-	{ -Vector3.zAxis, Vector3.yAxis },
-	{ -Vector3.xAxis, Vector3.yAxis },
-	{ Vector3.yAxis, -Vector3.zAxis },
-	{ -Vector3.yAxis, Vector3.zAxis },
-}
-
-local function sideFrame(i: number): CFrame
-	local out, up = SIDES[i][1], SIDES[i][2]
-	return CFrame.fromMatrix(Vector3.zero, up:Cross(out), up, out)
+local function rgb(c: { number }): Color3
+	return Color3.fromRGB(c[1], c[2], c[3])
 end
+
+local function vector(v: { number }): Vector3
+	return Vector3.new(v[1], v[2], v[3])
+end
+
+-- where each of the six sides sits, seen from the die's middle
+local SIDES = {}
+for i, side in DiceModels.Sides do
+	local out, up = vector(side[1]), vector(side[2])
+	SIDES[i] = CFrame.fromMatrix(Vector3.zero, up:Cross(out), up, out)
+end
+
+type Piece = { part: Part, at: CFrame, size: Vector3, spec: any?, color: Color3 }
 
 export type Die = {
 	model: Model,
-	set: (cf: CFrame, size: number) -> (), -- its middle, and its side in studs
-	turn: (face: string) -> CFrame, -- the turn that shows this face toward +Z
+	body: Part,
+	set: (cf: CFrame, size: number) -> (), -- its middle, and its side in studs; seen after Dice.flush
+	show: (side: number, face: string) -> (), -- puts a roll's picture on a side
+	land: (face: string) -> (), -- it rolled this: every side says so, and what circles it goes behind
+	turn: (side: number) -> CFrame, -- the turn that shows this side toward +Z
 	glow: (color: Color3, bright: number) -> (),
 	destroy: () -> (),
 }
 
--- `faces` are the six names of its kind, `rim` that kind's colour
-function Dice.new(faces: { string }, rim: Color3, parent: Instance): Die
+local moving: { BasePart }, frames: { CFrame } = {}, {}
+
+-- moves every die set since the last call, all at once
+function Dice.flush()
+	if #moving > 0 then
+		Workspace:BulkMoveTo(moving, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		moving, frames = {}, {}
+	end
+end
+
+-- a plain part that nothing touches
+function Dice.part(name: string, color: Color3, material: Enum.Material, parent: Instance): Part
+	local part = Instance.new("Part")
+	part.Name, part.Color, part.Material = name, color, material
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+	part.Parent = parent
+	return part
+end
+
+-- moves one more part with the dice, in the same call
+function Dice.move(part: BasePart, cf: CFrame)
+	table.insert(moving, part)
+	table.insert(frames, cf)
+end
+
+-- `kind` is its place in DiceKinds.List. `faces` are the rolls on its sides to begin with.
+function Dice.new(kind: number, faces: { string }, parent: Instance): Die
+	local look = DiceKinds.get(kind)
+	local lite = Particles.phone()
 	local model = Instance.new("Model")
 	model.Name = "Die"
-	local parts: { { part: BasePart, at: CFrame, size: Vector3 } } = {}
-	local function add(name: string, size: Vector3, at: CFrame, color: Color3, material: Enum.Material): Part
-		local part = Instance.new("Part")
-		part.Name, part.Color, part.Material = name, color, material
-		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-		part.Parent = model
-		table.insert(parts, { part = part, at = at, size = size })
-		return part
+	local pieces: { Piece } = {}
+	local function add(name: string, size: Vector3, at: CFrame, color: Color3, material: Enum.Material): Piece
+		local piece: Piece = { part = Dice.part(name, color, material, model), at = at, size = size, color = color }
+		table.insert(pieces, piece)
+		return piece
 	end
-	-- all sizes are shares of the die's side
-	local body = add("Body", Vector3.new(0.92, 0.92, 0.92), CFrame.identity, Theme.hex("15122E"), Enum.Material.SmoothPlastic)
-	for i = 1, 6 do
-		local face = faces[i] or "hold"
-		local side, look = sideFrame(i), FACES[face]
-		add("Plate", Vector3.new(0.78, 0.78, 0.06), side * CFrame.new(0, 0, 0.45), look.plate, Enum.Material.SmoothPlastic)
-		for row, line in PICTURES[face] do
-			for column = 1, 5 do
-				if string.sub(line, column, column) == "#" then
-					add("Pixel", Vector3.new(0.12, 0.12, 0.06), side * CFrame.new((column - 3) * 0.125, (3 - row) * 0.125, 0.49),
-						look.ink, Enum.Material.Neon)
-				end
+
+	local alive: { Piece } = {} -- those with lights that change
+	local body: Part
+	for _, spec in DiceModels.parts(look.id) do
+		if spec.extra and lite then
+			continue
+		end
+		local rot = spec.rot or { 0, 0, 0 }
+		local piece = add(spec.name or "Trim", vector(spec.size), CFrame.new(vector(spec.pos)) * CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3])),
+			rgb(spec.color), (Enum.Material :: any)[spec.material])
+		piece.part.Transparency = spec.clear or 0
+		if spec.shape then
+			piece.part.Shape = (Enum.PartType :: any)[spec.shape]
+		end
+		if spec.turn or spec.bob or spec.hue or spec.pulse then
+			piece.spec = spec
+			if spec.hue or spec.pulse then
+				table.insert(alive, piece)
 			end
 		end
-	end
-	-- twelve lit edges
-	for _, a in { -0.46, 0.46 } do
-		for _, b in { -0.46, 0.46 } do
-			add("Edge", Vector3.new(1, 0.08, 0.08), CFrame.new(0, a, b), rim, Enum.Material.Neon)
-			add("Edge", Vector3.new(0.08, 1, 0.08), CFrame.new(a, 0, b), rim, Enum.Material.Neon)
-			add("Edge", Vector3.new(0.08, 0.08, 1), CFrame.new(a, b, 0), rim, Enum.Material.Neon)
+		if spec.name == "Body" then
+			body = piece.part
 		end
 	end
+
+	local surface = DiceTextures[look.id]
+	local skins: { Texture } = {}
+	local function skin(part: Part, face: Enum.NormalId, clear: number)
+		local texture = Instance.new("Texture")
+		texture.Texture, texture.Face, texture.Transparency = surface.id, face, clear
+		texture.Parent = part
+		table.insert(skins, texture)
+	end
+	if surface.id ~= "" then
+		for _, face in Enum.NormalId:GetEnumItems() do
+			skin(body, face, 0)
+		end
+	end
+
+	-- the sides: a plate and enough boxes for the busiest picture
+	local sides = {}
+	for i = 1, 6 do
+		local plate = add("Plate", Vector3.new(DiceModels.Plate, DiceModels.Plate, 0.05), SIDES[i] * CFrame.new(0, 0, DiceModels.PlateAt), WHITE, Enum.Material.SmoothPlastic)
+		if surface.id ~= "" then
+			skin(plate.part, Enum.NormalId.Back, 0.72) -- a side's way out is its plate's back
+		end
+		sides[i] = { plate = plate, ink = {} :: { Piece } }
+	end
+
 	local light = Instance.new("PointLight")
-	light.Color, light.Brightness, light.Range, light.Shadows = rim, 1, 5, false
+	light.Color, light.Brightness, light.Range, light.Shadows = rgb(look.glow), 1.4, 5, false
 	light.Parent = body
 	model.PrimaryPart = body
 	model.Parent = parent
 
-	return {
+	local sized = 0
+	local function fit(piece: Piece)
+		piece.part.Size = piece.size * sized
+	end
+	local share = 0
+	local landed: number? = nil -- since when what circles it moves back, off its front
+	local die: Die = {
 		model = model,
+		body = body,
 		set = function(cf: CFrame, size: number)
-			for _, entry in parts do
-				entry.part.Size = entry.size * size
-				entry.part.CFrame = cf * (entry.at.Rotation + entry.at.Position * size)
+			-- parts only change size when it can be seen: that costs far more than moving them
+			if math.abs(size - sized) > sized * 0.015 then
+				sized = size
+				for _, piece in pieces do
+					fit(piece)
+				end
+				for _, texture in skins do
+					texture.StudsPerTileU, texture.StudsPerTileV = size, size
+				end
+				light.Range = math.min(60, size * 6)
 			end
-			light.Range = size * 6
+			local clock = os.clock()
+			local still = Anim.reduced()
+			local behind = if landed then math.min(1, (clock - landed) / 0.3) * -0.72 else 0
+			for _, piece in pieces do
+				local at, spec = piece.at, piece.spec
+				if spec and not still then
+					if spec.turn then
+						at = CFrame.fromAxisAngle(vector(spec.turn), clock * spec.speed) * at
+					end
+					if spec.bob then
+						local out = at.Position
+						at += out.Unit * (spec.bob * math.sin(clock * 5 + (spec.pulse or 0)))
+					end
+				end
+				if spec and spec.turn then
+					at += Vector3.new(0, 0, behind)
+				end
+				table.insert(moving, piece.part)
+				table.insert(frames, cf * (at.Rotation + at.Position * size))
+			end
+			share = share % SHARES + 1
+			local calm = Settings.on("calm")
+			for i = share, #alive, SHARES do
+				local piece = alive[i]
+				local spec = piece.spec
+				if spec.hue then
+					piece.part.Color = Color3.fromHSV((spec.hue + clock * 0.25) % 1, 0.72, 1)
+				elseif not calm then
+					piece.part.Color = piece.color:Lerp(WHITE, 0.3 + 0.3 * math.sin(clock * 6 + spec.pulse))
+				end
+			end
+			if surface.flow and #skins > 0 and not still then
+				for i = share, #skins, SHARES do
+					skins[i].OffsetStudsU, skins[i].OffsetStudsV = clock * surface.flow[1] % 1 * size, clock * surface.flow[2] % 1 * size
+				end
+			end
 		end,
-		turn = function(face: string): CFrame
-			local i = table.find(faces, face) or 1
-			return sideFrame(i):Inverse()
+		show = function(side: number, face: string)
+			local place = sides[side]
+			local roll = DiceKinds.roll(face) :: DiceKinds.Roll
+			place.plate.part.Color = rgb(roll.color)
+			local cell = DiceModels.Cell
+			local boxes = DiceModels.Boxes[face]
+			for i = 1, math.max(#boxes, #place.ink) do
+				local rect, piece = boxes[i], place.ink[i]
+				if not rect then
+					piece.part.Transparency = 1
+					continue
+				end
+				piece = piece or add("Pixel", Vector3.one, CFrame.identity, WHITE, Enum.Material.Neon)
+				place.ink[i] = piece
+				piece.part.Transparency = 0
+				piece.part.Color = rgb(DiceModels.ink(roll, rect.bright))
+				piece.size = Vector3.new(rect.w * cell, rect.h * cell, 0.05)
+				piece.at = SIDES[side] * CFrame.new(rect.x * cell, rect.y * cell, DiceModels.InkAt)
+				fit(piece)
+			end
+		end,
+		land = function() end,
+		turn = function(side: number): CFrame
+			return SIDES[side]:Inverse()
 		end,
 		glow = function(color: Color3, bright: number)
 			light.Color, light.Brightness = color, bright
@@ -120,12 +227,29 @@ function Dice.new(faces: { string }, rim: Color3, parent: Instance): Die
 			model:Destroy()
 		end,
 	}
+	die.land = function(face: string)
+		landed = os.clock()
+		for _, side in sides do -- a clean plate under the picture
+			local over = side.plate.part:FindFirstChildOfClass("Texture")
+			if over then
+				over.Transparency = 1
+			end
+		end
+		for i = 1, if lite then 3 else 6 do
+			die.show(i, face)
+		end
+	end
+	for i = 1, 6 do
+		-- a phone draws three pictures, on the sides a resting die shows
+		die.show(i, if lite and i > 3 then "hold" else faces[i] or "hold")
+	end
+	return die
 end
 
--- the colour a face glows with
+-- the color a roll glows with
 function Dice.color(face: string): Color3
-	local look = FACES[face]
-	return if face == "hold" then look.plate else look.plate:Lerp(look.ink, 0.45)
+	local roll = DiceKinds.roll(face) :: DiceKinds.Roll
+	return if face == "hold" or face == "divine" then rgb(roll.color) else rgb(roll.color):Lerp(rgb(roll.ink), 0.45)
 end
 
 -- the place in the world that is drawn at x, y of the screen (pixels), `depth` studs ahead of the camera,

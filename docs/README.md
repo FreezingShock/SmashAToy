@@ -9,6 +9,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | Card | Covers |
 |---|---|
 | [claw](areas/claw.md) | Playing the claw, its cards, reveal, odds, upgrading at the machine |
+| [dice](areas/dice.md) | Kinds of dice, their odds, rare rolls and their scenes |
 | [drop](areas/drop.md) | Toy Drop: capsules, the peg board |
 | [cannon](areas/cannon.md) | Toy Cannon: fuses, the five rows |
 | [smashing](areas/smashing.md) | Weapons, attacks, breaking, loose parts, reactions, frenzy |

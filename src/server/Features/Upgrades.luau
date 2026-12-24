@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local ArcadeStages = require(Shared.ArcadeStages)
 local Builds = require(Shared.Builds)
+local DiceKinds = require(Shared.DiceKinds)
 local Economy = require(Shared.Economy)
 local Keepers = require(Shared.Keepers)
 local Rooms = require(Shared.Rooms)
@@ -86,6 +87,36 @@ handlers.expand = function(session)
 		session.dirty = true
 	else
 		Buying.short(session, Rules.expansionCost(session.data, Economy))
+	end
+end
+
+-- the next kind of dice, or one more to roll
+local function dice(session: Session, what: string)
+	if Buying.playing(session) then
+		return
+	end
+	if not Rules.buyDice(session.data, Economy, what) then
+		Buying.short(session, Rules.diceCost(session.data, Economy, what))
+		return
+	end
+	session.dirty = true
+	send(session.player, "bought", { key = "dice", id = what })
+	toast(session.player, if what == "kind" then `{DiceKinds.get(session.data.diceKind).name} dice are yours!` else `You roll {session.data.diceCount} dice now!`, "good", { kind = "claw" })
+end
+
+handlers.buyDice = function(session)
+	dice(session, "kind")
+end
+
+handlers.buyDie = function(session)
+	dice(session, "slot")
+end
+
+-- which owned kind is rolled
+handlers.wearDice = function(session, kind)
+	if type(kind) == "number" and kind % 1 == 0 and kind >= 1 and kind <= session.data.diceKind and not Buying.playing(session) then
+		session.data.diceWorn = kind
+		session.dirty = true
 	end
 end
 

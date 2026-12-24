@@ -207,6 +207,30 @@ off = hidden(plot.ClawMachine)
 check(off == 0, `all of it, {off} parts missing`)
 check(not Client.spot("claw") and Client.spot("rail") and Client.spot("bench"), "its button is gone and the next two are there")
 
+-- a gear stand not built yet has no beacon, and gets it once it stands
+local function beacons(): number
+	local n = 0
+	for _, d in plot.Gear:GetDescendants() do
+		if d:IsA("ProximityPrompt") then
+			game.goTo(d.Parent.Position)
+			Mock.step(0.6)
+			for _, gui in game.gui:GetChildren() do
+				n += if gui.Name == "Prompt" and gui.Adornee == d.Parent then 1 else 0
+			end
+		end
+	end
+	return n
+end
+check(beacons() == 0, "no beacon over gear that is not built")
+do
+	local word = plot:GetAttribute("Built")
+	plot:SetAttribute("Built", word .. ",bench,bags,buyer")
+	Mock.step(12)
+	check(beacons() > 0, "the beacons come with the gear")
+	plot:SetAttribute("Built", word)
+	Mock.step(1)
+end
+
 -- the bench's button behind the rail's, seen from behind the rail's: their billboards do not cover each other
 do
 	local function at(id: string): any

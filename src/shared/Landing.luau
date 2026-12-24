@@ -10,8 +10,8 @@ local Landing = {}
 type State = { x: number, z: number, stars: number, mixes: number, weight: number }
 
 -- Returns the chance of each toy (by its index in `pit`, adding up to 1) when toy `picked` is picked with the
--- dice of `level`. `shapes` runs parallel to `pit`.
-function Landing.odds(config: any, economy: any, pit: { Claw.Prize }, shapes: { Claw.Shape }, level: number, picked: number): { number }
+-- dice of `set`. `shapes` runs parallel to `pit`.
+function Landing.odds(config: any, economy: any, pit: { Claw.Prize }, shapes: { Claw.Shape }, set: Drift.Set, picked: number): { number }
 	local prize = pit[picked]
 	local states: { [number]: State } = {}
 	local function add(into: { [number]: State }, x: number, z: number, stars: number, mixes: number, weight: number)
@@ -24,23 +24,31 @@ function Landing.odds(config: any, economy: any, pit: { Claw.Prize }, shapes: { 
 		end
 	end
 	add(states, prize.x, prize.z, 0, 0, 1)
-	for _, die in Drift.dice(economy, level) do
+	-- only the faces that move something matter: all others leave the claw where it hangs
+	local faces, still = {}, 1
+	for _, one in Drift.chances(economy, set) do
+		if one.id == "star" or one.id == "pull" or table.find(Drift.Ways, one.id) then
+			table.insert(faces, one)
+			still -= one.chance
+		end
+	end
+	table.insert(faces, { id = "hold", chance = still })
+	for _ = 1, set.count do
 		local next: { [number]: State } = {}
 		for _, state in states do
-			for _, face in die.faces do
+			for _, one in faces do
+				local face = one.id
 				local stars = state.stars + (if face == "star" then 1 else 0)
 				local card: Drift.Card = { id = "none" }
 				if face == "pull" then
 					card = { id = "pull", x = prize.x, z = prize.z }
-				elseif face == "gold" then
-					card = { id = "gold" }
 				elseif face ~= "hold" and face ~= "star" then
 					card = { id = "push", way = face }
 				end
 				local moved = Drift.play(config, economy, { card }, 1, state.x, state.z, pit)
 				-- the fourth star scrambles, once
 				local mixes = if face == "star" and stars == 4 then 1 else state.mixes
-				add(next, moved.x, moved.z, stars, mixes, state.weight / #die.faces)
+				add(next, moved.x, moved.z, stars, mixes, state.weight * one.chance)
 			end
 		end
 		states = next
@@ -59,8 +67,8 @@ function Landing.odds(config: any, economy: any, pit: { Claw.Prize }, shapes: { 
 end
 
 -- the chance of each star special in a play: a trait on every toy, a twin grab, a scramble
-function Landing.specials(economy: any): { trait: number, twin: number, scramble: number }
-	local count, star = economy.Drift.cards, 1 / #economy.Drift.dice[1].faces
+function Landing.specials(economy: any, set: Drift.Set): { trait: number, twin: number, scramble: number }
+	local count, star = set.count, economy.Drift.star
 	local function atLeast(need: number): number
 		local total = 0
 		for k = need, count do
