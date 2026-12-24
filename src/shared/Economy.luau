@@ -283,10 +283,13 @@ Economy.Upgrades = {
 		-- times how far off a toy's middle still counts (Economy.Qte)
 		reach = { 1, 1.06, 1.12, 1.18, 1.24, 1.3, 1.36, 1.42, 1.48, 1.53, 1.58, 1.63, 1.69, 1.75, 1.81, 1.87 },
 	},
+	-- 17 bags: each holds about 1.4 times the last and costs about 2.2 times as much (Nate: further apart)
 	bag = {
-		price = { { 1, 0.14 }, { 1, 0.26 }, { 2, 0.21 }, { 2, 0.37 }, { 3, 0.23 }, { 3, 0.6 }, { 4, 0.25 }, { 4, 0.4 }, { 4, 0.7 }, { 5, 1 } },
-		-- a whole toy of the rarity you are on fits in the bag you have by then (see ToyTiers voxels)
-		capacity = { 450, 600, 750, 900, 1100, 1350, 1600, 1900, 2300, 2800, 3400 },
+		price = { { 1, 0.14 }, { 1, 0.35 }, { 2, 0.25 }, { 2, 0.55 }, { 3, 0.35 }, { 3, 0.9 }, { 4, 0.4 }, { 4, 0.9 }, { 5, 0.6 }, { 5, 1.3 },
+			{ 6, 0.9 }, { 6, 1.8 }, { 7, 1.2 }, { 7, 2.2 }, { 7, 4 }, { 7, 7 } },
+		-- a whole toy of the rarity you are on fits in the bag you have by then (see ToyTiers voxels). Never lower one:
+		-- a save only knows how many bags were bought
+		capacity = { 450, 650, 900, 1250, 1750, 2400, 3300, 4500, 6200, 8500, 11500, 16000, 22000, 30000, 42000, 58000, 80000 },
 	},
 	buyer = {
 		price = { { 1, 0.32 }, { 2, 0.25 }, { 2, 0.5 }, { 3, 0.7 }, { 4, 0.4 }, { 4, 0.8 }, { 5, 1.1 }, { 6, 1.2 },
@@ -306,6 +309,9 @@ Economy.Upgrades = {
 		seconds = { 6, 6.4, 6.8, 7.2, 7.6, 8, 8.4, 8.8, 9.2, 9.6, 10 }, -- how long a frenzy lasts
 	},
 }
+-- Bags that are not bought with coins (Bags.Special): how much they hold, times the biggest bag bought. The one
+-- that never fills has a number here because sums need one.
+Economy.SpecialBags = { vip = 1.25, prism = 1.15, endless = 1e9 }
 local function costs(list: { { number } }): { number }
 	local out = {}
 	for i, at in list do

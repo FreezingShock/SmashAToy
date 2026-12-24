@@ -144,6 +144,13 @@ node tools/machines/claws.mjs /tmp/models.json /tmp/claws          # the 21 claw
 lune run tools/machines/morph /tmp/frames.jsonl rare2 rare3 && node tools/machines/video.mjs /tmp/frames.jsonl /tmp/upgrade.mp4
 ```
 
+Bags on a body, a sheet or a film of the bars filling:
+
+```
+lune run tools/bags/export /tmp/b.json all r15 0.62 && node tools/bags/render.mjs /tmp/b.json /tmp/b.jpg
+lune run tools/bags/export /tmp/f.json duffel r15 film && node tools/bags/render.mjs /tmp/f.json /tmp/f.mp4
+```
+
 ## Toys and traits
 
 Toys: `art/source/sheet.py`, or `python art/source/sheet_high.py toys_high2 <renders> <out.png>` for Legendary and up. Traits: `lune run tools/traits/export /tmp/traits.json`, then `node tools/traits/render.mjs /tmp/traits.json /tmp/traits`.

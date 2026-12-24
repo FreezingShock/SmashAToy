@@ -92,7 +92,7 @@ for _, id in wanted do
 		local chest, hand = rig:solve(turns)
 		if tool then
 			local grip = CF.new(0, attack.grip, 0)
-			if attack.off then
+			if attack.off and (hit or not attack.brace) then
 				rig:reach(turns, chest, hand * grip * AttackPose.turn(pose.tool) * grip:Inverse() * AttackPose.vector(attack.off))
 			end
 			for _, d in tool:GetDescendants() do
@@ -101,7 +101,7 @@ for _, id in wanted do
 				end
 			end
 		end
-		rig:apply(turns, 1, 1, if attack.off or attack.carry.left or info.bare then 1 else 0)
+		rig:apply(turns, 1, 1, if (attack.off and (hit or not attack.brace)) or attack.carry.left or info.bare then 1 else 0)
 		settle()
 		local count, hidden = 0, {}
 		for _, p in character:GetDescendants() do

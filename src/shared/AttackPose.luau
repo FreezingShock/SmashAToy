@@ -6,6 +6,7 @@
 --   bare    true for the Fists: nothing is held, and `tip` is in the punching hand
 --   grip    height on the model where the hand holds it
 --   off     where the left hand holds it, for two-handed tools
+--   brace   true when that hand only joins in for the attack, and swings free in between
 --   tip     the point that meets the toy; tipOn names the group it is on
 --   far     true for a weapon that shoots or throws: the body turns to the toy but stays put
 --   points  other named places on the model, for effects ("muzzle"); add `on` for a group
@@ -23,6 +24,7 @@
 --   twirls  true: the player turns the handle now and then while standing still
 --   swirl   where the top stages' light goes round it (client/StageIdle)
 --   hide    { name = { from, to } }: a group that is out of the hand between two times
+--   thrown  true when a hidden group is the weapon itself, so its idle glow goes with it
 --   buzz    studs the whole body rattles while attacking
 --   freeze  seconds the pose holds still at the hit
 --   jolt    { away, down } studs the toy jumps

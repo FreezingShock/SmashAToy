@@ -113,7 +113,7 @@ local BUILT = { claw = claw(), buyer = buyer(), magnet = magnet(), core = core()
 
 -- `bagInfo` is the bag to show, for the bag upgrade only
 function GearModels.get(id: string, bagInfo: any?): { any }
-	return if id == "bag" then BagModels[bagInfo.id](bagInfo.color, bagInfo.trim) else (BUILT :: any)[id]
+	return if id == "bag" then BagModels.get(bagInfo.id, nil, true) else (BUILT :: any)[id]
 end
 
 return GearModels

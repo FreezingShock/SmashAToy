@@ -9,7 +9,7 @@ A name that starts with _ only keeps its place on a sheet.
 SQUARE = {
     'double_coins': ('orange', 'double_coins'), 'vip': ('violet', 'vip'), 'titan_arms': ('blue', 'titan_arms'),
     'quick_fuse': ('pink', 'quick_fuse'), 'mega_magnet': ('violet', 'mega_magnet'),
-    'unlimited_bag': ('blue', 'unlimited_bag'), 'auto_smash': ('pink', 'auto_smash'), 'pocket_counter': ('blue', 'pocket_counter'),
+    '_unlimited_bag': ('blue', 'unlimited_bag'), 'auto_smash': ('pink', 'auto_smash'), 'pocket_counter': ('blue', 'pocket_counter'),
     'twin_claw': ('orange', 'twin_claw'), 'lucky_star': ('violet', 'lucky_star'), 'crew_boss': ('teal', 'crew_boss'),
     'penthouse': ('blue', 'penthouse'), 'jukebox': ('teal', 'jukebox'), 'golden_tools': ('red', 'golden_tools'),
     'pet_pal': ('lime', 'pet_pal'), 'toy_lab': ('purple', 'toy_lab'),
@@ -63,4 +63,10 @@ LATER_WIDE = {
     'member': ('violet', [('coins_1', -.48, .56, .56, -8), ('boost_double', .5, .56, .56, 8), ('plus_badge', 0, .5, .9, 0)]),
     'arcade_starter': ('teal', [('coins', -.52, .72, .5, 0), ('blaster', -.5, .32, .5, -14), ('arcade_cabinet', -.1, .48, .95, 0), ('bat', .4, .44, .74, 8), ('boost_double', .16, .74, .44, 8), ('coin', .56, .8, .28, -12)]),
 }
+# since the backpacks of 2026-12-24, on sheet 10
+# two arms of blocks run into the hole, smaller the closer they get; all inside the circle Roblox cuts a pass picture to
+BAG_SQUARE = {'unlimited_bag': ('blue', [
+    ('cube_lime', -0.399, 0.430, 0.36, -14), ('cube_red', -0.340, 0.262, 0.29, 18), ('cube_yellow', -0.225, 0.140, 0.225, -22), ('cube_cyan', -0.104, 0.083, 0.16, 12),
+    ('cube_pink', 0.404, 0.429, 0.34, 20), ('cube_orange', 0.348, 0.265, 0.275, -12), ('cube_white', 0.238, 0.148, 0.215, 22), ('cube_blue', 0.111, 0.085, 0.155, -16),
+    ('black_hole_bag', 0, .56, .88, 0)])}
 HOT = 'hot_'  # these get embers in the background instead of confetti

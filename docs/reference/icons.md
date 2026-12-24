@@ -1,6 +1,6 @@
 # Icons
 
-One set, one look, 179 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
+One set, one look, 188 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
 
 ## The look
 
@@ -31,7 +31,8 @@ Rules:
 | Buttons | `check`, `close`, `plus`, `minus`, `back`, `next`, `info`, `help`, `edit`, `trash` |
 | Pets & maker | `paw`, `treat`, `pet`, `maker`, `palette`, `blueprint`, `toys`, `badge`, `shiny`, `rainbow` |
 | Updates | `update_1` to `update_10`: the changelog's major updates, v0.1.0 to v0.10.0, repeating after that |
-| Bags | `bag_1` to `bag_11`, in the order of `src/shared/Bags.luau` |
+| Bags | `bag_1` to `bag_11`, by number in `src/shared/Bags.luau` |
+| Bags 2 (own sheet, 12) | `bag_12` to `bag_17`, and the special ones `bag_101` to `bag_103` |
 | Traits | `trait_poisonous`, `trait_zombified`, `trait_frozen`, `trait_candied`, `trait_fiery`, `trait_electric`, `trait_shadow`, `trait_golden`, `trait_emerald`, `trait_diamond`, `trait_rainbow`, `trait_galaxy` |
 | Traits 2 (own sheet, 11) | `trait_wooden`, `trait_rusty`, `trait_inked`, `trait_chrome`, `trait_ruby`, `trait_glitched`, `trait_aurora`, `trait_celestial` |
 | Sizes | `size_tiny`, `size_small`, `size_large`, `size_huge`, `size_colossal` |
@@ -49,7 +50,7 @@ An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets an
 
 ## Uploading
 
-The game loads eleven sheets of up to 25 icons, not one file each.
+The game loads twelve sheets of up to 25 icons, not one file each.
 
 1. In Studio, open Asset Manager, press the import button and pick the files in `art/icons/sheets/`.
 2. When they pass moderation, set the filter to Image, right-click each and choose Copy Asset ID.
