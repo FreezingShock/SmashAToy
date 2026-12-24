@@ -146,6 +146,30 @@ end
 check(string.find(opened("Mythic"), "reveal_mythic", 1, true) and not string.find(opened("Mythic"), "tierup", 1, true), "a chest of a rarity opens in its way")
 check(string.find(opened(nil), "tierup", 1, true), "what has no rarity keeps the plain burst")
 
+-- coins and bursts fly behind everything there is to read or press ----------------------------
+local rich = LootReveal.new(game.gui, false, { name = "Chest", color = C.gold, strength = 1, auto = 0.1, thing = function()
+	return {}
+end, prizes = { { icon = "coin", text = "+500", label = "Coins", color = C.gold, coins = 500 } } })
+local rained = false
+for _ = 1, 160 do
+	Mock.step(0.05, 0.05)
+	local back, front, cards = 0, math.huge, false
+	for _, child in rich.root:GetChildren() do
+		if child.Name == "Rain" then
+			rained = true
+			back = math.max(back, child.ZIndex)
+		elseif child.Name == "Thing" or child.Name == "Name" or child.Name == "TakeReward" or string.sub(child.Name, 1, 6) == "Prize_" then
+			front = math.min(front, child.ZIndex)
+			cards = cards or string.sub(child.Name, 1, 6) == "Prize_"
+		elseif child:IsA("ImageLabel") then
+			back = math.max(back, child.ZIndex or 1)
+		end
+	end
+	check(back < front or not cards, "nothing that flies covers the thing, its name, a card or the button")
+end
+check(rained, "and coins did fly")
+rich.root:Destroy()
+
 -- the striped rays behind it never stop turning ----------------------------------------------
 local Art, Anim = get(Arcade.client, "Art"), get(Arcade.client, "Anim")
 local ready, new = Art.ready, Art.new

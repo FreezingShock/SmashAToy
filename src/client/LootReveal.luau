@@ -75,6 +75,7 @@ local LIFT = 0.5 -- seconds for the lid
 local GUARD = 0.4 -- a press this soon was meant for what was there before
 local FIRST, EACH = 0.22, 0.36 -- seconds until the first prize lands, and between two
 local ACROSS = 5 -- prizes to a row
+local BEHIND = 3 -- the ZIndex of everything that flies: over the rays, under the thing, the words, the cards and the buttons
 local COINS = { desktop = { total = 130, live = 90 }, phone = { total = 70, live = 45 } }
 
 -- Coins out of the middle and down from above, into (tx, ty) of `layer`. `land` hears what each was worth.
@@ -245,7 +246,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		if root.Parent and not opened then
 			Fx.play("reveal_land")
 			Anim.punch(holder, 1.08)
-			Particles.screen("good", root, UDim2.fromOffset(wide / 2, middle + side * 0.3), { color = color })
+			Particles.screen("good", root, UDim2.fromOffset(wide / 2, middle + side * 0.3), { color = color, z = BEHIND })
 		end
 	end)
 
@@ -305,11 +306,11 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		Fx.play("news_win")
 		if show.rarity then
 			-- behind the thing, as in the claw's prize chamber
-			Particles.screen(Effects.reveal(show.rarity), root, at, { color = color, scale = if compact then 0.56 else 1, amount = if compact then 0.7 else 1, z = 3 })
+			Particles.screen(Effects.reveal(show.rarity), root, at, { color = color, scale = if compact then 0.56 else 1, amount = if compact then 0.7 else 1, z = BEHIND })
 		else
-			Particles.screen("tierup", root, at, { color = color, accent = C.gold, scale = if compact then 0.5 else 0.8 + strength * 0.3 })
+			Particles.screen("tierup", root, at, { color = color, accent = C.gold, scale = if compact then 0.5 else 0.8 + strength * 0.3, z = BEHIND })
 			if strength >= 0.45 then
-				Particles.screen("confetti", root, at, { color = color, accent = C.gold, scale = if compact then 0.6 else 1 })
+				Particles.screen("confetti", root, at, { color = color, accent = C.gold, scale = if compact then 0.6 else 1, z = BEHIND })
 			end
 		end
 		if Shine.on() then -- a blink of light, never with Reduce flashing
@@ -363,13 +364,13 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 				Fx.play("reveal_step", 0.9 + 0.12 * math.min(i, 8))
 				task.delay(0.26, function()
 					if card.Parent and not gone then
-						Particles.screen("good", root, card.Position, { color = prize.color, scale = if compact then 0.6 else 1 })
+						Particles.screen("good", root, card.Position, { color = prize.color, scale = if compact then 0.6 else 1, z = BEHIND })
 					end
 				end)
 			end
 			local amount = prize.coins
 			if amount then
-				local layer = Ui.clear({ Name = "Rain", Size = UDim2.fromScale(1, 1), ZIndex = 9, Parent = root })
+				local layer = Ui.clear({ Name = "Rain", Size = UDim2.fromScale(1, 1), ZIndex = BEHIND, Parent = root })
 				local total, ticked = 0, 0
 				value.Text = "+0"
 				local target = spot.X - size.X / 2 + (if compact then 24 else 42)
@@ -382,7 +383,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 					if last then
 						Fx.play("coin_total")
 						Anim.punch(card, 1.12)
-						Particles.screen("purse_full", root, card.Position, { scale = if compact then 0.6 else 1 })
+						Particles.screen("purse_full", root, card.Position, { scale = if compact then 0.6 else 1, z = BEHIND })
 					elseif os.clock() - ticked > 0.06 then
 						ticked = os.clock()
 						Fx.play("coin_tick", 0.9 + 0.5 * total / amount)
