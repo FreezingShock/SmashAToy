@@ -18,7 +18,7 @@
 --   trail   { a, b, on?, from, to, life?, sheds? }: a streak behind the weapon, between two times, in the
 --           colors of its stage; `sheds` is a looping effect at the tip for as long
 --   work    a looping effect at the tip while the weapon runs
---   aura    a looping effect at the tip all the time, from the third stage up
+--   aura    a looping effect at the tip all the time
 --   idle    { name = { x, y, z } } degrees a second a joint turns all the time
 --   twirls  true: the player turns the handle now and then while standing still
 --   swirl   where the top stages' light goes round it (client/StageIdle)

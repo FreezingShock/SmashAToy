@@ -162,8 +162,7 @@ local function partAt(state: any, group: string?, at: { number }): (BasePart?, V
 end
 
 -- The light that goes with a weapon: streaks behind a swing, what the swing sheds (`trail.sheds`), what
--- pours off a tool while it works (`work`), and from the third stage up what always drifts off it (`aura`).
-local AURA = 2
+-- pours off a tool while it works (`work`), and what always drifts off it (`aura`).
 local dress
 
 -- the crystal and cosmic stages, round the weapon or round each glove
@@ -213,7 +212,7 @@ function dress(state: any)
 	local function all(on: BasePart?, at: Vector3?)
 		loop(spec and spec.sheds, "streak", on, at)
 		loop(data.work, "work", on, at)
-		if state.tier >= AURA and not Particles.phone() then
+		if not Particles.phone() then
 			loop(data.aura, "always", on, at)
 		end
 	end
