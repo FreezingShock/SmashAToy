@@ -48,6 +48,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 |---|---|
 | [architecture](reference/architecture.md) | How the code fits together, and the one place for each thing |
 | [design](reference/design.md) | Loop, claw, smashing, progression, monetization |
+| [funnels](reference/funnels.md) | The analytics funnels on the Creator Hub and their steps |
 | [game-feel](reference/game-feel.md) | Smashing feedback targets |
 | [attacks](reference/attacks.md) | How weapons swing, hit and show to other players |
 | [coop](reference/coop.md) | Smashing together in another player's Arcade |

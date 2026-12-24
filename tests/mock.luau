@@ -1100,6 +1100,16 @@ service("MessagingService", {
 		end
 	end,
 })
+-- what the game sent to Roblox's analytics, oldest first (tests/funnels.luau)
+Mock.funnels = {}
+service("AnalyticsService", {
+	LogOnboardingFunnelStepEvent = function(_, player, step, name)
+		table.insert(Mock.funnels, { player = player, funnel = "Onboarding", step = step, name = name })
+	end,
+	LogFunnelStepEvent = function(_, player, funnel, id, step, name)
+		table.insert(Mock.funnels, { player = player, funnel = funnel, id = id, step = step, name = name })
+	end,
+})
 local guids = 0
 service("HttpService", {
 	GenerateGUID = function()

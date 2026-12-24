@@ -20,6 +20,7 @@ local WorkerJobs = require(Shared.WorkerJobs)
 local Server = script.Parent.Parent
 local Checkout = require(Server.Checkout)
 local Coop = require(Server.Coop)
+local Funnels = require(Server.Funnels)
 local Loose = require(Server.Loose)
 local Sessions = require(Server.Sessions)
 local ToyPad = require(Server.ToyPad)
@@ -71,6 +72,7 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 	if toward then
 		Loose.gather(session.player, toward)
 	end
+	Funnels.hit(session)
 	local data = session.data
 	local big = math.random() < Rules.toolPerk(Economy, tool, Rules.toolLevel(data, tool.id)) + Prestige.perk(data, "bigHit")
 	-- the first hit on a toy nobody has touched yet

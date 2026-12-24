@@ -103,6 +103,7 @@ export type Data = {
 	keeperOut: string, -- the one that stands on the pad, "" for none
 	keeperClock: number, -- when it has rebuilt itself, in os.time seconds
 	charms: { [string]: boolean }, -- the ones found, by id (Charms.luau); a rebirth keeps them
+	funnel: { [string]: any }, -- how far down each analytics funnel (server/Funnels)
 }
 
 function Rules.newData(): Data
@@ -184,6 +185,7 @@ function Rules.newData(): Data
 		keeperOut = "",
 		keeperClock = 0,
 		charms = {},
+		funnel = {},
 	}
 end
 

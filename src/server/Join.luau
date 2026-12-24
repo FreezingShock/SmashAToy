@@ -16,6 +16,7 @@ local CannonGame = require(Server.CannonGame)
 local CannonUpgrade = require(Server.CannonUpgrade)
 local DropGame = require(Server.DropGame)
 local DropUpgrade = require(Server.DropUpgrade)
+local Funnels = require(Server.Funnels)
 local Conveyor = require(Server.Conveyor)
 local Crew = require(Server.Crew)
 local Gear = require(Server.Gear)
@@ -294,6 +295,7 @@ local function addPlayer(player: Player)
 	if pad then
 		ToyPad.set(session, toys[pad.id], pad.mult, pad.removed, pad.trait, pad.size)
 	end
+	Funnels.join(session) -- before the free toy marks the save as played
 	giveStarter(session)
 	Room.refresh(session) -- first, because a bigger room moves the machine
 	ClawGame.stock(session, session.data.tier)
