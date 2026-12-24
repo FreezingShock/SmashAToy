@@ -5,7 +5,10 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local StoreIds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StoreIds"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DevFlags = require(Shared:WaitForChild("DevFlags"))
+local Store = require(Shared:WaitForChild("Store"))
+local StoreIds = require(Shared:WaitForChild("StoreIds"))
 
 local Prices = {}
 
@@ -61,6 +64,13 @@ local function read(info: any): Price?
 	return { pays = info.PriceInRobux, before = if plus and full and full > info.PriceInRobux then full else nil }
 end
 
+-- Studio only (DevFlags.plus): what a member would see, on an account Roblox gives no discount. Also for items that are
+-- not on sale yet, which have no price on Roblox.
+local function pretend(info: any, item: any): Price
+	local full = info.UserBasePriceInRobux or info.PriceInRobux or item.price
+	return { pays = math.floor(full * 0.9), before = full }
+end
+
 -- Asks once per visit, and again if the player joins or leaves Roblox Plus. `done` runs whenever prices come in; a
 -- later one with the same name takes its place.
 function Prices.load(name: string, done: () -> ())
@@ -90,7 +100,7 @@ function Prices.load(name: string, done: () -> ())
 							return MarketplaceService:GetProductInfoAsync(real, kind)
 						end)
 						if ok then
-							known[group][id] = read(info)
+							known[group][id] = if DevFlags.plus() then pretend(info, Store.get(id)) else read(info)
 							learned = true
 							break
 						elseif try == 1 then

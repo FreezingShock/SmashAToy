@@ -207,6 +207,19 @@ do -- the price Roblox says this player pays, never one worked out here
 	Prices.load("test", function() end)
 	check(Prices.of(power) == 24 and Prices.before(power) == 29 and Prices.lower(), "a Roblox Plus price, and the one before it")
 	check(Prices.of(titan) == 149, "a pass that is not on sale has the planned price")
+
+	-- the made-up discount for looking at it in Studio
+	local storage = Mock.game:GetService("ReplicatedStorage")
+	storage:SetAttribute("PlusTest", true)
+	for _, studio in { true, false } do
+		Mock.studio = studio
+		local fresh = Mock.run(client:FindFirstChild("Prices"))
+		fresh.load("test", function() end)
+		check(fresh.of(titan) == (if studio then 134 else 149) and fresh.before(titan) == (if studio then 149 else nil), "PlusTest crosses out a price in Studio, never in a live server")
+		check(fresh.of(power) == (if studio then 26 else 24), "worked out from the price before any real discount")
+	end
+	Mock.studio = true
+	storage:SetAttribute("PlusTest", nil)
 end
 
 Mock.run(server)
@@ -625,6 +638,16 @@ do
 	store.restricted, store.purchases = false, {}
 	Cart.add("boost_power")
 	Cart.add("coins_1")
+	-- a price with a line drawn through its middle
+	local function crossed(root: any, price: string): boolean
+		for _, d in root:GetDescendants() do
+			if d.Name == "Strike" and string.find(d.Parent.Text, price .. "$") then
+				check(d.Position.Y.Scale == 0.5 and not string.find(d.Parent.Text, "<s>", 1, true), "the line is the game's own, through the middle")
+				return true
+			end
+		end
+		return false
+	end
 	for _, plus in { true, false } do
 		Prices.of = function(item)
 			return if plus then item.price - 3 else item.price
@@ -637,18 +660,18 @@ do
 			local view = { compact = compact, store = store, tools = {}, now = Mock.now, closed = false, open = nothing, buy = nothing, inCart = Cart.has, carts = {} }
 			Cart.page(page, compact, view, 1000, 600, { back = nothing, pay = nothing, changed = nothing }).draw()
 			local words = texts(page)
-			check((string.find(words, "29</s>", 1, true) ~= nil) == plus and (string.find(words, "78</s>", 1, true) ~= nil) == plus, "the cart crosses out each price and the total: " .. words)
+			check(crossed(page, "29") == plus and crossed(page, "78") == plus, "the cart crosses out each price and the total: " .. words)
 			local actions = { buy = nothing, more = nothing, no = nothing }
 			local big, small = Mock.Instance.new("Frame"), Mock.Instance.new("Frame")
 			DealPopup.new(big, compact, { store = store, tools = {} }, Mock.now, offer, actions)
 			DealPopup.small(small, compact, { width = 400, height = if compact then 76 else 190, bottom = 100, right = 10 }, { store = store, tools = {} }, Mock.now, offer, actions)
 			for name, frame in { big = big, small = small } do
-				check((string.find(texts(frame), "29</s>", 1, true) ~= nil) == plus, `the {name} deal crosses out the price only with Roblox Plus`)
+				check(crossed(frame, "29") == plus, `the {name} deal crosses out the price only with Roblox Plus`)
 			end
 			local shop = Mock.Instance.new("Frame")
 			Mock.require(client:FindFirstChild("Shop")).panel(shop, compact, { close = nothing, send = nothing }, "coins").draw({ coins = 0, tools = {}, store = store })
 			Mock.step(1.5)
-			check((string.find(texts(shop), "49</s>", 1, true) ~= nil) == plus, "so does a coin card, also before the first pack")
+			check(crossed(shop, "49") == plus, "so does a coin card, also before the first pack")
 		end
 	end
 	Prices.of, Prices.before = of, before

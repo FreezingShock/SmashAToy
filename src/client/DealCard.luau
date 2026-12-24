@@ -15,6 +15,7 @@ local Prices = require(script.Parent.Prices)
 local Rich = require(script.Parent.Rich)
 local Shine = require(script.Parent.Shine)
 local Tag = require(script.Parent.Tag)
+local Struck = require(script.Parent.Struck)
 local Theme = require(script.Parent.Theme)
 local Tips = require(script.Parent.Tips)
 local Tooltip = require(script.Parent.Tooltip)
@@ -115,10 +116,10 @@ function DealCard.color(item: any): Color3
 	return if item.section == "hot" then C.gold elseif item.section == "first" then C.pink else Theme.Faces[item.hue][1]
 end
 
--- the price without Roblox Plus, crossed out; nil when this player gets nothing off
+-- the price without Roblox Plus, crossed out, for `Struck.text`; nil when this player gets nothing off
 function DealCard.struck(item: any): string?
 	local before = Prices.before(item)
-	return if before then Rich.paint(`<s>{robux(before)}</s>`, Rich.tone("red")) else nil
+	return if before then Struck.price(robux(before)) else nil
 end
 
 -- The small line by the price: what it costs otherwise, or before Roblox Plus. Then its color and the percent saved.
@@ -129,7 +130,7 @@ function DealCard.note(item: any, view: View): (string, Color3, number)
 	local saving = Store.saving(item, Prices.of(item), Prices.of)
 	if saving > 0 then
 		local apart = robux(math.floor(Store.separately(item, Prices.of) :: number))
-		return `{Rich.paint(`<s>{apart}</s>`, Rich.tone("red"))} separately`, C.soft, saving
+		return `{Struck.price(apart)} separately`, C.soft, saving
 	end
 	local struck = DealCard.struck(item)
 	if struck then
@@ -335,7 +336,7 @@ function DealCard.wide(item: any, view: View, x: number, width: number, height: 
 		Text = item.name, ZIndex = 3, Parent = body })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 14 else 22, MinTextSize = 8, Parent = name }) -- three across is tight
 	if note ~= "" then
-		Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge - 6, 0, y), Size = UDim2.fromOffset(noteWidth, L.name),
+		Struck.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge - 6, 0, y), Size = UDim2.fromOffset(noteWidth, L.name),
 			FontFace = Theme.Fonts.body, TextSize = if compact then 10 else 14, TextColor3 = noteColor, RichText = true, TextWrapped = false,
 			TextXAlignment = Enum.TextXAlignment.Right, Text = note, ZIndex = 3, Parent = body })
 	end
@@ -394,7 +395,7 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 			props[key] = value
 		end
 		y += height_
-		return Ui.text(props)
+		return Struck.text(props)
 	end
 	words(if compact then 18 else 26, if compact then 14 else 20, Rich.tone(item.hue), item.name).Name = "ItemName"
 	if item.section == "coins" then
@@ -420,12 +421,18 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 			local _, _, saving = DealCard.note(item, view)
 			local one = DealCard.contents(item, view)[1]
 			local extra = if saving > 0 then `save {saving}%` elseif one.charge then Store.uses(one) elseif one.boost then Store.minutes(one.minutes :: number) else nil
-			about, note = if extra then `{about}, {extra}` else about, ""
+			about, note = if extra then `{about}, {extra}` else about, if saving > 0 then "" else note
 		end
 		-- on a phone a boost fits one line, which leaves room for the member price above the button
 		words(if compact then (if item.section == "boosts" then 14 else 27) else 38, if compact then 11 else 14, C.soft, Rich.marks(about, C.green), { FontFace = Theme.Fonts.body,
 			RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None })
-		words(if compact then 12 else 18, if compact then 10 else 13, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true })
+		if compact and item.section ~= "boosts" then
+			-- no room above a phone's button: it goes to the right of the name
+			words(0, 10, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true, Position = UDim2.fromOffset(left, edge + 1), Size = UDim2.fromOffset(room, 18),
+				TextXAlignment = Enum.TextXAlignment.Right })
+		else
+			words(if compact then 12 else 18, if compact then 10 else 13, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true })
+		end
 	end
 	local button = if compact then 28 else 42
 	buttons(item, view, body, left, height - edge - lip + (if compact then -button - 3 else 6), room, button, shine, delay)
