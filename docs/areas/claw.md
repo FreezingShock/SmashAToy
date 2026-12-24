@@ -19,8 +19,6 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - A shortcut may skip PRIZES only for a free play: a play that costs coins goes through it, where ODDS is (the guide card's PLAY, `Hud.luau`).
 - A ticket is a fee of 0 (`Rules.playFee`). Suites on `tests/arcade` turn tickets off.
 - Studio bloom multiplies glow: fill, light, white neon and reflectance together bleached a Galaxy toy.
-- A ticket is just a fee of 0 (`Rules.playFee`). Suites on `tests/arcade` turn tickets off; `tests/tickets` turns them on.
-- Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the previews.
 - The guide's arrow hangs over the ticket stand, never before it (`PlayStandModels.High`).
 - Every toy machine is played from the stand beside it (Nate), with its tickets, capsules or fuses piled up for the owner only; without a ticket the claw's shows the coins. Range checks, guide and tests use the part its prompt sits on.
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after the payment, within the server's clock. Keep the opening free on a new look (`tests/insert`).
