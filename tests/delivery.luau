@@ -119,7 +119,7 @@ local function winning(spot: number)
 	claw:lift()
 	claw:press()
 	Mock.step(0.9)
-	check(string.find(claw:texts(), "If fully smashed", 1, true), "the reveal is up")
+	check(string.find(claw:texts(), "Smash Value", 1, true), "the reveal is up")
 end
 local function wall()
 	return player:FindFirstChild("PlayerGui"):FindFirstChild("ShaftWall", true)

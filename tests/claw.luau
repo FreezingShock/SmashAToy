@@ -559,8 +559,8 @@ do
 	claw:lift()
 	local result = claw.last.result
 	check(result.gold == 1 + rules.goldValue and math.abs(result.mult - result.gradeMult * result.gold) < 1e-9, "a gold arrow raises the worth")
-	-- the sell bonus of the toys won so far is part of it
-	local worth_ = Economy.ToyTiers[1].value * Economy.Worth * result.mult * Mock.state.sellRate
+	-- the mixed pool can draw any rarity here, and the sell bonus of the toys won so far is part of it
+	local worth_ = Economy.ToyTiers[result.tier].value * Economy.Worth * result.mult * Mock.state.sellRate
 	check(math.abs(result.value - worth_) <= worth_ * 0.02 + 1, "and the reveal shows it")
 	rejoin()
 	check(math.abs(saves.record(9).Data.pad.mult - result.mult) < 1e-9, "the raise is saved with the toy")

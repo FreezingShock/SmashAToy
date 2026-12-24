@@ -168,7 +168,7 @@ function DropGame.auto(session: any): any
 	local cup = cups[Drop.cupAt(path[#path])]
 	data.drops += 1
 	local won = ClawGame.keep(session, { toy = host.toys[cup.id], trait = cup.trait, size = cup.size, tier = cup.rarity or 1, gradeMult = 1,
-		gold = Drop.gold(Economy, Drop.touched(path, lit)), bonus = Pool.pay(Economy, board.tier, board.stage) })
+		gold = Drop.gold(Economy, Drop.touched(path, lit)), bonus = Pool.pay(Economy, board.tier, board.stage), chance = cup.chance })
 	deal(session)
 	sendCups(session)
 	return won

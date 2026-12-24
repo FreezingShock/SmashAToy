@@ -210,7 +210,7 @@ function ClawPlayer.play(self, tier: number, centred: boolean): any
 		self:press()
 		Mock.step(0.8)
 	end
-	assert(string.find(self:texts(), "If fully smashed", 1, true), "the reveal says what the toy is worth")
+	assert(string.find(self:texts(), "Smash Value", 1, true), "the reveal says what the toy is worth")
 	self:press()
 	-- the claw takes the toy to its place first
 	for _ = 1, 100 do

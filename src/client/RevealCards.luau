@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Pool = require(Shared:WaitForChild("Pool"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
@@ -31,7 +32,7 @@ local GRADES = {
 }
 
 -- every size, for a wide screen and for a phone
-local WIDE = { card = Vector2.new(262, 100), badge = 92, lean = 30, title = 16, value = 38, coin = 34, edge = 58, gap = 26,
+local WIDE = { card = Vector2.new(262, 100), badge = 92, lean = 30, title = 16, value = 38, coin = 34, edge = 50, gap = 26,
 	chip = 24, name = 66, ribbon = 88, top = 20, art = 120, page = 1280,
 	low = 112, note = 32 }
 local PHONE = { card = Vector2.new(166, 62), badge = 54, lean = 16, title = 11, value = 24, coin = 21, edge = 26, gap = 14,
@@ -39,38 +40,87 @@ local PHONE = { card = Vector2.new(166, 62), badge = 54, lean = 16, title = 11, 
 	low = 62, note = 22 }
 
 local LETTER = 0.52 -- how wide a letter of the name font is on average, in text sizes, with some to spare
-local ROWS = { 0.1, 0.45 } -- when each row of cards comes in, as a share of the roll
+local VALUE = 0.46 -- and one of the value font
+local FIRST, LAST = 0.1, 0.65 -- when the first and the last of three rows of cards come in, as shares of the roll
+local SIDE = 3 -- cards a side, at most
+local FILL = { 3, 4, 4, 5, 6, 6, 6 } -- cards a rarity shows at least: a Common is quick, a Divine has every place taken
 local ROLL = 0.9 -- seconds for them when there is no number to roll
 local CROP = 14 -- pixels of a picture's sheet
 
 -- A card with its picture leaning out over the screen's side of it.
--- Returns its frame, the picture and the value's label.
-local function card(layer: Instance, L: any, spec: any): (Frame, GuiObject, TextLabel)
+-- Returns its frame, the picture, the value's label and its face.
+local function card(layer: Instance, L: any, spec: any): (Frame, GuiObject, TextLabel, Frame)
 	local root = Ui.clear({ Name = "Card", AnchorPoint = Vector2.new(if spec.right then 1 else 0, 0.5),
 		Size = UDim2.fromOffset(L.card.X, L.card.Y), Visible = false, Parent = layer })
 	local face = Ui.card({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = root }, spec.color)
-	Ui.make("UIGradient", { Rotation = if spec.right then 180 else 0,
-		Color = ColorSequence.new(spec.color:Lerp(C.window, 0.45), C.window), Parent = face })
+	Ui.make("UIGradient", { Rotation = if spec.best then 90 elseif spec.right then 180 else 0,
+		Color = if spec.best then ColorSequence.new(Theme.hex("D98A12"), Theme.hex("7A3B00")) else ColorSequence.new(spec.color:Lerp(C.window, 0.45), C.window), Parent = face })
 	-- the words sit clear of the picture, and over the card's dress
 	local words = Ui.clear({ Position = UDim2.new(0, if spec.right then 8 else L.badge - L.lean + 6, 0, 0),
 		Size = UDim2.new(1, -(L.badge - L.lean) - 14, 1, 0), ZIndex = 7, Parent = root })
-	Ui.text({ Position = UDim2.fromScale(0, 0.1), Size = UDim2.fromScale(1, 0.28), FontFace = Theme.Fonts.body, TextSize = L.title,
+	-- under the plaque's own label, over the set's bar
+	Ui.text({ Position = UDim2.fromScale(0, if spec.best then 0.19 elseif spec.share then 0.07 else 0.1), Size = UDim2.fromScale(1, 0.28), FontFace = Theme.Fonts.body, TextSize = L.title,
 		TextWrapped = false, TextColor3 = C.soft, Text = spec.title, Parent = words })
-	local line = Ui.clear({ Position = UDim2.fromScale(0, 0.38), Size = UDim2.fromScale(1, 0.52), Parent = words })
+	local line = Ui.clear({ Position = UDim2.fromScale(0, if spec.best then 0.44 elseif spec.share then 0.3 else 0.38), Size = UDim2.fromScale(1, 0.52), Parent = words })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
 		Padding = UDim.new(0, 5), Parent = line })
 	if spec.coins then
 		Icons.new("coin", L.coin, line).LayoutOrder = 1
 	end
+	-- the longest numbers get smaller letters, so that they stay inside
+	local room = L.card.X - (L.badge - L.lean) - 26 - (if spec.coins then L.coin + 5 else 0)
+	local longest = #(if spec.total then Ui.number(spec.total) else spec.text)
+	local size = math.min(if spec.share then L.value * 0.88 else L.value, room / longest / VALUE)
 	local value = Ui.text({ Name = "Value", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		FontFace = Theme.Fonts.value, TextSize = L.value, TextColor3 = spec.tint or C.cream, Text = spec.text, LayoutOrder = 2, Parent = line })
+		FontFace = Theme.Fonts.value, TextSize = math.floor(size), TextColor3 = spec.tint or C.cream, Text = spec.text, LayoutOrder = 2, Parent = line })
 	Theme.outline(value, nil, 0.08)
 	local badge = Icons.new(spec.icon, L.badge, root)
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
 	local lean = L.badge / 2 - L.lean
 	badge.Position = if spec.right then UDim2.new(1, -lean, 0.5, 0) else UDim2.new(0, lean, 0.5, 0)
 	badge.ZIndex = 8
+	return root, badge, value, face
+end
+
+-- how full the toy's set is, along the bottom of its card; returns what moves it
+local function meter(root: Frame, L: any, color: Color3): (number) -> ()
+	local tall = math.max(4, math.floor(L.card.Y * 0.07))
+	local bar = Ui.box({ Name = "Meter", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -math.floor(L.card.Y * 0.09)),
+		Size = UDim2.new(1, -(L.badge - L.lean) - 26, 0, tall), BackgroundColor3 = C.well, ZIndex = 7, Parent = root }, 0)
+	Ui.border(bar, 1)
+	local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = color:Lerp(C.text, 0.3), Parent = bar }, 0)
+	return function(share: number)
+		fill.Size = UDim2.fromScale(math.clamp(share, 0, 1), 1)
+	end
+end
+
+-- "Your best": a gold plaque instead of a card, with light running over its stripes, a second frame, its own
+-- label on the top edge and a trophy. Only a beaten record gets one.
+local function plaque(layer: Instance, L: any, spec: any): (Frame, GuiObject, TextLabel)
+	local root, badge, value, face = card(layer, L, spec)
+	root.Name = "Best"
+	-- hard stripes, like a prize ribbon
+	local stripes = Ui.box({ Name = "Stripes", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.gold, Parent = face }, 9)
+	local keys = {}
+	for i = 0, 4 do
+		table.insert(keys, NumberSequenceKeypoint.new(i / 5, 0.6))
+		table.insert(keys, NumberSequenceKeypoint.new(i / 5 + 0.1, 0.6))
+		table.insert(keys, NumberSequenceKeypoint.new(i / 5 + 0.101, 1))
+		table.insert(keys, NumberSequenceKeypoint.new(if i == 4 then 1 else i / 5 + 0.199, 1))
+	end
+	local slant = Ui.make("UIGradient", { Rotation = 25, Transparency = NumberSequence.new(keys), Parent = stripes })
+	local shine = Shine.group(root)
+	if Shine.on() then
+		shine.run(function(now)
+			slant.Rotation = 25 + math.sin(now * 1.1) * 14
+		end)
+	end
+	Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.text, C.gold), Parent = value })
+	value.TextColor3 = C.text
+	local top = Ui.clear({ Name = "Top", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(1, 0, 0, L.title + 10), ZIndex = 9, Parent = root })
+	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Parent = top })
+	Tag.new(top, { tag = "best", text = "Your best" }, L.title - 1)
 	return root, badge, value
 end
 
@@ -150,10 +200,87 @@ local function ribbon(layer: Instance, L: any, text: string, color: Color3, glow
 	return root, arts
 end
 
--- What a reveal says: the labels at the top, the name, the pictures beside it, four cards (left, left, right,
--- right) and the line over the panel at the end.
+-- What a reveal says: the labels at the top, the name, the pictures beside it, up to three cards a side (the left
+-- ones first) and the line over the panel at the end.
 export type Sheet = { chips: { Tag.Spec }, name: string, glow: Color3, won: { any }, cards: { any }, note: { text: string, icon: string }?,
 	chance: number? } -- with a chance the rarity stands on its plate (OddsPlate) and not among the labels
+
+-- The cards of a toy. Its Smash Value, its Core Value and its set are always there. A beaten record, what the grab
+-- added and a new toy's bonus come only when they are true, and what is left of the rarity's places (FILL) goes to
+-- what the coins buy and how long it takes to smash.
+function RevealCards.specs(s: any, result: any): { any }
+	local rarity = ToyModel.data(result.id).rarity
+	local left: { any } = {
+		{ title = "Smash Value", icon = "worth", color = C.gold, coins = true, text = "0", total = result.value },
+		{ title = "Core Value", icon = "core", color = s.color, coins = true, text = "0", total = result.core },
+	}
+	local right: { any } = {}
+
+	local bests = result.bests or {}
+	if bests.rarest then
+		table.insert(left, { best = true, icon = "trophy", color = C.gold, text = "RAREST YET",
+			title = if bests.payout then "And your biggest payout" else `Before: {Pool.oneIn(1 / bests.rarest)}` })
+	elseif bests.payout then
+		table.insert(left, { best = true, icon = "trophy", color = C.gold, text = "TOP PAYOUT", title = `Before: {Ui.number(bests.payout)} coins` })
+	end
+
+	local isNew = result.won == 1
+	local set = result.set
+	if set then
+		local missing = set.total - set.found
+		local count = `{set.found}/{set.total}`
+		table.insert(right, { icon = "book", color = if isNew then C.green else C.blue,
+			title = if missing == 0 then `{rarity} collection` elseif isNew and missing <= 3 then `{missing} more for every {rarity}!`
+				elseif isNew then `New {rarity} in your collection` else `{rarity} collection`,
+			text = if missing == 0 and isNew then "COMPLETE!" else count,
+			before = if isNew then `{set.found - 1}/{set.total}` else nil,
+			from = (set.found - (if isNew then 1 else 0)) / set.total, share = set.found / set.total })
+	end
+
+	-- what winning it added; a plain win adds nothing and says nothing
+	local grade = GRADES[result.grade] or GRADES.Win
+	local gold = if (result.gold or 1) > 1 then `, gold x{result.gold}` else ""
+	if result.machine == "drop" then
+		-- Toy Drop has no grab to grade: the gold pegs are its extra
+		if result.pegs > 0 then
+			table.insert(right, { title = `{result.pegs} gold {if result.pegs == 1 then "peg" else "pegs"} hit`, icon = "star", color = C.gold,
+				text = `VALUE x{result.gold}`, tint = C.gold, stamp = true })
+		end
+	elseif result.machine == "cannon" then
+		-- neither has the Toy Cannon: the gold ring is its extra
+		if result.ring then
+			table.insert(right, { title = "Through the gold ring", icon = "star", color = C.gold, text = `VALUE x{result.gold}`, tint = C.gold, stamp = true })
+		end
+	elseif (result.gradeMult or 1) > 1 or gold ~= "" then
+		table.insert(right, { title = if (result.gradeMult or 1) > 1 then `Your grab: x{result.gradeMult}{gold}` else `Your grab{gold}`, icon = grade.icon, color = grade.color,
+			text = string.upper(result.grade or "Win"), tint = grade.color, stamp = true, perfect = result.grade == "Mint" })
+	end
+	if isNew then
+		table.insert(right, { title = "Every sale, forever", icon = "bonus", color = C.green, text = `+{math.round(result.bonus * 1000) / 10}%`, tint = C.green })
+	end
+
+	local extras: { any } = {}
+	local goal, hits = result.goal, result.hits
+	if goal and goal.share >= 0.01 then
+		table.insert(extras, { title = `Toward {goal.name}`, icon = "claw", color = C.pink,
+			text = if goal.share >= 1 then "PAID FOR!" else `{math.floor(goal.share * 100)}%`, tint = C.pink:Lerp(C.text, 0.4) })
+	end
+	if hits then
+		table.insert(extras, { title = "To smash it", icon = hits.tool, color = C.orange,
+			text = `{Ui.number(hits.count)} {if hits.count == 1 then "HIT" else "HITS"}`, tint = C.orange:Lerp(C.text, 0.4) })
+	end
+	for _, spec in extras do
+		if #left + #right >= FILL[s.tier] then
+			break
+		end
+		table.insert(if #right < SIDE then right else left, spec)
+	end
+
+	for _, spec in right do
+		spec.right = true
+	end
+	return table.move(right, 1, #right, #left + 1, left)
+end
 
 -- the words for a toy
 function RevealCards.show(s: any, result: any, current: () -> boolean)
@@ -194,30 +321,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 	if trait then
 		table.insert(won, { key = "trait_" .. result.trait, color = trait.color })
 	end
-	-- what it is worth on the left, what the grab added on the right
-	local grade = GRADES[result.grade] or GRADES.Win
-	local gold = if (result.gold or 1) > 1 then `, gold x{result.gold}` else ""
-	local grab: any = { title = if (result.gradeMult or 1) > 1 then `Your grab: x{result.gradeMult}{gold}` else `Your grab{gold}`, icon = grade.icon, color = grade.color,
-		text = string.upper(result.grade or "Win"), tint = grade.color, right = true, stamp = true, perfect = result.grade == "Mint" }
-	if result.machine == "drop" then
-		-- Toy Drop has no grab to grade: the gold pegs are its extra
-		grab = { title = if result.pegs > 0 then `{result.pegs} gold {if result.pegs == 1 then "peg" else "pegs"} hit` else "Gold pegs hit", icon = "star", color = C.gold,
-			text = if result.pegs > 0 then `VALUE x{result.gold}` else "NONE", tint = C.gold, right = true, stamp = true }
-	end
-	if result.machine == "cannon" then
-		-- neither has the Toy Cannon: the gold ring is its extra
-		grab = { title = if result.ring then "Through the gold ring" else "Gold ring", icon = "star", color = C.gold,
-			text = if result.ring then `VALUE x{result.gold}` else "MISSED", tint = C.gold, right = true, stamp = true }
-	end
-	local specs = {
-		{ title = "If fully smashed", icon = "worth", color = C.gold, coins = true, text = "0", total = result.value },
-		{ title = "In its Core", icon = "core", color = s.color, coins = true, text = "0", total = result.core },
-		grab,
-		if isNew
-			then { title = "Every sale, forever", icon = "bonus", color = C.green, text = `+{math.round(result.bonus * 1000) / 10}%`,
-				tint = C.green, right = true }
-			else { title = "In your book", icon = "book", color = C.blue, text = `{Ui.number(result.won)} WON`, right = true },
-	}
+	local specs = RevealCards.specs(s, result)
 	RevealCards.present(s, {
 		chips = chips, name = Traits.title(toy.name, result.trait, result.size), glow = if result.trait or result.size then s.accent else s.color, won = won, cards = specs,
 		chance = result.chance,
@@ -245,13 +349,25 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 	end
 	local name, arts = ribbon(layer, L, sheet.name, s.color, sheet.glow, sheet.won, s.tier)
 	local cards = {}
+	local count = { 0, 0 } -- on the left, on the right
 	for i, spec in sheet.cards do
-		local frame, badge, value = card(layer, L, spec)
-		local side = if spec.right then 1 else 0
-		frame.Position = UDim2.new(side, if spec.right then -L.edge else L.edge, 0.6, ((i - 1) % 2 - 0.5) * (L.card.Y + L.gap))
-		RarityDress.new(frame, L.card.X, L.card.Y, compact, { delay = i * 0.35 })(s.tier, if s.tier >= 4 then s.color else nil)
-		cards[i] = { frame = frame, badge = badge, value = value, spec = spec }
+		local side = if spec.right then 2 else 1
+		count[side] += 1
+		local frame, badge, value = (if spec.best then plaque else card)(layer, L, spec)
+		RarityDress.new(frame, L.card.X, L.card.Y, compact, { delay = i * 0.35 })(if spec.best then math.max(s.tier, 5) else s.tier,
+			if spec.best then C.gold elseif s.tier >= 4 then s.color else nil)
+		cards[i] = { frame = frame, badge = badge, value = value, spec = spec, row = count[side], side = side }
+		if spec.share then
+			cards[i].fill = meter(frame, L, spec.color)
+			cards[i].fill(spec.from)
+			value.Text = spec.before or spec.text
+		end
 	end
+	for _, item in cards do
+		item.frame.Position = UDim2.new(item.side - 1, if item.side == 2 then -L.edge else L.edge, 0.6,
+			(item.row - (count[item.side] + 1) / 2) * (L.card.Y + L.gap))
+	end
+	local rows = math.max(count[1], count[2])
 
 	local odds = if sheet.chance then OddsPlate.new(layer, compact, { chance = sheet.chance, tier = s.tier, low = L.low + (if sheet.note then L.note else 0), beat = s.beat }) else nil
 
@@ -263,6 +379,10 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 		for _, item in cards do
 			if item.spec.total then
 				item.value.Text = Ui.number(item.spec.total)
+			end
+			if item.fill then
+				item.fill(item.spec.share)
+				item.value.Text = item.spec.text
 			end
 			Anim.shimmer(item.badge, 5, 2.6)
 		end
@@ -280,6 +400,10 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 			item.frame.Visible, item.badge.Visible = true, true
 		end
 		finish()
+	end
+	if s.hurried then
+		s.finish()
+		return
 	end
 	local function live(): boolean
 		return current() and not s.done
@@ -309,6 +433,18 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 		local spec = item.spec
 		item.frame.Visible = true
 		item.badge.Visible = not spec.stamp
+		if spec.best then
+			-- it does not slide in with the others: it is slammed on
+			Anim.show(item.frame, { from = 1.9, rise = 0, seconds = 0.26 })
+			pause(0.16)
+			if live() then
+				Fx.play("card_stamp", 1.2)
+				Particles.screen("perfect", item.frame, UDim2.fromScale(0.5, 0.5), { color = C.gold, amount = 0.8, scale = if compact then 0.6 else 1 })
+				Particles.screen("coins", item.frame, UDim2.fromScale(0.5, 0.5), { amount = 0.7, scale = if compact then 0.6 else 1 })
+				Anim.punch(item.badge, 1.35)
+			end
+			return
+		end
 		Anim.slide(item.frame, Vector2.new(if spec.right then 340 else -340, 0))
 		if spec.total then
 			Motion.over(rest / pace, function(t)
@@ -334,19 +470,35 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 			end
 		else
 			pause(0.3)
+			if live() and item.fill then
+				-- the bar grows to its new place, then the count goes up
+				Motion.over(0.25 / pace, function(t)
+					if live() then
+						item.fill(Motion.lerp(spec.from, spec.share, Motion.out(t)))
+					end
+				end)
+				if live() and spec.before then
+					item.value.Text = spec.text
+					Anim.punch(item.value, 1.3)
+					Fx.play("card_plain", 1.2)
+				end
+			end
 			if live() then
 				Anim.punch(item.badge, 1.3)
 			end
 		end
 	end
-	for row, at in ROWS do
+	for row = 1, rows do
+		local at = FIRST + (LAST - FIRST) * (row - 1) / (SIDE - 1)
 		task.delay(at * seconds / pace, function()
 			if not live() then
 				return
 			end
 			Fx.play("card_in", 1 + row * 0.15)
-			for i = row, #cards, #ROWS do -- the left cards are listed first, then the right ones
-				task.spawn(bring, i, cards[i], (1 - at) * seconds)
+			for i, item in cards do
+				if item.row == row then
+					task.spawn(bring, i, item, (1 - at) * seconds)
+				end
 			end
 		end)
 	end

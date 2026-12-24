@@ -45,10 +45,11 @@ screen("ClawHud").page = function()
 end
 local Cards, Dress, ToyModel, Rarity = screen("RevealCards"), screen("RarityDress"), screen("ToyModel"), load("Rarity")
 
+-- `more` is what the server adds for the side cards (shared/WinFacts)
 local shows: { any } = {
-	{ id = "burger_frog", chance = 1 / 14 }, { id = "cupcake_pug", chance = 1 / 65, trait = "wooden" }, { id = "boba_axolotl", chance = 1 / 1249 },
+	{ id = "burger_frog", chance = 1 / 14, more = { won = 3, grade = "Win", gradeMult = 1, set = { found = 4, total = 9 } } }, { id = "cupcake_pug", chance = 1 / 65, trait = "wooden", more = { bests = { payout = 940 } } }, { id = "boba_axolotl", chance = 1 / 1249, more = { won = 2, bests = { rarest = 65 } } },
 	{ id = "arcade_ape", chance = 1 / 38400, size = "huge" }, { id = "clockwork_phoenix", chance = 1 / 2.14e6, trait = "golden" },
-	{ id = "abyss_angler", chance = 1 / 8.6e9, trait = "diamond", size = "large" }, { id = "celestial_stag", chance = 1 / 1.004e14, trait = "celestial", size = "colossal" },
+	{ id = "abyss_angler", chance = 1 / 8.6e9, trait = "diamond", size = "large" }, { id = "celestial_stag", chance = 1 / 1.004e14, trait = "celestial", size = "colossal", more = { bests = { rarest = 8.6e9, payout = 1.2e6 }, set = { found = 1, total = 7 } } },
 }
 if args.toy then
 	shows = { { id = args.toy, trait = args.trait, size = args.size, chance = tonumber(args.chance or "1e-7") } }
@@ -61,8 +62,13 @@ for _, one in shows do
 	local color = Dress.color(tier)
 	local s: any = { color = color, accent = color, tier = tier, pace = 1, done = false }
 	marks[string.lower(rarity)] = #frames
-	Mock.task.spawn(Cards.show, s, { id = one.id, trait = one.trait, size = one.size, chance = one.chance, grade = "Mint", gradeMult = 1.25, gold = 1, bonus = 0.0125,
-		value = 1200 * 4 ^ tier, core = 240 * 4 ^ tier, won = 1, stored = args.note ~= nil }, function()
+	local result: any = { id = one.id, trait = one.trait, size = one.size, chance = one.chance, grade = "Mint", gradeMult = 1.25, gold = 1, bonus = 0.0125,
+		value = 1200 * 4 ^ tier, core = 240 * 4 ^ tier, won = 1, stored = args.note ~= nil,
+		set = { found = 6, total = 8 }, bests = {}, goal = { name = "Claw Stage 2", share = 0.62 }, hits = { count = 5 + tier * 3, tool = "hammer" } }
+	for key, value in one.more or {} do
+		result[key] = value
+	end
+	Mock.task.spawn(Cards.show, s, result, function()
 		return true
 	end)
 	local finished: number? = nil

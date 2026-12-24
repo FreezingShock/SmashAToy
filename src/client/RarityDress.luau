@@ -99,11 +99,11 @@ function RarityDress.new(host: GuiObject, width: number, height: number, compact
 		end
 		if tier >= 5 then
 			if options.wings then
-				local bars = tier - 3
+				local bars = math.min(tier - 3, 3) -- a fourth would reach the reveal's side cards
 				for _, side in { -1, 1 } do
 					for i = 1, bars do
 						local bar = Ui.box({ Name = "Wing", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(block * 2, height * (0.78 - i * 0.14)),
-							Position = UDim2.new((side + 1) / 2, side * (block + 2 + i * block * 2.8 - block), 0.5, 0),
+							Position = UDim2.new((side + 1) / 2, side * (block + 2 + i * block * 2.5 - block), 0.5, 0),
 							BackgroundColor3 = color:Lerp(C.text, 0.1 + i * 0.14), Parent = back }, 0)
 						Ui.border(bar, 2)
 						-- they light up one after another, outward

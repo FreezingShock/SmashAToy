@@ -565,6 +565,8 @@ end
 function Reveal.finish()
 	if now_ and now_.finish then
 		now_.finish()
+	elseif now_ then
+		now_.hurried = true -- pressed before the words began: they stand as soon as they are made
 	end
 end
 
