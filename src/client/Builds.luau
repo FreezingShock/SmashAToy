@@ -300,7 +300,7 @@ local function stepCoins(show: Show, t: number)
 	end
 	local hole = show.frame * show.from
 	for i, coin in show.coins do
-		local u = (t - 0.1 - i / #show.coins * 0.34) / 0.42
+		local u = (t - i / #show.coins * T.coins * 0.45) / (T.coins * 0.55)
 		if u <= 0 then
 			continue
 		elseif u >= 1 then
@@ -683,7 +683,7 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 	local bought = pad.bought
 	if bought then
 		local t = now - bought
-		press = clamp(t / T.cap)
+		press = math.max(pad.sunk, clamp(t / T.cap)) -- it is already down under the foot
 		local gone = (t - BuildShow.last(id)) / 0.35
 		size = 1 - smooth(gone)
 		if gone >= 1 then
@@ -693,8 +693,12 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 	else
 		-- stepping on one that cannot be bought gives a little, and says so once
 		local free = pad.view and (pad.view.state == "ready" or pad.view.state == "free")
-		pad.sunk += ((if on then (if free then 1 else 0.35) else 0) - pad.sunk) * 0.25
+		pad.sunk += ((if on then (if free then 1 else 0.35) else 0) - pad.sunk) * (if on and free then 0.6 else 0.25)
 		press = pad.sunk
+		-- the click is this screen's own, so it does not wait for the server's answer
+		if on and not pad.stood and free then
+			Fx.play("button", 0.8)
+		end
 		if on and not pad.stood and not free then
 			Fx.play("news_no", 1, nil, 0.6)
 		end
@@ -703,7 +707,7 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 	pad.button.pose(pad.at, press, size)
 	local view = pad.view
 	if view then
-		pad.button.paint(view.face, if bought then press else press * 0.5, if view.state == "ready" or view.state == "free" or view.state == "vip" then 1 else 0.3, now)
+		pad.button.paint(view.face, if bought or (on and view.state ~= "short") then press else press * 0.5, if view.state == "ready" or view.state == "free" or view.state == "vip" then 1 else 0.3, now)
 	end
 	local far = (pad.at.Position - eye).Magnitude
 	pad.far = far
@@ -780,7 +784,9 @@ function Unbuilt.onBought(plot: Instance, id: string): boolean
 			if pad.view then
 				draw(pad, pad.view)
 			end
-			Fx.play("button", 0.8)
+			if not pad.stood then
+				Fx.play("button", 0.8) -- bought without this screen seeing the step
+			end
 		else
 			remove(id)
 		end

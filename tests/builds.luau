@@ -195,10 +195,15 @@ check(not BuildPads.allows(session, "play", nil), "the claw cannot be played bef
 game.goTo((origin * roblox.CFrame.new(-34, 1, 20)).Position)
 Mock.step(1.5)
 check(next(saved.seen) == nil, "the BOOK finds no machine that is not built")
-standOn("claw")
-check(saved.built.claw and saved.coins == 10, `stepping on it buys it, {saved.coins} coins left`)
+do
+	-- near the edge of its plate, and only for a moment
+	local at = Builds.get("claw").at
+	game.goTo((origin * roblox.CFrame.new(at[1] + 2.6, 1, at[2])).Position)
+	Mock.step(0.1)
+end
+check(saved.built.claw and saved.coins == 10, `stepping on it buys it at once, {saved.coins} coins left`)
 check(not Unbuilt.stands(plot, "claw"), "it is on its way")
-Mock.step(2.4)
+Mock.step(1)
 check(pieces() > 60, `voxels fly, {pieces()}`)
 Mock.step(6)
 check(Unbuilt.stands(plot, "claw"), "it stands")

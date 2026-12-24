@@ -18,7 +18,7 @@ export type Build = {
 local Builds = {}
 
 Builds.Shown = 3 -- buttons on the floor at once, at most; a VIP one comes on top
-Builds.Reach = 2 -- studs from the middle of a button that count as standing on it
+Builds.Reach = 3 -- studs from the middle of a button that count as standing on it: all of its plate
 
 Builds.List = {
 	{ id = "pad", name = "Smash Zone", about = "Where toys get smashed", cap = "hammer", after = {}, at = { 0, 26 }, free = true },
