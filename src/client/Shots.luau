@@ -91,7 +91,7 @@ local function dropSheet(sheet: Sheet)
 	end
 end
 
--- A Beam that does not face the camera is flat in its attachments' X and Z.
+-- A Beam that does not face the camera stands in its attachments' X and Y (measured in Studio); FLAT lays it in X and Z.
 local ALONG = CFrame.Angles(0, -math.pi / 2, 0) -- a streak runs down Z, a beam down X
 local FLAT = CFrame.Angles(math.pi / 2, 0, 0) -- a beam that does not face the camera is wide along its attachments' Y
 local function drawSheet(piece: Piece, look: string, cframe: CFrame, size: Vector3, color: Color3, clear: number)
