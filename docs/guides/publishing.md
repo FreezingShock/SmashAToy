@@ -43,7 +43,7 @@ Note the earlier version number first: the run summary has it, and Version Histo
 
 **Never go back past a change of `Rules.VERSION`** (`src/shared/Rules.luau`). Players who saved on the newer build could not join. Fix forward instead.
 
-- **From GitHub:** run the workflow with the earlier commit (its `published/v<number>` tag) and tick `rollback`. It needs a `studio-check` on that commit. Version 17 and earlier were published by hand and can only be restored from Roblox.
+- **From GitHub:** run the workflow with the earlier commit (its `published/v<number>` tag) and tick `rollback`. It needs a `studio-check` on that commit. Version 18 and earlier were published by hand and can only be restored from Roblox.
 - **From Roblox** ([docs](https://create.roblox.com/docs/projects/version-history)): Studio, Window, Version History, the three dots on the earlier version, Open Local Copy, then File, Save to Roblox As over the game's place, then File, Publish. Restoring alone does not publish.
 
 Then restart servers from the game's page on the Creator Hub if the bad build must go at once.
