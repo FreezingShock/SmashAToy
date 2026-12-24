@@ -75,7 +75,7 @@ end
 local things: { [string]: (number) -> { any } } = {}
 for _, tool in Tools.List do
 	things[tool.id] = function(tier)
-		return UpgradeShow.fromSpecs(TierLook.dress(ToolModels[tool.id], tier))
+		return UpgradeShow.fromSpecs(ToolModels.dressed(tool.id, tier))
 	end
 end
 for _, id in Economy.GearOrder do
@@ -87,7 +87,8 @@ for name, parts in things do
 	local plain = parts(0)
 	for tier = 1, Tiers.Top do
 		local dressed = parts(tier)
-		check(#dressed > #plain and #dressed <= #plain + 36, `{name} gains a few pieces at tier {tier}, {#dressed - #plain}`)
+		local most = if Tools.get(name) then 90 else #plain + 36 -- weapons may be a model of their own at every tier
+		check(#dressed >= #plain and #dressed <= most, `{name} is a richer model at tier {tier}, but not a heavy one: {#plain} to {#dressed}`)
 	end
 	for _, part in UpgradeShow.fit(parts(Tiers.Top)) do
 		local at = part.cf.Position

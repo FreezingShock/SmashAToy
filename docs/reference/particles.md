@@ -9,7 +9,7 @@ local handle = Particles.attach("carry", part, { color = c }) -- loops until han
 Particles.screen("perfect", gui, UDim2.fromScale(0.5, 0.5)) -- flat, on a screen
 ```
 
-Options, all optional: `color`, `accent`, `rarity`, `trait`, `tier` (1-7, bigger and more layers), `scale`, `amount`.
+Options, all optional: `color`, `accent`, `rarity`, `trait`, `tier` (1-7, bigger and more layers), `scale`, `amount`, `way` (where layers marked `ahead` fly), `at` and `on` (where on the part, `attach` only). `handle.rate(0)` rests a loop.
 
 | Where | Names |
 |---|---|
@@ -19,7 +19,9 @@ Options, all optional: `color`, `accent`, `rarity`, `trait`, `tier` (1-7, bigger
 | Rest of the game | chips, explosion, poof, coins, collect, unlock, levelup, zap, frenzy* |
 | A sale | sale_part, sale_burst, sale_fountain, sale_catch, sale_rain* |
 | Every hit | impact, impact_quick, impact_blast, impact_shock |
-| One weapon's hit | punch, slam, pound, crack, whack, sawdust, shavings, crumbs |
+| Held weapons (`MeleeEffects`) | hammer, bat, chuck, punch, drill, saw, each with _hit, _end, _air, _shed*, _work*, _aura*; blink |
+| Top stages of every weapon | crystal_idle*, cosmic_idle*, cosmic_head*, crystal_hit, cosmic_hit |
+| Other hits | crumbs |
 | Blasts and pieces | blast, thud |
 | Hall | sunmotes |
 | Weapons | muzzle, marble_hit, fuse*, rocket_fire*, backblast, zap_charge*, zap_hit, slam, saw_sparks, void_open, void_pull*, void_snap |

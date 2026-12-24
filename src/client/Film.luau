@@ -16,6 +16,7 @@ local FilmPath = require(Shared:WaitForChild("FilmPath"))
 local FilmShots = require(Shared:WaitForChild("FilmShots"))
 
 local CannonGame = require(script.Parent.CannonGame)
+local ChuteGame = require(script.Parent.ChuteGame)
 local ClawGame = require(script.Parent.ClawGame)
 local CombatCam = require(script.Parent.CombatCam)
 local DropGame = require(script.Parent.DropGame)
@@ -43,7 +44,7 @@ local slate: ScreenGui? = nil
 local kept: { [string]: number }? = nil -- the settings to go back to
 local pieces: { [GuiObject]: boolean } = {} -- parts of the HUD to show again
 local plates: { [BillboardGui]: number } = {}
-local machines = { ClawGame, DropGame, CannonGame }
+local machines = { ClawGame, DropGame, CannonGame, ChuteGame } :: { any }
 
 local function mark(name: string, value: any?)
 	local t = take
@@ -186,6 +187,11 @@ local function frame(dt: number)
 	local now = if t.began then os.clock() - t.began else 0
 	local eye, look, fov = FilmPath.at(path, now, t.shot.seconds)
 	eye *= Vector3.new(t.back, math.max(1, t.back ^ 0.5), t.back)
+	local flat = (eye * Vector3.new(1, 0, 1)).Magnitude
+	if t.shot.anchor == "pad" and flat > FilmShots.Farthest then
+		local share = FilmShots.Farthest / flat
+		eye *= Vector3.new(share, 1, share)
+	end
 	local from, to = t.anchor * eye, t.anchor * look
 	from = clear(to, from)
 	-- a hand holds it: a slow drift, and a kick when something lands
@@ -308,6 +314,9 @@ local NAMES: { [string]: (any) -> (string?, any) } = {
 	rebirthed = function(data)
 		return "rebirth", data.rebirths
 	end,
+	clawUpgrade = function(data)
+		return "upgrade", data.to.rarity
+	end,
 	below = function()
 		return "below", nil
 	end,
@@ -396,7 +405,8 @@ function ops.ready(data)
 	if shot.tool then
 		Weapons.use(shot.tool)
 	end
-	local back = if shot.anchor == "room" then 1 else FilmShots.Back
+	local screen = Workspace.CurrentCamera.ViewportSize
+	local back = if shot.anchor == "room" then 1 elseif screen.X > screen.Y then FilmShots.BackWide else FilmShots.Back
 	local toy = React.toy()
 	if toy and toy:IsA("Model") and shot.anchor == "pad" then
 		local _, size = toy:GetBoundingBox()

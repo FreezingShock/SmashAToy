@@ -36,7 +36,14 @@ function BookParts.panel(props: { [string]: any }, border: Color3, face: Color3,
 		Size = UDim2.new(1, -edge * 2, 0, lip), Parent = root }, lip, block)
 	local shine = Ui.box({ Name = "Shine", Position = UDim2.fromOffset(edge + block * 2, edge),
 		Size = UDim2.new(1, -edge * 2 - block * 4, 0, math.max(2, block - 1)), BackgroundTransparency = 0.55, Parent = root })
+	-- the border's inner steps again, over the face: whatever is put in a panel is square, and would hide them
+	local steps = Ui.clear({ Name = "Steps", Position = UDim2.fromOffset(edge, edge), Size = UDim2.new(1, -edge * 2, 1, -edge * 2),
+		ZIndex = 3, Parent = root })
+	BookParts.corners(steps, border, block, { "tl", "tr", "bl", "br" })
 	local function paint(newBorder: Color3, newFace: Color3)
+		for _, step in steps:GetChildren() do
+			(step :: Frame).BackgroundColor3 = newBorder
+		end
 		rim(newBorder)
 		fill(newFace)
 		paintBar(newFace:Lerp(C.ink, 0.45))
@@ -46,16 +53,16 @@ function BookParts.panel(props: { [string]: any }, border: Color3, face: Color3,
 	return { root = root, paint = paint }
 end
 
--- A picture that fills a panel to its corners is square there, and hides the border's steps. This draws them
--- again on top of it: `where` names the corners of `over` that sit in the panel's ("tl", "tr", "bl", "br").
+-- Draws a panel's corner steps on top of `over`: `where` names the corners of `over` that sit in the panel's
+-- face ("tl", "tr", "bl", "br"). A panel does this for what is inside it; call it for a square thing that
+-- lies over a panel from outside, such as a picture beside it.
 function BookParts.corners(over: GuiObject, border: Color3, block: number, where: { string })
 	for _, corner in where do
 		local x, y = if string.sub(corner, 2) == "r" then 1 else 0, if string.sub(corner, 1, 1) == "b" then 1 else 0
 		-- two steps, the longer one against the panel's top or bottom
 		for row = 0, 1 do
-			local step = Ui.box({ Name = "Step", AnchorPoint = Vector2.new(x, y), Position = UDim2.new(x, 0, y, row * block * (1 - 2 * y)),
+			Ui.box({ Name = "Step", AnchorPoint = Vector2.new(x, y), Position = UDim2.new(x, 0, y, row * block * (1 - 2 * y)),
 				Size = UDim2.fromOffset((2 - row) * block, block), BackgroundColor3 = border, ZIndex = 8, Parent = over })
-			step.Active = false
 		end
 	end
 end
