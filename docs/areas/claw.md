@@ -1,6 +1,6 @@
 # Claw machine
 
-Playing the claw, the cards that move it, the prize reveal, the odds and upgrading at the machine.
+Playing the claw, the dice that move it, the prize reveal, the odds and upgrading at the machine.
 
 **Read:** [design](../reference/design.md#claw), [traits](../reference/traits.md) for rolls. How the machines are built is the [models](models.md) card.
 
@@ -8,15 +8,16 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 
 ## Rules
 
-- Nate played the new machines and arrows and called them "absolutely amazing". Keep their design and feel; fix bugs and speed.
+- Nate played the new machines and called them "absolutely amazing". Keep their design and feel; fix bugs and speed.
 - Every chance is shown before a play is paid for, and the numbers come from `Odds.luau`. The Robux shop depends on it.
 - One pool per machine (Nate): all seven rarities drop at every level (`Pool.luau`). A Divine is 1 in 10,000,000 at Common I, 1 in 100 at Divine I (Nate).
 - The reveal counts up "1 in N", the chance of that exact toy, trait and size (Nate).
 - Plays are at the player's own machine, or a free Common I one for someone who cannot pay.
 - A paid play is charged at GRAB, after every toy's chance shows (`Landing`); BACK or time out buys nothing.
 - No steering: the player picks a toy (one tap; keys or a gamepad step) and the claw goes there (Nate). Over a gap it takes the nearest toy (`Claw.settle`); no card leaves it over the shaft (`Claw.offHole`).
-- Then five cards roll and move the claw or the toys (Nate). A press only skips, from the second play on.
-- The cards sit in one centred row along the bottom (Nate). The claw hangs in the top middle: put nothing there.
+- Then five dice roll and move the claw or the toys (Nate). A press only skips, from the second play on.
+- Upgrading the claw upgrades the dice; every die keeps one star, so specials never change.
+- The dice sit in one centred row along the bottom (Nate). The claw hangs in the top middle: put nothing there.
 
 ## Lessons
 
@@ -24,13 +25,13 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - A ticket is a fee of 0 (`Rules.playFee`). Suites on `tests/arcade` turn tickets off.
 - Studio bloom multiplies glow: stacked glows bleached a Galaxy toy.
 - The guide's arrow hangs over the ticket stand (`PlayStandModels.High`).
-- Every toy machine is played from the stand beside it (Nate). Range checks, guide and tests use the part its prompt sits on.
+- Toy machines are played from the stand beside them (Nate).
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after the payment, within the server's clock. Keep the opening free on a new look (`tests/insert`).
 - Moving things stay behind or below a prize.
-- Balance for the best toy on the shelf, not the average: players pick it.
+- Balance for the best toy on the shelf: players pick it.
 - A pit that keeps its toys made the game 20% longer: two plain toys swap after each win.
-- Cards are random: a test sets the deck (`Economy.Drift.deck`) for the card it needs and puts it back.
-- A card can move every toy: the client uses the server's `Drift.scramble`.
+- Dice are random: a test sets a die's faces (`Economy.Drift.dice`) and puts them back. In code a rolled face is a "card".
+- A scramble moves every toy: the client uses `Drift.scramble`.
 - The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
 - `BeltQueue.hold(true)` hides the won toy until `Delivery` brings it: every way out of the game must call `Delivery.stop`.
 - The claw game ends at the grade, before the reveal closes: what touches the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
@@ -66,7 +67,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 | `src/shared/Claw.luau` | Pure: what is in the pit, stepping between toys, the trip, the grade |
 | `src/shared/Drift.luau` | Pure: the dice, their faces and the star specials |
 | `src/shared/Odds.luau` | Pure: exact percentages for every toy, trait and size |
-| `src/shared/Landing.luau` | Pure: where a pick ends, in percent. New card: add it to `Landing.deck` |
+| `src/shared/Landing.luau` | Pure: where a pick ends, in percent. New face: add it to `Landing.odds` |
 | `src/shared/Pool.luau` | Pure: each level's rarity odds, a toy's chance, price, pay, golden play, the toy not won yet |
 | `src/client/ClawGame.luau` | The claw as played: the pick, the trip, camera, lift, fall |
 | `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
