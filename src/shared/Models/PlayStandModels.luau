@@ -10,6 +10,7 @@ local PlayStands = require(script.Parent.Parent.PlayStands)
 local Models = {}
 
 Models.Top = 3 -- where the pile starts
+Models.High = 8.7 -- clear of the picture on top, bobbing included
 local TOP, BACK = Models.Top, -1.5
 local WIDE = 3.6
 local NEON, METAL = { material = "Neon" }, { material = "Metal" }
