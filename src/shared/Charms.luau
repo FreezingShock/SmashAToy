@@ -1,31 +1,49 @@
 --!strict
--- Charms: 28 little treasures, four to a rarity, that turn up in the Cores of toys the player won.
--- Pure data and rules: the pictures (9 by 9 cells, one letter a cell), what a Core may hold, and the
--- boxes a picture is drawn from. Drawn by src/client/CharmArt.luau. Odds and coins: Economy.Charms.
--- Ids are saved with the player (`charms`), so never rename one.
+-- Charms: 28 little figures, four to a rarity, that turn up in the Cores of toys the player won.
+-- Pure data and rules: what each is, the power it gives for good, and what a Core may hold. A full row
+-- doubles its four powers. Their shapes are CharmModels.json, made by art/source/charms.py; drawn by
+-- src/client/CharmArt.luau. Odds and coins: Economy.Charms. Ids are saved with the player (`charms`),
+-- so never rename one.
+
+local Models = require(script.Parent.CharmModels) :: any
 
 local Charms = {}
 
-Charms.GRID = 9 -- cells across and up
+Charms.WIDTH, Charms.HEIGHT, Charms.DEPTH = 14, 16, 12 -- voxels
+Charms.Full = 2 -- times the powers of a full row
 
-export type Charm = { id: string, name: string, rarity: string, art: { string } }
+export type Charm = { id: string, name: string, rarity: string, perk: string, amount: number, line: string }
 export type Row = { rarity: string, name: string, charms: { Charm } }
--- cells from the picture's top left corner
-export type Box = { x: number, y: number, w: number, h: number, color: { number }, neon: boolean }
+-- voxels from the left, the floor and the front (-Z)
+export type Box = { x: number, y: number, z: number, w: number, h: number, d: number, color: { number }, neon: boolean }
 
--- a letter's color; a * in front glows
-local PALETTE: { [string]: string } = {
-	r = "EF4358", R = "B82D4A", o = "FF8A33", a = "F7AE1B", y = "FFD23F", l = "9BDB4D", g = "4CB44C",
-	f = "2F7D4C", t = "1FA7A0", s = "5CC8F5", b = "3D7DF0", n = "2C3A78", p = "7B4BE0", v = "B79CFF",
-	k = "FF5FA2", h = "FF9DB8", e = "FFC79A", c = "FFEFC9", w = "FFFFFF", d = "E4E9F7", T = "D9A066",
-	B = "8C5A3B", H = "5A3A31", i = "232433", S = "AEB9C7", G = "6B7388", A = "FFC23A", N = "*35F2D0",
-	Y = "*FFF04D", K = "*FF4FB0", V = "*B45CFF",
-}
+-- What a power is called and looks like. The game reads them all through Prestige.perk, on top of what
+-- the rebirth tree gives, so a perk here has to be one of the tree's.
+export type Power = { label: string, icon: string, hue: string, line: string, seconds: boolean? }
+Charms.Powers = {
+	sales = { label = "Coins", icon = "coin", hue = "yellow", line = "more coins from every sale" },
+	damage = { label = "Damage", icon = "power", hue = "red", line = "more damage with every weapon" },
+	bag = { label = "Bag space", icon = "bag", hue = "violet", line = "more room in every bag" },
+	reach = { label = "Pickup reach", icon = "magnet", hue = "cyan", line = "further pickup reach" },
+	traits = { label = "Trait luck", icon = "luck", hue = "lime", line = "better odds of a trait" },
+	sizes = { label = "Size luck", icon = "size_huge", hue = "lime", line = "better odds of a special size" },
+	secondToy = { label = "Second toy", icon = "toys", hue = "pink", line = "chance to win a second toy" },
+	crew = { label = "Worker speed", icon = "gear", hue = "orange", line = "faster workers" },
+	frenzyFill = { label = "Frenzy fill", icon = "skill", hue = "pink", line = "faster Frenzy meter" },
+	frenzyTime = { label = "Frenzy time", icon = "timer", hue = "cyan", line = "longer Frenzy", seconds = true },
+	frenzyValue = { label = "Frenzy parts", icon = "shiny", hue = "yellow", line = "more for parts broken in a Frenzy" },
+	gold = { label = "Gold arrows", icon = "gold_up", hue = "yellow", line = "more from gold arrows" },
+	ticketTime = { label = "Free tickets", icon = "ticket", hue = "pink", line = "faster free tickets" },
+	ticketKeep = { label = "Ticket back", icon = "ticket_gold", hue = "yellow", line = "chance to get a ticket back" },
+	recharge = { label = "Recharge", icon = "speed", hue = "cyan", line = "quicker recharge on charged weapons" },
+	core = { label = "Core value", icon = "core", hue = "violet", line = "more for every Core" },
+	bigHit = { label = "Double hit", icon = "double", hue = "red", line = "chance for a double hit" },
+} :: { [string]: Power }
 
 local function row(rarity: string, name: string, list: { { any } }): Row
 	local charms = {}
 	for i, entry in list do
-		charms[i] = { id = entry[1], name = entry[2], rarity = rarity, art = entry[3] }
+		charms[i] = { id = entry[1], name = entry[2], rarity = rarity, perk = entry[3], amount = entry[4], line = entry[5] }
 	end
 	return { rarity = rarity, name = name, charms = charms }
 end
@@ -33,112 +51,59 @@ end
 -- Common to Divine
 Charms.Rows = {
 	row("Common", "Pocket Finds", {
-		{ "lost_button", "Lost Button", {
-			"..bbbbb..", ".bbsssbb.", "bbsssssbb", "bssisissb", "bsssssssb",
-			"bssisissb", "bbsssssbb", ".bbsssbb.", "..bbbbb.." } },
-		{ "lucky_die", "Lucky Die", {
-			".........", ".wwwwwww.", ".wiwwwiw.", ".wwwwwww.", ".wwwrwww.",
-			".wwwwwww.", ".wiwwwiw.", ".wwwwwww.", "........." } },
-		{ "marble", "Marble", {
-			"..ttttt..", ".ttwssst.", "ttwsskkst", "ttsskkkst", "tsskkksst",
-			"tskkksstt", "tskkssstt", ".tssssst.", "..ttttt.." } },
-		{ "spare_key", "Spare Key", {
-			"...AAA...", "..AA.AA..", "..A...A..", "..AA.AA..", "...AAA...",
-			"....A....", "....AAA..", "....A....", "....AAA.." } },
+		{ "lost_button", "Lost Button", "bag", 0.03, "Ran off a coat years ago and never looked back." },
+		{ "lucky_die", "Lucky Die", "traits", 0.03, "Has only ever rolled sixes. Please do not ask how." },
+		{ "marble", "Marble", "reach", 0.04, "There is a whole galaxy in there, and it rolls." },
+		{ "spare_key", "Spare Key", "sales", 0.01, "Fits a door nobody has found yet." },
 	}),
 	row("Uncommon", "Snack Bar", {
-		{ "cherry_pair", "Cherry Pair", {
-			"......gg.", "....ggg..", "...g.g...", "..g...g..", ".rrr..rrr",
-			"rwrrr.wrr", "rrrrr.rrr", "rrrrr....", ".rrr....." } },
-		{ "pizza_slice", "Pizza Slice", {
-			"TTTTTTTTT", "aTTTTTTTa", ".yyyyyyy.", ".yrryyyy.", "..yryyy..",
-			"..yyyry..", "...yyy...", "...yry...", "....y...." } },
-		{ "popcorn_tub", "Popcorn Tub", {
-			"..c.cc...", ".cccwccc.", "cwccccwcc", "rwrwrwrwr", "rwrwrwrwr",
-			".wrwrwrw.", ".wrwrwrw.", ".wrwrwrw.", "..rwrwr.." } },
-		{ "fizz_cup", "Fizz Cup", {
-			"......rr.", ".....r...", ".wwwwrww.", ".sssssss.", ".skksskk.",
-			"..skkkks.", "..sskkss.", "..ssssss.", "...ssss.." } },
+		{ "cherry_pair", "Cherry Pair", "secondToy", 0.01, "Never seen apart. They bring a friend, too." },
+		{ "pizza_slice", "Pizza Slice", "crew", 0.03, "Workers move faster when lunch is watching." },
+		{ "popcorn_tub", "Popcorn Tub", "bag", 0.05, "Always full, however much you take." },
+		{ "fizz_cup", "Fizz Cup", "frenzyFill", 0.04, "Shaken once in 1987. Still fizzing." },
 	}),
 	row("Rare", "Arcade Bits", {
-		{ "joystick", "Joystick", {
-			"...rrr...", "..rrwrr..", "..rrrrr..", "...rrr...", "....S....",
-			"....S....", ".nnnnnnn.", "nnYnnnKnn", "nnnnnnnnn" } },
-		{ "prize_token", "Prize Token", {
-			"..aaaaa..", ".aAAAAAa.", "aAAyyAAAa", "aAyAAyAAa", "aAAyyAAAa",
-			"aAAAAyAAa", "aAAyyAAAa", ".aAAAAAa.", "..aaaaa.." } },
-		{ "tiny_cabinet", "Tiny Cabinet", {
-			".pppppp..", ".pYKNYp..", ".pppppp..", ".piiiip..", ".piNiip..",
-			".piiKip..", "pppppppp.", ".prvvyp..", ".pppppp.." } },
-		{ "headphones", "Headphones", {
-			"..kkkkk..", ".kk...kk.", "kk.....kk", "k.......k", "k.......k",
-			"vvv...vvv", "vKv...vKv", "vvv...vvv", ".v.....v." } },
+		{ "joystick", "Joystick", "gold", 0.05, "Knows every combo and will not stop telling you." },
+		{ "prize_token", "Prize Token", "sales", 0.02, "Worth one prize. It thinks it is the prize." },
+		{ "tiny_cabinet", "Tiny Cabinet", "ticketTime", 0.05, "Plays itself at night and keeps the tickets." },
+		{ "headphones", "Headphones", "frenzyTime", 0.5, "The song always lasts a little longer in here." },
 	}),
 	row("Epic", "Workshop", {
-		{ "mini_mallet", "Mini Mallet", {
-			".rrrrrrr.", "rrwrrrrrr", "rrrrrrrrr", ".rrrrrrr.", "....T....",
-			"....T....", "....T....", "....B....", "....B...." } },
-		{ "magnet", "Magnet", {
-			"rrr...rrr", "rrr...rrr", "rrr...rrr", "rrr...rrr", "rrr...rrr",
-			"rrrr.rrrr", ".rrrrrrr.", "..rrrrr..", "........." } },
-		{ "boom_ball", "Boom Ball", {
-			"......Y..", ".....T.Y.", "....T....", "..iiiii..", ".iiwiiii.",
-			"iiwiiiiii", "iiiiiiiii", ".iiiiiii.", "..iiiii.." } },
-		{ "zap_bolt", "Zap Bolt", {
-			".....YYY.", "....YYY..", "...YYY...", "..YYYYYY.", ".YYYYYY..",
-			"....YYY..", "...YYY...", "..YYY....", "..Y......" } },
+		{ "mini_mallet", "Mini Mallet", "damage", 0.04, "Rang the bell so hard it became a legend." },
+		{ "magnet", "Magnet", "reach", 0.1, "Very attractive. Its words." },
+		{ "boom_ball", "Boom Ball", "frenzyValue", 0.06, "Friendly until somebody finds the matches." },
+		{ "zap_bolt", "Zap Bolt", "recharge", 0.03, "Struck the same place twice, on purpose." },
 	}),
 	row("Legendary", "Treasure", {
-		{ "tiny_crown", "Tiny Crown", {
-			"A...A...A", "A...A...A", "AA.AAA.AA", "AAAAAAAAA", "AKAANAAKA",
-			"AAAAAAAAA", "aaaaaaaaa", ".........", "........." } },
-		{ "gem_ring", "Gem Ring", {
-			"...NNN...", "..NNwNN..", "...NNN...", "..AAAAA..", ".AA...AA.",
-			".A.....A.", ".A.....A.", ".AA...AA.", "..AAAAA.." } },
-		{ "trophy", "Trophy", {
-			"AAAAAAAAA", "A.AAwAA.A", "A.AAwAA.A", "AAAAAAAAA", "..AAAAA..",
-			"...AAA...", "....a....", "..aaaaa..", "..HHHHH.." } },
-		{ "star_blade", "Star Blade", {
-			".......dd", "......ddS", ".....ddS.", "....ddS..", "A..ddS...",
-			"AAddS....", ".AAS.....", ".BAA.....", "B..AA...." } },
+		{ "tiny_crown", "Tiny Crown", "sales", 0.04, "For very small kings and very big egos." },
+		{ "gem_ring", "Gem Ring", "core", 0.06, "The gem is bigger than the ring. That is the point." },
+		{ "trophy", "Trophy", "ticketKeep", 0.03, "First place in a contest it held for itself." },
+		{ "star_blade", "Star Blade", "damage", 0.06, "The stone would like it to stay, thank you." },
 	}),
 	row("Mythic", "Spell Shelf", {
-		{ "love_potion", "Love Potion", {
-			"...TTT...", "...ddd...", "...d.d...", "..dddd...", ".dKKKKd..",
-			"dKKwKKKd.", "dKwKKKKd.", "dKKKKKKd.", ".dddddd.." } },
-		{ "glow_shroom", "Glow Shroom", {
-			"..KKKKK..", ".KwKKKwK.", "KKKKwKKKK", "KwKKKKKwK", "KKKKKKKKK",
-			"...ccc...", "...cic...", "...ccc...", "..ccccc.." } },
-		{ "crystal_ball", "Crystal Ball", {
-			"..VVVVV..", ".VVwVVVV.", "VVwVVYVVV", "VVVVYYYVV", "VVVVVYVVV",
-			".VVVVVVV.", "..VVVVV..", ".aaaaaaa.", "aaaaaaaaa" } },
-		{ "moon_wand", "Moon Wand", {
-			".....YYY.", "....YY...", "....YY...", "....YY.Y.", ".....YYY.",
-			"....p....", "...p.....", "..p......", ".p......." } },
+		{ "love_potion", "Love Potion", "crew", 0.08, "One sniff and everybody loves their job." },
+		{ "glow_shroom", "Glow Shroom", "sizes", 0.08, "Eat one side to grow. Nobody knows which." },
+		{ "crystal_ball", "Crystal Ball", "traits", 0.08, "It sees something shiny in your future." },
+		{ "moon_wand", "Moon Wand", "bigHit", 0.02, "Swing it at midnight. Or whenever, really." },
 	}),
 	row("Divine", "Sky Box", {
-		{ "wish_star", "Wish Star", {
-			"....Y....", "....Y....", "...YYY...", "YYYYYYYYY", ".YYYwYYY.",
-			"..YYYYY..", "..YYYYY..", ".YYY.YYY.", ".Y.....Y." } },
-		{ "ring_planet", "Ring Planet", {
-			"..ooooo..", ".oooooooo", "ooeoooooN", "oooooooNN", "oooooNNNo",
-			"ooNNNoooo", "NNNoooooo", "NoooooooN", "..ooooo.." } },
-		{ "pocket_rocket", "Pocket Rocket", {
-			"....r....", "...rrr...", "..wwwww..", "..wNNww..", "..wNNww..",
-			"..wwwww..", ".rwwwwwr.", "rr.ooo.rr", "....Y...." } },
-		{ "halo_cloud", "Halo Cloud", {
-			"..NNNNN..", ".N.....N.", "..NNNNN..", "....ww...", "..wwwwww.",
-			".wwwwwwww", "wwiwwiwww", "wwwwwwwww", ".dddddddd" } },
+		{ "wish_star", "Wish Star", "secondToy", 0.03, "You already know what to do." },
+		{ "ring_planet", "Ring Planet", "bag", 0.15, "Room for everything, and a moon." },
+		{ "pocket_rocket", "Pocket Rocket", "damage", 0.1, "Three, two, one, everything breaks." },
+		{ "halo_cloud", "Halo Cloud", "sales", 0.08, "Rains gold, but only on nice people." },
 	}),
 } :: { Row }
 
 local byId: { [string]: Charm } = {}
+local byPerk: { [string]: { Charm } } = {}
 local rowOf: { [string]: Row } = {}
 Charms.Total = 0
 for _, info in Charms.Rows do
 	rowOf[info.rarity] = info
 	for _, charm in info.charms do
 		byId[charm.id] = charm
+		byPerk[charm.perk] = byPerk[charm.perk] or {}
+		table.insert(byPerk[charm.perk], charm)
 		Charms.Total += 1
 	end
 end
@@ -178,66 +143,54 @@ function Charms.roll(have: { [string]: boolean }, rarity: string, chance: number
 	return missing[math.min(math.floor(pick * #missing) + 1, #missing)]
 end
 
-local function colorOf(letter: string): ({ number }, boolean)
-	local hex = PALETTE[letter]
-	local neon = string.sub(hex, 1, 1) == "*"
-	local n = tonumber(string.sub(hex, -6), 16) :: number
-	return { n // 65536, n // 256 % 256, n % 256 }, neon
+-- whether the player has all of a rarity's row
+function Charms.full(have: { [string]: boolean }, rarity: string): boolean
+	local info = rowOf[rarity]
+	return info ~= nil and Charms.count(have, rarity) == #info.charms
+end
+
+-- what one charm gives this player: twice its amount once its row is full, 0 while it is missing
+function Charms.gives(have: { [string]: boolean }, charm: Charm): number
+	if have[charm.id] ~= true then
+		return 0
+	end
+	return charm.amount * (if Charms.full(have, charm.rarity) then Charms.Full else 1)
+end
+
+-- What all the charms a player has add to one perk. `have` may be missing: other players' states leave it out.
+function Charms.perk(have: { [string]: boolean }?, perk: string): number
+	local total = 0
+	if have and byPerk[perk] then
+		for _, charm in byPerk[perk] do
+			total += Charms.gives(have, charm)
+		end
+	end
+	return total
+end
+
+-- an amount as the screens write it: "+4%" or "+0.5s"
+function Charms.says(perk: string, amount: number): string
+	if Charms.Powers[perk].seconds then
+		return `+{math.round(amount * 10) / 10}s`
+	end
+	return `+{math.round(amount * 1000) / 10}%`
 end
 
 local made: { [string]: { Box } } = {}
 
--- A picture as few boxes as it takes, or with `flat` its outline alone, all in one color.
+-- A charm's shape as few boxes as it takes, or with `flat` only its outline, all in one color.
 function Charms.boxes(id: string, flat: boolean?): { Box }
 	local key = if flat then id .. " flat" else id
-	if made[key] then
-		return made[key]
-	end
-	local art = (byId[id] :: Charm).art
-	local used: { [number]: boolean } = {}
-	local function at(x: number, y: number): string?
-		if x > Charms.GRID or y > Charms.GRID or used[y * 16 + x] then
-			return nil
+	if not made[key] then
+		local model = Models[id]
+		local out: { Box } = {}
+		for i, box in if flat then model.shape else model.boxes do
+			local color = if flat then { 0, 0, 0 } else model.palette[box[7]]
+			out[i] = { x = box[1], y = box[2], z = box[3], w = box[4], h = box[5], d = box[6], color = color, neon = color[4] == 1 }
 		end
-		local letter = string.sub(art[y], x, x)
-		return if letter == "." then nil elseif flat then "#" else letter
+		made[key] = out
 	end
-	local out: { Box } = {}
-	for y = 1, Charms.GRID do
-		for x = 1, Charms.GRID do
-			local letter = at(x, y)
-			if not letter then
-				continue
-			end
-			local w, h = 1, 1
-			while at(x + w, y) == letter do
-				w += 1
-			end
-			local function full(line: number): boolean
-				for i = x, x + w - 1 do
-					if at(i, line) ~= letter then
-						return false
-					end
-				end
-				return true
-			end
-			while full(y + h) do
-				h += 1
-			end
-			for line = y, y + h - 1 do
-				for i = x, x + w - 1 do
-					used[line * 16 + i] = true
-				end
-			end
-			local color, neon = { 0, 0, 0 }, false
-			if not flat then
-				color, neon = colorOf(letter)
-			end
-			table.insert(out, { x = x - 1, y = y - 1, w = w, h = h, color = color, neon = neon })
-		end
-	end
-	made[key] = out
-	return out
+	return made[key]
 end
 
 return Charms

@@ -337,7 +337,7 @@ shoot("charm-found", function(root, compact)
 	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
 	Popups.place({ x = 0.5, inset = 0, top = 60, low = false })
 	Popups.banner({ kind = "charm", charm = "headphones", rarity = "Rare", text = "Headphones", level = 3, seconds = 3.2,
-		sub = "New charm! Arcade Bits 4/4. Row complete!" })
+		sub = "+0.5s Frenzy time and 1,500 coins! Arcade Bits 3/4" })
 	Mock.step(0.9)
 	return { draw = function() end }
 end)
@@ -429,11 +429,17 @@ data.won[byRarity.Common[1]], data.won[byRarity.Uncommon[2]] = 21, 3
 bookPage("toy", { "Entry_" .. byRarity.Common[1] })
 bookPage("toy-plain", { "Entry_" .. byRarity.Common[2] })
 bookPage("toy-unfound", { "Entry_" .. byRarity.Legendary[1] })
-bookPage("tools", { "TOOLS", "Entry_anvil" })
+bookPage("tools", { "TOOLS" })
+bookPage("tool", { "TOOLS", "Entry_hammer" })
+bookPage("tool-unfound", { "TOOLS", "Entry_nuke" })
 bookPage("machines", { "MACHINES" })
-bookPage("traits", { "TRAITS", "Entry_trait_galaxy" })
+bookPage("machines-drop", { "MACHINES", "Set_drop" })
+bookPage("machine", { "MACHINES", "Entry_claw_common_1" })
+bookPage("machine-unfound", { "MACHINES", "Entry_cannon_mythic_1" })
+bookPage("traits", { "TRAITS" })
+bookPage("trait", { "TRAITS", "Entry_trait_galaxy" })
 -- charms: a full row to claim, one claimed, one found just now, the rest partly there
-bookPage("charms", { "CHARMS" }, function(s: any)
+local function someCharms(s: any)
 	local before, claimed = s.charms, s.claimed
 	s.charms, s.claimed = {}, table.clone(claimed)
 	s.claimed["charms:Common:full"] = true
@@ -447,8 +453,13 @@ bookPage("charms", { "CHARMS" }, function(s: any)
 	return function()
 		s.charms, s.claimed = before, claimed
 	end
-end)
-bookPage("sizes", { "TRAITS", "Page_SIZES", "Entry_size_huge" })
+end
+bookPage("charms", { "CHARMS" }, someCharms)
+bookPage("charms-divine", { "CHARMS", "Set_charms:Divine" }, someCharms)
+bookPage("charm", { "CHARMS", "Entry_marble" }, someCharms)
+bookPage("charm-row", { "CHARMS", "Entry_popcorn_tub" }, someCharms)
+bookPage("charm-unfound", { "CHARMS", "Entry_ring_planet" }, someCharms)
+bookPage("size", { "TRAITS", "Entry_size_huge" })
 -- a rich, finished collection: a very long coin count, every reward claimed and big numbers
 local function rich(s: any)
 	local won, tools, seen, claimed, coins, levels = s.won, s.tools, s.seen, s.claimed, s.coins, s.toolLevels

@@ -74,12 +74,6 @@ Built from git history: PR titles are what players read. Versions: [changelog](.
 | `src/shared/ChangelogData.luau` | Generated from git history: never edit or regenerate in a pull request |
 | `tools/changelog/` | Builds it (`build.py`); `releases.json` names the major updates |
 | `art/icons/updates.py` | The major updates' icons |
-| `src/client/Book.luau` | The collection book |
-| `src/client/BookPage.luau` | A whole page: side buttons, one scroll, title bars, cards |
-| `src/client/BookView.luau` | The enlarged view beside a list |
-| `src/client/BookToys.luau` | The TOYS page, and a toy's best traits |
-| `src/client/BookParts.luau` | The book's pixel panels and benefit rows |
-| `src/client/BookStage.luau` | The book's turning showcase |
 | `src/client/Settings.luau` | The player's choices, for any client script |
 | `src/shared/Settings.luau` | What the settings menu offers |
 | `src/client/Preload.luau` | Loads and keeps every picture |
