@@ -80,16 +80,6 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				send(player, "openRebirth")
 			end
 		end)
-		for id, prompts in plot.gear do
-			for reach, prompt in prompts do
-				prompt.Triggered:Connect(function(player)
-					local session = owner(player)
-					if session then
-						Upgrades.gear(session, id, reach :: any)
-					end
-				end)
-			end
-		end
 	end
 
 	-- the walk-in shops: the counter opens the buy screen, a stand opens it on that item

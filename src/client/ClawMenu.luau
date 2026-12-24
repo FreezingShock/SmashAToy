@@ -283,7 +283,8 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 	local function drawList(state: any)
 		kit.clear(list)
 		local mine = state.tiers[state.tier]
-		local odds_ = Pool.odds(Economy, state.tier, mine.stage or 1)
+		-- a Lucky Potion changes what is rolled, so it changes what is shown
+		local odds_ = Pool.odds(Economy, state.tier, mine.stage or 1, { luck = state.luck ~= nil and state.luck.other > 1 })
 		for i, tier in state.tiers do
 			local color = colorOf(tier.rarity)
 			local own, picked = i == state.tier, i == chosen
