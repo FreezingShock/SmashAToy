@@ -162,20 +162,19 @@ Config.Claw = {
 	Answer = 1.5, -- seconds after touching a toy that the server's word may still come
 	LiftTime = 0.95,
 	CarrySpeed = 6.5, -- studs per second
-	-- the cards between the drop and the grab, in seconds
+	-- the cards between the drop and the grab, in seconds. Together 2 to 3, however many dice there are
 	Drift = {
-		Spin = 0.8, -- all dice tumble this long, then stop one by one
-		LockGap = 0.13,
-		Wait = 0.6, -- all of them stand there to be read before the first one goes
-		Gap = 0.55, -- from the card before to this one's hit
-		Blank = 0.24, -- the same for a hold face
-		Fly = 0.42, -- a die's flight from its place to the claw
+		Spin = 0.5, -- all dice tumble this long, then stop one by one
+		Stop = 0.25, -- from the first die that stops to the last
+		Wait = 0.6, -- from there until the dice start hitting, so that they can be read
+		Rush = 0.9, -- all of them hit within this, evenly spread
+		Fly = 0.32, -- a die's flight from its place to the claw; the next may leave before it is there
 		-- extra seconds the last dice keep tumbling before a rare roll, by its rank (DiceKinds)
 		Tease = { 0, 0.15, 0.3, 0.5, 0.7, 0.9, 1, 1.1, 1.3 },
 		-- how long an effect plays before the next card
-		Show = { pull = 0.3, twin = 0.7, trait = 1.3, scramble = 1.4, sweet = 0.9, grow = 1.6, enchant = 2.2, rankup = 2.4,
+		Show = { twin = 0.3, trait = 0.5, scramble = 0.5, sweet = 1.2, grow = 1.6, enchant = 2.2, rankup = 2.4,
 			jackpot = 2.8, mythic = 3.8, bigbang = 4.4, vault = 4.4, divine = 6.4 },
-		Settle = 0.35, -- after the last one, before the claw goes down
+		Settle = 0.2, -- after the last one, before the claw goes down
 		Follow = 11, -- how fast the claw swings to where a push sends it
 		Hop = 2.6, -- how high toys jump when they trade places
 		Lost = 4, -- with no answer for this long, the player aims again

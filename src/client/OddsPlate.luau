@@ -1,6 +1,7 @@
 -- The "1 in N" plate of a reveal: the toy's rarity and the chance it came with, as one thing. The number rolls up
 -- on wheels like a mileage counter, through every size on the way, while the plate climbs from Common to the
 -- toy's own rarity and is dressed richer at each one (RarityDress). Then the final words are stamped on.
+-- A rare dice roll wears the same plate, climbing through the rolls instead (`ladder`, client/RollShow).
 -- How fast it climbs is OddsRoll's; anything else that shows "1 in N" uses `Tag.odds` or `Pool.oneIn`.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -125,15 +126,29 @@ local function reach(goal: number): number
 	return count * WHEEL + (if tenths then 1 else (count - 1) // 3) * COMMA + LEAD + SPACE * 2
 end
 
--- `low` is how far its bottom edge is from the bottom of the page. `beat` hears each rarity on the way, and true
+-- what the plate climbs: a label, a color and how richly it is dressed (RarityDress, 1 to 7) at each step
+export type Rung = { tag: Tag.Spec, color: Color3, dress: number }
+
+local function rarities(): { Rung }
+	local out = {}
+	for i, name in Rarity.Order do
+		out[i] = { tag = Tag.rarity(name), color = RarityDress.color(i), dress = i }
+	end
+	return out
+end
+
+-- `tier` is the step of the ladder it ends on: the toy's rarity, or what `ladder` holds instead. `unit` stands
+-- under the number and says what it counts. `low` is how far its bottom edge is from the bottom of the page. `beat` hears each rarity on the way, and true
 -- with the last one: the scene behind moves with it.
-function OddsPlate.new(layer: Instance, compact: boolean, look: { chance: number, tier: number, low: number, beat: ((number, boolean) -> ())? }): Plate
+function OddsPlate.new(layer: Instance, compact: boolean, look: { chance: number, tier: number, low: number, beat: ((number, boolean) -> ())?, ladder: { Rung }?, unit: string? }): Plate
 	local L = if compact then PHONE else WIDE
 	local tier, goal = look.tier, OddsRoll.goal(look.chance)
-	local long = goal >= FULL
-	local width, height = L.width + L.wider * tier, L.height + (if long then L.sub else 0)
+	local ladder = look.ladder or rarities()
+	local grade = ladder[tier].dress
+	local long = goal >= FULL or look.unit ~= nil
+	local width, height = L.width + L.wider * grade, L.height + (if long then L.sub else 0)
 	-- a common toy with a wild trait is still a big moment
-	local party = math.clamp(math.max(tier, math.floor(math.log10(goal)) + 1), 1, #Rarity.Order)
+	local party = math.clamp(math.max(grade, math.floor(math.log10(goal)) + 1), 1, #Rarity.Order)
 
 	local root = Ui.clear({ Name = "Chance", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -look.low), Size = UDim2.fromOffset(width, height), Visible = false, ZIndex = 3, Parent = layer })
 	local plate, rim = Ui.card({ Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = root }, C.text)
@@ -142,29 +157,29 @@ function OddsPlate.new(layer: Instance, compact: boolean, look: { chance: number
 
 	local top = Ui.clear({ Name = "Rarity", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(1, 0, 0, L.tag + 14), ZIndex = 6, Parent = root })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Parent = top })
-	local _, name = Tag.new(top, Tag.rarity(Rarity.Order[1]), L.tag)
+	local _, name = Tag.new(top, ladder[1].tag, L.tag)
 
-	-- one light for every rarity, lit up to the one it is at
+	-- one light for every step, lit up to the one it is at
 	local pips = Ui.clear({ Name = "Pips", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -L.pip.Y * 1.4), Size = UDim2.new(1, 0, 0, L.pip.Y), ZIndex = 2, Parent = root })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		Padding = UDim.new(0, L.gap), Parent = pips })
 	local lights = {}
-	for i = 1, #Rarity.Order do
+	for i = 1, #ladder do
 		lights[i] = Ui.box({ Name = "Pip", Size = UDim2.fromOffset(L.pip.X, L.pip.Y), LayoutOrder = i, Parent = pips }, 0)
 		Ui.border(lights[i], if compact then 1 else 2)
 	end
 
 	local room = width - L.pad * 2
-	local group, write, tint = wheels(root, goal, math.min(L.digits, math.floor(room / reach(goal))), L.middle, RarityDress.color(1))
+	local group, write, tint = wheels(root, goal, math.min(L.digits, math.floor(room / reach(goal))), L.middle, ladder[1].color)
 	local said = Pool.oneIn(look.chance)
 	local value = Ui.text({ Name = "Value", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, L.middle), Size = UDim2.new(1, 0, 0, L.digits * 1.4), FontFace = Theme.Fonts.value,
-		TextSize = math.floor(L.digits * (0.98 + tier * 0.03)), TextColor3 = C.text, Text = said, Visible = false, ZIndex = 7, Parent = root })
+		TextSize = math.floor(L.digits * (0.98 + grade * 0.03)), TextColor3 = C.text, Text = said, Visible = false, ZIndex = 7, Parent = root })
 	Theme.outline(value, nil, 0.08)
 	local ink = Ui.make("UIGradient", { Rotation = 90, Parent = value })
 	local whole: TextLabel? = nil
 	if long then
 		local text = Ui.text({ Name = "Whole", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -L.pip.Y * 2.7), Size = UDim2.new(1, 0, 0, L.sub), FontFace = Theme.Fonts.value,
-			TextSize = L.sub, TextColor3 = C.soft, Text = "1 in " .. Ui.number(goal), Visible = false, ZIndex = 7, Parent = root })
+			TextSize = L.sub, TextColor3 = C.soft, Text = if not look.unit then "1 in " .. Ui.number(goal) elseif goal >= FULL then `{Ui.number(goal)} {look.unit}` else look.unit, Visible = false, ZIndex = 7, Parent = root })
 		Theme.outline(text, nil, 0.08)
 		whole = text
 	end
@@ -175,15 +190,15 @@ function OddsPlate.new(layer: Instance, compact: boolean, look: { chance: number
 			return
 		end
 		worn = rung
-		local color = RarityDress.color(rung)
+		local color = ladder[rung].color
 		rim(color:Lerp(C.text, 0.15))
 		wash.Color = ColorSequence.new(color:Lerp(C.window, 0.45), C.window)
-		name(Tag.rarity(Rarity.Order[rung]))
+		name(ladder[rung].tag)
 		tint(color)
 		for i, light in lights do
-			light.BackgroundColor3 = if i <= rung then RarityDress.color(i):Lerp(C.text, 0.2) else C.edge:Lerp(C.well, 0.45)
+			light.BackgroundColor3 = if i <= rung then ladder[i].color:Lerp(C.text, 0.2) else C.edge:Lerp(C.well, 0.45)
 		end
-		dress(rung)
+		dress(ladder[rung].dress, ladder[rung].color)
 	end
 
 	local settled = false
@@ -195,7 +210,7 @@ function OddsPlate.new(layer: Instance, compact: boolean, look: { chance: number
 		root.Visible = true
 		wear(tier)
 		group.Visible, value.Visible = false, true
-		ink.Color = ColorSequence.new(C.text, RarityDress.color(tier):Lerp(C.text, 0.3))
+		ink.Color = ColorSequence.new(C.text, ladder[tier].color:Lerp(C.text, 0.3))
 		if whole then
 			whole.Visible = true
 		end
@@ -243,7 +258,7 @@ function OddsPlate.new(layer: Instance, compact: boolean, look: { chance: number
 		end
 		settle()
 		-- it lands
-		local color = RarityDress.color(tier)
+		local color = ladder[tier].color
 		Anim.punch(root, 1.06 + party * 0.02)
 		Anim.show(value, { from = 1.5 + party * 0.12, rise = 0, seconds = 0.26 })
 		Fx.play(if party >= 4 then "card_stamp" else "card_plain", 1 + party * 0.06)
