@@ -10,14 +10,14 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 
 - Nate loves the new machines and arrows: keep the look and feel; fix bugs and speed.
 - Every chance is shown before a play is paid for, from `Odds.luau`. The Robux shop depends on it.
-- One pool per machine (Nate): all seven rarities drop at every level (`Pool.luau`). A Divine is 1 in 10,000,000 at Common I, 1 in 100 at Divine I.
+- One pool per machine (Nate): every level drops all seven rarities (`Pool.luau`). A Divine is 1 in 10,000,000 at Common I, 1 in 100 at Divine I.
 - The reveal counts up "1 in N", that toy's chance, while its cards slide in row by row (Nate).
 - Side cards (Nate): Smash Value, Core Value and the set always, "Your best" only when true, a Common fewer (`RevealCards.specs`).
 - Plays are at the player's own machine, or a free Common I one for someone who cannot pay.
 - A paid play is charged at GRAB, after every toy's chance shows (`Landing`); BACK or time out buys nothing.
 - No steering (Nate): the player picks a toy and the claw goes there. Over a gap it takes the nearest (`Claw.settle`); no card leaves it over the shaft (`Claw.offHole`).
 - Then five cards roll and move the claw or the toys (Nate): nothing to time. A press only skips, from the second play on.
-- The cards sit in one centred row along the bottom (Nate). Put nothing in the top middle: the claw hangs there.
+- The cards sit in a centred row at the bottom (Nate). Keep the top middle clear: the claw hangs there.
 
 ## Lessons
 

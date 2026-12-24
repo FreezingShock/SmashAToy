@@ -9,7 +9,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 ## Rules
 
 - Coins and the bag count are top right (Nate), both built on `CounterPlate`. Ten slots on keys 1 to 9 and 0, paging past ten (Nate).
-- Never cover the claw, the prize or the player with a pop-up.
+- Pop-ups never cover the claw, prize or player.
 - A number that something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
 - Count a timer down in the client every frame. Waiting for the server's next state made it stand still.
 
@@ -17,23 +17,21 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 - Roblox changes chat in 2027 (May, perhaps February): read [chat](../reference/chat.md) before touching it, and recheck its links.
 - An entrance moves a cell around a thing (`Anim.cell`), never the thing, which may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
-- Preview floating numbers mid-flight, with the longest toy name.
+- Preview floating numbers mid-flight, longest name.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
 - Text placed by drawn width: wait for scale 1, or every hit restarts it.
 - A badge is recognized by its outline alone. Judge shapes at 42 px with an icon on top.
 - `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
-- Phones keep slots a thumb wide and page. Slots shrunk to fit are too small to tap.
+- Phones keep slots a thumb wide and page: shrunk slots are too small to tap.
 - On phones the pop-ups stack under the toy bar with no spare room: 28 units of tag height already pushes the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
 - A phone window with buttons along its foot returns `notices = kit.notices(compact, x)`, so pop-ups use its header.
-- Prompts move in `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
-- On a phone a window's own buttons are where pop-ups would go. A window with buttons along its foot returns `notices = kit.notices(compact, x)`, room in its header.
-- Prompts and `UpgradeCard` move in `PromptBody.luau`.
+- Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
 - The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
 - Move a voxel shape as one: arrowheads whose cubes hopped alone fell into loose dots (Nate).
 - A goal is reached where its prompt works.
 - To `CoinFly` a 30 fps film is a slow device: step the mock at 1/60, twice a frame.
 - Phones can join with a tiny window: width-sized parts must be rebuilt (`tests/hud_grow`).
-- Previews draw a rich-text `size` far too big: use `TextScaled`.
+- Previews draw rich-text `size` too big: use `TextScaled`.
 - Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
 - A touch screen's follow camera undoes a script's turn: go Scriptable and hand back (`Guide.luau`), or lay the view on after it (`CombatCam.luau`).
 - Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. Dims cover the notch; words never go there.
