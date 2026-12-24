@@ -178,6 +178,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Film kit, 16:9: the shots of the `page` set | film | `record.py --landscape`, then `Kit.run({{"film", "page"}})`: 17 takes, 1920x1080. W1 rides to the reveal; U1 shows the claw's whole rebuild; T1 to T3 keep the toy in the frame; W3 has workers hitting toys in their zones; S11 fits the serpent and the blast |
 | No down arrow on the SMASH step | hud | With the guide card on SMASH: the floor arrows lead to the pad and the pad, then the toy, is outlined; no big arrow and no column of light. WIN, GRAB and SELL still have theirs |
 | Left corners of the BOOK and ODDS side rows | ui | BOOK and a machine's ODDS: every side row, lit and unlit, and each section header steps round all four corners |
 | The owner's admin panel and chat commands | admin | On the owner's account: press / then Enter, the panel opens; type /coins 5k, the coins arrive and nothing shows in chat or over the head; /adminchat turns the box pink and words stay on your screen; /fly, /noclip, /hide; Reset a save asks SURE?, then sends you out and the next join starts new. With a second account in the same server: it sees none of it, its typed /coins is an ordinary message, and it has no `OwnerKit` in PlayerGui. Phone view of all five tabs. Ban and /sayall only work in a published game |
