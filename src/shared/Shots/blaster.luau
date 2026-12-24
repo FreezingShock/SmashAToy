@@ -38,6 +38,9 @@ function Blaster.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 		local x = t / 0.14
 		local ahead = shot.from + Kit.toward(shot.from, shot.to) * 0.8
 		put("puff", "Ball", CFrame.new(ahead), Vector3.one * (0.8 + 2 * x), Color3.fromRGB(255, 246, 220), 0.35 + 0.65 * x)
+		Kit.sheet(put, "pop", "Flare", ahead, 3 + 4 * x, Kit.WHITE, Kit.calm(shot, 0.1 + 0.9 * x))
+		Kit.sheet(put, "popglow", "Flash", ahead, 5 + 2 * x, (Kit.tints(shot, COLORS[4], COLORS[1], Kit.WHITE)), Kit.calm(shot, 0.2 + 0.8 * x))
+		Kit.flat(put, "popring", "Ring", Kit.aim(ahead, shot.to) * CFrame.Angles(math.pi / 2, 0, 0), 1 + 5 * Kit.out(x), COLORS[3], 0.05 + 0.95 * x)
 	end
 	for i = 1, MARBLES do
 		local goal, color = spot(shot, i), COLORS[i % #COLORS + 1]
@@ -48,7 +51,8 @@ function Blaster.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 			put("marble" .. i, "NeonBall", CFrame.new(at), Vector3.one * 0.75, color)
 			local tail = shot.from:Lerp(goal, math.max(0, x - 0.28))
 			if (at - tail).Magnitude > 0.2 then
-				Kit.stick(put, "tail" .. i, "Neon", tail, at, 0.3, color, 0.5)
+				Kit.stick(put, "tail" .. i, "Neon", tail, at, 0.22, color, 0.35)
+				Kit.ray(put, "glow" .. i, tail, at + (at - tail) * 0.5, 1.7, color, 0.25)
 			end
 		elseif x >= 1 then
 			local since = t - shot.delay
@@ -71,6 +75,15 @@ function Blaster.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 			local flat = goal + (away * (7 + 5 * Kit.rand(shot.seed, i + 5)) + side) * since
 			local size = 0.75 * (1 - Kit.ramp(since, AFTER * 0.75, AFTER))
 			put("marble" .. i, "NeonBall", CFrame.new(flat.X, y, flat.Z), Vector3.one * math.max(size, 0.05), color)
+			-- each one bursts where it hit, in its own color
+			local burst = Kit.ramp(since, i * 0.012, 0.3 + i * 0.012)
+			if burst > 0 and burst < 1 then
+				Kit.sheet(put, "hit" .. i, "Wave", goal, 0.8 + 4.4 * Kit.out(burst), color, 0.05 + 0.95 * burst)
+				Kit.sheet(put, "hitglow" .. i, "Flash", goal, 3.6 * (1 - burst * 0.5), color, Kit.calm(shot, 0.1 + 0.9 * burst))
+				if i % 2 == 1 then
+					Kit.sheet(put, "hitstar" .. i, "Flare", goal, 1.5 + 3 * Kit.out(burst), Kit.WHITE, Kit.calm(shot, burst))
+				end
+			end
 		end
 	end
 end

@@ -11,6 +11,7 @@
 -- `free` is a click with no toy near: a shooter starts side on, turns, and shoots at the floor.
 -- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
 -- Cuts, ToyView). Then: NODE_MODULES=... node tools/weapons/render.mjs <out.jsonl> <out.mp4 | out.jpg>
+-- TIER=0..5 is the stage of the weapon.
 -- The walking animation and Roblox's particles are only roughly stood in for.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -108,7 +109,7 @@ if info.bare then
 	get(server, "GloveView").wear(character, tonumber(process.env.GLOVES) or 1)
 	tool = character
 else
-	tool = get(server, "ToolView").new(info)
+	tool = get(server, "ToolView").new(info, tonumber(process.env.TIER) or 0)
 	tool.Parent = character
 	local hand = made.RightHand or made["Right Arm"]
 	local gripAt = if kind == "r6" then CF.new(0, -1, 0) else CF.new(0, -0.15, 0)
@@ -368,6 +369,20 @@ local function putPart(p)
 		put(p.CFrame, p.Size, p.Color, if shape == "Block" then nil else shape, if p.Material then p.Material.Name else nil, if clear > 0 then clear else nil)
 	end
 end
+-- the glowing pictures of a shot (client/Shots): Beams that face the camera or lie flat
+local sheets: { any } = {}
+local function putSheet(p, beam)
+	local at, across, up = p.Position, p.CFrame.RightVector, p.CFrame.LookVector
+	local long = (beam.Attachment1.Position - beam.Attachment0.Position).Magnitude
+	if beam.FaceCamera then
+		up = across:Cross(at - Mock.workspace.CurrentCamera.CFrame.Position)
+		up = if up.Magnitude > 1e-3 then up.Unit else p.CFrame.UpVector
+	end
+	across, up = across * long / 2, up * beam.Width0 / 2
+	local c = beam.Color.Keypoints[1].Value
+	table.insert(sheets, { sprites[beam.Texture] or "glow", { round(at.X), round(at.Y), round(at.Z) }, { round(across.X), round(across.Y), round(across.Z) },
+		{ round(up.X), round(up.Y), round(up.Z) }, { round(c.R), round(c.G), round(c.B) }, round(beam.Transparency.Keypoints[1].Value), beam.LightEmission, if (beam.ZOffset or 0) > 0 then 1 else 0 })
+end
 local ribbon = {}
 local trail
 for _, d in tool:GetDescendants() do
@@ -547,7 +562,7 @@ for frame = 1, math.floor(seconds * FPS) do
 		table.insert(heard, { (frame - 1) / FPS, one.id, one.speed, one.volume or 1 })
 	end
 	table.clear(Mock.heard)
-	parts = {}
+	parts, sheets = {}, {}
 	for _, p in character:GetDescendants() do
 		if p:IsA("BasePart") then
 			putPart(p)
@@ -562,6 +577,10 @@ for frame = 1, math.floor(seconds * FPS) do
 	for _, folder in Mock.workspace:GetChildren() do
 		if folder.Name == "Shot" then
 			putPart(folder)
+			local beam = folder:FindFirstChildOfClass("Beam")
+			if beam then
+				putSheet(folder, beam)
+			end
 			local light = folder:FindFirstChildOfClass("PointLight")
 			if light then
 				local at, c = folder.Position, light.Color
@@ -666,7 +685,7 @@ for frame = 1, math.floor(seconds * FPS) do
 		cam = { at = { round(at.X), round(at.Y), round(at.Z) }, look = { round(look.X), round(look.Y), round(look.Z) },
 			up = { round(up.X), round(up.Y), round(up.Z) }, fov = round(lens.FieldOfView) }
 	end
-	table.insert(lines, serde.encode("json", { parts = parts, cam = cam, sprites = pictures, lamp = lamp, tags = tags, numbers = hitNumbers }))
+	table.insert(lines, serde.encode("json", { parts = parts, cam = cam, sprites = pictures, sheets = sheets, lamp = lamp, tags = tags, numbers = hitNumbers }))
 end
 fs.writeFile(out, table.concat(lines, "\n"))
 if soundsOut then

@@ -4,8 +4,8 @@ return {
 	grip = 0,
 	far = true,
 	jolt = { 0, 1.6 },
-	tip = { 0, 1.6, 0 },
-	points = { muzzle = { 0, 1.6, 0 } },
+	tip = { 0, 1.9, 0 },
+	points = { muzzle = { 0, 1.9, 0 } },
 	carry = { right = { 56, 0, 0 }, rightElbow = { 32 } },
 	hide = { bomb = { 0.3, 5 } },
 	moves = {

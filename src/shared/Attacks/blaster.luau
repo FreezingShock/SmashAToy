@@ -4,9 +4,9 @@ return {
 	grip = -0.2,
 	far = true,
 	jolt = { 0.4, 0 },
-	tip = { 0, 1, -2.25 },
-	points = { muzzle = { 0, 1, -2.25 } },
-	joints = { barrel = { at = { 0, 1, -1.5 } }, marbles = { at = { 0, 2.25, 0 } } },
+	tip = { 0, 1.08, -2 },
+	points = { muzzle = { 0, 1.08, -2 } },
+	joints = { barrel = { at = { 0, 1.08, -1.1 } }, marbles = { at = { 0, 2.42, 0 } } },
 	carry = { right = { 70, 0, 0 }, rightElbow = { 16 } },
 	off = { 0, 0.75, -0.9 },
 	moves = {

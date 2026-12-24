@@ -4,8 +4,8 @@ return {
 	grip = -0.2,
 	far = true,
 	jolt = { 1.2, 0 },
-	tip = { 0, 1.05, -2.3 },
-	points = { muzzle = { 0, 1.05, -2.3 }, vent = { 0, 1.05, 1.9 } },
+	tip = { 0, 1.18, -2.3 },
+	points = { muzzle = { 0, 1.18, -2.3 }, vent = { 0, 1.2, 1.9 } },
 	carry = { right = { 66, 0, 0 }, rightElbow = { 22 } },
 	off = { 0, 0.2, -1.1 },
 	hide = { nose = { 0.16, 1.5 } }, -- the rocket has left the tube

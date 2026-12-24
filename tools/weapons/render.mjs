@@ -1,5 +1,5 @@
 // NODE_MODULES=<folder with three> node tools/weapons/render.mjs <film.jsonl> <out.mp4 | out.jpg> [frames, like 10,20,40]
-// Films what film.luau wrote; with frame numbers it draws those side by side as one picture.
+// Films what film.luau wrote; with frame numbers it draws those side by side as one picture. SIZE=1800x600 sets another size.
 // A preview: the light and bloom are only close to Roblox's.
 import { createServer } from 'node:http'
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs'
@@ -9,7 +9,8 @@ import path from 'node:path'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const [json, out, only] = process.argv.slice(2), lines = readFileSync(json, 'utf8').split('\n')
 const here = path.dirname(new URL(import.meta.url).pathname), sprites = path.join(here, '../../art/particles/png')
-const [W, H] = only ? [640, 480] : [960, 540]
+const [W, H] = process.env.SIZE ? process.env.SIZE.split('x').map(Number) : only ? [640, 480] : [960, 540]
+const stack = process.env.SIZE ? 'vstack' : 'hstack' // wide pictures go under each other
 const map = '<script type="importmap">{"imports":{"three":"/m/three/build/three.module.js","three/addons/":"/m/three/examples/jsm/"}}</script>'
 const server = createServer((req, res) => {
   const url = req.url.split('?')[0]
@@ -32,7 +33,7 @@ let film
 if (only) {
   const files = []
   for (const i of only.split(',')) { files.push(`${out}.${i}.jpg`); writeFileSync(files.at(-1), await shot(+i)) }
-  film = run([...files.flatMap(f => ['-i', f]), '-filter_complex', files.length > 1 ? `hstack=inputs=${files.length}` : 'null', '-q:v', '3', out])
+  film = run([...files.flatMap(f => ['-i', f]), '-filter_complex', files.length > 1 ? `${stack}=inputs=${files.length}` : 'null', '-q:v', '3', out])
   await new Promise(done => film.on('close', done)); files.forEach(f => unlinkSync(f))
 } else {
   film = run(['-f', 'image2pipe', '-r', '30', '-i', '-', '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', out])

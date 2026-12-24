@@ -1,12 +1,20 @@
 --!strict
--- Pocket Black Hole: a dark ball is thrown to the toy and opens. Rings spin up, blocks are dragged
--- off in spirals and swallowed, then it snaps shut.
+-- Pocket Black Hole: a seed is thrown to the toy and tears open. A ball of nothing with a ring of bent
+-- light round it, a disc that runs from white-hot to blue, sparks racing round it and light pouring
+-- out of its poles. Blocks are pulled off the toy, stretched, set alight and swallowed. Then it
+-- falls in on itself and lets go of every color at once.
 local Kit = require(script.Parent.Kit)
 
-local VOID, VIOLET, PINK = Color3.fromRGB(10, 6, 24), Color3.fromRGB(150, 84, 255), Color3.fromRGB(255, 110, 230)
+local rgb = Color3.fromRGB
+local VOID, HOT = Color3.new(0, 0, 0), rgb(255, 240, 206)
+-- the disc from the inside out, as gas that falls in really glows: hottest in the middle
+local BANDS = {
+	rgb(255, 250, 232), rgb(255, 226, 150), rgb(255, 176, 74), rgb(255, 116, 62), rgb(255, 76, 130), rgb(236, 74, 220), rgb(150, 88, 255), rgb(84, 130, 255), rgb(70, 214, 255),
+}
 local FLY = 0.24 -- share of the delay it is in the air
-local SNAP = 0.45 -- seconds after the hit
-local TILT = CFrame.Angles(math.rad(24), 0, math.rad(14))
+local CRUNCH = 0.2 -- seconds after the hit until it is a point
+local SNAP = 1.15 -- and until the last spark is gone
+local TILT = CFrame.Angles(math.rad(30), 0, math.rad(20))
 
 local Blackhole = {}
 
@@ -14,75 +22,170 @@ local function size(shot: Kit.Shot): number
 	return math.clamp(math.max(shot.half.X, shot.half.Z) * 0.75, 2.4, 6)
 end
 
+-- it opens in the air in front of the toy, clear of the pad, so that all of it is seen
+local function heart(shot: Kit.Shot): Vector3
+	local big = size(shot)
+	local back = (shot.from - shot.to) * Vector3.new(1, 0, 1)
+	local out = if back.Magnitude > 0.1 then back.Unit * math.min(big * 0.95, back.Magnitude * 0.5) else Vector3.zero
+	return Vector3.new(shot.to.X, math.max(shot.to.Y + big * 0.12, shot.floor + big * 0.95), shot.to.Z) + out
+end
+
 function Blackhole.length(shot: Kit.Shot): number
 	return shot.delay + SNAP
 end
 
+function Blackhole.at(shot: Kit.Shot, t: number): Vector3
+	return if t < shot.delay * FLY then Kit.arc(shot.from, heart(shot), shot.delay * FLY, 40, t) else heart(shot)
+end
+
+-- the hole and everything that turns round it, `wide` across
+local function hole(shot: Kit.Shot, t: number, put: Kit.Put, at: Vector3, wide: number, bright: number)
+	local center = CFrame.new(at)
+	local tilt = center * TILT * CFrame.Angles(math.sin(t * 2.2) * 0.07, 0, math.cos(t * 1.7) * 0.07)
+	local dim = 1 - bright
+	put("void", "NeonBall", center, Vector3.one * wide, VOID)
+	-- light bent round it: a thin white ring, and the far side of the disc seen over the top
+	Kit.sheet(put, "photon", "Halo", at, wide * 1.3, HOT, dim)
+	Kit.sheet(put, "photon2", "Halo", at, wide * 1.42, BANDS[4], 0.3 + dim)
+	Kit.sheet(put, "lens", "Halo", at, wide * 1.72, BANDS[5], 0.4 + dim * 0.6)
+	Kit.sheet(put, "haze", "Glow", at, wide * 4.6, rgb(120, 70, 255), Kit.calm(shot, 0.6 + dim * 0.5))
+	-- the disc
+	local n = #BANDS
+	for i, color in BANDS do
+		local breathe = 1 + 0.02 * math.sin(t * 9 + i)
+		Kit.flat(put, "band" .. i, "Ring", tilt, wide * (1.42 + (i - 1) * 0.27) * breathe, color, math.min(0.95, 0.12 + (i / n) ^ 2 * 0.35 + dim * 0.6))
+	end
+	-- hot lumps in it: the closer in, the faster round, and longer for it
+	local lumps = Kit.count(shot, 26)
+	for i = 1, lumps do
+		local x = (i - 0.5) / lumps
+		local r = wide * Kit.mix(0.74, 1.72, x)
+		local a = i * 2.39996 - t * 15 / (r / wide) ^ 1.5
+		local color = BANDS[math.clamp(1 + math.floor(x * n), 1, n)]
+		put("lump" .. i, "Neon", tilt * CFrame.Angles(0, a, 0) * CFrame.new(r, 0.03 * wide * math.sin(i * 5 + t * 6), 0),
+			Vector3.new(wide * 0.045, wide * 0.04, wide * Kit.mix(0.55, 0.2, x)), color, 0.05 + dim * 0.6)
+	end
+	-- light out of the poles
+	for i, s in { 1, -1 } do
+		local long = wide * (1.9 + 0.25 * math.sin(t * 23 + i)) * bright
+		local up = tilt.UpVector * s
+		Kit.ray(put, "jet" .. i, at + up * wide * 0.3, at + up * long * 1.5, wide * 0.55, BANDS[7], 0.15 + dim)
+		Kit.ray(put, "jetcore" .. i, at + up * wide * 0.35, at + up * long * 1.2, wide * 0.2, Kit.WHITE, 0.05 + dim)
+	end
+end
+
 function Blackhole.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	local d, big = shot.delay, size(shot)
-	local opens = d * FLY
+	local main, second = Kit.tints(shot, BANDS[7], BANDS[9], HOT)
+	local opens, middle = d * FLY, heart(shot)
 	if t < opens then
-		local at = Kit.arc(shot.from, shot.to, opens, 40, t)
-		put("void", "Ball", CFrame.new(at), Vector3.one, VOID)
-		put("halo", "NeonBall", CFrame.new(at), Vector3.one * 1.35, VIOLET, 0.65)
+		-- the seed, already pulling light in, with a tail of colors
+		local at = Blackhole.at(shot, t)
+		put("void", "NeonBall", CFrame.new(at), Vector3.one * 0.9, VOID)
+		Kit.sheet(put, "photon", "Halo", at, 1.5, HOT, 0)
+		Kit.sheet(put, "haze", "Glow", at, 4.4, main, 0.15)
+		Kit.flat(put, "band1", "Ring", CFrame.new(at) * CFrame.Angles(t * 9, 0, t * 13), 2.4, BANDS[3], 0.05)
+		Kit.flat(put, "band2", "Ring", CFrame.new(at) * CFrame.Angles(-t * 11, 0, t * 8), 2.9, second, 0.1)
+		for i = 1, 6 do
+			local a, b = t - (i - 1) * 0.022, t - i * 0.022
+			if b > 0 then
+				Kit.ray(put, "tail" .. i, Blackhole.at(shot, b), Blackhole.at(shot, a), 1.3 * (1 - i / 8), BANDS[i + 3], 0.1 + i * 0.1)
+			end
+		end
 		return
 	end
 	local since = t - d
-	local open = Kit.out(Kit.ramp(t, opens, d * 0.75))
-	-- the last breath: it swells, then falls in on itself
-	local shut = if since < 0 then 1 else math.max(0, 1 + 0.25 * math.sin(math.min(1, since / 0.12) * math.pi) - Kit.ramp(since, 0.1, 0.24))
+	local open = Kit.out(Kit.ramp(t, opens, d * 0.62))
+	-- it tears open past its size and settles, and swells before it falls in on itself
+	open *= 1 + 0.3 * math.sin(math.pi * Kit.ramp(t, opens, d * 0.7))
+	local shut = if since < 0 then 1 else math.max(0, 1 + 0.35 * math.sin(math.min(1, since / 0.1) * math.pi) - Kit.ramp(since, 0.07, CRUNCH) ^ 2)
 	local wide = big * open * shut
-	local center = CFrame.new(shot.to)
-	if wide > 0.05 then
-		local wobble = 1 + 0.03 * math.sin(t * 30)
-		put("void", "Ball", center, Vector3.one * wide * wobble, VOID)
-		put("halo", "NeonBall", center, Vector3.one * wide * 1.18, VIOLET, 0.86)
-		put("halo2", "NeonBall", center, Vector3.one * wide * 1.5, VIOLET, 0.94)
-		-- two rings of glowing blocks, turning at different speeds
-		for ring = 1, 2 do
-			local n = Kit.count(shot, if ring == 1 then 16 else 22)
-			local r = wide * (if ring == 1 then 0.95 else 1.4)
-			for i = 1, n do
-				local a = i / n * math.pi * 2 + t * (if ring == 1 then 9 else 5.5)
-				local thin = 0.35 + 0.65 * (((i * 5) % n) / n)
-				put("ring" .. ring .. "_" .. i, "Neon", center * TILT * CFrame.Angles(0, -a, 0) * CFrame.new(r, 0, 0),
-					Vector3.new(wide * 0.13 * thin, 0.12, r * 6.6 / n), if ring == 1 then PINK:Lerp(Color3.new(1, 1, 1), thin * 0.4) else VIOLET, 0.1 + 0.45 * (1 - thin))
+	if wide > 0.06 then
+		hole(shot, t, put, middle, wide, math.min(1, open))
+		-- waves of space falling in along the pad
+		for i = 1, 2 do
+			local x = (t * 2.6 + i / 2) % 1
+			Kit.flat(put, "fall" .. i, "Ring", CFrame.new(middle.X, shot.floor + 0.2 + i * 0.05, middle.Z), big * 6 * (1 - x) ^ 1.3, if i == 1 then main else second, 1 - 0.75 * math.sin(x * math.pi))
+		end
+	end
+	-- the rip that opens it
+	local rip = Kit.ramp(t, opens, opens + 0.3)
+	if rip > 0 and rip < 1 then
+		Kit.sheet(put, "rip", "Flare", middle, big * 3.2 * (1 - rip * 0.4), main:Lerp(Kit.WHITE, 0.5), Kit.calm(shot, 0.2 + 0.8 * rip))
+		Kit.sheet(put, "ripring", "Wave", middle, big * 5 * Kit.out(rip), main, rip)
+	end
+	-- blocks torn off the toy: faster, longer and hotter the closer they get
+	local bits = shot.bits
+	local n = if #bits > 0 then Kit.count(shot, 30) else 0
+	for i = 1, n do
+		local bit = bits[(i - 1) % #bits + 1]
+		local born = Kit.mix(opens, d * 0.9, (i - 1) / n)
+		local x = (t - born) / (d * 0.46)
+		if x > 0 and x < 1 and since < CRUNCH then
+			local from = CFrame.new(middle)
+			local away = from:PointToObjectSpace(bit.at)
+			away = if away.Magnitude < 1 then Kit.direction(i, n) * big else away
+			local function where(s: number): Vector3
+				return from * CFrame.Angles(0, -s * s * 8, 0) * (away * (1 - math.min(1, s) ^ 2.4))
+			end
+			local at = where(x)
+			local s = 0.95 * (1 - 0.72 * x)
+			local heat = Kit.ramp(x, 0.45, 0.9)
+			put("bit" .. i, if heat > 0.35 then "Neon" else "Plastic", Kit.aim(at, where(x + 0.03)), Vector3.new(s, s, s * (1 + 4.5 * x * x)), bit.color:Lerp(BANDS[2 + i % 4], heat))
+		end
+	end
+	if since < 0.12 then
+		return
+	end
+	-- it lets go: a star, rings of every color one after the other, and sparks that hang and fade
+	local after = since - CRUNCH + 0.04
+	local x = Kit.ramp(after, 0, 0.34)
+	if x > 0 and x < 1 then
+		Kit.sheet(put, "nova", "Flare", middle, big * (1.4 + 4.4 * Kit.out(x)), BANDS[2], Kit.calm(shot, 0.25 + 0.75 * x))
+		Kit.sheet(put, "novaglow", "Flash", middle, big * (2.6 + 5 * Kit.out(x)), BANDS[7], Kit.calm(shot, 0.45 + 0.55 * x))
+		put("novaheart", "NeonBall", CFrame.new(middle), Vector3.one * big * (0.25 + 0.35 * Kit.out(x)), Kit.WHITE, Kit.mix(if shot.calm then 0.8 else 0, 1, x))
+	end
+	for i = 1, 6 do
+		local y = Kit.ramp(after, (i - 1) * 0.045, 0.5 + (i - 1) * 0.045)
+		if y > 0 and y < 1 then
+			local wideNow = big * (0.6 + 6.4 * Kit.out(y))
+			local color = BANDS[1 + i]
+			if i % 2 == 0 then
+				Kit.sheet(put, "wave" .. i, "Wave", middle, wideNow, color, 0.05 + 0.95 * y ^ 1.4)
+			else
+				Kit.flat(put, "wave" .. i, "Ring", CFrame.new(middle) * TILT, wideNow * 1.25, color, 0.05 + 0.95 * y ^ 1.4)
 			end
 		end
 	end
-	-- blocks torn off the toy, faster and longer the closer they get
-	local bits = shot.bits
-	local n = if #bits > 0 then Kit.count(shot, 26) else 0
-	for i = 1, n do
-		local bit = bits[(i - 1) % #bits + 1]
-		local born = Kit.mix(opens, d * 0.86, (i - 1) / n)
-		local x = (t - born) / (d * 0.42)
-		if x > 0 and x < 1 then
-			local away = center:PointToObjectSpace(bit.at)
-			away = if away.Magnitude < 1 then Kit.direction(i, n) * big else away
-			local pull = 1 - x ^ 2.4
-			local at = (center * CFrame.Angles(0, -x * x * 7, 0) * (away * pull))
-			local next = (center * CFrame.Angles(0, -(x + 0.03) ^ 2 * 7, 0) * (away * (1 - math.min(1, x + 0.03) ^ 2.4)))
-			local s = 0.95 * (1 - 0.7 * x)
-			put("bit" .. i, "Plastic", Kit.aim(at, next), Vector3.new(s, s, s * (1 + 2.6 * x * x)), bit.color)
+	local sparks = Kit.count(shot, 34)
+	for i = 1, sparks do
+		local life = 0.6 + 0.32 * Kit.rand(shot.seed, i)
+		local y = Kit.ramp(after, 0, life)
+		if y > 0 and y < 1 then
+			local way = TILT * Kit.direction(i, sparks)
+			local far = big * (1.6 + 2.6 * Kit.rand(shot.seed, i + 40)) * Kit.out(y)
+			-- they still turn with the disc as they fly
+			local spot = middle + CFrame.Angles(0, -1.6 * Kit.out(y), 0) * (way * far) - Vector3.new(0, 1.5 * y * y, 0)
+			local s = big * 0.1 * (1 - y ^ 2) * (0.6 + 0.7 * Kit.rand(shot.seed, i + 80))
+			put("spark" .. i, "Neon", Kit.aim(spot, spot + way) * CFrame.Angles(0, 0, i), Vector3.new(math.max(s, 0.05), math.max(s, 0.05), math.max(s * (1 + 5 * (1 - y)), 0.05)), BANDS[i % #BANDS + 1])
 		end
-	end
-	if since > 0.16 and since < SNAP then
-		local x = Kit.ramp(since, 0.16, SNAP)
-		put("snap", "NeonBall", center, Vector3.one * big * (0.3 + 2.2 * Kit.out(x)), PINK, Kit.mix(if shot.calm then 0.85 else 0.5, 1, x))
 	end
 end
 
 function Blackhole.cues(shot: Kit.Shot): { Kit.Cue }
 	local d = shot.delay
-	local opens = d * FLY
+	local opens, middle = d * FLY, heart(shot)
+	local big = size(shot) / 3
 	local cues: { Kit.Cue } = {
 		{ at = 0, kind = "sound", name = "blackhole_throw" },
-		{ at = opens, kind = "effect", name = "void_open", position = shot.to },
-		{ at = opens, kind = "follow", name = "void_pull", id = "void", life = d - opens, scale = size(shot) / 3 },
-		{ at = d + 0.16, kind = "effect", name = "void_snap", position = shot.to, scale = size(shot) / 3 },
-		{ at = d + 0.16, kind = "light", position = shot.to, color = VIOLET, range = 26, bright = 4, life = 0.4 },
+		{ at = opens, kind = "effect", name = "void_open", position = middle },
+		{ at = opens, kind = "follow", name = "void_pull", id = "void", life = d - opens, scale = big },
+		{ at = opens, kind = "light", position = middle, color = BANDS[7], range = 24, bright = 1.6, life = d - opens },
+		{ at = opens, kind = "shake", amount = 0.4 },
+		{ at = d + 0.16, kind = "effect", name = "void_snap", position = middle, scale = big },
+		{ at = d + 0.16, kind = "light", position = middle, color = rgb(210, 110, 255), range = 30, bright = 3, life = 0.6 },
 		{ at = d + 0.16, kind = "sound", name = "blackhole_snap" },
+		{ at = d + 0.16, kind = "shake", amount = 1.2 },
 	}
 	-- a drone that climbs until it shuts
 	for i = 0, 7 do
