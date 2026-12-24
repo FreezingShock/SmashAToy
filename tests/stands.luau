@@ -86,6 +86,6 @@ Mock.require(Arcade.client:FindFirstChild("Hud")).closePanel()
 Mock.step(0.5)
 use("Claw")
 Mock.step(2)
-check(game.last.aim and not game.last.openMachine and d.tickets == 0, "the first button plays at once, with the ticket")
+check(game.last.aim and not game.last.openMachine and d.tickets == 1, "the first button plays at once; the ticket is only spent at GRAB")
 
 Arcade.done("stand")

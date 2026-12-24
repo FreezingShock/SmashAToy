@@ -160,23 +160,6 @@ function Claw.touch(config: any, pit: { Prize }, shapes: { Shape }, x: number, z
 	return best, bestDistance
 end
 
--- What the claw comes up with when it is let go here: the toy under it, or one so close to it that it
--- slides over. Nil only over the shaft.
-function Claw.catch(config: any, pit: { Prize }, shapes: { Shape }, x: number, z: number): number?
-	local index = Claw.touch(config, pit, shapes, x, z)
-	if index then
-		return index
-	end
-	local best: number?, least = nil, config.TouchRadius + config.Assist
-	for i, prize in pit do
-		local off = math.sqrt((prize.x - x) ^ 2 + (prize.z - z) ^ 2) - shapes[i].radius
-		if off < least then
-			best, least = i, off
-		end
-	end
-	return best
-end
-
 function Claw.nearest(pit: { Prize }, x: number, z: number): number
 	local best, bestDistance = 1, math.huge
 	for i, prize in pit do
@@ -197,6 +180,43 @@ function Claw.settle(config: any, pit: { Prize }, shapes: { Shape }, x: number, 
 	end
 	local near = Claw.nearest(pit, x, z)
 	return near, math.sqrt((pit[near].x - x) ^ 2 + (pit[near].z - z) ^ 2), true
+end
+
+-- The toy picked for a player who has not picked one: one not won yet, else the rarest, then the best roll.
+function Claw.favorite(pit: { Prize }): number
+	local best, most = 1, -1
+	for i, prize in pit do
+		local worth = (if prize.new then 1e9 else 0) + (prize.rarity or 1) * 1e4 + Traits.value(prize.trait, prize.size)
+		if worth > most then
+			best, most = i, worth
+		end
+	end
+	return best
+end
+
+-- The toy one step from toy `from` toward dx, dz (one of them 1 or -1), for keys and a gamepad. Stays
+-- where it is at the edge.
+function Claw.step(pit: { Prize }, from: number, dx: number, dz: number): number
+	local best, least = from, math.huge
+	local at = pit[from]
+	for i, prize in pit do
+		local x, z = prize.x - at.x, prize.z - at.z
+		local ahead, aside = x * dx + z * dz, math.abs(x * dz) + math.abs(z * dx)
+		-- further ahead than to the side, or it is not that way
+		if i ~= from and ahead > 0.6 and aside < ahead * 2.5 then
+			local score = ahead + aside * 2
+			if score < least then
+				best, least = i, score
+			end
+		end
+	end
+	return best
+end
+
+-- seconds the claw takes from where it waits to a toy at x, z
+function Claw.travel(config: any, x: number, z: number): number
+	local far = math.sqrt((x - config.Start.x) ^ 2 + (z - config.Start.z) ^ 2)
+	return math.max(config.Travel.Least, far / config.Travel.Speed)
 end
 
 -- how far the claw has to be let down to touch a toy of this height without hitting the floor

@@ -81,13 +81,15 @@ function DealCard.badge(parent: Instance, text: string, kind: string, size: numb
 end
 
 function DealCard.status(item: any, view: View): string
-	return Store.status(item, {
+	local status = Store.status(item, {
 		passes = view.store.passes,
 		trials = view.store.trials,
 		purchases = view.store.purchases,
 		restricted = view.store.restricted,
 		testing = view.store.testing,
 	}, StoreIds, view.now)
+	-- finished here, but switched off on Roblox: its window would only say so
+	return if status == "ok" and not view.store.testing and Prices.sold(item) == false then "hidden" else status
 end
 local statusOf = DealCard.status
 

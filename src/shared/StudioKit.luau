@@ -18,7 +18,7 @@ local function studioOnly()
 	assert(RunService:IsStudio(), "StudioKit is for Studio only")
 end
 
-function StudioKit.arm(options: { save: string?, skip: string?, preset: string?, passes: boolean?, plus: boolean? }?): string
+function StudioKit.arm(options: { save: string?, skip: string?, preset: string?, passes: boolean?, plus: boolean?, live: boolean? }?): string
 	studioOnly()
 	local o = options or {}
 	local save = o.save or "kit"
@@ -29,6 +29,7 @@ function StudioKit.arm(options: { save: string?, skip: string?, preset: string?,
 	ServerStorage:SetAttribute("TestSave", save)
 	ServerStorage:SetAttribute("Dev", switches)
 	ServerStorage:SetAttribute("NoPasses", if o.passes == false then true else nil)
+	ServerStorage:SetAttribute("LiveShop", if o.live then true else nil)
 	ReplicatedStorage:SetAttribute("PlusTest", if o.plus then true else nil)
 	return `armed: test save "{save}", {switches}. Press Play, then call disarm in Edit.`
 end
@@ -38,6 +39,7 @@ function StudioKit.disarm(): string
 	ServerStorage:SetAttribute("TestSave", nil)
 	ServerStorage:SetAttribute("Dev", nil)
 	ServerStorage:SetAttribute("NoPasses", nil)
+	ServerStorage:SetAttribute("LiveShop", nil)
 	ReplicatedStorage:SetAttribute("PlusTest", nil)
 	return "disarmed: the next Play uses the Studio save"
 end

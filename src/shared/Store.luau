@@ -8,10 +8,10 @@ local Traits = require(script.Parent.Traits)
 local Store = {}
 
 -- Coins can be spent on the claw machine, whose toys and traits are random, so Roblox counts coins sold
--- for Robux as a paid random item. Every outcome's percentage must be on screen before a play costs coins.
--- Nate chose to open the whole shop at once when that is done, so until then nothing is sold.
+-- for Robux as a paid random item. Every outcome's percentage must be on screen before a play costs coins: anything
+-- that breaks that has to turn this off again. Items without an id in StoreIds stay out of the open shop.
 -- See docs/reference/shop.md.
-Store.Open = false
+Store.Open = true
 -- Gifts are built but parked (Nate, 2026-12-23): no gift button shows and none is sold until this is true and the
 -- products under StoreIds.gifts exist.
 Store.Gifting = false
@@ -481,8 +481,10 @@ function Store.status(item: Item, buyer: Buyer, ids: any, now: number): string
 		return "ok"
 	end
 	local id = if item.kind == "pass" then ids.passes[item.id] else ids.products[item.id]
-	if (id or 0) == 0 or not Store.Open then
+	if not Store.Open then
 		return "soon"
+	elseif (id or 0) == 0 then
+		return "hidden" -- finished, but not made on Roblox: nothing to press, so an open shop leaves it out
 	end
 	return "ok"
 end

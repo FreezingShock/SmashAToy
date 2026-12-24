@@ -82,15 +82,26 @@ do
 				check(sizes[i].height <= K.ToyMax + 1e-9, "toys stay clear of the hanging claw")
 				check(Claw.reach(K, sizes[i].height) > K.AimLower, "the claw always comes down to a toy")
 			end
-			check(Claw.catch(K, pit, sizes, K.Start.x, K.Start.z), "a grab right at the start takes a toy")
-			-- away from the shaft there is no gap to fall into
-			for gx = -16, 16 do
-				for gz = -10, 10 do
-					local x, z = Claw.limit(K, gx / 3, gz / 3)
-					local shaft = math.abs(x - K.Hole.x) <= K.Hole.w / 2 and math.abs(z - K.Hole.z) <= K.Hole.d / 2
-					check(shaft or Claw.catch(K, pit, sizes, x, z), "nothing to grab away from the shaft")
+			-- keys and a gamepad reach every toy from any toy, one step at a time
+			local reached, open = { [1] = true }, { 1 }
+			while #open > 0 do
+				local from_ = table.remove(open) :: number
+				for _, way in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+					local to = Claw.step(pit, from_, way[1], way[2])
+					if not reached[to] then
+						reached[to] = true
+						table.insert(open, to)
+					end
 				end
 			end
+			for i = 1, #pit do
+				check(reached[i], `toy {i} can be stepped to`)
+				check(Claw.travel(K, pit[i].x, pit[i].z) <= 1.2, "the claw is never long on its way")
+			end
+			local want = math.random(#pit)
+			pit[want].new = true
+			check(Claw.favorite(pit) == want, "the one not won yet is lit first")
+			pit[want].new = nil
 			local index = math.random(#pit)
 			local before = table.clone(pit)
 			Claw.refill(K, pit, index, draw, math.random, Economy.Qte.freshToys, 1)
@@ -189,24 +200,36 @@ end
 claw:start()
 Mock.step(0.3)
 local cost = claw.last.aim.fee
-check(coins() == 100 - cost, "the fee is taken up front")
+check(coins() == 100, "nothing is taken before a toy is grabbed")
 Mock.step(1)
 do
 	local at = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin"):PointToObjectSpace(claw:find("Trolley").Position)
 	local start = Config.Claw.Start
 	check(math.abs(at.X - start.x) < 0.15 and math.abs(at.Z - start.z) < 0.15, "the claw glides in over the toys by itself")
 end
-claw:steer(Config.Claw.Hole.x, Config.Claw.Hole.z)
-claw:press()
-Mock.step(0.3)
-check(claw.last.empty and not claw.last.grab, "over the hole the claw comes up empty")
-Mock.step(2)
-check(not claw.last.result and claw:playing(), "and the same play goes on")
+-- nothing can be picked that is not a toy of the machine
+for _, bad in { 0, 99, 1.5, "1" } do
+	toServer:FireServer("drop", { toy = bad, time = Mock.now })
+	Mock.step(0.1)
+end
+check(not claw.last.drift and claw:playing(), "a pick that is no toy does nothing")
 local spot = claw.pit.toys[6]
-claw:steer(spot.x, spot.z)
-claw:press()
+do
+	local origin = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin")
+	Mock.step(1)
+	local at = origin * roblox.Vector3.new(spot.x, Config.Claw.Floor + 0.8, spot.z)
+	claw:hover(at)
+	claw:ready()
+	claw:click(at)
+	Mock.step(0.3)
+	check(not claw.last.drift and coins() == 100, "the first click on a toy only picks it")
+	claw:ready()
+	check(string.find(claw:texts(), "KEEP ", 1, true) and string.find(claw:texts(), "Where this grab can end", 1, true), "every toy's chance shows before paying")
+	claw:click(at)
+end
 Mock.step(0.3)
-check(claw.last.drift, "the second try is over a toy")
+check(claw.last.drift.toy == 6, "the claw goes to the toy the mouse was on")
+check(claw.last.state.coins == 100 - cost, "the grab is what costs")
 rejoin()
 check(saves.record(9).Data.coins == 100, "leaving mid-game gives the fee back")
 check(not claw:playing() and humanoid.WalkSpeed == 16, "the client puts everything back")
@@ -286,6 +309,32 @@ do
 	end)
 end
 
+-- a player's first claw play explains the cards and cannot skip them
+rejoin(function(save)
+	save.coins, save.grabs, save.pad, save.stash = 100, 0, nil, {}
+end)
+claw:start()
+Mock.step(1)
+claw:press()
+Mock.step(2.5)
+check(string.find(claw:texts(), "The cards push the claw", 1, true) and not string.find(claw:texts(), "SKIP", 1, true),
+	"the first play says what the cards do")
+claw:press("F")
+claw:press()
+Mock.step(0.05)
+check(not claw.last.grab, "and they are not skipped")
+Mock.step(30)
+for _ = 1, 40 do
+	if not claw:playing() then
+		break
+	end
+	claw:press()
+	Mock.step(0.5)
+end
+rejoin(function(save)
+	save.coins, save.grabs = 100, 1
+end)
+
 -- the server lets go by itself while the screen still aims (a phone in the background): the screen goes
 -- along with it and does not get stuck
 claw:start()
@@ -293,8 +342,7 @@ Mock.step(0.5)
 table.clear(claw.last)
 do
 	local sessions = Mock.require(server:FindFirstChild("Sessions")).all
-	local spot_ = claw.pit.toys[6]
-	Mock.require(server:FindFirstChild("ClawGame")).drop(sessions[player], { x = spot_.x, z = spot_.z, time = Mock.now })
+	Mock.require(server:FindFirstChild("ClawGame")).drop(sessions[player], { toy = 6, time = Mock.now })
 	Mock.step(0.8)
 	check(claw.last.drift, "the cards are out")
 	claw:press("F")
@@ -311,8 +359,15 @@ do
 	end
 	check(not claw:playing(), "and closes")
 end
+-- a play that costs something buys nothing when the clock runs out
 rejoin(function(data)
-	data.coins, data.pad, data.stash, data.won = 3, nil, {}, {}
+	data.coins, data.tickets, data.pad, data.stash = 100, 2, nil, {}
+end)
+claw:start()
+Mock.step(Economy.Qte.aimTime + 4)
+check(not claw:playing() and not claw.last.grab and claw.last.state.tickets == 2 and coins() == 100, "time running out spends no ticket")
+rejoin(function(data)
+	data.coins, data.tickets, data.pad, data.stash, data.won = 3, 0, nil, {}, {}
 end)
 
 -- broke: the Common play is free, and the clock running out drops the claw
@@ -347,7 +402,7 @@ check(lighting.Brightness == arcade[1] and lighting.Ambient == arcade[2]
 	and lighting:FindFirstChild("ArcadeBloom").Enabled == true and not lighting:FindFirstChild("SceneBloomEffect"),
 	"and gives the arcade its lighting back")
 check(claw.last.state.toy, "the toy is on the pad")
-local stored = claw:play(1, true)
+local stored = claw:play(1)
 check(stored.stored and #claw.last.state.stash == 1 and claw.last.state.stash[1].id == stored.id,
 	"with the pad taken, the next toy goes to the inventory")
 
@@ -355,7 +410,7 @@ check(stored.stored and #claw.last.state.stash == 1 and claw.last.state.stash[1]
 rejoin(function(save)
 	save.won, save.pad, save.coins, save.stash = {}, nil, 100, {}
 end)
-check(claw:play(1, true).first == "ever", "a player's first toy ever is a first")
+check(claw:play(1).first == "ever", "a player's first toy ever is a first")
 
 -- a rare roll shows on the toy in the machine and in the reveal
 roll = { "golden", "huge" }
@@ -401,7 +456,7 @@ do
 	toServer:FireServer("expand")
 	Mock.step(0.5)
 	check((claw.pit.origin.Position - before.Position).Magnitude > 1, "expanding moves the machine")
-	check(claw:play(1, true).grade == "Mint", "and it still plays")
+	check(claw:play(1).grade == "Mint", "and it still plays")
 	local pitToys = Mock.workspace:FindFirstChild("ClawToys"):GetChildren()
 	for _, toy in pitToys do
 		if toy.ClassName == "Model" then
@@ -521,7 +576,7 @@ do
 	-- whole games with each card, watched and skipped
 	local function round(cards, how: string?, spot_: number?)
 		rejoin(function(save)
-			save.coins, save.pad, save.stash = 1e6, nil, {}
+			save.coins, save.pad, save.stash, save.grabs = 1e6, nil, {}, 1
 		end)
 		while #cards < rules.cards do
 			table.insert(cards, card("none"))

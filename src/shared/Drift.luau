@@ -25,6 +25,7 @@ export type State = {
 }
 
 Drift.Ways = { "up", "down", "left", "right" }
+Drift.Grid = { 9, 7 } -- places a twister can throw the claw: across, deep
 local PUSH: { [string]: { number } } = { up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } }
 local STEPS = 10000 -- the chances are rolled in steps of 0.01%
 
@@ -44,8 +45,10 @@ function Drift.card(config: any, id: string, toys: number, random: (number) -> n
 	if id == "push" or id == "gold" or id == "big" then
 		card.way = Drift.Ways[random(#Drift.Ways)]
 	elseif id == "twister" then
-		card.x = (random(201) - 101) / 100 * config.Range.x
-		card.z = (random(201) - 101) / 100 * config.Range.z
+		-- one of a grid of places, so shared/Landing can count every one of them
+		local across, deep = table.unpack(Drift.Grid)
+		card.x = ((random(across) - 1) / (across - 1) * 2 - 1) * config.Range.x
+		card.z = ((random(deep) - 1) / (deep - 1) * 2 - 1) * config.Range.z
 	elseif id == "scramble" then
 		local order = {}
 		for i = 1, toys do
