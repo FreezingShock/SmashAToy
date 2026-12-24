@@ -49,7 +49,7 @@ local function open()
 	trigger(game.plot:FindFirstChild("CapsuleStand"), "Drop")
 	check(last.openDrop, "the machine opens its menu")
 	game.click("Play")
-	Mock.step(0.3)
+	Mock.step(0.3 + Config.Insert.Time)
 end
 local places = {}
 for _, d in machine:GetDescendants() do
@@ -103,8 +103,12 @@ game.toServer:FireServer("play", 1)
 Mock.step(0.2)
 check(not last.aim, "the claw machine waits meanwhile")
 local x0 = ball:GetChildren()[1].Position
-Mock.step(0.4)
-check((ball:GetChildren()[1].Position - x0).Magnitude > 1, "the chute sweeps")
+local swept = 0
+for _ = 1, 7 do -- it may be turning round at a wall
+	Mock.step(0.1)
+	swept = math.max(swept, (ball:GetChildren()[1].Position - x0).Magnitude)
+end
+check(swept > 1, "the chute sweeps")
 press()
 Mock.step(0.1)
 check(last.dropRolls and last.dropRolls.column % 2 == 0, "the server says what happens")

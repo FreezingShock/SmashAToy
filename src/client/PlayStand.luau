@@ -1,6 +1,6 @@
 -- What is piled up on the player's own stands beside the toy machines (server/PlayStand): one small
--- ticket, capsule or fuse for each play up to MOST, a big one turning over them, and the big one that
--- goes into the machine when a play starts. The deck they lie on floats, and all of it bobs together:
+-- ticket, capsule or fuse for each play up to MOST, and a big one turning over them, which Insert borrows
+-- when a play starts. The deck they lie on floats, and all of it bobs together:
 -- only on this screen, and only while the stand is near and in view.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -9,49 +9,40 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+<<<<<<< HEAD
 local Booth = require(Shared:WaitForChild("Models"):WaitForChild("Cannons"):WaitForChild("Booth"))
 local Config = require(Shared:WaitForChild("Config"))
 local FrameCost = require(Shared:WaitForChild("FrameCost"))
+=======
+>>>>>>> origin/integration
 local PlayStandModels = require(Shared:WaitForChild("Models"):WaitForChild("PlayStandModels"))
 local PlayStands = require(Shared:WaitForChild("PlayStands"))
 local TicketModels = require(Shared:WaitForChild("Models"):WaitForChild("TicketModels"))
 
 local Anim = require(script.Parent.Anim)
-local Fx = require(script.Parent.Fx)
 local Pace = require(script.Parent.Pace)
-local Settings = require(script.Parent.Settings)
 
 local PlayStand = {}
 
 local MOST = 30 -- shown, however many there are
 local PER_STACK = 10 -- tickets
 local LAYER = 0.17 -- one ticket's height
-local FLIGHT, SINK = 0.75, 0.35 -- seconds to the machine, and going down into it
-local PARTY = 1.3 -- seconds the machine is lit after it
 local NEAR, LIGHT_NEAR = 90, 45 -- studs from the camera at which a stand still moves; the second on a slow device
 local FAST, SLOW, LIGHT_TICK = 30, 1 / 30, 1 / 15 -- every frame this near, seconds between two moves further off
 local BOB, TILT, DIP = 0.14, 1.4, 0.3 -- studs, degrees, and how far the deck gives when a play lands on it
 local FLOAT = 2.7 -- the big one's middle over the deck
-local BULBS = 14
 local EDGE, DEEP = Color3.fromRGB(196, 40, 150), Color3.fromRGB(168, 32, 130)
 local PINK, GOLD = Color3.fromRGB(255, 92, 190), Color3.fromRGB(255, 214, 74)
 local CYAN, WHITE = Color3.fromRGB(80, 232, 255), Color3.fromRGB(255, 255, 255)
 local RED, CREAM, INK = Color3.fromRGB(235, 64, 84), Color3.fromRGB(255, 240, 200), Color3.fromRGB(92, 98, 124)
-local UNLIT = Color3.fromRGB(90, 60, 150)
 
--- Each kind: its picture in ITEMS and how big it floats, how high its middle is, where it goes into the
--- machine (from the machine's Origin), and the front edge that lights up: how wide, and the height and
--- depth of its bar and its bulbs.
-type Look = { picture: string, big: number, middle: number, slot: Vector3, wide: number, bar: { number }, bulbs: { number } }
-local desk = Config.Drop.Floor
-local muzzle = Booth.Pivot + Vector3.new(0, math.sin(math.rad(Booth.Rise)), -math.cos(math.rad(Booth.Rise))) * Booth.Reach
+-- Each kind: its picture in ITEMS and how big it floats, how high its middle is, and where in the bobbing
+-- it starts, so the three don't move as one.
+type Look = { picture: string, big: number, middle: number, phase: number }
 local LOOKS: { [string]: Look } = {
-	-- the gold slot on every claw machine's desk
-	tickets = { picture = "claw", big = 0.55, middle = 1.26, slot = Vector3.new(4.3, 4.1, 5.2), wide = 11.4, bar = { 3.5, 6.38 }, bulbs = { 4.27, 6.4 } },
-	-- the glass tube of capsules on Toy Drop's desk
-	capsules = { picture = "capsule", big = 0.55, middle = 1.55, slot = Vector3.new(3.6, desk + 1.7, 3.5), wide = 10.2, bar = { 3.02, 4.46 }, bulbs = { desk - 0.4, 4.42 } },
-	-- the mouth of the cannon
-	fuses = { picture = "fuse", big = 0.5, middle = 1.7, slot = muzzle, wide = 12, bar = { Config.Cannon.Deck - 0.35, 7.06 }, bulbs = { Config.Cannon.Deck + 0.14, 6.9 } },
+	tickets = { picture = "claw", big = 0.55, middle = 1.26, phase = 4.3 },
+	capsules = { picture = "capsule", big = 0.55, middle = 1.55, phase = 2.2 },
+	fuses = { picture = "fuse", big = 0.5, middle = 1.7, phase = 0 },
 }
 
 type Stack = { id: string, look: Look, count: number, shown: number, items: { Model }, stand: Model?, big: Model?, popped: number, away: boolean, parts: { BasePart }, rest: { CFrame }, top: number, moved: number, riding: number }
@@ -59,8 +50,6 @@ local stacks: { [string]: Stack } = {}
 for _, stand in PlayStands.List do
 	stacks[stand.id] = { id = stand.id, look = LOOKS[stand.id], count = 0, shown = 0, items = {}, stand = nil, big = nil, popped = 0, away = false, parts = {}, rest = {}, top = 1, moved = 0, riding = 0 }
 end
-type Flight = { id: string, model: Model, look: Look, from: CFrame, to: CFrame, front: CFrame, age: number, landed: boolean, lights: Model? }
-local flying: { Flight } = {}
 
 local function mine(model: Instance): boolean
 	local node: Instance? = model.Parent
@@ -161,7 +150,7 @@ local function bob(stack: Stack, now: number): CFrame
 	if Anim.reduced() then
 		return CFrame.identity
 	end
-	local phase = stack.look.slot.X
+	local phase = stack.look.phase
 	local since = now - stack.popped - 0.3
 	local dip = if since > 0 and since < 0.9 then -DIP * math.exp(-5 * since) * math.sin(since * 12) else 0
 	return CFrame.new(0, math.sin(now * 1.9 + phase) * BOB + dip, 0)
@@ -294,16 +283,22 @@ function PlayStand.setState(state: any)
 	draw()
 end
 
+-- where the big one floats right now, also when there is none left. Nil when there is no stand
+function PlayStand.at(id: string): CFrame?
+	local stack = stacks[id]
+	local now = os.clock()
+	return if stack.stand then floating(top(stack.stand) * bob(stack, now), now) else nil
+end
+
 -- Hands over the big one and says where it is: the caller moves it and destroys it. The stand is without
 -- one until `back`. Nil when there is no stand.
 function PlayStand.take(id: string): (Model?, CFrame?)
 	local stack = stacks[id]
-	if not stack.stand then
+	local from = PlayStand.at(id)
+	if not from then
 		return nil, nil
 	end
-	local now = os.clock()
-	local from = floating(top(stack.stand) * bob(stack, now), now)
-	local model = stack.big or large(stack.look, from)
+	local model = if stack.big and stack.big.Parent then stack.big else large(stack.look, from)
 	stack.big, stack.away = nil, true
 	model.Parent = Workspace
 	return model, from
@@ -315,78 +310,7 @@ function PlayStand.back(id: string)
 	pile(stacks[id])
 end
 
--- one of them paid for a play: it flies from the stand into the machine
-function PlayStand.feed(id: string)
-	local stack = stacks[id]
-	local stand = stack.stand
-	local machine = stand and stand.Parent and stand.Parent:FindFirstChild(PlayStands.get(id).machine)
-	local front = machine and machine:GetAttribute("Origin") :: CFrame?
-	local model, from = nil, nil
-	if front then
-		model, from = PlayStand.take(id)
-	end
-	if not model or not from or not front then
-		return
-	end
-	local slot = front * CFrame.new(stack.look.slot + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, math.pi / 2, 0)
-	table.insert(flying, { id = id, model = model, look = stack.look, from = from, to = slot, front = front, age = if Anim.reduced() then FLIGHT + SINK else 0, landed = false })
-	Fx.play("coin_tick", 1.2)
-end
-
--- the machine takes it: bulbs chase along the desk while a gold bar fills
-local function light(one: Flight, since: number)
-	local lights = one.lights
-	if not lights then
-		lights = Instance.new("Model")
-		lights.Name = "TicketLights"
-		part(lights, "Bar", Vector3.new(0.1, 0.34, 0.12), one.front, GOLD, Enum.Material.Neon)
-		for i = 1, BULBS do
-			part(lights, `Bulb{i}`, Vector3.new(0.3, 0.22, 0.22), one.front * CFrame.new((i - (BULBS + 1) / 2) * one.look.wide / BULBS, one.look.bulbs[1], one.look.bulbs[2]), UNLIT)
-		end
-		lights.Parent = Workspace
-		one.lights = lights
-	end
-	local bar = (lights :: Model):FindFirstChild("Bar") :: Part
-	local full = math.clamp(since / 0.35, 0.02, 1)
-	bar.Size = Vector3.new(one.look.wide * full, 0.34, 0.12)
-	bar.CFrame = one.front * CFrame.new(one.look.wide / 2 * (1 - full), one.look.bar[1], one.look.bar[2])
-	-- a slow, steady glow for players who turned flashing down
-	local calm = Settings.get("calm") > 0 or Anim.reduced()
-	for i = 1, BULBS do
-		local bulb = (lights :: Model):FindFirstChild(`Bulb{i}`) :: Part
-		local on = calm or (i + math.floor(since * 12)) % 3 == 0
-		bulb.Color = if on then GOLD else UNLIT
-		bulb.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
-	end
-end
-
-local function step(dt: number)
-	for i = #flying, 1, -1 do
-		local one = flying[i]
-		one.age += dt
-		local down = one.age - FLIGHT
-		if down < 0 then
-			local t = one.age / FLIGHT
-			local along = t * t * (3 - 2 * t)
-			one.model:PivotTo(one.from:Lerp(one.to, along) * CFrame.new(0, math.sin(t * math.pi) * 1.6, 0) * CFrame.Angles(0, along * math.pi * 2, 0))
-		elseif down < SINK then
-			one.model:PivotTo(one.to * CFrame.new(0, -2.4 * (down / SINK) ^ 2, 0))
-		elseif down < SINK + PARTY then
-			if not one.landed then
-				one.landed = true
-				one.model:Destroy()
-				PlayStand.back(one.id)
-				Fx.play("coin_total", 1.6)
-				Fx.burst((one.front * CFrame.new(one.look.slot)).Position, GOLD, 24)
-			end
-			light(one, down - SINK)
-		else
-			if one.lights then
-				one.lights:Destroy()
-			end
-			table.remove(flying, i)
-		end
-	end
+local function step()
 	local light = Pace.light()
 	local camera = Workspace.CurrentCamera.CFrame
 	local now = os.clock()
@@ -439,8 +363,13 @@ function PlayStand.init()
 	CollectionService:GetInstanceAddedSignal(PlayStands.Tag):Connect(draw)
 	CollectionService:GetInstanceRemovedSignal(PlayStands.Tag):Connect(draw)
 	local since = 0
+<<<<<<< HEAD
 	RunService.RenderStepped:Connect(FrameCost.wrap("playstand", function(dt: number)
 		step(dt)
+=======
+	RunService.RenderStepped:Connect(function(dt: number)
+		step()
+>>>>>>> origin/integration
 		since += dt
 		if since >= 0.5 then
 			since = 0
@@ -452,9 +381,6 @@ end
 -- for the tests
 function PlayStand.shown(id: string): number
 	return stacks[id].shown
-end
-function PlayStand.inFlight(): number
-	return #flying
 end
 
 return PlayStand
