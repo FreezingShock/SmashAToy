@@ -523,7 +523,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		local cards = kind.cards
 		if cards then
 			local list = (cards(state))
-			part("CARDS", "cards", `{if kind.machine == "CLAW" then "Claw" else "Drop"} cards`, Color3.fromRGB(88, 140, 255), "claw", list, function()
+			part(if kind.machine == "CLAW" then "DICE" else "CARDS", "cards", if kind.machine == "CLAW" then "Claw dice" else "Drop cards", Color3.fromRGB(88, 140, 255), "claw", list, function()
 				local _, blocks = cards(state)
 				return blocks
 			end, true)

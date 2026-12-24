@@ -239,17 +239,19 @@ function RevealCards.specs(s: any, result: any): { any }
 
 	-- what winning it added; a plain win adds nothing and says nothing
 	local grade = GRADES[result.grade] or GRADES.Win
-	local gold = if (result.gold or 1) > 1 then `, gold x{result.gold}` else ""
+	-- to the hundredth: gold faces add up to numbers like 1.2999999999999998
+	local times = math.round((result.gold or 1) * 100) / 100
+	local gold = if times > 1 then `, gold x{times}` else ""
 	if result.machine == "drop" then
 		-- Toy Drop has no grab to grade: the gold pegs are its extra
 		if result.pegs > 0 then
 			table.insert(right, { title = `{result.pegs} gold {if result.pegs == 1 then "peg" else "pegs"} hit`, icon = "star", color = C.gold,
-				text = `VALUE x{result.gold}`, tint = C.gold, stamp = true })
+				text = `VALUE x{times}`, tint = C.gold, stamp = true })
 		end
 	elseif result.machine == "cannon" then
 		-- neither has the Toy Cannon: the gold ring is its extra
 		if result.ring then
-			table.insert(right, { title = "Through the gold ring", icon = "star", color = C.gold, text = `VALUE x{result.gold}`, tint = C.gold, stamp = true })
+			table.insert(right, { title = "Through the gold ring", icon = "star", color = C.gold, text = `VALUE x{times}`, tint = C.gold, stamp = true })
 		end
 	elseif (result.gradeMult or 1) > 1 or gold ~= "" then
 		table.insert(right, { title = if (result.gradeMult or 1) > 1 then `Your grab: x{result.gradeMult}{gold}` else `Your grab{gold}`, icon = grade.icon, color = grade.color,

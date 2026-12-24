@@ -14,10 +14,10 @@ local C = Theme.Colors
 
 local ClawMenu = {}
 
--- the picture of each card, in the order of Economy.Drift.deck
-local CARDS = {
-	push = "drift_up", none = "drift_none", big = "drift_right", gold = "gold_up", magnet = "magnet",
-	twister = "teleport", twin = "double", trait = "star", scramble = "drift_left",
+-- the picture of each face of the dice
+local FACES: { [string]: string } = {
+	up = "drift_up", left = "drift_left", right = "drift_right", hold = "drift_none", gold = "gold_up",
+	pull = "magnet", star = "star",
 }
 
 local KIND: OddsWindow.Kind = {
@@ -59,14 +59,15 @@ local KIND: OddsWindow.Kind = {
 		table.insert(blocks, { note = `A trait is rolled for each toy on show, and trait and size values multiply. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` })
 		return blocks
 	end,
-	cards = function()
+	-- the faces of this player's own dice, which better dice change
+	cards = function(state)
 		local list = {}
-		for i, line in Odds.cards() do
-			local card = Economy.Drift.deck[i]
-			list[i] = { id = `card_{card.id}`, name = card.name, icon = CARDS[card.id] or "claw", line = line }
+		local level = state.upgrades and state.upgrades.claw.level
+		for i, line in Odds.cards(level) do
+			list[i] = { id = `face_{line.id}`, name = line.name, icon = FACES[line.id :: string], line = line }
 		end
 		return list, {
-			{ note = `{Economy.Drift.cards} cards are rolled before the claw goes down, each with the chances above. Arrows push the claw, each way as often as the others. A gold one adds {math.round(Economy.Drift.goldValue * 100)}% to what the toy is worth. A magnet lines the claw up with the nearest toy, a twister throws it anywhere, a scramble makes all toys trade places and a twin grab brings the toy beside yours along.` },
+			{ note = `{Economy.Drift.cards} dice are rolled before the claw goes down. These are the chances for one die, averaged over your five. An arrow moves the claw one toy, hold keeps it still, gold keeps it still and adds {math.round(Economy.Drift.goldValue * 100)}% to what the toy is worth, and pull moves it one toy back to your pick. Three stars put a trait on every toy or grab a second one, four scramble the toys, five do all of it.` },
 			{ title = "Trait for all: which trait every toy gets", color = C.pink, note = "A toy whose own trait is worth more keeps it.", lines = Odds.starTraits() },
 		}
 	end,

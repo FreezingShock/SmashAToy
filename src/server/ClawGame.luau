@@ -9,6 +9,7 @@ local Claw = require(Shared.Claw)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Drift = require(Shared.Drift)
+local Landing = require(Shared.Landing)
 local Drop = require(Shared.Drop)
 local Pool = require(Shared.Pool)
 local Prestige = require(Shared.Prestige)
@@ -34,6 +35,7 @@ export type Round = {
 	x: number, -- the picked toy, where the cards start
 	z: number,
 	cards: { Drift.Card },
+	level: number?, -- of the dice, when they were rolled
 	hits: { number }, -- when each card reaches the claw
 }
 
@@ -371,12 +373,8 @@ local function finish(session: any, round: Round, index: number, prize: Claw.Pri
 	local spot = session.pit[index]
 	local chance, rarity = spot.chance, spot.rarity or 1
 	if trait and trait ~= spot.trait then
-		-- the "trait for all" card: as likely as that card among the five, then its trait
-		for _, card in Economy.Drift.deck do
-			if card.id == "trait" then
-				chance = withTrait(spot, trait, 1 - (1 - card.chance) ^ Economy.Drift.cards)
-			end
-		end
+		-- the stars' "trait for all": as likely as that special, then its trait
+		chance = withTrait(spot, trait, Landing.specials(Economy).trait)
 	end
 	data.wins += 1
 	local wish = Prestige.perk(data, "wish")
@@ -484,7 +482,7 @@ end
 -- won right here; the client plays the grab, the lift and the reveal.
 local function land(session: any, round: Round)
 	local level = session.data.upgrades.claw
-	local state = Drift.play(K, Economy, round.cards, #round.cards, round.tier, level, round.x, round.z, session.pit)
+	local state = Drift.play(K, Economy, round.cards, #round.cards, round.x, round.z, session.pit)
 	local x, z, toys = state.x, state.z, state.toys
 	local index, distance, slid = Claw.settle(K, toys, shapesOf(toys), x, z)
 	if slid then
@@ -544,7 +542,8 @@ function ClawGame.drop(session: any, payload: any)
 	local x, z = prize.x, prize.z
 	round.phase = "drift"
 	round.x, round.z = x, z
-	round.cards = Drift.roll(K, Economy, #session.pit, math.random)
+	round.level = session.data.upgrades.claw
+	round.cards = Drift.roll(K, Economy, #session.pit, math.random, round.level, prize)
 	round.hits = Drift.hits(K, round.cards, at + Claw.travel(K, x, z))
 	host.send(session.player, "drift", { toy = toy, x = x, z = z, cards = round.cards, hits = round.hits })
 	-- the client says when it is done; this catches one that never does

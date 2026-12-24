@@ -18,6 +18,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Drift"))
 local Pool = require(Shared:WaitForChild("Pool"))
 local Landing = require(Shared:WaitForChild("Landing"))
+local Odds = require(Shared:WaitForChild("Odds"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
@@ -323,53 +324,44 @@ local function light(g: any, index: number?)
 		else nil)
 end
 
--- The odds of every toy for the lit pick, worked out from the same rules that play the cards. The sum takes
--- a moment, so it runs beside the game, a few milliseconds a frame.
-local function reckon(g: any)
-	if g.busy or g.odds[g.picked] then
-		return
+-- what the player's dice can show
+local function panel(g: any)
+	local dice = Rules.dice(Economy, g.level)
+	local counts, order = {}, {}
+	for _, die in dice do
+		if not counts[die.name] then
+			table.insert(order, die.name)
+		end
+		counts[die.name] = (counts[die.name] or 0) + 1
 	end
-	g.busy = true -- set here: a quick sum is done before task.spawn returns
-	g.working = task.spawn(function()
-		local since = os.clock()
-		local function breathe()
-			if os.clock() - since > 0.006 then
-				task.wait()
-				since = os.clock()
-			end
-		end
-		if not g.sum then
-			local rolls = table.create(Economy.Drift.cards, Landing.deck(Economy))
-			g.sum = Landing.prepare(K, Economy, rolls, g.toys, g.shapes, g.tier, g.level, breathe)
-		end
-		while game_ == g and g.phase == "aim" and not g.odds[g.picked] do
-			local index = g.picked
-			g.odds[index] = g.sum(index)
-		end
-		g.busy = false
-	end)
+	local kinds = {}
+	for _, name in order do
+		table.insert(kinds, `{counts[name]} {name}`)
+	end
+	ClawHud.dice(Odds.cards(g.level), table.concat(kinds, ", "))
 end
 
 -- a chance over every toy, and the price on GRAB!. Nothing that costs can be grabbed before they show.
 local function show(g: any)
-	local odds = g.odds[g.picked]
-	ClawHud.price(g.price, odds ~= nil or g.price == nil)
+	ClawHud.price(g.price)
+	panel(g)
 	local page = ClawHud.page()
-	if not odds or not page then
-		ClawHud.landing(nil)
+	if not page then
 		return
 	end
+	g.odds[g.picked] = g.odds[g.picked] or Landing.odds(K, Economy, g.toys, g.shapes, g.level, g.picked)
+	local odds, specials = g.odds[g.picked], Landing.specials(Economy)
 	local tags = {}
 	for i, prize in g.toys do
 		local top = g.origin * Vector3.new(prize.x, K.Floor + g.shapes[i].height + 0.3, prize.z)
 		local point = Workspace.CurrentCamera:WorldToScreenPoint(top)
 		tags[i] = { at = Vector2.new(point.X, point.Y) - page.AbsolutePosition, chance = odds[i], picked = i == g.picked }
 	end
-	local function percent(id: string): string
-		return `{math.floor(Landing.any(Economy, id) * 1000 + 0.5) / 10}%`
+	local function percent(chance: number): string
+		return `{math.floor(chance * 1000 + 0.5) / 10}%`
 	end
 	local touch = if UserInputService.TouchEnabled then "Tap a toy to see its odds. " else ""
-	ClawHud.landing(tags, `{touch}Where this grab can end. Twin grab {percent("twin")}  •  Trait for all {percent("trait")}  •  Scramble {percent("scramble")}`)
+	ClawHud.landing(tags, `{touch}Where this grab can end. Twin grab {percent(specials.twin)}  •  Trait for all {percent(specials.trait)}  •  Scramble {percent(specials.scramble)}`)
 end
 
 local function card(g: any, prize: Claw.Prize)
@@ -407,7 +399,6 @@ local function stepGuides(g: any)
 		light(g, g.picked)
 		card(g, g.toys[g.picked])
 		if g.phase == "aim" then
-			reckon(g)
 			show(g)
 		end
 	end
@@ -788,26 +779,20 @@ local Hits: { [string]: (any, Rules.Card, Color3) -> () } = {}
 local function shove(g: any, card: Rules.Card, color: Color3, shake: number, pitch: number, scale: number)
 	g.shake = shake
 	Fx.play("arrow_push", pitch)
-	Particles.play(if card.id == "gold" then "push_gold" else "push", hubFrame(g).Position, { color = color, scale = scale })
+	Particles.play("push", hubFrame(g).Position, { color = color, scale = scale })
 end
 
 function Hits.push(g, card, color)
 	shove(g, card, color, 0.25, 1, 1)
 end
-function Hits.gold(g, card, color)
-	shove(g, card, color, 0.4, 0.75, 1)
+function Hits.gold(g, _, color)
+	g.shake = 0.25
+	Fx.play("arrow_gold")
+	Particles.play("push_gold", hubFrame(g).Position, { color = color })
 end
-function Hits.big(g, card, color)
-	shove(g, card, color, 0.7, 0.55, 1.7)
-end
-function Hits.magnet(g, _, color)
-	g.shake = 0.3
+function Hits.pull(g, card, color)
+	shove(g, card, color, 0.3, 1.2, 1)
 	Fx.play("brace_perfect")
-	Particles.play("brace", hubFrame(g).Position, { color = color, scale = 1.3 })
-end
-function Hits.twister(g, card, color)
-	shove(g, card, color, 0.5, 1.4, 1.3)
-	g.whirl = os.clock()
 end
 function Hits.twin(g, _, color)
 	g.shake = 0.4
@@ -866,7 +851,7 @@ end
 -- the cards hit the claw and the toys before it goes down
 local function drift(g: any)
 	phase(g, "drift")
-	g.dealt, g.toX, g.toZ, g.whirl = false, g.x, g.z, nil
+	g.dealt, g.toX, g.toZ = false, g.x, g.z
 	Fx.play("claw_lower")
 	-- the picked toy keeps a ring, to see how far the cards carry the claw from it
 	g.mark.Parent = folder
@@ -892,12 +877,6 @@ end
 
 local function stepDrift(g: any, dt: number)
 	local f, toX, toZ = Motion.follow(K.Drift.Follow, dt), g.toX, g.toZ
-	local t = if g.whirl then (os.clock() - g.whirl) / K.Drift.Show.twister else 1
-	if t < 1 then
-		-- a twister swings it round in circles that get smaller
-		local round, wide = t * math.pi * 6, K.Drift.Whirl * (1 - t)
-		toX, toZ = Claw.limit(K, toX + math.cos(round) * wide, toZ + math.sin(round) * wide)
-	end
 	g.x, g.z = Motion.lerp(g.x, toX, f), Motion.lerp(g.z, toZ, f)
 	g.pressed *= math.exp(-6 * dt)
 	g.stick = g.stick:Lerp(Vector2.zero, Motion.follow(8, dt))
@@ -1115,7 +1094,7 @@ local function open(data: any, machine: Model)
 		tier = data.tier, level = data.level, bonus = data.bonus or 1, golden = data.golden, first = data.first,
 		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline,
 		toys = pit.toys, shapes = shapes(), rocking = {},
-		odds = {}, -- by picked toy, filled by `reckon`
+		odds = {}, -- by picked toy
 		price = if data.ticket then "1 TICKET" elseif (data.fee or 0) > 0 then Ui.number(data.fee) else nil,
 		homing = true, x = K.Hole.x, z = K.Hole.z, picked = 1, lower = K.AimLower, prong = OPEN, travel = 0,
 		lastX = K.Hole.x, lastZ = K.Hole.z, lastVx = 0, lastVz = 0, ax = 0, az = 0, sx = 0, sz = 0,
@@ -1138,7 +1117,7 @@ local function open(data: any, machine: Model)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
 	ClawHud.open(page, compact, scale, Economy.ToyTiers[data.tier].rarity, g.color, press, tap)
-	ClawHud.price(g.price, g.price == nil)
+	ClawHud.price(g.price)
 	ContextActionService:BindActionAtPriority("Claw", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
 			local key = if input then input.KeyCode else Enum.KeyCode.Space
@@ -1204,9 +1183,6 @@ function ClawGame.leave()
 	game_ = nil
 	if g.thread then
 		task.cancel(g.thread)
-	end
-	if g.busy then
-		task.cancel(g.working)
 	end
 	ContextActionService:UnbindAction("Claw")
 	Insert.stop(g)

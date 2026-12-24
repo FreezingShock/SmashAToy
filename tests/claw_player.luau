@@ -1,5 +1,5 @@
 -- Plays the claw machine the way a person does, through the real client: walk up, pay, hold the
--- arrow keys, let the claw go, watch the cards or skip them, click through the reveal. Used by the other tests.
+-- arrow keys, let the claw go, watch the dice or skip them, click through the reveal. Used by the other tests.
 local roblox = require("@lune/roblox")
 local Mock = require("./mock")
 
@@ -26,7 +26,7 @@ function ClawPlayer.new(player: any, plot: any)
 	-- the pit was sent on joining; walking in as a new client would get it again
 	self.toServer = storage:FindFirstChild("ToServer")
 	self.toServer:FireServer("ready")
-	-- the cards only do something in the tests that ask for it
+	-- the dice only do something in the tests that ask for it
 	Mock.require(storage.Shared:FindFirstChild("Drift")).roll = function()
 		return self.cards or table.create(5, { id = "none" })
 	end
@@ -115,7 +115,7 @@ function ClawPlayer.start(self, _tier: number?)
 	Mock.step(0.3)
 	assert(self.last.openMachine, "machine menu opens")
 	-- Roblox wants every chance on show before a play
-	assert(string.find(self:texts(), "Gold arrow", 1, true), "so are the arrow cards")
+	assert(string.find(self:texts(), "Hold", 1, true), "so are the dice faces") -- every kind of die has it
 	assert(string.find(self:texts(), "Chances are rounded", 1, true), "the window says how they are rounded")
 	if Mock.state.luck.claw.trait > 1 then -- a potion or the rebirth tree
 		assert(string.find(self:texts(), "Your luck is up", 1, true) and not string.find(self:texts(), "1 in 8,000", 1, true), "with this player's own chances")

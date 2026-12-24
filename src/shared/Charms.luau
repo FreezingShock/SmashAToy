@@ -32,7 +32,7 @@ Charms.Powers = {
 	frenzyFill = { label = "Frenzy fill", icon = "skill", hue = "pink", line = "faster Frenzy meter" },
 	frenzyTime = { label = "Frenzy time", icon = "timer", hue = "cyan", line = "longer Frenzy", seconds = true },
 	frenzyValue = { label = "Frenzy parts", icon = "shiny", hue = "yellow", line = "more for parts broken in a Frenzy" },
-	gold = { label = "Gold arrows", icon = "gold_up", hue = "yellow", line = "more from gold arrows" },
+	gold = { label = "Gold faces", icon = "gold_up", hue = "yellow", line = "more from gold dice" },
 	ticketTime = { label = "Free tickets", icon = "ticket", hue = "pink", line = "faster free tickets" },
 	ticketKeep = { label = "Ticket back", icon = "ticket_gold", hue = "yellow", line = "chance to get a ticket back" },
 	recharge = { label = "Recharge", icon = "speed", hue = "cyan", line = "quicker recharge on charged weapons" },

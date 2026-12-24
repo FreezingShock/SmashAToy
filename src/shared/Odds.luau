@@ -4,6 +4,7 @@
 -- shorter than four places past the first digit that is not zero, with Odds.Note beside them.
 local Cannon = require(script.Parent.Cannon)
 local Drop = require(script.Parent.Drop)
+local Drift = require(script.Parent.Drift)
 local Economy = require(script.Parent.Economy)
 local Pool = require(script.Parent.Pool)
 local Rarity = require(script.Parent.Rarity)
@@ -71,14 +72,27 @@ function Odds.sizes(luck: number?): { Line }
 	return extras(Traits.Sizes, "Normal size", luck or 1)
 end
 
--- each of the cards rolled before the claw goes down. A gold arrow raises the toy's worth. A trait for all
--- picks its trait with the chances of `starTraits`; the rest change where the claw lands, or bring a second toy.
-function Odds.cards(): { Line }
-	local rules, out = Economy.Drift, {}
-	for _, card in rules.deck do
-		local gold = card.id == "gold"
-		table.insert(out, { name = card.name, percent = card.chance * 100, value = if gold then 1 + rules.goldValue else 1,
-			color = if gold then { 255, 217, 46 } else nil })
+local FACES = {
+	{ id = "up", name = "Arrow up" }, { id = "left", name = "Arrow left" }, { id = "right", name = "Arrow right" },
+	{ id = "hold", name = "Hold" }, { id = "gold", name = "Gold", color = { 255, 217, 46 } }, { id = "pull", name = "Pull back" },
+	{ id = "star", name = "Star" },
+}
+
+-- each face the dice of an upgrade level can show, as a share of all their faces: the chance a die lands on it,
+-- averaged over the five. Faces none of them has are left out.
+function Odds.cards(level: number?): { Line }
+	local dice, out = Drift.dice(Economy, level or 0), {}
+	for _, face in FACES do
+		local share = 0
+		for _, die in dice do
+			for _, shown in die.faces do
+				share += if shown == face.id then 1 / #die.faces / #dice else 0
+			end
+		end
+		if share > 0 then
+			table.insert(out, { id = face.id, name = face.name, percent = share * 100, oneIn = math.floor(10 / share + 0.5) / 10, value = if face.id == "gold" then 1 + Economy.Drift.goldValue else 1,
+				color = face.color })
+		end
 	end
 	return out
 end

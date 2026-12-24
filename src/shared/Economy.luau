@@ -276,9 +276,12 @@ Economy.Weapon = {
 -- Everything in GEAR, in the order it is listed. Tiers are a fifth of the levels each.
 Economy.GearOrder = { "claw", "bag", "buyer", "magnet", "core", "frenzy" }
 Economy.Upgrades = {
+	-- each claw level turns one of the five dice into the next kind: all Steel at 5, Gold at 10, Cosmic at 15
 	claw = {
-		price = { { 1, 0.18 }, { 1, 0.34 }, { 2, 0.29 }, { 2, 0.56 }, { 3, 0.5 }, { 3, 0.8 }, { 5, 0.7 }, { 6, 0.8 }, { 7, 1.2 }, { 7, 3 } },
-		reach = { 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.67, 1.73, 1.8, 1.87 }, -- times how far off a toy's middle still counts (Economy.Qte)
+		price = { { 1, 0.12 }, { 1, 0.2 }, { 1, 0.3 }, { 2, 0.18 }, { 2, 0.25 }, { 2, 0.35 }, { 3, 0.3 }, { 3, 0.45 }, { 4, 0.5 },
+			{ 5, 0.6 }, { 5, 0.7 }, { 6, 0.75 }, { 7, 0.9 }, { 7, 1.2 }, { 7, 1.8 } },
+		-- times how far off a toy's middle still counts (Economy.Qte)
+		reach = { 1, 1.06, 1.12, 1.18, 1.24, 1.3, 1.36, 1.42, 1.48, 1.53, 1.58, 1.63, 1.69, 1.75, 1.81, 1.87 },
 	},
 	bag = {
 		price = { { 1, 0.14 }, { 1, 0.26 }, { 2, 0.21 }, { 2, 0.37 }, { 3, 0.23 }, { 3, 0.6 }, { 4, 0.25 }, { 4, 0.4 }, { 4, 0.7 }, { 5, 1 } },
@@ -376,23 +379,16 @@ Economy.Qte = {
 
 -- The cards rolled between the drop and the grab (shared/Drift). Each one is rolled on its own from the deck.
 Economy.Drift = {
-	cards = 5,
-	push = 1, -- studs one arrow moves the claw; toys stand 2.2 apart
-	bigPush = 2.4, -- a big arrow pushes this many times as far
-	goldPush = 1.8, -- a gold one this many times, and adds goldValue to the toy's worth
-	goldValue = 0.25,
-	tierGrow = 0.05, -- pushes grow this much with each rarity
-	steady = 0.06, -- and shrink this much with each claw upgrade
-	deck = {
-		{ id = "push", name = "Arrow", chance = 0.606 },
-		{ id = "none", name = "X, nothing", chance = 0.1 },
-		{ id = "big", name = "Big arrow", chance = 0.12 },
-		{ id = "gold", name = "Gold arrow", chance = 0.1 },
-		{ id = "magnet", name = "Magnet", chance = 0.03 }, -- pulls the claw right over the nearest toy
-		{ id = "twister", name = "Twister", chance = 0.03 }, -- throws the claw anywhere
-		{ id = "twin", name = "Twin grab", chance = 0.006 }, -- the toy beside it comes along
-		{ id = "trait", name = "Trait for all", chance = 0.004 }, -- one trait on every toy, for this play
-		{ id = "scramble", name = "Scramble", chance = 0.004 }, -- all toys trade places
+	cards = 5, -- dice rolled a play
+	step = 2.2, -- studs an arrow or a pull moves the claw: one toy
+	goldValue = 0.15, -- a gold face adds this to the toy's worth
+	-- the six faces of each kind of die, each as likely as the others (shared/Drift reads them). Every kind
+	-- has exactly one star, so upgrades never change how often the specials come.
+	dice = {
+		{ id = "basic", name = "Basic", faces = { "up", "left", "right", "hold", "gold", "star" } },
+		{ id = "steel", name = "Steel", faces = { "left", "right", "hold", "hold", "gold", "star" } },
+		{ id = "gold", name = "Gold", faces = { "left", "right", "hold", "gold", "pull", "star" } },
+		{ id = "cosmic", name = "Cosmic", faces = { "right", "hold", "gold", "pull", "pull", "star" } },
 	},
 }
 

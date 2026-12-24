@@ -194,13 +194,38 @@ function ClawHud.tip(text: string)
 	tip.Text = text
 end
 
--- A paid play: the price on GRAB!, and BACK, which leaves without paying. `ready` false while the odds are
--- still being worked out: nothing can be bought before they show.
-function ClawHud.price(price: string?, ready: boolean)
+-- While picking: what the player's dice can show, and above the picked toy the chance of keeping it.
+-- `lines` are Odds.cards, `kinds` says which dice they are ("3 Steel, 2 Basic")
+function ClawHud.dice(lines: { any }, kinds: string)
+	if not aimLayer or aimLayer:FindFirstChild("Dice") then
+		return
+	end
+	local row, wide = if compact then 17 else 30, if compact then 150 else 250
+	local panel = Ui.card({ Name = "Dice", AnchorPoint = Vector2.new(1, 0),
+		Position = if compact then UDim2.new(1, -16, 0, 74) else UDim2.new(1, -30, 0, 122),
+		Size = UDim2.fromOffset(wide, row * (#lines + 2) + 14), BackgroundColor3 = C.window, Parent = aimLayer }, C.violet)
+	local function words(text: string, y: number, size: number, color: Color3, x: number, align: Enum.TextXAlignment)
+		Ui.text({ Position = UDim2.fromOffset(x, y), Size = UDim2.new(1, -x - 10, 0, row), FontFace = Theme.Fonts.button, TextSize = size,
+			TextColor3 = color, TextXAlignment = align, TextWrapped = false, Text = text, ZIndex = 2, Parent = panel })
+	end
+	words("YOUR DICE", 6, if compact then 13 else 22, C.cream, 12, Enum.TextXAlignment.Left)
+	words(kinds, 6 + row, if compact then 10 else 15, C.muted, 12, Enum.TextXAlignment.Left)
+	for i, line in lines do
+		local y = 6 + row * (i + 1)
+		local icon = Icons.new(if line.id == "hold" then "drift_none" elseif line.id == "gold" then "gold_up"
+			elseif line.id == "pull" then "magnet" elseif line.id == "star" then "star" else "drift_" .. line.id, row - 4, panel)
+		icon.Position, icon.ZIndex = UDim2.fromOffset(10, y + 2), 2
+		words(line.name, y, if compact then 11 else 17, C.text, row + 14, Enum.TextXAlignment.Left)
+		words(`{math.floor(line.percent * 10 + 0.5) / 10}%`, y, if compact then 11 else 17, C.cream, row + 14, Enum.TextXAlignment.Right)
+	end
+end
+
+-- A paid play: the price on GRAB!, and BACK, which leaves without paying.
+function ClawHud.price(price: string?)
 	if not aimLayer or not grabWords then
 		return
 	end
-	grabWords.Text = if not ready then "ODDS..." elseif price then `GRAB {price}` else "GRAB!"
+	grabWords.Text = if price then `GRAB {price}` else "GRAB!"
 	local hint = price and aimLayer:FindFirstChild("Keys")
 	local first = hint and hint:FindFirstChild("First")
 	if first then
@@ -228,6 +253,11 @@ function ClawHud.landing(tags: { { at: Vector2, chance: number, picked: boolean 
 		layer = Ui.clear({ Name = "Landing", Size = UDim2.fromScale(1, 1), Parent = aimLayer })
 	end
 	layer.Visible = tags ~= nil
+	-- on a phone the name card draws in while the chances show, to stand clear of them
+	if compact and prize then
+		local shrink = prize:FindFirstChild("Shrink") or Ui.make("UIScale", { Name = "Shrink", Parent = prize })
+		shrink.Scale = if tags then 0.78 else 1
+	end
 	if not tags then
 		return
 	end
@@ -240,10 +270,10 @@ function ClawHud.landing(tags: { { at: Vector2, chance: number, picked: boolean 
 		local percent = entry.chance * 100
 		local text = if percent >= 9.95 then `{math.floor(percent + 0.5)}%` elseif percent >= 0.05 then `{math.floor(percent * 10 + 0.5) / 10}%` else "<0.1%"
 		local big = entry.picked
-		chip.Size = if big then UDim2.fromOffset(if compact then 76 else 132, if compact then 24 else 38)
-			else UDim2.fromOffset(if compact then 44 else 68, if compact then 17 else 26)
+		chip.Size = if big then UDim2.fromOffset(if compact then 66 else 132, if compact then 20 else 38)
+			else UDim2.fromOffset(if compact then 36 else 68, if compact then 14 else 26)
 		chip.Text.Text = if big then `KEEP {text}` else text
-		chip.Text.TextSize = if big then (if compact then 15 else 24) else (if compact then 11 else 17)
+		chip.Text.TextSize = if big then (if compact then 13 else 24) else (if compact then 10 else 17)
 		chip.Text.TextColor3 = if big then C.green else C.cream
 		chip.ZIndex = if big then 3 else 2
 		local point = entry.at / scaler.Scale
