@@ -90,7 +90,7 @@ end
 -- walks up, opens the menu and pays for a game
 function ClawPlayer.start(self, tier: number?)
 	self.last = {}
-	local point = self:find("ClawMachine"):FindFirstChild("PromptPoint", true)
+	local point = self:find("TicketStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("Claw").Triggered:Fire(self.player)
 	Mock.step(0.3)
@@ -121,7 +121,7 @@ end
 -- walks up to Toy Drop and drops a capsule; the chute sweeps after it
 function ClawPlayer.startDrop(self)
 	self.last = {}
-	local point = self:find("DropMachine"):FindFirstChild("PromptPoint", true)
+	local point = self:find("CapsuleStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("Drop").Triggered:Fire(self.player)
 	Mock.step(0.3)
@@ -132,7 +132,7 @@ end
 
 function ClawPlayer.startCannon(self)
 	self.last = {}
-	local point = self:find("CannonMachine"):FindFirstChild("PromptPoint", true)
+	local point = self:find("FuseStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("Cannon").Triggered:Fire(self.player)
 	Mock.step(0.3)

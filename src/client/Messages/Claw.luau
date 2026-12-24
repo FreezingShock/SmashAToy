@@ -5,13 +5,13 @@ local ChuteGame = require(Client.ChuteGame)
 local ClawGame = require(Client.ClawGame)
 local ClawUpgrade = require(Client.ClawUpgrade)
 local DropGame = require(Client.DropGame)
-local TicketStand = require(Client.TicketStand)
+local PlayStand = require(Client.PlayStand)
 
 return {
 	pit = ClawGame.setPit,
 	aim = function(data)
 		if data.ticket then
-			TicketStand.feed()
+			PlayStand.feed("tickets")
 		end
 		ClawGame.start(data)
 	end,
@@ -29,10 +29,16 @@ return {
 		ChuteGame.leave()
 	end,
 	cups = DropGame.setCups,
-	dropAim = DropGame.start,
+	dropAim = function(data)
+		PlayStand.feed("capsules")
+		DropGame.start(data)
+	end,
 	dropRolls = DropGame.onRolls,
 	cannonToys = CannonGame.setToys,
-	cannonAim = CannonGame.start,
+	cannonAim = function(data)
+		PlayStand.feed("fuses")
+		CannonGame.start(data)
+	end,
 	rideFloor = ChuteGame.onFloor,
 	rideDone = ChuteGame.onDone,
 	clawUpgrade = ClawUpgrade.start,
