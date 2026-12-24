@@ -43,7 +43,8 @@ handlers.workerOn = function(session, uid)
 	if Workers.equip(session.data, uid) then
 		session.dirty = true
 	else
-		toast(session.player, `Only {Workers.Slots} can work at once. Send one home first.`, "warn", { kind = "crewFull" })
+		toast(session.player, if Workers.places(session.data) < Workers.Slots then "Build another Worker Station first."
+			else `Only {Workers.Slots} can work at once. Send one home first.`, "warn", { kind = "crewFull" })
 	end
 end
 

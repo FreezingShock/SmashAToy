@@ -7,6 +7,7 @@ local FrameCost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local Flush = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Flush"))
 local Server = script
 local Away = require(Server.Away)
+local BuildPads = require(Server.BuildPads)
 local Checkout = require(Server.Checkout)
 local Coop = require(Server.Coop)
 local Crew = require(Server.Crew)
@@ -79,6 +80,9 @@ Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 		return -- down in the rebirth area there is only its own screen
 	end
 	session.lastAction = now
+	if not BuildPads.allows(session, kind, payload) then
+		return
+	end
 	handler(session, payload)
 end)
 
@@ -105,6 +109,7 @@ RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 			Book.look(session, root)
 		end
 		Room.settlePad(session)
+		BuildPads.step(session, root)
 		ToyPad.feed(session)
 		Checkout.tick(session, step)
 		Tickets.step(session, step)

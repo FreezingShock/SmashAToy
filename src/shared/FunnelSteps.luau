@@ -4,6 +4,7 @@
 -- change the save need no code for it. A player moves down a funnel strictly in order, since Roblox
 -- counts every earlier step as done when a later one arrives. Step numbers are what the dashboard keys
 -- on: add new steps at the end, and keep names once the game is published.
+local Builds = require(script.Parent.Builds)
 local Economy = require(script.Parent.Economy)
 local Prestige = require(script.Parent.Prestige)
 local Rules = require(script.Parent.Rules)
@@ -85,6 +86,12 @@ FunnelSteps.Onboarding = {
 			return (marks.broken or 0) >= 2
 		end),
 		step("Bought first upgrade", boughtSomething),
+		step("Built the Workbench", function(data)
+			return Builds.has(data, "bench")
+		end),
+		step("Built the Toy Drop", function(data)
+			return Builds.has(data, "drop")
+		end),
 	},
 } :: Funnel
 

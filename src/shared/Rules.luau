@@ -2,6 +2,7 @@
 -- Pure game rules: saved data, money, upgrades and QTE judging. The server is the only writer.
 
 local Builds = require(script.Parent.Builds)
+local Config = require(script.Parent.Config)
 local Economy = require(script.Parent.Economy)
 local Prestige = require(script.Parent.Prestige)
 local Settings = require(script.Parent.Settings)
@@ -431,6 +432,9 @@ function Rules.sanitize(saved: any, economy: any): Data
 		for _, entry in saved.vault do
 			table.insert(data.vault, padFrom(entry))
 		end
+	end
+	if saved.built == nil and Rules.storeStage(data, Config.StoreStages) >= #Config.StoreStages then
+		data.built.arch = true -- it stood in a fully grown Arcade before it was a VIP's
 	end
 	return data
 end

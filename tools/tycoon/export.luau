@@ -22,7 +22,7 @@ session.data.tickets, session.data.capsules = 3, 2
 session.dirty = true
 Mock.step(1)
 World.skinCannon(plot, "Legendary", 1)
-World.setStage(plot, 4)
+World.setStage(plot, 4, true, true)
 Mock.workspace.CurrentCamera.CFrame = plot.origin * roblox.CFrame.new(0, 14, 30)
 Mock.step(2)
 

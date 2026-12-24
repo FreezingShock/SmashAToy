@@ -200,7 +200,7 @@ end
 
 -- the gold arch of a finished Arcade stands clear of everything, with all the gear at its biggest
 local World = Mock.require(Arcade.server:FindFirstChild("World"))
-World.setStage(session.plot, 4)
+World.setStage(session.plot, 4, true, true)
 for _, id in Economy.GearOrder do
 	standBy(id)
 end
