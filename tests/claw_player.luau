@@ -6,6 +6,11 @@ local Mock = require("./mock")
 local ClawPlayer = {}
 ClawPlayer.__index = ClawPlayer
 
+-- until the ticket, coin, capsule or fuse is in the machine and the game is on
+local function inserted()
+	Mock.step(Mock.require(Mock.game:GetService("ReplicatedStorage").Shared:FindFirstChild("Config")).Insert.Time)
+end
+
 local V, CF = roblox.Vector3, roblox.CFrame
 local BEGIN = roblox.Enum.UserInputState.Begin
 
@@ -113,7 +118,8 @@ function ClawPlayer.start(self, tier: number?)
 	button("TOYS").Activated:Fire()
 	Mock.step(0.1)
 	self:gui("Play").Activated:Fire()
-	Mock.step(0.6)
+	Mock.step(0.3)
+	inserted()
 	assert(self.last.aim, "aim phase starts")
 	assert(self.player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed == 0, "character is held still while playing")
 end
@@ -127,6 +133,7 @@ function ClawPlayer.startDrop(self)
 	Mock.step(0.3)
 	self:gui("Play").Activated:Fire()
 	Mock.step(0.3)
+	inserted()
 	assert(self.last.dropAim, "the drop starts")
 end
 
@@ -138,6 +145,7 @@ function ClawPlayer.startCannon(self)
 	Mock.step(0.3)
 	self:gui("Play").Activated:Fire()
 	Mock.step(0.3)
+	inserted()
 	assert(self.last.cannonAim, "the round starts")
 end
 

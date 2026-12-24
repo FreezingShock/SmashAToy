@@ -70,32 +70,16 @@ check(game.last.state.bagCores.Common == 1 or next(game.last.state.bagCores) == 
 local coins = game.last.state.coins
 local played = game.play(1, false)
 check(played.aim.fee == 0, "the play cost no coins")
-check(played.aim.ticket == true, "the screen is told a ticket paid, for the one that flies into the slot")
+check(played.aim.item == "ticket", "the screen is told a ticket paid, for the one that goes into the reader")
 check(game.last.state.tickets == 3 and game.last.state.coins >= coins, "it cost a ticket")
 
 Mock.step(3)
 check(PlayStand.shown("tickets") == 3, "the stack is one shorter")
-check(PlayStand.inFlight() == 0 and Mock.workspace:FindFirstChild("Ticket") == nil and Mock.workspace:FindFirstChild("TicketLights") == nil,
-	"the ticket and the lights are cleared away")
 PlayStand.setState({ tickets = 500 })
 check(PlayStand.shown("tickets") == 30, "a big pile stops at 30")
 PlayStand.setState({ tickets = 0 })
 local stand = game.plot:FindFirstChild("TicketStand")
 check(PlayStand.shown("tickets") == 0 and stand:FindFirstChild("Ticket") == nil and stand:FindFirstChild("Stub") == nil, "none leaves a bare stand")
-PlayStand.feed("tickets")
-check(PlayStand.inFlight() == 1, "the last ticket still flies")
-Mock.step(3)
-check(PlayStand.inFlight() == 0, "and arrives")
-
--- the slot it goes into is where every claw machine has one
-local Claws = Mock.require(Arcade.shared:FindFirstChild("Models"):FindFirstChild("ClawMachines"))
-for _, rarity in Mock.require(Arcade.shared:FindFirstChild("Rarity")).Order do
-	local found = false
-	for _, piece in Claws.parts(rarity, 1) do
-		local at = (if piece.name == "CoinSlot" then piece.at or piece.pos else nil) :: any
-		found = found or at and math.abs(at[1] - 4.3) < 0.1 and math.abs(at[2] - 4.1) < 0.3 and math.abs(at[3] - 5.2) < 0.1
-	end
-	check(found, `the {rarity} machine has a slot where the ticket goes`)
-end
+-- how it goes into the machine is in tests/insert
 
 Arcade.done("claw ticket")

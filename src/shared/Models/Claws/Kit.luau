@@ -4,6 +4,7 @@
 -- Decoration is sorted into the "Top" and "Front" groups by where it stands, because the game
 -- hides those two while the camera looks down into the pit.
 local Config = require(script.Parent.Parent.Parent.Config)
+local Intake = require(script.Parent.Parent.Intake)
 local Spec = require(script.Parent.Parent.Spec)
 local Themes = require(script.Parent.Parent.ClawThemes)
 
@@ -257,6 +258,7 @@ function Kit.cabinet(k: any, look: { [string]: any }?)
 	end
 	box("CoinPlate", 4.3, F + 0.1, 5.2, 1.2, 0.2, 1.2, Kit.Gold, metal)
 	box("CoinSlot", 4.3, F + 0.22, 5.2, 0.16, 0.06, 0.8, Kit.Pit)
+	Kit.reader(k)
 	for i = 0, s do
 		cyl("Lamp", "y", -4.6 + i * 0.62, F + 0.06, 5.2, 0.16, 0.42, t.glow, { material = "Neon", anim = Kit.blink(i / (s + 1)) })
 	end
@@ -289,6 +291,21 @@ function Kit.cabinet(k: any, look: { [string]: any }?)
 	end
 	neon("InsideLight", 0, 13.0, 1.6, 9, 0.1, 0.4, Kit.White, { light = 14 })
 	box("PromptPoint", 0, 3, 6, 1, 1, 1, Kit.Dark, { transparency = 1, collide = false })
+end
+
+-- the ticket reader on the front of the desk: a gold frame around a dark slot, a lit lip that says where
+function Kit.reader(k: any)
+	local t, at = k.theme, Intake.Reader
+	local metal = { material = "Metal" }
+	local back = at.Z - 0.45
+	k.box("Reader", at.X, at.Y - 0.32, back + 0.14, 2.3, 1.66, 0.28, t.trim)
+	k.box("ReaderSlot", at.X, at.Y, back + 0.3, 1.6, 0.44, 0.08, Kit.Pit)
+	for side = -1, 1, 2 do
+		k.box("ReaderRim", at.X, at.Y + side * 0.31, back + 0.35, 2, 0.18, 0.2, Kit.Gold, metal)
+		k.box("ReaderRim", at.X + side * 0.9, at.Y, back + 0.35, 0.2, 0.44, 0.2, Kit.Gold, metal)
+	end
+	k.neon("ReaderLip", at.X, at.Y - 0.24, back + 0.4, 1.5, 0.06, 0.16, t.glow)
+	k.box("ReaderPlate", at.X, at.Y - 0.76, back + 0.32, 1.9, 0.44, 0.1, Kit.Dark, { text = "TICKET", textColor = t.glow, font = "heading" })
 end
 
 -- the front panel: a picture of the theme, with one lit pip per stage reached

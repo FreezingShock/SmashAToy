@@ -109,6 +109,9 @@ local KINDS: { { any } } = {
 	{ "billboards", off("BillboardGui") },
 	{ "beams", off("Beam") },
 	{ "particles", off("ParticleEmitter") },
+	-- pieces on the floor, and their light (which holds the other outlines too)
+	{ "loosePieces", named("LooseVoxels") },
+	{ "looseGlow", named("VoxelGlow") },
 	{ "lights", off("Light") },
 	{ "lampShadows", function()
 		return set(Workspace, "Shadows", false, function(d)

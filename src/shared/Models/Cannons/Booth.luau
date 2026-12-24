@@ -6,6 +6,7 @@
 -- "Front" is hidden while playing.
 local Config = require(script.Parent.Parent.Parent.Config)
 local Economy = require(script.Parent.Parent.Parent.Economy)
+local Intake = require(script.Parent.Parent.Intake)
 local Kit = require(script.Parent.Parent.Claws.Kit)
 
 local K = Config.Cannon
@@ -54,8 +55,11 @@ local function barrel(k: any, look: any)
 	-- a bead on the muzzle to aim over
 	k.ball("BarrelSight", pivot.X, pivot.Y + 1.62 * up + 0.7 * out, pivot.Z - 1.62 * out + 0.7 * up, 0.24, Kit.Gold, { group = "Barrel", collide = false, material = "Neon" })
 	k.ball("Breech", pivot.X, pivot.Y - 0.34 * up, pivot.Z + 0.5 * out, 1.14, t.body, { group = "Barrel", collide = false })
-	k.cyl("FuseHole", "y", pivot.X, pivot.Y + 0.5, pivot.Z + 0.42, 0.4, 0.26, Kit.Steel, { group = "Barrel", collide = false })
-	k.ball("FuseSpark", pivot.X, pivot.Y + 0.76, pivot.Z + 0.42, 0.26, { 255, 176, 60 }, { group = "Barrel", collide = false, material = "Neon", anim = Kit.blink(0, 3) })
+	-- the socket in the breech that the fuse goes into (Intake)
+	local hole = Intake.Breech
+	k.cyl("FuseSocket", "y", hole.X, hole.Y - 0.2, hole.Z, 0.44, 0.76, Kit.Gold, { group = "Barrel", collide = false, material = "Metal" })
+	k.cyl("FuseGlow", "y", hole.X, hole.Y + 0.02, hole.Z, 0.06, 0.66, t.glow, { group = "Barrel", collide = false, material = "Neon", anim = Kit.blink(0, 1) })
+	k.cyl("FuseHole", "y", hole.X, hole.Y + 0.05, hole.Z, 0.06, 0.52, Kit.Pit, { group = "Barrel", collide = false })
 	-- the carriage: cheeks and wheels
 	k.sides(function(side)
 		k.box("Cheek", side * 0.74, D + 0.36, pivot.Z + 0.05, 0.22, 0.9, 1.5, t.body, { group = "Barrel", collide = false })

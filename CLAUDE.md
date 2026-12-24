@@ -42,7 +42,7 @@ Whose file is it? `grep -l "<file name>" docs/areas/*.md`. Full index: `docs/REA
 | Make or change a toy, tool, trait | `make-toy`, `make-tool`, `make-trait` |
 | Draw or upload an icon or image | `make-icon` |
 | Give something its own themed label, or several prompts one card | `make-label` |
-| Make a thumbnail or ad picture in Blender | `make-thumbnail` |
+| Make a thumbnail or ad picture, or a video | `make-thumbnail`, `make-video` |
 | Add a machine, prop or character model | `add-model` |
 | Touch a screen, button or popup | `build-screen` |
 | Change the hall, rooms or world | `map-work` |

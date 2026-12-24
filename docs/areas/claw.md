@@ -24,6 +24,13 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - Moving things stay behind a prize or below its base, or they hide it.
 - Players pick the best of the visible rolls, so balance for the best of the shelf, not the average.
 - A pit that keeps its toys made the game 20% longer, so two plain toys swap after each win (`Economy.Qte.freshToys`).
+- A ticket is just a fee of 0 (`Rules.playFee`). Suites on `tests/arcade` turn tickets off; `tests/tickets` turns them on.
+- Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the previews.
+- Every toy machine is played from the stand beside it (Nate), with its tickets, capsules or fuses piled up for the owner only; without a ticket the claw's shows the coins. Range checks, guide and tests use the part its prompt sits on.
+- What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after the payment, within the server's clock. Keep the opening free on a new look (`tests/insert`).
+- Moving things stay behind a prize or below its base, or they hide it.
+- Players pick the best of the visible rolls, so balance for the best of the shelf, not the average.
+- A pit that keeps its toys made the game 20% longer. Two plain toys swap after each win (`Economy.Qte.freshToys`).
 - Cards are random: a test sets the deck (`Economy.Drift.deck`) for the card it needs and puts it back.
 - A card can move every toy: the client keeps its own list (`g.toys`) and turns it with `Drift.scramble`, the same rule as the server, so both agree on what the claw takes. Balance the deck's rare cards per play: five are rolled.
 - The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
@@ -51,6 +58,13 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 | `src/shared/Models/PlayStandModels.luau` | Their models, per machine and rarity |
 | `src/server/PlayStand.luau` | The stand beside each machine, its play prompt and the price on it |
 | `src/client/PlayStand.luau` | The pile on it (30 at most), the bobbing, and the one that goes into the machine |
+| `src/client/Tickets.luau` | The claw ticket counter and the Core chips under the bag count |
+| `src/server/PlayStand.luau` | The stand beside each machine, its play prompt and the price on it |
+| `src/client/PlayStand.luau` | The pile on it (30 at most), and the big one over it, which `Insert` borrows |
+| `src/client/Insert.luau` | The ticket, coin, capsule or fuse going into its machine, before the game |
+| `src/shared/Models/Intake.luau` | Where each machine's opening is, how the thing goes in, where the camera stands |
+| `src/shared/PlayStands.luau` | The three stands: names, machines, prompts |
+| `src/shared/Models/PlayStandModels.luau` | Their models: one foot and floating deck, a shape for each machine, its rarity's colors and picture |
 | `src/shared/Models/TicketModels.luau` | The four tickets on the podium of ITEMS |
 | `src/client/Messages/Tickets.luau` | The server message for a ticket a Core dropped |
 | `src/server/ClawGame.luau` | Server side: stock, fee, grab, grade, win |
