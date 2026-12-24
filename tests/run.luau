@@ -163,6 +163,14 @@ buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
 check(not last.aim and string.find(texts(), "ROLL FROM ANYWHERE", 1, true), "a far away PLAY offers the ROLL ANYWHERE pass")
 click("NoThanks") -- and turning it down shows the way there
+Mock.step(0.5)
+buttonNamed("ODDS").Activated:Fire()
+Mock.step(0.5)
+buttonNamed("^ PLAY %d").Activated:Fire()
+Mock.step(0.5)
+check(string.find(texts(), "Press PLAY anywhere.", 1, true) and not findButton("NO THANKS"), "every time after it is the small card")
+click("CloseDeal")
+Mock.step(0.5)
 
 -- a second win
 local second = play(1)

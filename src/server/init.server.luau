@@ -70,7 +70,7 @@ Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 		return
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
-	if kind == "seen" or kind == "sync" or kind == "titlePlay" or kind == "shopSeen" then
+	if kind == "seen" or kind == "sync" or kind == "titlePlay" or kind == "shopSeen" or kind == "sawDeal" then
 		handler(session, payload) -- goes out as a game closes: a lost one would lock the won toy, and it must not cost the next message
 		return
 	end

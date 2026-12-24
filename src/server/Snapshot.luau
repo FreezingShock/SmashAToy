@@ -140,6 +140,7 @@ function Snapshot.send(session: Session)
 		won = data.won,
 		finds = data.finds,
 		seen = data.seen,
+		offered = data.offered,
 		claimed = data.claimed,
 		charms = data.charms,
 		grabs = data.grabs,

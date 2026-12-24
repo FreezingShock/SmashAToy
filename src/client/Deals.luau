@@ -138,14 +138,52 @@ local function short(missing: number): boolean
 	return offer ~= nil
 end
 
--- PLAY was pressed away from the machine: the ROLL ANYWHERE pass, on the whole screen. `walk` shows the way there
--- when it is turned down. False when the pass can't be sold now, so the caller does what it did before.
+local function drawSmall()
+	local one = small :: any
+	local parent, compact, slot = Hud.dealSlot()
+	Hud.dealing(true)
+	one.card = DealPopup.small(parent, compact, slot, state, Workspace:GetServerTimeNow(), one.offer, {
+		buy = buy,
+		no = function()
+			no(one.offer.id)
+		end,
+		more = function()
+			if Hud.canCover() then
+				openFull(one.offer)
+			end
+		end,
+	})
+end
+
+local AWAY: PopupDeals.Offer = {
+	id = "roll_anywhere",
+	title = "ROLL FROM ANYWHERE",
+	line = "No walking back: press PLAY wherever you are and it starts.",
+	free = "Or walk there for free: just follow the arrow.",
+	works = { { icon = "claw_common", name = "CLAW" }, { icon = "capsule", name = "TOY DROP" }, { icon = "fuse", name = "TOY CANNON" },
+		{ icon = "worker_ticket", name = "WORKER CHUTE" } },
+	note = "Yours forever. Each play still costs what it did.",
+}
+local met = false -- the whole screen came this visit, before the save says so
+
+-- PLAY was pressed away from the machine: the ROLL ANYWHERE pass. The first time ever on the whole screen, and `walk`
+-- shows the way there when it is turned down. Every time after as the small card, with the way shown at once.
+-- False when the pass can't be sold now, so the caller does what it did before.
 local function away(walk: () -> ()): boolean
-	if not state or full or not Hud.canCover() or not sells("roll_anywhere") then
+	if not state or full or not Hud.canCover() or not sells(AWAY.id) then
 		return false
 	end
-	openFull({ id = "roll_anywhere", title = "ROLL FROM ANYWHERE", line = "You're not at the machine. With this pass you don't have to be.",
-		free = "Or walk there for free: NO THANKS shows you the way." }, walk)
+	if met or (state.offered and state.offered[AWAY.id]) then
+		walk()
+		dropSmall()
+		small = { offer = AWAY, card = nil, left = PopupDeals.Stays }
+		drawSmall()
+	else
+		met = true
+		send("sawDeal", AWAY.id)
+		openFull(AWAY, walk)
+	end
+	Fx.play("news_good")
 	return true
 end
 
@@ -170,23 +208,6 @@ local function moment(): PopupDeals.Now
 	local charges = state.store.charges
 	return { now = os.clock(), clock = Workspace:GetServerTimeNow(), tier = state.tier, hits = Hud.hitsLeft(),
 		nukes = charges.nuke or 0, frenzies = charges.frenzy or 0, doubled = (state.store.boosts.double or 0) > 0, sells = sells }
-end
-
-local function drawSmall()
-	local one = small :: any
-	local parent, compact, slot = Hud.dealSlot()
-	Hud.dealing(true)
-	one.card = DealPopup.small(parent, compact, slot, state, Workspace:GetServerTimeNow(), one.offer, {
-		buy = buy,
-		no = function()
-			no(one.offer.id)
-		end,
-		more = function()
-			if Hud.canCover() then
-				openFull(one.offer)
-			end
-		end,
-	})
 end
 
 local function updateSmall(one: any, dt: number)
@@ -259,7 +280,7 @@ end
 
 function Deals.init(sender: (string, any?) -> ())
 	send = sender
-	memory, quiet = PopupDeals.new(os.clock()), 0
+	memory, quiet, met = PopupDeals.new(os.clock()), 0, false
 	Hud.onShort = short
 	Hud.onAway = away
 end
