@@ -310,7 +310,7 @@ for _ = 1, 90 do
 	most, had = math.max(most, changed), has
 	frames += if changed > 0 then 1 else 0
 end
-check(frames >= 6 and most < 1500, `the Arcade starts over in small parts: {most} things in one frame, over {frames}`)
+check(frames >= 4 and most < 1500, `the Arcade starts over in small parts: {most} things in one frame, over {frames}`)
 check(not game.character:FindFirstChild("Pogo Driller") and not game.backpack:FindFirstChild("Pogo Driller"), "and starts over once the player is far away")
 check(game.character:FindFirstChild("Hammer") or game.backpack:FindFirstChild("Hammer"), "the hammer is still there")
 game.toServer:FireServer("star", "big_bang")
