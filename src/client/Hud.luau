@@ -355,6 +355,7 @@ function Hud.openMenu()
 	local controls: Menu.Controls
 	menuRoot, controls = Menu.build(windows, compact, function(choice: string)
 		if choice == "play" then
+			send("titlePlay") -- for the funnels
 			closeMenu(true)
 		else
 			Hud.open(if choice == "prizes" then "machine" else choice)

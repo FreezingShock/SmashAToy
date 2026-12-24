@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Funnels = require(script.Parent.Funnels)
+
 local Shared = ReplicatedStorage.Shared
 local Rules = require(Shared.Rules)
 local Store = require(Shared.Store)
@@ -114,6 +116,9 @@ end
 
 local function celebrate(session: any, news: News)
 	session.dirty = true
+	if not news.from then
+		Funnels.bought(session) -- not for the one a gift lands on: they pressed nothing
+	end
 	local asking = session.asking
 	if asking and asking.bought == nil and asking.item == news.id and not news.from then
 		table.insert(asking.news, news)
