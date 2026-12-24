@@ -14,6 +14,7 @@ local Checkout = require(Server.Checkout)
 local GearStands = require(Server.GearStands)
 local Loose = require(Server.Loose)
 local Sessions = require(Server.Sessions)
+local Statues = require(Server.Statues)
 local World = require(Server.World)
 
 type Session = Sessions.Session
@@ -49,7 +50,8 @@ function Room.refresh(session: Session)
 	World.setSize(session.plot, Rules.roomLevel(session.data, Economy))
 	Room.settlePad(session)
 	local data = session.data
-	World.setStage(session.plot, Rules.storeStage(data, Config.StoreStages), Builds.has(data, "trim"), Builds.has(data, "arch"))
+	World.setStage(session.plot, Rules.storeStage(data, Config.StoreStages), Builds.has(data, "trim"), Builds.has(data, "arch"), Builds.has(data, "stand"))
+	Statues.gild(session.plot.index, Builds.has(data, "stand"))
 	Room.tellBuilt(session)
 	GearStands.refresh(session.plot.model, session.data.upgrades)
 end
@@ -91,6 +93,7 @@ function Room.clearSign(plot: World.Plot)
 	end
 	plot.model:SetAttribute("Owner", nil)
 	plot.model:SetAttribute("Built", nil) -- a free room shows everything
+	Statues.gild(plot.index, false)
 end
 
 return Room

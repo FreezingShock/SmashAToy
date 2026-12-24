@@ -211,6 +211,12 @@ Effects.List = {
 		layer(GLINT, { sprite = "streak", rate = 70, box = { 9, 1, 9 }, drop = 7, spread = 0, speed = { 45, 65 }, life = { 0.3, 0.4 }, size = { 2.8, 4.2, 1.05 }, fade = { 0.2, 0.2, 1 }, pull = 0, drag = 0, spin = 0, tint = "main", along = true }),
 		layer(GLINT, { sprite = "streak", rate = 30, box = { 9, 1, 9 }, drop = 7, spread = 0, speed = { 30, 50 }, life = { 0.35, 0.45 }, size = { 1.75, 2.45, 0.7 }, pull = 0, drag = 0, spin = 0, along = true }),
 	},
+	gold_dust = { -- motes of gold rising round a VIP's arch and stand (client/GoldGlow)
+		layer(GLINT, { sprite = "glow", rate = 9, spread = 10, speed = { 0.8, 2.2 }, life = { 1.6, 2.8 }, size = { 0, 0.45, 0 }, fade = { 0.3, 0.2, 1 }, pull = 0.6, drag = 0.4, spin = 0, tint = { 255, 208, 80 } }),
+	},
+	gold_glint = { -- stars twinkling on it
+		layer(GLINT, { rate = 3, speed = { 0, 0.2 }, life = { 0.45, 0.8 }, size = { 0, 1.3, 0 }, pull = 0, drag = 0, tint = { 255, 240, 180 } }),
+	},
 	shine = {
 		layer(GLINT, { radius = 2.5, speed = { 0.01, 0.01 }, rate = 9 }),
 	},

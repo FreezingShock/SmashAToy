@@ -35,7 +35,8 @@ BuildShow.Looks = {
 	plants = { time = 1.6, order = "up", tile = 1.4, whirl = 1.2, flat = true },
 	art = { time = 2, order = "side", tile = 1.4, whirl = 0.6, flat = true },
 	trim = { time = 2.2, order = "side", tile = 3, whirl = 0.3, flat = true },
-	arch = { time = 2, order = "up", tile = 1.6, whirl = 0.8, flat = true },
+	arch = { time = 2.4, order = "up", tile = 1.6, whirl = 0.8, flat = true },
+	stand = { time = 2.2, order = "up", tile = 1.2, whirl = 1.4, flat = true },
 } :: { [string]: Look }
 
 function BuildShow.clamp(v: number): number

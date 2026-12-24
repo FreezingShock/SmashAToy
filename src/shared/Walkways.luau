@@ -108,6 +108,7 @@ local function hall(): { Box }
 		local s = math.sign(room.z)
 		for _, side in { -1, 1 } do
 			table.insert(out, box(room.x + side * 10, s * 49.5, 3, 5))
+			table.insert(out, box(room.x + side * 19.45, s * 49.5, 2.2, 5)) -- the Golden Arch's columns
 		end
 	end
 	hallBoxes = out
@@ -133,8 +134,8 @@ local function roomBoxes(index: number, level: number): { Box }
 		add(box(x, z, if spec.id == "trophies" then Rooms.shelfWidth(spec, level) else spec.w, spec.d, spec.yaw))
 	end
 	-- the posts of the Golden Arch, just inside the door (server/World)
-	for _, x in { -9.1, 9.1 } do
-		add(box(x, Layout.roomSize / 2 - 3, 1.8, 2))
+	for _, x in { -8.8, 8.8 } do
+		add(box(x, Layout.roomSize / 2 - 1.4, 1.8, 2.8))
 	end
 	for _, place in DecorLayout.room(level) do
 		local b = prop(place)
