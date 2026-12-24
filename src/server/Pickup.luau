@@ -38,7 +38,7 @@ function Pickup.step(session: Session, root: BasePart?, from: number?): boolean
 			CharmFinds.core(session, piece)
 		end
 		return taken, takenValue
-	end, from or Bags.List[Rules.equippedBag(session.data)].reach * Checkout.perk(session, "reach") * Rules.stat(session.data, Economy, "magnet"),
+	end, from or Bags.get(Rules.equippedBag(session.data)).reach * Checkout.perk(session, "reach") * Rules.stat(session.data, Economy, "magnet"),
 		if old > 0 then old else nil)
 	if picked > 0 then
 		session.dirty = true

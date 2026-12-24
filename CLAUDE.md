@@ -67,7 +67,7 @@ If the Skill tool does not list one (common when a session starts outside the re
 - Code lives in `src/`. Edit files only, never synced scripts inside Studio.
 - Toy JSON in `src/shared/Toys/` is generated. Change the generator in `art/source/`, not the JSON, then run `python art/source/toys.py src/shared/Toys` (needs NumPy). Toys are original designs: no LEGO-style branding or other people's characters.
 - The server decides wins, cash and breaks. Loose parts have a per-player cap.
-- Never publish the game. Never insert Toolbox assets that contain scripts. This repo is public: no secrets, nothing personal about anyone.
+- Publish only through `docs/guides/publishing.md`, and only a commit that passed tests and its Studio check. Never insert Toolbox assets that contain scripts. This repo is public: no secrets, nothing personal about anyone.
 - Studio MCP: call `list_roblox_studios` and confirm the dev place before changing anything.
 - `Store.Open` turns Robux sales on. Nate approves every id, price and upload; `docs/reference/shop.md` has the rules to recheck first.
 

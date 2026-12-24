@@ -9,6 +9,7 @@ export type Look = {
 	size: number, -- how big the burst is next to a hammer's
 	shards: number, -- little blocks of the toy thrown out by an ordinary hit
 	hold: number, -- seconds the number stays
+	over: number?, -- studs the number hangs above the hit, for a weapon that covers the spot itself
 	joins: boolean?, -- a weapon held against the toy keeps one number that counts up
 }
 
@@ -23,7 +24,7 @@ Impacts.Looks = {
 	dynamite = { color = { 255, 120, 40 }, effect = "impact_blast", size = 1.25, shards = 20, hold = 1 },
 	anvil = { color = { 186, 200, 255 }, effect = "impact", size = 1.6, shards = 20, hold = 1 },
 	zapper = { color = { 96, 226, 255 }, effect = "impact_shock", size = 1.2, shards = 12, hold = 0.9 },
-	chompers = { color = { 255, 120, 170 }, effect = "impact_quick", size = 0.8, shards = 5, hold = 0.45 },
+	chompers = { color = { 255, 120, 170 }, effect = "impact_quick", size = 0.8, shards = 5, hold = 0.45, over = 6 },
 	disc = { color = { 126, 255, 226 }, effect = "impact", size = 1.1, shards = 12, hold = 0.8 },
 	rocket = { color = { 255, 96, 52 }, effect = "impact_blast", size = 1.4, shards = 22, hold = 1.1 },
 	blackhole = { color = { 190, 110, 255 }, effect = "impact_shock", size = 1.5, shards = 16, hold = 1.1 },

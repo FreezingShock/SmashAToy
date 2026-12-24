@@ -11,6 +11,7 @@ local WorkerJobs = require(Shared.WorkerJobs)
 
 local Server = script.Parent
 local BagView = require(Server.BagView)
+local Checkout = require(Server.Checkout)
 local GloveView = require(Server.GloveView)
 local Sessions = require(Server.Sessions)
 local ToolView = require(Server.ToolView)
@@ -63,7 +64,53 @@ function Gear.remakeTool(session: Session, info: any)
 end
 
 function Gear.wearBag(session: Session)
-	BagView.wear(session.player.Character, Bags.List[Rules.equippedBag(session.data)])
+	BagView.wear(session.player.Character, Bags.get(Rules.equippedBag(session.data)))
+	Gear.fillBag(session)
+end
+
+-- how full it is, on the bar of the bag
+function Gear.fillBag(session: Session)
+	local data = session.data
+	local bag = Bags.get(Rules.equippedBag(data))
+	BagView.fill(session.player.Character, data.bagVoxels, Rules.stat(data, Economy, "bag"), bag.endless)
+end
+
+-- Lends the bags that come with a pass or a membership, and takes them back when that ends. One that arrives while
+-- the player is in the game is put on at once, if it holds more; after joining, what they wore last stays.
+function Gear.lendBags(session: Session)
+	local data = session.data
+	local before = session.lent
+	local now, changed = {}, before == nil
+	for _, bag in Bags.Special do
+		if if bag.from == "member" then Checkout.isMember(session.player) else session.passes[bag.pass :: string] == true then
+			now[bag.index] = true
+		end
+		changed = changed or now[bag.index] ~= (before :: any)[bag.index]
+	end
+	if not changed then
+		return
+	end
+	local worn = Rules.equippedBag(data)
+	Rules.lend(data, now)
+	session.lent = now
+	if before and session.lentAll then
+		for index in now do
+			if not before[index] and Rules.bagRoom(data, Economy, index) > Rules.stat(data, Economy, "bag") then
+				data.bag = index
+			end
+		end
+	end
+	if Rules.equippedBag(data) ~= worn then
+		Gear.wearBag(session)
+	end
+	session.dirty = true
+end
+
+-- 10 times a second
+function Gear.step(session: Session)
+	Gear.lendBags(session)
+	session.lentAll = session.passesRead -- from now on a new one was bought in this game
+	Gear.fillBag(session)
 end
 
 return Gear
