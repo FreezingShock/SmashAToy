@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 
@@ -90,15 +91,32 @@ local function reachIndex(): number?
 	return reach and reach.index
 end
 
--- what the next step brings, in one line, and a second about what changes with it
-local function words(id: string, stop: any, newRarity: boolean): (string, string)
-	local machine = ClawPath.Machines[id]
-	if id == "claw" and newRarity then
-		local tier = Economy.ToyTiers[stop.tier]
-		return `New {Rarity.Order[stop.tier]} toys, worth about {Ui.number(tier.value)}`,
-			`Coin plays go from {Ui.number(Economy.ToyTiers[stop.tier - 1].playCost)} to {Ui.number(tier.playCost)}`
+-- the chance of `rarity` or better from a machine of a level, 0 to 1
+local function atLeast(tier: number, stage: number, rarity: number): number
+	local sum = 0
+	for i, percent in Pool.odds(Economy, tier, stage) do
+		sum += if i >= rarity then percent else 0
 	end
-	return machine.extra(stop), ""
+	return sum / 100
+end
+
+-- what the next step brings, in one line, and a second about what changes with it
+local function words(id: string, stop: any, tier: number, stage: number): (string, string)
+	local machine = ClawPath.Machines[id]
+	local newRarity = stop.tier > tier
+	if tier < 1 then
+		return machine.extra(stop), ""
+	end
+	-- a new machine is about its own rarity, a stage about the one above
+	local rarity = math.min(if newRarity then stop.tier else stop.tier + 1, #Rarity.Order)
+	-- both sides of the arrow read the same way: percents, or counts when either is rarer than 1 in 100
+	local now, after = atLeast(tier, stage, rarity), atLeast(stop.tier, stop.stage, rarity)
+	local say = if math.min(now, after) < 0.01 then Pool.oneIn else Pool.said
+	local said = `{Rarity.Order[rarity]}{if rarity < #Rarity.Order then " or better" else ""}: {say(now)} > {say(after)}`
+	if id == "claw" and newRarity then
+		return said, `Coin plays go from {Ui.number(Pool.price(Economy, tier, stage))} to {Ui.number(Pool.price(Economy, stop.tier, stop.stage))}`
+	end
+	return said, machine.extra(stop)
 end
 
 local function draw()
@@ -152,7 +170,7 @@ local function draw()
 	y += size.name + 8
 
 	if stop then
-		local said, more = words(card.id, stop, stop.tier > tier)
+		local said, more = words(card.id, stop, tier, stage)
 		line("Gets", said, size.line, C.text, size.line + 6)
 		line("More", more, size.sub, C.soft, size.sub + 4)
 		-- a pip a stage, and one for the next rarity

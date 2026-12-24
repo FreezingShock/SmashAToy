@@ -16,6 +16,7 @@ local DevFlags = require(Shared:WaitForChild("DevFlags"))
 local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Drift"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
@@ -118,8 +119,10 @@ local function fillPit(limit: number)
 	for i, prize in pit.toys do
 		local slot = shown[i]
 		local same = slot and slot.prize.id == prize.id and slot.prize.x == prize.x and slot.prize.z == prize.z
-			and slot.prize.trait == prize.trait
-		if not same then
+			and slot.prize.trait == prize.trait and slot.prize.new == prize.new
+		if same then
+			slot.prize = prize
+		else
 			if limit <= 0 then
 				return
 			end
@@ -131,6 +134,10 @@ local function fillPit(limit: number)
 				prize = prize,
 				toy = ToyModel.new(folder :: Folder, prize.id, shape(prize).scale, standing(prize), prize.trait, prize.size, "label", 2.1, true),
 			}
+			local rarity = prize.rarity or pit.tier
+			if rarity ~= pit.tier or prize.new then
+				shown[i].toy:base(rgb(Rarity.Info[Economy.ToyTiers[rarity].rarity].trim), if prize.new then 2.3 else 1.9)
+			end
 		end
 	end
 end
@@ -325,8 +332,10 @@ local function stepGuides(g: any)
 	end
 	g.wasAim = aim
 	ClawHud.aim(g.deadline - now(), if prize then Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size) else nil,
-		if prize then math.floor(Economy.ToyTiers[g.tier].value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5) else nil,
-		if prize then Traits.oneIn(prize.trait, prize.size) else nil, prize and prize.trait, prize and prize.size)
+		if prize then math.floor(Economy.ToyTiers[prize.rarity or g.tier].value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5) else nil,
+		if prize and prize.chance then Pool.oneIn(prize.chance) else nil, prize and prize.trait, prize and prize.size,
+		if prize then Economy.ToyTiers[prize.rarity or g.tier].rarity else nil,
+		if not prize then nil elseif prize.new then "NEW!" elseif prize.left then `{prize.left} {if prize.left == 1 then "play" else "plays"} left` else nil)
 end
 
 -- camera -----------------------------------------------------------------------------------
@@ -366,6 +375,10 @@ local function startAiming(g: any)
 	g.ring.Parent = folder
 	labels(true)
 	ClawHud.setAiming(true)
+	if g.golden then
+		ClawHud.pop("GOLDEN PLAY!", Theme.Colors.gold, 1.6)
+		Fx.play("card_stamp")
+	end
 	viewPit(g)
 end
 
@@ -969,7 +982,7 @@ local function open(data: any, machine: Model)
 	local look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12)
 	local g: any = {
 		origin = origin, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
-		tier = data.tier, level = data.level, bonus = data.bonus or 1,
+		tier = data.tier, level = data.level, bonus = data.bonus or 1, golden = data.golden,
 		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline, freeAt = 0,
 		toys = pit.toys, shapes = shapes(), rocking = {},
 		homing = true, x = K.Hole.x, z = K.Hole.z, vx = 0, vz = 0, lower = K.AimLower, prong = OPEN, travel = 0,

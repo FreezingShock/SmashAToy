@@ -292,8 +292,9 @@ rejoin(function(save)
 end)
 check(look() == "claw_rare_3", "a returning player finds their machine as they left it")
 local result = claw:play(1, true)
-check(look() == "claw_common_3", "a rarity already passed is at stage 3")
-check(math.abs(result.mult - result.gradeMult * Economy.StageValue[3]) < 1e-9 or result.trait or result.size, "its toys are worth more")
+check(look() == "claw_rare_3", "only the player's own machine is played")
+local Pool = Mock.require(shared:FindFirstChild("Pool"))
+check(math.abs(result.mult - result.gradeMult * Pool.pay(Economy, 3, 3)) < 1e-9 or result.trait or result.size, "its toys are worth more")
 Mock.step(1)
 
 -- a slow device gets fewer cubes and the same ending

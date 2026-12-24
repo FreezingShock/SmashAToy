@@ -4,12 +4,15 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 
 **Read:** [design](../reference/design.md#claw), [traits](../reference/traits.md) for rolls. How the machines are built is the [models](models.md) card.
 
-**Check:** `bash tools/test.sh claw claw_machines drop_upgrade cannon_upgrade delivery traits run`. Then film it and look: [previews](../guides/previews.md#claw).
+**Check:** `bash tools/test.sh claw claw_machines drop_upgrade cannon_upgrade delivery traits run pool`. Then film it and look: [previews](../guides/previews.md#claw).
 
 ## Rules
 
 - Nate played the new machines and arrows and called them "absolutely amazing". Keep their design and feel; fix bugs and speed.
 - Every chance is shown before a play is paid for, and the numbers come from `Odds.luau`. The Robux shop depends on it.
+- One pool per machine (Nate): all seven rarities drop at every level (`Pool.luau`). A Divine is 1 in 10,000,000 at Common I, 1 in 100 at Divine I (Nate).
+- The reveal counts up "1 in N", the chance of that exact toy, trait and size (Nate).
+- Plays are at the player's own machine, or a free Common I one for someone who cannot pay.
 - What the claw touches is always won, and over a gap it slides to the nearest toy (`Claw.catch`). Only over the shaft is there nothing. It starts over the toys (Nate).
 - After the drop there is nothing to time: five cards roll and move the claw or the toys (Nate, instead of the timing games and the brace). A press only skips.
 - The cards sit in one centred row along the bottom (Nate). The claw hangs in the top middle: put nothing there.
@@ -22,13 +25,14 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - The guide's arrow hangs over the ticket stand, never before it (`PlayStandModels.High`).
 - Every toy machine is played from the stand beside it (Nate), with its tickets, capsules or fuses piled up for the owner only; without a ticket the claw's shows the coins. Range checks, guide and tests use the part its prompt sits on.
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after the payment, within the server's clock. Keep the opening free on a new look (`tests/insert`).
-- Moving things stay behind a prize or below its base, or they hide it.
+- Moving things stay behind or below a prize.
 - Players pick the best of the visible rolls, so balance for the best of the shelf, not the average.
 - A pit that keeps its toys made the game 20% longer: two plain toys swap after each win.
 - Cards are random: a test sets the deck (`Economy.Drift.deck`) for the card it needs and puts it back.
-- A card can move every toy: the client keeps its own list (`g.toys`) and turns it with `Drift.scramble`, the same rule as the server, so both agree on what the claw takes. The deck's rare cards are balanced per play, not per card: five are rolled.
+- `Drift.play` keeps the claw off the prize hole after each card (`Claw.offHole`).
+- A card can move every toy: the client turns its own list with `Drift.scramble`, the server's rule.
 - The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
-- After the reveal a claw takes the toy to its place (`Delivery`). `BeltQueue.hold(true)` keeps the toy hidden in the room from the first aim on; every way out of the game must call `Delivery.stop`, or it stays hidden.
+- `BeltQueue.hold(true)` hides the won toy until `Delivery` brings it: every way out of the game must call `Delivery.stop`.
 - The claw game ends at the grade, before the reveal closes: what touches the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
 - The camera cuts once, then stands still (Nate: moving cameras are sickening).
 - A screen that went quiet must be brought to a later step, never ignore it (`onDrift`, `DropGame.onRolls`).
@@ -38,7 +42,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 ## Gaps
 
 - The pit is not saved: rejoining refills it with new rolls. Only the room's owner sees the toys.
-- The deck, the push lengths and how centred a grab must be (`Economy.Drift`, `Economy.Qte`) have not been tuned with real players. In the simulation the claw ends on the toy aimed at about a third of the time, a bit over half with every claw upgrade.
+- `Economy.Drift` and `Economy.Qte` are not tuned with real players.
 
 ## Files
 
@@ -62,6 +66,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 | `src/shared/Claw.luau` | Pure: what is in the pit, what the claw touches, aim |
 | `src/shared/Drift.luau` | Pure: the cards: the deck, the pushes, the scramble, the trait for all |
 | `src/shared/Odds.luau` | Pure: exact percentages for every toy, trait and size |
+| `src/shared/Pool.luau` | Pure: each level's rarity odds, a toy's chance, price, pay, golden play, the toy not won yet |
 | `src/client/ClawGame.luau` | The claw as played: steering, camera, lift, fall |
 | `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
 | `src/client/ClawMenu.luau` | PRIZES: the shelves, the odds, pay and play |

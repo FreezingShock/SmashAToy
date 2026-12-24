@@ -5,6 +5,8 @@
 local Cannon = require(script.Parent.Cannon)
 local Drop = require(script.Parent.Drop)
 local Economy = require(script.Parent.Economy)
+local Pool = require(script.Parent.Pool)
+local Rarity = require(script.Parent.Rarity)
 local Traits = require(script.Parent.Traits)
 
 local Odds = {}
@@ -12,6 +14,33 @@ local Odds = {}
 Odds.Note = "Chances are rounded, so the ones shown may not add up to exactly 100%."
 
 export type Line = { id: string?, name: string, percent: number, oneIn: number?, value: number?, color: { number }? }
+
+-- the chance of each rarity from a machine of a level, or of its golden play
+function Odds.rarities(tier: number, stage: number, golden: boolean?, lucky: boolean?): { Line }
+	local out = {}
+	for rarity, percent in Pool.odds(Economy, tier, stage, { golden = golden, luck = lucky }) do
+		if percent > 0 then
+			local name = Rarity.Order[rarity]
+			table.insert(out, { name = name, percent = percent, oneIn = math.floor(1000 / percent + 0.5) / 10, color = Rarity.Info[name].trim })
+		end
+	end
+	return out
+end
+
+-- every toy a machine of a level can put out, with its chance: `names` are the toys of each rarity
+function Odds.pool(names: { { string } }, tier: number, stage: number, lucky: boolean?): { { rarity: string, lines: { Line } } }
+	local out = {}
+	for rarity, percent in Pool.odds(Economy, tier, stage, { luck = lucky }) do
+		if percent > 0 then
+			local lines = {}
+			for i, name in names[rarity] do
+				lines[i] = { name = name, percent = percent / #names[rarity] }
+			end
+			table.insert(out, { rarity = Rarity.Order[rarity], lines = lines })
+		end
+	end
+	return out
+end
 
 -- every toy of a rarity is equally likely to be put on an empty spot
 function Odds.toys(names: { string }): { Line }

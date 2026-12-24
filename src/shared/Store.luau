@@ -35,7 +35,7 @@ export type Item = {
 }
 
 -- Roblox wants a luck item to say in numbers what it changes before it is bought. PRIZES shows each trait's own.
-local LUCK = `Double luck: {Traits.share(2)}% of new toys have a trait, not {Traits.share(1)}%`
+local LUCK = `Double luck: {Traits.share(2)}% of new toys have a trait, not {Traits.share(1)}%, and every rarity above your machine's own comes twice as often`
 
 -- what a boost does while its time runs. Time only runs while playing.
 Store.Boosts = {
