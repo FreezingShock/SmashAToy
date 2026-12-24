@@ -58,7 +58,7 @@ local STANDS = {
 	{ 14.5, 7, -90 }, { 14.5, 2.4, -90 }, { 14.5, -2.2, -90 }, { 14.5, -6.8, -90 },
 	{ -10.8, -7.4, 0 }, { 10.8, -7.4, 0 },
 	{ -6.5, 0.5, 0 }, { 6.5, 0.5, 0 }, { -6.5, 6, 0 }, { 6.5, 6, 0 },
-	{ -7.1, -7.4, 0 }, { 7.1, -7.4, 0 }, -- beside the counter, only built when they are needed
+	{ -7.1, -6.85, 0 }, { 7.1, -6.85, 0 }, -- beside the counter, only built when they are needed
 }
 Shops.capacity = #STANDS
 local ALWAYS = 14 -- an empty one of these says there is more to come
