@@ -152,6 +152,9 @@ end
 -- holds the keys until the claw hangs over a spot of the machine
 function ClawPlayer.steer(self, x: number, z: number)
 	local trolley, origin = self:find("Trolley"), self:find("ClawMachine"):GetAttribute("Origin")
+	-- let the trolley reach where this game starts: read too soon it still shows where the last one ended,
+	-- and if that happens to be over the toy nobody steers at all
+	Mock.step(0.5)
 	for _ = 1, 900 do
 		local at = origin:PointToObjectSpace(trolley.Position)
 		local dx, dz = x - at.X, z - at.Z
