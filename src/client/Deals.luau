@@ -31,7 +31,7 @@ local send: (string, any?) -> ()
 local memory = PopupDeals.new(os.clock())
 local state: any = nil
 local small: { offer: PopupDeals.Offer, card: DealPopup.Small?, left: number }? = nil
-local full: { offer: PopupDeals.Offer, root: GuiObject, compact: boolean }? = nil
+local full: { offer: PopupDeals.Offer, walk: (() -> ())?, root: GuiObject, compact: boolean }? = nil
 local quiet, looked = 0, 0
 local earned = false -- the frenzy that runs now was earned, not bought
 
@@ -89,11 +89,15 @@ end
 
 local function no(id: string)
 	PopupDeals.rest(memory, id, os.clock())
+	local walk = full and full.walk
 	dropSmall()
 	closeFull()
+	if walk then
+		walk()
+	end
 end
 
-local function openFull(offer: PopupDeals.Offer)
+local function openFull(offer: PopupDeals.Offer, walk: (() -> ())?)
 	dropSmall()
 	if full then
 		full.root:Destroy()
@@ -103,7 +107,7 @@ local function openFull(offer: PopupDeals.Offer)
 	Hud.cover(function() -- a gamepad's B
 		no(offer.id)
 	end)
-	full = { offer = offer, compact = compact, root = DealPopup.new(parent, compact, state, Workspace:GetServerTimeNow(), offer, {
+	full = { offer = offer, walk = walk, compact = compact, root = DealPopup.new(parent, compact, state, Workspace:GetServerTimeNow(), offer, {
 		buy = buy,
 		no = function()
 			no(offer.id)
@@ -134,7 +138,22 @@ local function short(missing: number): boolean
 	return offer ~= nil
 end
 
+-- PLAY was pressed away from the machine: the ROLL ANYWHERE pass, on the whole screen. `walk` shows the way there
+-- when it is turned down. False when the pass can't be sold now, so the caller does what it did before.
+local function away(walk: () -> ()): boolean
+	if not state or full or not Hud.canCover() or not sells("roll_anywhere") then
+		return false
+	end
+	openFull({ id = "roll_anywhere", title = "ROLL FROM ANYWHERE", line = "You're not at the machine. With this pass you don't have to be.",
+		free = "Or walk there for free: NO THANKS shows you the way." }, walk)
+	return true
+end
+
 function Deals.setState(s: any)
+	if not state then
+		state = s
+		sells("roll_anywhere") -- asks Roblox now whether the pass is on sale, so the first press has the answer
+	end
 	state = s
 	PopupDeals.bag(memory, s.bagVoxels, s.capacity)
 end
@@ -217,7 +236,7 @@ function Deals.update(dt: number)
 		-- the screen changed between a computer's and a phone's: the same deal, laid out for it
 		local _, compact = Hud.stage()
 		if compact ~= full.compact then
-			openFull(full.offer)
+			openFull(full.offer, full.walk)
 		end
 		return
 	elseif small then
@@ -242,6 +261,7 @@ function Deals.init(sender: (string, any?) -> ())
 	send = sender
 	memory, quiet = PopupDeals.new(os.clock()), 0
 	Hud.onShort = short
+	Hud.onAway = away
 end
 
 return Deals
