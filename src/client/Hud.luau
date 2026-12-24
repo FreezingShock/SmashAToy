@@ -696,6 +696,11 @@ function Hud.stage(): (Frame, boolean, UIScale)
 	return root, compact, scaler
 end
 
+-- how far in from the left the menu buttons reach
+function Hud.menuEdge(): number
+	return layout.dock.left + layout.dock.width
+end
+
 -- the small deal card (Deals.luau) ---------------------------------------------
 
 -- where it goes: the play screen, whether that is the phone layout, and its place

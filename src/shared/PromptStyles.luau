@@ -27,11 +27,13 @@ export type Style = {
 PromptStyles.Default = { face = "violet", icon = "gear", enter = "pop", idle = "bob", notice = 22, lift = 2.2 }
 
 PromptStyles.Presets = {
+	-- playing a machine, upgrading it and the gear: all lowered like the claw, all swinging (Nate wants them alike)
 	-- the card floats over the pile on the machine's stand, the beacon at the stand's plate
 	claw = { face = "cyan", icon = "claw", enter = "drop", idle = "swing", notice = 26, lift = 5.4, beaconLift = 0 },
-	capsule = { face = "pink", icon = "capsule", enter = "drop", idle = "bob", notice = 26, lift = 5.4, beaconLift = 0 },
-	fuse = { face = "orange", icon = "fuse", enter = "drop", idle = "wiggle", notice = 26, lift = 5.4, beaconLift = 0 },
-	chute = { face = "lime", icon = "worker_ticket", enter = "drop", idle = "bob", notice = 26, beaconLift = 0 },
+	capsule = { face = "pink", icon = "capsule", enter = "drop", idle = "swing", notice = 26, lift = 5.4, beaconLift = 0 },
+	fuse = { face = "orange", icon = "fuse", enter = "drop", idle = "swing", notice = 26, lift = 5.4, beaconLift = 0 },
+	chute = { face = "lime", icon = "worker_ticket", enter = "drop", idle = "swing", notice = 26, beaconLift = 0 },
+	machine = { face = "lime", icon = "up", enter = "drop", idle = "swing", notice = 20 },
 	sell = { face = "yellow", icon = "bag", enter = "toss", idle = "wiggle" },
 	-- a toy on the collection cabinet: fifty of them, so no beacons
 	collection = { face = "violet", icon = "book", enter = "pop", idle = "bob", notice = 0, lift = 1.6 },
@@ -39,7 +41,7 @@ PromptStyles.Presets = {
 	keepers = { face = "yellow", icon = "toys", enter = "rise", idle = "bob", notice = 22, lift = 3 },
 	upgrades = { face = "lime", icon = "up", enter = "rise", idle = "pulse" },
 	-- the card floats over the gear, the beacon over the table in front of it
-	gear = { face = "lime", icon = "up", enter = "rise", idle = "pulse", notice = 15, lift = 7, beaconLift = 5.6 },
+	gear = { face = "lime", icon = "up", enter = "drop", idle = "swing", notice = 15, lift = 7, beaconLift = 5.6 },
 	toolShop = { face = "orange", icon = "hammer", enter = "spin", idle = "bob", notice = 26 },
 	vending = { face = "cyan", icon = "machine", enter = "bounce", idle = "bob", notice = 15 },
 	talk = { face = "pink", icon = "chat", enter = "pop", idle = "bob" },

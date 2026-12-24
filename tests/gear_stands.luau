@@ -123,6 +123,26 @@ for _, id in Economy.GearOrder do
 end
 check(size == 6, "six gear upgrades")
 
+-- a stand at the screen's left edge: its card stays off the menu buttons (seen in Studio)
+do
+	local lens, id = Mock.workspace.CurrentCamera, Economy.GearOrder[1]
+	local was = lens.CFrame
+	walkUp(id)
+	local at = stand(id).PromptPoint.Position
+	for _, degrees in { 0, 25, 50 } do
+		local eye = roblox.CFrame.lookAt(at + roblox.Vector3.new(0, 4, 12), at) * roblox.CFrame.Angles(0, -math.rad(degrees), 0)
+		for _ = 1, 20 do
+			lens.CFrame = eye
+			Mock.step(0.05)
+		end
+		local root = card()
+		local edge = root.Position.X.Offset - root.Size.X.Offset / 2
+		check(edge > Mock.require(Arcade.client:FindFirstChild("Hud")).menuEdge(), `turned {degrees}: the card's left edge is at {edge}`)
+	end
+	lens.CFrame = was
+	walkAway(id)
+end
+
 -- from afar it is in its few plain parts, and close by in cubes again
 local claw = stand("claw"):GetAttribute("At")
 game.goTo((claw * roblox.CFrame.new(0, 0, 40)).Position)

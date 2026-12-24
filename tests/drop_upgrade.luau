@@ -119,4 +119,24 @@ Mock.step(0.5)
 check(string.find(game.texts(), "TOY DROP", 1, true) and string.find(game.texts(), "LOCKED", 1, true) and not card(), "the whole path takes the card's place")
 prompts.PromptHidden:Fire(prompt)
 
+-- it moves as every prompt does: arrives, sways, and leaves on its own time
+Mock.require(Arcade.client:FindFirstChild("Hud")).closePanel()
+Mock.step(1)
+check(not card(), "gone after it left")
+walkUp()
+local moving = card() and card():FindFirstChild("Card")
+check(moving and moving.Visible and moving:FindFirstChildOfClass("UIScale").Scale < 1, "it arrives instead of being there")
+Mock.step(1)
+local tilt = moving.Rotation
+Mock.step(0.4)
+check(moving.Rotation ~= tilt and math.abs(moving.Rotation) < 3, "it sways while it waits")
+local Styles = Arcade.load("PromptStyles")
+local play, up = Styles.Presets.capsule, Styles.Presets.machine
+check(play.enter == up.enter and play.idle == up.idle, "like the prompt that plays the machine")
+prompts.PromptHidden:Fire(prompt)
+Mock.step(0.1)
+check(card(), "walking away plays it backwards")
+Mock.step(0.5)
+check(not card(), "and then it is gone")
+
 Arcade.done("Toy Drop upgrade")
