@@ -1,8 +1,4 @@
 -- What the prompts on a room's machines and in the walk-in shops open.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Cannon = require(ReplicatedStorage.Shared.Cannon)
-
 local Server = script.Parent
 local CannonUpgrade = require(Server.CannonUpgrade)
 local ClawUpgrade = require(Server.ClawUpgrade)
@@ -69,11 +65,7 @@ function Doors.open(plots: { World.Plot }, hall: any)
 		plot.prompts.cannon.Triggered:Connect(function(player)
 			local session = owner(player)
 			if session and not session.game then
-				if Cannon.built(session.data) then
-					send(player, "openCannon")
-				else
-					send(player, "openCannonPath") -- until it is built, the machine opens the board that builds it
-				end
+				send(player, "openCannon") -- its stand is only there once it is built
 			end
 		end)
 		plot.prompts.cannonUp.Triggered:Connect(function(player)

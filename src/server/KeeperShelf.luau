@@ -21,15 +21,6 @@ local WIDE, FLOORS = 10.4, { 6.6, 0.5 } -- studs across, and where the two shelv
 
 local signs: { [Instance]: { [string]: any } } = {} -- rooms are never taken down
 
-local function commas(n: number): string
-	local text = tostring(math.floor(n))
-	local count
-	repeat
-		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
-	until count == 0
-	return text
-end
-
 -- `frame` is the middle of its floor, the front towards +Z
 function KeeperShelf.build(room: Instance, frame: CFrame): ProximityPrompt
 	local model = Build.model(room, "KeeperShelf")
@@ -84,7 +75,7 @@ function KeeperShelf.show(room: Instance, data: any?)
 	for i, keeper in Keepers.List do
 		local plate = signs[model][keeper.id]
 		if look[i] == "shop" then
-			plate.write(commas(Economy.Keepers.cost[keeper.id]), GOLD)
+			plate.write(Build.commas(Economy.Keepers.cost[keeper.id]), GOLD)
 		else
 			plate.write(if look[i] == "out" then "ON THE PAD" else "YOURS", if look[i] == "out" then CYAN else GREEN)
 		end
