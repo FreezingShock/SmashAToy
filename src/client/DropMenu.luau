@@ -5,7 +5,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Drop = require(Shared:WaitForChild("Drop"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
-local Pool = require(Shared:WaitForChild("Pool"))
 
 local OddsWindow = require(script.Parent.OddsWindow)
 local Panels = require(script.Parent.Panels)
@@ -59,7 +58,7 @@ local KIND: OddsWindow.Kind = {
 			list[i] = { id = `card_{card.id}`, name = card.name, icon = if card.id == "none" then "drift_none" elseif card.id == "gold" then "drop_gold" else `drop_{card.id}`, line = line }
 		end
 		return list, {
-			{ note = `{Economy.Drop.cards} cards change the board. Without wind a bounce goes left or right as often; each wind card moves that by {math.round(Economy.Drop.gust * 100)} points. A perfect nudge always works, a good one {Pool.oneIn(Economy.Drop.goodChance)} times.` },
+			{ note = `{Economy.Drop.cards} cards change the board. Without wind a bounce goes left or right as often; each wind card moves that by {math.round(Economy.Drop.gust * 100)} points. A perfect nudge always works, a good one {math.round(Economy.Drop.goodChance * 100)}% of the time.` },
 		}
 	end,
 	parts = function()

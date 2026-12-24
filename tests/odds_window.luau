@@ -10,6 +10,7 @@ local game = Arcade.start()
 game.enter()
 local Economy, Odds, Pool = Arcade.load("Economy"), Arcade.load("Odds"), Arcade.load("Pool")
 local nothing = function() end
+local said = Mock.require(Arcade.client:FindFirstChild("OddsWindow")).said
 local actions = { send = nothing, close = nothing, open = nothing, warn = nothing, play = nothing }
 
 local state = table.clone(game.last.state)
@@ -57,7 +58,7 @@ for _, file in { "ClawMenu", "DropMenu", "CannonMenu" } do
 	-- the chance of one toy of a rarity, as its title bar and its card say it
 	local function expect(rarity: number, stage: number, lucky: boolean): (string, string)
 		local each = Pool.odds(Economy, 3, stage, { luck = lucky })[rarity] / #state.tiers[rarity].toys
-		return `{Pool.oneIn(each / 100)} EACH`, Pool.oneIn(each / 100)
+		return `{Odds.text(each)} EACH`, said(each)
 	end
 
 	show(1)
@@ -84,18 +85,18 @@ for _, file in { "ClawMenu", "DropMenu", "CannonMenu" } do
 	check(count(screen, raised) > 0 and count(screen, usual) < before, `{file}: the cards and the open toy show the potion's "1 in N"`)
 	-- the next upgrade's rows
 	local short = function(percent: number): string
-		return Pool.oneIn(percent / 100)
+		return Odds.text(percent)
 	end
 	local now, after = Pool.odds(Economy, 3, 1, { luck = true }), Pool.odds(Economy, 3, 2, { luck = true })
 	check(words(screen)[`{short(now[5])} > {short(after[5])}`], `{file}: the next upgrade is counted with the potion`)
 	-- the Lucky Play's own list
 	for _, line in Odds.rarities(3, 1, true, true) do
-		check(words(screen)[Pool.oneIn(line.percent / 100)], `{file}: the Lucky Play's {line.name} is counted with the potion`)
+		check(words(screen)[said(line.percent)], `{file}: the Lucky Play's {line.name} is counted with the potion`)
 	end
 
-	-- one way of writing a chance, everywhere on the window
+	-- Roblox wants a percentage: no chance is written as "1 in N" alone
 	for text in words(screen) do
-		check(text == "0%" or not string.find(text, "%d%% EACH") and not string.find(text, "^[%d%.]+%%$") and not string.find(text, "1:%d"), `{file}: "{text}" is not "1 in N"`)
+		check(not string.find(text, "1 in [%d,%.]") or string.find(text, "%", 1, true), `{file}: "{text}" has no percentage`)
 	end
 	-- a redraw with a toy open leaves the list where the player put it
 	local list = screen:FindFirstChild("Shelves", true)
@@ -118,7 +119,7 @@ for _, times in { 1, 2 } do
 	Mock.step(1)
 	for _, line in Odds.traits(times) do
 		if line.id then
-			check(words(screen)[Pool.oneIn(line.percent / 100)], `{line.name} at {times} times`)
+			check(words(screen)[said(line.percent)], `{line.name} at {times} times`)
 		end
 	end
 end
