@@ -15,6 +15,7 @@ local Badges = require(Shared:WaitForChild("Badges"))
 local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local TalkShot = require(Shared:WaitForChild("TalkShot"))
 
+local Declutter = require(script.Parent.Declutter)
 local Actors = require(script.Parent.Actors)
 local Anim = require(script.Parent.Anim)
 local CombatCam = require(script.Parent.CombatCam)
@@ -93,29 +94,7 @@ end
 
 -- foreground clutter --------------------------------------------------------------
 
-local hidden: { [Instance]: boolean } = {} -- what the camera hid, and whether a sign was on
-
-local function unhide()
-	for thing, was in hidden do
-		if thing:IsA("BasePart") then
-			thing.LocalTransparencyModifier = 0
-		else
-			(thing :: any).Enabled = was
-		end
-	end
-	table.clear(hidden)
-end
-
-local function hide(part: BasePart)
-	part.LocalTransparencyModifier = 1
-	hidden[part] = true
-	for _, child in part:GetChildren() do
-		if (child:IsA("SurfaceGui") or child:IsA("BillboardGui")) and hidden[child] == nil then
-			hidden[child] = child.Enabled
-			child.Enabled = false
-		end
-	end
-end
+local clutter = Declutter.new()
 
 local function longest(parts: { BasePart }): number
 	local low, high = parts[1].Position, parts[1].Position
@@ -130,13 +109,13 @@ end
 
 -- hides what stands right by the lens, a whole prop at a time; `floor` and below is left alone
 local function declutter(eye: Vector3, floor: number, skip: { Instance })
-	unhide()
+	clutter.restore()
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = skip
 	for _, part in Workspace:GetPartBoundsInRadius(eye, TalkShot.Clutter, params) do
 		local size = part.Size
-		if hidden[part] or math.max(size.X, size.Y, size.Z) > TalkShot.ClutterSize or part.Position.Y + size.Y / 2 < floor then
+		if clutter.has(part) or math.max(size.X, size.Y, size.Z) > TalkShot.ClutterSize or part.Position.Y + size.Y / 2 < floor then
 			continue
 		end
 		local prop = { part }
@@ -153,7 +132,7 @@ local function declutter(eye: Vector3, floor: number, skip: { Instance })
 			end
 		end
 		for _, each in prop do
-			hide(each)
+			clutter.hide(each)
 		end
 	end
 end
@@ -268,7 +247,7 @@ end
 local function releaseShot()
 	local camera, back = Workspace.CurrentCamera, home
 	rig, home = nil, nil
-	unhide()
+	clutter.restore()
 	Actors.watch(nil)
 	if not back then
 		return
