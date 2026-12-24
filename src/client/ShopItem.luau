@@ -131,7 +131,7 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 	local price = Ui.text({ Name = "Price", Position = UDim2.fromOffset(L.pad + (if compact then 96 else 172), barTop), FontFace = Theme.Fonts.body,
 		Size = UDim2.fromOffset(width - buyWidth - cartWidth - L.pad * 2 - (if compact then 116 else 204), L.button),
 		TextSize = if compact then 11 else 17, TextColor3 = C.soft, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = root })
-	local cart = Ui.button({ parent = root, face = "cyan", text = "ADD TO CART", icon = "cart", glow = false, size = UDim2.fromOffset(cartWidth, L.button),
+	local cart = Ui.button({ parent = root, face = "cyan", text = "ADD TO CART", icon = "cart", together = true, glow = false, size = UDim2.fromOffset(cartWidth, L.button),
 		position = UDim2.fromOffset(width - L.pad - buyWidth - cartWidth - (if compact then 8 else 14), barTop), textSize = if compact then 14 else 23 }, function()
 		actions.cart(item.id)
 	end)
