@@ -557,7 +557,7 @@ end
 
 local function add(thing: Builds.Build, plot: Instance, frame: CFrame, wait: number)
 	local at = frame * CFrame.new(thing.at[1], 0, thing.at[2])
-	local gui = Ui.make("BillboardGui", { Name = "BuildSign", Size = UDim2.fromOffset(BuildSign.Wide, 260), AlwaysOnTop = true, LightInfluence = 0,
+	local gui = Ui.make("BillboardGui", { Name = "BuildSign", Size = UDim2.fromOffset(BuildSign.Wide, 260), LightInfluence = 0,
 		MaxDistance = FAR, ResetOnSpawn = false, Active = false, ClipsDescendants = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false,
 		SizeOffset = Vector2.new(0, 0.5) })
 	local button = BuildButton.new(home(), thing.cap)

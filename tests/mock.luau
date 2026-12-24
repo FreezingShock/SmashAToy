@@ -409,6 +409,10 @@ end
 function methods.HasTag(self, tag)
 	return table.find(tagged[tag] or {}, self) ~= nil
 end
+function methods.GetFullName(self)
+	local up = rawget(self, "_parent")
+	return if up then `{up:GetFullName()}.{self.Name}` else self.Name
+end
 function methods.GetTags(self)
 	local out = {}
 	for tag, list in tagged do
