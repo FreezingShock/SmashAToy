@@ -53,7 +53,7 @@ The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Unc
 
 ## Collection book
 
-Sets are the toys of one rarity, the tools, and the claw machines. Each set pays coins once at half and once when complete (`Economy.CodexRewards`), claimed in the book. Coins only, so sets never stack onto the sell bonus.
+Sets are the toys of one rarity, the tools, and the claw machines. Each set pays coins once at half and once when complete (`Economy.CodexRewards`), claimed in the book; the toys' pay by themselves (`Codex.payToys`). Coins only, so sets never stack onto the sell bonus.
 
 ## Why it is different
 
