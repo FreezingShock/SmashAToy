@@ -126,9 +126,36 @@ local function shoot(name: string, build: (any, boolean) -> any)
 	end
 end
 -- the machines' ODDS windows: as they open, far down the list, and with a toy pressed
+state.beyond = {} -- the rarities past Divine and their toys, as the server sends them
+for i, info in Economy.Beyond do
+	local names = {}
+	for _, toy in toys do
+		if toy.rarity == info.rarity then
+			table.insert(names, { id = toy.id, name = toy.name, won = 0, bonus = Economy.ToyBonus[info.rarity] })
+		end
+	end
+	state.beyond[i] = { rarity = info.rarity, value = info.value, rebirths = info.rebirths, toys = names }
+end
 local odds = table.clone(state)
 odds.dropTier, odds.dropStage, odds.cannonTier, odds.cannonStage = state.tier, 1, state.tier, 1
 odds.capsules, odds.capsuleToys, odds.fuses = state.capsules or 3, state.capsuleToys or 4, state.fuses or 0
+-- a Divine machine, with the rarities past Divine in its list
+local top = table.clone(state)
+top.tier, top.rebirths = 7, 3
+for part, share in { [""] = 0, ["-mid"] = 0.45, ["-end"] = 1 } do
+	shoot("odds-top" .. part, function(root, compact)
+		local panel = screen("ClawMenu").panel(root, compact, actions)
+		panel.draw(top)
+		Mock.step(1)
+		for _, d in root:GetDescendants() do
+			if d.ClassName == "ScrollingFrame" and d.Name == "Shelves" then
+				d.CanvasPosition = require("@lune/roblox").Vector2.new(0, math.max(0, d.CanvasSize.Y.Offset - d.Size.Y.Offset) * share)
+			end
+		end
+		Mock.step(1)
+		return { draw = function() end }
+	end)
+end
 for name, file in { odds = "ClawMenu", ["odds-drop"] = "DropMenu", ["odds-cannon"] = "CannonMenu" } do
 	local function scrolled(root: any, share: number)
 		for _, d in root:GetDescendants() do

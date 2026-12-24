@@ -2,7 +2,7 @@
 -- Breaking power: how much breaking a toy takes before only its Core is left. The higher the number,
 -- the harder the toy. This is the only place it is worked out; hits, workers and screens all ask here.
 --
---   rarity    Economy.ToyTiers[tier].health, the base (each step up is about three times tougher)
+--   rarity    Economy.toy(tier).health, the base (each step up is about three times tougher)
 --   type      what the toy is built from: its voxels averaged over Economy.Materials
 --   trait     Economy.Traits[id].health
 --   size      Economy.Sizes[id].health
@@ -40,7 +40,7 @@ end
 function Breaking.power(toy: any, tier: number, trait: string?, size: string?): number
 	local traitInfo = trait and (Economy.Traits :: any)[trait]
 	local sizeInfo = size and (Economy.Sizes :: any)[size]
-	local power = Economy.ToyTiers[tier].health * Breaking.material(toy)
+	local power = Economy.toy(tier).health * Breaking.material(toy)
 		* (if traitInfo then traitInfo.health else 1) * (if sizeInfo then sizeInfo.health else 1)
 	return math.floor(power + 0.5)
 end

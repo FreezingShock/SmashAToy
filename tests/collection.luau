@@ -18,10 +18,10 @@ table.sort(toys, function(a, b)
 end)
 
 -- the shelves ----------------------------------------------------------------
-local counts = table.create(#Economy.ToyTiers, 0)
+local counts = table.create(#Economy.ToyTiers + #Economy.Beyond, 0)
 for _, toy in toys do
-	for tier, info in Economy.ToyTiers do
-		if info.rarity == toy.rarity then
+	for tier = 1, #Economy.ToyTiers + #Economy.Beyond do
+		if Economy.toy(tier).rarity == toy.rarity then
 			counts[tier] += 1
 		end
 	end
@@ -48,7 +48,8 @@ local function fits(counts: { number }, what: string): { any }
 	return pages
 end
 local pages = fits(counts, "today")
-check(#pages == 2 and pages[2][1].tier == Collection.RARE, "Legendary and up have a page of their own")
+check(#pages == 4 and pages[2][1].tier == Collection.RARE, "Legendary and up have a page of their own")
+check(pages[3][1].tier == Collection.BEYOND, "and so do the rarities past Divine")
 check(#fits({ 10, 10, 10, 9, 14, 12, 10 }, "more rare toys") == 2, "two pages hold many more rare ones")
 fits({ 30, 30, 30, 30, 70, 40, 25 }, "far more")
 fits({ 10, 0, 23, 0, 0, 0, 1 }, "gaps")

@@ -56,7 +56,8 @@ end
 -- `toys` is every toy table, `tools` is Tools.List and `models` is Catalog.List
 function Codex.build(economy: any, toys: { any }, tools: { any }, models: { any }): { Set }
 	local out: { Set } = {}
-	for tier, info in economy.ToyTiers do
+	for tier = 1, #economy.ToyTiers + #(economy.Beyond or {}) do
+		local info = economy.ToyTiers[tier] or economy.Beyond[tier - #economy.ToyTiers]
 		local entries: { Entry } = {}
 		for _, toy in toys do
 			if toy.rarity == info.rarity then

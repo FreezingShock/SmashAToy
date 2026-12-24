@@ -39,6 +39,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 - The simulation leaves out frenzies, codex rewards, workers and their stations. Its walking times are guesses: time a fresh save and correct `WALK` and `HUMAN`.
 - Not built: the Prize Drum spin (earned tokens only), pets, player levels and skills.
 - Saving across two real servers has not been tried.
+- Past Divine (`Economy.Beyond`) are toys, not machine levels: take a won toy's numbers from `Economy.toy(tier)`, never `Economy.ToyTiers[tier]`.
 
 ## Files
 
@@ -50,7 +51,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 | `src/shared/Rules.luau` | Pure: saved data, buying, selling, grading |
 | `src/shared/Bags.luau` | The 11 bags |
 | `src/shared/Codex.luau` | Collection book: sets, rewards, what to aim for |
-| `src/shared/Rarity.luau` | The seven rarities and their colors |
+| `src/shared/Rarity.luau` | The seven machine rarities, the eight past Divine, and their colors |
 | `src/server/init.server.luau` | Starts the server, collects the Features, runs the clock. Rarely needs an edit |
 | `src/server/Sessions.luau` | Who is playing, the session's fields, `send` and `toast` |
 | `src/server/Join.luau` | Arriving and leaving: save, room, session |

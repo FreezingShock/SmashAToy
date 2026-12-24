@@ -34,6 +34,25 @@ Economy.ToyTiers = {
 	{ value = 22000, health = 16000, voxels = 1100, rarity = "Mythic", unlockCost = 220000, stageCost = { 280000, 420000 }, playCost = 1150 },
 	{ value = 60000, health = 48000, voxels = 1400, rarity = "Divine", unlockCost = 600000, stageCost = { 450000, 670000 }, playCost = 2900 },
 }
+-- The rarities past Divine (Rarity.Beyond), in order: tiers 8 to 15. No machine is one. A toy of one comes
+-- from a Divine machine, one in `oneIn` toys it puts out, once the player has rebirthed `rebirths` times (0: no rebirth needed).
+-- health steps by Pool.ease, so beside a Divine machine each is that much tougher and no more.
+Economy.Beyond = {
+	{ rarity = "Astral", value = 150000, health = 72000, voxels = 1400, rebirths = 0, oneIn = 200 },
+	{ rarity = "Primal", value = 375000, health = 108000, voxels = 1400, rebirths = 0, oneIn = 1000 },
+	{ rarity = "Abyssal", value = 900000, health = 162000, voxels = 1400, rebirths = 0, oneIn = 5000 },
+	{ rarity = "Eternal", value = 2200000, health = 243000, voxels = 1400, rebirths = 1, oneIn = 25000 },
+	{ rarity = "Paradox", value = 5500000, health = 364500, voxels = 1400, rebirths = 2, oneIn = 150000 },
+	{ rarity = "Infinite", value = 15000000, health = 546750, voxels = 1400, rebirths = 3, oneIn = 1000000 },
+	{ rarity = "Cosmic", value = 40000000, health = 820000, voxels = 1400, rebirths = 4, oneIn = 5000000 },
+	{ rarity = "Singularity", value = 100000000, health = 1230000, voxels = 1400, rebirths = 5, oneIn = 25000000 },
+}
+
+-- what a toy of this tier is, 1 (Common) to 15 (Singularity)
+function Economy.toy(tier: number): any
+	return Economy.ToyTiers[tier] or Economy.Beyond[tier - #Economy.ToyTiers]
+end
+
 Economy.StageValue = { 1, 1, 1 } -- one entry a stage; what a machine pays on top is Economy.Pool.pay
 Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's value
 Economy.CoreBonus = 2.5 -- and pays this much extra on it, so a Core is 50% of the toy and worth the walk
@@ -139,7 +158,7 @@ Economy.Cannon = {
 }
 
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
-Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.01, Mythic = 0.0125, Divine = 0.015 }
+Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.01, Mythic = 0.0125, Divine = 0.015, Astral = 0.02, Primal = 0.025, Abyssal = 0.03, Eternal = 0.035, Paradox = 0.04, Infinite = 0.05, Cosmic = 0.06, Singularity = 0.08 }
 
 -- How hard each voxel kind is to break (the toy's "type"), beside plastic. A toy's breaking power
 -- is its rarity's health x this averaged over its voxels x trait x size (shared/Breaking).
@@ -191,6 +210,14 @@ Economy.CodexRewards = {
 		Legendary = { 3000, 10000 },
 		Mythic = { 8000, 27000 },
 		Divine = { 20000, 70000 },
+		Astral = { 50000, 150000 },
+		Primal = { 120000, 375000 },
+		Abyssal = { 300000, 900000 },
+		Eternal = { 700000, 2200000 },
+		Paradox = { 1800000, 5500000 },
+		Infinite = { 5000000, 15000000 },
+		Cosmic = { 13000000, 40000000 },
+		Singularity = { 33000000, 100000000 },
 	},
 	tools = { 500, 5000 },
 	machines = { 100, 500 },

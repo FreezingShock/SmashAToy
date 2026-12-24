@@ -85,7 +85,7 @@ function Tips.press(what: string): string
 end
 
 local function tierOf(rarity: string): number
-	return table.find(Rarity.Order, rarity) or 1
+	return table.find(Rarity.All, rarity) or 1
 end
 
 local function sellRate(): number
@@ -229,13 +229,13 @@ function Tips.core(rarity: string): Tip?
 	end
 	local tier = tierOf(rarity)
 	local cracker = (state.stats and state.stats.core) or 1
-	local each = Economy.ToyTiers[tier].value * Economy.CoreShare * Economy.CoreBonus * cracker * sellRate()
+	local each = Economy.toy(tier).value * Economy.CoreShare * Economy.CoreBonus * cracker * sellRate()
 	return { title = `{rarity} Core`, kicker = "In your bag", icon = "core", rarity = rarity, count = `x{count}`,
 		text = `The heart of {if string.find(rarity, "^[AEIOU]") then "an" else "a"} {string.lower(rarity)} toy, and the part worth the most.`,
 		rows = {
 			{ icon = "coin", name = "A plain one pays", value = coins(each) },
 			{ icon = "core", name = "Core cracker", value = times(cracker) },
-			{ icon = "ticket", name = "Ticket chance", value = percent(Economy.Tickets.chance[tier]) },
+			{ icon = "ticket", name = "Ticket chance", value = percent(Economy.Tickets.chance[math.min(tier, #Economy.Tickets.chance)]) },
 		},
 		lines = { "{shiny} Traits and sizes make it worth more" } }
 end
@@ -412,10 +412,10 @@ function Tips.toy(): Tip?
 		table.insert(rows, { icon = "power", name = "Toughness", value = Ui.number(toy.power) })
 	end
 	local tier = tierOf(toy.rarity)
-	local whole = Economy.ToyTiers[tier].value * (toy.mult or 1) * Traits.value(toy.trait, toy.size) * sellRate()
+	local whole = Economy.toy(tier).value * (toy.mult or 1) * Traits.value(toy.trait, toy.size) * sellRate()
 	local cracker = (state.stats and state.stats.core) or 1
 	table.insert(rows, { icon = "core", name = "Its Core pays", value = coins(whole * Economy.CoreShare * Economy.CoreBonus * cracker) })
-	table.insert(rows, { icon = "ticket", name = "Ticket chance", value = percent(Economy.Tickets.chance[tier]) })
+	table.insert(rows, { icon = "ticket", name = "Ticket chance", value = percent(Economy.Tickets.chance[math.min(tier, #Economy.Tickets.chance)]) })
 	return { title = toy.name, kicker = "On your smash pad", toy = { id = toy.id, trait = toy.trait }, rarity = toy.rarity,
 		tags = tagsOf(toy.rarity, toy.trait, toy.size), bar = { share = share, face = if share > 0.55 then "lime" elseif share > 0.25 then "yellow" else "red" }, rows = rows }
 end

@@ -200,8 +200,10 @@ end
 
 -- lights the ladder up to `step`; `power` 1 is full, 0 dark
 local function ladder(step: number, power: number)
+	-- seven lamps; past Divine they all burn in the toy's own rarity
+	local past = if step > #Rarity.Order then rgb(Rarity.Info[Rarity.All[step]].trim) else nil
 	for i, rung in room.ladder do
-		local color = rung.color:Lerp(Theme.hex("0F0B22"), if i <= step then 1 - power else 0.86)
+		local color = (past or rung.color):Lerp(Theme.hex("0F0B22"), if i <= step then 1 - power else 0.86)
 		for _, p in rung.lamps do
 			p.Color = color
 		end
@@ -258,7 +260,7 @@ local function begin(color: Color3, theme: any, tier: number, prize: any)
 	local own = theme
 	if not prize.actor then
 		local rarity = ToyModel.data(prize.id).rarity
-		tier, color, own = table.find(Rarity.Order, rarity) :: number, rgb(Rarity.Info[rarity].trim), ClawThemes[rarity]
+		tier, color, own = table.find(Rarity.All, rarity) :: number, rgb(Rarity.Info[rarity].trim), ClawThemes[rarity] or ClawThemes.Divine
 	end
 	if not room then
 		build()
@@ -270,7 +272,8 @@ local function begin(color: Color3, theme: any, tier: number, prize: any)
 	RevealLight.on()
 	-- a trait shines in its own color beside the rarity's
 	local special = if prize.actor then nil else Traits.color(prize.trait, prize.size)
-	local accent = prize.accent or rgb(special or own.glow)
+	-- past Divine no machine has its color, so the second color is its own, paler
+	local accent = prize.accent or (if special then rgb(special) elseif tier > #Rarity.Order then color:Lerp(C.text, 0.5) else rgb(own.glow))
 	dress(theme, color, accent)
 	-- `actor` puts something else than a toy in the show: it moves, hides in the dark and leaves as a toy does
 	local toy: any
@@ -424,29 +427,30 @@ function Reveal.fall(color: Color3, theme: any, tier: number, prize: any)
 	show(room.ticks, 0.2)
 	-- the lights climb the rarity ladder to this toy's step
 	for step = 1, tier do
-		local info = Rarity.Info[Rarity.Order[step]]
+		local info = Rarity.Info[Rarity.All[step]]
+		local rung = math.min(step, #Rarity.Order) -- the room has seven steps
 		local tint = rgb(info.trim)
 		local last = step == tier
 		room.ring.Color = tint
 		room.halo.Color, room.halo.Transparency = tint, 0.15
 		s.toy:paint(tint:Lerp(Color3.new(0, 0, 0), 0.86))
-		lights(0.05, 0.6 + step * 0.12, 1.2 + step * 0.3, tint)
+		lights(0.05, 0.6 + rung * 0.12, 1.2 + rung * 0.3, tint)
 		for _, p in room.ticks do
 			p.Color = tint
 		end
 		ladder(step, 1)
-		for _, p in room.ladder[step].lamps do
-			Particles.play("rung", p.Position, { color = tint, tier = step })
+		for _, p in room.ladder[rung].lamps do
+			Particles.play("rung", p.Position, { color = tint, tier = rung })
 		end
-		wave(tint, 18 + step * 4, 0.4)
+		wave(tint, 18 + rung * 4, 0.4)
 		-- the blocks close in and rise as it goes up
-		s.whirl = 0.9 + step * 0.55
+		s.whirl = 0.9 + rung * 0.55
 		local ring, lift = s.ring, s.lift
-		s.tremble = 0.03 + step * 0.012
-		s.shake = 0.1 + step * 0.03
-		Fx.play("reveal_step", 1.13 ^ (step - 1))
+		s.tremble = 0.03 + rung * 0.012
+		s.shake = 0.1 + rung * 0.03
+		Fx.play("reveal_step", 1.13 ^ (rung - 1))
 		local from = s.eye.Z
-		over(s, if last then 0.42 else 0.25, function(t)
+		over(s, if last then 0.42 elseif step > #Rarity.Order then 0.16 else 0.25, function(t)
 			room.halo.Transparency = 0.15 + 0.7 * t
 			s.ring = Motion.lerp(ring, 5.6 - 1.1 * step / tier, Motion.out(t))
 			s.lift = Motion.lerp(lift, 5 * step / tier, Motion.out(t))
@@ -503,7 +507,7 @@ function Reveal.show(result: any, quick: boolean)
 	s.shake = 0.35 + s.tier * 0.09
 	room.heart.CFrame = HOME * CFrame.new(0, MIDDLE, 0)
 	-- every rarity goes off in its own way, behind the toy
-	Particles.play(Effects.reveal(Rarity.Order[s.tier]), (HOME * CFrame.new(0, MIDDLE, -1.5)).Position, { color = s.color, accent = s.accent })
+	Particles.play(Effects.reveal(Rarity.All[s.tier]), (HOME * CFrame.new(0, MIDDLE, -1.5)).Position, { color = s.color, accent = s.accent })
 	attach(s, "shine")
 	ladder(s.tier, 0.4) -- dimmer from here on, since the cards are in front
 	show(room.ticks, 0.05)
@@ -540,13 +544,14 @@ function Reveal.show(result: any, quick: boolean)
 		if now_ ~= s then
 			return
 		end
-		local tint = rgb(Rarity.Info[Rarity.Order[step]].trim)
+		local tint = rgb(Rarity.Info[Rarity.All[step]].trim)
+		local rung = math.min(step, #Rarity.Order)
 		ladder(step, if last then 0.4 else 0.9)
 		room.ring.Color = tint
-		wave(tint, if last then 34 + step * 5 else 16 + step * 3, if last then 0.7 else 0.35)
-		s.shake = math.max(s.shake, if last then 0.12 + step * 0.05 else 0.04 + step * 0.015)
+		wave(tint, if last then 34 + rung * 5 else 16 + rung * 3, if last then 0.7 else 0.35)
+		s.shake = math.max(s.shake, if last then 0.12 + rung * 0.05 else 0.04 + rung * 0.015)
 		if last then
-			Particles.play("rung", (HOME * CFrame.new(0, MIDDLE, 0)).Position, { color = tint, tier = step })
+			Particles.play("rung", (HOME * CFrame.new(0, MIDDLE, 0)).Position, { color = tint, tier = rung })
 		end
 	end
 	local cards = result.cards or RevealCards.show -- its own words, for what is not a toy

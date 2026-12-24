@@ -18,6 +18,7 @@ Collection.STEP = 0.55 -- each shelf sits this much further back than the one un
 Collection.DEPTH = 2.6 -- of a shelf
 Collection.FRONT = 1.1 -- z of the bottom shelf's middle, in the cabinet's frame (front is +Z)
 Collection.RARE = 5 -- the tier that starts a page of its own: Legendary and up have their own wall
+Collection.BEYOND = #Economy.ToyTiers + 1 -- and so do the rarities past Divine, after those
 
 export type Shelf = { tier: number, first: number, count: number } -- `first` is the toy's place in its rarity
 export type Page = { Shelf }
@@ -38,7 +39,8 @@ function Collection.pages(counts: { number }): { Page }
 			local rowsLeft = rows - row + 1
 			-- start a page where the rare wall begins, when this one is full, or to keep a rarity together
 			local together = row == 1 and page ~= nil and rows <= Collection.ROWS and #page + rows > Collection.ROWS
-			local rare = row == 1 and tier >= Collection.RARE and page ~= nil and page[1].tier < Collection.RARE
+			local rare = row == 1 and page ~= nil and ((tier >= Collection.RARE and page[1].tier < Collection.RARE)
+				or (tier >= Collection.BEYOND and page[1].tier < Collection.BEYOND))
 			if not page or #page >= Collection.ROWS or together or rare then
 				page = {}
 				table.insert(pages, page :: Page)
@@ -76,7 +78,7 @@ end
 
 -- the coins a whole toy of this rarity pays in parts, with its trait and size, before any bonus
 function Collection.value(tier: number, trait: string?, size: string?): number
-	return math.floor(Economy.ToyTiers[tier].value * Economy.Worth * Traits.value(trait, size) + 0.5)
+	return math.floor(Economy.toy(tier).value * Economy.Worth * Traits.value(trait, size) + 0.5)
 end
 
 return Collection

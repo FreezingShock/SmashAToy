@@ -40,7 +40,7 @@ for _, module in Shared:WaitForChild("Toys"):GetChildren() do
 	end
 end
 table.sort(toyList, function(a, b)
-	local first, second = table.find(Rarity.Order, a.rarity) :: number, table.find(Rarity.Order, b.rarity) :: number
+	local first, second = table.find(Rarity.All, a.rarity) :: number, table.find(Rarity.All, b.rarity) :: number
 	return if first == second then a.id < b.id else first < second
 end)
 local sets = Codex.build(Economy, toyList, Tools.List, Catalog.List)

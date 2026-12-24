@@ -131,7 +131,7 @@ end
 
 -- the rarity odds of this player's play at a machine of this level (Toy Drop and the Cannon use it too)
 function ClawGame.odds(session: any, tier: number, stage: number, golden: boolean?): Pool.Odds
-	return Pool.odds(Economy, tier, stage, { golden = golden, luck = Checkout.perk(session, "luck") > 1 })
+	return Pool.odds(Economy, tier, stage, { golden = golden, luck = Checkout.perk(session, "luck") > 1, rebirths = session.data.rebirths })
 end
 
 local function draws(session: any, tier: number, stage: number, golden: boolean): (Claw.Draw, Traits.Luck)
@@ -207,7 +207,7 @@ end
 
 -- the coins a won toy brings when every part of it is sold; `mult` is what the game made of it
 local function worth(prize: Won, mult: number, rate: number): number
-	return Economy.ToyTiers[prize.tier].value * Economy.Worth * mult * Traits.value(prize.trait, prize.size) * rate
+	return Economy.toy(prize.tier).value * Economy.Worth * mult * Traits.value(prize.trait, prize.size) * rate
 end
 
 -- writes the win into the player's records; returns the ones it beat

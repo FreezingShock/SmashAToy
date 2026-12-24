@@ -62,7 +62,8 @@ local function sortToys()
 		return
 	end
 	local counts = {}
-	for tier, info in Economy.ToyTiers do
+	for tier = 1, #Rarity.All do
+		local info = Economy.toy(tier)
 		local list = {}
 		for _, module in Shared:WaitForChild("Toys"):GetChildren() do
 			if ToyModel.data(module.Name).rarity == info.rarity then
@@ -108,7 +109,7 @@ end
 
 -- "COMMON – EPIC": the rarities on a page
 local function range(page: any): string
-	local first, last = Rarity.Order[page[1].tier], Rarity.Order[page[#page].tier]
+	local first, last = Rarity.All[page[1].tier], Rarity.All[page[#page].tier]
 	return string.upper(if first == last then first else `{first} – {last}`)
 end
 
@@ -161,7 +162,7 @@ local function furnish(room: Room, middle: CFrame, width: number)
 			.Material = Enum.Material.Metal
 		-- the front lip in the rarity's colour
 		block(model, Vector3.new(width - 0.2, 0.12, 0.1), middle * CFrame.new(0, y - 0.06, z + Cabinet.DEPTH / 2 + 0.05),
-			rgb(Rarity.Info[Rarity.Order[shelf.tier]].trim)).Material = Enum.Material.Neon
+			rgb(Rarity.Info[Rarity.All[shelf.tier]].trim)).Material = Enum.Material.Neon
 	end
 	model.Parent = holder
 	room.furniture = model
@@ -203,10 +204,10 @@ end
 -- one toy, or its question mark, with its price; `shelf` is the shelf's top at its place
 local function build(id: string, tier: number, find: string?, shelf: CFrame, side: number, mine: boolean): Stand
 	local toy = ToyModel.data(id)
-	local info = Rarity.Info[Rarity.Order[tier]]
+	local info = Rarity.Info[Rarity.All[tier]]
 	local model = Instance.new("Model")
 	model.Name = "Stand_" .. id
-	model:SetAttribute("Rarity", Rarity.Order[tier]) -- its highlight wears it
+	model:SetAttribute("Rarity", Rarity.All[tier]) -- its highlight wears it
 
 	local value, tint = Cabinet.value(tier), rgb(info.trim)
 	if find then
@@ -239,7 +240,7 @@ local function build(id: string, tier: number, find: string?, shelf: CFrame, sid
 		point.Name, point.Transparency = "PromptPoint", 1
 		local opens = prompt(point, "Collection", `Book · worth {Ui.number(value)}`, if find then toy.name else "Mystery toy")
 		opens.MaxActivationDistance = REACH
-		opens:SetAttribute("PromptRarity", Rarity.Order[tier])
+		opens:SetAttribute("PromptRarity", Rarity.All[tier])
 		opens.Triggered:Connect(function()
 			open(id)
 		end)

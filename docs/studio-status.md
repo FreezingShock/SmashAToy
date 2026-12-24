@@ -178,6 +178,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Eight rarities past Divine | claw | With a Divine machine (`/tier 7`): the ODDS window lists Astral to Singularity, the last five say which rebirth; `/give toy zodiac_ram` and the other seven stand, smash and sell; a special win lights the ladder in its color and its burst goes off (desktop and phone, read `cost`); BOOK has a shelf and card for each; the cabinet has two more pages |
 | Film kit, 16:9: the shots of the `page` set | film | `record.py --landscape`, then `Kit.run({{"film", "page"}})`: 17 takes, 1920x1080. W1 rides to the reveal; U1 shows the claw's whole rebuild; T1 to T3 keep the toy in the frame; W3 has workers hitting toys in their zones; S11 fits the serpent and the blast |
 | No down arrow on the SMASH step | hud | With the guide card on SMASH: the floor arrows lead to the pad and the pad, then the toy, is outlined; no big arrow and no column of light. WIN, GRAB and SELL still have theirs |
 | Left corners of the BOOK and ODDS side rows | ui | BOOK and a machine's ODDS: every side row, lit and unlit, and each section header steps round all four corners |

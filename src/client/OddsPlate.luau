@@ -131,9 +131,11 @@ function OddsPlate.new(layer: Instance, compact: boolean, look: { chance: number
 	local L = if compact then PHONE else WIDE
 	local tier, goal = look.tier, OddsRoll.goal(look.chance)
 	local long = goal >= FULL
-	local width, height = L.width + L.wider * tier, L.height + (if long then L.sub else 0)
+	local width, height = L.width + L.wider * math.min(tier, #Rarity.Order), L.height + (if long then L.sub else 0)
 	-- a common toy with a wild trait is still a big moment
 	local party = math.clamp(math.max(tier, math.floor(math.log10(goal)) + 1), 1, #Rarity.Order)
+	-- one light for every rarity this climb can pass: seven, or all of them past Divine
+	local rungs = if tier > #Rarity.Order then #Rarity.All else #Rarity.Order
 
 	local root = Ui.clear({ Name = "Chance", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -look.low), Size = UDim2.fromOffset(width, height), Visible = false, ZIndex = 3, Parent = layer })
 	local plate, rim = Ui.card({ Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = root }, C.text)
@@ -149,8 +151,9 @@ function OddsPlate.new(layer: Instance, compact: boolean, look: { chance: number
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		Padding = UDim.new(0, L.gap), Parent = pips })
 	local lights = {}
-	for i = 1, #Rarity.Order do
-		lights[i] = Ui.box({ Name = "Pip", Size = UDim2.fromOffset(L.pip.X, L.pip.Y), LayoutOrder = i, Parent = pips }, 0)
+	local wide = math.floor(L.pip.X * #Rarity.Order / rungs)
+	for i = 1, rungs do
+		lights[i] = Ui.box({ Name = "Pip", Size = UDim2.fromOffset(wide, L.pip.Y), LayoutOrder = i, Parent = pips }, 0)
 		Ui.border(lights[i], if compact then 1 else 2)
 	end
 
@@ -178,7 +181,7 @@ function OddsPlate.new(layer: Instance, compact: boolean, look: { chance: number
 		local color = RarityDress.color(rung)
 		rim(color:Lerp(C.text, 0.15))
 		wash.Color = ColorSequence.new(color:Lerp(C.window, 0.45), C.window)
-		name(Tag.rarity(Rarity.Order[rung]))
+		name(Tag.rarity(Rarity.All[rung]))
 		tint(color)
 		for i, light in lights do
 			light.BackgroundColor3 = if i <= rung then RarityDress.color(i):Lerp(C.text, 0.2) else C.edge:Lerp(C.well, 0.45)

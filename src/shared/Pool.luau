@@ -3,14 +3,17 @@
 -- stage, numbers in Economy.Pool) says how likely each one is. The server draws from here and the screens
 -- show the same numbers, so what is on show is what is rolled.
 local Claw = require(script.Parent.Claw)
+local Rarity = require(script.Parent.Rarity)
 local Traits = require(script.Parent.Traits)
 
 local Pool = {}
 
-export type Odds = { number } -- percent by rarity, 1 (Common) to 7; they add up to 100
+-- percent by rarity, 1 (Common) to 7, and to 15 on a Divine machine (the last five after rebirths); they add up to 100
+export type Odds = { number }
 export type Opts = {
 	golden: boolean?, -- a golden play: nothing below the machine's rarity (see Pool.odds for the ends)
 	luck: boolean?, -- double luck: every rarity above the machine's own comes twice as often
+	rebirths: number?, -- how often the player has rebirthed: opens the rarities past Divine (Economy.Beyond)
 }
 
 -- percent of the top rarity on a machine of this level
@@ -86,6 +89,24 @@ function Pool.odds(economy: any, tier: number, stage: number, opts: Opts?): Odds
 		for rarity = 1, if tier == count then count - 1 else tier do
 			out[rarity] *= scale
 		end
+	end
+	-- The rarities past Divine, only on a top machine. Each has its own fixed chance, whatever the stage, and
+	-- the share comes out of the rarity the machine gives most.
+	local beyond = economy.Beyond
+	if beyond and opts and tier == count then
+		local taken = 0
+		for i, info in beyond do
+			if (opts.rebirths or 0) < info.rebirths then
+				break -- they open in order, so the open ones have no gap
+			end
+			local percent = 100 / info.oneIn
+			if opts.luck or opts.golden then
+				percent *= 2
+			end
+			out[count + i] = percent
+			taken += percent
+		end
+		out[count - 1] -= taken
 	end
 	return out
 end
@@ -197,7 +218,8 @@ function Pool.ease(economy: any, rarity: number, machine: number): number
 		return 1
 	end
 	local most = economy.ToyTiers[machine].health * economy.Pool.ease ^ (rarity - machine)
-	return math.min(1, most / economy.ToyTiers[rarity].health)
+	local info = economy.ToyTiers[rarity] or economy.Beyond[rarity - #economy.ToyTiers]
+	return math.min(1, most / info.health)
 end
 
 function Pool.pay(economy: any, tier: number, stage: number): number
@@ -208,7 +230,7 @@ end
 function Pool.price(economy: any, tier: number, stage: number): number
 	local odds, sum = Pool.odds(economy, tier, stage), 0
 	for rarity, percent in odds do
-		sum += percent / 100 * economy.ToyTiers[rarity].playCost
+		sum += percent / 100 * economy.ToyTiers[math.min(rarity, #economy.ToyTiers)].playCost
 	end
 	local step = math.max(5, 10 ^ (math.floor(math.log10(sum)) - 1))
 	return math.floor(sum / step + 0.5) * step
@@ -217,7 +239,7 @@ end
 -- The rarity of the toy the player does not have yet that one spot in the machine holds: the lowest with one
 -- missing, up to the machine's own. Never the top rarity, which only ever comes by its odds.
 function Pool.missing(pools: { { string } }, won: { [string]: number }, tier: number): (number?, { string })
-	for rarity = 1, math.min(tier, #pools - 1) do
+	for rarity = 1, math.min(tier, #Rarity.Order - 1) do
 		local out = {}
 		for _, id in pools[rarity] do
 			if (won[id] or 0) == 0 then
@@ -233,7 +255,7 @@ end
 
 -- the count towards a golden play after winning a toy of `rarity` on a machine of rarity `tier`
 function Pool.dry(economy: any, dry: number, rarity: number, tier: number): number
-	return if rarity > tier or rarity == #economy.ToyTiers then 0 else dry + 1
+	return if rarity > tier or rarity >= #economy.ToyTiers then 0 else dry + 1
 end
 
 function Pool.golden(economy: any, dry: number): boolean

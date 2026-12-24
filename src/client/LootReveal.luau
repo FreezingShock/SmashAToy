@@ -360,7 +360,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 			local prize, spot = prizes[i], spots[i]
 			local card, value = RewardParts.prize(root, spot.X - size.X / 2, spot.Y - size.Y / 2, size.X, size.Y, prize, compact)
 			card.ZIndex = 8
-			local tier = if show.rarity then table.find(Rarity.Order, show.rarity) else nil
+			local tier = if show.rarity then table.find(Rarity.All, show.rarity) else nil
 			if tier then
 				RarityDress.new(card, size.X, size.Y, compact, { front = 2, delay = i * 0.3 })(tier, prize.color)
 			else
