@@ -1,6 +1,6 @@
 // NODE_MODULES=<folder with three> node tools/weapons/render.mjs <film.jsonl> <out.mp4 | out.jpg> [frames, like 10,20,40]
 // Films what film.luau wrote; with frame numbers it draws those side by side as one picture. SIZE=1800x600 sets another size.
-// A preview: the light and bloom are only close to Roblox's.
+// A preview: the light and bloom are only close to Roblox's. BLOOM=.9,.7,.6 glows about as much as Studio does; look at bright colors with it.
 import { createServer } from 'node:http'
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { spawn } from 'node:child_process'
@@ -25,7 +25,7 @@ const server = createServer((req, res) => {
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const page = await browser.newPage({ viewport: { width: W, height: H } })
 page.on('pageerror', e => console.log(String(e)))
-await page.goto(`http://localhost:${server.address().port}/?w=${W}&h=${H}`)
+await page.goto(`http://localhost:${server.address().port}/?w=${W}&h=${H}&bloom=${process.env.BLOOM || ''}`)
 await page.waitForFunction('window.ready', null, { timeout: 60000 })
 const shot = async i => Buffer.from((await page.evaluate(f => window.draw(JSON.parse(f)), lines[i])).split(',')[1], 'base64')
 const run = args => spawn('ffmpeg', ['-y', '-loglevel', 'error', ...args], { stdio: ['pipe', 'inherit', 'inherit'] })

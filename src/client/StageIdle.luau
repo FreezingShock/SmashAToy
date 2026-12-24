@@ -1,5 +1,5 @@
 -- What the two top stages of every weapon do while they are only held (client/Attack runs it):
---   CRYSTAL  glows: a soft light round it that breathes, with glints, and its lit parts flush
+--   CRYSTAL  glows: a soft light round it that breathes, with glints, and the colors of a cut gem run over its lit parts
 --   COSMIC   streaks of light revolve round it on tilted rings, each with a star at its head
 -- Where the streaks go is `swirl` in the weapon's Shared/Attacks file, or worked out from its pieces:
 --   swirl = { at = { x, y, z }, axis = "x" | "y" | "z", out = studs from the middle, long = studs they
@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ToolKit = require(Shared:WaitForChild("Models"):WaitForChild("ToolKit"))
 local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModels"))
 local WeaponGlow = require(Shared:WaitForChild("WeaponGlow"))
 
@@ -23,6 +24,10 @@ local REACH = 4 / 3 * math.tan(ARC / 4) -- a curve's handles, for a part of a ci
 local PULSE = 1 / 15 -- seconds between changes of the lit parts
 local RINGS, PHONE_RINGS, LOW_RINGS = 3, 2, 2
 local WHITE = Color3.new(1, 1, 1)
+local PRISM = {}
+for i, color in ToolKit.Prism do
+	PRISM[i] = Color3.fromRGB(color[1], color[2], color[3])
+end
 local AXES = {
 	x = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, Vector3.xAxis, -Vector3.zAxis),
 	y = CFrame.identity,
@@ -44,6 +49,20 @@ local function measure(id: string, tier: number): any
 	return { at = { middle.X, middle.Y, middle.Z }, axis = axis, out = math.clamp(across / 2 + 0.35, 0.6, 2.4), long = (size :: any)[string.upper(axis)] * 0.5 }
 end
 
+-- the color of the gem at `x`, which runs through all of them
+local function prism(x: number): Color3
+	local i = math.floor(x)
+	return PRISM[i % #PRISM + 1]:Lerp(PRISM[(i + 1) % #PRISM + 1], x - i)
+end
+
+-- a part has its own color most of the time, so that what is thrown looks like what was held; now and then
+-- another color of the gem passes over it
+local function gleam(own: Color3, x: number, i: number): Color3
+	local turn = math.floor(x)
+	local near = math.max(0, 1 - math.abs((x - turn) * 2 - 1) / 0.35)
+	return if near == 0 then own else own:Lerp(PRISM[(turn + i) % #PRISM + 1], math.min(1, near * 1.6))
+end
+
 function StageIdle.swirl(id: string, tier: number, data: any): any
 	return data.swirl or measure(id, tier)
 end
@@ -56,8 +75,9 @@ function StageIdle.new(id: string, tier: number, on: BasePart, middle: CFrame, s
 		time = 0, next = 0, low = false, streaks = {}, loops = {}, made = {}, lit = {}, seen = true,
 	}, StageIdle)
 	for _, part in parts do
-		if part.Material == Enum.Material.Neon then
-			table.insert(self.lit, { part = part, color = part.Color })
+		local c = part.Color
+		if part.Material == Enum.Material.Neon and math.max(c.R, c.G, c.B) > 0.2 then -- the black hole stays black
+			table.insert(self.lit, { part = part, color = c })
 		end
 	end
 	local phone = Particles.phone()
@@ -70,7 +90,7 @@ function StageIdle.new(id: string, tier: number, on: BasePart, middle: CFrame, s
 	if tier == StageIdle.Crystal then
 		if not phone then
 			local light = Instance.new("PointLight")
-			light.Color, light.Range, light.Brightness, light.Shadows = main, 9, 1, false
+			light.Color, light.Range, light.Brightness, light.Shadows = main, 8, 0.5, false
 			light.Parent = center
 			self.light = light
 		end
@@ -158,11 +178,12 @@ function StageIdle.step(self, dt: number, rush: number, still: boolean, away: bo
 	self.next = PULSE
 	local wave = 0.5 - 0.5 * math.cos(self.time * 2.4)
 	if self.light then
-		self.light.Brightness = 0.7 + 1.3 * wave
+		self.light.Brightness = 0.35 + 0.5 * wave
+		self.light.Color = prism(self.time * 0.5)
 	end
 	for i, one in self.lit do
-		-- crystal breathes as one; the light of a cosmic weapon wanders over it
-		one.part.Color = if self.tier == StageIdle.Crystal then one.color:Lerp(WHITE, 0.5 * wave)
+		-- never toward white: Studio's bloom does that by itself. The light of a cosmic weapon wanders over it.
+		one.part.Color = if self.tier == StageIdle.Crystal then gleam(one.color, self.time * 0.3 + i * 0.17, i)
 			else one.color:Lerp(if i % 2 == 0 then self.main else self.accent, 0.5 - 0.5 * math.cos(self.time * 1.8 + i * 0.9))
 	end
 end

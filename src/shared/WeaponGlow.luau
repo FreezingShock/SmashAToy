@@ -33,4 +33,10 @@ function WeaponGlow.of(id: string, tier: number): (Color3, Color3)
 	return rgb(main):Lerp(GREY, GREYED), rgb(ACCENT[id] or main):Lerp(GREY, GREYED)
 end
 
+-- What white sparks turn into at this stage: CRYSTAL has gold ones between its pink and blue, as white
+-- ones hid the colors. nil: they stay white.
+function WeaponGlow.glint(tier: number): Color3?
+	return if tier == 4 then rgb((ToolKit :: any).Prism[4]) else nil
+end
+
 return WeaponGlow

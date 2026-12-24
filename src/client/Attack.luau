@@ -87,6 +87,7 @@ local function call(character: Model, info: any, name: string, extra: { [string]
 			local out = table.clone(options or {})
 			local at = out.near or target or stands.Position
 			out.color, out.accent, out.tier = out.color or main, out.accent or accent, tier + 1
+			out.white = out.white or WeaponGlow.glint(tier)
 			-- close to the camera, light on light adds up to white
 			out.glow = Impacts.glare((Workspace.CurrentCamera.CFrame.Position - at).Magnitude, 0)
 			return out
@@ -124,6 +125,7 @@ local function ribbon(state: any, on: BasePart, from: Vector3, to: Vector3)
 	local main, accent = WeaponGlow.of(state.info.id, tier)
 	local life = (spec.life or 0.16) * (1 + 0.14 * tier)
 	local across = to - from
+	local crystal = tier == StageIdle.Crystal -- it covers what is behind it more than it lights it up, or it is white
 	local function add(a: Vector3, b: Vector3, colors: ColorSequence, clear: number, lasts: number, halo: boolean?)
 		local first, second, trail = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Trail")
 		first.CFrame, second.CFrame = CFrame.new(a), CFrame.new(b)
@@ -131,7 +133,7 @@ local function ribbon(state: any, on: BasePart, from: Vector3, to: Vector3)
 		trail.Attachment0, trail.Attachment1 = first, second
 		trail.Color = colors
 		trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, clear), NumberSequenceKeypoint.new(0.45, clear + (1 - clear) * 0.35), NumberSequenceKeypoint.new(1, 1) })
-		trail.LightEmission, trail.LightInfluence = 1, 0
+		trail.LightEmission, trail.LightInfluence = if crystal then 0.35 else 1, 0
 		trail.Lifetime, trail.MinLength, trail.FaceCamera = lasts, 0.05, false
 		trail.Enabled = false
 		trail.Parent = on
@@ -141,7 +143,7 @@ local function ribbon(state: any, on: BasePart, from: Vector3, to: Vector3)
 		add(from - across * 0.5, to + across * 0.3, ColorSequence.new(main, accent), 0.8, life * 1.3, true)
 	end
 	add(from, to, ColorSequence.new({ ColorSequenceKeypoint.new(0, main), ColorSequenceKeypoint.new(0.4, main), ColorSequenceKeypoint.new(1, accent) }), 0.3, life)
-	add(from + across * 0.74, to + across * 0.06, ColorSequence.new(main:Lerp(Color3.new(1, 1, 1), 0.7), main), 0.08, life * 0.75)
+	add(from + across * 0.74, to + across * 0.06, ColorSequence.new(main:Lerp(Color3.new(1, 1, 1), if crystal then 0.25 else 0.7), main), 0.08, life * 0.75)
 end
 
 -- the tier of the gloves being worn, 0 with bare hands
@@ -204,7 +206,7 @@ function dress(state: any)
 	local main, accent = WeaponGlow.of(info.id, state.tier)
 	local function loop(name: string?, when: string, on: BasePart?, at: Vector3?)
 		if name and on then
-			local handle = Particles.attach(name, on, { at = at, color = main, accent = accent, tier = state.tier + 1, amount = if Particles.phone() then 0.5 else 1 })
+			local handle = Particles.attach(name, on, { at = at, color = main, accent = accent, white = WeaponGlow.glint(state.tier), tier = state.tier + 1, amount = if Particles.phone() then 0.5 else 1 })
 			handle.rate(0)
 			table.insert(state.loops, { handle = handle, when = when, side = state.side })
 		end
@@ -437,7 +439,7 @@ end
 local function blink(state: any)
 	local main, accent = WeaponGlow.of(state.info.id, state.tier)
 	Ghost.leave(state.character, main)
-	Particles.play("blink", (state.rig.root.CFrame * state.step).Position, { color = main, accent = accent, tier = state.tier + 1 })
+	Particles.play("blink", (state.rig.root.CFrame * state.step).Position, { color = main, accent = accent, white = WeaponGlow.glint(state.tier), tier = state.tier + 1 })
 	if state.chain then
 		state.chain:reset()
 	end

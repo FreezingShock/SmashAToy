@@ -13,6 +13,7 @@ local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local Config = require(Shared:WaitForChild("Config"))
 local Folder = Shared:WaitForChild("Shots")
 local Kit = require(Folder:WaitForChild("Kit"))
+local WeaponGlow = require(Shared:WaitForChild("WeaponGlow"))
 local List = require(Folder:WaitForChild("List"))
 
 local CombatCam = require(script.Parent.CombatCam)
@@ -90,8 +91,9 @@ local function dropSheet(sheet: Sheet)
 	end
 end
 
--- A Beam that does not face the camera is flat in its attachments' X and Z.
+-- A Beam that does not face the camera stands in its attachments' X and Y (measured in Studio); FLAT lays it in X and Z.
 local ALONG = CFrame.Angles(0, -math.pi / 2, 0) -- a streak runs down Z, a beam down X
+local FLAT = CFrame.Angles(math.pi / 2, 0, 0) -- a beam that does not face the camera is wide along its attachments' Y
 local function drawSheet(piece: Piece, look: string, cframe: CFrame, size: Vector3, color: Color3, clear: number)
 	local info = Kit.Sheets[look]
 	local sheet = piece.sheet :: Sheet
@@ -112,7 +114,7 @@ local function drawSheet(piece: Piece, look: string, cframe: CFrame, size: Vecto
 		long, wide = size.Z, size.X
 		sheet.part.CFrame = cframe * ALONG
 	else
-		sheet.part.CFrame = cframe
+		sheet.part.CFrame = cframe * FLAT
 	end
 	if long ~= sheet.long then
 		sheet.long = long
@@ -172,13 +174,18 @@ local function flare(cue: any, calm: boolean)
 	end)
 end
 
+-- the nuke keeps its white sparks (Shots/nuke)
+local function glint(shot: any): Color3?
+	return if shot.pale then nil else WeaponGlow.glint(shot.tier or 0)
+end
+
 local function fire(play: Playing, cue: any)
 	if cue.kind == "effect" then
-		Particles.play(cue.name, cue.position, { color = cue.color, accent = cue.accent, scale = cue.scale, amount = cue.amount })
+		Particles.play(cue.name, cue.position, { color = cue.color, accent = cue.accent, white = glint(play.shot), scale = cue.scale, amount = cue.amount })
 	elseif cue.kind == "follow" then
 		local piece = play.pieces[cue.id]
 		if piece then
-			local handle = Particles.attach(cue.name, piece.part, { scale = cue.scale, color = cue.color, accent = cue.accent })
+			local handle = Particles.attach(cue.name, piece.part, { scale = cue.scale, color = cue.color, accent = cue.accent, white = glint(play.shot) })
 			table.insert(play.handles, { handle = handle, ends = cue.at + cue.life })
 		end
 	elseif cue.kind == "light" then
