@@ -55,6 +55,7 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 	local open: string? = nil
 	local worn: string? = nil -- the version on the stage, when one was picked
 	local view: BookView.View? = nil
+	local page: BookPage.Page
 	local show: () -> ()
 
 	local function won(id: string): number
@@ -92,6 +93,7 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 		open, worn = id, nil
 		on.looked(id)
 		show()
+		page.choose(id)
 	end
 
 	local sections: { BookPage.Section } = {}
@@ -104,10 +106,10 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 				table.insert(order, entry.id)
 			end
 			local rarity = group.rarity :: string
-			table.insert(sections, { id = group.id, title = rarity, color = rgb(Rarity.Info[rarity].trim), icon = "shard_" .. string.lower(rarity), items = items })
+			table.insert(sections, { id = group.id, title = rarity, color = rgb(Rarity.Info[rarity].trim), icon = `shard_{string.lower(rarity)}`, items = items })
 		end
 	end
-	local page = BookPage.new(root, compact, UDim2.new(), size, {
+	page = BookPage.new(root, compact, UDim2.new(), size, {
 		noun = "TOYS",
 		sections = sections,
 		art = function(holder, item)
@@ -116,7 +118,7 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 			return picture
 		end,
 		tip = function(item)
-			return tip(item.id)
+			return if open then nil else tip(item.id) -- the panel says it all
 		end,
 		press = function(item)
 			look(item.id)
@@ -126,8 +128,8 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 	-- the enlarged view -------------------------------------------------------------
 
 	local M = if compact
-		then { finds = 72, picture = 44, socket = 26, space = 3, name = 12, value = 17, tag = 8, tagHeight = 15 }
-		else { finds = 136, picture = 88, socket = 42, space = 5, name = 18, value = 27, tag = 13, tagHeight = 23 }
+		then { finds = 58, picture = 34, socket = 24, space = 3, name = 10, value = 14, tag = 8, tagHeight = 15 }
+		else { finds = 80, picture = 52, socket = 32, space = 5, name = 14, value = 21, tag = 13, tagHeight = 23 }
 	local PER_ROW = 13 -- 20 traits and 5 sizes make two rows
 
 	-- one of the best versions: press it to see the toy wear it
@@ -143,29 +145,32 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 			Theme.glow(panel.root, color, 16, 0.3)
 		end
 		if not find then
-			local empty = Ui.text({ Name = "Empty", Size = UDim2.new(1, 0, 1, -8), FontFace = Theme.Fonts.heading, TextSize = if compact then 22 else 44, TextColor3 = C.edge, Text = "?", ZIndex = 3, Parent = body })
+			local empty = Ui.text({ Name = "Empty", Size = UDim2.new(1, 0, 1, -8), FontFace = Theme.Fonts.heading, TextSize = if compact then 20 else 32, TextColor3 = C.edge, Text = "?", ZIndex = 3, Parent = body })
 			Theme.outline(empty, nil, 0.08)
 			return
 		end
 		local card = (if trait then "trait_" .. find.trait :: string else "size_" .. find.size :: string)
 		local picture = Icons.card(card, M.picture, body) or Icons.new(card, M.picture, body)
-		local pad = if compact then 6 else 12
+		local pad = if compact then 5 else 8
 		picture.Position, picture.ZIndex = UDim2.fromOffset(pad, math.floor((M.finds - M.picture) / 2) - (if compact then 2 else 4)), 3
-		local left = pad + M.picture + (if compact then 5 else 10)
+		local left = pad + M.picture + (if compact then 4 else 6)
 		local both = trait ~= nil and sized ~= nil
-		local top = if compact then 6 else 14
-		local names = Ui.text({ Name = "FindName", Position = UDim2.fromOffset(left, top), Size = UDim2.new(1, -left - 6, 0, if compact then 26 else 44), FontFace = Theme.Fonts.button, TextSize = M.name,
+		local top = if compact then 5 else 8
+		local names = Ui.text({ Name = "FindName", Position = UDim2.fromOffset(left, top), Size = UDim2.new(1, -left - 5, 0, if compact then 23 else 32), FontFace = Theme.Fonts.button, TextSize = M.name,
 			TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = color:Lerp(C.text, 0.5), ZIndex = 3, Parent = body,
 			Text = string.upper(if both then `{(sized :: any).name} {(trait :: any).name}` elseif trait then trait.name else (sized :: any).name) })
-		Ui.make("UITextSizeConstraint", { MaxTextSize = if both then M.name else M.name + (if compact then 2 else 5), MinTextSize = 8, Parent = names })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = if both then M.name else M.name + (if compact then 1 else 3), MinTextSize = 8, Parent = names })
 		Theme.outline(names, nil, 0.1)
-		local worth = Ui.text({ Name = "FindValue", Position = UDim2.fromOffset(left, top + (if compact then 25 else 44)), Size = UDim2.new(1, -left - 6, 0, if compact then 16 else 30), TextWrapped = false,
-			TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.gold, Text = `x{math.round(find.value * 100) / 100}`, ZIndex = 3, Parent = body })
+		local worth = Ui.text({ Name = "FindValue", Position = UDim2.fromOffset(left, top + (if compact then 22 else 31)), Size = UDim2.new(1, -left - 6, 0, if compact then 15 else 24), TextWrapped = false,
+			TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.gold, Text = `{math.round(find.value * 100) / 100}x`, ZIndex = 3, Parent = body })
 		Ui.value(worth, M.value)
 		Theme.outline(worth, nil, 0.1)
-		local times = Ui.text({ Name = "FindCount", Position = worth.Position, Size = UDim2.new(1, -left - (if compact then 8 else 14), 0, worth.Size.Y.Offset), TextWrapped = false,
-			TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.soft, FontFace = Theme.Fonts.button, TextSize = if compact then 10 else 15, Text = `WON {Ui.number(find.count)}`, ZIndex = 3, Parent = body })
-		Theme.outline(times, nil, 0.1)
+		if find.count > 1 then
+			local times = Ui.text({ Name = "FindCount", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromOffset(pad + 1, picture.Position.Y.Offset + M.picture + 1), Size = UDim2.fromOffset(M.picture - 4, if compact then 13 else 18), TextWrapped = false,
+				TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.text, Text = `x{Ui.number(find.count)}`, ZIndex = 4, Parent = body })
+			Ui.value(times, if compact then 11 else 16)
+			Theme.outline(times, nil, 0.14)
+		end
 		button.Activated:Connect(function()
 			Ui.onPress()
 			worn = if on then PLAIN else find.key
@@ -179,7 +184,7 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 		local button, body = Anim.tile({ Name = `Roll_{kind}_{info.id}`, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(M.socket, M.socket), Parent = holder }, { hover = 1.12, press = 0.9 })
 		body.BackgroundTransparency = 1
 		BookParts.panel({ Size = UDim2.fromScale(1, 1), Parent = body }, if count > 0 then color else color:Lerp(C.ink, 0.6), color:Lerp(C.ink, if count > 0 then 0.55 else 0.86), 0, 2)
-		local wide = M.socket - (if compact then 10 else 14)
+		local wide = M.socket - 10
 		local picture = Icons.new(`{kind}_{info.id}`, wide, body) :: any
 		picture.Position, picture.ZIndex = UDim2.new(0.5, -wide / 2, 0.5, -wide / 2), 3
 		if count == 0 and (picture:IsA("ImageLabel") or picture:IsA("ViewportFrame")) then
@@ -199,15 +204,15 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 
 	local function drawFinds(holder: Frame, width: number, color: Color3, list: { Traits.Find }, on: string, found: boolean)
 		local y = BookView.heading(holder, compact, 0, width, "YOUR BEST", color)
-		local space = if compact then 5 else 10
+		local space = if compact then 4 else 6
 		if #list == 0 then
 			local panel = BookParts.panel({ Name = "None", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(width, M.finds), Parent = holder }, color:Lerp(C.ink, 0.4), color:Lerp(C.ink, 0.84),
 				if compact then 5 else 9, if compact then 2 else 3)
-			local art = if compact then 36 else 70
+			local art = if compact then 30 else 46
 			local star = Icons.new(if found then "luck" else "lock", art, panel.root)
-			star.Position, star.ZIndex = UDim2.new(0, if compact then 14 else 30, 0.5, -art / 2 - 3), 3
-			Ui.text({ Position = UDim2.fromOffset(art + (if compact then 26 else 54), 0), Size = UDim2.new(1, -art - (if compact then 36 else 80), 1, -8), FontFace = Theme.Fonts.name,
-				TextSize = if compact then 13 else 22, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.soft, ZIndex = 3, Parent = panel.root,
+			star.Position, star.ZIndex = UDim2.new(0, if compact then 10 else 18, 0.5, -art / 2 - 3), 3
+			Ui.text({ Position = UDim2.fromOffset(art + (if compact then 18 else 34), 0), Size = UDim2.new(1, -art - (if compact then 26 else 50), 1, -8), FontFace = Theme.Fonts.name,
+				TextSize = if compact then 12 else 18, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.soft, ZIndex = 3, Parent = panel.root,
 				Text = if found then "Only plain ones so far. Win it again for a trait or a size!" else "Win this toy to start collecting its traits and sizes." })
 		else
 			local each = math.floor((width - space * 2) / 3)
@@ -245,8 +250,8 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 		end
 	end
 
-	local heading = if compact then 18 else 34
-	local extraTall = heading * 2 + M.finds + (if compact then 5 else 10) + M.socket * 2 + M.space
+	local heading = if compact then 18 else 26
+	local extraTall = heading * 2 + M.finds + (if compact then 4 else 6) + M.socket * 2 + M.space
 
 	local function paint()
 		page.draw(function(item)
@@ -270,13 +275,11 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 		if not open then
 			return false
 		end
-		page.reveal(open)
 		paint() -- it has been looked at, so NEW goes
 		open, worn = nil, nil
 		if view then
 			view.hide()
 		end
-		page.root.Visible = true
 		return true
 	end
 
@@ -289,7 +292,7 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 		if view then
 			v = view
 		else
-			v = BookView.new(root, compact, UDim2.new(), size, {
+			v = BookView.beside(root, compact, page, size, {
 				step = function(way: number)
 					look(order[((table.find(order, open :: string) :: number) - 1 + way) % #order + 1])
 				end,
@@ -297,7 +300,6 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 			})
 			view = v
 		end
-		page.root.Visible = false
 		local toy, found, list = toys[id], won(id) > 0, findsOf(id)
 		local color = rgb(Rarity.Info[toy.rarity].trim)
 		local wearing = if not found then PLAIN else worn or (if list[1] then list[1].key else PLAIN)
@@ -322,7 +324,6 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 			color = color,
 			found = found,
 			tags = tags,
-			line = if found then nil else "Win it from a toy machine.",
 			stats = stats(id),
 			button = if not found then { text = "SEE ODDS", face = "cyan", icon = "luck", press = on.odds }
 				elseif on.traits then { text = "TRY TRAITS", face = "pink", icon = "star", press = function()

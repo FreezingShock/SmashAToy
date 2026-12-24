@@ -41,7 +41,7 @@ local function round(value: number): string
 end
 
 -- `upgrades` opens that window on a weapon
-function BookTools.new(parent: Instance, compact: boolean, position: UDim2, size: Vector2, upgrades: (id: string) -> ()): BookDeck.Page
+function BookTools.new(parent: Instance, compact: boolean, position: UDim2, size: Vector2, claims: BookDeck.Claims, upgrades: (id: string) -> ()): BookDeck.Page
 	local sections: { BookPage.Section } = {}
 	local listed: { [string]: boolean } = {}
 	for i, kind in KINDS do
@@ -57,8 +57,8 @@ function BookTools.new(parent: Instance, compact: boolean, position: UDim2, size
 		end
 	end
 	local M = if compact
-		then { tier = 80, picture = 46, name = 11, bar = 14, space = 4, label = 13 }
-		else { tier = 150, picture = 92, name = 17, bar = 24, space = 8, label = 20 }
+		then { tier = 66, picture = 42, bar = 12, space = 4, lip = 17, label = 12 }
+		else { tier = 106, picture = 64, bar = 18, space = 6, lip = 26, label = 16 }
 	local picked: number? = nil -- the tier on the stage, when one was pressed
 
 	local function damage(state: any, tool: any, level: number): number
@@ -79,7 +79,7 @@ function BookTools.new(parent: Instance, compact: boolean, position: UDim2, size
 			local button, body = Anim.tile({ Name = "Tier_" .. look.name, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(each, M.tier), Parent = holder }, { hover = 1.05, press = 0.94 })
 			body.BackgroundTransparency = 1
 			local border, face = BookPage.shades(glow, reached)
-			local panel = BookParts.panel({ Size = UDim2.fromScale(1, 1), Parent = body }, if this == on then C.text else border, face, if compact then 20 else 34, block)
+			local panel = BookParts.panel({ Size = UDim2.fromScale(1, 1), Parent = body }, if this == on then C.text else border, face, M.lip, block)
 			if this == on then
 				Theme.glow(panel.root, glow, 14, 0.35)
 			end
@@ -87,7 +87,7 @@ function BookTools.new(parent: Instance, compact: boolean, position: UDim2, size
 			local picture = BookModels.picture(body, BookModels.tool(tool.id, this), -1, wide)
 			picture.ImageColor3 = if reached then Color3.new(1, 1, 1) else BookPage.shadow(glow)
 			picture.Position, picture.ZIndex = UDim2.new(0.5, -wide / 2, 0, block * 2 + (M.picture - wide) / 2 + (if compact then 0 else 4)), 3
-			local name = Ui.text({ Name = "TierName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, -block * 2), Size = UDim2.new(1, -8, 0, if compact then 20 else 34), FontFace = Theme.Fonts.button, TextSize = M.label,
+			local name = Ui.text({ Name = "TierName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, -block * 2), Size = UDim2.new(1, -8, 0, M.lip), FontFace = Theme.Fonts.button, TextSize = M.label,
 				TextWrapped = false, TextScaled = true, TextColor3 = if reached then glow:Lerp(C.text, 0.35) else glow:Lerp(C.text, 0.4), Text = look.name, ZIndex = 4, Parent = body })
 			Ui.make("UITextSizeConstraint", { MaxTextSize = M.label, MinTextSize = 8, Parent = name })
 			Theme.outline(name, nil, 0.1)
@@ -108,7 +108,7 @@ function BookTools.new(parent: Instance, compact: boolean, position: UDim2, size
 				BackgroundColor3 = if lit then hue else hue:Lerp(C.ink, 0.78), ZIndex = 2, Parent = bar })
 		end
 	end
-	local tall = (if compact then 18 else 34) + M.tier + M.space + M.bar
+	local tall = (if compact then 18 else 26) + M.tier + M.space + M.bar
 
 	return BookDeck.new(parent, compact, position, size, "ToolPage", {
 		kind = "tools",
@@ -134,6 +134,11 @@ function BookTools.new(parent: Instance, compact: boolean, position: UDim2, size
 				rows = { { icon = "power", name = "Damage", value = Ui.number(damage(state, tool, level)) },
 					if tool.cooldown > 0 then { icon = "timer", name = "Recharge", value = `{tool.cooldown}s` } else { icon = "speed", name = "Hits a second", value = round(1 / math.max(tool.interval, 0.1)) } } }
 		end,
+		-- one set, so its reward waits in the first section
+		waiting = function(state, section)
+			return if section == sections[1] then claims.waiting(state) else nil
+		end,
+		claim = claims.claim,
 		opened = function()
 			picked = nil
 		end,

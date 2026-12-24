@@ -141,7 +141,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	end
 	local pages: { [string]: BookDeck.Page } = {}
 	local four = #shown > 3
-	local tabs = {}
+	local tabs = {} :: { [string]: { button: Ui.Button, face: string, badge: ((string?) -> ())? } }
 	for i, entry in shown do
 		local width = if four then (if compact then 90 else 112) else (if compact then 108 else 150)
 		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false,
@@ -155,7 +155,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			tab = entry[1]
 			draw(last)
 		end)
-		tabs[entry[1]] = { button = button, face = entry[3], badge = Ui.badge(button.root, if compact then 18 else 26) }
+		tabs[entry[1]] = { button = button, face = entry[3] }
 	end
 
 	local corner, area = UDim2.fromOffset(L.pad, L.top), Vector2.new(L.width - L.pad * 2, bodyHeight)
@@ -165,6 +165,34 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	local function odds()
 		actions.open("machine")
 	end
+	-- the rewards of a page that is one set
+	local function claims(category: string): BookDeck.Claims
+		local function ready(state: any): { Codex.Milestone }
+			local out = {}
+			for _, group in sets do
+				for _, milestone in group.milestones do
+					if group.category == category and Codex.ready(state, group, milestone) then
+						table.insert(out, milestone)
+					end
+				end
+			end
+			return out
+		end
+		return {
+			waiting = function(state)
+				local coins = 0
+				for _, milestone in ready(state) do
+					coins += milestone.coins
+				end
+				return if coins > 0 then coins else nil
+			end,
+			claim = function()
+				for _, milestone in ready(last) do
+					claim(milestone.id)
+				end
+			end,
+		}
+	end
 	-- each page is built the first time it is turned to
 	local tried: string? = nil -- the toy TRY TRAITS was pressed on
 	local build: { [string]: () -> BookDeck.Page } = {
@@ -172,10 +200,10 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			return BookCharms.new(window, compact, corner, area, claim)
 		end,
 		machines = function()
-			return BookMachines.new(window, compact, corner, area, toyList, odds)
+			return BookMachines.new(window, compact, corner, area, claims("machines"), toyList, odds)
 		end,
 		tools = function()
-			return BookTools.new(window, compact, corner, area, function(id: string)
+			return BookTools.new(window, compact, corner, area, claims("tools"), function(id: string)
 				actions.open("upgrades", { tab = "tools", item = id })
 			end)
 		end,
@@ -275,7 +303,10 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		for name, entry in tabs do
 			local count = waiting[name]
 			if changed("badge " .. name, count) then
-				entry.badge(if count then tostring(count) else nil)
+				entry.badge = entry.badge or if count then Ui.badge(entry.button.root, if compact then 18 else 26) else nil
+				if entry.badge then
+					entry.badge(if count then tostring(count) else nil)
+				end
 			end
 		end
 

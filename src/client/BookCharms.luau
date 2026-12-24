@@ -41,11 +41,11 @@ function BookCharms.new(parent: Instance, compact: boolean, position: UDim2, siz
 		for j, charm in row.charms do
 			items[j] = { id = charm.id, name = charm.name }
 		end
-		sections[i] = { id = "charms:" .. row.rarity, title = row.name, color = colorOf(row.rarity), icon = "shard_" .. string.lower(row.rarity), items = items }
+		sections[i] = { id = "charms:" .. row.rarity, title = row.name, color = colorOf(row.rarity), icon = `shard_{string.lower(row.rarity)}`, items = items }
 	end
 	local M = if compact
-		then { slot = 74, picture = 54, name = 11, power = 15, bonus = 44, icon = 28, space = 5, text = 15 }
-		else { slot = 150, picture = 104, name = 17, power = 26, bonus = 66, icon = 48, space = 10, text = 25 }
+		then { slot = 66, picture = 46, power = 14, bonus = 38, icon = 24, space = 4, text = 13 }
+		else { slot = 116, picture = 80, power = 21, bonus = 54, icon = 38, space = 7, text = 18 }
 
 	local page: BookDeck.Page
 
@@ -90,41 +90,41 @@ function BookCharms.new(parent: Instance, compact: boolean, position: UDim2, siz
 		local bonus = BookParts.panel({ Name = "FullRow", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(width, M.bonus), Parent = holder }, if full then gold else gold:Lerp(C.ink, 0.45),
 			gold:Lerp(C.ink, if full then 0.6 else 0.84), if compact then 4 else 7, block).root
 		local star = Icons.new("double", M.icon, bonus) :: any
-		star.Position, star.ZIndex = UDim2.new(0, if compact then 8 else 16, 0.5, -M.icon / 2 - 2), 3
+		star.Position, star.ZIndex = UDim2.new(0, if compact then 7 else 12, 0.5, -M.icon / 2 - 2), 3
 		local id = `charms:{row.rarity}:full`
 		local ready = full and not state.claimed[id]
-		local right = if compact then 118 else 220
-		local left = M.icon + (if compact then 16 else 32)
+		local right = if compact then 108 else 172
+		local left = M.icon + (if compact then 14 else 24)
 		local words = Ui.text({ Name = "Doubles", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - right, 1, -(if compact then 4 else 8)), FontFace = Theme.Fonts.button, TextSize = M.text, TextScaled = true,
 			TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if full then C.gold else C.cream, ZIndex = 3, Parent = bonus,
-			Text = if full then "ROW COMPLETE, POWERS DOUBLED" else `FIND {#row.charms - found} MORE TO DOUBLE THESE POWERS` })
+			Text = if full then "ROW COMPLETE: POWERS DOUBLED" else `FIND {#row.charms - found} MORE TO DOUBLE THESE POWERS` })
 		Ui.make("UITextSizeConstraint", { MaxTextSize = M.text, MinTextSize = 8, Parent = words })
 		Theme.outline(words, nil, 0.1)
 		local coins = Ui.number(Economy.Charms.coins[row.rarity])
 		if ready then
 			local button = Ui.button({ parent = bonus, face = "lime", text = "CLAIM " .. coins, icon = "coin", glow = true, size = UDim2.fromOffset(right - 12, M.bonus - (if compact then 16 else 20)),
-				anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -(if compact then 6 else 12), 0.5, -2), textSize = if compact then 14 else 24 }, function()
+				anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -(if compact then 6 else 12), 0.5, -2), textSize = if compact then 13 else 20 }, function()
 				claim(id)
 			end)
 			button.root.Name, button.root.ZIndex = "Reward_" .. id, 4
 		else
-			local pay = Ui.clear({ Name = "Pays", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(if compact then 8 else 16), 0, 0), Size = UDim2.new(0, right, 1, -(if compact then 4 else 8)), ZIndex = 3, Parent = bonus })
+			local pay = Ui.clear({ Name = "Pays", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(if compact then 8 else 14), 0, 0), Size = UDim2.new(0, right, 1, -(if compact then 4 else 8)), ZIndex = 3, Parent = bonus })
 			Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center,
 				Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = pay })
 			Icons.new(if full then "check" else "coin", M.icon - (if compact then 8 else 14), pay).ZIndex = 3
 			local number = Ui.text({ Name = "Coins", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false, LayoutOrder = 2, ZIndex = 3, Parent = pay,
 				TextColor3 = if full then C.green else C.gold, Text = coins })
-			Ui.value(number, if compact then 18 else 32)
+			Ui.value(number, if compact then 17 else 26)
 		end
 	end
-	local tall = (if compact then 18 else 34) + M.slot + M.space + M.bonus
+	local tall = (if compact then 18 else 26) + M.slot + M.space + M.bonus
 
 	page = BookDeck.new(parent, compact, position, size, "CharmPage", {
 		kind = "charms",
 		noun = "CHARMS",
 		sections = sections,
 		columns = { 4, 4 },
-		lines = 1,
+		lines = 2,
 		art = function(holder, item, wide)
 			return CharmArt.picture(holder, item.id, wide)
 		end,
@@ -132,8 +132,10 @@ function BookCharms.new(parent: Instance, compact: boolean, position: UDim2, siz
 			local charm = Charms.get(item.id) :: Charms.Charm
 			local have = haves(state)
 			local power, found = Charms.Powers[charm.perk], have[charm.id] == true
-			return { found = found, lines = { { icon = power.icon, text = `{Charms.says(charm.perk, if found then Charms.gives(have, charm) else charm.amount)} {power.label}`,
-				color = if found then Theme.Faces[power.hue][1]:Lerp(C.text, 0.45) else C.muted } } }
+			return { found = found, lines = {
+				{ icon = power.icon, text = Charms.says(charm.perk, if found then Charms.gives(have, charm) else charm.amount), color = if found then C.green else C.soft },
+				{ text = power.label, color = if found then Theme.Faces[power.hue][1]:Lerp(C.text, 0.45) else C.muted },
+			} }
 		end,
 		waiting = function(state, section)
 			local rarity = string.match(section.id, "%a+$") :: string

@@ -44,9 +44,9 @@ do
 	local Prestige = load("Prestige")
 	local data = Rules.newData()
 	check(Prestige.perk(data, "bag") == 0, "no charms, no power")
-	local bag = Rules.stats(data, Economy).bag
+	local bag = Rules.stat(data, Economy, "bag")
 	data.charms.lost_button = true
-	check(Prestige.perk(data, "bag") == 0.03 and Rules.stats(data, Economy).bag > bag, "one charm's power works at once")
+	check(Prestige.perk(data, "bag") == 0.03 and Rules.stat(data, Economy, "bag") > bag, "one charm's power works at once")
 	for _, charm in Charms.Rows[1].charms do
 		data.charms[charm.id] = true
 	end

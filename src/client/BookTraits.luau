@@ -59,7 +59,7 @@ function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, siz
 		biggest = math.max(biggest, info.scale)
 	end
 
-	local M = if compact then { toy = 70, space = 5, across = 6, count = 11 } else { toy = 104, space = 9, across = 6, count = 18 }
+	local M = if compact then { toy = 58, across = 6, rows = 1, count = 11 } else { toy = 73, across = 6, rows = 2, count = 16 }
 	local model: string? = nil -- the toy picked to wear them
 	local asked: string? = nil
 
@@ -95,9 +95,9 @@ function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, siz
 		local y = BookView.heading(holder, compact, 0, width, "TRY IT ON", color, if total > 0 then `WON {Ui.number(total)}` else nil)
 		local step = (width - M.toy) / (M.across - 1)
 		local block = if compact then 2 else 3
-		for i = 1, math.min(M.across, #list) do
+		for i = 1, math.min(M.across * M.rows, #list) do
 			local toy = list[i].toy
-			local button, body = Anim.tile({ Name = "Try_" .. toy.id, Position = UDim2.fromOffset(math.floor((i - 1) * step), y), Size = UDim2.fromOffset(M.toy, M.toy), Parent = holder }, { hover = 1.06, press = 0.93 })
+			local button, body = Anim.tile({ Name = "Try_" .. toy.id, Position = UDim2.fromOffset(math.floor((i - 1) % M.across * step), y + (i - 1) // M.across * (M.toy + 7)), Size = UDim2.fromOffset(M.toy, M.toy), Parent = holder }, { hover = 1.06, press = 0.93 })
 			body.BackgroundTransparency = 1
 			local rarity = Rarity.Info[toy.rarity].trim
 			local border, face = BookPage.shades(Color3.fromRGB(rarity[1], rarity[2], rarity[3]), true)
@@ -121,7 +121,7 @@ function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, siz
 			end)
 		end
 	end
-	local tall = (if compact then 18 else 34) + M.toy
+	local tall = (if compact then 18 else 26) + M.rows * (M.toy + 7) - 7
 
 	return BookDeck.new(parent, compact, position, size, "TraitPage", {
 		kind = "traits",
@@ -160,7 +160,7 @@ function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, siz
 			local marks = { one.id, toy.id }
 			-- the picked toy is always in the row
 			local row = {}
-			for i = 1, M.across do
+			for i = 1, math.min(#list, M.across * M.rows) do
 				row[i] = list[i]
 			end
 			local there = false

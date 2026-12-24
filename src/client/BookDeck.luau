@@ -1,5 +1,5 @@
 -- A whole BOOK page from a description: the scroll (BookPage) and the enlarged view a pressed card opens
--- (BookView), with stepping, going back and NEW taken care of. The pages for tools, machines, charms and
+-- beside it (BookView), with stepping, going back and NEW taken care of. The pages for tools, machines, charms and
 -- traits are each one of these; they only say what is in them.
 local BookPage = require(script.Parent.BookPage)
 local BookView = require(script.Parent.BookView)
@@ -25,6 +25,9 @@ export type Spec = {
 	claim: ((section: BookPage.Section) -> ())?,
 }
 
+-- a set's rewards: the coins waiting now, and taking them
+export type Claims = { waiting: (state: any) -> number?, claim: () -> () }
+
 export type Page = {
 	root: Frame,
 	draw: (state: any, fresh: { [string]: boolean }) -> (),
@@ -49,6 +52,7 @@ function BookDeck.new(parent: Instance, compact: boolean, position: UDim2, size:
 	local open: string? = nil
 	local view: BookView.View? = nil
 	local show: () -> ()
+	local page: BookPage.Page
 
 	local function look(id: string)
 		open = id
@@ -57,9 +61,10 @@ function BookDeck.new(parent: Instance, compact: boolean, position: UDim2, size:
 			spec.opened(order[at[id]])
 		end
 		show()
+		page.choose(id)
 	end
 
-	local page = BookPage.new(root, compact, UDim2.new(), size, {
+	page = BookPage.new(root, compact, UDim2.new(), size, {
 		noun = spec.noun,
 		sections = spec.sections,
 		columns = spec.columns,
@@ -93,13 +98,11 @@ function BookDeck.new(parent: Instance, compact: boolean, position: UDim2, size:
 		if not open then
 			return false
 		end
-		page.reveal(open)
 		paint() -- it has been looked at, so NEW goes
 		open = nil
 		if view then
 			view.hide()
 		end
-		page.root.Visible = true
 		return true
 	end
 
@@ -107,14 +110,13 @@ function BookDeck.new(parent: Instance, compact: boolean, position: UDim2, size:
 		if not open or not last then
 			return
 		end
-		local v: BookView.View = view or BookView.new(root, compact, UDim2.new(), size, {
+		local v: BookView.View = view or BookView.beside(root, compact, page, size, {
 			step = function(way: number)
 				look(order[(at[open :: string] - 1 + way) % #order + 1].id)
 			end,
 			back = shut,
 		})
 		view = v
-		page.root.Visible = false
 		v.show(spec.view(last, order[at[open]], sectionOf[open], show))
 	end
 

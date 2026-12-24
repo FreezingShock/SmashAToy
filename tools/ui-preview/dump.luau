@@ -337,7 +337,7 @@ shoot("charm-found", function(root, compact)
 	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
 	Popups.place({ x = 0.5, inset = 0, top = 60, low = false })
 	Popups.banner({ kind = "charm", charm = "headphones", rarity = "Rare", text = "Headphones", level = 3, seconds = 3.2,
-		sub = "New charm! Arcade Bits 4/4. Row complete!" })
+		sub = "+0.5s Frenzy time and 1,500 coins! Arcade Bits 3/4" })
 	Mock.step(0.9)
 	return { draw = function() end }
 end)
@@ -386,6 +386,8 @@ for _, page in { "howto", "progress" } do
 		return screen("TitlePages")[page](root, compact, actions)
 	end)
 end
+-- the server pays the toys' set rewards by itself
+load("Codex").payToys(state, load("Codex").build(Economy, toys, load("Tools").List, {}))
 shoot("book", function(root, compact)
 	return screen("Book").panel(root, compact, actions)
 end)
@@ -486,7 +488,7 @@ end
 bookPage("rich-toys", { "Set_toys:Divine" }, rich)
 bookPage("rich-tools", { "TOOLS", "Entry_nuke" }, rich)
 bookPage("rich-machines", { "MACHINES" }, rich)
--- every common toy won just now, so the finds are new, the set is complete and two rewards wait
+-- every common toy won just now, so the finds are new and the shelf is complete
 bookPage("done", { "Set_toys:Common" }, function(s: any)
 	local before = table.clone(s.won)
 	for _, toy in s.tiers[1].toys do

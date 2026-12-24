@@ -54,7 +54,7 @@ local function price(kind: any, tier: number, stage: number): number
 end
 
 -- `toys` is every toy, the most common first; `odds` opens the odds window
-function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, size: Vector2, toys: { any }, odds: () -> ()): BookDeck.Page
+function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, size: Vector2, claims: BookDeck.Claims, toys: { any }, odds: () -> ()): BookDeck.Page
 	local inside: { [string]: { any } } = {}
 	for _, rarity in Rarity.Order do
 		inside[rarity] = {}
@@ -74,8 +74,8 @@ function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, s
 		sections[i] = { id = kind.id, title = kind.title, color = Theme.Faces[kind.hue][1], icon = kind.icon, items = items }
 	end
 	local M = if compact
-		then { stage = 46, toy = 44, space = 5, numeral = 20, label = 12, across = 8 }
-		else { stage = 78, toy = 84, space = 8, numeral = 34, label = 19, across = 8 }
+		then { stage = 44, toy = 42, space = 4, numeral = 17, label = 12, across = 8 }
+		else { stage = 60, toy = 54, space = 6, numeral = 25, label = 15, across = 8 }
 	local picked: number? = nil
 
 	-- found once it was built here, or a claw was seen standing in somebody's room (Codex)
@@ -107,13 +107,13 @@ function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, s
 			if stage == on then
 				Theme.glow(panel.root, color, 14, 0.35)
 			end
-			local numeral = Ui.text({ Name = "Numeral", Position = UDim2.fromOffset(if compact then 8 else 16, 0), Size = UDim2.new(0.3, 0, 1, -(if compact then 4 else 8)), FontFace = Theme.Fonts.heading, TextSize = M.numeral,
+			local numeral = Ui.text({ Name = "Numeral", Position = UDim2.fromOffset(if compact then 6 else 10, 0), Size = UDim2.new(0.34, 0, 1, -(if compact then 4 else 8)), FontFace = Theme.Fonts.heading, TextSize = M.numeral,
 				TextWrapped = false, TextColor3 = if lit then C.text else color:Lerp(C.text, 0.4), Text = string.rep("I", stage), ZIndex = 3, Parent = body })
 			Theme.outline(numeral, nil, 0.1)
 			local bonus = math.round((Economy.StageValue[stage] - 1) * 100)
 			local words = { if bonus > 0 then `+{bonus}% PAY` else "BASE PAY", if stage == now then "YOURS" elseif lit then "OWNED" else Ui.number(price(one.kind, one.tier, stage)) }
 			for i, said in words do
-				local label = Ui.text({ Name = "Said", Position = UDim2.new(0.44, 0, 0, (if compact then 5 else 9) + (i - 1) * (M.label + (if compact then 3 else 7))), Size = UDim2.new(0.56, -8, 0, M.label + 4), FontFace = Theme.Fonts.button,
+				local label = Ui.text({ Name = "Said", Position = UDim2.new(0.44, 0, 0, (if compact then 5 else 8) + (i - 1) * (M.label + (if compact then 3 else 6))), Size = UDim2.new(0.56, -8, 0, M.label + 4), FontFace = Theme.Fonts.button,
 					TextSize = M.label, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = said, ZIndex = 3, Parent = body,
 					TextColor3 = if i == 1 then color:Lerp(C.text, 0.6) elseif lit then C.green else C.gold })
 				Theme.outline(label, nil, 0.1)
@@ -145,7 +145,7 @@ function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, s
 			picture.ImageColor3 = if mine then Color3.new(1, 1, 1) else BookPage.shadow(color)
 		end
 	end
-	local tall = (if compact then 18 else 34) * 2 + M.stage + M.space + M.toy
+	local tall = (if compact then 18 else 26) * 2 + M.stage + M.space + M.toy
 
 	return BookDeck.new(parent, compact, position, size, "MachinePage", {
 		kind = "machines",
@@ -166,6 +166,11 @@ function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, s
 			return { title = item.name, kicker = if found then one.kind.title else "Not found yet", icon = one.kind.icon, rarity = one.rarity, color = colorOf(one.rarity), text = one.kind.line,
 				rows = { { icon = "coin_bag", name = "Toys pay about", value = Ui.number(pays(one.tier, math.max(1, stageOf(state, item.id)))) } } }
 		end,
+		-- the set is the claw machines
+		waiting = function(state, section)
+			return if section.id == "claw" then claims.waiting(state) else nil
+		end,
+		claim = claims.claim,
 		opened = function()
 			picked = nil
 		end,
