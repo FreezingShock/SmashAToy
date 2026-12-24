@@ -19,9 +19,9 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 
 ## Lessons
 
-- A shortcut may skip PRIZES only for a free play: a play that costs coins goes through it, where ODDS is (the guide card's PLAY, `Hud.luau`).
+- Only a free play may skip PRIZES: a paid one goes through it, where ODDS is.
 - A ticket is a fee of 0 (`Rules.playFee`). Suites on `tests/arcade` turn tickets off.
-- Studio bloom multiplies glow: fill, light, white neon and reflectance together bleached a Galaxy toy.
+- Studio bloom multiplies glow: fill, light, neon and reflectance together bleached a Galaxy toy.
 - The guide's arrow hangs over the ticket stand, never before it (`PlayStandModels.High`).
 - Every toy machine is played from the stand beside it (Nate), with its tickets, capsules or fuses piled up for the owner only; without a ticket the claw's shows the coins. Range checks, guide and tests use the part its prompt sits on.
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after the payment, within the server's clock. Keep the opening free on a new look (`tests/insert`).
@@ -29,7 +29,6 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - Players pick the best of the visible rolls, so balance for the best of the shelf, not the average.
 - A pit that keeps its toys made the game 20% longer: two plain toys swap after each win.
 - Cards are random: a test sets the deck (`Economy.Drift.deck`) for the card it needs and puts it back.
-- `Drift.play` keeps the claw off the hole (`Claw.offHole`).
 - A card can move every toy: the client turns its own list with `Drift.scramble`, the server's rule.
 - The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
 - `BeltQueue.hold(true)` hides the won toy until `Delivery` brings it: every way out of the game must call `Delivery.stop`.
@@ -37,7 +36,6 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - The camera cuts once, then stands still (Nate: moving ones sicken).
 - A screen that went quiet must be brought to a later step, never ignore it (`onDrift`, `DropGame.onRolls`).
 - Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws the machines (`ClawPath.Machines`) and the gear stands: [the card](../reference/upgrades-window.md#the-card-you-walk-up-to).
-- A test of the card sets a character and the prompt's `Enabled`.
 - The server times the cards from the pick plus `Claw.travel`. A test or film that presses waits `SkipAfter` first.
 
 ## Gaps
@@ -69,8 +67,6 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 | `src/shared/Odds.luau` | Pure: exact percentages for every toy, trait and size |
 | `src/shared/Pool.luau` | Pure: each level's rarity odds, a toy's chance, price, pay, golden play, the toy not won yet |
 | `src/client/ClawGame.luau` | The claw as played: the pick, the trip, camera, lift, fall |
-| `src/shared/Pool.luau` | Pure: level odds, chance, price, pay, golden play, new toy |
-| `src/client/ClawGame.luau` | The claw as played: steering, camera, lift, fall |
 | `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
 | `src/client/ClawMenu.luau` | PRIZES: the shelves, the odds, pay and play |
 | `src/client/ClawPath.luau` | SEE EVERY STEP: the whole path, and each machine's rules |
