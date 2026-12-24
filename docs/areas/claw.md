@@ -34,7 +34,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
 - `BeltQueue.hold(true)` hides the won toy until `Delivery` brings it: every way out of the game must call `Delivery.stop`.
 - The claw game ends at the grade, before the reveal closes: what touches the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
-- The camera cuts once, then stands still (Nate: moving ones sicken).
+- The camera cuts once, then stands still (Nate).
 - A screen that went quiet is brought to a later step, never ignores it.
 - Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws the machines (`ClawPath.Machines`) and the gear stands: [the card](../reference/upgrades-window.md#the-card-you-walk-up-to).
 - The server times the cards from the pick plus `Claw.travel`. A test that presses waits `SkipAfter`.
