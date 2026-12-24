@@ -48,8 +48,8 @@ Playing the claw, the cards that move it, the prize reveal, the odds and the upg
 | `src/client/Tickets.luau` | The claw ticket counter and the Core chips under the bag count |
 | `src/server/PlayStand.luau` | The stand beside each machine, its play prompt and the price on it |
 | `src/client/PlayStand.luau` | The pile on it, and the big one that `Insert` borrows |
-| `src/client/Insert.luau` | The ticket, coin, capsule or fuse going into its machine, before the game |
-| `src/shared/Models/Intake.luau` | Where each machine's opening is, how the thing goes in, where the camera stands |
+| `src/client/Insert.luau` | What pays going into its machine, before the game |
+| `src/shared/Models/Intake.luau` | Where each opening is, how the thing goes in, the camera |
 | `src/shared/PlayStands.luau` | The three stands: names, machines, prompts |
 | `src/shared/Models/PlayStandModels.luau` | Their models, one shape a machine, in its rarity's look |
 | `src/shared/Models/TicketModels.luau` | The four tickets on the podium of ITEMS |
