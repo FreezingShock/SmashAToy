@@ -214,6 +214,14 @@ function ClawPlayer.gui(self, name: string): any
 	error("no " .. name .. " on screen")
 end
 
+-- a left click on a place in the world
+function ClawPlayer.click(self, at: any)
+	local point = Mock.workspace.CurrentCamera:WorldToScreenPoint(at)
+	local input = { UserInputType = roblox.Enum.UserInputType.MouseButton1, Position = V.new(point.X, point.Y, 0) }
+	self:gui("Zone").InputBegan:Fire(input)
+	Mock.game:GetService("UserInputService").InputEnded:Fire(input)
+end
+
 -- the claw goes down, bites and lifts the toy
 function ClawPlayer.lift(self)
 	assert(self.last.result, "the toy is won as soon as the claw goes down")

@@ -252,11 +252,12 @@ function ClawHud.landing(tags: { { at: Vector2, chance: number, picked: boolean 
 	local note = layer:FindFirstChild("Extra")
 	if not note then
 		note = Ui.text({ Name = "Extra", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -10 else -18),
-			Size = UDim2.fromOffset(if compact then 380 else 640, if compact then 20 else 30), FontFace = Theme.Fonts.body,
+			Size = UDim2.fromOffset(if compact then 420 else 760, if compact then 34 else 30), FontFace = Theme.Fonts.body,
 			TextSize = if compact then 12 else 19, TextColor3 = C.cream, ZIndex = 4, Parent = layer })
 		Theme.outline(note, nil, 0.14)
 	end
-	note.Text = extra or ""
+	-- two lines on a phone, where one would run past the label and be lost
+	note.Text = if compact then string.gsub(extra or "", "%. Twin", ".\nTwin") else extra or ""
 end
 
 -- a hit word that pops and fades
