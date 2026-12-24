@@ -376,6 +376,19 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 	local columns = if spec.columns then spec.columns[if compact then 2 else 1] else L.columns
 	local cardTall = L.card + L.line * (spec.lines or 0)
 
+	-- CanvasPosition is in real pixels and the screen is scaled (the HUD's UIScale); `tops`, `card.top` and the
+	-- sizes here are the window's own, so every read and write of it goes through these three
+	local function pixels(frame: GuiObject): number
+		local real = frame.AbsoluteSize.X
+		return if real > 0 then real / frame.Size.X.Offset else 1
+	end
+	local function scrolledTo(): number
+		return list.CanvasPosition.Y / pixels(list)
+	end
+	local function spot(y: number): Vector2
+		return Vector2.new(0, y * pixels(list))
+	end
+
 	local cards: { Card } = {}
 	local tops: { number } = {}
 	local heads: { { paint: (number, string?) -> (), panel: Frame, slim: (boolean) -> (), offer: (number?) -> () } } = {}
@@ -574,7 +587,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 	-- Shows the pictures near what is on screen and hides the others. New ones are made a few in a
 	-- frame, so neither opening the book nor a long jump freezes it.
 	local function look(now: boolean?)
-		local from = list.CanvasPosition.Y
+		local from = scrolledTo()
 		local left = if now then math.huge else A_FRAME
 		local waiting = false
 		for _, card in cards do
@@ -615,7 +628,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 	end
 	local heading: number? = nil -- where a pressed button is taking the page, lit from the start
 	local function scrolled()
-		local at = list.CanvasPosition.Y
+		local at = scrolledTo()
 		local here = 1
 		for s, top in tops do
 			if at + room * 0.35 >= top then
@@ -629,7 +642,8 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			local drawer = drawers[here]
 			if drawer and shelf:IsA("ScrollingFrame") then
 				local y = drawer.button.Position.Y.Offset
-				shelf.CanvasPosition = Vector2.new(0, math.clamp(y - (shelfTall - tall) / 2, 0, math.max(0, buttoned * (tall + L.between) - shelfTall)))
+				local most = math.max(0, buttoned * (tall + L.between) - shelfTall)
+				shelf.CanvasPosition = Vector2.new(0, math.clamp(y - (shelfTall - tall) / 2, 0, most) * pixels(shelf))
 			end
 		end
 		look()
@@ -640,7 +654,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 	jump = function(id: string, at: boolean?)
 		for s, section in spec.sections do
 			if section.id == id then
-				local goal = Vector2.new(0, tops[s])
+				local goal = spot(tops[s])
 				trip += 1
 				local mine = trip
 				if at or Anim.reduced() then
@@ -665,11 +679,11 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 	local function reveal(id: string)
 		for _, card in cards do
 			if card.item.id == id then
-				local at = list.CanvasPosition.Y
+				local at = scrolledTo()
 				if card.top < at or card.top + cardTall > at + room then
 					trip += 1
 					heading = nil
-					list.CanvasPosition = Vector2.new(0, math.clamp(card.top - (room - cardTall) / 2, 0, full - room))
+					list.CanvasPosition = spot(math.clamp(card.top - (room - cardTall) / 2, 0, full - room))
 					scrolled()
 				end
 			end
@@ -734,14 +748,14 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			-- what was at the top stays there: the first card in sight, or the one that is open
 			local first = chosen
 			for _, card in cards do
-				first = first or if card.top >= list.CanvasPosition.Y then card else nil
+				first = first or if card.top >= scrolledTo() then card else nil
 			end
 			chosen = nil
 			arrange(width or wide, if width then 2 else columns)
 			if first then
 				trip += 1
 				heading = nil
-				list.CanvasPosition = Vector2.new(0, math.clamp(first.top - (room - cardTall) / 2, 0, full - room))
+				list.CanvasPosition = spot(math.clamp(first.top - (room - cardTall) / 2, 0, full - room))
 			end
 			scrolled()
 		end,
@@ -757,7 +771,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		end,
 		arrive = function()
 			local arriving: { GuiObject } = {}
-			local from = list.CanvasPosition.Y
+			local from = scrolledTo()
 			for _, card in cards do
 				if card.top < from + room and card.top + cardTall > from then
 					table.insert(arriving, card.cell)

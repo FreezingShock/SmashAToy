@@ -1,5 +1,6 @@
 -- lune run tests/book           (from the game folder)
 -- The collection book's screen: shelves and showcase, rewards, new finds, traits and sizes.
+local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")
 local check, load = Arcade.check, Arcade.load
@@ -120,6 +121,27 @@ check(card(divine.id):FindFirstChild("Art_" .. divine.id, true), "where the pict
 press("Set_toys:Common")
 Mock.step(2)
 check(find("Page_TOYS"):FindFirstChild("Shelves", true).CanvasPosition.Y == 0, "and back up")
+-- on a scaled screen (a phone) CanvasPosition is in real pixels: a button lands on the same place, and the
+-- pictures there are made
+local shelves = find("Page_TOYS"):FindFirstChild("Shelves", true)
+press("Set_toys:Divine")
+Mock.step(2)
+local far = shelves.CanvasPosition.Y
+press("Set_toys:Common")
+Mock.step(2)
+shelves.AbsoluteSize = roblox.Vector2.new(shelves.Size.X.Offset * 0.5, shelves.Size.Y.Offset * 0.5)
+for _, toy in toys do
+	local picture = card(toy.id):FindFirstChild("Art_" .. toy.id, true)
+	if picture and toy.rarity == "Divine" then
+		picture:Destroy()
+	end
+end
+press("Set_toys:Divine")
+Mock.step(2)
+check(math.abs(shelves.CanvasPosition.Y - far * 0.5) <= 1, "a side button lands on its section on a scaled screen")
+press("Set_toys:Common")
+Mock.step(2)
+shelves.AbsoluteSize = roblox.Vector2.zero
 
 -- a pressed toy opens large, and the arrows go through them all
 state.finds = { [common[1].id] = { ["galaxy:"] = 2, ["wooden:huge"] = 1 } }
