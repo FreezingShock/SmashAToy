@@ -4,7 +4,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 **Read:** [shop](../reference/shop.md); [pop-deals](../reference/pop-deals.md) for deals that pop up; [upgrades-window](../reference/upgrades-window.md) for UPGRADES and gear; [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
 
-**Check:** `bash tools/test.sh shop deals gifts charges reveal claw upgrades gear_stands buy_words run`
+**Check:** `bash tools/test.sh shop deals gifts charges passes reveal claw upgrades gear_stands buy_words run`
 
 ## Rules
 
@@ -42,7 +42,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Unfinished passes and First Boom Kit are `hidden` until they are built; three more say COMING SOON. Prices are first guesses.
 - A visitor cannot use a Mini Nuke or Frenzy on somebody else's toy: only on their own pad.
 - No real purchase or gift has been made, and gamepad selection has not been tried. Gifts need two players in Studio.
-- The cart icon is drawn in `Icons.luau`, not on a sheet.
+- To own no pass in Studio: `NoPasses` ([studio](../guides/studio.md)).
 
 ## Files
 
