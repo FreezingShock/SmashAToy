@@ -45,6 +45,8 @@ def refusals(facts):
         out.append("target.json: the live place has not been compared with the repo build yet")
     if not facts["target"].get("placeId") or not facts["target"].get("universeId"):
         out.append("target.json: the place and universe ids are not set")
+    if not facts["has_settings"]:
+        out.append("the commit's default.project.json has no place settings, so publishing it would drop them")
     if facts["older"] and not facts["rollback"]:
         out.append("the commit is older than the last published one (tick rollback if you mean it)")
     if facts["save_version"] < facts["last_save_version"]:
@@ -132,6 +134,7 @@ def gate():
         "checks": checks_result(commit),
         "studio": studio_result(commit),
         "older": commit != last and ancestor(commit, last),
+        "has_settings": "Lighting" in json.loads(show(commit, "default.project.json"))["tree"],
         "rollback": os.environ.get("ROLLBACK") == "true",
         "save_version": save_version(show(commit, "src/shared/Rules.luau")),
         "last_save_version": save_version(show(last, "src/shared/Rules.luau")),

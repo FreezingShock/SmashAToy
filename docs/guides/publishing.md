@@ -19,7 +19,7 @@ A build may go live without asking once GitHub's tests and its Studio check have
 
 Give `live_version` from Version History when you can; without it the summary shows the last version this workflow knows of.
 
-The run refuses a commit that is not on `integration`, lacks a passed `checks` run or `studio-check`, is older than the live one (tick `rollback`), has an older save format, or changes `src/shared/StoreIds.luau` (tick `robux_ok` only after Nate approves).
+The run refuses a commit that is not on `integration`, lacks a passed `checks` run or `studio-check`, is older than the live one (tick `rollback`), has no place settings in `default.project.json` (anything from before 2026-12-24), has an older save format, or changes `src/shared/StoreIds.luau` (tick `robux_ok` only after Nate approves).
 
 If it says the outcome is unknown, look at Version History before running it again.
 
@@ -43,7 +43,7 @@ Note the earlier version number first: the run summary has it, and Version Histo
 
 **Never go back past a change of `Rules.VERSION`** (`src/shared/Rules.luau`). Players who saved on the newer build could not join. Fix forward instead.
 
-- **From GitHub:** run the workflow with the earlier commit (its `published/v<number>` tag) and tick `rollback`. It needs a `studio-check` on that commit.
+- **From GitHub:** run the workflow with the earlier commit (its `published/v<number>` tag) and tick `rollback`. It needs a `studio-check` on that commit. Version 17 and earlier were published by hand and can only be restored from Roblox.
 - **From Roblox** ([docs](https://create.roblox.com/docs/projects/version-history)): Studio, Window, Version History, the three dots on the earlier version, Open Local Copy, then File, Save to Roblox As over the game's place, then File, Publish. Restoring alone does not publish.
 
 Then restart servers from the game's page on the Creator Hub if the bad build must go at once.
