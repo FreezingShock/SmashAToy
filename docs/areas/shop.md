@@ -11,11 +11,11 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Nate approves anything that goes on sale, gets a price or is uploaded to Roblox. Nothing is on sale while `Store.Open` is false.
 - Never sell what does not exist: mark it `soon`.
 - Robux in SHOP, coins in UPGRADES, never mixed (Nate).
-- A coin button says what you get and shows the price beside it with the coin (Nate): "BUY 1 LEVEL", "BUY 1 TIER + 2 STAGES", never a bare number. A buy that passes a tier and reaches the top says "BUY ALL" (`BuyWords.upTo`). Words from `BuyWords`; windows use `BuyButton`, prompts `PromptPriced`, `PromptPrice` and `PromptAfford` through `World.priceButton`. A new machine gets the window buttons by adding its `Machine` to `ClawPath`.
-- Every purchase and gift opens the full-screen reveal, never a ticket at the top (Nate). `Checkout.celebrate` starts it; nothing else has to.
+- A coin button says what you get and shows the price beside it with the coin (Nate): "BUY 1 LEVEL", "BUY 1 TIER + 2 STAGES", never a bare number. A buy that passes a tier and reaches the top says "BUY ALL" (`BuyWords.upTo`). Words from `BuyWords`; windows use `BuyButton`, prompts `PromptPriced`, `PromptPrice` and `PromptAfford` through `World.priceButton`. A new machine adds its `Machine` to `ClawPath`.
+- Every purchase and gift opens the full-screen reveal, never a ticket at the top (Nate). `Checkout.celebrate` starts it.
 - SHOP is one endless page. Gifts are parked (`Store.Gifting`, Nate). Show prices from `Prices`, never a discount worked out here.
 - Anything that changes a random chance says it in numbers before it is bought, and every ODDS list shows this player's chances now (`state.luck`).
-- After changing any item, run `lune run tools/shop_launch` (rewrites the launch tables), then `python3 tools/shop_check.py` (compares names, prices and texts with Roblox, and says which passes are on sale).
+- After changing any item, run `lune run tools/shop_launch` (launch tables), then `python3 tools/shop_check.py` (compares with Roblox).
 - After changing a coin pack or its growth, run `python3 design/pack_minutes.py`: minutes of play per pack.
 - Deals grow by the coins inside, never by price, and only with coins earned by playing.
 - Deals pop up while playing (Nate): a small card slides in, and only a press or being short on coins opens the whole screen. The card's bar is its own time, never the offer's. Times and limits are Nate's, in `PopupDeals.luau`; no other price buttons on the play screen.
@@ -31,17 +31,10 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Short on coins opens a deal, in tests too: press NoThanks. `Deals` asks `UpgradeCard.open()`, which `HudLayout` doesn't know.
 - A test that buys something has a reveal over the screen, and pop-ups wait behind it: press it away first (`dismiss` in `tests/shop.luau`).
 - The mock hands the client the server's own tables, so keep numbers, not tables, when comparing before and after.
-- `tools/ui-preview/shop_plan` draws quick buys, item pages and USE; `act-` screens want a picture behind.
 - Uploaded picture sheets must not change: add new sheets at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
 - `lune run tools/ui-preview/popdeals <out folder>` draws every pop-up deal and films one sliding in and opening.
 - Film UPGRADES with `tools/ui-preview/upgrades`, then `popups.mjs`; `tiers` draws every tier.
-- Roblox can't sell a cart or for a friend: the cart opens one window at a time, gifts have their own products.
-- A test that buys something has a reveal over the screen, and pop-ups wait behind it: press it away first (`dismiss` in `tests/shop.luau`).
-- The mock hands the client the server's own tables, so keep numbers, not tables, when comparing before and after.
 - `lune run tools/ui-preview/shop_plan <out.json>` draws the shop, item pages and USE buttons (`burger_frog plus` after it: as a Roblox Plus member); the `act-` screens want a picture behind them.
-- Uploaded picture sheets must not change: add new sheets at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
-- `lune run tools/ui-preview/popdeals <out folder>` draws every pop-up deal and films one sliding in and opening.
-- To film UPGRADES: `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`; `tiers` draws every tier instead.
 
 ## Gaps
 
