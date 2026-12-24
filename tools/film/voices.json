@@ -24,19 +24,14 @@
   "like": "A tiny, squeaky, hyperactive cartoon goblin with a very high-pitched, scratchy, nasal voice. Greedy, sneaky and extremely excited, talking fast, with a cackle.",
   "says": "Hehehe! Mine, mine, all mine! Look at the shiny pieces! Hit it again, hit it again, quick, before they see us!"
  },
- "sass": {
-  "about": "Girl, take 1: posh and bossy",
-  "like": "A made-up cartoon character: a cheeky, bossy young girl with a bright, clear British accent. Sweet one moment, demanding the next, used to getting her way, with a little smug laugh. Lively, easy to understand.",
-  "says": "Get toys at the claw machine for me, dear! No, not that one. That one! Smash it now! Can you sell it for me? Please?"
+ "velvet": {
+  "about": "Warm, smooth grown woman, the granny's softer cousin",
+  "like": "A grown British woman of about fifty with a warm, smooth, low voice. Calm, soothing and unhurried, confident and playfully mischievous, with a soft chuckle. A steady voice, not shaky.",
+  "says": "Get toys at the claw machine for me, dear. Take your time. There we are. Now smash it. Can you sell it for me? Thank you, dear."
  },
- "pout": {
-  "about": "Girl, take 2: pouty and dramatic",
-  "like": "A made-up cartoon character: a dramatic, demanding young girl with an American accent. Pouty, drawn out pleading that flips into loud orders, rebellious and theatrical. Expressive and clear.",
-  "says": "Get toys at the claw machine for me, dear! No, not that one. That one! Smash it now! Can you sell it for me? Please?"
- },
- "gremlin": {
-  "about": "Girl, take 3: fast, giggly troublemaker",
-  "like": "A made-up cartoon character: a hyper, mischievous young girl with a high, slightly raspy voice. Barks orders fast, giggles, can hardly wait to see things break. Clear diction.",
-  "says": "Get toys at the claw machine for me, dear! No, not that one. That one! Smash it now! Can you sell it for me? Please?"
+ "honey": {
+  "about": "Calm younger adult, soft and cheeky",
+  "like": "A grown British woman of about thirty with a soft, rich, soothing voice. Relaxed storyteller pace, quietly confident, a little rebellious and amused. Clear and easy to understand.",
+  "says": "Get toys at the claw machine for me, dear. Take your time. There we are. Now smash it. Can you sell it for me? Thank you, dear."
  }
 }
