@@ -4,11 +4,11 @@ The steps on Roblox, and every pass and product with its text. How the shop work
 
 ## Going on sale
 
-Nate decides this; sales are on Nate's account.
+Nate decides this; sales are on Nate's account. The shop first opened on 2026-12-24, so these steps are now for new items; steps 5 and 6 are how it was opened.
 
 Roblox's rules below were read on 2026-12-24: [passes](https://create.roblox.com/docs/production/monetization/passes), [developer products](https://create.roblox.com/docs/production/monetization/developer-products), [its Shop](https://create.roblox.com/docs/production/monetization/shop).
 
-1. Upload any new sheet in `art/shop/sheets/` and put its Image id in `StoreIds.sheets`. Ten are up (2026-12-24).
+1. Upload any new sheet in `art/shop/sheets/` and put its Image id in `StoreIds.sheets`. Eleven have ids (2026-12-24).
 2. Make each pass and product marked "yes" below, with the picture `art/shop/products/<id>.png` (512 x 512; Roblox cuts it to a circle), and put its id in `StoreIds.luau`. Done 2026-12-24 for all but the three with Lucky Potion time; `python3 tools/shop_check.py` compares them with Roblox.
    - **Passes stay off sale until launch.** Roblox always lists a pass in its own shop, even while ours is closed.
    - **Products stay unlisted** (Monetization, Shop, Item catalog, Hide from Shop). Our shop still sells them; listed, it skips our checks.
