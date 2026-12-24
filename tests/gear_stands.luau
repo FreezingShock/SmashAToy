@@ -151,6 +151,7 @@ check(not part("Saving"), "and stops saying it once they are there")
 local before = level("magnet")
 check(string.find(words(), "PARTS MAGNET", 1, true) and string.find(words(), `LV {before}`, 1, true) and string.find(words(), `LV {before + 1}`, 1, true), "walking up opens its card, now and next: " .. words())
 check(string.find(words(), "PULL", 1, true) and string.find(words(), "UPGRADE", 1, true), "it says what you get")
+check(string.find(words(), `{before}/{#magnet}`, 1, true) and not part("Every"), "and how many levels are done, with no link under it")
 press("magnet", "Buy")
 check(level("magnet") == before + 1 and data.coins == 5, "UPGRADE buys one level")
 Mock.step(0.15) -- the numbers go out a few times a second

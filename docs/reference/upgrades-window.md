@@ -19,8 +19,8 @@ The six gear upgrades also stand in every Arcade (Nate): on the door wall: a Wor
 `src/client/UpgradeCard.luau` draws one card for the claw machine, Toy Drop, the Toy Cannon and all six gear stands. A prompt with the attribute `UpgradeCard` (`claw`, `drop`, `cannon` or `gear:<id>`) opens it.
 
 - Nate's order (2026-12-23): the prompts' format without the icon, whole rarity labels, centered, and no hole where a part is missing.
-- Top to bottom: name, label now and next (`Tag`), a plate for each number it changes, the road, UPGRADE and MAX with their keys, the link to every step.
-- The road has a block for every step there is, grouped by rarity or tier. The next one blinks white.
+- Top to bottom: name with the steps done in the corner ("14/21"), label now and next (`Tag`), a bordered line for each number it changes, UPGRADE and MAX with their keys. No progress bar and no link at the bottom (Nate).
+- A value about coins wears a coin and its line is gold, a cost orange, bag room blue, the rest green (`unit` and `cost` of a row).
 - Short of coins: grey button and a bar with how many are left. It moves in place, because coins change all the time.
-- A new kind of thing returns a `Facts`; nothing in the drawing changes. A row that costs more sets `cost`, so it is not green.
+- A new kind of thing returns a `Facts`; nothing in the drawing changes.
 - A tap in the first 0.4 seconds buys nothing. E or gamepad X buys one, R or Y as many as the coins reach.

@@ -2,7 +2,7 @@
 -- and every gear stand by the workbench. The thing's own prompts (attribute UpgradeCard) say it is in
 -- reach, and Prompts leaves them to this. One layout for all of them, beside the thing on a computer
 -- and along the bottom on a phone: what it is and what the next step makes it, what you get for it,
--- the whole road with how far along it is, and two buttons, one step and as many as the coins reach.
+-- how many of its steps are done, and two buttons, one step and as many as the coins reach.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,7 +37,8 @@ local UpgradeCard = {}
 local ARM = 0.4
 local MAX_KEY, MAX_PAD = Enum.KeyCode.R, Enum.KeyCode.ButtonY
 
-type Row = { name: string, now: string, next: string?, cost: boolean? } -- `cost`: more of it is no gain
+type Row = { name: string, now: string, next: string?, unit: string?, cost: boolean? }
+-- `unit`: "coins" or "bag", the picture each value wears (Amount); `cost`: more of it is no gain
 type Press = { label: string, price: number, ready: boolean, act: () -> () }
 -- everything a card says; `facts` below builds it from the save
 type Facts = {
@@ -46,13 +47,11 @@ type Facts = {
 	now: Tag.Spec, -- what it is
 	after: Tag.Spec?, -- and what it becomes
 	rows: { Row },
-	road: { { name: string, color: Color3, steps: number } }, -- every rarity or tier, and the steps in it
-	at: number, -- how many of all those steps are done
-	count: string, -- the same in words
+	at: number, -- how many of all its steps are done
+	steps: number,
 	note: string?, -- instead of the buttons, when there is nothing to buy
 	buy: Press?,
 	max: Press?,
-	link: { text: string, open: () -> () },
 }
 
 local send: (string, any?) -> () = function() end
@@ -109,12 +108,12 @@ local function gains(id: string, stop: any, tier: number, stage: number): { Row 
 	if stop.tier > tier then
 		if id == "claw" then
 			local was, will = Economy.ToyTiers[tier], Economy.ToyTiers[stop.tier]
-			return { { name = "A toy is worth", now = Ui.number(was.value), next = Ui.number(will.value) },
-				{ name = "A coin play costs", now = Ui.number(was.playCost), next = Ui.number(will.playCost), cost = true } }
+			return { { name = "A toy is worth", now = Ui.number(was.value), next = Ui.number(will.value), unit = "coins" },
+				{ name = "A coin play costs", now = Ui.number(was.playCost), next = Ui.number(will.playCost), unit = "coins", cost = true } }
 		end
 		return { { name = "New toys", now = Rarity.Order[tier], next = Rarity.Order[stop.tier] } }
 	end
-	local rows: { Row } = { { name = "Toys pay", now = bonus(stage), next = bonus(stop.stage) } }
+	local rows: { Row } = { { name = "Toys pay", now = bonus(stage), next = bonus(stop.stage), unit = "coins" } }
 	if id == "drop" then
 		table.insert(rows, { name = "Gold pegs", now = tostring(Drop.litPegs(Economy, stage)), next = tostring(Drop.litPegs(Economy, stop.stage)) })
 	end
@@ -138,10 +137,6 @@ local function machineFacts(id: string): Facts
 	local stop = path[1]
 	local first = machine.first
 	local stages = #Economy.StageValue
-	local road = {}
-	for i = first, #Rarity.Order do
-		table.insert(road, { name = Rarity.Order[i], color = colorOf(Rarity.Order[i]), steps = stages })
-	end
 	local at = if tier < first then 0 else (tier - first) * stages + stage
 	local function send_(index: number)
 		return function()
@@ -154,11 +149,8 @@ local function machineFacts(id: string): Facts
 		now = if tier < 1 then { tag = "plain", text = "Not built" } else stageTag(tier, stage),
 		after = if stop then stageTag(stop.tier, stop.stage) else nil,
 		rows = if stop then gains(id, stop, tier, stage) else {},
-		road = road, at = at, count = `STEP {at} OF {#road * stages}`,
+		at = at, steps = (#Rarity.Order - first + 1) * stages,
 		note = if stop then nil else machine.ended(state),
-		link = { text = "SEE EVERY STEP", open = function()
-			Hud.open(id == "claw" and "clawpath" or `{id}path`)
-		end },
 	}
 	if stop then
 		facts.buy = { label = if tier < 1 then "BUILD" else "UPGRADE", price = stop.total, ready = state.coins >= stop.total, act = send_(stop.index) }
@@ -189,15 +181,12 @@ local function gearFacts(id: string): Facts?
 	end }
 	local price = cost[level + 1]
 	local rows: { Row } = Upgrades.gearRows(id, level, state)
-	-- a step for every level, in the tier it belongs to
-	local road = {}
-	for i = 0, Tiers.Top do
-		local steps = 0
-		for each = 1, max do
-			steps += if GearInfo.tier(id, each) == i then 1 else 0
-		end
-		if steps > 0 then
-			table.insert(road, { name = Tiers.get(i).name, color = tierColor(i), steps = steps })
+	if id == "buyer" or id == "core" then
+		rows[1].unit = "coins" -- what parts and Cores sell for
+	end
+	for _, one in rows do -- the bag's picture says "parts"
+		if string.find(one.now, " parts$") then
+			one.unit, one.now, one.next = "bag", string.gsub(one.now, " parts$", ""), one.next and string.gsub(one.next, " parts$", "")
 		end
 	end
 	local facts: Facts = {
@@ -206,11 +195,8 @@ local function gearFacts(id: string): Facts?
 		now = levelTag(id, level),
 		after = if price then levelTag(id, level + 1) else nil,
 		rows = rows,
-		road = road, at = level, count = `LEVEL {level} OF {max}`,
+		at = level, steps = max,
 		note = if price then nil else "Fully upgraded!",
-		link = { text = "OPEN UPGRADES", open = function()
-			Hud.open("upgrades", { tab = "gear", item = id })
-		end },
 	}
 	if price then
 		facts.buy = { label = "UPGRADE", price = price, ready = state.coins >= price, act = function()
@@ -257,74 +243,71 @@ local function row(parent: Instance, name: string, x: number, y: number, width: 
 	return made
 end
 
-type Sizes = { w: number, pad: number, title: number, tag: number, word: number, plate: number, small: number, value: number, bar: number,
-	names: boolean, button: number, action: number, gap: number }
+type Sizes = { w: number, pad: number, title: number, tag: number, word: number, plate: number, small: number, value: number,
+	button: number, action: number, gap: number }
+
+-- a row of blocks getting shorter, pointing right
+local function arrow(parent: Instance, block: number, color: Color3, order: number)
+	local made = Ui.clear({ Name = "Arrow", Size = UDim2.fromOffset(block * 5, block * 6), LayoutOrder = order, Parent = parent })
+	for i = 1, 5 do
+		local tall = block * (7 - i)
+		Ui.box({ Position = UDim2.new(0, (i - 1) * block, 0.5, -tall / 2), Size = UDim2.fromOffset(block, tall), BackgroundColor3 = color, Parent = made }, 0)
+	end
+end
 
 -- what it is, and what it becomes: two whole labels with an arrow of blocks between them
 local function hero(body: Instance, card: Facts, x: number, y: number, width: number, size: Sizes): number
 	local line = row(body, "Step", x, y, width, size.tag, 10)
 	Tag.new(line, card.now, size.word, size.tag).LayoutOrder = 1
 	if card.after then
-		local arrow = Ui.clear({ Name = "Arrow", Size = UDim2.fromOffset(15, 20), LayoutOrder = 2, Parent = line })
-		for i, tall in { 20, 16, 12, 8, 4 } do
-			Ui.box({ Position = UDim2.new(0, (i - 1) * 3, 0.5, -tall / 2), Size = UDim2.fromOffset(3, tall), BackgroundColor3 = C.text, Parent = arrow }, 0)
-		end
+		arrow(line, 3, C.text, 2)
 		Tag.new(line, card.after, size.word, size.tag).LayoutOrder = 3
 	end
 	return y + size.tag
 end
 
--- what you get: a plate for each number, sharing the width
+-- what you get: a bordered line for each number, its name on a colored plate and the values beside it,
+-- the one you have small and quiet, the one you get big and bright
 local function gets(body: Instance, card: Facts, x: number, y: number, width: number, size: Sizes): number
-	local gap = 8
-	local wide = (width - gap * (#card.rows - 1)) / math.max(1, #card.rows)
 	for i, one in card.rows do
-		local plate = Ui.box({ Name = "Get" .. i, Position = UDim2.fromOffset(x + (i - 1) * (wide + gap), y), Size = UDim2.fromOffset(wide, size.plate),
-			BackgroundColor3 = C.well, Parent = body }, 8)
-		local top = math.floor(size.plate * 0.4)
-		text(plate, "Name", string.upper(one.name), UDim2.fromOffset(6, 3), UDim2.new(1, -12, 0, top), size.small, C.soft, Theme.Fonts.button, 0.1)
-		text(plate, "Value", if one.next then `{tinted(one.now, C.soft)} {tinted(">", C.text)} {tinted(one.next, if one.cost then C.gold else C.green)}` else one.now,
-			UDim2.fromOffset(6, top), UDim2.new(1, -12, 1, -top - 2), size.value, C.green, Theme.Fonts.value, 0.11)
-	end
-	return if #card.rows > 0 then y + size.plate else y
-end
+		if i > 1 then
+			y += size.gap - 3
+		end
+		local color = if one.cost then C.orange elseif one.unit == "coins" then C.gold elseif one.unit == "bag" then C.blue else C.green
+		local line = Ui.box({ Name = "Get" .. i, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(width, size.plate),
+			BackgroundColor3 = C.well:Lerp(color, 0.07), Parent = body }, 9)
+		local named = math.floor(width * 0.36)
+		local plate = Ui.box({ Name = "Plate", Position = UDim2.fromOffset(3, 3), Size = UDim2.new(0, named, 1, -6), BackgroundColor3 = C.text, Parent = line }, 4)
+		Theme.gradient(plate, { color:Lerp(C.ink, 0.12), color:Lerp(C.ink, 0.45) })
+		Ui.box({ Name = "Edge", Position = UDim2.fromOffset(named + 3, 3), Size = UDim2.new(0, 3, 1, -6), BackgroundColor3 = color, Parent = line }, 0)
+		Ui.rim(line, color)
+		local name = text(line, "Name", string.upper(one.name), UDim2.fromOffset(11, 3), UDim2.new(0, named - 16, 1, -6), size.small, C.text, Theme.Fonts.button, 0.13)
+		name.ZIndex = 3
 
--- The whole road in one bar: a block for every step there is, in the color of its rarity (or tier), lit
--- up to here, with the next one blinking. The names stand whole under their own blocks.
-local function road(body: Instance, card: Facts, x: number, y: number, width: number, size: Sizes): number
-	text(body, "Count", card.count, UDim2.fromOffset(x, y), UDim2.fromOffset(width, size.small + 4), size.small, C.soft, Theme.Fonts.button, 0.1)
-	y += size.small + 8
-	local gap, n = 6, #card.road
-	local wide = (width - gap * (n - 1)) / n
-	local before = 0
-	for i, part in card.road do
-		local here = card.at > before and card.at <= before + part.steps
-		local reached = card.at > before
-		local left = x + (i - 1) * (wide + gap)
-		local case = Ui.box({ Name = "Part" .. i, Position = UDim2.fromOffset(left, y), Size = UDim2.fromOffset(wide, size.bar),
-			BackgroundColor3 = if here then C.text else C.ink, Parent = body }, 0)
-		local well = Ui.box({ Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), BackgroundColor3 = C.ink, Parent = case }, 0)
-		local each = (wide - 4 - 2 * (part.steps + 1)) / part.steps
-		for j = 1, part.steps do
-			local lit = before + j <= card.at
-			local cell = Ui.box({ Name = if lit then "Lit" else "Step", Position = UDim2.fromOffset(2 + (j - 1) * (each + 2), 2),
-				Size = UDim2.new(0, each, 1, -4), BackgroundColor3 = if lit then part.color else part.color:Lerp(C.well, 0.78), Parent = well }, 0)
-			if lit then
-				Ui.box({ Name = "Shine", Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = part.color:Lerp(C.text, 0.55), Parent = cell }, 0)
-			elseif before + j == card.at + 1 then
-				cell.Name, cell.BackgroundColor3 = "Next", C.text
-				cell.AnchorPoint = Vector2.new(0.5, 0.5)
-				cell.Position += UDim2.new(0, each / 2, 0.5, -2)
-				Anim.breathe(cell, 0.65)
-			end
+		-- both values and their coins on one middle line, smaller when the numbers are long
+		local left = named + 8
+		local room = width - left - 8
+		local letters = #one.now + (if one.next then #one.next * 1.25 else 0)
+		local fixed = if one.next then 40 else 0
+		local pictures = if one.unit then (if one.next then 2.6 else 1.3) else 0
+		local big = math.min(size.value, math.floor((room - fixed) / (letters * 0.44 + pictures)))
+		local values = row(line, "Values", left, 0, room, size.plate, 9)
+		values.ZIndex = 3
+		local function value(said: string, letterSize: number, tint: Color3, order: number, name: string)
+			local slot = Ui.clear({ Name = name, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, Parent = values })
+			local _, _, label = Amount.new(slot, { unit = one.unit or "", text = said, size = letterSize, icon = letterSize, color = tint,
+				outline = 0.12, props = { Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X } })
+			return label
 		end
-		if size.names then
-			text(body, "Name" .. i, string.upper(part.name), UDim2.fromOffset(left - 3, y + size.bar + 3), UDim2.fromOffset(wide + 6, 17), 15,
-				if here then C.text elseif reached then part.color:Lerp(C.text, 0.35) else C.edge:Lerp(C.text, 0.25), Theme.Fonts.button, 0.12)
+		if one.next then
+			value(one.now, math.floor(big * 0.8), C.soft, 1, "Now")
+			arrow(values, 2, color, 2)
 		end
-		before += part.steps
+		local after = value(one.next or one.now, big, C.text, 3, "Next")
+		Theme.gradient(after, { color:Lerp(C.text, 0.75), color })
+		y += size.plate
 	end
-	return y + size.bar + if size.names then 20 else 0
+	return y
 end
 
 -- a button with its price on a plate at the far end, and beside it the key that does the same
@@ -364,10 +347,8 @@ local function button(body: Instance, name: string, face: string, press: Press, 
 	return act
 end
 
-local FULL: Sizes = { w = 460, pad = 18, title = 28, tag = 40, word = 21, plate = 62, small = 17, value = 29, bar = 20, names = true, button = 54,
-	action = 27, gap = 13 }
-local SMALL: Sizes = { w = 512, pad = 12, title = 20, tag = 30, word = 14, plate = 46, small = 14, value = 21, bar = 15, names = false, button = 48,
-	action = 20, gap = 8 }
+local FULL: Sizes = { w = 440, pad = 18, title = 28, tag = 40, word = 21, plate = 48, small = 19, value = 28, button = 54, action = 27, gap = 13 }
+local SMALL: Sizes = { w = 512, pad = 12, title = 20, tag = 30, word = 14, plate = 34, small = 14, value = 19, button = 44, action = 20, gap = 9 }
 local LEFT = 276 -- a phone's card: the words' width, with the buttons right of them
 
 -- how far the coins are, while they are short: moved in place, because they change all the time
@@ -411,26 +392,34 @@ local function draw()
 	Ui.rim(body, said.rim)
 	Theme.glow(body, said.rim, 24, 0.35)
 
-	text(body, "Title", said.title, UDim2.fromOffset(pad, pad - 4), UDim2.fromOffset(width, size.title + 4), size.title, C.text, Theme.Fonts.heading, 0.09)
-	local y = hero(body, said, pad, pad + size.title + size.gap - 3, width, size)
+	-- the name in the middle, and how many steps are done in the corner
+	local inner = size.w - pad * 2
+	local side = size.title * 2 + 14
+	text(body, "Title", said.title, UDim2.fromOffset(pad + side, pad - 4), UDim2.fromOffset(inner - side * 2, size.title + 4), size.title, C.text,
+		Theme.Fonts.heading, 0.09)
+	local count = Ui.box({ Name = "Count", Position = UDim2.fromOffset(pad + inner - side + 4, pad - 3), Size = UDim2.fromOffset(side - 4, size.title + 2),
+		BackgroundColor3 = C.well, Parent = body }, 6)
+	Ui.rim(count, said.rim)
+	text(count, "Steps", `{said.at}/{said.steps}`, UDim2.fromOffset(5, 0), UDim2.new(1, -10, 1, 0), math.floor(size.title * 0.7), C.cream, Theme.Fonts.value,
+		0.1).ZIndex = 3
+	local start = pad + size.title + size.gap
+	local y = hero(body, said, pad, start, width, size)
 	if #said.rows > 0 then
 		y = gets(body, said, pad, y + size.gap, width, size)
 	end
-	y = road(body, said, pad, y + size.gap, width, size)
 
 	-- the buttons: under the rest, or on a phone right of it and level with its middle
 	local x, wide = pad, width
-	local tall = if not buy then 44 else size.button + (if max then size.button + 10 else 0) + (if buy.ready then 0 else 32)
-	local linkTall = 24
+	local tall = if not buy then 36 else size.button + (if max then size.button + 10 else 0) + (if buy.ready then 0 else 32)
 	local height
 	if card.compact then
 		x = pad + width + 16
 		wide = size.w - x - pad
-		height = math.max(y + pad, tall + linkTall + pad * 2)
-		y = math.floor((height - tall - linkTall) / 2)
+		height = math.max(y, start + tall) + pad
+		y = start + math.floor((height - pad - start - tall) / 2)
 	else
 		y += size.gap + 3
-		height = y + tall + linkTall + 12
+		height = y + tall + pad
 	end
 	if buy then
 		local keys = if card.compact then {} elseif pad_ then { "X", "Y" } else { "E", "R" }
@@ -455,12 +444,6 @@ local function draw()
 		y += tall
 	end
 
-	-- the whole story: every step and its price, or the gear's page
-	local link = Ui.make("TextButton", { Name = "Every", BackgroundTransparency = 1, AutoButtonColor = false, Text = said.link.text,
-		FontFace = Theme.Fonts.button, TextSize = 16, TextColor3 = C.blue, Position = UDim2.fromOffset(x, y + 6),
-		Size = UDim2.fromOffset(wide, linkTall), Parent = body })
-	Theme.outline(link, nil, 0.12)
-	link.Activated:Connect(said.link.open)
 	root.Size = UDim2.fromOffset(size.w, height)
 
 	if first then
