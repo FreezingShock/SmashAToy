@@ -39,6 +39,8 @@ local PHONE = { card = Vector2.new(166, 62), badge = 54, lean = 16, title = 11, 
 	low = 62, note = 22 }
 
 local LETTER = 0.52 -- how wide a letter of the name font is on average, in text sizes, with some to spare
+local ROWS = { 0.1, 0.45 } -- when each row of cards comes in, as a share of the roll
+local ROLL = 0.9 -- seconds for them when there is no number to roll
 local CROP = 14 -- pixels of a picture's sheet
 
 -- A card with its picture leaning out over the screen's side of it.
@@ -299,29 +301,19 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 		end
 	end
 	pause(0.25)
-	-- how lucky that was, before what it is worth
-	if odds and live() then
-		odds.count(live, s.pace or 1)
-		pause(0.3)
-	end
-	for i, item in cards do
-		if not live() then
-			return
-		end
+	-- The cards come in while the number rolls (Nate: it saves time), one row at a time from both sides, and
+	-- their coins land with it.
+	local pace = s.pace or 1
+	local seconds = if odds then odds.seconds else ROLL
+	local function bring(i: number, item: any, rest: number)
 		local spec = item.spec
 		item.frame.Visible = true
 		item.badge.Visible = not spec.stamp
 		Anim.slide(item.frame, Vector2.new(if spec.right then 340 else -340, 0))
-		Fx.play("card_in", 1 + i * 0.11)
 		if spec.total then
-			local tick = 0
-			Motion.over((if i == 1 then 0.65 else 0.4) / (s.pace or 1), function(t)
+			Motion.over(rest / pace, function(t)
 				if live() then
 					item.value.Text = Ui.number(math.floor(spec.total * Motion.out(t)))
-					if math.floor(t * 10) ~= tick then
-						tick = math.floor(t * 10)
-						Fx.play("card_count", 1 + t * 0.67)
-					end
 				end
 			end)
 			if live() then
@@ -339,16 +331,34 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 				Fx.play("card_stamp")
 				Anim.punch(item.value, 1.35)
 				Particles.screen(if spec.perfect then "perfect" else "good", item.frame, item.badge.Position, { color = spec.color })
-				pause(0.16)
 			end
 		else
-			Fx.play("card_plain", 1 + i * 0.12)
 			pause(0.3)
 			if live() then
 				Anim.punch(item.badge, 1.3)
 			end
 		end
 	end
+	for row, at in ROWS do
+		task.delay(at * seconds / pace, function()
+			if not live() then
+				return
+			end
+			Fx.play("card_in", 1 + row * 0.15)
+			for i = row, #cards, #ROWS do -- the left cards are listed first, then the right ones
+				task.spawn(bring, i, cards[i], (1 - at) * seconds)
+			end
+		end)
+	end
+	if odds and live() then
+		odds.count(live, pace)
+	else
+		pause(seconds)
+	end
+	if live() and Anim.reduced() then
+		pause(seconds) -- the number stood at once, the cards are still coming
+	end
+	pause(0.2)
 	if live() then
 		finish()
 	end

@@ -102,6 +102,11 @@ for _ = 1, 400 do
 		end
 	end
 end
+local cards = 0
+for _, item in page:GetDescendants() do
+	cards += if item.Name == "Card" and item.Visible then 1 else 0
+end
+check(cards == 4, `all four cards are in when the number lands ({cards})`)
 check(table.concat(order, " ") == "COMMON UNCOMMON RARE EPIC LEGENDARY MYTHIC", "the plate climbs to the toy's rarity: " .. table.concat(order, " "))
 check(plate("Value").Text == "1 in 2.1M" and plate("Whole").Text == "1 in 2,100,000", "it lands on the words, the whole number under them")
 Reveal.finish()

@@ -33,6 +33,7 @@ local FULL = 1e6 -- from here the words are short ("1 in 2.1M"), so the whole nu
 
 export type Plate = {
 	root: Frame,
+	seconds: number, -- how long the roll takes at a pace of 1
 	settle: () -> (), -- everything at once, for a player who skips
 	count: (live: () -> boolean, pace: number) -> (), -- plays it; returns when it has landed
 }
@@ -262,7 +263,7 @@ function OddsPlate.new(layer: Instance, compact: boolean, look: { chance: number
 		end
 	end
 
-	return { root = root, settle = settle, count = count }
+	return { root = root, seconds = OddsRoll.seconds(goal, tier), settle = settle, count = count }
 end
 
 return OddsPlate
