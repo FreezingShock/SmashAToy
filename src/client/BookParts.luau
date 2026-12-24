@@ -75,7 +75,7 @@ function BookParts.benefit(parent: Instance, position: UDim2, width: number, hei
 	local small, large = height < 40, height >= 60
 	local panel = BookParts.panel({ Name = "Benefit_" .. info.label, Position = position, Size = UDim2.fromOffset(width, height),
 		Parent = parent }, color, color:Lerp(C.ink, 0.72), if small then 4 elseif large then 8 else 6, if large then 3 else 2)
-	local icon = if small then 22 elseif large then height - 22 else 30
+	local icon = if small then 22 elseif large then math.floor(math.min(height - 22, width * 0.36)) else 30
 	local left = 6
 	if Icons.ready(info.icon) then
 		local picture = Icons.new(info.icon, icon, panel.root)

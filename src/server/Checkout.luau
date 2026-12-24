@@ -29,6 +29,9 @@ local BETWEEN = 0.6
 local TRIAL_CHECK = 30 -- seconds between looks at a running free trial
 
 local TESTING = RunService:IsStudio()
+-- Studio only, read when Play starts: every pass counts as not owned until it is bought in this visit. The creator of
+-- a pass always owns it, so without this they can neither buy one nor play like a new player (docs/guides/studio.md).
+local NO_PASSES = TESTING and game:GetService("ServerStorage"):GetAttribute("NoPasses") == true
 
 type Game = {
 	sessions: { [Player]: any },
@@ -38,6 +41,7 @@ type Game = {
 	refresh: (any) -> (), -- after tools or passes change
 }
 local host: Game
+local passFinished: (Player, number, boolean) -> ()
 
 -- which item each product id sells
 local itemOf: { [number]: Store.Item } = {}
@@ -235,7 +239,13 @@ local function ask(session: any, id: any): string?
 		return nil
 	end
 	session.asking = { pass = item.kind == "pass", id = real, item = item.id, news = {} }
-	if item.kind == "pass" then
+	if item.kind == "pass" and NO_PASSES then
+		-- Roblox would only say that they own it. All that follows its window runs as if they had paid.
+		host.toast(session.player, "Studio test: no Robux spent.")
+		session.testBought = session.testBought or {}
+		session.testBought[item.id] = true
+		task.delay(BETWEEN, passFinished, session.player, real, true)
+	elseif item.kind == "pass" then
 		MarketplaceService:PromptGamePassPurchase(session.player, real)
 	else
 		MarketplaceService:PromptProductPurchase(session.player, real)
@@ -442,6 +452,9 @@ end
 -- Only Roblox's own answer counts: a cheat script can fake the "prompt finished" event.
 -- "owned", "trial" (Roblox's free trial of a pass, which ends with the visit), "none", or nil when Roblox does not say.
 local function access(session: any, item: Store.Item): string?
+	if NO_PASSES then
+		return if session.testBought and session.testBought[item.id] then "owned" else "none"
+	end
 	local ok, answer = pcall(function()
 		return (MarketplaceService :: any):GetPassOwnershipAsync(session.player, StoreIds.passes[item.id])
 	end)
@@ -533,6 +546,39 @@ function Checkout.tick(session: any, dt: number)
 	end
 end
 
+-- Roblox's window for a pass closed. A free trial counts as bought here, so what came of it is asked for.
+function passFinished(player: Player, passId: number, bought: boolean)
+	local session = host.sessions[player]
+	if not session then
+		return
+	end
+	local asking = session.asking
+	if asking and asking.pass and asking.id == passId then
+		answered(session, asking, bought == true)
+	end
+	if not bought then
+		return
+	end
+	for _, item in Store.Passes do
+		if StoreIds.passes[item.id] == passId and passId ~= 0 then
+			for _, pause in PASS_CHECKS do
+				task.wait(pause)
+				if host.sessions[player] ~= session then
+					return
+				end
+				local has = access(session, item :: any)
+				if has == "owned" then
+					givePass(session, item :: any)
+					return
+				elseif has == "trial" then
+					startTrial(session, item :: any)
+					return
+				end
+			end
+		end
+	end
+end
+
 function Checkout.init(game_: Game)
 	host = game_
 	MarketplaceService.ProcessReceipt = processReceipt
@@ -558,37 +604,7 @@ function Checkout.init(game_: Game)
 			end
 		end
 	end)
-	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, bought: boolean)
-		local session = host.sessions[player]
-		if not session then
-			return
-		end
-		local asking = session.asking
-		if asking and asking.pass and asking.id == passId then
-			answered(session, asking, bought == true)
-		end
-		if not bought then
-			return
-		end
-		for _, item in Store.Passes do
-			if StoreIds.passes[item.id] == passId and passId ~= 0 then
-				for _, pause in PASS_CHECKS do
-					task.wait(pause)
-					if host.sessions[player] ~= session then
-						return
-					end
-					local has = access(session, item :: any)
-					if has == "owned" then
-						givePass(session, item :: any)
-						return
-					elseif has == "trial" then
-						startTrial(session, item :: any)
-						return
-					end
-				end
-			end
-		end
-	end)
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(passFinished)
 end
 
 return Checkout

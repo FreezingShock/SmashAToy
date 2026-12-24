@@ -1,5 +1,6 @@
--- The BOOK's CHARMS page: a row for each rarity with its four charms, how many are found and the coins a
--- full row pays. It draws what the server says; claiming is a request, as on the book's other pages.
+-- The BOOK's CHARMS page: a section for each rarity's row of four figures, each card with the power it gives,
+-- and what opens when one is pressed: the figure turning, its numbers, and the row it belongs to, which
+-- doubles its powers and pays once when it is full. It only draws what the server says.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -8,146 +9,177 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Anim = require(script.Parent.Anim)
+local BookDeck = require(script.Parent.BookDeck)
+local BookPage = require(script.Parent.BookPage)
+local BookParts = require(script.Parent.BookParts)
+local BookView = require(script.Parent.BookView)
 local CharmArt = require(script.Parent.CharmArt)
 local Icons = require(script.Parent.Icons)
-local Panels = require(script.Parent.Panels)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
-local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
 local BookCharms = {}
 
-export type Page = {
-	root: Frame,
-	draw: (state: any, fresh: { [string]: boolean }) -> (),
-	spot: (id: string) -> Vector2?, -- where a row's coins are, from the page's corner
-}
+local ODDS = math.round(1 / Economy.Charms.chance)
 
-local LAYOUT = {
-	desktop = { bar = 22, count = 24, gap = 5, tag = 15, tagHeight = 26, name = 18, words = 220, slot = 74, value = 30, coin = 30, button = 236, pick = 21 },
-	phone = { bar = 12, count = 15, gap = 3, tag = 14, tagHeight = 24, name = 15, words = 204, slot = 46, value = 19, coin = 18, button = 150, pick = 14 },
-}
-
-local function tipOf(charm: Charms.Charm, row: Charms.Row, found: boolean): any
-	local one = math.round(1 / Economy.Charms.chance)
-	return { title = charm.name, kicker = if found then "In your cabinet" else "Not found yet", rarity = charm.rarity, icon = "star",
-		text = if found then `Part of {row.name}.` else `Smash {charm.rarity} toys you won. 1 in {one} of their Cores holds a charm you are missing.` }
+local function colorOf(rarity: string): Color3
+	local trim = Rarity.Info[rarity].trim
+	return Color3.fromRGB(trim[1], trim[2], trim[3])
 end
 
-function BookCharms.new(parent: Instance, compact: boolean, position: UDim2, size: Vector2, claim: (id: string) -> ()): Page
-	local L = if compact then LAYOUT.phone else LAYOUT.desktop
-	local root = Ui.clear({ Name = "CharmPage", Position = position, Size = UDim2.fromOffset(size.X, size.Y), Visible = false, Parent = parent })
-	local counted = if compact then 110 else 190
-	local edge = if compact then 62 else 0 -- a phone's X reaches down to this line
-	local _, fill = Ui.bar(root, UDim2.fromOffset(3, 3), UDim2.fromOffset(size.X - counted - edge - 6, L.bar), "yellow")
-	local count = Ui.text({ Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge, 0, 0), Size = UDim2.fromOffset(counted - 8, L.bar + 6),
-		TextSize = L.count, TextWrapped = false, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right, Text = "", Parent = root })
-	local top = L.bar + (if compact then 9 else 14)
-	local height = math.floor((size.Y - top - L.gap * (#Charms.Rows - 1)) / #Charms.Rows)
-	local rows: { { root: Frame, changed: (...any) -> boolean } } = {}
-	for i in Charms.Rows do
-		rows[i] = { root = Ui.clear({ Name = "CharmRow_" .. Charms.Rows[i].rarity, Position = UDim2.fromOffset(0, top + (i - 1) * (height + L.gap)),
-			Size = UDim2.fromOffset(size.X, height), Parent = root }), changed = Panels.changes() }
+local function haves(state: any): { [string]: boolean }
+	return state.charms or {}
+end
+
+-- `claim` asks the server for a full row's coins
+function BookCharms.new(parent: Instance, compact: boolean, position: UDim2, size: Vector2, claim: (id: string) -> ()): BookDeck.Page
+	local sections: { BookPage.Section } = {}
+	for i, row in Charms.Rows do
+		local items = {}
+		for j, charm in row.charms do
+			items[j] = { id = charm.id, name = charm.name }
+		end
+		sections[i] = { id = "charms:" .. row.rarity, title = row.name, color = colorOf(row.rarity), icon = `shard_{string.lower(row.rarity)}`, items = items }
 	end
+	local M = if compact
+		then { slot = 66, picture = 46, power = 14, bonus = 38, icon = 24, space = 4, text = 13 }
+		else { slot = 116, picture = 80, power = 21, bonus = 54, icon = 38, space = 7, text = 18 }
 
-	local function drawRow(state: any, haves: { [string]: boolean }, index: number, fresh: { [string]: boolean })
-		local row, place = Charms.Rows[index], rows[index]
-		local id = `charms:{row.rarity}:full`
-		local claimed = state.claimed[id] == true
-		local marks = {}
-		for j, charm in row.charms do
-			marks[j] = (if haves[charm.id] then "1" else "0") .. (if fresh["charms:" .. charm.id] then "n" else "")
-		end
-		-- only a row that changed is built again, so a press on CLAIM is never lost
-		if not place.changed("row", claimed, table.concat(marks, ",")) then
-			return
-		end
-		Panels.clear(place.root)
-		local trim = Rarity.Info[row.rarity].trim
-		local color = Color3.fromRGB(trim[1], trim[2], trim[3])
-		local card = Ui.card({ Name = "Card", Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundColor3 = C.dark, Parent = place.root }, color)
-		local tall = height - 6
-		local left = if compact then 8 else 14
-		local tag = Tag.new(card, Tag.rarity(row.rarity), L.tag, L.tagHeight)
-		local name = Ui.text({ Name = "RowName", TextSize = L.name, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = row.name, Parent = card })
-		if compact then -- side by side: the row is too low for two lines
-			tag.AnchorPoint, tag.Position = Vector2.new(0, 0.5), UDim2.new(0, left, 0.5, 0)
-			name.Position, name.Size = UDim2.fromOffset(left + 100, 0), UDim2.new(0, L.words - 102, 1, 0)
-		else
-			local first = math.floor((tall - L.tagHeight - L.name - 2) / 2)
-			tag.Position = UDim2.fromOffset(left, first)
-			name.Position, name.Size = UDim2.fromOffset(left + 2, first + L.tagHeight), UDim2.fromOffset(L.words, L.name + 4)
-		end
+	local page: BookDeck.Page
 
-		local have = 0
-		for j, charm in row.charms do
-			local found = haves[charm.id] == true
-			have += if found then 1 else 0
-			local inset = if compact then 1 else 4
-			local button, slot = Anim.tile({ Name = "Charm_" .. charm.id, Position = UDim2.fromOffset(left + L.words + (j - 1) * (L.slot + (if compact then 5 else 10)), inset),
-				Size = UDim2.fromOffset(L.slot, tall - inset * 2), ZIndex = 2, Parent = card }, { hover = 1.08, press = 0.94 })
-			slot.BackgroundTransparency = 0
-			slot.BackgroundColor3 = if found then color:Lerp(C.card, 0.68) else C.well
-			Ui.round(if compact then 4 else 7, slot)
-			local picture = CharmArt.picture(slot, charm.id, tall - inset * 2 - (if compact then 2 else 5), not found)
-			picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 2
-			if not found then
-				local mark = Ui.text({ Name = "Unknown", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.heading, TextSize = math.floor(tall * 0.42),
-					TextColor3 = C.soft, Text = "?", ZIndex = 4, Parent = slot })
-				Theme.outline(mark, nil, 0.1)
-			elseif fresh["charms:" .. charm.id] then
-				local new = Tag.new(slot, { tag = "new", text = "New", sparkle = false }, if compact then 7 else 10, if compact then 12 else 17)
-				new.AnchorPoint, new.Position, new.ZIndex = Vector2.new(1, 0), UDim2.new(1, 4, 0, -4), 5
-				Anim.stamp(new, 2.4, 16, 0.25)
+	-- the row's four figures side by side, and what filling it does
+	local function drawRow(holder: Frame, width: number, state: any, charm: Charms.Charm)
+		local row, have = Charms.row(charm.rarity) :: Charms.Row, haves(state)
+		local color = colorOf(row.rarity)
+		local found, full = Charms.count(have, row.rarity), Charms.full(have, row.rarity)
+		local y = BookView.heading(holder, compact, 0, width, string.upper(row.name), color, `{found}/{#row.charms}`)
+		local each = math.floor((width - M.space * 3) / 4)
+		local block = if compact then 2 else 3
+		for i, other in row.charms do
+			local mine, on = have[other.id] == true, other.id == charm.id
+			local button, body = Anim.tile({ Name = "Row_" .. other.id, Position = UDim2.fromOffset((i - 1) * (each + M.space), y), Size = UDim2.fromOffset(each, M.slot), Parent = holder }, { hover = 1.04, press = 0.95 })
+			body.BackgroundTransparency = 1
+			local border, face = BookPage.shades(color, mine)
+			local lip = M.power + (if compact then 3 else 8)
+			local panel = BookParts.panel({ Size = UDim2.fromScale(1, 1), Parent = body }, if on then C.text else border, face, lip, block)
+			if on then
+				Theme.glow(panel.root, color, 14, 0.35)
 			end
-			Tooltip.attach(button, function()
-				return tipOf(charm, row, found)
-			end, { tap = true })
+			local picture = CharmArt.picture(body, other.id, M.picture)
+			picture.ImageColor3 = if mine then Color3.new(1, 1, 1) else BookPage.shadow(color)
+			picture.Position, picture.ZIndex = UDim2.new(0.5, -M.picture / 2, 0, block * 2), 3
+			local power = Charms.Powers[other.perk]
+			local line = Ui.clear({ Name = "Power", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -block * 2), Size = UDim2.new(1, 0, 0, lip), ZIndex = 4, Parent = body })
+			Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = line })
+			Icons.new(power.icon, M.power, line).ZIndex = 4
+			local words = Ui.text({ Name = "Amount", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false, LayoutOrder = 2, ZIndex = 4, Parent = line,
+				TextColor3 = if mine then C.green else color:Lerp(C.text, 0.5), Text = Charms.says(other.perk, if mine then Charms.gives(have, other) else other.amount) })
+			Ui.value(words, M.power)
+			button.Activated:Connect(function()
+				Ui.onPress()
+				page.open(other.id)
+			end)
 		end
+		y += M.slot + M.space
 
-		local done = have == #row.charms
-		local after = left + L.words + #row.charms * (L.slot + (if compact then 5 else 10))
-		local number = Ui.text({ Name = "Have", Position = UDim2.fromOffset(after, 0), Size = UDim2.new(1, -after - L.button - left, 1, 0), TextWrapped = false,
-			TextColor3 = if done then C.green else C.soft, Text = `{have}/{#row.charms}`, Parent = card })
-		Ui.value(number, L.value)
+		-- the bar under them: what a full row gives
+		local gold = Theme.Faces.yellow[1]
+		local bonus = BookParts.panel({ Name = "FullRow", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(width, M.bonus), Parent = holder }, if full then gold else gold:Lerp(C.ink, 0.45),
+			gold:Lerp(C.ink, if full then 0.6 else 0.84), if compact then 4 else 7, block).root
+		local star = Icons.new("double", M.icon, bonus) :: any
+		star.Position, star.ZIndex = UDim2.new(0, if compact then 7 else 12, 0.5, -M.icon / 2 - 2), 3
+		local id = `charms:{row.rarity}:full`
+		local ready = full and not state.claimed[id]
+		local right = if compact then 108 else 172
+		local left = M.icon + (if compact then 14 else 24)
+		local words = Ui.text({ Name = "Doubles", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - right, 1, -(if compact then 4 else 8)), FontFace = Theme.Fonts.button, TextSize = M.text, TextScaled = true,
+			TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if full then C.gold else C.cream, ZIndex = 3, Parent = bonus,
+			Text = if full then "ROW COMPLETE: POWERS DOUBLED" else `FIND {#row.charms - found} MORE TO DOUBLE THESE POWERS` })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = M.text, MinTextSize = 8, Parent = words })
+		Theme.outline(words, nil, 0.1)
 		local coins = Ui.number(Economy.Charms.coins[row.rarity])
-		if done and not claimed then
-			local button = Ui.button({ parent = card, face = "lime", text = "CLAIM " .. coins, icon = "coin", glow = true, size = UDim2.fromOffset(L.button, tall - (if compact then 4 else 10)),
-				anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -(if compact then 4 else 8), 0.5, 0), textSize = L.pick }, function()
+		if ready then
+			local button = Ui.button({ parent = bonus, face = "lime", text = "CLAIM " .. coins, icon = "coin", glow = true, size = UDim2.fromOffset(right - 12, M.bonus - (if compact then 16 else 20)),
+				anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -(if compact then 6 else 12), 0.5, -2), textSize = if compact then 13 else 20 }, function()
 				claim(id)
 			end)
-			button.root.Name = "Reward_" .. id
+			button.root.Name, button.root.ZIndex = "Reward_" .. id, 4
 		else
-			local icon = Icons.new(if claimed then "check" else "coin", L.coin, card)
-			icon.AnchorPoint, icon.Position = Vector2.new(0, 0.5), UDim2.new(1, -L.button + 14, 0.5, 0)
-			local pay = Ui.text({ Name = "Pays", Position = UDim2.new(1, -L.button + 14 + L.coin + 6, 0, 0), Size = UDim2.new(0, L.button - L.coin - 24, 1, 0), TextWrapped = false,
-				TextColor3 = if claimed then C.green else C.gold, TextXAlignment = Enum.TextXAlignment.Left, Text = if claimed then "CLAIMED" else coins, Parent = card })
-			Ui.value(pay, L.value)
+			local pay = Ui.clear({ Name = "Pays", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(if compact then 8 else 14), 0, 0), Size = UDim2.new(0, right, 1, -(if compact then 4 else 8)), ZIndex = 3, Parent = bonus })
+			Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = pay })
+			Icons.new(if full then "check" else "coin", M.icon - (if compact then 8 else 14), pay).ZIndex = 3
+			local number = Ui.text({ Name = "Coins", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false, LayoutOrder = 2, ZIndex = 3, Parent = pay,
+				TextColor3 = if full then C.green else C.gold, Text = coins })
+			Ui.value(number, if compact then 17 else 26)
 		end
 	end
+	local tall = (if compact then 18 else 26) + M.slot + M.space + M.bonus
 
-	return {
-		root = root,
-		draw = function(state: any, fresh: { [string]: boolean })
-			local haves = state.charms or {}
-			local found = Charms.count(haves)
-			count.Text = `{found} of {Charms.Total} found`
-			fill(found / Charms.Total, if found == Charms.Total then "lime" else nil)
-			for i in Charms.Rows do
-				drawRow(state, haves, i, fresh)
-			end
+	page = BookDeck.new(parent, compact, position, size, "CharmPage", {
+		kind = "charms",
+		noun = "CHARMS",
+		sections = sections,
+		columns = { 4, 4 },
+		lines = 2,
+		art = function(holder, item, wide)
+			return CharmArt.picture(holder, item.id, wide)
 		end,
-		spot = function(id: string): Vector2?
-			for i, row in Charms.Rows do
-				if id == "charms:" .. row.rarity then
-					return Vector2.new(size.X - L.button / 2, top + (i - 0.5) * (height + L.gap))
-				end
-			end
-			return nil
+		status = function(state, item)
+			local charm = Charms.get(item.id) :: Charms.Charm
+			local have = haves(state)
+			local power, found = Charms.Powers[charm.perk], have[charm.id] == true
+			return { found = found, lines = {
+				{ icon = power.icon, text = Charms.says(charm.perk, if found then Charms.gives(have, charm) else charm.amount), color = if found then C.green else C.soft },
+				{ text = power.label, color = if found then Theme.Faces[power.hue][1]:Lerp(C.text, 0.45) else C.muted },
+			} }
 		end,
-	}
+		waiting = function(state, section)
+			local rarity = string.match(section.id, "%a+$") :: string
+			return if Charms.full(haves(state), rarity) and not state.claimed[section.id .. ":full"] then Economy.Charms.coins[rarity] else nil
+		end,
+		claim = function(section)
+			claim(section.id .. ":full")
+		end,
+		tip = function(state, item)
+			local charm = Charms.get(item.id) :: Charms.Charm
+			local found, power = haves(state)[charm.id] == true, Charms.Powers[charm.perk]
+			return { title = charm.name, kicker = if found then "In your cabinet" else "Not found yet", rarity = charm.rarity, icon = power.icon, color = colorOf(charm.rarity),
+				text = if found then charm.line else `Smash {charm.rarity} toys you won. 1 in {ODDS} of their Cores holds a charm you are missing.`,
+				rows = { { icon = power.icon, name = power.label, value = Charms.says(charm.perk, if found then Charms.gives(haves(state), charm) else charm.amount) } } }
+		end,
+		view = function(state, item)
+			local charm = Charms.get(item.id) :: Charms.Charm
+			local have = haves(state)
+			local found, full = have[charm.id] == true, Charms.full(have, charm.rarity)
+			local power, color = Charms.Powers[charm.perk], colorOf(charm.rarity)
+			local marks = { charm.id, tostring(state.claimed[`charms:{charm.rarity}:full`]) }
+			for _, other in (Charms.row(charm.rarity) :: Charms.Row).charms do
+				table.insert(marks, tostring(have[other.id]))
+			end
+			return {
+				key = `charms:{charm.id}:{found}`,
+				stage = { template = CharmArt.template(charm.id), front = -1, found = found, color = color, dark = BookPage.shadow(color) },
+				title = charm.name, color = color, found = found, tags = { Tag.rarity(charm.rarity) },
+				line = if found then charm.line else `Smash {charm.rarity} toys you won. It hides in their Cores.`,
+				stats = {
+					{ label = power.label, value = Charms.says(charm.perk, if full then Charms.gives(have, charm) else charm.amount), icon = power.icon, hue = power.hue },
+					{ label = "With a full row", value = Charms.says(charm.perk, charm.amount * Charms.Full), icon = "double", hue = "lime" },
+					{ label = "Finding it pays", value = Ui.number(Economy.Charms.find[charm.rarity]), icon = "coin", hue = "yellow" },
+					{ label = "Core it hides in", value = charm.rarity, icon = "core", hue = "violet" },
+					{ label = "Core odds", value = `1 in {ODDS}`, icon = "luck", hue = "cyan" },
+					{ label = "Full row pays", value = Ui.number(Economy.Charms.coins[charm.rarity]), icon = "coin_bag", hue = "orange" },
+				},
+				extra = { mark = table.concat(marks, ","), height = tall, draw = function(holder, width)
+					drawRow(holder, width, state, charm)
+				end },
+			}
+		end,
+	})
+	return page
 end
 
 return BookCharms

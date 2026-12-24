@@ -195,10 +195,12 @@ Economy.CodexRewards = {
 	machines = { 100, 500 },
 }
 
--- Charms (Charms.luau): how many Cores hold one, and the coins a full row pays once
+-- Charms (Charms.luau): how many Cores hold one, the coins a full row pays once (about 6 minutes of its
+-- rarity's income), and what finding one pays on the spot (about one). Their powers are in Charms.luau.
 Economy.Charms = {
 	chance = 1 / 8,
-	coins = { Common = 280, Uncommon = 800, Rare = 2900, Epic = 11000, Legendary = 32000, Mythic = 88000, Divine = 340000 },
+	coins = { Common = 850, Uncommon = 2400, Rare = 8700, Epic = 33000, Legendary = 96000, Mythic = 260000, Divine = 1000000 },
+	find = { Common = 140, Uncommon = 400, Rare = 1500, Epic = 5500, Legendary = 16000, Mythic = 44000, Divine = 170000 },
 }
 
 -- What a player on each rarity typically earns in a minute, Common to Divine: hand play with plain
