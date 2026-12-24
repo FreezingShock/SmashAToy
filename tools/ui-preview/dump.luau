@@ -829,6 +829,23 @@ do
 		Mock.step(4)
 		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
 	end
+	-- the two counters at their fullest: long numbers, a full bag and the change on the coins
+	for _, view in { { "hud-counters-phone", 844, 390, true }, { "hud-counters", 1280, 720, false } } do
+		rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = view[4]
+		camera.ViewportSize = if view[4] then Vector2.new(1280, 720) else Vector2.new(844, 390)
+		Hud.resize()
+		camera.ViewportSize = Vector2.new(view[2], view[3])
+		Hud.resize()
+		local rich = table.clone(busy)
+		rich.coins, rich.capacity, rich.bagVoxels, rich.bagValue = 98765432, 45000, 38250, 4200000
+		Hud.setState(rich)
+		Mock.step(2)
+		local after = table.clone(rich)
+		after.coins, after.bagVoxels = rich.coins + 1250000, 45000
+		Hud.setState(after)
+		Mock.step(0.8)
+		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
+	end
 	-- helping in somebody's Arcade: their toy, the team, and the end of it
 	for _, view in { { "hud-coop-phone", 844, 390, true }, { "hud-coop", 1280, 720, false } } do
 		rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = view[4]
