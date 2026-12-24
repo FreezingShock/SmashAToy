@@ -2,6 +2,7 @@
 -- Pure: everything in an Arcade that a button builds (docs/areas/tycoon.md), in the order the buttons come.
 -- What a player has built is `data.built`; a table without it (a room nobody owns, a test) has everything.
 local Economy = require(script.Parent.Economy)
+local Layout = require(script.Parent.MapLayout)
 
 export type Build = {
 	id: string,
@@ -59,6 +60,12 @@ function Builds.all(): { [string]: boolean }
 		out[id] = true
 	end
 	return out
+end
+
+-- where a room's button is in the world, on the floor
+function Builds.spot(plot: number, id: string): Vector3
+	local room, at = Layout.rooms[plot], byId[id].at
+	return CFrame.new(room.x, 0, room.z) * CFrame.Angles(0, math.rad(room.yaw), 0) * Vector3.new(at[1], 0, at[2])
 end
 
 -- What a save from before the buttons had, frozen: those players keep all of it. Things added to the list

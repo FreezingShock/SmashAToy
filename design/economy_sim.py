@@ -36,6 +36,16 @@ START,EVERY=ticket('start'),ticket('premium' if '--premium' in sys.argv else 'ev
 _c=re.search(r'Economy\.Charms = \{(.*?)\n\}',LUAU,re.S).group(1)
 CHARM=0 if '--no-charms' in sys.argv else 1/float(re.search(r'chance = 1 / (\d+)',_c).group(1))
 CHARM_PAY=[float(x) for x in re.findall(r'[A-Z]\w+ = (\d+)',_c)]
+# the build buttons (docs/areas/tycoon.md): prices, what each waits for, and the gear bought at each. The Toy
+# Cannon is not in this sim, nor is what comes after it. --no-builds starts with a finished Arcade
+_b=re.search(r'Economy\.Builds = \{(.*?)\n\}',LUAU,re.S).group(1)
+BUILD={k:float(v) for k,v in re.findall(r'\b([a-z]\w*) = (\d+)',_b)}
+BUILD.update({k:price(int(t),float(m)) for k,t,m in re.findall(r'\b([a-z]\w*) = Economy\.price\((\d), ([\d.]+)\)',_b)})
+_l=(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Builds.luau').read_text()
+AFTER={i:re.findall(r'"(\w+)"',a) for i,a in re.findall(r'\{ id = "(\w+)".*?after = \{(.*?)\}',_l)}
+BUILDS=[] if '--no-builds' in sys.argv else [i for i in AFTER if i in BUILD and i!='rebirth']
+AT=dict(claw='bench',magnet='bench',core='bench',frenzy='bench',bag='bags',buyer='buyer') if BUILDS else {}
+STROLL=6 # seconds to walk to a button and watch it
 UNLOCK=[0,300,650,3500,52000,220000,600000] # next rarity, once the claw machine is at stage 3
 STAGE=[[30,45],[250,400],[1300,2000],[4800,7200],[75000,110000],[280000,420000],[450000,670000]] # stages 2 and 3
 STAGE_VALUE=[1,1.05,1.1] # what toys from that stage are worth; rarities already passed are at stage 3
@@ -201,6 +211,18 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
     return cache[k]
   keep,ready=0,0
   charms=[0]*7;cr=random.Random(seed+1000) # its own dice, so the rest of a run rolls the same with or without charms
+  stood={'pad','sell'}
+  def build(c,T):
+    for _ in range(3):
+      open_=[i for i in BUILDS if i not in stood and all(a in stood for a in AFTER[i])][:3]
+      for i in open_:
+        p=min(BUILD[i],c) if i=='claw' else BUILD[i]
+        # the guide's rule (shared/Goals): not with the coins the next play needs, and the claw's next step
+        # first when that is cheaper
+        step=(STAGE[tier][stage-1] if stage<3 else UNLOCK[tier+1]) if stage<3 or tier<6 else 1e12
+        if (i=='claw' or p<=step) and c-p>=(0 if i=='claw' else TOYS[tier]['play']): c-=p;T+=STROLL;stood.add(i);ev_.append((T/60,'build '+i))
+    return c,T
+  c,T=build(c,T)
   while T<maxT:
     if KEEPERS:
       while keep<len(KCOST) and c*.34>=KCOST[keep]: c-=KCOST[keep];keep+=1;ev_.append((T/60,'keeper%d'%keep))
@@ -220,11 +242,12 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
       if charms[best]==4: c+=CHARM_PAY[best];run+=CHARM_PAY[best];ev_.append((T/60,'charms%d'%(best+1)))
     if best==0 and c-paid<TOYS[0]['play']: c+=TOYS[0]['play'] # broke players play Common for free
     if goal and tier==6 and run>=goal: return T,ev_,n,earned,w
+    c,T=build(c,T)
     while True:
       cur=max(E(i,u) for i in range(tier+1));o=[]
       gain=lambda v:max(E(i,v) for i in range(tier+1))-cur
       for k in UP:
-        if u[k]<len(UP[k]):
+        if u[k]<len(UP[k]) and (k not in AT or AT[k] in stood):
           v=dict(u);v[k]+=1;v['dps']=dps(w,v['frenzy']);p=UP[k][u[k]]
           # gear with a small effect is still bought once it is cheap for what the player makes
           o.append((p/max(gain(v),cur*(.006 if k in ('magnet','core','frenzy') else 1e-6)),k,p))
@@ -269,7 +292,7 @@ def report(who):
   med=lambda f:round(st.median(f(x) for x in R),1)
   tt=lambda x,k:next((t for t,e in x[1] if e==k),999)
   out=[' '.join(map(str,[name,'longest wait before Divine',med(lambda x:max(b[0]-a[0] for a,b in zip(x[1],x[1][1:]) if b[0]<=tt(x,'TIER7'))),'first buy',med(lambda x:x[1][0][0]),*['T%d %s'%(i,med(lambda x:tt(x,'TIER%d'%i))) for i in range(2,8)],
-    'toys',med(lambda x:x[2]),'charm rows full',med(lambda x:sum(e.startswith('charms') for _,e in x[1])),'a weapon at the top',med(lambda x:tt(x,'TOPWEAPON')),'everything',med(lambda x:x[0]/60),'longest wait',med(lambda x:max(b[0]-a[0] for a,b in zip(x[1],x[1][1:])))]))]
+    'toys',med(lambda x:x[2]),'charm rows full',med(lambda x:sum(e.startswith('charms') for _,e in x[1])),'a weapon at the top',med(lambda x:tt(x,'TOPWEAPON')),'last button',med(lambda x:max([t for t,e in x[1] if e.startswith('build')] or [0])),'first five minutes',med(lambda x:sum(not e.startswith('build') for t,e in x[1] if t<=5)),'everything',med(lambda x:x[0]/60),'longest wait',med(lambda x:max(b[0]-a[0] for a,b in zip(x[1],x[1][1:])))]))]
   out.append('   coins a minute by rarity '+str([round(sum(x[3][i][1] for x in R)/max(sum(x[3][i][0] for x in R),.01)) for i in range(7)]))
   rr=random.Random(5);n=3000
   for t,c in ((0,0),(6,0),(6,len(UP['claw']))):

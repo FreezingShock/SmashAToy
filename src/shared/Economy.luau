@@ -190,27 +190,27 @@ function Economy.price(tier: number, minutes: number): number
 	return math.floor(coins / step + 0.5) * step
 end
 
--- What the buttons that build the Arcade cost, by id (shared/Builds): cheap, under nine minutes of play for all
+-- What the buttons that build the Arcade cost, by id (shared/Builds): cheap, under five minutes of play for all
 -- of them. The Toy Cannon's is Economy.Cannon.build; the golden arch is a VIP's, free.
 Economy.Builds = {
 	claw = 50, -- what a new player starts with
-	rail = Economy.price(1, 0.4),
-	bench = Economy.price(1, 0.5),
-	shelves = Economy.price(1, 0.6),
-	bags = Economy.price(1, 0.7),
-	drop = Economy.price(2, 0.5),
-	plants = Economy.price(2, 0.3),
-	chute = Economy.price(2, 0.6),
-	zone1 = Economy.price(2, 0.4),
-	buyer = Economy.price(2, 0.6),
-	zone2 = Economy.price(3, 0.4),
-	charms = Economy.price(3, 0.3),
-	art = Economy.price(3, 0.3),
-	keepers = Economy.price(3, 0.5),
-	zone3 = Economy.price(4, 0.4),
-	trim = Economy.price(4, 0.3),
-	zone4 = Economy.price(5, 0.4),
-	rebirth = Economy.price(7, 0.5),
+	rail = Economy.price(1, 0.2),
+	bench = Economy.price(1, 0.25),
+	shelves = Economy.price(1, 0.3),
+	bags = Economy.price(1, 0.35),
+	drop = Economy.price(2, 0.25),
+	plants = Economy.price(2, 0.15),
+	chute = Economy.price(2, 0.3),
+	zone1 = Economy.price(2, 0.2),
+	buyer = Economy.price(2, 0.3),
+	zone2 = Economy.price(3, 0.2),
+	charms = Economy.price(3, 0.15),
+	art = Economy.price(3, 0.15),
+	keepers = Economy.price(3, 0.25),
+	zone3 = Economy.price(4, 0.2),
+	trim = Economy.price(4, 0.15),
+	zone4 = Economy.price(5, 0.2),
+	rebirth = Economy.price(7, 0.25),
 } :: { [string]: number }
 
 -- Keepers: toys bought once for coins, which rebuild after every smash (shared/Keepers). One stands on the pad
