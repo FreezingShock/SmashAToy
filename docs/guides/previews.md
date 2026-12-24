@@ -48,6 +48,19 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Signs:** `lune run tools/ui-preview/signs /tmp/s`, then `render.mjs /tmp/s/sign.json /tmp/s/signs` about 15 names at a time, then `trail.mjs /tmp/s 0,1,2` with the numbers it printed.
 - **Teleport:** `lune run tools/ui-preview/teleport /tmp/tp [phone|desktop] [seed]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
 
+## Tycoon buttons (mockup, not in the game)
+
+An empty Arcade that is bought button by button, waiting for Nate's reaction. `tools/tycoon/things.json` is the order and prices, `engine.js` the button and the build animation, `clips.json` the films. From the game folder:
+
+```
+lune run tools/tycoon/export /tmp/ty && node tools/ui-preview/render.mjs /tmp/ty/sign.json /tmp/ty/signs "" "" 1
+lune run tools/tycoon/sign /tmp/tysign.json && node tools/ui-preview/render.mjs /tmp/tysign.json /tmp/ty/cards
+python3 tools/tycoon/pack.py /tmp/ty /tmp/tysign_prices.json /tmp/ty/data.json
+node tools/tycoon/film.mjs /tmp/ty/data.json /tmp/ty/films claw 0.5,2.4,6     # stills; no times films it, run 4 at once
+python3 tools/tycoon/sound.py /tmp/ty/films
+python3 tools/tycoon/site.py /tmp/ty/data.json /tmp/ty/films /tmp/ty/cards /tmp/ty/site 0.187.0     # the page to walk around in
+```
+
 ## Characters
 
 `lune run tools/ui-preview/cast /tmp/cast.json`, then `node tools/ui-preview/world.mjs /tmp/cast.json /tmp/cast`: everyone from the front and back.
