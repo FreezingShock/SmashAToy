@@ -103,13 +103,13 @@ end
 -- what a machine's next step changes
 local function gains(id: string, stop: any, tier: number, stage: number): { Row }
 	if tier < 1 then
-		return { { name = "Toys a round", now = "1" }, { name = "Paid with", now = "Fuses" } }
+		return { { name = "Toys", now = "1" }, { name = "Paid with", now = "Fuses" } }
 	end
 	if stop.tier > tier then
 		if id == "claw" then
 			local was, will = Economy.ToyTiers[tier], Economy.ToyTiers[stop.tier]
-			return { { name = "A toy is worth", now = Ui.number(was.value), next = Ui.number(will.value), unit = "coins" },
-				{ name = "A coin play costs", now = Ui.number(was.playCost), next = Ui.number(will.playCost), unit = "coins", cost = true } }
+			return { { name = "Toy value", now = Ui.number(was.value), next = Ui.number(will.value), unit = "coins" },
+				{ name = "Coin cost", now = Ui.number(was.playCost), next = Ui.number(will.playCost), unit = "coins", cost = true } }
 		end
 		return { { name = "New toys", now = Rarity.Order[tier], next = Rarity.Order[stop.tier] } }
 	end
@@ -276,12 +276,12 @@ local function gets(body: Instance, card: Facts, x: number, y: number, width: nu
 		local color = if one.cost then C.orange elseif one.unit == "coins" then C.gold elseif one.unit == "bag" then C.blue else C.green
 		local line = Ui.box({ Name = "Get" .. i, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(width, size.plate),
 			BackgroundColor3 = C.well:Lerp(color, 0.07), Parent = body }, 9)
-		local named = math.floor(width * 0.36)
+		local named = math.floor(width * 0.4)
 		local plate = Ui.box({ Name = "Plate", Position = UDim2.fromOffset(3, 3), Size = UDim2.new(0, named, 1, -6), BackgroundColor3 = C.text, Parent = line }, 4)
 		Theme.gradient(plate, { color:Lerp(C.ink, 0.12), color:Lerp(C.ink, 0.45) })
 		Ui.box({ Name = "Edge", Position = UDim2.fromOffset(named + 3, 3), Size = UDim2.new(0, 3, 1, -6), BackgroundColor3 = color, Parent = line }, 0)
 		Ui.rim(line, color)
-		local name = text(line, "Name", string.upper(one.name), UDim2.fromOffset(11, 3), UDim2.new(0, named - 16, 1, -6), size.small, C.text, Theme.Fonts.button, 0.13)
+		local name = text(line, "Name", string.upper(one.name), UDim2.fromOffset(9, 3), UDim2.new(0, named - 11, 1, -6), size.small, C.text, Theme.Fonts.button, 0.13)
 		name.ZIndex = 3
 
 		-- both values and their coins on one middle line, smaller when the numbers are long
@@ -347,8 +347,8 @@ local function button(body: Instance, name: string, face: string, press: Press, 
 	return act
 end
 
-local FULL: Sizes = { w = 440, pad = 18, title = 28, tag = 40, word = 21, plate = 48, small = 19, value = 28, button = 54, action = 27, gap = 13 }
-local SMALL: Sizes = { w = 512, pad = 12, title = 20, tag = 30, word = 14, plate = 34, small = 14, value = 19, button = 44, action = 20, gap = 9 }
+local FULL: Sizes = { w = 440, pad = 18, title = 28, tag = 40, word = 21, plate = 48, small = 26, value = 28, button = 54, action = 27, gap = 13 }
+local SMALL: Sizes = { w = 512, pad = 12, title = 20, tag = 30, word = 14, plate = 34, small = 19, value = 19, button = 44, action = 20, gap = 9 }
 local LEFT = 276 -- a phone's card: the words' width, with the buttons right of them
 
 -- how far the coins are, while they are short: moved in place, because they change all the time
@@ -439,7 +439,7 @@ local function draw()
 			y += size.button + 10
 		end
 	elseif said.note then
-		local note = text(body, "Note", said.note, UDim2.fromOffset(x, y), UDim2.fromOffset(wide, tall), size.small + 2, C.green, Theme.Fonts.name, 0.1)
+		local note = text(body, "Note", said.note, UDim2.fromOffset(x, y), UDim2.fromOffset(wide, tall), size.action - 6, C.green, Theme.Fonts.name, 0.1)
 		note.TextWrapped = true
 		y += tall
 	end
