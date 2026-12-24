@@ -169,7 +169,8 @@ end
 do
 	check(Store.perk("sell", {}, {}) == 1, "nothing changes without passes")
 	check(Store.perk("sell", { double_coins = true }, { double = 5 }) == 3, "two doubles make triple")
-	check(math.abs(Store.perk("recharge", { quick_fuse = true }, { quick = 5 }) - 0.3) < 1e-9, "recharge shares multiply")
+	check(math.abs(Store.perk("recharge", { quick_fuse = true }, {}) - 0.6) < 1e-9, "Quick Fuse leaves 60% of the wait")
+	check(Store.perk("luck", {}, { luck = 5 }) == 2 and Store.perk("luck", {}, {}) == 1, "a Lucky Potion doubles")
 	check(Store.perk("reach", { mega_magnet = true }, {}) == 3, "the magnet reaches three times as far")
 	local data = Rules.newData()
 	Rules.give(data, { coins = 500 })
@@ -394,14 +395,14 @@ check(not named("Deal_first_warmup") and named("Deal_first_smash"), "a used deal
 local before = state().coins
 buyNow("first_smash")
 local after = state()
-check(after.coins == before + 1000 and after.tools.drill, "a test purchase gives coins and the tool")
+check(after.coins == before + 1500 and after.tools.drill, "a test purchase gives coins and the tool")
 local topped = after.store.boosts.double -- a number, since the mock hands over the server's own table
 check(topped > double, "boost time adds up")
 toServer:FireServer("buyRobux", "first_smash")
 toServer:FireServer("buyRobux", "unlimited_bag")
 toServer:FireServer("buyRobux", { "coins_6" })
 toServer:FireServer("buyRobux", "nonsense")
-check(state().coins == before + 1000, "made-up and used-up requests do nothing")
+check(state().coins == before + 1500, "made-up and used-up requests do nothing")
 
 -- the coin menu: every card can be described
 menu("upgrades")

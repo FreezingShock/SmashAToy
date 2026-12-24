@@ -1,0 +1,19 @@
+{
+ "id": "can-i-have-it",
+ "title": "Get it for me, dear",
+ "music": "loose_change",
+ "hook": "get toys at the *claw machine* | for me, *dear!*",
+ "hook_read": "Get toys at the claw machine for me, dear!",
+ "line": "She says jump, you smash 😇🔨",
+ "cuts": [
+  {"shot": "C1", "from": "phase=carry+0.7", "len": 2.2},
+  {"shot": "C1", "from": "shown-3.4", "len": 2.5, "in": "flash", "say": "ooh, *that* one!"},
+  {"shot": "S1", "from": "hit-0.3", "len": 1.6, "in": "whip", "say": "smash it *now!*"},
+  {"shot": "$2", "from": "sale-0.2", "len": 1.9, "in": "punch", "say": "can you *sell it* for me?"},
+  {"shot": "C5", "from": "shown-2.5", "len": 1.6, "in": "flash", "say": "now a *bigger* one, dear!"},
+  {"shot": "S4", "from": "big-0.6", "zoom": 1.3, "y": 0.4, "len": 1.9, "in": "whip", "say": "drop an *anvil* on it!"},
+  {"shot": "S6", "from": "big-1.3", "len": 1.9, "in": "punch", "say": "i want the *biggest* one!"},
+  {"shot": "S7", "from": "big-0.4", "len": 2.2, "in": "flash", "say": "*nuke it,* dear!"}
+ ],
+ "cover": {"at": 0.3, "text": "smash it | *now,* dear!"}
+}

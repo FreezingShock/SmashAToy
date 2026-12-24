@@ -215,7 +215,7 @@ function ClawGame.play(session: any, tier: any)
 		tier = tier,
 		phase = "aim",
 		start = now,
-		deadline = now + Economy.Qte.aimTime,
+		deadline = now + Config.Insert.Time + Economy.Qte.aimTime,
 		freeAt = now,
 		fee = fee,
 		ticket = ticket and not lucky,
@@ -231,7 +231,8 @@ function ClawGame.play(session: any, tier: any)
 		deadline = round.deadline,
 		tier = tier,
 		fee = fee,
-		ticket = round.ticket, -- the screen feeds a stub from the stand
+		ticket = round.ticket,
+		item = if ticket then "ticket" else "coin", -- what the screen puts into the machine
 		level = session.data.upgrades.claw,
 		bonus = stageValue(session, tier),
 	})

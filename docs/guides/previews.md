@@ -69,7 +69,7 @@ lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [skip] [cards=push_left
 node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
 ```
 
-Other cards: `twin`, `scramble`, `trait_golden` (any trait), `none`. Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal.
+Other cards: `twin`, `scramble`, `trait_golden` (any trait), `none`. Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal. `insert` starts before PLAY is pressed, to see the ticket go in (`coin`: without tickets; it works for `drop` and `cannon` too), and `only` stops right after it.
 
 ## Toy Drop
 
@@ -98,7 +98,7 @@ lune run tools/weapons/film hammer /tmp/hammer.jsonl r15 3
 node tools/weapons/render.mjs /tmp/hammer.jsonl /tmp/hammer.mp4
 ```
 
-Add `burger_frog player` to see it through the fight camera (`playerbig` for a Colossal toy); it prints the jumps and how often the toy hides the player. Every run of a combo differs, so judge the camera on several: `FROM=1` to `FROM=6`. To hear it, put `SOUNDS=/tmp/hammer.json` before the film command, then `python3 tools/weapons/sound.py /tmp/hammer.json /tmp/hammer.mp4 /tmp/heard.mp4`. Film both bodies (`r6`, `r15`). Add `burger_frog free` for a click with no toy near. `SQUEEZE=1` pulls Roblox's own camera in to the player's head from 2 to 5 seconds, as the real game does with something close behind them.
+Add `burger_frog player` to see it through the fight camera (`playerbig` for a Colossal toy); it prints the jumps and how often the toy hides the player. Every run of a combo differs, so judge the camera on several: `FROM=1` to `FROM=6`. To hear it, put `SOUNDS=/tmp/hammer.json` before the film command, then `python3 tools/weapons/sound.py /tmp/hammer.json /tmp/hammer.mp4 /tmp/heard.mp4`. Film both bodies (`r6`, `r15`). Add `burger_frog free` for a click with no toy near, `burger_frog final` (`finalbig` for a Colossal) for the finishing blow (the black bars are not drawn). `SQUEEZE=1` pulls Roblox's own camera in to the player's head from 2 to 5 seconds, as the real game does with something close behind them.
 
 Smashing, then picking the pieces up from second 3.5, with the play screen laid over it (add `phone` at the end for a phone):
 

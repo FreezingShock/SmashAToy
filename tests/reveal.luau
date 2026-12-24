@@ -126,7 +126,7 @@ named("Opening"):FindFirstChild("Dark").Activated:Fire() -- while it shakes: too
 Mock.step(0.8)
 named("Opening"):FindFirstChild("Dark").Activated:Fire()
 Mock.step(0.1)
-check(prizes() == "dynamite rocket coins" and said("+5,000") and named("TakeReward"), "a press lands everything at once, counted to the end")
+check(prizes() == "dynamite rocket coins nuke" and said("+7,500") and named("TakeReward"), `a press lands everything at once, counted to the end: {prizes()}`)
 through()
 
 -- one small thing is over with one press

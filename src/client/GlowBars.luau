@@ -199,10 +199,15 @@ local function drop(cage: Cage, line: Line)
 	end
 end
 
-function GlowBars.clear(cage: Cage)
+-- hands the blocks back but keeps the trace, for a cage that is only out of room for now
+function GlowBars.hide(cage: Cage)
 	for _, line in cage.live do
 		drop(cage, line)
 	end
+end
+
+function GlowBars.clear(cage: Cage)
+	GlowBars.hide(cage)
 	cage.live, cage.traced, cage.count = {}, false, 0
 end
 
