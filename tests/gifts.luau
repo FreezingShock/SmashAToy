@@ -20,6 +20,7 @@ local function load(name)
 	return Mock.require(shared:FindFirstChild(name))
 end
 local Store, StoreIds, Rules, Economy = load("Store"), load("StoreIds"), load("Rules"), load("Economy")
+Store.Gifting = true -- parked in the game for now; tests/shop.luau covers that
 
 -- deals grow with what was earned ------------------------------------------------------
 do

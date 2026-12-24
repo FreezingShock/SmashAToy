@@ -39,7 +39,7 @@ rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
 local images = write.images(load, true)
 local Store, StoreIds, Hud = load("Store"), load("StoreIds"), screen("Hud")
 Store.Open = true
-for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members, StoreIds.gifts } do
+for _, group in { StoreIds.passes, StoreIds.products, StoreIds.gifts } do
 	for id in group do
 		group[id] = 1
 	end

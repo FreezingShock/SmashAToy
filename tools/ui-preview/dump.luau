@@ -236,7 +236,7 @@ shop("shop")
 shop("shop-item", nil, { "Deal_boom_box" })
 screen("Prices").load = nothing -- the test engine's own prices are made up
 Store.Open = true
-for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members, StoreIds.gifts } do
+for _, group in { StoreIds.passes, StoreIds.products, StoreIds.gifts } do
 	for id in group do
 		group[id] = 1
 	end
@@ -338,6 +338,15 @@ for name, window in { ["odds-crew"] = true, ["crew-win"] = false } do
 		return { draw = function() end }
 	end)
 end
+-- a charm found while a window was open, once that is closed
+shoot("charm-ticket", function(root, compact)
+	local Popups = screen("Popups")
+	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+	Popups.place({ x = 0.5, inset = 0, top = 60, low = false })
+	Popups.notice({ text = "Headphones! Arcade Bits 4/4, row complete", kind = "charm", charm = "headphones", rarity = "Rare", tone = "good" })
+	Mock.step(0.9)
+	return { draw = function() end }
+end)
 -- a charm found, at the longest line there is
 shoot("charm-found", function(root, compact)
 	local Popups = screen("Popups")
@@ -663,10 +672,10 @@ do
 	Hud.closePanel()
 	-- the upgrade card beside a machine, one step from a new rarity, and the card that follows it
 	local Card = screen("UpgradeCard")
-	local function upgradeCard(name: string)
+	local function upgradeCard(name: string, subject: string?, with: { [string]: any }?)
 		local part = Mock.Instance.new("Part", Mock.workspace)
 		local prompt = Mock.Instance.new("ProximityPrompt", part)
-		prompt:SetAttribute("UpgradeCard", "claw")
+		prompt:SetAttribute("UpgradeCard", subject or "claw")
 		prompt.Enabled = true
 		-- the card picks the machine nearest the character
 		local player = Mock.game:GetService("Players").LocalPlayer
@@ -677,6 +686,9 @@ do
 		end
 		local near = table.clone(state)
 		near.tier, near.clawStage, near.coins = 3, 3, 16000
+		for key, value in with or {} do
+			near[key] = value
+		end
 		Hud.setState(near)
 		Card.setState(near)
 		Mock.game:GetService("ProximityPromptService").PromptShown:Fire(prompt)
@@ -690,6 +702,13 @@ do
 	end
 	Card.init(function() end)
 	upgradeCard("upgradecard")
+	upgradeCard("upgradecard-short", nil, { tier = 5, clawStage = 2, coins = 68852 })
+	upgradeCard("upgradecard-top", nil, { tier = 7, clawStage = 3 })
+	upgradeCard("upgradecard-gear", "gear:magnet", { coins = 3000 })
+	upgradeCard("upgradecard-bag", "gear:bag", { coins = 10 })
+	Mock.lastInput = require("@lune/roblox").Enum.UserInputType.Gamepad1
+	upgradeCard("upgradecard-gamepad", "gear:magnet", { coins = 3000 })
+	Mock.lastInput = nil
 	Hud.open("upgraded", { tab = "claw", item = "3 3 4" })
 	Mock.step(0.8)
 	screens.upgraded = write.gui(gui:FindFirstChild("Root"))
@@ -773,6 +792,10 @@ do
 	screens["clawpath-phone"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
 	upgradeCard("upgradecard-phone")
+	upgradeCard("upgradecard-short-phone", nil, { tier = 5, clawStage = 2, coins = 68852 })
+	upgradeCard("upgradecard-top-phone", nil, { tier = 7, clawStage = 3 })
+	upgradeCard("upgradecard-gear-phone", "gear:magnet", { coins = 3000 })
+	upgradeCard("upgradecard-bag-phone", "gear:bag", { coins = 10 })
 	Hud.open("upgraded", { tab = "claw", item = "3 3 4" })
 	Mock.step(0.8)
 	screens["upgraded-phone"] = write.gui(gui:FindFirstChild("Root"))

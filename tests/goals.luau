@@ -64,6 +64,20 @@ id, goal = step({ bagValue = 90, bagVoxels = 220, toy = { name = "x", left = 1, 
 check(id == "sell" and goal.count == "BAG FULL", "a full bag does not come first")
 id, goal = step({ stash = { {} } })
 check(goal.action == "items", "a waiting toy sends the player to the claw")
+-- after a new player's first sale the card moves on to the claw, whatever was left behind
+local function sold(over: { [string]: any }): string
+	local s = { grabs = 0, loose = 15, looseVoxels = 90, coins = 120 }
+	for key, value in over do
+		s[key] = value
+	end
+	return (step(s))
+end
+check(sold({}) == "win", "parts left on the pad hold a new player back from the claw")
+check(sold({ bagValue = 40, bagVoxels = 60 }) == "win", "parts picked up in passing send a new player back to sell")
+check(sold({ sold = false }) == "grab", "before the first sale the parts are picked up")
+check(sold({ looseCore = true }) == "grab", "a new player leaves a Core behind")
+check(sold({ bagValue = 90, bagVoxels = 220 }) == "sell", "a full bag is sold first")
+check(sold({ grabs = 1 }) == "grab", "after the first claw play parts count again")
 -- out in the hall, whoever buys parts closest by
 local function hall(cart: boolean): any
 	return Goals.now(state({ bagValue = 40, bagVoxels = 110, won = { x = 1 }, plot = 1, cart = "cart" }), true, cart)

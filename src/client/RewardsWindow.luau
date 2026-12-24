@@ -108,17 +108,6 @@ function RewardsWindow.opening(): boolean
 	return scene ~= nil and scene.root.Parent ~= nil
 end
 
--- how much less a member pays for the small items in the shop, at most
-local function memberCut(): number
-	local most = 0
-	for _, item in Store.All do
-		if item.member then
-			most = math.max(most, 1 - item.member / item.price)
-		end
-	end
-	return math.floor(most * 100)
-end
-
 local function place(stage: Rewards.Stage): number
 	return (select(2, Rewards.get(stage.id)))
 end
@@ -318,7 +307,7 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 		local perks = RewardParts.rows(plus.body, 0, 0, rowWide, 3, compact, COLORS.premium)
 		perks[1].write({ icon = "gem", name = "Member", value = if member then "Yes" else "Not yet", color = if member then C.green else C.muted })
 		perks[2].write({ icon = "ticket", name = "Claw tickets", value = `x{Economy.Tickets.every / Economy.Tickets.premium} speed`, color = if member then C.green else C.pink })
-		perks[3].write({ icon = "deal", name = "Shop prices", value = if Store.Open then `-{memberCut()}%` else "Soon", color = if member and Store.Open then C.green else C.gold })
+		perks[3].write({ icon = "deal", name = "Shop prices", value = if Store.Open then "-10 to 20%" else "Soon", color = if Store.Open then C.green else C.gold })
 		local see = Ui.button({ parent = plus.body, face = "cyan", text = if compact then "PERKS" else "SEE PERKS", glow = false, size = UDim2.fromOffset(buttonWide, math.min(bodyHigh, if compact then 46 else 64)), anchor = Vector2.new(1, 0.5),
 			position = UDim2.fromScale(1, 0.5), textSize = if compact then 18 else 26 }, function()
 			go("premium")
@@ -488,8 +477,8 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 		local cards = {
 			{ id = "Tickets", icon = "ticket", title = if compact then "Fast Tickets" else "Faster Tickets", color = C.pink, big = `x{math.floor(slow / fast * 10 + 0.5) / 10}`, tag = on,
 				note = `A claw ticket every {Rich.paint(RewardParts.clock(fast), C.green)} of play, not every {Rich.paint(RewardParts.clock(slow), C.gold)}.` },
-			{ id = "Shop", icon = "deal", title = if compact then "Shop Prices" else "Lower Shop Prices", color = C.gold, big = `-{memberCut()}%`, tag = if Store.Open then on else later,
-				note = `Up to {Rich.paint(memberCut() .. "% off", C.green)} smaller items in the Robux shop{if Store.Open then ", every day." else ", from the day it opens."}` },
+			{ id = "Shop", icon = "deal", title = if compact then "Shop Prices" else "Lower Shop Prices", color = C.gold, big = "-10%", tag = if Store.Open then { tag = "premium", text = "Roblox Plus", theme = "premium" } else later,
+				note = `With {Rich.paint("Roblox Plus", C.blue)}, Roblox takes {Rich.paint("10% off", C.green)} the whole Robux shop, and {Rich.paint("20%", C.green)} from the third month.` },
 			{ id = "Label", icon = "gem", title = if compact then "Your Label" else "Premium Label", color = COLORS.premium, tag = on,
 				note = "By your name: over your head, in the player list and on your card." },
 			{ id = "Soon", icon = "gift", title = if compact then "Coming Soon" else "More to Come", color = Theme.Faces.violet[1], tag = { tag = "soon", text = "Coming soon" },
