@@ -13,7 +13,7 @@ Two commands and one yes. Film files, marks and keys: [film guide](../../../docs
 3. **Show the whole script and stop.** Paste the script's table, ending, cover and captions into the reply, in full. Nothing is voiced, filmed or cut until the user says yes. Change what they ask and show it again.
 4. **Build** on the computer with the voices: `python tools/film/make.py build <id> --ok <code>`. The code is the one `script` printed; any edit changes it. In a cloud thread, hand this to the thread that uses the user's computer, with the commit and the command.
 5. **Look** at the cover and a few stills. A `CHECK` line is a fault: fix it.
-6. **Gallery.** Copy the video's folder to the shared files `marketing/organic/clips/<id>/`, and add its `info.json` to `clips/index.json` without dropping the others. The dashboard's Videos page reads it live. Post nothing to any app.
+6. **Gallery.** Copy the video's folder to the shared files `marketing/organic/clips/<id>/`, and add its `info.json` to `clips/index.json` without dropping the others. The dashboard's Videos page reads it live. Post nothing to any app. The user downloads it there with SAVE VIDEO and SAVE COVER.
 
 Once per computer: `python tools/film/make.py setup --takes <dir> --voices <dir> --clips <dir> --voice-python <voice folder>/env/Scripts/python.exe`. It needs `pillow` and `numpy` in the Python that runs it, and `ffmpeg`.
 
@@ -32,6 +32,8 @@ Only the computer with Studio and OBS: [film guide](../../../docs/guides/film.md
 ## Lessons
 
 - Instagram and TikTok allow 5 hashtags; YouTube ignores all of them above 60.
+- A file over 20 MB cannot be sent from the user's computer to the shared files. Zip the video's folder, split it into parts under 20 MB, note the zip's sha256, then join the parts with `cat` here and check it.
+- Cut with the video's own voice (no `--voice`), or the folder gets the voice's name on the end.
 
 ## Improve this skill
 
