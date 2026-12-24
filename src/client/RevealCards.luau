@@ -206,7 +206,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 		chip({ tag = "double", text = "Double roll" })
 	end
 	if result.golden then
-		chip({ tag = "first", text = "Golden play!" })
+		chip({ tag = "first", text = "Lucky Play!" })
 	end
 	if result.first == "rarity" then
 		chip({ tag = "first", text = `First {toy.rarity}!` })

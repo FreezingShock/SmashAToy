@@ -68,7 +68,7 @@ check(not string.find(tostring(run("preset", "mid")), "ERROR", 1, true), "and th
 
 -- the toy the claw won is the toy that gets smashed. The claw can win one far rarer than the machine, which
 -- takes more hits than this shot has, so here such a toy is no tougher than the machine's own.
-Arcade.load("Economy").Pool.ease = 1
+Mock.require(Arcade.shared:FindFirstChild("Economy")).Pool.ease = 1
 film({ "C2", "S9" }, 200)
 local prize = string.match(said("prize shot=C2") or "", "toy=([%w_]+)")
 check(prize and prize ~= "none", "the claw says what it won:\n" .. table.concat(lines, "\n"))
