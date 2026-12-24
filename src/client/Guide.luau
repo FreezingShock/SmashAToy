@@ -6,6 +6,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("MapLayout"))
+local PlayStandModels = require(Shared:WaitForChild("Models"):WaitForChild("PlayStandModels"))
+local PlayStands = require(Shared:WaitForChild("PlayStands"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
 local TrailLooks = require(Shared:WaitForChild("TrailLooks"))
 local Walkways = require(Shared:WaitForChild("Walkways"))
@@ -221,6 +223,16 @@ local function light(to: Goal?): Vector3?
 	local top = Highlighter.top("goal")
 	if to and to.target == "door" then
 		return nil -- the arrow stays in the doorway, clear of the sign with the player's name
+	end
+	if to and to.target == "claw" then
+		-- the machine is lit, but the arrow hangs over the stand it is played from
+		local map = Workspace:FindFirstChild("Factories")
+		local plot = map and map:FindFirstChild(`Plot{to.room}`)
+		local stand = plot and plot:FindFirstChild(PlayStands.get("tickets").name)
+		local origin = stand and stand:GetAttribute("Origin")
+		if origin then
+			return origin * Vector3.new(0, PlayStandModels.High, 0)
+		end
 	end
 	if top and to and to.target == "pad" and not near then
 		-- the deck is lit, but the arrow hangs over the toy on it

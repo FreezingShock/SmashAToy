@@ -3,7 +3,7 @@
 --   local handle = Particles.attach("carry", part, opts)    loops on a part until handle:stop()
 --   Particles.screen("perfect", gui, UDim2.fromScale(x, y), opts)   flat, on a screen
 -- opts, all optional: color, accent (Color3), rarity, trait (ids), tier (1-7), scale, amount,
--- glow (1 or less: how strongly the glowing layers shine).
+-- glow (1 or less: how strongly the glowing layers shine), z (on a screen: their ZIndex, 50 by itself).
 -- Follows the Particles and Reduce flashing settings, and keeps a budget so phones stay smooth.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -23,12 +23,13 @@ local Particles = {}
 
 export type Options = {
 	color: Color3?, accent: Color3?, rarity: string?, trait: string?, tier: number?, scale: number?, amount: number?, glow: number?,
+	z: number?,
 }
 export type Handle = { stop: (Handle) -> () }
 
 local SLOTS = 4 -- emitters kept ready for each layer
 local PHONE_BUDGET, BUDGET = 260, 700 -- particles alive at once before bursts thin out
-local SCREEN_MAX = 120
+local SCREEN_MAX = 120 -- pictures on a screen at once
 
 local anchor: Part? = nil
 local pools: { [any]: { any } } = {}
@@ -155,7 +156,9 @@ local function slotFor(layer: any): any
 			oldest = slot
 		end
 	end
-	if #pool >= SLOTS then
+	-- places that go off together need an emitter each; one that is reused leaves its particles behind
+	local spots = layer.spots
+	if #pool >= (if spots and not spots.every then math.max(SLOTS, spots.n) else SLOTS) then
 		return oldest
 	end
 	local attachment = Instance.new("Attachment")
@@ -186,21 +189,44 @@ function Particles.pace(rate: number)
 	end
 end
 
-local function burst(layer: any, position: Vector3, color: Color3, scale: number, amount: number, glow: number?)
-	local count = math.max(1, math.floor(layer.n * amount + 0.5))
+-- how many of `count` particles the i-th of `places` gets, so thinning out spares no place twice
+local function share(count: number, places: number, i: number): number
+	return math.floor(count * i / places + 0.5) - math.floor(count * (i - 1) / places + 0.5)
+end
+
+local function burst(layer: any, at: CFrame, color: Color3, scale: number, amount: number, glow: number?)
+	local spots = Effects.spots(layer)
+	local count = math.max(1, math.floor(layer.n * #spots * amount + 0.5))
 	if alive > budget() then
 		count = math.max(1, math.floor(count * 0.3))
 	end
-	alive += count
-	task.delay(layer.life[2], function()
-		alive -= count
-	end)
-	local slot = slotFor(layer)
-	slot.emitter.TimeScale = paced
-	slot.free = os.clock() + layer.life[2]
-	slot.attachment.WorldPosition = position
-	paint(slot.emitter, layer, color, scale, glow)
-	slot.emitter:Emit(count)
+	for i, spot in spots do
+		local n = share(count, #spots, i)
+		if n < 1 then
+			continue
+		end
+		local function go()
+			alive += n
+			task.delay(layer.life[2], function()
+				alive -= n
+			end)
+			local slot = slotFor(layer)
+			slot.emitter.TimeScale = paced
+			slot.free = os.clock() + layer.life[2]
+			if layer.spots then
+				slot.attachment.WorldCFrame = at * CFrame.new(spot.x * scale, spot.y * scale, 0) * CFrame.Angles(0, 0, -math.rad(spot.way))
+			else
+				slot.attachment.WorldPosition = at.Position
+			end
+			paint(slot.emitter, layer, color, scale, glow)
+			slot.emitter:Emit(n)
+		end
+		if spot.wait > 0 then
+			task.delay(spot.wait, go)
+		else
+			go()
+		end
+	end
 end
 
 local function skipped(layer: any, tier: number): boolean
@@ -223,13 +249,16 @@ function Particles.play(name: string, position: Vector3, options: Options?)
 		scale *= 0.82 + tier * 0.06
 		amount *= 0.65 + tier * 0.12
 	end
+	-- places are laid out as the camera sees them now, but upright
+	local look = Workspace.CurrentCamera.CFrame.LookVector
+	local at = CFrame.new(position) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
 	for _, layer in effect do
 		if layer.n and not skipped(layer, tier) then
 			local color = tintOf(layer, main, accent)
 			if layer.delay then
-				task.delay(layer.delay, burst, layer, position, color, scale, amount, opts.glow)
+				task.delay(layer.delay, burst, layer, at, color, scale, amount, opts.glow)
 			else
-				burst(layer, position, color, scale, amount, opts.glow)
+				burst(layer, at, color, scale, amount, opts.glow)
 			end
 		end
 	end
@@ -331,7 +360,8 @@ end)
 
 -- flat, on screen --------------------------------------------------------------------
 
-local bits: { any } = {}
+local bits: { any } = {} -- those whose turn is still to come have no picture yet
+local pictures = 0
 local spare: { [string]: { GuiObject } } = {}
 local stepping: RBXScriptConnection? = nil
 
@@ -346,13 +376,11 @@ local function picture(sprite: string): GuiObject
 		local image = Instance.new("ImageLabel")
 		image.BackgroundTransparency = 1
 		image.Image = id
-		image.ZIndex = 50
 		return image
 	end
 	-- before the upload: a dot, a square or an outline drawn by Roblox itself
 	local frame = Instance.new("Frame")
 	frame.BorderSizePixel = 0
-	frame.ZIndex = 50
 	if sprite == "ring" then
 		local stroke = Instance.new("UIStroke")
 		stroke.Thickness = 5
@@ -386,27 +414,52 @@ local function show(bit: any, fade: number)
 	end
 end
 
+-- a value over a particle's life: from one to the other, or through three as in the world
+local function during(values: { number }, t: number): number
+	if #values == 2 then
+		return values[1] + (values[2] - values[1]) * t
+	elseif t < 0.3 then
+		return values[1] + (values[2] - values[1]) * t / 0.3
+	end
+	return values[2] + (values[3] - values[2]) * (t - 0.3) / 0.7
+end
+
 local function step(dt: number)
 	for i = #bits, 1, -1 do
 		local bit = bits[i]
 		bit.age += dt
 		local t = bit.age / bit.life
 		if t >= 1 or not bit.parent.Parent then
-			if bit.parent.Parent then
-				bit.object.Parent = nil
-				spare[bit.sprite] = spare[bit.sprite] or {}
-				table.insert(spare[bit.sprite], bit.object)
-			else -- destroyed with its screen, so it cannot be used again
-				bit.object:Destroy()
+			if bit.object then
+				pictures -= 1
+				if bit.parent.Parent then
+					bit.object.Parent = nil
+					spare[bit.sprite] = spare[bit.sprite] or {}
+					table.insert(spare[bit.sprite], bit.object)
+				else -- destroyed with its screen, so it cannot be used again
+					bit.object:Destroy()
+				end
 			end
 			table.remove(bits, i)
 			continue
+		elseif bit.age < 0 then
+			continue
+		elseif not bit.object then
+			if pictures >= SCREEN_MAX then
+				table.remove(bits, i)
+				continue
+			end
+			pictures += 1
+			bit.object = picture(bit.sprite)
+			bit.object.AnchorPoint = Vector2.new(0.5, 0.5)
+			bit.object.ZIndex = bit.z
+			bit.object.Parent = bit.parent
 		end
 		-- quick out of the middle, then slowing
-		local out = (1 - (1 - t) ^ 3) * bit.life * 0.5
+		local out = if bit.even then bit.age else (1 - (1 - t) ^ 3) * bit.life * 0.5
 		local x = bit.vx * out
 		local y = bit.vy * out + 0.5 * bit.pull * bit.age ^ 2
-		local size = bit.from + (bit.to - bit.from) * t
+		local size = during(bit.size, t) * bit.scale
 		bit.object.Position = UDim2.new(bit.at.X.Scale, bit.at.X.Offset + x, bit.at.Y.Scale, bit.at.Y.Offset + y)
 		bit.object.Size = UDim2.fromOffset(size, size)
 		bit.object.Rotation = if bit.along
@@ -415,7 +468,7 @@ local function step(dt: number)
 		if bit.along then -- thin, pointing where it flies
 			bit.object.Size = UDim2.fromOffset(if bit.sprite == "streak" and ParticleIds.streak.id == "" then size * 0.3 else size, size)
 		end
-		show(bit, math.clamp((t - 0.5) * 2, 0, 1))
+		show(bit, if bit.fade then during(bit.fade, t) else math.clamp((t - 0.5) * 2, 0, 1))
 	end
 	if #bits == 0 and stepping then
 		stepping:Disconnect()
@@ -438,24 +491,26 @@ function Particles.screen(name: string, parent: Instance, at: UDim2, options: Op
 			continue
 		end
 		local color = tintOf(layer, main, accent)
-		local count = math.max(1, math.floor(layer.n * (opts.amount or 1) * setting + 0.5))
-		for i = 1, count do
-			if #bits >= SCREEN_MAX then
-				break
+		local spots = Effects.spots(layer)
+		local count = math.max(1, math.floor(layer.n * #spots * (opts.amount or 1) * setting + 0.5))
+		local fan = math.rad(math.min(180, layer.spread or 180))
+		for place, spot in spots do
+			local n = share(count, #spots, place)
+			for i = 1, n do
+				-- evenly over the way they may go, 0 being right and going round clockwise
+				local angle = if fan >= math.pi
+					then (i + math.random() * 0.7) / n * math.pi * 2
+					else math.rad(spot.way - 90) + ((i - 0.5 + (math.random() - 0.5) * 0.7) / n * 2 - 1) * fan
+				local speed = (layer.speed[1] + math.random() * (layer.speed[2] - layer.speed[1])) * scale
+				table.insert(bits, {
+					parent = parent, z = opts.z or 50, sprite = layer.sprite, color = color,
+					at = at + UDim2.fromOffset(spot.x * scale, -spot.y * scale), age = -((layer.delay or 0) + spot.wait),
+					life = layer.life * (if layer.even then 1 else 0.8 + math.random() * 0.4),
+					vx = math.cos(angle) * speed, vy = math.sin(angle) * speed, even = layer.even,
+					along = layer.along, pull = (layer.pull or 0) * scale, size = layer.size, fade = layer.fade, scale = scale,
+					turn = if layer.sprite == "ring" then 0 else math.random() * 90, spin = (math.random() - 0.5) * 2 * (layer.spin or 0),
+				})
 			end
-			local angle = (i + math.random() * 0.7) / count * math.pi * 2
-			local speed = (layer.speed[1] + math.random() * (layer.speed[2] - layer.speed[1])) * scale
-			local object = picture(layer.sprite)
-			object.AnchorPoint = Vector2.new(0.5, 0.5)
-			object.Parent = parent
-			local bit = {
-				object = object, parent = parent, sprite = layer.sprite, color = color, at = at, age = 0,
-				life = layer.life * (0.8 + math.random() * 0.4),
-				vx = math.cos(angle) * speed, vy = math.sin(angle) * speed,
-				along = layer.along, pull = (layer.pull or 0) * scale, from = layer.size[1] * scale, to = layer.size[2] * scale,
-				turn = if layer.sprite == "ring" then 0 else math.random() * 90, spin = (math.random() - 0.5) * 2 * (layer.spin or 0),
-			}
-			table.insert(bits, bit)
 		end
 	end
 	if not stepping and #bits > 0 then

@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinFlight = require(Shared:WaitForChild("CoinFlight"))
+local Effects = require(Shared:WaitForChild("Effects"))
 
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
@@ -45,6 +46,7 @@ export type Show = {
 	hidden: string?, -- shown as its name until it opens: "A gift!"
 	color: Color3,
 	strength: number,
+	rarity: string?, -- goes off in this rarity's own way; without one it is a plain burst
 	thing: (holder: Frame, side: number) -> Thing,
 	tag: Tag.Spec?, -- a label under the name
 	opens: string?, -- what a press does, in words: "OPEN"
@@ -73,6 +75,7 @@ local LIFT = 0.5 -- seconds for the lid
 local GUARD = 0.4 -- a press this soon was meant for what was there before
 local FIRST, EACH = 0.22, 0.36 -- seconds until the first prize lands, and between two
 local ACROSS = 5 -- prizes to a row
+local BEHIND = 3 -- the ZIndex of everything that flies: over the rays, under the thing, the words, the cards and the buttons
 local COINS = { desktop = { total = 130, live = 90 }, phone = { total = 70, live = 45 } }
 
 -- Coins out of the middle and down from above, into (tx, ty) of `layer`. `land` hears what each was worth.
@@ -147,6 +150,25 @@ local function rain(layer: Frame, w: number, h: number, tx: number, ty: number, 
 	end
 end
 
+-- the striped rays turn and sway a little for as long as they are there
+local TURN, SWAY = 9, 0.7 -- degrees a second, radians of the sway a second
+local function turn(root: Frame, rays: GuiObject, at: UDim2, reach: number)
+	if Anim.reduced() then
+		return
+	end
+	local clock = 0
+	local running: RBXScriptConnection
+	running = RunService.RenderStepped:Connect(function(dt: number)
+		if not root.Parent then
+			running:Disconnect()
+			return
+		end
+		clock += dt
+		rays.Rotation = clock * TURN % 360
+		rays.Position = at + UDim2.fromOffset(math.sin(clock * SWAY) * reach, math.sin(clock * SWAY * 1.6) * reach * 0.6)
+	end)
+end
+
 -- where each of `count` prizes stands, by its middle, and how big they are
 local function places(count: number, wide: number, compact: boolean): ({ Vector2 }, Vector2)
 	local rows = math.ceil(count / ACROSS)
@@ -184,7 +206,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 	if Art.ready("burst") then
 		local made = Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side * 2.1, side * 2.1),
 			ImageColor3 = color, ImageTransparency = 0.45, ZIndex = 2, Parent = root })
-		Anim.drift(made, 60, { Rotation = 240 })
+		turn(root, made, at, side * 0.03)
 		rays = made
 	end
 	local motes = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side * 1.9, side * 1.1), ZIndex = 3, Parent = root })
@@ -224,7 +246,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		if root.Parent and not opened then
 			Fx.play("reveal_land")
 			Anim.punch(holder, 1.08)
-			Particles.screen("good", root, UDim2.fromOffset(wide / 2, middle + side * 0.3), { color = color })
+			Particles.screen("good", root, UDim2.fromOffset(wide / 2, middle + side * 0.3), { color = color, z = BEHIND })
 		end
 	end)
 
@@ -282,9 +304,14 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		Anim.stop(hint)
 		hint.Visible = false
 		Fx.play("news_win")
-		Particles.screen("tierup", root, at, { color = color, accent = C.gold, scale = if compact then 0.5 else 0.8 + strength * 0.3 })
-		if strength >= 0.45 then
-			Particles.screen("confetti", root, at, { color = color, accent = C.gold, scale = if compact then 0.6 else 1 })
+		if show.rarity then
+			-- behind the thing, as in the claw's prize chamber
+			Particles.screen(Effects.reveal(show.rarity), root, at, { color = color, scale = if compact then 0.56 else 1, amount = if compact then 0.7 else 1, z = BEHIND })
+		else
+			Particles.screen("tierup", root, at, { color = color, accent = C.gold, scale = if compact then 0.5 else 0.8 + strength * 0.3, z = BEHIND })
+			if strength >= 0.45 then
+				Particles.screen("confetti", root, at, { color = color, accent = C.gold, scale = if compact then 0.6 else 1, z = BEHIND })
+			end
 		end
 		if Shine.on() then -- a blink of light, never with Reduce flashing
 			local flash = Ui.box({ Name = "Flash", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(3, 3), BackgroundColor3 = color:Lerp(C.text, 0.6),
@@ -337,13 +364,13 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 				Fx.play("reveal_step", 0.9 + 0.12 * math.min(i, 8))
 				task.delay(0.26, function()
 					if card.Parent and not gone then
-						Particles.screen("good", root, card.Position, { color = prize.color, scale = if compact then 0.6 else 1 })
+						Particles.screen("good", root, card.Position, { color = prize.color, scale = if compact then 0.6 else 1, z = BEHIND })
 					end
 				end)
 			end
 			local amount = prize.coins
 			if amount then
-				local layer = Ui.clear({ Name = "Rain", Size = UDim2.fromScale(1, 1), ZIndex = 9, Parent = root })
+				local layer = Ui.clear({ Name = "Rain", Size = UDim2.fromScale(1, 1), ZIndex = BEHIND, Parent = root })
 				local total, ticked = 0, 0
 				value.Text = "+0"
 				local target = spot.X - size.X / 2 + (if compact then 24 else 42)
@@ -356,7 +383,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 					if last then
 						Fx.play("coin_total")
 						Anim.punch(card, 1.12)
-						Particles.screen("purse_full", root, card.Position, { scale = if compact then 0.6 else 1 })
+						Particles.screen("purse_full", root, card.Position, { scale = if compact then 0.6 else 1, z = BEHIND })
 					elseif os.clock() - ticked > 0.06 then
 						ticked = os.clock()
 						Fx.play("coin_tick", 0.9 + 0.5 * total / amount)
