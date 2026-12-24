@@ -13,6 +13,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [cannon](areas/cannon.md) | Toy Cannon: fuses, the five rows |
 | [smashing](areas/smashing.md) | Weapons, attacks, breaking, loose parts, reactions, frenzy |
 | [economy](areas/economy.md) | Prices, payouts, bags, codex rewards, saves |
+| [tycoon](areas/tycoon.md) | The buttons that build a new Arcade: order, colors, animation, saves |
 | [book](areas/book.md) | The BOOK: its five pages and the panel a card opens |
 | [charms](areas/charms.md) | The 28 charms: figures, powers, odds, coins, cabinet |
 | [rebirth](areas/rebirth.md) | Starting over for Stars, the upgrade tree, the space room |

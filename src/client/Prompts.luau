@@ -23,6 +23,7 @@ local KeyCap = require(script.Parent.KeyCap)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Pixel = require(script.Parent.Pixel)
+local PromptBody = require(script.Parent.PromptBody)
 local Ui = require(script.Parent.Ui)
 local UiAnim = require(script.Parent.Anim)
 local C = Theme.Colors
@@ -31,12 +32,10 @@ local Prompts = {}
 
 local REPAINT = 0.1 -- seconds between looks at what a card says
 local MAX_BEACONS = 4 -- the nearest ones only, so a wall of machines stays readable
-local OPEN_TIME, CLOSE_TIME = 0.42, 0.24
 local CARD_W, CARD_H = 330, 94
 local FACE_W = CARD_W - 52 - 80
 local PRICE_W = 80 -- a card that sells is this much wider, for the price on each button
 local BUTTON_TRAVEL = 6 -- how far the action button sinks with its key
-local SPARKS = 10
 -- several prompts as rows of one card (PromptGroup): one column of buttons, one of keys
 local ROW_Y, ROW_PITCH, ROW_FACE_W, ROW_KEY_X = 48, 44, FACE_W + 16, CARD_W - 33
 
@@ -62,7 +61,7 @@ type View = {
 	style: any,
 	gui: BillboardGui,
 	card: Frame,
-	cardScale: UIScale,
+	body: PromptBody.Body, -- how it moves
 	hit: TextButton,
 	title: TextLabel,
 	height: number,
@@ -76,13 +75,8 @@ type View = {
 	beacon: Frame,
 	beaconScale: UIScale,
 	beaconIcon: GuiObject?,
-	sparks: { { part: Frame, dx: number, dy: number } },
-	open: number, -- 0 to 1
 	near: number, -- the beacon, 0 to 1
-	pose: any,
 	holding: number?, -- when the hold began
-	punch: number, -- time of the last trigger
-	age: number,
 	painted: number, -- the age when the words and colors were last read
 	input: string?, -- and the input its keys were drawn for
 }
@@ -94,9 +88,6 @@ local shown: { [ProximityPrompt]: string } = {} -- in reach, with the input type
 -- every prompt Roblox is offering, styled or not, so no other control takes its key
 local offered: { [ProximityPrompt]: boolean } = {}
 local container: Instance
-local calm: () -> boolean = function()
-	return false
-end
 local onTrigger: (() -> ())? = nil
 
 -- whose room is it in: "mine" (or the shared hall), "theirs", or "empty" (nobody has claimed it)
@@ -210,7 +201,7 @@ local function lostKey(view: View): ProximityPrompt?
 	end
 	for _, row in view.rows do
 		if row.prompt.Enabled and not shown[row.prompt] then
-			for other in shown do
+			for other in offered do -- an upgrade card's prompt too, which is never in `shown`
 				if other.KeyboardKeyCode == row.prompt.KeyboardKeyCode and leadOf(other) ~= view.prompt then
 					return row.prompt
 				end
@@ -232,7 +223,7 @@ local function settleKeys()
 	end
 	for prompt, lost in resting do
 		local taken = false
-		for other in shown do
+		for other in offered do
 			taken = taken or (other ~= lost and other.KeyboardKeyCode == lost.KeyboardKeyCode)
 		end
 		if not taken or not lost.Parent then
@@ -302,29 +293,8 @@ local function build(prompt: ProximityPrompt): View
 		Visible = false,
 		Parent = gui,
 	})
-	local cardScale: UIScale = Ui.make("UIScale", { Parent = card })
 
-	-- the little pointer under the card, three blocks getting narrower
-	local tail = {}
-	for i, width in { 28, 18, 8 } do
-		local y = (i - 1) * 5
-		Ui.box({
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 1, y),
-			Size = UDim2.fromOffset(width + 8, 8),
-			BackgroundColor3 = C.ink,
-			Parent = card,
-		})
-		tail[i] = Ui.box({
-			Name = "Tail",
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 1, y),
-			Size = UDim2.fromOffset(width, 5),
-			BackgroundColor3 = rimColor,
-			ZIndex = 2,
-			Parent = card,
-		})
-	end
+	local tail = PromptBody.tail(card, rimColor)
 
 	-- the pixel border every card in the game wears
 	local window = Ui.box(
@@ -508,22 +478,6 @@ local function build(prompt: ProximityPrompt): View
 		Parent = card,
 	}, 2)
 
-	local sparks = {}
-	local colors = { Theme.Colors.pink, Theme.Colors.gold, Theme.Colors.blue, Theme.Colors.green, rimColor }
-	for i = 1, SPARKS do
-		local angle = i / SPARKS * math.pi * 2
-		local part = Ui.box({
-			Name = "Spark",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Size = UDim2.fromOffset(10, 10),
-			BackgroundColor3 = colors[i % #colors + 1],
-			Visible = false,
-			ZIndex = 8,
-			Parent = card,
-		}, 2)
-		sparks[i] = { part = part, dx = math.cos(angle), dy = math.sin(angle) }
-	end
-
 	local beacon = Ui.box({
 		Name = "Beacon",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -553,7 +507,7 @@ local function build(prompt: ProximityPrompt): View
 		style = style,
 		gui = gui,
 		card = card,
-		cardScale = cardScale,
+		body = PromptBody.new(card, rimColor, style.enter),
 		hit = hit,
 		title = title,
 		rows = rows,
@@ -568,15 +522,10 @@ local function build(prompt: ProximityPrompt): View
 		beacon = beacon,
 		beaconScale = beaconScale,
 		beaconIcon = newIcon(iconName, 36, beacon),
-		sparks = sparks,
-		open = 0,
 		near = 0,
-		pose = Anim.enter(style.enter, 0),
 		holding = nil,
-		punch = -10,
 		painted = -math.huge,
 		faceW = FACE_W + extra,
-		age = 0,
 	}
 
 	local function pointer(input: InputObject): boolean
@@ -641,21 +590,20 @@ end
 
 local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean)
 	local prompt, style = view.prompt, view.style
-	view.age += dt
-	local before = view.open
-	view.open = math.clamp(view.open + if wantOpen then dt / OPEN_TIME else -dt / CLOSE_TIME, 0, 1)
+	local body = view.body
+	local before = body.open
+	PromptBody.step(body, dt, wantOpen, style, 14, -100 * stackIndex(prompt), view.holding ~= nil)
 	view.near = math.clamp(view.near + if wantNear then dt / 0.35 else -dt / 0.22, 0, 1)
 
-	view.card.Visible = view.open > 0
 	-- A rarity machine can be reskinned while its prompt is on screen. Looking a few times a second is
 	-- enough for that, and every frame cost more than the rest of the card together.
 	local input = shownIn(view) or "Keyboard"
-	local repaint = before <= 0 or input ~= view.input or view.age - view.painted >= REPAINT
+	local repaint = before <= 0 or input ~= view.input or view.body.age - view.painted >= REPAINT
 	if repaint then
-		view.painted, view.input = view.age, input
+		view.painted, view.input = view.body.age, input
 		view.paintRim(rimOf(prompt, style, (looks(prompt, style))))
 	end
-	if view.open > 0 and repaint then
+	if view.body.open > 0 and repaint then
 		local faceName, iconName, actionText = looks(prompt, style)
 		if iconName ~= view.iconName then
 			if view.icon then
@@ -715,45 +663,8 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		end
 	end
 
-	if view.open > 0 then
-		local target
-		if wantOpen then
-			target = Anim.enter(style.enter, view.open)
-			if view.open >= 1 then
-				target = Anim.idle(style.idle, view.age)
-			end
-		else
-			target = Anim.exit(style.enter, view.open)
-		end
-		local reducedMotion = UiAnim.reduced()
-		if reducedMotion then
-			target = { x = 0, y = 0, rot = 0, scale = view.open }
-		end
-		-- turning back half way through an animation glides instead of jumping
-		local follow = if before <= 0 then 1 else math.min(1, dt * 22)
-		local pose = view.pose
-		for _, field in { "x", "y", "scale", "rot" } do
-			pose[field] += (target[field] - pose[field]) * follow
-		end
-
-		local sincePunch = view.age - view.punch
-		local punch = if sincePunch < 0.3 then math.sin(sincePunch / 0.3 * math.pi) else 0
-		view.card.Position = UDim2.new(0.5, pose.x + 14, 0.5, pose.y - 100 * stackIndex(prompt))
-		view.card.Rotation = pose.rot
-		view.cardScale.Scale = pose.scale * (1 - 0.12 * punch) * (if view.holding then 0.95 else 1)
-		view.iconTile.Rotation = -6 + math.sin(view.age * 3) * 5 + 360 * math.min(1, sincePunch / 0.3)
-
-		-- a burst when it opens, and another when you use it
-		local burst = math.min(if wantOpen then (view.open * OPEN_TIME) / 0.4 else 1, 1)
-		if sincePunch < 0.4 then
-			burst = sincePunch / 0.4
-		end
-		for _, spark in view.sparks do
-			spark.part.Visible = burst < 1 and not UiAnim.reduced() and not calm()
-			spark.part.Position = UDim2.new(0.5, spark.dx * (60 + 110 * burst), 0.5, spark.dy * (20 + 70 * burst))
-			spark.part.Size = UDim2.fromOffset(12 * (1 - burst), 12 * (1 - burst))
-			spark.part.Rotation = burst * 180
-		end
+	if view.body.open > 0 then
+		view.iconTile.Rotation = -6 + math.sin(view.body.age * 3) * 5 + 360 * PromptBody.jump(body)
 
 		local held = if view.holding and prompt.HoldDuration > 0
 			then math.clamp((os.clock() - view.holding) / prompt.HoldDuration, 0, 1)
@@ -761,18 +672,18 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		view.holdFill.Size = UDim2.fromOffset(view.faceW * held, 4)
 	end
 
-	cover(prompt, view.open > 0)
+	cover(prompt, view.body.open > 0)
 
 	-- the beacon can sit lower than the card, clear of what the object shows off
-	local raised = math.min(1, view.open * 2.5)
+	local raised = math.min(1, view.body.open * 2.5)
 	local height = style.beaconLift + (style.lift - style.beaconLift) * raised
 	view.gui.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
 
 	-- the beacon shrinks into the card as it opens
-	local beacon = view.near * (1 - math.min(1, view.open * 2.5))
+	local beacon = view.near * (1 - math.min(1, view.body.open * 2.5))
 	view.beacon.Visible = beacon > 0
-	view.beaconScale.Scale = Anim.enter("pop", beacon).scale * (1 + 0.06 * math.sin(view.age * 4))
-	view.beacon.Position = UDim2.new(0.5, 0, 0.5, math.sin(view.age * 2.4) * 5 + 30 * (1 - beacon))
+	view.beaconScale.Scale = Anim.enter("pop", beacon).scale * (1 + 0.06 * math.sin(view.body.age * 4))
+	view.beacon.Position = UDim2.new(0.5, 0, 0.5, math.sin(view.body.age * 2.4) * 5 + 30 * (1 - beacon))
 end
 
 -- Lets another screen (a conversation, a cutscene) put every prompt away. Each caller uses its
@@ -820,6 +731,12 @@ local function thingOf(prompt: ProximityPrompt): Instance?
 	return model
 end
 
+-- the prompt whose upgrade card is up (UpgradeCard draws it), so its thing wears the outline too
+local carded: ProximityPrompt? = nil
+function Prompts.setCarded(prompt: ProximityPrompt?)
+	carded = prompt
+end
+
 -- the thing you can use right now wears an outline: dark to light in its rarity, or in its card's color
 local function outline(quiet: boolean)
 	local best: View?, nearest = nil, math.huge
@@ -830,12 +747,14 @@ local function outline(quiet: boolean)
 			best, nearest = view, (at - eye).Magnitude
 		end
 	end
-	local model = best and thingOf(best.prompt)
-	if not best or not model then
+	local prompt = if best then best.prompt elseif quiet then nil else carded
+	local model = prompt and thingOf(prompt)
+	if not prompt or not model then
 		Highlighter.set("prompt", nil)
 		return
 	end
-	local colors = Highlighter.rarity(model) or GlowLooks.of(rimOf(best.prompt, best.style, best.style.face))
+	local style = if best then best.style else Styles.resolve(prompt)
+	local colors = Highlighter.rarity(model) or GlowLooks.of(rimOf(prompt, style, style.face))
 	Highlighter.set("prompt", { model = model, colors = colors, priority = Highlighter.Priority.prompt, strength = 0.85 })
 end
 
@@ -936,7 +855,7 @@ function Prompts.update(dt: number, quiet: boolean)
 	settleKeys()
 	for prompt, view in views do
 		-- a row that streamed in after its card was built: build it again with both
-		if view.age - view.painted >= REPAINT and #view.rows ~= #membersOf(prompt) then
+		if view.body.age - view.painted >= REPAINT and #view.rows ~= #membersOf(prompt) then
 			drop(prompt)
 			if shownIn(view) then
 				build(leadOf(view.rows[1].prompt))
@@ -945,7 +864,7 @@ function Prompts.update(dt: number, quiet: boolean)
 		end
 		local wantOpen = shownIn(view) ~= nil and not quiet
 		step(view, dt, wantOpen, wantNear[prompt] == true)
-		if not wantOpen and not wantNear[prompt] and view.open <= 0 and view.near <= 0 then
+		if not wantOpen and not wantNear[prompt] and view.body.open <= 0 and view.near <= 0 then
 			drop(prompt)
 		end
 	end
@@ -956,14 +875,7 @@ function Prompts.init(triggered: (() -> ())?)
 	onTrigger = triggered
 	container = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	-- the settings screen's "calm" switch turns the confetti off
-	local settings = script.Parent:FindFirstChild("Settings")
-	if settings then
-		local Settings = require(settings) :: any
-		calm = function()
-			return Settings.on("calm")
-		end
-	end
+	PromptBody.init()
 
 	local function add(prompt: Instance)
 		if prompt:IsA("ProximityPrompt") then
@@ -1058,7 +970,7 @@ function Prompts.init(triggered: (() -> ())?)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
 		local view, row = viewOf(prompt)
 		if view and row then
-			view.punch = view.age
+			PromptBody.punch(view.body)
 			view.holding = nil
 			row.key.tap()
 			if onTrigger then

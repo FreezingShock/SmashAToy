@@ -10,6 +10,7 @@ local Keepers = require(Shared:WaitForChild("Keepers"))
 
 local Pace = require(script.Parent.Pace)
 local ToyModel = require(script.Parent.ToyModel)
+local Unbuilt = require(script.Parent.Unbuilt)
 
 local KeeperShelf = {}
 
@@ -49,7 +50,7 @@ local function scan()
 			continue -- still arriving
 		end
 		local distance = (first.Position - eye).Magnitude
-		if distance > range + SLACK then
+		if distance > range + SLACK or not Unbuilt.stands(Unbuilt.plotOf(shelf), "keepers") then
 			clear(shelf)
 			continue
 		elseif distance > range and not shown[shelf] then

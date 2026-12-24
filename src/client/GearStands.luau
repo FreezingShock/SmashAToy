@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Builds = require(Shared:WaitForChild("Builds"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
@@ -23,6 +24,7 @@ local MorphShow = require(script.Parent.MorphShow)
 local Pace = require(script.Parent.Pace)
 local Particles = require(script.Parent.Particles)
 local Podium = require(script.Parent.Podium)
+local Unbuilt = require(script.Parent.Unbuilt)
 
 local GearStands = {}
 
@@ -165,6 +167,12 @@ function GearStands.update(menuOpen: boolean)
 		end
 		local distance = (top.Position - eye).Magnitude
 		local view = views[at]
+		if not Unbuilt.stands(Unbuilt.plotOf(at), Builds.Gear[at:GetAttribute("Id")] or "bench") then
+			if view then
+				forget(at)
+			end
+			continue
+		end
 		if not view then
 			if distance < range and not built then
 				built = true

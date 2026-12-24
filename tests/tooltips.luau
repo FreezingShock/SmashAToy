@@ -313,12 +313,6 @@ for _, tool in Tools.List do
 	draw(Tips.weapon(tool.id, "1", false), tool.id)
 end
 check(Tips.weapon("hammer", "1", true).hint == nil, "the weapon in hand needs no key")
-for i, tier in state.tiers do
-	draw(Tips.shelf(tier), tier.rarity)
-	for _, toy in tier.toys do
-		draw(Tips.prize(toy, tier.rarity), toy.id)
-	end
-end
 for _, item in Store.All do
 	draw(Tips.deal(item, Store.contents(item, state.tools, state.store.purchases, state.store.scale)), item.id)
 end

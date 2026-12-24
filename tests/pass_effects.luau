@@ -19,7 +19,7 @@ local Tools, Rules, Store, Prestige = shared("Tools"), shared("Rules"), shared("
 -- Whoever changes the words of a pass has to look at what is measured below.
 local PROMISES = {
 	double_coins = "Every sale pays double, forever",
-	vip = "+25% on every sale, +25% on every hit and a golden Arcade sign",
+	vip = "+25% on every sale, +25% on every hit and a golden Arcade sign and arch",
 	titan_arms = "Every hit breaks 50% more",
 	quick_fuse = "Big tools recharge 50% faster",
 	mega_magnet = "Pick up parts from three times as far",
@@ -131,6 +131,29 @@ local text, color = sign.Text, sign.TextColor3
 own("vip")
 check(sign.Text ~= text and string.find(sign.Text, "★", 1, true), "vip: the sign has stars")
 check(sign.TextColor3 ~= color and sign.TextColor3.R > 0.9 and sign.TextColor3.B < 0.3, "and is gold")
+
+-- the golden arch: a button in the Arcade that costs a VIP nothing and gives anybody else nothing ------
+do
+	local BuildPads = game_("BuildPads")
+	local function arches(): number
+		local n = 0
+		for _, part in me.plot.decor:GetDescendants() do
+			if part.Name == "Arch" and part:IsA("BasePart") then
+				n += 1
+				check(part.Color.R > 0.9 and part.Color.B < 0.4, "the arch is gold")
+			end
+		end
+		return n
+	end
+	data.built.trim, data.built.arch = true, nil
+	Room.refresh(me)
+	data.coins = 1e9
+	own()
+	check(not BuildPads.buy(me, "arch") and arches() == 0 and data.coins == 1e9, "no arch without VIP, for any coins")
+	own("vip")
+	check(BuildPads.buy(me, "arch") and arches() > 0 and data.coins == 1e9, "vip: the golden arch, for nothing")
+	Mock.step(8, 0.1) -- it builds itself, with confetti that is not counted below
+end
 
 -- confetti, for whoever stands near ------------------------------------------------------------------
 do

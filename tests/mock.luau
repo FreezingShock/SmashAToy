@@ -409,6 +409,26 @@ end
 function methods.HasTag(self, tag)
 	return table.find(tagged[tag] or {}, self) ~= nil
 end
+function methods.GetFullName(self)
+	local up = rawget(self, "_parent")
+	return if up then `{up:GetFullName()}.{self.Name}` else self.Name
+end
+function methods.GetTags(self)
+	local out = {}
+	for tag, list in tagged do
+		if table.find(list, self) then
+			table.insert(out, tag)
+		end
+	end
+	return out
+end
+function methods.RemoveTag(self, tag)
+	local list = tagged[tag] or {}
+	local at = table.find(list, self)
+	if at then
+		table.remove(list, at)
+	end
+end
 function methods.SetAttribute(self, name, value)
 	local old = rawget(self, "_attributes")[name]
 	rawget(self, "_attributes")[name] = value
@@ -1279,6 +1299,10 @@ function Mock.loadProject(root: string)
 	local start = Mock.require(shared:FindFirstChild("Economy")).Start
 	Mock.newPlayer = table.clone(start)
 	start.coins, start.weapons, start.upgrades = 0, {}, {}
+	start.built = {} -- and with a finished Arcade; tests/builds.luau starts from an empty one
+	for id in Mock.require(shared:FindFirstChild("Builds")).all() do
+		table.insert(start.built, id)
+	end
 	return server, client, shared
 end
 

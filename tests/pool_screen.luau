@@ -1,5 +1,5 @@
 -- lune run tests/pool_screen
--- The mixed pool on screen: an open PRIZES window follows a Lucky Potion, and no rarity reads as a chance
+-- The mixed pool on screen: an open ODDS window follows a Lucky Potion, and no rarity reads as a chance
 -- it does not have.
 local Arcade = require("./arcade")
 local Mock = require("./mock")
@@ -38,14 +38,17 @@ local function said(): string
 	return table.concat(lines, "\n")
 end
 
-run("send", { kind = "openPrizes" })
 local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
 Hud.open("machine")
 Mock.step(0.5)
 local before = said()
-check(string.find(before, "Lucky Play after", 1, true), "PRIZES is open:\n" .. before)
-check(string.find(before, "won · 92%", 1, true), "Common before the potion:\n" .. before)
+check(string.find(before, "Lucky Play after", 1, true), "the ODDS window is open:\n" .. before)
+local state = game.last.state
+local Economy, Odds, Pool = Arcade.load("Economy"), Arcade.load("Odds"), Arcade.load("Pool")
+local common = Pool.odds(Economy, state.tier, state.clawStage)[1] / #state.tiers[1].toys
+local shown = `{Odds.text(common)} EACH`
+check(string.find(before, shown, 1, true), "Common before the potion:\n" .. before)
 run("set", { boosts = { luck = 600 } })
 Mock.step(1)
-check(not string.find(said(), "won · 92%", 1, true), "the open window follows the potion:\n" .. said())
+check(not string.find(said(), shown, 1, true), "the open window follows the potion:\n" .. said())
 Arcade.done("pool screen")

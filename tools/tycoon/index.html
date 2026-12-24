@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arcade build buttons</title>
+<meta name="claude:search" content="A playable 3D mockup of a tycoon button system for a voxel arcade game: walk around an empty arcade, step on glowing floor buttons and watch machines, a sell stand and shelves build themselves from cubes. Below it are films of each build, three button designs, the billboard, the unlock order with prices, and the plan for adding it to the game. Purple arcade look with lime and gold.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee+Inline&family=Fredoka:wght@600&family=Nunito:wght@500;700;800&family=Teko:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1b1636;--deep:#120e27;--card:#2a2350;--ink:#f4f1ff;--soft:#c3bbe8;--lime:#7cff5b;--gold:#ffd92e;--line:#4a3f85}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Bungee Inline",Impact,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}h1{font-size:clamp(28px,4.4vw,46px);color:var(--gold)}h2{font-size:clamp(24px,3vw,34px)}
+h3{font:600 21px/1.2 Fredoka,sans-serif;margin:0}p{margin:0;max-width:68ch;color:var(--soft)}b{color:var(--ink);font-weight:800}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}.in{max-width:1240px;margin:auto;display:grid;gap:20px}.deep{background:var(--deep)}
+#play{position:relative;height:min(74vh,720px);min-height:420px;background:#0d0a1e;overflow:hidden}
+#view{width:100%;height:100%;display:block;touch-action:none;outline:none}
+#load,#go{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;max-width:88%}
+#load{font-weight:800;text-align:center}
+button,select{font:800 16px Nunito,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);min-height:44px;padding:0 16px;cursor:pointer}
+button:hover,select:hover{border-color:var(--lime)}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#go{background:var(--lime);color:#0c2a10;border:0;box-shadow:0 7px 0 #1c9a38;font-size:22px;min-height:66px;padding:0 34px}
+#hud .top{position:absolute;top:14px;left:14px;display:flex;gap:14px;align-items:center;background:#120e27d9;padding:6px 14px;pointer-events:none}
+#coins{font:700 34px/1 Teko,sans-serif;color:var(--gold);padding-top:5px}#hud .dot{width:22px;height:22px;background:var(--gold);border:4px solid #d98200}
+#hud .keys{position:absolute;bottom:14px;left:14px;right:14px;display:flex;flex-wrap:wrap;gap:8px}
+#stick{display:none;position:absolute;width:104px;height:104px;margin:-52px;border:3px solid #ffffff80;border-radius:50%;pointer-events:none}#nub{position:absolute;inset:30px;background:#ffffffb0;border-radius:50%}
+[hidden]{display:none!important}
+.films{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:26px 22px}
+figure{margin:0;display:grid;gap:8px;align-content:start}video,img{width:100%;display:block;background:#0d0a1e}video{aspect-ratio:16/9}figcaption{color:var(--soft);font-size:16px}figcaption h3{color:var(--ink);margin-bottom:3px}
+.names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.names p{font-size:16px}
+.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}.states img{background:none}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:2px 26px}
+.steps li{display:grid;grid-template-columns:2ch minmax(0,1fr) auto;gap:10px;align-items:baseline;border-bottom:1px solid var(--line);padding:9px 0}.steps i{font:700 22px/1 Teko;color:var(--soft)}.steps span{font-weight:700}.steps em{font:700 25px/1 Teko;color:var(--gold)}.steps em.free{color:#35d9ff}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px 40px}.plan div{display:grid;gap:5px;align-content:start}
+.ask{background:var(--lime);color:#0c2a10}.ask p,.ask b,.ask li{color:#0c2a10}.ask ul{margin:0;padding-left:22px;display:grid;gap:8px;max-width:72ch}
+@media(max-width:600px){.names{grid-template-columns:1fr}#play{height:68vh}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@THREE/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@THREE/examples/jsm/"}}</script>
+</head><body>
+<section class="band" style="padding-bottom:20px"><div class="in" style="gap:10px"><h1>Build your Arcade, one button at a time</h1>
+<p>This is your real Arcade and its real models, starting empty. Walk onto a button and it builds. Coins refill by themselves here so you can try every one.</p></div></section>
+<div id="play"><canvas id="view" tabindex="0" aria-label="Walk-around mockup of the Arcade"></canvas><div id="load">Loading the Arcade</div><button id="go" hidden>PLAY</button>
+<div id="hud" hidden><div class="top"><span class="dot"></span><span id="coins">50</span><span id="count"></span></div><div id="stick"><div id="nub"></div></div>
+<div class="keys"><button id="auto">Build it all</button><button id="again">Start over</button><button id="mute" aria-pressed="false">Sound on</button><select id="style" aria-label="Button design"><option value="arcade">Arcade button</option><option value="pixel">Pixel plate</option><option value="coin">Coin pad</option></select></div></div></div>
+<section class="band" style="padding-top:16px"><div class="in"><p>Computer: WASD or arrows to walk, drag to look. Phone: left thumb walks, right thumb looks.</p></div></section>
+
+<section class="band deep"><div class="in"><h2>The button</h2>
+<div class="films"><figure><video src="films/press.mp4" controls loop muted playsinline preload="metadata" poster="films/press.jpg"></video><figcaption><h3>The press</h3>You step on it, the cap sinks, coins fly in while the price counts down to zero, then the button bursts into the first cubes of the machine.</figcaption></figure>
+<figure><video src="films/styles.mp4" controls loop muted playsinline preload="metadata" poster="films/styles.jpg"></video><figcaption><h3>Three designs, left to right</h3><b>Arcade button</b> (my pick): a glossy cap in a steel ring with chasing bulbs. <b>Pixel plate</b>: flat, made of light cells. <b>Coin pad</b>: a big coin that flips.</figcaption></figure></div>
+<h2>The billboard above it</h2>
+<div class="states" id="states"></div><p>It is drawn with the game's own frames, fonts and icons. When you walk up, it lifts over your head so it never covers the button. At most three buttons wait on the floor at once.</p></div></section>
+
+<section class="band"><div class="in"><h2>How things build</h2><p>Every part is cut into pieces that fit it exactly. Each piece flies out of the button as a small cube and unfolds into its place, so the last piece landing is the finished machine, with no swap. Then the lights come on.</p><div class="films" id="films"></div></div></section>
+
+<section class="band deep"><div class="in"><h2>The unlock order</h2>
+<figure><video src="films/all.mp4" controls loop muted playsinline preload="metadata" poster="films/all.jpg"></video><figcaption>The whole Arcade from empty to finished, sped up. In the game this is spread over the first run.</figcaption></figure>
+<ol class="steps" id="steps"></ol><p>All 20 paid buttons add up to about nine minutes of typical earnings, spread across the whole run. That comes from the game's own price table. I have not run the full economy simulation with them yet.</p></div></section>
+
+<section class="band"><div class="in"><h2>How it goes into the game</h2><div class="plan">
+<div><h3>Players who already have a save</h3><p>They keep everything. Their save is marked as fully built the first time they join, so nothing disappears.</p></div>
+<div><h3>The first two minutes</h3><p>The smash zone and sell stand build themselves as a new player walks in, then the free toy drops. After the first sale the guide points at the claw button. It costs 50, which is exactly what a new player starts with.</p></div>
+<div><h3>Things that aren't built</h3><p>No prompt, no guide step and no upgrade shows for something you haven't bought. The guide's next goal becomes the next button.</p></div>
+<div><h3>Visitors and co-op</h3><p>Friends in your Arcade see your builds happen, and only you can press your buttons. Anyone who arrives later sees the finished room.</p></div>
+<div><h3>Phones</h3><p>Big models get fewer, larger pieces on a phone, and only one build runs at full detail at a time. The limits get set by measuring in Studio, which hasn't happened yet.</p></div>
+<div><h3>Rebirth</h3><p>My plan: what you built stays built. Buying the whole room again each run would feel like a chore.</p></div>
+<div><h3>Room to grow</h3><p>Every entry is one line in a list: what it builds, its price and what must come first. Better looks, a bigger Arcade and new themes become more lines in that list, using the same button and animation.</p></div>
+<div><h3>Tracking</h3><p>The new-player funnel on the Creator Hub gets a "Built the claw" step, so you can see if the button stops anyone.</p></div>
+</div></div></section>
+
+<section class="band ask"><div class="in"><h2>What I need from you</h2><ul>
+<li><b>Which button design?</b> You can switch between them in the playable version.</li>
+<li><b>Is the build animation right?</b> Speed, cube size, how much flies around, how the lights finish.</li>
+<li><b>Is the Toy Cannon at 44,000 fine?</b> Building it costs 500,000 today. You asked for cheap buttons, so I lowered it. It still comes late.</li></ul>
+<p>Nothing here is in the game yet. These are previews drawn outside Roblox, so light and glow will differ a little.</p></div></section>
+<script>{
+const card=(f,h,t)=>`<figure><video src="films/${f}.mp4" controls loop muted playsinline preload="none" poster="films/${f}.jpg"></video><figcaption><h3>${h}</h3>${t}</figcaption></figure>`;
+document.getElementById('films').innerHTML=[
+['arrive','A new player arrives','The smash zone lays itself out from the middle, the sell stand builds from coins, the first toy drops, and the claw button pops up.'],
+['claw','Claw Machine','Builds from the floor up. Glass slides in, the claw lowers and the toys tumble in last.'],
+['drop','Toy Drop','The pegs pop on row by row once the board is up.'],
+['cannon','Toy Cannon','The barrel drops in and thumps onto its mount.'],
+['chute','Worker Chute','Goes up floor by floor, like a tower.'],
+['zone','Worker Station','The bench, the tools, then its own small claw.'],
+['rail','Toy Line','The rail lays itself along the ceiling like train track.'],
+['bench','Workbench','Spreads out from the button, then the gear lands on it.'],
+['shelves','Toy Collection','Sweeps along the wall, and the shelves light up.'],
+['rebirth','Rebirth Gate','Cubes circle wide around it, then the star drops in.'],
+['arch','Golden Arch','Two posts climb and meet at the top.']].map(a=>card(...a)).join('');
+document.getElementById('states').innerHTML=[['1_ready','You can afford it'],['2_short','Not enough coins yet, with progress'],['3_locked','Not unlocked yet'],['4_free','Free'],['5_built','Just pressed']].map(([f,t])=>`<figure><img src="cards/state_${f}.webp" alt="${t}" loading="lazy"><figcaption>${t}</figcaption></figure>`).join('');
+const list=STEPS;
+document.getElementById('steps').innerHTML=list.map(([n,p],i)=>`<li><i>${i+1}</i><span>${n}</span><em class="${p?'':'free'}">${p?p.toLocaleString('en-US'):'FREE'}</em></li>`).join('');
+}</script>
+<script type="module" src="app.js"></script>
+</body></html>

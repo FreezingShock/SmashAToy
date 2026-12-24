@@ -57,9 +57,10 @@ function Claw.init()
 			Room.refreshTrophies(session)
 			return Rules.sellMultiplier(session.data, Economy, Sales.saleBonus(session))
 		end,
-		keep = function(session: Session, toy: any, mult: number, trait: string?, size: string?)
+		keep = function(session: Session, toy: any, mult: number, trait: string?, size: string?): number
 			table.insert(session.data.stash, { id = toy.id, mult = mult, removed = 0, trait = trait, size = size })
 			Room.refreshTrophies(session) -- an empty pad takes it from the line by itself (ToyPad.feed)
+			return Rules.sellMultiplier(session.data, Economy, Sales.saleBonus(session))
 		end,
 	})
 

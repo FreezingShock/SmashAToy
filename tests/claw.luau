@@ -270,10 +270,8 @@ do
 	cable.Parent = nil
 	rootPart.CFrame = roblox.CFrame.new(point.Position)
 	claw.last.aim = nil
-	point:FindFirstChild("Claw").Triggered:Fire(player)
+	point:FindFirstChild("ClawOdds").Triggered:Fire(player)
 	Mock.step(0.3)
-	claw:gui("Shelf1").Activated:Fire()
-	Mock.step(0.1)
 	claw:gui("Play").Activated:Fire()
 	Mock.step(0.5)
 	check(not claw.last.aim and coins() == 100 and string.find(claw:texts(), "still loading", 1, true), "the menu does not send a play that cannot be shown")
@@ -427,7 +425,7 @@ end
 check(label and label.Enabled and string.find(label.TextLabel.Text, "HUGE\nGOLDEN"), "the toy in the machine names its roll")
 spot = claw.pit.toys[8]
 claw:steer(spot.x, spot.z)
-check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 in %d"),
+check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 IN %d"),
 	"the screen names it with its odds before the claw drops")
 claw:drop()
 check(not label.Enabled, "the labels get out of the claw's way")
@@ -614,7 +612,7 @@ do
 	claw:lift()
 	local result = claw.last.result
 	check(result.gold == 1 + rules.goldValue and math.abs(result.mult - result.gradeMult * result.gold) < 1e-9, "a gold arrow raises the worth")
-	-- the sell bonus of the toys won so far is part of it
+	-- the mixed pool can draw any rarity here, and the sell bonus of the toys won so far is part of it
 	local worth_ = Economy.ToyTiers[result.tier].value * Economy.Worth * result.mult * Mock.state.sellRate
 	check(math.abs(result.value - worth_) <= worth_ * 0.02 + 1, "and the reveal shows it")
 	rejoin()

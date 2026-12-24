@@ -165,7 +165,7 @@ function CannonGame.auto(session: any): any
 	local toy = if a.row <= b.row then a else b
 	data.cannons += 1
 	local won = ClawGame.keep(session, { toy = host.toys[toy.id], trait = toy.trait, size = toy.size, tier = toy.rarity or 1, gradeMult = 1,
-		gold = 1, bonus = Pool.pay(Economy, range.tier, range.stage) })
+		gold = 1, bonus = Pool.pay(Economy, range.tier, range.stage), chance = toy.chance })
 	deal(session)
 	sendToys(session)
 	return won

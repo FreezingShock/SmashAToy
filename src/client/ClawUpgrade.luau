@@ -41,7 +41,7 @@ local KINDS: { [string]: { name: string, find: (string?) -> Model?, models: any,
 }
 
 type Show = { data: any, show: MorphShow.Show, plan: any, started: number, origin: CFrame, listener: RBXScriptConnection, tell: boolean? }
-type Watch = { show: Show, from: CFrame, fov: number, ending: number?, input: RBXScriptConnection }
+type Watch = { show: Show, from: CFrame, fov: number, side: number, ending: number?, input: RBXScriptConnection }
 
 local shows: { [Instance]: Show } = {}
 local watch: Watch? = nil
@@ -83,7 +83,36 @@ local function endWatch()
 	end
 end
 
-local function beginWatch(show: Show)
+-- The arc starts well off to one side, which beside a machine near a corner is behind the wall. 1 is the
+-- side Morph.view takes, -1 its mirror image for when something stands in the way there, 0 straight on.
+local function clearSide(show: Show, machine: Instance): number
+	local screen = Workspace.CurrentCamera.ViewportSize
+	local eye, look = Morph.view(show.plan, show.data.grand, 0, screen.X / math.max(screen.Y, 1))
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip: { Instance } = { machine }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(skip, player.Character)
+		end
+	end
+	for _, folder in Workspace:GetChildren() do
+		if folder.Name == "MachineMorph" then
+			table.insert(skip, folder)
+		end
+	end
+	params.FilterDescendantsInstances = skip
+	local from = show.origin * look
+	for _, side in { 1, -1 } do
+		local to = show.origin * Vector3.new(eye.X * side, eye.Y, eye.Z)
+		if not Workspace:Raycast(from, (to - from) * 1.05, params) then
+			return side
+		end
+	end
+	return 0
+end
+
+local function beginWatch(show: Show, machine: Instance)
 	CombatCam.stop()
 	local camera = Workspace.CurrentCamera
 	setFrozen(true)
@@ -93,6 +122,7 @@ local function beginWatch(show: Show)
 		show = show,
 		from = camera.CFrame,
 		fov = camera.FieldOfView,
+		side = clearSide(show, machine),
 		input = UserInputService.InputBegan:Connect(function(input)
 			local kind = input.UserInputType
 			local w = watch
@@ -114,7 +144,7 @@ local function stepWatch(now: number)
 	local show, camera = w.show, Workspace.CurrentCamera
 	local t, total = now - show.started, show.plan.times.total
 	local eye, look = Morph.view(show.plan, show.data.grand, t, camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1))
-	local shot = CFrame.lookAt(show.origin * eye, show.origin * look)
+	local shot = CFrame.lookAt(show.origin * Vector3.new(eye.X * w.side, eye.Y, eye.Z), show.origin * look)
 	local f = Motion.smooth(math.clamp(t / CAMERA_IN, 0, 1))
 	if not w.ending and t >= total then
 		w.ending = now
@@ -212,7 +242,7 @@ function ClawUpgrade.start(data: any)
 	if mine then
 		owner.showToys(false)
 		if data.newRarity and not Panorama.active() and not watch then
-			beginWatch(entry)
+			beginWatch(entry, machine)
 		end
 	end
 end

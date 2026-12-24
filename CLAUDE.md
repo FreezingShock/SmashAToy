@@ -17,6 +17,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Toy Cannon, the late shooting machine | `docs/areas/cannon.md` |
 | Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |
 | Prices, payouts, bags, codex rewards, saves | `docs/areas/economy.md` |
+| Build buttons: a new Arcade bought thing by thing | `docs/areas/tycoon.md` |
 | The BOOK's pages; charms: figures, powers, their cabinet | `docs/areas/book.md`, `docs/areas/charms.md` |
 | Rebirth, Stars, the upgrade tree, the space room | `docs/areas/rebirth.md` |
 | Toys, traits, sizes | `docs/areas/toys.md` |
@@ -66,10 +67,9 @@ If the Skill tool does not list one (common when a session starts outside the re
 - Code lives in `src/`. Edit files only, never synced scripts inside Studio.
 - Toy JSON in `src/shared/Toys/` is generated. Change the generator in `art/source/`, not the JSON, then run `python art/source/toys.py src/shared/Toys` (needs NumPy). Toys are original designs: no LEGO-style branding or other people's characters.
 - The server decides wins, cash and breaks. Loose parts have a per-player cap.
-- Never publish the game. Never insert Toolbox assets that contain scripts.
+- Never publish the game. Never insert Toolbox assets that contain scripts. This repo is public: no secrets, nothing personal about anyone.
 - Studio MCP: call `list_roblox_studios` and confirm the dev place before changing anything.
 - `Store.Open` turns Robux sales on. Nate approves every id, price and upload; `docs/reference/shop.md` has the rules to recheck first.
-- This repo is public: no secrets, and nothing personal about anyone.
 
 ## Finishing a task
 

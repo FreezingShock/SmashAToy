@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Builds = require(Shared.Builds)
 local Economy = require(Shared.Economy)
 local Keepers = require(Shared.Keepers)
 local Rooms = require(Shared.Rooms)
@@ -25,7 +26,7 @@ local Upgrades = {}
 
 -- The one way gear is bought, from the menu or from where it stands in the Arcade.
 function Upgrades.gear(session: Session, key: string, reach: Rules.Reach)
-	if not Economy.Upgrades[key] or Buying.playing(session) then
+	if not Economy.Upgrades[key] or Buying.playing(session) or not Builds.has(session.data, Builds.Gear[key]) then
 		return
 	end
 	if Buying.climb(session, "gear", key, Rules.gearStep(session.data, Economy, key), reach) and key == "bag" then

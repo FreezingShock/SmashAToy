@@ -43,7 +43,7 @@ A buyer who talks and sells has one card with a row for each: the buttons in one
 | `PromptLabel` | the card's, optional | a job label beside the name (skill `make-label`) |
 | `PromptCovers` | the card's, optional | the character model whose overhead name hides while the card is open |
 
-Shared today: the buyers and shopkeepers (`shareCard` in `src/server/Npcs.luau`). A prompt with `UpgradeCard` gets [the upgrade card](upgrades-window.md#the-card-you-walk-up-to) instead of one of these; at a gear stand it keeps its beacon from afar. A row with a `PromptRowIcon` shrinks a long price to fit.
+Shared today: the buyers and shopkeepers (`shareCard` in `src/server/Npcs.luau`). A prompt with `UpgradeCard` gets [the upgrade card](upgrades-window.md#the-card-you-walk-up-to) instead of one of these; it keeps its beacon and outline, and moves the same. A row with a `PromptRowIcon` shrinks a long price to fit.
 
 Give the rows different `KeyboardKeyCode` and `GamepadKeyCode` (Roblox offers one prompt per button) and the same `MaxActivationDistance`. `ActionText` and `PromptFace` are reread every frame, so a price can change live and a row can turn `grey`.
 

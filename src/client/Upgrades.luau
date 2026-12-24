@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
+local Builds = require(Shared:WaitForChild("Builds"))
 local BuyWords = require(Shared:WaitForChild("BuyWords"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Gloves = require(Shared:WaitForChild("Models"):WaitForChild("Gloves"))
@@ -241,6 +242,8 @@ local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 		end
 		local level = upgrade.level
 		local cost = (Economy.Upgrades :: any)[id].cost
+		local stand = Builds.get(Builds.Gear[id]) :: Builds.Build
+		local missing = not Builds.has(state, stand.id)
 		local main, bulk, price = climbing(state, actions, { level = level, max = #cost, cost = function(at)
 			return cost[at + 1]
 		end, set = nothing }, "buy", id)
@@ -252,13 +255,14 @@ local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 		end
 		table.insert(out, {
 			id = id, name = GearInfo.name(id, level), about = if bag then bag.about else info.about,
-			icon = if bag then Icons.bag(level + 1) else info.icon, owned = true, level = level, max = #cost, price = price, locked = false,
+			icon = if bag then Icons.bag(level + 1) else info.icon, owned = true, level = level, max = #cost, price = if missing then nil else price, locked = missing,
 			rows = rows, perk = "A new look for your " .. string.lower(info.name), arrive = "Yours",
 			look = GearInfo.look(id, level), style = id,
 			parts = function()
 				return GearInfo.parts(id, level)
 			end,
-			main = main, bulk = bulk,
+			main = if missing then { label = `BUILD THE {string.upper(stand.name)}`, face = "grey", icon = "lock", act = nothing } else main,
+			bulk = if missing then nil else bulk,
 		})
 	end
 	-- bigger rooms are off for now: the server leaves them out (Economy.RoomExpansions)
@@ -415,7 +419,7 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 		local tier = Tiers.of(now.level, now.max)
 		local can = now.price ~= nil and not now.locked and coins >= now.price
 		local key = `{tier}{on}{now.owned}{can}`
-		setTag(if keeper and now.owned then keeper.tag elseif now.owned then (if now.level >= now.max then "MAX" else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0),
+		setTag(if keeper and now.owned then keeper.tag elseif now.owned and not now.locked then (if now.level >= now.max then "MAX" else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0),
 			if now.owned or now.locked then "" else "coins")
 		if key == shown then
 			return

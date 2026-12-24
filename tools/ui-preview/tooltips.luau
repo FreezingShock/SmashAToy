@@ -95,17 +95,14 @@ local function cores(): { any }
 	return list
 end
 local buttons = Windows.Buttons
-local menu, prizes, extras = {}, {}, {}
+local menu, extras = {}, {}
 for _, info in buttons do
 	table.insert(menu, Tips.menu(info))
-end
-for i, tier in tiers do
-	table.insert(prizes, Tips.prize(tier.toys[1 + i % 2], tier.rarity))
 end
 for _, tip in { Tips.coins(), Tips.bag(), Tips.ticket(77), Tips.boost("power", 700, 1800), Tips.weapon("hammer", "1", true), Tips.weapon("saw", "3", false) } do
 	table.insert(extras, tip)
 end
-local more = { Tips.toy(), Tips.queue(), Tips.padVariant(), Tips.variant("trait", "galaxy"), Tips.shelf(tiers[5]), Tips.sprint(), Tips.meter() }
+local more = { Tips.toy(), Tips.queue(), Tips.padVariant(), Tips.variant("trait", "galaxy"), Tips.sprint(), Tips.meter() }
 for _, item in Store.All do
 	if #more < 9 then
 		table.insert(more, Tips.deal(item, Store.contents(item, {}, {}, 1)))
@@ -153,7 +150,6 @@ if film then
 else
 	for _, compact in { false, true } do
 		board("rarities", cores(), compact)
-		board("prizes", prizes, compact)
 		board("menu", menu, compact)
 		board("things", extras, compact)
 		board("toys", more, compact)

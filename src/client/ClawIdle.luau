@@ -5,11 +5,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Models = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Models")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Models = Shared:WaitForChild("Models")
+local Builds = require(Shared:WaitForChild("Builds"))
 local PartAnim = require(Models:WaitForChild("PartAnim"))
 
 local Pace = require(script.Parent.Pace)
 local Settings = require(script.Parent.Settings)
+local Unbuilt = require(script.Parent.Unbuilt)
 
 local ClawIdle = {}
 
@@ -84,7 +87,8 @@ local function thin(light: boolean)
 		for _, name in { "ClawMachine", "DropMachine", "CannonMachine", "WorkerChute", "TicketStand", "CapsuleStand", "FuseStand" } do
 			local machine = plot:FindFirstChild(name)
 			local look = machine and `{machine:GetAttribute("Look")} {hide}`
-			if not machine or thinned[machine] == look then
+			local id = machine and Builds.thingOf(plot, machine)
+			if not machine or thinned[machine] == look or id and not Unbuilt.stands(plot, id) then
 				continue
 			end
 			if hide or thinned[machine] then
