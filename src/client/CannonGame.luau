@@ -37,6 +37,7 @@ local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
 local ToyModel = require(script.Parent.ToyModel)
+local Unbuilt = require(script.Parent.Unbuilt)
 
 local K = Config.Cannon
 local RULES = Economy.Cannon
@@ -796,7 +797,7 @@ function CannonGame.update(dt: number)
 	dt = math.clamp(dt, 1 / 240, 1 / 20)
 	local g = game_
 	if not g then
-		if range and #range.toys > 0 and not toysHidden and Machine.cannon(range.room) and inView(range.origin.Position) then
+		if range and #range.toys > 0 and not toysHidden and Machine.cannon(range.room) and Unbuilt.inRoom(range.room, "cannon") and inView(range.origin.Position) then
 			fillShelves(1)
 		elseif next(shown) then
 			clearToys()

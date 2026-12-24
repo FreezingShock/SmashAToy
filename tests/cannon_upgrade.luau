@@ -81,6 +81,7 @@ check(data.cannonTier == 5 and data.cannonStage == 1 and data.coins == 1e9 - RUL
 check(machine:GetAttribute("Look") == "cannon_legendary_1", "the cover turns into the first cannon")
 check(data.fuses == RULES.start, "with fuses to start")
 check(game.gui:FindFirstChild("Fuses", true).Visible, "and a counter for them")
+Mock.step(7) -- it builds itself out of its button first (client/Builds)
 check(#Mock.workspace:FindFirstChild("CannonToys"):GetChildren() == 23, "its shelves are full")
 
 game.toServer:FireServer("cannonUp", path[3].index)

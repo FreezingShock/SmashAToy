@@ -15,6 +15,7 @@ local Attack = require(script.Attack)
 local AutoAim = require(script.AutoAim)
 local Auras = require(script.Auras)
 local BeltQueue = require(script.BeltQueue)
+local Builds = require(script.Builds)
 local Book = require(script.Book)
 local RewardsWindow = require(script.RewardsWindow)
 local Chat = require(script.Chat)
@@ -121,7 +122,7 @@ local function onTitle(showing: boolean)
 		local fresh = Hud.freshStart()
 		Map.face((body :: BasePart).CFrame, fresh)
 		if fresh then
-			FirstView.arrive()
+			Builds.arrive(FirstView.arrive)
 		end
 	end
 end
@@ -232,6 +233,7 @@ local function timed(name: string, fn: (number) -> ()): (number) -> ()
 	return FrameCost.wrap(name, fn)
 end
 local frame = {
+	timed("builds", Builds.update), -- first: the others ask it what stands
 	timed("clawGame", ClawGame.update),
 	timed("dropGame", DropGame.update),
 	timed("cannonGame", CannonGame.update),

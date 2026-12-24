@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Builds = require(Shared.Builds)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
@@ -33,10 +34,23 @@ function Room.settlePad(session: Session)
 	session.dirty = true
 end
 
+-- what stands in this room, for every client that sees it (client/Builds)
+function Room.tellBuilt(session: Session)
+	local ids = {}
+	for _, thing in Builds.List do
+		if Builds.has(session.data, thing.id) then
+			table.insert(ids, thing.id)
+		end
+	end
+	session.plot.model:SetAttribute("Built", table.concat(ids, ","))
+end
+
 function Room.refresh(session: Session)
 	World.setSize(session.plot, Rules.roomLevel(session.data, Economy))
 	Room.settlePad(session)
-	World.setStage(session.plot, Rules.storeStage(session.data, Config.StoreStages))
+	local data = session.data
+	World.setStage(session.plot, Rules.storeStage(data, Config.StoreStages), Builds.has(data, "trim"), Builds.has(data, "arch"))
+	Room.tellBuilt(session)
 	GearStands.refresh(session.plot.model, session.data.upgrades)
 end
 
@@ -76,6 +90,7 @@ function Room.clearSign(plot: World.Plot)
 		plot.machine:SetAttribute("Look", nil) -- the next owner gets it built again, in its own colors
 	end
 	plot.model:SetAttribute("Owner", nil)
+	plot.model:SetAttribute("Built", nil) -- a free room shows everything
 end
 
 return Room

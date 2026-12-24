@@ -78,7 +78,7 @@ do
 	local plot = { model = game.plot, decor = folder, level = 0, index = index, origin = nil :: any }
 	local lot = Arcade.load("MapLayout").rooms[index]
 	plot.origin = CF.new(lot.x, 0, lot.z) * CF.Angles(0, math.rad(lot.yaw), 0)
-	World.setStage(plot, 4)
+	World.setStage(plot, 4, true, true)
 	report("decorated room", scan(Mock.workspace))
 	-- and no furniture stands inside what the last stages add (lamp posts, the gold arch)
 	local function box(part: any): (any, any)

@@ -465,12 +465,13 @@ function World.movePad(plot: Plot): Vector3
 	return delta
 end
 
--- decorations added as the Arcade grows (stage 0 to 4)
-function World.setStage(plot: Plot, stage: number)
-	if plot.decor:GetAttribute("Stage") == stage then
+-- decorations added as the Arcade grows (stage 0 to 4), and the two that have a button of their own
+function World.setStage(plot: Plot, stage: number, trim: boolean?, arch: boolean?)
+	local look = `{stage}{if trim then " trim" else ""}{if arch then " arch" else ""}`
+	if plot.decor:GetAttribute("Stage") == look then
 		return
 	end
-	plot.decor:SetAttribute("Stage", stage)
+	plot.decor:SetAttribute("Stage", look)
 	plot.decor:ClearAllChildren()
 	local accent = ArcadeColors.of(plot.index)
 	local function piece(size: Vector3, x: number, y: number, z: number, color: Color3, extra: { [string]: any }?): Part
@@ -490,16 +491,16 @@ function World.setStage(plot: Plot, stage: number)
 	if stage >= 2 then -- more money at the sell stand
 		SellStand.extra(plot.decor, World.itemCFrame(plot, "sell"))
 	end
-	if stage >= 3 then -- neon trim
+	if trim then
 		for _, x in { 0.2 - edge, edge - 0.2 } do
 			piece(Vector3.new(0.3, 0.5, depth - 2), x, 1, (back + HALF) / 2, accent, NEON).Name = "WallTrim"
 		end
 		piece(Vector3.new(width - 2, 0.5, 0.3), 0, 1, back + 0.2, accent, NEON).Name = "WallTrim"
 		for _, x in { -7, 7 } do
-			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, HALF - 11, accent, NEON)
+			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, HALF - 11, accent, NEON).Name = "WallTrim"
 		end
 	end
-	if stage >= 4 then -- golden arch inside the door
+	if arch then -- golden, inside the door
 		local gold = { Material = Enum.Material.Foil }
 		-- its posts stand in the gap between the door and what is beside it (tests/gear_stands)
 		for _, x in { -9.1, 9.1 } do

@@ -4,7 +4,7 @@ Creator Hub > Analytics > Funnels shows where players stop. Steps and their name
 
 | Funnel | Answers | Steps |
 |---|---|---|
-| Onboarding | Where do new players leave? | Joined, PLAY, hit, first toy broken, parts sold, claw played, second toy broken, first upgrade |
+| Onboarding | Where do new players leave? | Joined, PLAY, hit, first toy broken, parts sold, claw played, second toy broken, first upgrade, Workbench built, Toy Drop built |
 | Claw Machine | How high do they upgrade? | Common stages, then each rarity to Divine |
 | Weapons | Do they buy weapons? | 2nd, 3, 5, 8, 11 weapons |
 | Coins Earned | How far does the economy carry them? | 500 to 10 million |

@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
+local Builds = require(Shared:WaitForChild("Builds"))
 local CoinFlight = require(Shared:WaitForChild("CoinFlight"))
 local Config = require(Shared:WaitForChild("Config"))
 local Goals = require(Shared:WaitForChild("Goals"))
@@ -415,10 +416,16 @@ local function drawHint(s: any)
 	quest.setVisible(Settings.on("guide") and not tucked)
 end
 
+local function spotOf(s: any, goal: Goals.Goal?): Vector3?
+	if goal and goal.build then
+		return Builds.spot(s.plot, goal.build)
+	end
+	return goal and goal.target and s[goal.target]
+end
+
 -- where the trail leads, a point from the server's state
 local function goalTarget(s: any): Vector3?
-	local goal = Goals.now(s, away, cart)
-	return goal and goal.target and s[goal.target]
+	return spotOf(s, Goals.now(s, away, cart))
 end
 
 local shown = ""
@@ -431,6 +438,7 @@ local shownItems = ""
 local PAD_SHOW, PAD_HIDE = 30, 34
 local HIT_SHOWS = 4 -- seconds
 local hits = 0 -- of yours, still recent enough to keep the bar up
+local awaited = false -- a new player's first toy has not dropped onto the pad yet
 function recentHits()
 	return hits
 end
@@ -442,7 +450,7 @@ local function watchPad(s: any)
 		local flat = Vector2.new(off.X, off.Z).Magnitude
 		atPad = flat <= (if atPad then PAD_HIDE else PAD_SHOW)
 	end
-	toyHud.near(atPad or hits > 0)
+	toyHud.near(not awaited and (atPad or hits > 0))
 end
 
 -- the number of this player's own room
@@ -452,6 +460,14 @@ end
 
 function Hud.nearPad(): boolean
 	return atPad
+end
+
+-- keeps the health bar away until the first toy is there to be seen
+function Hud.awaitToy(on: boolean)
+	awaited = on
+	if state then
+		watchPad(atToy(state))
+	end
 end
 
 -- one of your own hits landed
@@ -554,13 +570,13 @@ end
 
 -- Where the trail leads now, which changes as the player walks in and out of their room, and
 -- which step of the loop colors it (Guide.luau).
-function Hud.goal(): { spot: Vector3, kind: string, target: string, room: number, level: number }?
+function Hud.goal(): { spot: Vector3, kind: string, target: string, build: string?, room: number, level: number }?
 	local goal = state and Goals.now(state, away, cart)
-	local spot = goal and goal.target and state[goal.target]
-	if not spot then
+	local spot = spotOf(state, goal)
+	if not goal or not spot then
 		return nil
 	end
-	return { spot = spot, kind = if goal.target == "door" then "door" else Goals.Steps[goal.step].id, target = goal.target, room = state.plot, level = state.expansion }
+	return { spot = spot, kind = if goal.target == "door" then "door" else Goals.Steps[goal.step].id, target = goal.target, build = goal.build, room = state.plot, level = state.expansion }
 end
 
 -- pop-ups ----------------------------------------------------------------------

@@ -60,8 +60,8 @@ Store.ChargeOrder = { "nuke", "frenzy", "confetti" }
 Store.Passes = {
 	{ id = "double_coins", name = "Double Coins", about = "Every sale pays double, forever", price = 249, hue = "orange", icon = "double",
 		perk = { sell = 1 } },
-	{ id = "vip", name = "VIP Smasher", about = "+25% on every sale, +25% on every hit and a golden Arcade sign", price = 199, hue = "violet",
-		icon = "trophy", perk = { sell = 0.25, power = 0.25, sign = 1 } },
+	{ id = "vip", name = "VIP Smasher", about = "+25% on every sale, +25% on every hit and a golden Arcade sign and arch", price = 199, hue = "violet",
+		icon = "trophy", perk = { sell = 0.25, power = 0.25, sign = 1, arch = 1 } },
 	{ id = "titan_arms", name = "Titan Arms", about = "Every hit breaks 50% more", price = 149, hue = "red", icon = "power",
 		perk = { power = 0.5 } },
 	{ id = "quick_fuse", name = "Quick Fuse", about = "Big tools recharge 50% faster", price = 79, hue = "pink", icon = "timer",
