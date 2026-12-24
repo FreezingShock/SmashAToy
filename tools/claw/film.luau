@@ -1,5 +1,5 @@
 -- Records a claw game from the real server and client scripts, for a preview outside Roblox.
--- lune run tools/claw/film <out.json> [spot=8] [toy id] [trait] [size] [phone] [tier=N]
+-- lune run tools/claw/film <out.json> [spot=8] [toy=id] [trait=id] [size=id] [phone] [tier=N]
 --   [cards=push_up,gold_left,none,big_right,magnet,twister,twin,trait_golden,scramble] [skip] [leave] [line] [again]
 --   [cannon] a round of the Toy Cannon: a miss, then a hit; its marks are aim, fly, miss, aim2, fly2, land, reveal, shown
 --   [drop] [stage=1..3] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip]
@@ -168,6 +168,18 @@ if args.toy or args.size or args.trait then
 		local list = stock(...)
 		list[spot].id = args.toy or list[spot].id
 		list[spot].trait, list[spot].size = args.trait, args.size
+		-- the toy's own rarity and the real chance of it from this machine
+		local Pool = Mock.require(shared:FindFirstChild("Pool"))
+		local Config, Economy = Mock.require(shared:FindFirstChild("Config")), Mock.require(shared:FindFirstChild("Economy"))
+		local toys = shared:FindFirstChild("Toys")
+		local rarity = Config.Rarity[Mock.run(toys:FindFirstChild(list[spot].id)).rarity].tier
+		local of = 0
+		for _, module in toys:GetChildren() do
+			of += if Config.Rarity[Mock.run(module).rarity].tier == rarity then 1 else 0
+		end
+		list[spot].rarity, list[spot].new = rarity, nil
+		list[spot].left = if rarity > tier then Economy.Pool.stay else nil
+		list[spot].chance = Pool.chance(Pool.odds(Economy, tier, 3)[rarity], of, args.trait, args.size)
 		return list
 	end
 end

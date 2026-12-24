@@ -15,9 +15,15 @@ do
 	check(Rules.grade(Economy, { "Perfect" }) == "Mint", "mint")
 	check(Rules.grade(Economy, { "Good" }) == "Clean", "clean")
 	check(Rules.grade(Economy, { "Miss" }) == "Win", "a grab never loses the toy")
-	check(Rules.playCost(1000, Economy, 2) == Economy.ToyTiers[2].playCost, "a play costs coins")
-	check(Rules.playCost(Economy.ToyTiers[1].playCost - 1, Economy, 1) == 0, "a broke player's Common play is free")
-	check(Rules.playCost(0, Economy, 2) == Economy.ToyTiers[2].playCost, "only Common is ever free")
+	local player = Rules.newData()
+	player.tickets, player.tier, player.coins = 0, 2, 100000
+	check(Rules.playFee(player, Economy, 2) == Rules.playPrice(player, Economy), "a play costs coins")
+	check(Rules.playFee(player, Economy, 1) == nil, "a player who can pay plays their own machine")
+	player.coins = 0
+	check(Rules.playFee(player, Economy, 1) == 0 and Rules.playFee(player, Economy, 2) == Rules.playPrice(player, Economy), "a broke player's Common play is free")
+	player.tier = 1
+	player.clawStage = 3
+	check(Rules.playFee(player, Economy, 1) == 0, "at any stage of the first machine")
 	check(not Rules.buy(data, Economy, "claw"), "cannot buy without coins")
 	data.coins = 1e7
 	while Rules.buy(data, Economy, "claw") do

@@ -66,7 +66,7 @@ Deals also pop up while playing: [pop-deals](pop-deals.md).
 ## Roblox rules (paid random items checked again 2026-12-24, the rest 2026-12-22; check again before selling)
 
 - **Coins count as a paid random item**, because claw plays cost coins and give a random toy ([rules](https://create.roblox.com/docs/en-us/production/monetization/paid-random-items)). Before a play costs coins, every outcome must be shown with its percentage, adding up to 100%. Players with `ArePaidRandomItemsRestricted` must not get them; the shop hides everything with coins for them. Nothing sells while `Store.Open` is false: Nate chose to open the whole shop at once.
-- **The Lucky Potion is one too** ("probability modifier"): it doubles traits on toys put out while it runs, in all three machines, never toys already standing there. Everything that holds it (Boost Buffet, Clover Patch) is hidden from players with `ArePaidRandomItemsRestricted`, like coins (`Store.holdsLuck`). Rarity is not random in this game, so there is no rarity luck.
+- **The Lucky Potion is one too** ("probability modifier"): it doubles traits and rarities above the machine's own on toys put out while it runs, never ones already standing. Everything that holds it (Boost Buffet, Clover Patch) is hidden from players with `ArePaidRandomItemsRestricted`, like coins (`Store.holdsLuck`).
 - Double Coins and Double Fizz raise coins earned by playing. The rules do not name that case. Showing the full odds first settles it either way.
 - **Deals must be real** ([rules](https://en.help.roblox.com/hc/en-us/articles/47965051378324-Presenting-Experience-Items-and-Subscriptions)): no timer that restarts for the same offer, no made-up "before" price, and say how long it lasts. Every hot deal's items sell at their normal price all year.
 - **Roblox Plus prices** (Nate: no member products of our own). [Roblox takes](https://create.roblox.com/docs/en-us/production/monetization/roblox-plus) 10% off passes and products for Plus members, 20% from their third month, and pays for it. `Prices.luau` asks `GetProductInfoAsync` on the client: `PriceInRobux` is what this player pays, `UserBasePriceInRobux` the price before; `PriceDiscountDetails` names Plus. Never work it out: the older Premium may not get it.
@@ -93,7 +93,7 @@ Checked against [Roblox's odds rules](https://create.roblox.com/docs/en-us/produ
 | Every way to pay for a play goes through that screen | Yes |
 | Rounded chances keep four more decimals than their first digit that is not zero (1.6667%, not 1.667%), and a line says they are rounded | Built: use `Odds.text()` and `Odds.Note` for any other chance shown |
 | Anything else random that changes a toy's worth, such as gold cards, has its own chances listed | Waits for that feature |
-| Lucky Potion: its card says the change in numbers, and every ODDS list shows the raised chances while it runs ("dynamically updated when these items are active") | Built (`state.luck`, `Odds.traits(luck)`). Not seen in Studio. Lucky Star stays `soon` |
+| Lucky Potion: its card says the change in numbers, and every ODDS list shows the raised chances while it runs ("dynamically updated when these items are active") | Built (`state.luck`, `Odds.traits(luck)`, `Odds.rarities(..., lucky)`). Not seen in Studio. Lucky Star stays `soon` |
 | A test purchase works in Studio | Not done |
 
 ## Going on sale

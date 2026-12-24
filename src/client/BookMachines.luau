@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Codex = require(Shared:WaitForChild("Codex"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Models = Shared:WaitForChild("Models")
 local Cannons = require(Models:WaitForChild("CannonMachines"))
@@ -89,7 +90,7 @@ function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, s
 		return if tier > one.tier then 3 elseif tier == one.tier then state[one.kind.stage] or 1 else 0
 	end
 	local function pays(tier: number, stage: number): number
-		return math.floor(Economy.ToyTiers[tier].value * Economy.Worth * Economy.StageValue[stage])
+		return math.floor(Economy.ToyTiers[tier].value * Economy.Worth * Pool.pay(Economy, tier, stage))
 	end
 
 	local function drawStages(holder: Frame, width: number, state: any, id: string, on: number, again: () -> ())
@@ -110,7 +111,7 @@ function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, s
 			local numeral = Ui.text({ Name = "Numeral", Position = UDim2.fromOffset(if compact then 6 else 10, 0), Size = UDim2.new(0.34, 0, 1, -(if compact then 4 else 8)), FontFace = Theme.Fonts.heading, TextSize = M.numeral,
 				TextWrapped = false, TextColor3 = if lit then C.text else color:Lerp(C.text, 0.4), Text = string.rep("I", stage), ZIndex = 3, Parent = body })
 			Theme.outline(numeral, nil, 0.1)
-			local bonus = math.round((Economy.StageValue[stage] - 1) * 100)
+			local bonus = math.round((Pool.pay(Economy, one.tier, stage) - 1) * 100)
 			local words = { if bonus > 0 then `+{bonus}% PAY` else "BASE PAY", if stage == now then "YOURS" elseif lit then "OWNED" else Ui.number(price(one.kind, one.tier, stage)) }
 			for i, said in words do
 				local label = Ui.text({ Name = "Said", Position = UDim2.new(0.44, 0, 0, (if compact then 5 else 8) + (i - 1) * (M.label + (if compact then 3 else 6))), Size = UDim2.new(0.56, -8, 0, M.label + 4), FontFace = Theme.Fonts.button,
@@ -194,7 +195,7 @@ function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, s
 				line = if found then kind.line elseif kind.id == "cannon" and now == 0 and state.tier < Economy.Cannon.needs then `Needs the {Rarity.Order[Economy.Cannon.needs]} claw machine first.` else "Upgrade your machine to get here.",
 				stats = {
 					{ label = "Toys pay", value = Ui.number(pays(one.tier, stage)), icon = "coin_bag", hue = "yellow" },
-					{ label = "A play", value = if kind.id == "claw" then Ui.number(Economy.ToyTiers[one.tier].playCost) else kind.pay, icon = kind.payIcon, hue = "cyan" },
+					{ label = "A play", value = if kind.id == "claw" then Ui.number(Pool.price(Economy, one.tier, stage)) else kind.pay, icon = kind.payIcon, hue = "cyan" },
 					{ label = "Stage price", value = if price(kind, one.tier, stage) == 0 then "Free" else Ui.number(price(kind, one.tier, stage)), icon = "up", hue = "lime" },
 					{ label = "Toys won", value = `{won} of {#list}`, icon = "toys", hue = "violet" },
 					{ label = "Ticket drop", value = `{math.round(Economy.Tickets.chance[one.tier] * 100)}%`, icon = "ticket", hue = "orange" },

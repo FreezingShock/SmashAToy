@@ -18,11 +18,20 @@ local function near(a: number, b: number, slack: number): boolean
 end
 local POOL = { "a", "b", "c", "d", "e", "f", "g", "h" }
 
+-- Cannon.places(Economy) picks of one rarity's toys, as Pool.picks hands them to the machine
+local function picks(ids: { string }): { any }
+	local out = {}
+	for i = 1, Cannon.places(Economy) do
+		out[i] = { id = ids[(i - 1) % #ids + 1], rarity = 1, share = 100, of = #ids }
+	end
+	return out
+end
+
 -- the rows -----------------------------------------------------------------------------------------------
 do
 	local with, all = {}, {}
 	for _ = 1, 1500 do
-		for _, toy in Cannon.fill(Economy, POOL, math.random) do
+		for _, toy in Cannon.fill(Economy, picks(POOL), 1, math.random) do
 			all[toy.row] = (all[toy.row] or 0) + 1
 			with[toy.row] = (with[toy.row] or 0) + if toy.trait then 1 else 0
 			check(not toy.trait or Traits.get(toy.trait), "a real trait")
@@ -33,7 +42,7 @@ do
 	end
 	check(with[5] == all[5], "the back row always has one")
 	check(near(Cannon.traitChance(Economy, 4), 3 * Cannon.traitChance(Economy, 1), 1e-9), "the fourth has three times the chance")
-	local toys = Cannon.fill(Economy, POOL, math.random)
+	local toys = Cannon.fill(Economy, picks(POOL), 1, math.random)
 	check(#toys == 23, "23 toys")
 	for _, toy in toys do
 		local row = rules.rows[toy.row]
@@ -58,7 +67,7 @@ check(Cannon.power(Economy, 0) == 0 and near(Cannon.power(Economy, 1.2), 1, 1e-9
 	"power goes up, down and up again")
 check(Cannon.aim(Economy, 0 / 0) == 0 and Cannon.aim(Economy, "x") == 0 and Cannon.aim(Economy, 9) == rules.turn, "a silly aim is put right")
 do
-	local toys = Cannon.fill(Economy, POOL, math.random)
+	local toys = Cannon.fill(Economy, picks(POOL), 1, math.random)
 	local a = Cannon.fly(Economy, toys, { yaw = 0.2, power = 0.7, at = 4 }, 1)
 	local b = Cannon.fly(Economy, toys, { yaw = 0.2, power = 0.7, at = 4 }, 1)
 	check(a.hit == b.hit and a.seconds == b.seconds and #a.path == #b.path, "the same shot always goes the same way")
@@ -102,7 +111,7 @@ do
 	local first, won, worth, plainWorth, N = 0, 0, 0, 0, 3000
 	local rows = { 0, 0, 0, 0, 0 }
 	for _ = 1, N do
-		local toys, winds = Cannon.fill(Economy, POOL, random), Cannon.winds(Economy, random)
+		local toys, winds = Cannon.fill(Economy, picks(POOL), 1, random), Cannon.winds(Economy, random)
 		local prize, gold, t = nil, false, 1
 		for ball = 1, rules.balls do
 			local flight = Cannon.fly(Economy, toys, { yaw = (random() * 2 - 1) * 0.45, power = random(), at = t }, winds[ball])

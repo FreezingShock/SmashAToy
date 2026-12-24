@@ -21,6 +21,28 @@ local function load(name)
 end
 local Config, Economy, Traits = load("Config"), load("Economy"), load("Traits")
 
+-- the cards never leave the claw over the prize hole ----------------------------
+do
+	local Claw, Drift = load("Claw"), load("Drift")
+	local K = Config.Claw
+	local hole = K.Hole
+	local function over(x: number, z: number): boolean
+		return math.abs(x - hole.x) < hole.w / 2 - 1e-9 and math.abs(z - hole.z) < hole.d / 2 - 1e-9
+	end
+	for gx = -20, 20 do
+		for gz = -12, 12 do
+			local x, z = Claw.offHole(K, gx / 20 * K.Range.x, gz / 12 * K.Range.z)
+			check(not over(x, z) and math.abs(x) <= K.Range.x and math.abs(z) <= K.Range.z, `off the hole and on the rails from {gx}, {gz}`)
+		end
+	end
+	for _, way in Drift.Ways do
+		local state = Drift.play(K, Economy, { { id = "push", way = way } }, 1, 1, 0, hole.x + hole.w / 2 + 0.2, hole.z - hole.d / 2 - 0.2, {})
+		check(not over(state.x, state.z), `a push {way} beside the hole stays off it`)
+	end
+	local state = Drift.play(K, Economy, { { id = "twister", x = hole.x, z = hole.z } }, 1, 1, 0, 0, 0, {})
+	check(not over(state.x, state.z), "nor does a twister set it down there")
+end
+
 -- every toy can actually be won ---------------------------------------------
 do
 	local Claw = load("Claw")
@@ -39,17 +61,19 @@ do
 		end
 		return out
 	end
+	-- a draw from one rarity's toys, as Pool.draw makes one
+	local function from(pool: { string })
+		return function(cell: number)
+			local prize = Claw.place(K, cell, pool[math.random(#pool)], math.random)
+			prize.rarity = 1
+			return prize
+		end
+	end
 	for rarity, pool in byRarity do
 		for _ = 1, 10 do
-			local pit = Claw.stock(K, pool, math.random)
-			local present, kinds = {}, 0
-			for _, prize in pit do
-				if not present[prize.id] then
-					present[prize.id] = true
-					kinds += 1
-				end
-			end
-			check(#pit == #K.Cells and kinds == math.min(#pool, #pit), rarity .. " pit is full and shows as many toys as fit")
+			local draw = from(pool)
+			local pit = Claw.stock(K, draw)
+			check(#pit == #K.Cells, rarity .. " pit is full")
 			local sizes = shapes(pit)
 			for i, prize in pit do
 				local x, z = Claw.limit(K, prize.x, prize.z)
@@ -69,14 +93,14 @@ do
 			end
 			local index = math.random(#pit)
 			local before = table.clone(pit)
-			Claw.refill(K, pit, index, pool, math.random, Economy.Qte.freshToys)
+			Claw.refill(K, pit, index, draw, math.random, Economy.Qte.freshToys, 1)
 			for i, prize in before do
 				check(i == index or pit[i] == prize or not (prize.trait or prize.size), "a special toy stays until it is won")
 			end
 			check(#pit == #K.Cells and pit[index].id ~= nil, "a won toy's spot is filled again")
 		end
 	end
-	local pit = Claw.stock(K, byRarity.Common, math.random)
+	local pit = Claw.stock(K, from(byRarity.Common))
 	check(Claw.touch(K, pit, shapes(pit), K.Hole.x, K.Hole.z + 0.4) == nil, "over the hole there is nothing to grab")
 	-- the biggest sizes still leave their neighbours alone
 	for _, toy in all do
@@ -164,7 +188,7 @@ end
 -- an empty grab goes on with the same play, and leaving gives the fee back
 claw:start()
 Mock.step(0.3)
-local cost = Economy.ToyTiers[claw.pit.tier].playCost
+local cost = claw.last.aim.fee
 check(coins() == 100 - cost, "the fee is taken up front")
 Mock.step(1)
 do
@@ -205,13 +229,13 @@ do
 	check(toys() == 0, "no toys float where the machine is not loaded")
 	-- a play that reaches the server anyway is called off, and the fee comes back
 	claw.last = {}
-	toServer:FireServer("play", 1)
+	toServer:FireServer("play", 2)
 	Mock.step(1)
 	check(claw.last.aim and not claw:playing(), "the game waits for the machine")
 	Mock.step(2)
 	check(coins() == 100 and claw.last.toast and not claw:playing(), "a game that cannot be shown costs nothing")
 	-- the machine turns up while the paid game waits
-	toServer:FireServer("play", 1)
+	toServer:FireServer("play", 2)
 	Mock.step(1)
 	machine.Parent = plot
 	Mock.step(0.3)
@@ -255,9 +279,10 @@ do
 	local before = claw.pit
 	check(before.tier == 2, "the machine opens on the best rarity")
 	rootPart.CFrame = roblox.CFrame.new(claw.pit.origin.Position) -- play is refused from the spawn spot
+	claw.last = { state = claw.last.state }
 	toServer:FireServer("play", 1)
 	Mock.step(0.5)
-	check(claw.pit.tier == 1 and claw.last.aim.fee == Economy.ToyTiers[1].playCost, "a Common game refills the machine")
+	check(claw.pit.tier == 2 and not claw.last.aim, "a player who can pay plays their own machine")
 	rejoin(function(save)
 		save.tier, save.coins = 1, 3
 	end)
@@ -347,7 +372,7 @@ end
 check(label and label.Enabled and string.find(label.TextLabel.Text, "HUGE\nGOLDEN"), "the toy in the machine names its roll")
 spot = claw.pit.toys[8]
 claw:steer(spot.x, spot.z)
-check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 in 32,000", 1, true),
+check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 in %d"),
 	"the screen names it with its odds before the claw drops")
 claw:drop()
 check(not label.Enabled, "the labels get out of the claw's way")
@@ -355,7 +380,8 @@ claw:lift()
 check(claw.last.result.grade == "Mint", "the middle of a toy is Mint")
 Mock.step(12)
 check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "GOLDEN", 1, true) and string.find(claw:texts(), "1 IN 400", 1, true), "the reveal names it with its odds")
-local worth = Economy.ToyTiers[1].value * Economy.Worth * 1.25 * Traits.value("golden", "huge")
+-- the spot may hold a rarer toy than the machine's own (the mixed pool)
+local worth = Economy.ToyTiers[claw.last.result.tier].value * Economy.Worth * 1.25 * Traits.value("golden", "huge")
 check(math.abs(claw.last.result.value - worth) <= worth * 0.02 + 1, "the reveal's worth counts the roll")
 local finds = 0
 for _, found in saves.record(9).Data.finds or {} do
@@ -407,7 +433,9 @@ do
 		table.insert(pool, prize.id)
 	end
 	roll = {}
-	local toys = Claw.stock(K, pool, math.random)
+	local toys = Claw.stock(K, function(cell: number)
+		return Claw.place(K, cell, pool[math.random(#pool)], math.random)
+	end)
 	local function play(cards, tier: number?, level: number?, x: number?, z: number?)
 		return Drift.play(K, Economy, cards, #cards, tier or 1, level or 0, x or 0, z or 0, toys)
 	end

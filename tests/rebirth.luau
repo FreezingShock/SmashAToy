@@ -343,6 +343,6 @@ check(not last.state.toy or last.state.toy.left < full, "the first hit lands")
 game.goTo(pad.Position + roblox.Vector3.new(35, 0, 0))
 Mock.step(1)
 local far = last.state.bagVoxels
-Mock.step(8)
+Mock.step(14) -- a traited toy throws some further
 check(last.state.bagVoxels > far and last.state.loose == 0, "parts left lying come to the bag by themselves")
 Arcade.done("rebirth")

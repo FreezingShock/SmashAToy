@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Drop = require(Shared:WaitForChild("Drop"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
@@ -96,8 +97,27 @@ end
 
 -- a toy machine -----------------------------------------------------------------------------------
 
-local function bonus(stage: number): string
-	return `+{math.round((Economy.StageValue[stage] - 1) * 100)}%`
+local function bonus(tier: number, stage: number): string
+	return `+{math.round((Pool.pay(Economy, tier, stage) - 1) * 100)}%`
+end
+
+-- the chance of `rarity` or better from a machine of a level, 0 to 1
+local function atLeast(tier: number, stage: number, rarity: number): number
+	local sum = 0
+	for i, percent in Pool.odds(Economy, tier, stage, { luck = state ~= nil and state.luck ~= nil and state.luck.other > 1 }) do
+		sum += if i >= rarity then percent else 0
+	end
+	return sum / 100
+end
+
+-- the better odds: a new machine is about its own rarity, a stage about the one above
+local function odds(stop: any, tier: number, stage: number): Row
+	local rarity = math.min(if stop.tier > tier then stop.tier else stop.tier + 1, #Rarity.Order)
+	-- both sides of the arrow read the same way: percents, or counts when either is rarer than 1 in 100
+	local now, after = atLeast(tier, stage, rarity), atLeast(stop.tier, stop.stage, rarity)
+	local say = if math.min(now, after) < 0.01 then Pool.oneIn else Pool.said
+	local name = Rarity.Order[rarity] .. (if rarity < #Rarity.Order then " or up" else "")
+	return { name = name, now = say(now), next = say(after) }
 end
 
 -- what a machine's next step changes
@@ -105,15 +125,22 @@ local function gains(id: string, stop: any, tier: number, stage: number): { Row 
 	if tier < 1 then
 		return { { name = "Toys", now = "1" }, { name = "Paid with", now = "Fuses" } }
 	end
+	local rows: { Row } = { odds(stop, tier, stage) }
 	if stop.tier > tier then
 		if id == "claw" then
-			local was, will = Economy.ToyTiers[tier], Economy.ToyTiers[stop.tier]
-			return { { name = "Toy value", now = Ui.number(was.value), next = Ui.number(will.value), unit = "coins" },
-				{ name = "Coin cost", now = Ui.number(was.playCost), next = Ui.number(will.playCost), unit = "coins", cost = true } }
+			local function worth(at: number, level: number): string
+				return Ui.number(math.floor(Economy.ToyTiers[at].value * Pool.pay(Economy, at, level) + 0.5))
+			end
+			table.insert(rows, { name = "Toy value", now = worth(tier, stage), next = worth(stop.tier, stop.stage), unit = "coins" })
+			table.insert(rows, { name = "Coin cost", now = Ui.number(Pool.price(Economy, tier, stage)),
+				next = Ui.number(Pool.price(Economy, stop.tier, stop.stage)), unit = "coins", cost = true })
 		end
-		return { { name = "New toys", now = Rarity.Order[tier], next = Rarity.Order[stop.tier] } }
+		return rows
 	end
-	local rows: { Row } = { { name = "Toys pay", now = bonus(stage), next = bonus(stop.stage), unit = "coins" } }
+	local now, after = bonus(tier, stage), bonus(stop.tier, stop.stage)
+	if now ~= after then
+		table.insert(rows, { name = "Toys pay", now = now, next = after, unit = "coins" })
+	end
 	if id == "drop" then
 		table.insert(rows, { name = "Gold pegs", now = tostring(Drop.litPegs(Economy, stage)), next = tostring(Drop.litPegs(Economy, stop.stage)) })
 	end

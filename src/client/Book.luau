@@ -143,11 +143,12 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	local four = #shown > 3
 	local tabs = {} :: { [string]: { button: Ui.Button, face: string, badge: ((string?) -> ())? } }
 	for i, entry in shown do
-		local width = if four then (if compact then 90 else 112) else (if compact then 108 else 150)
+		-- narrow enough that a coin count in the billions still shows whole beside them
+		local width = if four then (if compact then 80 else 104) else (if compact then 108 else 150)
 		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false,
 			icon = if compact or four then nil else entry[4],
 			size = UDim2.fromOffset(width, if compact then 40 else 54),
-			position = UDim2.fromOffset((if compact then 118 else 224) + (i - 1) * (width + (if compact then 6 else 8)), 2),
+			position = UDim2.fromOffset((if compact then 108 else 200) + (i - 1) * (width + (if compact then 6 else 8)), 2),
 			textSize = if compact then 16 else 21 }, function()
 			if tab == entry[1] then
 				pages[tab].shut() -- pressed again: back to all of them

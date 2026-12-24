@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local ClawPath = require(script.Parent.ClawPath)
@@ -47,7 +48,8 @@ function UpgradeResult.panel(parent: Instance, compact: boolean, actions: Panels
 		local spot = Ui.clear({ Name = if i == 1 then "Before" else "After", Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(picture, picture), Parent = window })
 		if side.tier >= 1 then
 			local name = `{id}_{string.lower(Rarity.Order[side.tier])}`
-			Icons.new(if Icons.ready(name) then name else "machine", picture, spot)
+			-- the claw has a picture of each rarity; the others have one of the machine
+			Icons.new(if Icons.ready(name) then name elseif id == "claw" then "machine" else id, picture, spot)
 			centred("Name" .. i, ClawPath.nameOf(side.tier, side.stage), y + picture, 28,
 				if compact then 18 else 28, colorOf(Rarity.Order[side.tier]), x, picture)
 		else
@@ -58,9 +60,12 @@ function UpgradeResult.panel(parent: Instance, compact: boolean, actions: Panels
 	y += picture + (if compact then 32 else 48)
 	if id == "claw" then
 		local now, was = Economy.ToyTiers[b], Economy.ToyTiers[a]
-		centred("Worth", `A toy is worth about {Ui.number(was.value)} > {Ui.number(now.value)}`, y, 26, if compact then 17 else 28, C.green)
+		local function worth(info: any, tier: number, stage: number): string
+			return Ui.number(math.floor(info.value * Pool.pay(Economy, tier, stage) + 0.5))
+		end
+		centred("Worth", `A toy is worth about {worth(was, a, s)} > {worth(now, b, 1)}`, y, 26, if compact then 17 else 28, C.green)
 		y += if compact then 24 else 38
-		centred("Play", `A coin play costs {Ui.number(was.playCost)} > {Ui.number(now.playCost)}`, y, 26, if compact then 15 else 24, C.soft)
+		centred("Play", `A coin play costs {Ui.number(Pool.price(Economy, a, s))} > {Ui.number(Pool.price(Economy, b, 1))}`, y, 26, if compact then 15 else 24, C.soft)
 	end
 
 	local go = Ui.button({ parent = window, face = "lime", text = "CONTINUE", anchor = Vector2.new(0.5, 1),
