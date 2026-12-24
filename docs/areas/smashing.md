@@ -30,7 +30,7 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 - Count pieces from voxels, not hits.
 - A key written twice in Config keeps the last.
 
-- The finishing blow is screen only (client/FinalSmash): slow motion (client/SlowMo), two cuts, lit drops. The whole scene only for a first smash, Rare+ or Huge/Colossal (`FinalSmash.worth`); the rest get a 0.35 s catch that holds nothing up. Anything new that moves by the clock near the toy should read `SlowMo.rate()`.
+- The finishing blow is screen only (client/FinalSmash): slow motion (client/SlowMo), two cuts, lit drops. The whole scene only for a first smash, Rare+ or Huge/Colossal, never a Keeper (`FinalSmash.worth`); the rest get a 0.35 s catch that holds nothing up. Anything new that moves by the clock near the toy should read `SlowMo.rate()`.
 - A client module that waits (`WaitForChild`) on something the mock lacks ends a film tool with exit 0 and no file.
 
 ## Gaps
