@@ -215,7 +215,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		},
 		deal = if compact
 			then { bottom = toolName.bottom + 2, width = math.min(456, w - 24), height = 60 }
-			else { bottom = math.max(players.bottom + players.pad * 2 + players.head, hintBottom + hintHeight) + 8, right = players.right, width = 344, height = 196 },
+			else { bottom = math.max(players.bottom + players.pad * 2 + players.head + 8, hintBottom + hintHeight + 4), right = players.right, width = 344, height = 196 },
 		-- under the toy's health bar: the big banner, then the notices. `medal` is the icon's seal, which
 		-- is taller than its notice; `max` notices at once, or one while the banner is up
 		pop = {
