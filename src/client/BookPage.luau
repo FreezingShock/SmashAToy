@@ -449,7 +449,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			narrowed = on
 			side.Visible = not on and not section.plain
 			short.Visible = on and not section.plain
-			local taken = if on then (if compact then 48 else 84) elseif section.plain then 12 else right + noted + 20
+			local taken = if on then (if compact then 48 else 84) elseif section.plain then 12 else right + noted + 34
 			title.Size = UDim2.new(1, -left - taken, 0, L.head - edge)
 			offer(owed)
 		end, paint = function(found: number, words: string?)

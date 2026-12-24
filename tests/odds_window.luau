@@ -133,4 +133,22 @@ end
 local about = Mock.require(Arcade.client:FindFirstChild("OddsWindow")).about
 check(about(51.997) == "52%" and about(0.00039528) == "0.0004%" and about(99.97) == "99.9%" and about(100) == "100%" and about(0) == "0%", "two digits, honestly")
 
+-- the header's pills leave the coins their room, however many there are
+for _, phone in { false, true } do
+	local home = Mock.Instance.new("Frame")
+	local window = Mock.require(Arcade.client:FindFirstChild("ClawMenu")).panel(home, phone, actions)
+	window.draw(state)
+	local right = 0
+	for _, d in home:GetDescendants() do
+		if d.Name == "Pill" then
+			right = math.max(right, d.Position.X.Offset + d.Size.X.Offset)
+		end
+	end
+	-- a box for 999,500,000, against the close button
+	local header = if phone then 804 - 32 else 1120 - 56
+	local close, box = if phone then 50 else 58, if phone then 170 else 230
+	check(right > 0 and right + 10 <= header - close - 18 - box, "a pill lies on the coins")
+	home:Destroy()
+end
+
 Arcade.done("odds window")

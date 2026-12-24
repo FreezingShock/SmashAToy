@@ -286,10 +286,11 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		local dry = (state.dry and state.dry[kind.dry]) or 0
 		local golden = if Pool.golden(Economy, dry) then "LUCKY PLAY!" else `LUCKY PLAY IN {Economy.Pool.pity - dry}`
 		local bonus = `+{math.round(state.toyBonus * 1000) / 10}%`
-		local x = if compact then { 112, 298, 434 } else { 200, 474, 676 }
-		pill(x[1], if compact then 180 else 262, kind.icon, `{string.upper(rarity)} {kind.machine} {string.rep("I", stage)}`, colorOf(rarity))
-		pill(x[2], if compact then 130 else 190, "star", golden, C.gold)
-		pill(x[3], if compact then 82 else 112, "up", bonus, C.green)
+		-- they end well short of the coins, whose box grows to the left with the amount
+		local x = if compact then { 112, 286, 412 } else { 196, 446, 630 }
+		pill(x[1], if compact then 166 else 240, kind.icon, `{string.upper(rarity)} {kind.machine} {string.rep("I", stage)}`, colorOf(rarity))
+		pill(x[2], if compact then 118 else 174, "star", golden, C.gold)
+		pill(x[3], if compact then 74 else 100, "up", bonus, C.green)
 	end
 
 	-- the next upgrade and what it does to each rarity's chance
