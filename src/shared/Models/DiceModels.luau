@@ -275,13 +275,13 @@ end
 function Build.brilliant()
 	local out = { body({ 150, 228, 250 }, "Glass", 0.2) }
 	for i, edge in EDGES do
-		table.insert(out, along(edge, 0.45, -1, 1, 0.09, { 240, 255, 255 }, "Neon", { clear = 0.1, pulse = i }))
+		table.insert(out, along(edge, 0.45, -1, 1, 0.09, { 146, 212, 236 }, "Neon", { clear = 0.1, pulse = i }))
 	end
 	local colors = { { 255, 255, 255 }, { 150, 236, 255 }, { 196, 214, 255 }, { 178, 255, 240 } }
 	for i, at in CORNERS do
 		-- facets: two boxes across each other, so every corner looks cut
 		table.insert(out, part({ 0.24, 0.24, 0.24 }, { at[1] * 0.43, at[2] * 0.43, at[3] * 0.43 }, colors[i % 4 + 1], "Glass", { rot = { 45, 0, 35 }, clear = 0.1 }))
-		table.insert(out, part({ 0.12, 0.12, 0.12 }, { at[1] * 0.5, at[2] * 0.5, at[3] * 0.5 }, { 255, 255, 255 }, "Neon", { rot = { 45, 0, 35 }, pulse = i * 1.4 }))
+		table.insert(out, part({ 0.12, 0.12, 0.12 }, { at[1] * 0.5, at[2] * 0.5, at[3] * 0.5 }, { 236, 250, 255 }, "SmoothPlastic", { rot = { 45, 0, 35 }, pulse = i * 1.4 }))
 	end
 	-- loose shards drifting round it
 	ring(out, 12, 0.86, { 0.1, 0.16, 0.1 }, -20, 0.9, colors, "Neon", { clear = 0.1, bob = 0.05 })
@@ -303,7 +303,7 @@ function Build.prism()
 		end
 	end
 	for i, at in CORNERS do
-		table.insert(out, corner(at, 0.47, 0.2, { 255, 255, 255 }, "Neon", { pulse = i }))
+		table.insert(out, corner(at, 0.47, 0.2, { 255, 255, 255 }, "SmoothPlastic", { pulse = i }))
 	end
 	ring(out, 14, 0.84, { 0.09, 0.09, 0.09 }, 32, 1.8, { rainbow(0), rainbow(0.14), rainbow(0.29), rainbow(0.43), rainbow(0.57), rainbow(0.71), rainbow(0.86) }, "Neon")
 	return out

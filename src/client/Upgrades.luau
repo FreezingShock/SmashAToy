@@ -402,7 +402,7 @@ local function diceEntries(state: any, actions: Panels.Actions): { Entry }
 		end
 		local far = missing or i > mine.kind + 1
 		table.insert(out, {
-			id = kind.id, name = `{kind.name} Dice`, about = kind.about, icon = "trait_" .. kind.trait, owned = owned, level = if owned then 1 else 0, max = 1,
+			id = kind.id, name = `{kind.name} Dice`, about = kind.about, icon = `trait_{kind.trait}`, owned = owned, level = if owned then 1 else 0, max = 1,
 			price = if owned then nil else cost, locked = far and not owned, rows = lines, perk = "", arrive = kind.name, look = kind.id, style = "claw",
 			parts = function()
 				return UpgradeShow.fit(UpgradeShow.fromSpecs(DiceModels.whole(kind.id)))
