@@ -5,7 +5,7 @@
 local Kit = require(script.Parent.Kit)
 
 local SHUT = 0.07 -- seconds from open to closed
-local HOLD, GONE = 0.2, 0.6 -- seconds after they meet
+local HOLD, GONE = 0.28, 0.66 -- seconds after they meet
 
 local Bite = {}
 
@@ -33,8 +33,10 @@ function Bite.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 				local tall = (if i % 2 == 0 then 0.95 else 0.7) * big
 				-- the rows sit half a tooth apart, so they lock together
 				local turn = a + (if row == 2 then math.rad(75 / n) else 0)
-				put("tooth" .. row .. "_" .. i, "Neon", face * CFrame.new(0, s * (gap * big + tall * 0.32), 0) * CFrame.Angles(0, turn, 0) * CFrame.new(0, 0, 1.45 * big * (0.7 + 0.3 * grow)),
-					Vector3.new(2.9 * big / n, tall * grow, 0.3 * big), if since > 0 then hot else hot:Lerp(main, 0.15), 0.08 + 0.92 * fade)
+				local at = face * CFrame.new(0, s * (gap * big + tall * 0.32), 0) * CFrame.Angles(0, turn, 0) * CFrame.new(0, 0, 1.45 * big * (0.7 + 0.3 * grow))
+				-- solid teeth in glowing gums: all light, and they would melt into one white spot
+				put("tooth" .. row .. "_" .. i, "Plastic", at, Vector3.new(2.7 * big / n, tall * grow, 0.34 * big), Kit.WHITE, fade)
+				put("gums" .. row .. "_" .. i, "Neon", at * CFrame.new(0, s * tall * 0.62, 0.02), Vector3.new(3.4 * big / n, 0.42 * big * grow, 0.5 * big), main, 0.05 + 0.95 * fade)
 			end
 			-- the gums
 			Kit.flat(put, "gum" .. row, "Ring", face * CFrame.new(0, s * (gap + 0.85) * big, 0), 4.3 * big * grow, main, 0.05 + 0.95 * fade)
@@ -45,8 +47,10 @@ function Bite.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	end
 	local x = Kit.ramp(since, 0, 0.26)
 	if x < 1 then
-		Kit.sheet(put, "clack", "Flare", shot.to, big * (2.4 + 3 * Kit.out(x)), hot, Kit.calm(shot, x))
-		Kit.sheet(put, "glow", "Flash", shot.to, big * 4.6, main, Kit.calm(shot, 0.25 + 0.75 * x))
+		if big > 1.5 then
+			Kit.sheet(put, "clack", "Flare", shot.to, big * (2 + 2.4 * Kit.out(x)), hot, Kit.calm(shot, 0.35 + 0.65 * x))
+		end
+		Kit.sheet(put, "glow", "Flash", shot.to, big * 4.6, main, Kit.calm(shot, 0.75 + 0.25 * x))
 		Kit.sheet(put, "ring", "Wave", shot.to, big * (1.4 + 5 * Kit.out(x)), second, 0.05 + 0.95 * x)
 	end
 	Kit.spikes(put, shot, "spike", since, shot.to, big * 1.5, if big > 1.5 then 10 else 6, 0.24, main, second)
@@ -55,7 +59,7 @@ function Bite.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	end
 	-- the bite stays lit for a moment
 	local mark = Kit.ramp(since, 0.05, GONE)
-	Kit.sheet(put, "mark", "Halo", shot.to, big * 3.2, main, 0.2 + 0.8 * mark)
+	Kit.sheet(put, "mark", "Halo", shot.to, big * 3.4, main, 0.7 + 0.3 * mark)
 	-- crumbs, out to the sides
 	local n = Kit.count(shot, if big > 1 then 18 else 10)
 	for i = 1, n do

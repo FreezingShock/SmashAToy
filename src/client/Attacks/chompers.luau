@@ -71,7 +71,7 @@ function Chompers.launch(ctx: any)
 		-- over the top on the last one, otherwise a twist to one side and then the other
 		me.side = -(me.side or 1)
 		me.way = if last then 360 else 0
-		Shots.extra("bite", { from = position - me.to.LookVector * 5, to = position - me.to.LookVector * 0.5 + Vector3.new(0, 1.6, 0), tier = tier, big = last, calm = ctx.calm }, ctx.own)
+		Shots.extra("bite", { from = position - me.to.LookVector * 5, to = position - me.to.LookVector * 1.6 + Vector3.new(0, 2.5, 0), tier = tier, big = last, calm = ctx.calm }, ctx.own)
 	end
 	running = RunService.RenderStepped:Connect(function(dt: number)
 		me.time += dt
