@@ -107,6 +107,7 @@ end
 check(sign() == "0 OF 28", "the sign counts what is found")
 
 -- the Core of the toy on the pad, bagged by walking to it
+session.data.sold = true -- past the first sale: a new player's pop-up would wait, and their parts fly in by themselves
 live.chance = 1
 game.goTo(game.padPosition + V.new(0, 0, 30))
 local toy = session.pad.toy

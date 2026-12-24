@@ -22,7 +22,8 @@ local toast = Sessions.toast
 local Pickup = {}
 
 -- true if a part was left lying because the bag is full
-function Pickup.step(session: Session, root: BasePart?): boolean
+-- `from`, when given, is how far off a part is still called in (a new player's first toy)
+function Pickup.step(session: Session, root: BasePart?, from: number?): boolean
 	local full = false
 	-- a full bag calls nothing in, or it would complain from across the room
 	local old = if session.data.bagVoxels < Rules.stat(session.data, Economy, "bag") - 1e-3 then Prestige.perk(session.data, "autoCollect") else 0
@@ -37,11 +38,27 @@ function Pickup.step(session: Session, root: BasePart?): boolean
 			CharmFinds.core(session, piece)
 		end
 		return taken, takenValue
-	end, Bags.List[Rules.equippedBag(session.data)].reach * Checkout.perk(session, "reach") * Rules.stat(session.data, Economy, "magnet"), if old > 0 then old else nil)
+	end, from or Bags.List[Rules.equippedBag(session.data)].reach * Checkout.perk(session, "reach") * Rules.stat(session.data, Economy, "magnet"),
+		if old > 0 then old else nil)
 	if picked > 0 then
 		session.dirty = true
 	end
 	return full
+end
+
+local FIRST_WAIT = 3 -- seconds: the finishing shot is over and every part has landed
+local ROOM = 80 -- studs: anywhere in their own Arcade
+
+-- The first toy's parts all fly into the bag by themselves, so a new player goes on to sell them
+-- instead of hunting the floor. What does not fit stays where it lies.
+function Pickup.first(session: Session)
+	task.delay(FIRST_WAIT, function()
+		local character = session.player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if session.player.Parent and root then
+			Pickup.step(session, root :: BasePart, ROOM)
+		end
+	end)
 end
 
 -- loose parts still on the floor go into the bag, so leaving or a rebirth never costs money
