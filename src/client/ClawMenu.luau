@@ -185,7 +185,7 @@ function ClawMenu.lucky(times: number): string
 	return `Your luck is up: traits come {math.floor(times * 100 + 0.5) / 100} times as often on new toys. These are your chances right now.`
 end
 
--- the chances of every rarity and every toy from a machine of a level, with the golden play. `potion` is
+-- the chances of every rarity and every toy from a machine of a level, with the Lucky Play (golden in code). `potion` is
 -- the Lucky Potion's doubling, which also doubles every rarity above the machine's own.
 function ClawMenu.mixed(line: any, chips: any, state: any, tier: number, stage: number, heading: number, note: number, potion: number)
 	local names = {}
@@ -204,7 +204,7 @@ function ClawMenu.mixed(line: any, chips: any, state: any, tier: number, stage: 
 	local gives = if tier == 1 then "every rarity above Common comes twice as often"
 		elseif tier == #Economy.ToyTiers then "no toy is below Mythic, and Divine is twice as likely"
 		else "no toy is below the machine's rarity"
-	line(`Win {Economy.Pool.pity} toys in a row no rarer than the machine and your next go is golden: {gives}.`, C.soft, note)
+	line(`Win {Economy.Pool.pity} toys in a row no rarer than the machine and your next go is a Lucky Play: {gives}.`, C.soft, note)
 	chips(Odds.rarities(tier, stage, true, lucky), nil, C.edge)
 	for _, group in Odds.pool(names, tier, stage, lucky) do
 		line(`{group.rarity} toys`, colorOf(group.rarity):Lerp(C.text, 0.3), heading)
@@ -374,7 +374,8 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		local color = colorOf(tier.rarity)
 		Ui.setCoins(coins, state.coins)
 		local dry = (state.dry and state.dry.claw) or 0
-		local golden = if Pool.golden(Economy, dry) then "Golden play ready!" else `Golden play in {Economy.Pool.pity - dry} wins`
+		local golden = if Pool.golden(Economy, dry) then "Lucky Play ready: better toys!"
+			else `Lucky Play after {Economy.Pool.pity - dry} more wins with nothing rarer`
 		bonus.Text = `{golden} · Toy bonus +{math.round(state.toyBonus * 1000) / 10}%`
 		-- the toy pictures are the slow part, so they are only drawn again when they change
 		local luck = if state.luck then state.luck.claw else { trait = 1, size = 1 }
