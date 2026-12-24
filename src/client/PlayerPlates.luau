@@ -148,6 +148,7 @@ function PlayerPlates.update(clear: boolean)
 			continue
 		end
 		local shown = head.LocalTransparencyModifier < 0.9 -- a teleport takes the body apart, and the name with it
+			and not (head.Parent :: Instance):GetAttribute("Hidden") -- the owner's /hide
 		if player == Players.LocalPlayer then
 			shown = shown and not clear and (head.Position - eye).Magnitude > OWN
 		end

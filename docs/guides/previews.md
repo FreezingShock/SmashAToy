@@ -25,6 +25,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Cards over loose pieces:** `lune run tools/ui-preview/tags /tmp/tags.json`, then `render.mjs`: every rarity, piles, a Core, a full bag, far and phone sizes.
 - **Health bar arriving and leaving:** `lune run tools/ui-preview/healthbar /tmp/hb.json [phone]`, then `popups.mjs`.
 - **Player list, card and name plates:** `lune run tools/ui-preview/players <out>` with six players, then `world.mjs` on its `world.json` for the backgrounds and `render.mjs` on its `ui.json`.
+- **Admin panel:** `lune run tools/ui-preview/admin /tmp/ui.json`, then `render.mjs`: every tab, the picker, a question; desktop and phone.
 - **Chat:** `lune run tools/ui-preview/chat /tmp/chat.json`, then `render.mjs`: playing, faded, typing; desktop, tablet, phone.
 - **Pop-ups:** `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
 - **A sale:** `lune run tools/ui-preview/sale /tmp/s [small|huge] [phone]`, `trail.mjs /tmp/s`, then `popups.mjs /tmp/s/screen.json /tmp/s/ui "" /tmp/s/trail.mp4`.

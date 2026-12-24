@@ -19,6 +19,10 @@
 - Roblox's menu button cannot be removed. Its chat window, chat button (`CoreGuiType.Chat`, in init.client) and player list can.
 - Bubbles over heads are Roblox's. `PlayerPlates.onTall` lifts them over the tallest name plate; Roblox has one height for everybody.
 
+## The owner's commands
+
+`Chat.hold` is set on the owner's screen alone and gets each line before it is sent, so an [admin command](../areas/admin.md) never becomes a message. The server's `ShouldDeliverCallback` stops one that goes out anyway. After the 2027 change Roblox's own box cannot be asked first: "/" then opens the panel, and commands are typed in there.
+
 ## The 2027 change
 
 Roblox is moving to [platform-integrated chat](https://create.roblox.com/docs/chat/platform-integrated-chat): scripts no longer get the words and only Roblox's `TextChannelWindow` can show them. From its [announcement](https://devforum.roblox.com/t/important-textchatservice-updates-how-to-test-and-what%E2%80%99s-next/4948433): games are switched over in February 2027 with a way to opt out, and it is required from May 2027.

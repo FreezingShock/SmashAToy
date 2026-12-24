@@ -27,6 +27,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [effects](areas/effects.md) | Sounds, particles and highlights |
 | [rewards](areas/rewards.md) | Timed rewards, member perks, friends and invites |
 | [shop](areas/shop.md) | Robux shop, UPGRADES window, receipts |
+| [admin](areas/admin.md) | The owner's admin panel, chat commands and the lock on them |
 | [film](areas/film.md) | Filming the game and cutting short videos |
 | [studio](areas/studio.md) | Running and testing in Roblox Studio |
 | [integration](areas/integration.md) | Merging, docs, checks, repo tooling |
