@@ -25,7 +25,8 @@
         "EnableMouseLockOption": false,
         "CameraMaxZoomDistance": 128,
         "CharacterUseJumpPower": false,
-        "CharacterBreakJointsOnDeath": false
+        "CharacterBreakJointsOnDeath": false,
+        "AvatarJointUpgrade": "Enabled"
       },
       "StarterPlayerScripts": {
         "$ignoreUnknownInstances": true,
@@ -34,14 +35,25 @@
     },
     "Workspace": {
       "$ignoreUnknownInstances": true,
-      "$properties": { "StreamingEnabled": true }
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamOutBehavior": "Opportunistic",
+        "StreamingIntegrityMode": "PauseOutsideLoadedArea",
+        "SignalBehavior": "Deferred",
+        "PlayerCharacterDestroyBehavior": "Enabled",
+        "PlayerScriptsUseInputActionSystem": "Enabled"
+      }
     },
     "Players": {
-      "$properties": { "RespawnTime": 3 }
+      "$properties": { "RespawnTime": 3, "MaxPlayers": 30, "PreferredPlayers": 30 }
     },
     "SoundService": {
       "$ignoreUnknownInstances": true,
-      "$properties": { "RespectFilteringEnabled": true }
+      "$properties": { "RespectFilteringEnabled": true, "DefaultListenerLocation": "Camera" }
+    },
+    "VoiceChatService": {
+      "$ignoreUnknownInstances": true,
+      "$properties": { "UseAudioApi": "Enabled" }
     },
     "TextChatService": {
       "$ignoreUnknownInstances": true,
