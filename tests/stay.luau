@@ -89,7 +89,7 @@ for _, count in me.data.won do
 end
 Desk.force(me)
 Mock.step(0.5)
-game.click("Take_toy")
+game.click("Pick_toy") -- anywhere on the card
 Mock.step(1)
 local after = 0
 for _, count in me.data.won do

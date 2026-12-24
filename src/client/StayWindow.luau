@@ -104,13 +104,14 @@ function StayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 		local left = (wide - #now.gifts * cw - (#now.gifts - 1) * gap) / 2 + (i - 1) * (cw + gap)
 		local cell = Ui.clear({ Name = "Cell_" .. kind, AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(left + cw / 2, ch / 2), Size = UDim2.fromOffset(cw, ch), Parent = cards })
-		local card = Ui.card({ Name = "Card", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = cell }, color)
+		local card = Ui.card({ Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = C.text, Parent = cell }, color)
 		Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(C.window, 0.35), C.card), Parent = card })
 
 		local head = if compact then 30 else 48
 		local name = Ui.text({ Name = "Gift", Position = UDim2.fromOffset(0, if compact then 6 else 10), Size = UDim2.new(1, 0, 0, head),
-			FontFace = Theme.Fonts.heading, TextSize = if compact then 19 else 30, TextWrapped = false, Text = gift.title, ZIndex = 5, Parent = card })
-		Theme.outline(name)
+			FontFace = Theme.Fonts.button, TextSize = if compact then 27 else 46, TextWrapped = false, Text = gift.title, ZIndex = 5, Parent = card })
+		Theme.outline(name, nil, 0.14)
 
 		local art = if compact then 108 else 200
 		local stage = Ui.clear({ Name = "Stage", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, head + (if compact then 6 else 14)),
@@ -149,14 +150,21 @@ function StayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 		local words = Ui.text({ Name = "About", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -50 else -90),
 			Size = UDim2.new(1, -20, 0, if compact then 30 else 46), FontFace = Theme.Fonts.body, TextSize = if compact then 13 else 19,
 			TextColor3 = C.cream, Text = about, ZIndex = 5, Parent = card })
+		local function choose()
+			actions.send("stayTake", kind)
+		end
+		-- the whole card takes the gift; a gamepad selects it rather than the button on it
+		local press = Ui.make("TextButton", { Name = "Pick_" .. kind, Text = "", BackgroundTransparency = 1, AutoButtonColor = false,
+			Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = card })
+		press.Activated:Connect(choose)
+		Anim.button(press, card, { hover = 1.03, press = 0.97 })
 		local take = Ui.button({ parent = card, face = "lime", text = gift.button, icon = gift.icon, anchor = Vector2.new(0.5, 1),
 			position = UDim2.new(0.5, 0, 1, if compact then -8 else -14), size = UDim2.fromOffset(cw - (if compact then 40 else 70), if compact then 40 else 66),
-			textSize = if compact then 22 else 34 }, function()
-			actions.send("stayTake", kind)
-		end)
+			textSize = if compact then 22 else 34 }, choose)
 		take.root.Name, take.root.ZIndex = "Take_" .. kind, 6
+		take.root.Selectable = false
 		Anim.breathe(take.body, 1.05, 0.8 + i * 0.1)
-		table.insert(buttons, take.root)
+		table.insert(buttons, press)
 		shine.glint(card, { every = 2.4, delay = i * 0.5 })
 		Anim.enter(cell, { offset = Vector2.new(0, 70), from = 0.5, delay = 0.1 + i * 0.1, seconds = 0.45 })
 	end
