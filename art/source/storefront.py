@@ -680,7 +680,7 @@ def thumb_grab(models):
     return wide(cam, {False: (1, 0, 0), True: (.88, 0, .045)}, ("hall", "player", "toy", "prize"), HEADER, lines=glow)
 
 
-def fireball(middle, r, count, seed=3):
+def fireball(middle, r, count, seed=3, clear=(13, 18)):
     """A blast in cubes: white hot inside, then yellow, orange, pink and dark smoke at the rim."""
     rnd = random.Random(seed)
     for _ in range(count):
@@ -688,8 +688,12 @@ def fireball(middle, r, count, seed=3):
         far = rnd.random() ** .5
         colour = next(c for edge, c in ((.45, (255, 246, 190)), (.68, (255, 214, 50)), (.86, (255, 132, 24)), (.95, (255, 60, 70)), (2, (92, 40, 130))) if far + rnd.uniform(-.07, .07) < edge)
         s = r * rnd.uniform(.12, .24)
+        spot = Vector(middle) + d * far * r * rnd.uniform(.9, 1.15)
+        if spot.y < clear[0] and spot.z < clear[1]:  # a cube that cuts into the toy leaves a black patch on it
+            continue
         o = box((-s / 2,) * 3, (s, s, s), mat(colour, "Plastic" if colour[0] < 100 else "Neon"), bevel=s * .06)
-        o.location = Vector(middle) + d * far * r * rnd.uniform(.9, 1.15)
+        o.location = spot
+        o.active_material.cycles.emission_sampling = "NONE"  # hundreds of glowing cubes as real lights take far longer
         o.rotation_euler = [rnd.uniform(0, 3) for _ in range(3)]
 
 
