@@ -38,6 +38,8 @@ function PlayStand.build(room: Instance, place: (spec: any) -> CFrame): { [strin
 			Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false })
 		model:SetAttribute("Origin", frame)
 		model:SetAttribute("Stand", stand.id)
+		-- how far to the side of its machine it stands, as the layout has it (shared/PlayStands `play`)
+		model:SetAttribute("Aside", math.abs(spec(stand.play).z - item.z))
 		built[room][stand.id] = model
 		local name = string.sub(stand.machine, 1, -8)
 		local play = Build.prompt(point, name, "Play", stand.title, stand.style,
@@ -59,6 +61,23 @@ function PlayStand.dress(room: Instance, id: string, rarity: string)
 	end
 	ModelLoader.dress(model, PlayStandModels.parts(id, rarity), model:GetAttribute("Origin"))
 	model:SetAttribute("Look", rarity)
+end
+
+-- moves a stand along the wall so the gap to its machine is the same whatever the machine is built as.
+-- `reach` is how far that machine comes to the side
+function PlayStand.beside(room: Instance, id: string, reach: number)
+	local model = built[room][id]
+	local own = PlayStands.reach(PlayStandModels.parts(id, model:GetAttribute("Look")))
+	local aside = reach + PlayStands.Gap + own
+	local by = aside - (model:GetAttribute("Aside") :: number)
+	if math.abs(by) < 0.01 then
+		return
+	end
+	local origin = model:GetAttribute("Origin") :: CFrame
+	local moved = CFrame.new(origin.RightVector * by) -- every stand is to its machine's +X
+	model:PivotTo(moved * model:GetPivot())
+	model:SetAttribute("Origin", moved * origin)
+	model:SetAttribute("Aside", aside)
 end
 
 -- a stand is only there with its machine: the Toy Cannon is under a cover at first
