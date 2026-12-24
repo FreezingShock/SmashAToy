@@ -46,6 +46,21 @@ end
 
 local tellNearby = Coop.tell
 
+-- Breaks all that is left of the player's toy at once (the free gift of server/Features/Stay). The parts
+-- and the Core drop as they would from a hit.
+function Smash.burst(session: Session)
+	local view = session.pad
+	if not view then
+		return
+	end
+	local removed, fallen = view:carve(view.grid:ordinary())
+	table.move(fallen, 1, #fallen, #removed + 1, removed)
+	ToyPad.spill(session, removed, view.cframe.Position, { pieces = 40, fling = 1.6 })
+	Coop.took(session, session.player, #removed)
+	Coop.finish(session)
+	session.dirty = true
+end
+
 -- the part of a hit that changes the toy
 local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vector3)
 	local view, info = host.pad, host.padInfo

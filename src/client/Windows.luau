@@ -21,6 +21,7 @@ local PlayerCard = require(script.Parent.PlayerCard)
 local RebirthWindow = require(script.Parent.RebirthWindow)
 local RewardsWindow = require(script.Parent.RewardsWindow)
 local Shop = require(script.Parent.Shop)
+local StayWindow = require(script.Parent.StayWindow)
 local TitlePages = require(script.Parent.TitlePages)
 local Upgrades = require(script.Parent.Upgrades)
 local WorkersWindow = require(script.Parent.WorkersWindow)
@@ -62,6 +63,7 @@ local BUILD: { [string]: Build } = {
 	rewards = function(parent, compact, actions, focus) -- timed, for members, and with friends
 		return RewardsWindow.panel(parent, compact, actions, focus and focus.tab)
 	end,
+	leaving = StayWindow.panel, -- the free gift offered when Roblox's menu is opened
 	rebirth = RebirthWindow.panel, -- the console at the smash pad
 	settings = Panels.settings,
 	player = PlayerCard.panel, -- another player's card, by their id

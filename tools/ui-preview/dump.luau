@@ -177,6 +177,18 @@ shoot("away", function(root, compact)
 	Mock.step(1.5)
 	return panel
 end)
+local Stay = screen("StayWindow")
+for _, mode in { "", "-one" } do
+	shoot("leaving" .. mode, function(root, compact)
+		local toy = state.tiers[3].toys[1]
+		local gifts = if mode == "-one" then { "toy" } else { "smash", "toy" }
+		Stay.set({ gifts = gifts, toy = { id = toy.id, name = toy.name, rarity = "Rare" }, tier = 3, rarity = "Rare" })
+		local panel = Stay.panel(root, compact, actions)
+		panel.draw(state)
+		Mock.step(1.2)
+		return { draw = function() end }
+	end)
+end
 shoot("chute", function(root, compact)
 	return screen("ChuteMenu").panel(root, compact, actions)
 end)
