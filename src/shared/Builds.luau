@@ -23,12 +23,12 @@ Builds.Reach = 2 -- studs from the middle of a button that count as standing on 
 Builds.List = {
 	{ id = "pad", name = "Smash Zone", about = "Where toys get smashed", cap = "hammer", after = {}, at = { 0, 26 }, free = true },
 	{ id = "sell", name = "Sell Stand", about = "Turns parts into coins", cap = "money", after = { "pad" }, at = { 26, 26 }, free = true },
-	{ id = "claw", name = "Claw Machine", about = "Win toys to smash", cap = "claw", after = { "sell" }, at = { -33.5, 27 } },
+	{ id = "claw", name = "Claw Machine", about = "Win toys to smash", cap = "claw", after = { "sell" }, at = { -30.5, 22.5 } },
 	{ id = "rail", name = "Toy Line", about = "Pick which toy is next", cap = "line", after = { "claw" }, at = { -21.5, 12 } },
 	{ id = "bench", name = "Workbench", about = "Upgrade your gear", cap = "workbench", after = { "claw" }, at = { -24.5, 36.5 } },
 	{ id = "shelves", name = "Toy Collection", about = "Shows every toy you win", cap = "collection", after = { "rail" }, at = { 37, 3 } },
 	{ id = "bags", name = "Bag Rack", about = "Bigger bags, bigger sales", cap = "bag", after = { "bench" }, at = { 13.2, 37 } },
-	{ id = "drop", name = "Toy Drop", about = "A new way to win toys", cap = "capsule", after = { "shelves" }, at = { -33, 7 } },
+	{ id = "drop", name = "Toy Drop", about = "A new way to win toys", cap = "capsule", after = { "shelves" }, at = { -33, 0 } },
 	{ id = "plants", name = "Plants and Rug", about = "Makes it feel like home", cap = "plant", after = { "shelves" }, at = { -20, 27 } },
 	{ id = "chute", name = "Worker Chute", about = "Roll for new workers", cap = "worker", after = { "drop" }, at = { 31, -31.5 } },
 	{ id = "zone1", name = "Worker Station 1", about = "A worker smashes for you", cap = "worker", after = { "chute" }, at = { -27, -34 } },
@@ -41,7 +41,7 @@ Builds.List = {
 	{ id = "trim", name = "Neon Trim", about = "Lights along every wall", cap = "light", after = { "art" }, at = { -10, 27.5 } },
 	{ id = "zone4", name = "Worker Station 4", about = "The full crew", cap = "worker", after = { "zone3" }, at = { 15, -34 } },
 	{ id = "arch", name = "Golden Arch", about = "The grandest way in", cap = "arch", after = { "trim" }, at = { -9.5, 37 }, vip = true },
-	{ id = "cannon", name = "Toy Cannon", about = "Fires at rows of rare toys", cap = "cannon", after = { "zone4" }, at = { -27.5, -27 } },
+	{ id = "cannon", name = "Toy Cannon", about = "Fires at rows of rare toys", cap = "cannon", after = { "zone4" }, at = { -27, -15 } },
 	{ id = "rebirth", name = "Rebirth Gate", about = "Start over, stronger", cap = "star", after = { "cannon" }, at = { 24, -3.5 } },
 } :: { Build }
 
