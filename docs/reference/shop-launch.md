@@ -25,7 +25,7 @@ The tables come from `Store.luau`: run `lune run tools/shop_launch` after any ch
 
 | Id | Name | Robux | Description to paste | Make it now |
 |---|---|---|---|---|
-| `double_coins` | Double Coins | 249 | Every sale pays double, forever. | yes |
+| `double_coins` | Double Coins | 199 | Every sale pays double, forever. | yes |
 | `vip` | VIP Smasher | 199 | Every sale pays 25% more, every hit breaks 25% more, and your Arcade gets a golden sign and arch. Forever. | yes |
 | `titan_arms` | Titan Arms | 149 | Every hit breaks 50% more, with every tool. Forever. | yes |
 | `quick_fuse` | Quick Fuse | 79 | Big tools recharge 50% faster. Forever. | yes |
