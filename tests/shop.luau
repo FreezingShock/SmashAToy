@@ -149,10 +149,12 @@ do
 		return Store.status(Store.get(id), buyer, ids or StoreIds, now)
 	end
 	local live = { passes = { vip = 1, lucky_star = 2 }, products = { boost_power = 3, coins_1 = 4, first_warmup = 5, first_smash = 6 } }
+	check(Store.Open == true, "the shop is open: Nate said so on 2026-12-23")
+	Store.Open = false
 	check(status("vip", nil, live) == "soon" and status("coins_1", nil, live) == "soon", "nothing sells while the shop is closed")
-	check(Store.Open == false, "the shop stays closed until Nate opens it")
 	Store.Open = true
-	check(status("vip") == "soon" and status("vip", nil, live) == "ok", "nothing is sold before it has an id")
+	local none = { passes = {}, products = {} }
+	check(status("vip", nil, none) == "hidden" and status("boost_luck", nil, live) == "hidden" and status("vip", nil, live) == "ok", "what has no id yet is left out of an open shop")
 	check(status("vip", { passes = { vip = true } }, live) == "owned", "an owned pass says so")
 	check(status("lucky_star", nil, live) == "soon" and status("lucky_star", { testing = true }) == "soon", "an unfinished pass is never for sale")
 	check(status("coins_1", nil, live) == "ok", "coins sell once the shop is open")
@@ -160,7 +162,6 @@ do
 	check(status("coins_1", { restricted = true, testing = true }) == "hidden", "coins are hidden where random items are not allowed")
 	check(status("first_smash", { restricted = true, testing = true }) == "hidden", "and so are bundles with coins")
 	check(status("boost_power", { restricted = true }, live) == "ok", "plain boosts are not")
-	Store.Open = false
 	check(status("first_warmup", { purchases = { first_warmup = 1 } }, live) == "gone", "a first-time deal is one per player")
 	local on = Store.hotDeals(now)
 	for _, item in Store.Products.hot do
@@ -206,6 +207,23 @@ do -- the price Roblox says this player pays, never one worked out here
 		[501] = { UserBasePriceInRobux = 149, PriceDiscountDetails = {} } }
 	Prices.load("test", function() end)
 	check(Prices.of(power) == 24 and Prices.before(power) == 29 and Prices.lower(), "a Roblox Plus price, and the one before it")
+	check(Prices.sold(power) and Prices.sold(titan) == false, "and is known to be off sale")
+	local DealCard = Mock.require(client:FindFirstChild("DealCard"))
+	local view = { now = 0, store = { passes = {}, trials = {}, purchases = {}, restricted = false, testing = false } } :: any
+	check(DealCard.status(titan, view) == "hidden" and DealCard.status(power, view) == "ok", "so an open shop leaves it out")
+	view.store.passes = { titan_arms = true }
+	check(DealCard.status(titan, view) == "owned", "but its owner still sees it")
+	view.store.passes, view.store.testing = {}, true
+	check(DealCard.status(titan, view) == "ok", "and Studio can still try it")
+	Mock.account.prices[501] = { PriceInRobux = 0, UserBasePriceInRobux = 0, IsForSale = false }
+	local zero = Mock.run(client:FindFirstChild("Prices"))
+	zero.load("test", function() end)
+	check(zero.of(titan) == 149 and zero.sold(titan) == false, "a price of 0 is never shown")
+	Mock.account.prices[501] = { PriceInRobux = 149, IsForSale = true }
+	local sold = Mock.run(client:FindFirstChild("Prices"))
+	sold.load("test", function() end)
+	check(sold.sold(titan) == true, "on sale")
+	Mock.account.prices[501] = { UserBasePriceInRobux = 149, PriceDiscountDetails = {} }
 	check(Prices.of(titan) == 149, "a pass that is not on sale has the planned price")
 
 	-- the made-up discount for looking at it in Studio
