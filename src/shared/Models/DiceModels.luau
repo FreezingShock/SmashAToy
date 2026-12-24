@@ -343,7 +343,7 @@ function Build.celestial()
 	-- wings, three feathers each, that beat
 	for _, side in { -1, 1 } do
 		for i, feather in { { 0.62, 0.3, 24 }, { 0.5, 0.12, 6 }, { 0.36, -0.05, -14 } } do
-			table.insert(out, part({ feather[1], 0.15, 0.06 }, { side * (0.52 + feather[1] / 2), feather[2] + 0.1, -0.12 - i * 0.05 }, if i == 2 then { 200, 226, 255 } else { 244, 240, 230 }, "SmoothPlastic",
+			table.insert(out, part({ feather[1], 0.15, 0.06 }, { side * (0.52 + feather[1] / 2), feather[2] + 0.1, -0.12 - i * 0.05 }, if i == 2 then { 170, 196, 226 } else { 226, 208, 170 }, "Neon",
 				{ rot = { 0, side * 14, side * feather[3] }, bob = 0.06, pulse = i * 0.7 }))
 			table.insert(out, part({ feather[1] * 0.4, 0.09, 0.07 }, { side * (0.46 + feather[1]), feather[2] + 0.1 + feather[3] * 0.004, -0.12 - i * 0.05 }, gold, "SmoothPlastic",
 				{ rot = { 0, side * 14, side * feather[3] }, bob = 0.06, pulse = i * 0.7 }))
