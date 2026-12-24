@@ -155,7 +155,7 @@ end
 -- one frame of a trip up a chute; false once the toy has its claw
 local function travel(model: Model, conveyor: Instance, frame: CFrame, own: boolean, state: Glide, now: number): boolean
 	local trip = state.trip :: Trip
-	if own and holding then
+	if own and holding and trip.flown then
 		trip.waiting = true
 		model:PivotTo(frame * CFrame.new(0, -60, 0) * state.offset) -- unseen under the floor
 		show(state.claw, false)
@@ -166,7 +166,7 @@ local function travel(model: Model, conveyor: Instance, frame: CFrame, own: bool
 		trip.start = now - (if trip.flown then 0 else Chute.Out / pace)
 	end
 	local t = (now - trip.start) * trip.speed
-	if own and not watched then
+	if own and trip.flown and not watched then
 		watched = { model = model, start = trip.start, speed = trip.speed, chute = trip.chute }
 	end
 	if t >= Chute.Held then
