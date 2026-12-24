@@ -1,5 +1,5 @@
--- The collection book: every toy, tool and machine on lit shelves, the charms (BookCharms), a showcase to turn them over in,
--- set rewards and the next one to aim for, and the traits and sizes with their odds.
+-- The collection book: the toys (BookToys), the charms (BookCharms), every tool and machine on lit shelves with a
+-- showcase to turn them over in and set rewards, and the traits and sizes with their odds.
 -- It only draws what the server says the player has; claiming is a request.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,7 +8,6 @@ local CardPicture = require(Shared:WaitForChild("CardPicture"))
 local Codex = require(Shared:WaitForChild("Codex"))
 local Breaking = require(Shared:WaitForChild("Breaking"))
 local Economy = require(Shared:WaitForChild("Economy"))
-local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
@@ -19,13 +18,14 @@ local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModel
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local BookCharms = require(script.Parent.BookCharms)
+local BookPage = require(script.Parent.BookPage)
 local BookParts = require(script.Parent.BookParts)
 local BookStage = require(script.Parent.BookStage)
+local BookToys = require(script.Parent.BookToys)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Preload = require(script.Parent.Preload)
 local Pixel = require(script.Parent.Pixel)
-local Ring = require(script.Parent.Ring)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Tips = require(script.Parent.Tips)
@@ -83,16 +83,6 @@ end
 function Book.waiting(state: any): number
 	remember(state)
 	return Codex.waiting(state, sets)
-end
-
--- how many of everything has been found
-local function totals(state: any): (number, number)
-	local found, all = 0, 0
-	for _, group in sets do
-		found += Codex.count(state, group)
-		all += #group.entries
-	end
-	return found, all
 end
 
 local function rarityColor(rarity: string?): Color3
@@ -242,24 +232,6 @@ end
 
 -- words -------------------------------------------------------------------------
 
-local function percent(rarity: string): number
-	return math.round(Economy.ToyBonus[rarity] * 1000) / 10
-end
-
-local function goal(next: Codex.Next): string
-	local coins = Ui.number(next.milestone.coins)
-	local group = next.set
-	if next.missing == 0 then
-		return `Reward ready: {next.milestone.need} {group.name}. Claim {coins} coins!`
-	end
-	local noun = group.name
-	if next.missing == 1 then
-		noun = (string.gsub(noun, "s$", ""))
-	end
-	local verb = if group.category == "tools" then "unlock" elseif group.category == "machines" then "find" else "win"
-	return `Next reward: {verb} {next.missing} more {noun} for {coins} coins`
-end
-
 local function benefit(label: string, value: string, icon: string, hue: string): BookParts.Benefit
 	return { label = label, value = value, icon = icon, hue = hue }
 end
@@ -277,33 +249,9 @@ local function worth(tier: number): number
 	return math.floor(Economy.ToyTiers[tier].value * Economy.Worth)
 end
 
--- how often the player's claw machine puts out a toy of this rarity
-local function chanceOf(state: any, tier: number): string
-	local at = state.tier or 1
-	local mine = state.tiers and state.tiers[at]
-	return Pool.said(Pool.odds(Economy, at, mine and mine.stage or 1)[tier] / 100)
-end
-
 -- the sentence under an entry's name, what it gives, and the button that leads to it
 local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: boolean): (string, { BookParts.Benefit }, string?, string?)
-	if group.category == "toys" then
-		local rarity, tier = entry.rarity :: string, group.tier
-		local won = state.won[entry.id] or 0
-		local list = {
-			benefit("Parts pay", Ui.number(worth(tier)), "coin_bag", "yellow"),
-			benefit("Sell bonus", `+{percent(rarity)}%`, "up", "lime"),
-			benefit("Toughness", Ui.number(Breaking.power(toys[entry.id], tier)), "heart", "red"),
-			benefit("Ticket drop", share(Economy.Tickets.chance[tier]), "ticket", "pink"),
-			benefit("Your odds", chanceOf(state, tier), "luck", "cyan"),
-			benefit("Times won", Ui.number(won), "trophy", "orange"),
-		}
-		if found then
-			return "Yours for good. The bonus counts on every sale.", list, nil, nil
-		elseif tier > state.tier then
-			return `Unlock the {rarity} shelf to win it.`, list, "PRIZES", "machine"
-		end
-		return `Win it on the {rarity} claw shelf.`, list, "PRIZES", "machine"
-	elseif group.category == "tools" then
+	if group.category == "tools" then
 		local tool = Tools.get(entry.id) :: any
 		local level = Rules.toolLevel(state, tool.id)
 		local double, left = Rules.toolPerk(Economy, tool, level)
@@ -330,7 +278,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 	local list = {
 		benefit("Toys inside", Ui.number(inside), "toys", "violet"),
 		benefit("You have", `{have} of {inside}`, "book", "lime"),
-		benefit("Your odds", chanceOf(state, tier), "luck", "cyan"),
+		benefit("Claw play", Ui.number(Economy.ToyTiers[tier].playCost), "coin", "cyan"),
 		benefit("Toy pays", Ui.number(worth(tier)), "coin_bag", "yellow"),
 		benefit("Arrow push", `x{1 + Economy.Drift.tierGrow * (tier - 1)}`, "drift_right", "orange"),
 		benefit("Ticket drop", share(Economy.Tickets.chance[tier]), "ticket", "pink"),
@@ -347,9 +295,7 @@ local function tipOf(state: any, group: Codex.Set, entry: Codex.Entry): TooltipC
 	for i = 1, math.min(4, #list) do
 		rows[i] = { icon = list[i].icon, name = list[i].label, value = list[i].value }
 	end
-	local toy = group.category == "toys"
-	return { title = entry.name, kicker = if found then (if toy then `{entry.rarity} toy` else "In your book") else "Not found yet",
-		toy = if toy then { id = entry.id, unknown = not found } else nil, icon = if toy then nil elseif group.category == "tools" then entry.id else "machine",
+	return { title = entry.name, kicker = if found then "In your book" else "Not found yet", icon = if group.category == "tools" then entry.id else "machine",
 		rarity = entry.rarity, color = tint(group, entry), text = text, rows = rows }
 end
 
@@ -357,12 +303,12 @@ end
 
 -- where everything goes, for the desktop window and for the short one on phones
 local LAYOUT = {
-	desktop = { width = 1120, height = 620, pad = 28, top = 96, rail = 172, side = 312, gap = 14, footer = 36,
+	desktop = { width = 1120, height = 620, pad = 28, top = 96, rail = 172, side = 312, gap = 14,
 		header = 76, button = Vector2.new(130, 52), cell = Vector2.new(131, 158), space = 8, picture = 108, lip = 34,
-		ring = 84, block = 3, stage = 166, benefit = 46 },
-	phone = { width = 804, height = 350, pad = 16, top = 60, rail = 112, side = 216, gap = 8, footer = 24,
+		block = 3, stage = 166, benefit = 46 },
+	phone = { width = 804, height = 350, pad = 16, top = 60, rail = 112, side = 216, gap = 8,
 		header = 40, button = Vector2.new(90, 34), cell = Vector2.new(136, 114), space = 5, picture = 76, lip = 28,
-		ring = 56, block = 2, stage = 76, benefit = 38 },
+		block = 2, stage = 76, benefit = 38 },
 }
 
 -- the drawers beside the tools and machines
@@ -397,7 +343,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	local coins = Panels.closeAndCoins(header, compact, actions.close)
 	-- over the flying coins (ZIndex 30), so they slip in behind the balance and never cover it
 	header.ZIndex = 31
-	local bodyHeight = L.height - L.top - L.footer - (if compact then 6 else 16)
+	local bodyHeight = L.height - L.top - (if compact then 8 else 16)
 	local mid = L.width - L.pad * 2 - L.rail - L.side - L.gap * 2
 	local midLeft = L.pad + L.rail + L.gap
 
@@ -423,16 +369,10 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	if start and table.find(Book.tabs(), start) then
 		tab = start
 	end
-	-- opened from a toy on the collection shelves: that toy's set and page
-	for _, group in sets do
-		for _, entry in group.entries do
-			if group.category == "toys" and entry.id == show then
-				tab, setId, selected[group.id] = "toys", group.id, entry.id
-			end
-		end
-	end
+	local toyPage: BookToys.Page
+	local tried: string? = nil -- the toy TRY TRAITS was pressed on
 	local four = #shown > 3
-	local tabs = {}
+	local tabs = {} :: { [string]: { button: Ui.Button, face: string, badge: ((string?) -> ())? } }
 	for i, entry in shown do
 		local width = if four then (if compact then 90 else 112) else (if compact then 108 else 150)
 		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false,
@@ -440,6 +380,9 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			size = UDim2.fromOffset(width, if compact then 40 else 54),
 			position = UDim2.fromOffset((if compact then 118 else 224) + (i - 1) * (width + (if compact then 6 else 8)), 2),
 			textSize = if compact then 16 else 21 }, function()
+			if tab == "toys" and entry[1] == "toys" then
+				toyPage.shut() -- pressed again: back to all of them
+			end
 			tab, setId, filter = entry[1], nil, "all"
 			draw(last)
 		end)
@@ -469,42 +412,27 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	local detail = Ui.clear({ Name = "Detail", Position = UDim2.fromOffset(0, stageHeight + 6),
 		Size = UDim2.new(1, 0, 1, -stageHeight - 6), ClipsDescendants = true, Parent = detailBox })
 
-	-- the bottom line: what to aim for, and every waiting reward in one press
-	local claimAllWidth = if compact then 150 else 230
-	local nextLine = Ui.text({ Name = "Next", FontFace = Theme.Fonts.body, AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, L.pad, 1, -(if compact then 4 else 10)),
-		Size = UDim2.new(1, -L.pad * 2 - claimAllWidth - 10, 0, L.footer), TextSize = if compact then 13 else 19,
-		TextScaled = compact, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = window })
-	if compact then -- shrinks a long line to fit, never grows past the size of the other small print
-		Ui.make("UITextSizeConstraint", { MaxTextSize = nextLine.TextSize, MinTextSize = 8, Parent = nextLine })
-	end
-	local claimAll = Ui.button({ parent = window, face = "yellow", text = "CLAIM ALL", icon = "coin",
-		size = UDim2.fromOffset(claimAllWidth, L.footer), anchor = Vector2.new(1, 1),
-		position = UDim2.new(1, -L.pad, 1, -(if compact then 4 else 10)), textSize = if compact then 15 else 22 }, function()
-		local sent = 0
-		for _, group in sets do
-			for _, milestone in group.milestones do
-				if Codex.ready(last, group, milestone) then
-					-- spaced out: the server ignores presses that come too close together
-					task.delay(sent * 0.15, function()
-						actions.send("claim", milestone.id)
-					end)
-					sent += 1
-				end
-			end
-		end
-	end)
-	claimAll.root.Name = "ClaimAll"
-
 	-- the charms have the whole window under the header to themselves
 	local charmAt = Vector2.new(L.pad - 3, L.top)
 	local charms = BookCharms.new(window, compact, UDim2.fromOffset(charmAt.X, charmAt.Y), Vector2.new(L.width - L.pad * 2 + 6, bodyHeight), function(id: string)
 		actions.send("claim", id)
 	end)
 
-	local function pickSet(id: string)
-		tab, setId = string.match(id, "^%a+") :: string, id
-		draw(last)
+	-- and so do the toys
+	toyPage = BookToys.new(window, compact, UDim2.fromOffset(L.pad, L.top), Vector2.new(L.width - L.pad * 2, bodyHeight), toys, sets, {
+		odds = function()
+			actions.open("machine")
+		end,
+		traits = if tabs.traits then function(id: string)
+			tried, tab = id, "traits"
+			draw(last)
+		end else nil,
+		looked = function(id: string)
+			fresh["toys:" .. id] = nil
+		end,
+	})
+	if show and toys[show] then
+		tab = "toys"
 	end
 
 	-- coins hop from a reward to the wallet when the server has paid it
@@ -534,120 +462,34 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		end
 	end
 
-	-- the ring of the whole book, with its share in the middle
-	local function ringAt(found: number, all: number)
-		local size = L.ring
-		local ring = Ring.new(rail, size, C.gold)
-		ring.root.Position = UDim2.fromOffset(math.floor((L.rail - size) / 2), 0)
-		ring.set(found / math.max(1, all))
-		Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value, TextSize = math.floor(size * 0.24), ZIndex = 6,
-			Text = `{math.floor(found / math.max(1, all) * 100)}%`, Parent = ring.root })
-	end
-
-	-- one drawer: a pixel panel with a name, a count and, for a set, how full it is
-	local function drawer(name: string, y: number, height: number, color: Color3, on: boolean, words: string, count: string,
-		icon: string?, filled: number?, press: () -> ()): Frame
-		local button, body = Anim.tile({ Name = name, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(L.rail, height),
-			Parent = rail }, { hover = 1.05, press = 0.94 })
-		body.BackgroundTransparency = 1
-		local panel = BookParts.panel({ Size = UDim2.fromScale(1, 1), Parent = body }, if on then C.text else color,
-			color:Lerp(C.ink, if on then 0.4 else 0.74), if compact then 6 else 9, 2)
-		if on then
-			Theme.glow(panel.root, color, 14, 0.35)
-		end
-		local left = 9
-		if icon and Icons.ready(icon) then
-			local size = height - (if compact then 9 else 14)
-			local picture = Icons.new(icon, size, body)
-			picture.Name = "Icon_" .. icon
-			picture.Position = UDim2.fromOffset(5, math.floor((height - size) / 2) - 2)
-			picture.ZIndex = 3
-			left = size + 8
-		end
-		local tall = height - (if compact then 9 else 14)
-		Ui.text({ Position = UDim2.fromOffset(left, 2), Size = UDim2.new(1, -left - 8, 0, tall), FontFace = Theme.Fonts.button,
-			TextSize = if compact then 13 else 18, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Text = words,
-			ZIndex = 3, Parent = body })
-		Ui.text({ Position = UDim2.fromOffset(left, 2), Size = UDim2.new(1, -left - 9, 0, tall), FontFace = Theme.Fonts.value,
-			TextSize = if compact then 11 else 16, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right,
-			Text = count, ZIndex = 3, Parent = body })
-		if filled then
-			local back = Ui.box({ Position = UDim2.new(0, left, 1, -(if compact then 9 else 13)),
-				Size = UDim2.new(1, -left - 10, 0, if compact then 3 else 5), BackgroundColor3 = C.ink, ZIndex = 3, Parent = body })
-			Ui.box({ Size = UDim2.fromScale(filled, 1), BackgroundColor3 = color, ZIndex = 4, Parent = back })
-		end
-		button.Activated:Connect(press)
-		return body
-	end
-
 	local function drawRail(state: any, current: Codex.Set?)
-		local marks = {}
-		for _, group in sets do
-			table.insert(marks, Codex.count(state, group))
-			for _, milestone in group.milestones do
-				table.insert(marks, if Codex.ready(state, group, milestone) then "!" else "")
-			end
-		end
-		if not changed("rail", tab, if current then current.id else page, filter, table.concat(marks, ",")) then
+		local found = if current then Codex.count(state, current) else 0
+		if not changed("rail", tab, if current then current.id else page, filter, found) then
 			return
 		end
 		Panels.clear(rail)
-
-		local top = 0
-		if not compact then
-			local found, all = totals(state)
-			ringAt(found, all)
-			top = L.ring + 8
+		local y, height, gap = 0, if compact then 44 else 60, if compact then 3 else 6
+		local function drawer(name: string, title: string, color: Color3, on: boolean, count: number, press: () -> ())
+			BookPage.drawer(rail, compact, { name = name, title = title, color = color, y = y, width = L.rail, height = height }, press).paint(on, tostring(count), 0)
+			y += height + gap
 		end
-		local gap = if compact then 3 else 4
-		local rows = if tab == "toys" then #Rarity.Order elseif tab == "traits" then #TRAIT_PAGES else #FILTERS
-		local height = math.min(if compact then 46 else 58, math.floor((bodyHeight - top - (rows - 1) * gap) / rows))
-		local y = top
-
-		if tab == "traits" then
-			for _, entry in TRAIT_PAGES do
-				local list = if entry[1] == "trait_" then Traits.List :: { any } else Traits.Sizes :: { any }
-				drawer("Page_" .. entry[2], y, height, Theme.Faces.pink[1], page == entry[1], entry[2], tostring(#list), nil, nil,
-					function()
-						page = entry[1]
-						draw(last)
-					end)
-				y += height + gap
-			end
-		elseif tab == "toys" then
-			for _, group in sets do
-				if group.category ~= "toys" then
-					continue
-				end
-				local found = Codex.count(state, group)
-				-- a drawer with a reward waiting shows a present in place of its shard
-				local ready = false
-				for _, milestone in group.milestones do
-					ready = ready or Codex.ready(state, group, milestone)
-				end
-				local body = drawer("Set_" .. group.id, y, height, rarityColor(group.rarity), group == current,
-					group.rarity :: string, if found == #group.entries then "ALL" else `{found}/{#group.entries}`,
-					if ready then "gift" else "shard_" .. string.lower(group.rarity :: string), found / #group.entries, function()
-						pickSet(group.id)
-					end)
-				y += height + gap
-				local present = ready and body:FindFirstChild("Icon_gift")
-				if present then
-					present.Name = "Ready"
-					Anim.breathe(present, 1.18)
-				end
-			end
-		elseif current then
-			local found, all = Codex.count(state, current), #current.entries
+		if current then
+			local all = #current.entries
 			local counts = { all = all, owned = found, missing = all - found }
 			for _, entry in FILTERS do
-				drawer("Filter_" .. entry[1], y, height, Theme.Faces[entry[3]][1], filter == entry[1], entry[2],
-					tostring((counts :: any)[entry[1]]), nil, nil, function()
-						filter = entry[1]
-						draw(last)
-					end)
-				y += height + gap
+				drawer("Filter_" .. entry[1], entry[2], Theme.Faces[entry[3]][1], filter == entry[1], (counts :: any)[entry[1]], function()
+					filter = entry[1]
+					draw(last)
+				end)
 			end
+			return
+		end
+		for _, entry in TRAIT_PAGES do
+			local list = if entry[1] == "trait_" then Traits.List :: { any } else Traits.Sizes :: { any }
+			drawer("Page_" .. entry[2], entry[2], Theme.Faces.pink[1], page == entry[1], #list, function()
+				page = entry[1]
+				draw(last)
+			end)
 		end
 	end
 
@@ -721,7 +563,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 
 	-- the entries the drawers let through
 	local function visible(state: any, group: Codex.Set): { Codex.Entry }
-		if group.category == "toys" or filter == "all" then
+		if filter == "all" then
 			return group.entries
 		end
 		local out = {}
@@ -842,8 +684,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	end
 
 	local function action(label: string, goes: string, press: () -> ())
-		Ui.button({ parent = detail, face = if goes == "upgrades" then "yellow" elseif goes == "traits" then "pink" else "cyan",
-			text = label, icon = if goes == "upgrades" then "up" elseif goes == "traits" then "star" else "claw",
+		Ui.button({ parent = detail, face = if goes == "upgrades" then "yellow" else "cyan",
+			text = label, icon = if goes == "upgrades" then "up" else "claw",
 			size = UDim2.new(1, -20, 0, if compact then 30 else 46), anchor = Vector2.new(0, 1),
 			position = UDim2.new(0, 10, 1, -(if compact then 4 else 6)), textSize = if compact then 17 else 24 }, press)
 	end
@@ -868,42 +710,26 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		local y = heading(entry.name, if found then C.cream else C.muted, if entry.rarity then Tag.rarity(entry.rarity) else nil,
 			line)
 		benefits(y, list)
-		-- a toy that is yours can be tried on in every trait and size
-		if not label and group.category == "toys" and tabs.traits then
-			label, goes = "TRY TRAITS", "traits"
-		end
 		if label then
 			action(label, goes :: string, function()
-				if goes == "traits" then
-					tab = "traits"
-					draw(last)
-				else
-					actions.open(goes :: string)
-				end
+				actions.open(goes :: string)
 			end)
 		end
 	end
 
-	-- the toy the trait and size cards are tried on: the last one looked at that has been won
+	-- the toy the trait and size cards are tried on: the one TRY TRAITS was pressed on, else the first won
 	local function model(state: any): any
-		local best: any = nil
-		for _, group in sets do
-			local id = selected[group.id]
-			if group.category == "toys" and id and (state.won[id] or 0) > 0 then
-				best = toys[id]
-				if group.id == setId then
-					break
-				end
-			end
+		if tried then
+			return toys[tried]
 		end
 		for _, group in sets do
 			for _, entry in group.entries do
-				if not best and group.category == "toys" and (state.won[entry.id] or 0) > 0 then
-					best = toys[entry.id]
+				if group.category == "toys" and (state.won[entry.id] or 0) > 0 then
+					return toys[entry.id]
 				end
 			end
 		end
-		return best or toys[sets[1].entries[1].id]
+		return toys[sets[1].entries[1].id]
 	end
 
 	local function traitList(): { any }
@@ -1025,11 +851,9 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			for i, milestone in group.milestones do
 				if state.claimed[milestone.id] and not seen[milestone.id] then
 					seen[milestone.id] = true
-					if not first then
-						local x = if group.id == setId
-							then midLeft + mid - (#group.milestones - i) * (L.button.X + 10) - L.button.X / 2
-							else L.width - L.pad - claimAllWidth / 2
-						local y = if group.id == setId then L.top + L.button.Y / 2 else L.height - 30
+					if not first and tab == group.category then
+						local x = midLeft + mid - (#group.milestones - i) * (L.button.X + 10) - L.button.X / 2
+						local y = L.top + L.button.Y / 2
 						local row = if tab == "charms" then charms.spot(group.id) else nil
 						burst(if row then charmAt + row else Vector2.new(x, y))
 					end
@@ -1058,26 +882,30 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			end
 		end
 
-		-- what is waiting, and what to aim for next
-		local waiting, worth = 0, 0
+		-- a tab with a reward waiting on it wears their number
+		local waiting: { [string]: number } = {}
 		for _, group in sets do
 			for _, milestone in group.milestones do
 				if Codex.ready(state, group, milestone) then
-					waiting += 1
-					worth += milestone.coins
+					waiting[group.category] = (waiting[group.category] or 0) + 1
 				end
 			end
 		end
-		claimAll.root.Visible = waiting > 1 and tab ~= "traits"
-		claimAll.label.Text = `CLAIM ALL {Ui.number(worth)}`
-		nextLine.Visible = tab ~= "traits"
-		local next = Codex.next(state, sets, state.tier)
-		nextLine.Text = if next then goal(next) else ""
+		for name, entry in tabs do
+			local count = waiting[name]
+			if changed("badge " .. name, count) then
+				entry.badge = entry.badge or if count then Ui.badge(entry.button.root, if compact then 18 else 26) else nil
+				if entry.badge then
+					entry.badge(if count then tostring(count) else nil)
+				end
+			end
+		end
 
-		rewards.Visible = tab ~= "traits" and tab ~= "charms"
-		grid.Visible, rail.Visible, detailBox.Visible, charms.root.Visible = tab ~= "charms", tab ~= "charms", tab ~= "charms", tab == "charms"
+		local own = tab == "charms" or tab == "toys" -- pages with the window to themselves
+		rewards.Visible = tab ~= "traits" and not own
+		grid.Visible, rail.Visible, detailBox.Visible = not own, not own, not own
+		charms.root.Visible, toyPage.root.Visible = tab == "charms", tab == "toys"
 		if tab == "charms" then
-			nextLine.Text = `1 in {math.round(1 / Economy.Charms.chance)} Cores of toys you win holds a charm. Its rarity picks the row.`
 			charms.draw(state, fresh)
 			for key in fresh do -- seen now: the tags stay until the page is drawn again
 				if string.sub(key, 1, 7) == "charms:" then
@@ -1091,6 +919,26 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		for key in seenCharms do
 			fresh[key] = nil
 		end
+		if tab == "toys" then
+			toyPage.draw(state, fresh)
+			if show and toys[show] then -- opened from the collection shelves: that toy's own page
+				toyPage.open(show)
+				show = nil
+			elseif shownGroup ~= "toys" then
+				toyPage.arrive()
+			end
+			shownGroup = "toys"
+			celebrate(state)
+			return
+		elseif shownGroup == "toys" then -- turned away: what was new there has been seen
+			for key in fresh do
+				if string.sub(key, 1, 5) == "toys:" then
+					fresh[key] = nil
+				end
+			end
+			toyPage.draw(state, fresh)
+			toyPage.root.Visible = false
+		end
 		if tab == "traits" then
 			shownGroup, fresh = "", {}
 			grid.Position = UDim2.fromOffset(midLeft - 8, L.top - 8)
@@ -1101,16 +949,6 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			return
 		end
 
-		-- the first time: a toy set with a reward waiting, else the highest shelf the player has open
-		if not setId and tab == "toys" then
-			for _, group in sets do
-				for _, milestone in group.milestones do
-					if not setId and group.category == tab and Codex.ready(state, group, milestone) then
-						setId = group.id
-					end
-				end
-			end
-		end
 		local current: Codex.Set? = nil
 		for _, group in sets do
 			if group.category == tab then

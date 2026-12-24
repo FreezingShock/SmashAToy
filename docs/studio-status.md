@@ -299,7 +299,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Confetti Smash and Rainbow Claw | shop | Buy both in a play test: a finished toy bursts into confetti and the claw runs slowly through the colors, also on a second player's screen |
 | SHOP, small fixes | shop | With Reduce flashing on, the labels on a prize's card and the rays behind the title's logo and pop-ups hold still. Scrolling on a real phone |
 | Gifts | shop | Set `TestSave`. Two players (Test tab, 2 clients): BUY NOW, FOR A FRIEND, pick the other, headshots load, they get it and are told who sent it |
-| The collection book, the rest | ui | Phone, gamepad, CLAIM ALL, NEW tags clearing |
+| BOOK, new TOYS page | ui | Open BOOK. Scroll from Common to Divine: pictures arrive before you see them, the side button lights up as you pass, pressing one glides there, no freeze on opening. Press a toy: a panel slides in, the list goes to two columns with the toy lit; arrows, YOUR BEST cards and lit traits change what it wears; BACK. Fill half of a rarity: its coins come by themselves. Phone (panel scrolls) and gamepad too |
+| The collection book, the rest | ui | Phone, gamepad, NEW tags clearing |
 | The collection book and settings on a phone | ui | Layout |
 | Co-op smashing in others' Arcades | smashing | Test tab, 2 clients. Walk into the other's Arcade: a pop-up says you can help, the health bar shows their toy. Hit it with the hammer, a shot and the drill; both hit at once for TEAM HIT!; TEAM label and frenzy on both screens; each picks up only their own parts; the Core is the owner's; both banners name shares. SETTINGS, Who can help: FRIENDS and OFF stop strangers. Fight camera and frame rate with two smashing. In a narrow window, hit low on a big toy: TEAM HIT! stays above the guide card |
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |

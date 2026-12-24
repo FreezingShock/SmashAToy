@@ -90,7 +90,7 @@ local state = {
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
-	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
+	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, finds = data.finds, seen = { claw = true }, claimed = {},
 	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 	keepers = { pinata_pal = true, bop_bear = true }, keeperOut = "pinata_pal", keeperClock = 0,
 	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
@@ -377,6 +377,8 @@ for _, page in { "howto", "progress" } do
 		return screen("TitlePages")[page](root, compact, actions)
 	end)
 end
+-- the server pays the toys' set rewards by itself
+load("Codex").payToys(state, load("Codex").build(Economy, toys, load("Tools").List, {}))
 shoot("book", function(root, compact)
 	return screen("Book").panel(root, compact, actions)
 end)
@@ -411,6 +413,13 @@ local function bookPage(name: string, presses: { string }, change: any?)
 	end)
 end
 bookPage("rare", { "Set_toys:Rare" })
+-- a toy's enlarged view: with many versions won, with none, and not found
+data.finds[byRarity.Common[1]] = { ["golden:huge"] = 1, ["galaxy:"] = 2, ["fiery:"] = 4, [":tiny"] = 11, ["wooden:large"] = 3 }
+data.finds[byRarity.Uncommon[2]] = { ["ruby:"] = 1 }
+data.won[byRarity.Common[1]], data.won[byRarity.Uncommon[2]] = 21, 3
+bookPage("toy", { "Entry_" .. byRarity.Common[1] })
+bookPage("toy-plain", { "Entry_" .. byRarity.Common[2] })
+bookPage("toy-unfound", { "Entry_" .. byRarity.Legendary[1] })
 bookPage("tools", { "TOOLS", "Entry_anvil" })
 bookPage("machines", { "MACHINES" })
 bookPage("traits", { "TRAITS", "Entry_trait_galaxy" })
@@ -459,7 +468,7 @@ end
 bookPage("rich-toys", { "Set_toys:Divine" }, rich)
 bookPage("rich-tools", { "TOOLS", "Entry_nuke" }, rich)
 bookPage("rich-machines", { "MACHINES" }, rich)
--- every common toy won just now, so the finds are new, the set is complete and two rewards wait
+-- every common toy won just now, so the finds are new and the shelf is complete
 bookPage("done", { "Set_toys:Common" }, function(s: any)
 	local before = table.clone(s.won)
 	for _, toy in s.tiers[1].toys do
