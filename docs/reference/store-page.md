@@ -8,16 +8,19 @@ The files Nate uploads by hand are in `art/store/`: `icon-1024.png`, `icon-512.p
 
 ## The page set (icons and thumbnails)
 
-`art/source/storefront.py` makes four icons and five thumbnails, each with the SMASH A TOY words and without. The words are the game logo's own letters, rebuilt as 3D blocks. The player and hammer come from the thumb-kit library (off the repo, see [thumbkit](../../art/blender/thumbkit/README.md)); `pip install bpy` renders it all without Blender or a graphics card.
+`art/source/storefront.py` makes four icons and ten thumbnails, each with the SMASH A TOY words and without. The words are the game logo's own letters, rebuilt as 3D blocks. The player and hammer come from the thumb-kit library (off the repo, see [thumbkit](../../art/blender/thumbkit/README.md)); `pip install bpy` renders it all without Blender or a graphics card.
 
 ```
 lune run tools/dump_models /tmp/models.json
+lune run tools/dump_props /tmp/props.json boba_axolotl:rainbow boba_axolotl:golden
 python art/source/storefront.py <shot|all> /tmp/models.json <out dir> --library <thumb-kit> --scale .3 --samples 6
 ```
 
 That is a draft, about a minute. Finals: leave out `--scale`, use `--samples 40`; a thumbnail pair takes about 10 minutes on 4 cores.
 
-- Each thumbnail tests a different reason to click: the hit, your own hands, a huge toy, winning one, the payoff. Roblox shows each player the active one that suits them (2 to 5 active).
+- Each thumbnail tests a different reason to click: the hit, your own hands, a huge toy, winning one, the payoff. Pictures 6 to 10 add the Buzz Saw, boxing gloves and bat in first person, a claw grab seen from inside the machine, and a blast. Roblox shows each player the active one that suits them (2 to 5 active).
+- `dump_props` writes every weapon and glove at each tier, and named toys in a trait's own paint. `held` and `glove` put them in first person. Traits recolor the eyes too, so most faces vanish in Rainbow: pick a toy with a strong outline (axolotl), not a panda or cat.
+- Words cover the top left. `LOCKUP` needs the scene moved right; use `HEADER`, one line, when a face is on the left.
 - Icons show the hammer lifted off the toy, since the rules bar "violent contact"; `icon-4-burst` has no hammer at all.
 - The hall may only hold machines that stand in the game. Vending machines do not.
 - Hall, toy and player are separate layers. That is what lets the hall blur and each subject keep its own line. A text object (a machine's sign) must be in a layer too, or it shows through everything.

@@ -8,9 +8,9 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 
 | Card | Covers |
 |---|---|
-| [claw](areas/claw.md) | Playing the claw, its cards, reveal, odds, upgrade sign |
-| [drop](areas/drop.md) | Toy Drop: capsules, the peg board, its upgrade board |
-| [cannon](areas/cannon.md) | Toy Cannon: fuses, the five rows, its upgrade board |
+| [claw](areas/claw.md) | Playing the claw, its cards, reveal, odds, upgrading at the machine |
+| [drop](areas/drop.md) | Toy Drop: capsules, the peg board |
+| [cannon](areas/cannon.md) | Toy Cannon: fuses, the five rows |
 | [smashing](areas/smashing.md) | Weapons, attacks, breaking, loose parts, reactions, frenzy |
 | [economy](areas/economy.md) | Prices, payouts, bags, codex rewards, saves |
 | [charms](areas/charms.md) | The 28 charms: odds, rewards, cabinet, BOOK page |
@@ -48,6 +48,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 |---|---|
 | [architecture](reference/architecture.md) | How the code fits together, and the one place for each thing |
 | [design](reference/design.md) | Loop, claw, smashing, progression, monetization |
+| [funnels](reference/funnels.md) | The analytics funnels on the Creator Hub and their steps |
 | [game-feel](reference/game-feel.md) | Smashing feedback targets |
 | [attacks](reference/attacks.md) | How weapons swing, hit and show to other players |
 | [coop](reference/coop.md) | Smashing together in another player's Arcade |

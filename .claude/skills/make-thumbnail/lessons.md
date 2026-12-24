@@ -2,6 +2,7 @@
 
 One line per picture: what worked; what failed; time; the user's verdict. Newest first.
 
+- page set 6 to 10 (12-24): the game's own weapons work in first person through `held` in `storefront.py`; draft the version with words first, since the words hid faces in four of five; compare candidate toys in one small sheet before staging one; verdict not in yet.
 - page set (12-23, `art/source/storefront.py`): bright flat light, one saturated background color per picture, separate layers; first person worked once both hands sat inside the frame; a dark reflective coin looked brown, so it needs some light of its own; drafts at 0.3 size found every fault; rendered in the cloud, not on the PC; verdict not in yet.
 - first person (planned only, nothing rendered): rules and the needed `thumb.py` changes are in `first-person.md`; about 10 min of writing; no verdict.
 - second hammer (milk_cat, new character, mirrored, SMASH TOYS!): check hair against the words (two buns covered the bottom of S and H; `title.over` puts letters in front, and size 186 with a nudge up cleared the hammer too); a chunk landed behind a leg, so set `chunks` by hand on a mirrored shot; a cube seen through a gap left a red dot (fixed in `outline.py`); words and lines can be redrawn from the saved render without rendering again. About 20-25 min of work, final render 5 min (estimates); verdict not in yet.

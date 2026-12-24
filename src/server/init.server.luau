@@ -12,6 +12,7 @@ local Coop = require(Server.Coop)
 local Crew = require(Server.Crew)
 local Dev = require(Server.Dev)
 local Doors = require(Server.Doors)
+local Funnels = require(Server.Funnels)
 local HallShow = require(Server.HallShow)
 local Join = require(Server.Join)
 local Loose = require(Server.Loose)
@@ -27,6 +28,7 @@ local Book = require(Server.Features.Book)
 local Talk = require(Server.Features.Talk)
 local Rebirth = require(Server.Features.Rebirth)
 local Rewards = require(Server.Features.Rewards)
+local Stay = require(Server.Features.Stay)
 local Tickets = require(Server.Tickets)
 
 local sessions, character = Sessions.all, Sessions.character
@@ -65,7 +67,7 @@ Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 		return
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
-	if kind == "seen" or kind == "sync" then
+	if kind == "seen" or kind == "sync" or kind == "titlePlay" or kind == "shopSeen" then
 		handler(session, payload) -- goes out as a game closes: a lost one would lock the won toy, and it must not cost the next message
 		return
 	end
@@ -107,7 +109,9 @@ RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 		Checkout.tick(session, step)
 		Tickets.step(session, step)
 		Rewards.step(session, step)
+		Stay.step(session, step)
 		Away.step(session, step)
+		Funnels.step(session, step)
 		local full = Pickup.step(session, if session.below then nil else root)
 		Crew.step(session)
 		Coop.step(session)

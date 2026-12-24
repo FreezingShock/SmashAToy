@@ -4,7 +4,7 @@ The viewer is the player: their hands and tool fill the front, striking a toy. T
 
 Where this comes from: one person's summary of one YouTube video ([Tap](https://www.youtube.com/watch?v=dgMlDAYesQw)). Its click-rate numbers (about 2% to 12%) are its own claims, not checked and not measured on this game. Its tips to use celebrity faces and to feed other games' art to an image generator are left out: toys and art here are original, and no image model is used.
 
-**Tried once, outside the kit:** `pov` in `art/source/storefront.py` makes the first-person panda picture, with plain square arms instead of the rig's. The kit itself (`thumb.py`) still has no first-person mode, and the user's verdict is not in.
+**Tried once, outside the kit:** `pov` in `art/source/storefront.py` makes the first-person panda picture and three more with the saw, gloves and bat, with plain square arms instead of the rig's. The kit itself (`thumb.py`) still has no first-person mode, and the user's verdict is not in.
 
 ## Look
 

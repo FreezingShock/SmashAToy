@@ -2,7 +2,7 @@
 
 Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's rewards, and everything saved with the player.
 
-**Read:** [design](../reference/design.md); skill `change-save` before touching saved data.
+**Read:** [design](../reference/design.md), [funnels](../reference/funnels.md) for the analytics steps; skill `change-save` before touching saved data.
 
 **Check:** `bash tools/test.sh rules bags upgrades run tickets progress state_delta` (saves are checked in `rules`, `run` and `progress`), `python design/economy_sim.py` (`--keepers` with Keepers) after any number, `python3 tools/check_docs.py` for drift.
 
@@ -65,4 +65,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 | `src/server/Vendor/` | ProfileStore, unmodified. Replace whole, never edit |
 | `src/server/BagView.luau` | The bag on a player's back |
 | `src/server/Tickets.luau` | The ticket timer, and a Core going into the bag |
+| `src/shared/FunnelSteps.luau` | Pure: the analytics funnels and their steps ([funnels](../reference/funnels.md)) |
+| `src/server/Funnels.luau` | Sends the funnel steps; how far each player got is saved |
+| `src/server/Features/Funnels.luau` | Messages: PLAY pressed, what the shop screen is doing |
 | `design/` | The pacing simulation, with its own copy of the numbers |

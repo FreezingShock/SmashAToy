@@ -59,6 +59,7 @@ local Teleport = require(script.Teleport)
 local TestLabel = require(script.TestLabel)
 local Theme = require(script.Theme)
 local Ui = require(script.Ui)
+local UpgradeCard = require(script.UpgradeCard)
 local Voxels = require(script.Voxels)
 local Walk = require(script.Walk)
 local Weapons = require(script.Weapons)
@@ -134,6 +135,7 @@ end)
 Prompts.init(function()
 	Fx.play("prompt")
 end)
+UpgradeCard.init(send)
 WorkerView.init()
 GearStands.init()
 PlayStand.init()
@@ -263,6 +265,7 @@ local frame = {
 	timed("prompts", function(dt)
 		Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	end),
+	timed("upgradeCard", UpgradeCard.update),
 	timed("guide", Guide.update),
 	timed("teleport", Teleport.update), -- after everything that moves the camera
 	timed("highlighter", Highlighter.update), -- last, so outlines sit on where things are now
