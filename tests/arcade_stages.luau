@@ -6,6 +6,7 @@ local Mock = require("./mock")
 
 local check, load = Arcade.check, Arcade.load
 local Economy, Stages, Looks, Motion, Rules, Builds = load("Economy"), load("ArcadeStages"), load("ArcadeLooks"), load("ArcadeMotion"), load("Rules"), load("Builds")
+Mock.require(Arcade.shared:FindFirstChild("Winter")).enabled = false -- the plain Classic Arcade; tests/winter_arcade has the snowy one
 
 -- prices and bonuses ----------------------------------------------------------------------------------------
 check(#Economy.Arcade.cost == Stages.Top - 1, "a price for every step")

@@ -13,6 +13,7 @@ local Winter, Looks, Stages, Motion, Builds, Flush, Kit = load("Winter"), load("
 local Snow = Mock.require(Arcade.shared.ArcadePieces:FindFirstChild("Winter"))
 
 -- off is off -------------------------------------------------------------------------------------------------
+Winter.enabled = false
 local function none()
 	return {}
 end
@@ -188,7 +189,7 @@ for x = -47, 47, 2 do
 	end
 end
 print("snow on", math.round(snowy / open * 100), "% of the whole floor")
-check(snowy / open > 0.08 and snowy / open < 0.3, "some snow; most of the floor shows")
+check(snowy / open > 0.05 and snowy / open < 0.3, "some snow; most of the floor shows")
 
 -- nothing flickers, with the room and with itself
 do

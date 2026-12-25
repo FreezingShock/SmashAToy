@@ -2,6 +2,7 @@
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Winter = require(Shared.Winter)
 local WinterHall = require(Shared.WinterHall)
+local WinterKit = require(Shared.WinterKit)
 local WinterMesh = require(Shared.WinterMesh)
 
 local WinterShell = {}
@@ -38,6 +39,9 @@ function WinterShell.place(parent: Instance, pieces: { any }, origin: CFrame?)
 			part:SetAttribute("Phase", piece.phase or 0)
 			part:AddTag("WinterTwinkle")
 		end
+		if piece.kind == "flake" then
+			part:AddTag("WinterFlake")
+		end
 		if piece.roof then
 			part:AddTag("Roof")
 		end
@@ -53,14 +57,34 @@ function WinterShell.build(hall: Instance)
 		return
 	end
 	WinterMesh.ready()
+	-- all that stands in the hall now, so the snow lies round it
+	local things = {}
+	for _, part in (hall.Parent or hall):GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 0.95 and part.Position.Y - part.Size.Magnitude / 2 < 4 and math.abs(part.Position.Z) < 60 and not WinterHall.isBuilding(part.Name) then
+			table.insert(things, { at = part.CFrame, size = part.Size })
+		end
+	end
 	local root = Instance.new("Folder")
 	root.Name = "Winter"
-	for _, group in WinterHall.Groups do
+	local free: ((number, number) -> number)? = nil
+	local function lay(group: string)
 		local folder = Instance.new("Folder")
 		folder.Name = group
-		WinterShell.place(folder, (WinterHall :: any)[group]())
+		local pieces = (WinterHall :: any)[group](free)
+		for _, piece in pieces do
+			table.insert(things, { at = piece.at, size = piece.size })
+		end
+		WinterShell.place(folder, pieces)
 		folder.Parent = root
 	end
+	for _, group in WinterHall.Groups do
+		if group ~= "floor" and group ~= "ice" then
+			lay(group)
+		end
+	end
+	free = WinterKit.headroom(things, WinterHall.Cell) -- icicles that hang low count too
+	lay("ice")
+	lay("floor")
 	root.Parent = hall
 end
 

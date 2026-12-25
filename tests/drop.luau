@@ -48,7 +48,7 @@ do
 		end
 	end
 	local usual = 0
-	for _, trait in Traits.Always do
+	for _, trait in Traits.live() do
 		usual += 1 / trait.oneIn
 	end
 	check(near(plainTraits / plain, usual, 0.012), "plain cups roll traits as the claw does")

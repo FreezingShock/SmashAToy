@@ -34,9 +34,10 @@ local LINE, WALL = 37, CELL * HALF
 local KEEP: { { any } } = {
 	{ -8, 17, 8, 48, 0 }, -- the way in
 	{ -18.7, -18.7, 18.7, 18.7, 0 }, -- the smash zone
-	{ -47.5, 14, -24.6, 30, 0.9, "claw" }, { -39.5, 11, -33.5, 16, 0, "claw" }, -- the toy machines, their stands and rugs
-	{ -46, -8.4, -24.2, 8.6, 0.9, "drop" }, { -42, -13.5, -35, -8, 0.9, "drop" }, { -47.5, -30.5, -19.8, -14, 0.9, "cannon" },
-	{ -35.5, -35.5, -29.5, -30, 0.7, "cannon" },
+	{ -47.5, 14, -24.6, 30, 0.9, "claw" }, { -45.4, 11, -33.5, 16, 0, "claw" }, -- the toy machines, their stands and rugs
+	{ -46, -8.4, -24.2, 8.6, 0.9, "drop" }, { -45, -13.5, -35, -8, 0.9, "drop" }, { -47.5, -30.5, -19.8, -14, 0.9, "cannon" },
+	{ -35.5, -35.5, -29.5, -30, 0.7, "cannon" }, { -48, -34.2, -30.3, -14, 0, "cannon" },
+	{ -22.4, -23.3, -18.7, -3.8, 0, "rail" }, -- the spots to stand on beside the waiting toys
 	{ -34, -48, -20, -37.7, 0, "zone1" }, { -20, -48, -6, -37.7, 0, "zone2" }, { -6, -48, 8, -37.7, 0, "zone3" }, { 8, -48, 22, -37.7, 0, "zone4" },
 	{ -30, -38, -20, -33.5, 0, "zone1" }, { -20, -38, -6, -33.5, 0, "zone2" }, { -6, -38, 8, -33.5, 0, "zone3" }, { 8, -38, 18, -33.5, 0, "zone4" },
 	{ 24.5, -48, 37.5, -38, 1.3, "chute" }, { 28, -39, 34, -29.5, 0, "chute" },
@@ -49,7 +50,11 @@ local KEEP: { { any } } = {
 	{ -40.4, 41, -9, 48, 0, "bench" }, { -38, 37.4, -10, 42, 0, "bench" }, { 8, 40.5, 27, 48, 0, "bags" }, { 9.5, 37.4, 24, 42, 0, "bags" },
 	{ -47, 33.4, -41.4, 45.4, 0.9, "keepers" },
 }
-type Has = (id: string) -> boolean
+-- the fir trees: x, z, how tall, seed. They come with the plants.
+local FIRS = { { 40.6, -45.2, 11, 3 }, { -43.6, 11.2, 8.4, 5 }, { -44, -43.6, 9.6, 8 } }
+local BOUGH = 2.4 -- snow this high stays under a fir's lowest boughs
+local CORNER = 41.2 -- the crystals the beams' fourth stage grows in every corner stand past this; `has("crystals")` says they do
+type Has = (id: string, place: boolean?) -> boolean -- whether a thing stands; with `place`, or has its outline on the floor
 -- buttons and prompts: { x, z }, no block's middle this near on either axis (a button reaches 2.85, half a block 0.8)
 local SPOTS, BARE = { { -30.5, 22.5 }, { -33, 0 }, { -27, -34 }, { -13, -34 }, { 1, -34 }, { 15, -34 }, { 39.5, -30 }, { 30, 7 }, { 0, 26 }, { 26, 26 }, { -21.5, 12 }, { 37, 3 }, { 20, 27.5 }, { -20, 27 }, { 31, -31.5 }, { 19.8, 38.5 }, { 10, 27.5 }, { -34, 37 }, { -24.5, 36.5 }, { 13.2, 37 }, { -10, 27.5 }, { -9.5, 37 }, { -27, -15 }, { 24, -3.5 } }, 3.7
 
@@ -59,9 +64,12 @@ function Look.ground(x: number, z: number, has: Has): number
 	if math.abs(edge - LINE) < 0.7 then
 		return 0 -- the lit line
 	end
+	if math.min(math.abs(x), math.abs(z)) > CORNER - 0.9 and has("crystals") then
+		return 0
+	end
 	local near, bank = math.huge, 0
 	for _, keep in KEEP do
-		if keep[6] and not has(keep[6]) then
+		if keep[6] and not has(keep[6], true) then
 			continue
 		end
 		local dx = math.max(keep[1] - x, x - keep[3])
@@ -97,6 +105,19 @@ function Look.ground(x: number, z: number, has: Has): number
 	end
 	if bank < 0.45 then
 		bank = 0 -- a thin even strip would only outline the thing
+	end
+	if has("plants") then
+		for i, fir in FIRS do
+			if i ~= 2 and has("crystals") then
+				continue
+			end
+			local out = math.max(math.abs(x - fir[1]), math.abs(z - fir[2]))
+			if out < 1.75 + 0.85 then
+				return 0 -- its pot
+			elseif out < fir[3] * 0.45 + 0.85 then
+				deep = math.min(deep, BOUGH)
+			end
+		end
 	end
 	return math.max(0, math.min(math.max(deep, bank), 0.2 + near * 0.8)) -- it never ends in a wall of snow at a path
 end
@@ -458,9 +479,12 @@ function Look.decor(pen: Pen, find: Find, has: Has)
 		end
 	end
 	if has("plants") then
-		Look.fir(pen, 40.6, -36.2 - 9, 11, 3)
-		Look.fir(pen, -43.6, 11.2, 8.4, 5)
-		Look.fir(pen, -44, -43.6, 9.6, 8)
+		for i, fir in FIRS do
+			if i ~= 2 and has("crystals") then
+				continue -- the crystals have its corner
+			end
+			Look.fir(pen, fir[1], fir[2], fir[3], fir[4])
+		end
 	end
 end
 

@@ -45,6 +45,7 @@ local RING_WIDE = 0.45 -- the square of light on the floor
 local SKIN = 0.012 -- how far a sheet lies over the slab it covers
 local TICK = 0.07
 local MELT_STEPS = 6
+local CRYSTAL = 4 -- the stage of crystals
 local BIG = 24 -- studs: a part this long fades over instead of flashing white
 local WHITE = Color3.new(1, 1, 1)
 
@@ -207,6 +208,9 @@ local function make(room: Room, piece: Looks.Piece, scale: number): BasePart
 	part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = "Look", true, false, false, false, false
 	part.Color, part.Material, part.Transparency, part.Reflectance = piece.color, material(piece.material), piece.clear or 0, piece.shine or 0
 	part.Size, part.CFrame = piece.size * scale, room.frame * piece.at
+	if piece.kind == "flake" then
+		part:AddTag("WinterFlake") -- client/WinterFx fades it before a camera that passes close by
+	end
 	part.Parent = folderOf(room)
 	return part
 end
@@ -246,8 +250,11 @@ local function piecesOf(room: Room, area: string, stage: number): { [string]: Lo
 			return room.stage[id] or 1
 		end) else {}
 	else
-		list = Looks.pieces(area, stage, find, function(id)
-			return Unbuilt.stands(plot, id)
+		list = Looks.pieces(area, stage, find, function(id, place)
+			if id == "crystals" then
+				return room.stage.beams == CRYSTAL -- in the corners, where winter's snow and firs would be
+			end
+			return if place then Unbuilt.taken(plot, id) else Unbuilt.stands(plot, id)
 		end)
 	end
 	for _, piece in list do
@@ -272,9 +279,12 @@ local function keyOf(room: Room, area: string): string
 			key ..= if machine then `{machine:GetAttribute("Look")}{#machine:GetChildren()}` else "?"
 		end
 	end
+	if Winter.enabled and (area == "floor" or area == "walls" or area == "decor") and room.stage.beams == CRYSTAL then
+		key ..= "*"
+	end
 	if Winter.enabled and (area == "floor" or area == "walls") then -- snow lies where nothing stands yet
 		for _, thing in Builds.List do
-			key ..= if Unbuilt.stands(room.plot, thing.id) then "+" else "-"
+			key ..= if Unbuilt.stands(room.plot, thing.id) then "+" elseif Unbuilt.taken(room.plot, thing.id) then "o" else "-"
 		end
 	end
 	for _, id in MINDS[area] or {} do

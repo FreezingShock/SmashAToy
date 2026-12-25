@@ -31,7 +31,7 @@ local function keeps(): { Keep }
 		{ x = TREE.x, z = TREE.z, w = 11.4, d = 11.4, bank = 1.4 },
 		{ x = SMASH.x, z = SMASH.z, w = 11.6, d = 11.6, round = true, bank = 0.9 },
 		{ x = 132, z = 0, w = 16.5, d = 11.5, round = true, bank = 1.4 }, -- the pond
-		{ x = -19, z = 18, w = 4.6, d = 4.6 }, { x = -12, z = 12, w = 2.4, d = 2.4 }, -- Rusty's cart, Pip
+		{ x = -18.4, z = 17.6, w = 5.4, d = 5.4 }, { x = -12, z = 12, w = 2.4, d = 2.4 }, -- Rusty's cart, Pip
 		{ x = 172, z = 9, w = 2.4, d = 2.4 }, { x = -164, z = 3, w = 2.4, d = 2.4 }, -- Nova, Gus
 		{ x = -MAX_X, z = 0, w = 9, d = 9 }, -- the way in from the doors
 	}
@@ -99,10 +99,37 @@ end
 WinterHall.Cell = 1.996 -- a hair under 2, so the outer edge stops inside the skirting, not in the wall's own plane
 WinterHall.Levels = { 0.4, 0.8, 1.3, 1.8, 2.4, 3, 3.6 }
 
--- the height of the snow at every point of the hall's floor, 0 where it is bare
-function WinterHall.ground(): (x: number, z: number) -> number
+type Headroom = (x: number, z: number) -> number
+
+-- the building itself: snow banks up against it and covers the foot of its walls and pillars
+local BUILDING = { "^Floor", "^Concourse", "^Border", "^Wall", "^Brick", "^Pilaster", "^Column", "^Skirt", "^Corner", "^Rail", "^ToeGlow", "^EntryPillar", "^EntryDoors", "^PillarGlow", "^InlayHeart", "^BrassLine", "^Mosaic" }
+function WinterHall.isBuilding(name: string): boolean
+	for _, pattern in BUILDING do
+		if string.find(name, pattern) then
+			return true
+		end
+	end
+	return false
+end
+
+-- The height of the snow at every point of the hall's floor, 0 where it is bare. `free` says how high it may lie
+-- there (WinterKit.headroom of all that really stands in the hall), so it reaches into nothing.
+function WinterHall.ground(free: Headroom?): Headroom
 	local kept, props = keeps(), standing()
-	return function(x: number, z: number): number
+	local wanted: Headroom
+	local function ground(x: number, z: number): number
+		local h = wanted(x, z)
+		local most = if free and h > 0 then free(x, z) else math.huge
+		if most == math.huge then
+			return h
+		end
+		local top = 0 -- a whole layer, because the field rounds up
+		for _, level in WinterHall.Levels do
+			top = if level <= most then level else top
+		end
+		return math.min(h, top)
+	end
+	wanted = function(x: number, z: number): number
 		local near, bank = math.huge, 0
 		for _, keep in kept do
 			local out = outside(keep, x, z)
@@ -158,11 +185,12 @@ function WinterHall.ground(): (x: number, z: number) -> number
 		end
 		return h
 	end
+	return ground
 end
 
-function WinterHall.floor(): { any }
+function WinterHall.floor(free: Headroom?): { any }
 	local out = {}
-	local height, cell = WinterHall.ground(), WinterHall.Cell
+	local height, cell = WinterHall.ground(free), WinterHall.Cell
 	local nx, nz = math.floor(2 * MAX_X / cell), math.floor(2 * WALL / cell)
 	-- in strips, so only what is near a player has to stream in
 	local strip = 53
@@ -177,14 +205,24 @@ function WinterHall.floor(): { any }
 end
 
 -- frozen puddles: smooth ice showing where the wind has cleared the snow
-function WinterHall.ice(): { any }
+function WinterHall.ice(free: Headroom?): { any }
 	local out = {}
-	local height = WinterHall.ground()
+	local ground, cell = WinterHall.ground(free), WinterHall.Cell
+	local nz = math.floor(2 * WALL / cell)
+	-- the snow of the whole block a point is in
+	local function height(x: number, z: number): number
+		return ground(-MAX_X + (math.floor((x + MAX_X) / cell) + 0.5) * cell, (math.floor(z / cell + nz / 2) + 0.5 - nz / 2) * cell)
+	end
 	for i, spot in { { -34, 9, 5, 3 }, { 26, -17, 4, 3 }, { 72, 15, 5, 3 }, { -112, 8, 6, 4 }, { -140, -5, 5, 3 }, { 110, -17, 5, 3 }, { 160, 14, 4, 3 }, { -52, 41, 5, 2 }, { 66, -41, 6, 2 }, { 160, 41, 5, 2 }, { -86, -41, 5, 2 }, { 27, 41, 4, 2 }, { -170, 41, 4, 2 } } do
 		local nx, nz = spot[3] * 2, spot[4] * 2
 		for k, r in Kit.cover(nx, nz, function(x, z)
 			local px, pz = (x - 0.5) / nx * 2 - 1, (z - 0.5) / nz * 2 - 1
-			return px * px + pz * pz < 1.05 and height(spot[1] + px * spot[3] * 1, spot[2] + pz * spot[4]) == 0
+			local ax, az = spot[1] + px * spot[3], spot[2] + pz * spot[4]
+			local bare = px * px + pz * pz < 1.05
+			for _, c in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do -- its corners too
+				bare = bare and height(ax + c[1] * 0.55, az + c[2] * 0.55) == 0
+			end
+			return bare
 		end) do
 			table.insert(out, {
 				size = V(r[3] - r[1] + 1, 0.12, r[4] - r[2] + 1), at = at(spot[1] + (r[1] + r[3] - 1) / 2 - nx / 2, 0.04, spot[2] + (r[2] + r[4] - 1) / 2 - nz / 2),
