@@ -457,7 +457,7 @@ local function draw()
 	-- its picture, leaning out of the corner, its name on the band, and how many steps are done at the band's end
 	local faces = CardKit.faces(said.rim)
 	local top, high = 8, size.title + 8
-	local from = math.floor(size.art * 0.62)
+	local from = size.step - 10 -- clear of the picture, its lean included
 	local band = CardKit.band(body, from, top, size.w - from - 8, high)
 	band.paint(faces)
 	local side = size.title * 2 + 10
@@ -478,7 +478,7 @@ local function draw()
 
 	local start = top + high + 9
 	local y = hero(body, said, size.step - 10, start, pad + width - size.step + 10, size)
-	y = math.max(y, size.art - 10)
+	y = math.max(y, size.art)
 	if #said.rows > 0 then
 		y = gets(body, said, pad, y + size.gap, width, size)
 	end

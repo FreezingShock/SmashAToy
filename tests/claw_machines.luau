@@ -304,6 +304,12 @@ local result = claw:play(1)
 check(look() == "claw_rare_3", "only the player's own machine is played")
 local Pool = Mock.require(shared:FindFirstChild("Pool"))
 check(math.abs(result.mult - result.gradeMult * Pool.pay(Economy, 3, 3)) < 1e-9 or result.trait or result.size, "its toys are worth more")
+-- the UPGRADE card shows what toys pay before and after, so a later stage never pays less
+for tier in Economy.ToyTiers do
+	for stage = 2, #Economy.StageValue do
+		check(Pool.pay(Economy, tier, stage) >= Pool.pay(Economy, tier, stage - 1), `stage {stage} of machine {tier} pays no less than the one before`)
+	end
+end
 Mock.step(1)
 
 -- a slow device gets fewer cubes and the same ending
