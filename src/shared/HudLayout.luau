@@ -59,7 +59,7 @@ export type Layout = {
 	-- On a phone `chip` is the button that opens it, and `head` is 0: the button says how many are here
 	players: { right: number, bottom: number, width: number, head: number, row: number, gap: number, pad: number, most: number,
 		chip: { right: number, bottom: number, width: number, height: number }? },
-	hint: { bottom: number, width: number, height: number, saving: number, strip: number },
+	hint: { bottom: number, width: number, height: number, saving: number, strip: number, road: number, toggle: number },
 	-- the small deal card. On the right, over the folded player list and the guide card, or on a phone in the guide card's place
 	deal: { bottom: number, right: number?, width: number, height: number },
 	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
@@ -137,11 +137,16 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local hintBottom = toolName.bottom + toolName.height + 2
 	-- the strip on top of the card: the four steps and what is next, and from the first claw win the road under them
 	local hintStrip = pick(32, 34, 26)
-	local hintSaving = pick(58, 62, 46)
+	local hintSaving = pick(110, 114, 80) -- the road panel over the card
+	local toggle = pick(58, 62, 40) -- the button beside the card
+	-- the road is wider than the card, so every rarity's name fits, but stays clear of the menu tray
+	local road = math.min(pick(600, 640, 520), math.max(hintWidth, w - 2 * (dock.left + dock.width + 6)))
+
 	-- the strip is as tall as Roblox's own bar, which keeps its real size
 	local strip = math.ceil(58 / factor)
 	local chatWidth = math.min(pick(340, 340, 260), math.floor((w - toyWidth) / 2) - 12)
-	local floor = if chatWidth > (w - hintWidth) / 2 - 8 then hintBottom + hintHeight + hintSaving else toolName.bottom + toolName.height
+	-- the open chat may lie over the road, which hides with a press, but not over the card and its strip
+	local floor = if chatWidth > (w - hintWidth) / 2 - 8 then hintBottom + hintHeight + pick(58, 62, 46) else toolName.bottom + toolName.height
 	local chat = {
 		width = chatWidth,
 		bar = strip,
@@ -173,8 +178,9 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			else nil,
 	}
 	-- a narrow window has the guide card reaching under the list
-	if not compact and w - players.right - players.width < (w + hintWidth) / 2 + 8 then
-		players.bottom = math.max(players.bottom, hintBottom + hintHeight + 8)
+	local reach = math.max(road, hintWidth + 2 * (toggle + 8)) -- the road, or the card and its button
+	if not compact and w - players.right - players.width < (w + reach) / 2 + 8 then
+		players.bottom = math.max(players.bottom, hintBottom + hintHeight + hintSaving + 8)
 	end
 	-- under the bag meter, and on a phone under the gains that sit there
 	local below = corner.top + corner.height + corner.bag + (if compact then 34 else 14)
@@ -217,6 +223,9 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			height = hintHeight,
 			saving = hintSaving,
 			strip = hintStrip,
+			-- the road is wider than the card, so every rarity's name fits; its button stands right of the card
+			road = road,
+			toggle = toggle,
 		},
 		deal = if compact
 			then { bottom = toolName.bottom + 2, width = math.min(380, w - 24), height = 62 }

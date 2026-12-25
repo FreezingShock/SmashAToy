@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Prestige = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Prestige"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Cosmos = require(script.Parent.Cosmos)
 local Fx = require(script.Parent.Fx)
@@ -162,6 +163,11 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> (), rest: 
 		end
 	end)
 	back.root.ZIndex = 9
+	Controls.badge(back, "back", { press = function()
+		if shown then
+			leave()
+		end
+	end })
 
 	-- drawing -------------------------------------------------------------------------------------
 

@@ -515,7 +515,7 @@ local function carry(g: any)
 			Fx.play("claw_lift", 1 + t)
 		end
 	end)
-	ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
+	ClawHud.tip({ { "action", "to skip" } })
 	-- across to the shaft; the sway comes from the trolley's own movement
 	local x0, z0 = g.x, g.z
 	local x1, z1 = K.Hole.x, K.Hole.z
@@ -1160,6 +1160,11 @@ local function open(data: any, machine: Model)
 				step(g, way[1], way[2])
 			elseif key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
 				press()
+			elseif g.phase == "aim" and key == Enum.KeyCode.ButtonB then
+				local back = ClawHud.page()
+				if back and back:FindFirstChild("Back", true) then
+					send("back")
+				end
 			elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonB then
 				skipDrift(g)
 			end

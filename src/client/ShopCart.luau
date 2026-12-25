@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Store = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Store"))
 
+local Controls = require(script.Parent.Controls)
 local BookParts = require(script.Parent.BookParts)
 local DealCard = require(script.Parent.DealCard)
 local Icons = require(script.Parent.Icons)
@@ -183,13 +184,15 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 			Struck.text({ Name = "Before", Position = UDim2.new(1, -size - priceWidth - (if compact then 16 else 24), 0.5, if compact then 4 else 8), Size = UDim2.fromOffset(priceWidth, small + 3),
 				FontFace = Theme.Fonts.value, TextSize = small, RichText = true, TextXAlignment = Enum.TextXAlignment.Right, Text = struck, ZIndex = 3, Parent = panel.root })
 		end
-		local x = Ui.button({ parent = panel.root, face = if paying then "grey" else "red", text = "X", glow = false, size = UDim2.fromOffset(size, size),
-			anchor = Vector2.new(1, 0.5), position = UDim2.new(1, if compact then -10 else -16, 0.5, if compact then -2 else -4), textSize = if compact then 17 else 25 }, function()
+		local function xPress()
 			if not paying then
 				ShopCart.remove(item.id)
 				actions.changed()
 			end
-		end)
+		end
+		local x = Ui.button({ parent = panel.root, face = if paying then "grey" else "red", text = "X", glow = false, size = UDim2.fromOffset(size, size),
+			anchor = Vector2.new(1, 0.5), position = UDim2.new(1, if compact then -10 else -16, 0.5, if compact then -2 else -4), textSize = if compact then 17 else 25 }, xPress)
+		Controls.badge(x, "back", { press = xPress, corner = "bottomLeft", scale = 0.85 })
 		x.root.Name, x.root.ZIndex = "Remove_" .. item.id, 4
 	end
 

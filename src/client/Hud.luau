@@ -305,6 +305,9 @@ local function actions(): Panels.Actions
 	return {
 		send = send,
 		equip = function(id: string)
+			if state and state.resting and state.resting[id] then
+				send("keepTool", id) -- taken back out by hand: it stays on the hotbar
+			end
 			held = id
 			equip(id)
 		end,
@@ -385,6 +388,12 @@ function Hud.open(name: string, focus: Windows.Focus?)
 	end
 	showHud()
 	panel.draw(state)
+end
+
+-- each menu button's keyboard key, and the window it opens ("" goes home)
+local OPENS: { [string]: string } = {}
+for _, info in Windows.Buttons do
+	OPENS[info.key] = info.opens or ""
 end
 
 local function toggle(name: string)
@@ -948,6 +957,9 @@ local function build()
 	Leaderboard.make(hud, layout, overlay)
 	Chat.onOpen = function(open: boolean)
 		side.root.Visible = menuShown and not open
+		if quest then -- the chat settles once before the card is built
+			quest.aside(open and layout.compact)
+		end
 	end
 	Chat.make(hud, layout)
 
@@ -1075,6 +1087,11 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		openBag = function()
 			toggle("items")
 		end,
+		rested = function(ids: { string })
+			local tool = Tools.get(ids[1])
+			Popups.notice({ kind = "rested", tool = ids[1],
+				text = if #ids == 1 and tool then `{tool.name} moved to ITEMS` else `{#ids} weak weapons moved to ITEMS` })
+		end,
 	})
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
 	playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
@@ -1105,7 +1122,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			if not busy then
 				build()
 			end
-		elseif id == "guide" and state then
+		elseif (id == "guide" or id == "road") and state then
 			paint(state)
 		end
 		if openPanel and openPanel.name == "settings" then
@@ -1144,6 +1161,8 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			Hud.closePanel()
 		elseif key == "ButtonB" and openPanel ~= nil and openPanel.name == "player" then
 			Hud.closePanel()
+		elseif openPanel ~= nil and openAs == OPENS[key] and OPENS[key] ~= nil then
+			Hud.closePanel() -- its own key shuts it too
 		elseif Hud.isPanelOpen() then
 			return
 		elseif key == "Tab" then
@@ -1152,6 +1171,14 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			toggle("items")
 		elseif (key == "Q" or key == "E") and (Prompts.holds(input.KeyCode) or os.clock() - talkEnded < 0.2) then
 			return -- the prompt in reach, or the conversation just left, has this press
+		elseif OPENS[key] ~= nil then
+			if dockRoot.Visible and not Prompts.holds(input.KeyCode) then
+				if OPENS[key] == "" then
+					send("goRoom")
+				else
+					toggle(OPENS[key])
+				end
+			end
 		else
 			Hotbar.key(input.KeyCode)
 		end

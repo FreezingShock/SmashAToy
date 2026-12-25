@@ -93,6 +93,8 @@ Settings.List = {
 	},
 	{ id = "glow", name = "Neon glow", about = "Glow around menus and text", default = 1, choices = ON_OFF },
 	{ id = "guide", name = "Goal trail and card", about = "Shows what to do next", default = 1, choices = ON_OFF },
+	-- also the button beside the guide card
+	{ id = "road", name = "Road to rebirth", about = "The progress bar over the guide card", default = 1, choices = ON_OFF },
 } :: { Setting }
 
 local byId: { [string]: Setting } = {}

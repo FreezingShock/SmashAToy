@@ -9,6 +9,7 @@ local Config = require(Shared.Config)
 local Pool = require(Shared.Pool)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
+local Loadout = require(Shared.Loadout)
 local Rules = require(Shared.Rules)
 local StateDelta = require(Shared.StateDelta)
 local Welcome = require(Shared.Welcome)
@@ -110,6 +111,7 @@ function Snapshot.send(session: Session)
 	end
 	local worn = Rules.equippedBag(data)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
+	session.resting, session.strongest = Loadout.rest(data, session.resting)
 	local state = {
 		coins = data.coins,
 		tickets = data.tickets,
@@ -149,6 +151,8 @@ function Snapshot.send(session: Session)
 		stashMax = Rules.StashMax,
 		tools = data.tools,
 		toolLevels = data.toolLevels,
+		resting = session.resting, -- weapons off the hotbar (shared/Loadout)
+		strongest = session.strongest,
 		settings = data.settings,
 		news = Welcome.unseen(data.seenVersion),
 		won = data.won,

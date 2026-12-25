@@ -4,12 +4,13 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback, [coop](../reference/coop.md) for co-op.
 
-**Check:** `bash tools/test.sh attacks attacks_seen combos weapon_stages combat_cam final_smash pad_edge free_shots shots impacts breaking loose coop coop_play aim toys run held`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `bash tools/test.sh loadout attacks attacks_seen combos weapon_stages combat_cam final_smash pad_edge free_shots shots impacts breaking loose coop coop_play aim toys run held`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
 
 - Ask `Breaking.power` how tough a toy is. Never multiply health anywhere else.
 - Weapons change break speed only, never what parts sell for. Weak is slow, never useless.
+- Weapons too weak for the usual toy leave the hotbar, never the Backpack or ITEMS (`shared/Loadout` has the rule).
 - Dearer weapons never do less a second (`tests/breaking`); compare with `design/tool_balance`.
 - A new weapon needs its own `cut` and attack.
 - Fists (`bare`) have no Tool: empty hands are `fists`.
@@ -22,22 +23,22 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 
 ## Lessons
 
-- A click must always show something.
+- A click always shows something.
 - R6 adds elbow angles: keep a punch's elbow low at the hit.
 - Before posing a body or placing a hit's burst, read [posing](../reference/posing.md).
 - Attacks near the toy aim themselves (client/AutoAim). Big toys score aims on 2x2x2 blocks (voxels cost 28 ms).
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
 - Count pieces from voxels, not hits.
 - A thrown weapon still showed in the hand under the fight camera, because the camera's own fading undid `Attack.hide`.
-- Arms cannot reach a grip far in front of a square chest. Turn the waist, or let the hand join only for the shot (`brace`).
+- Arms cannot reach a grip far ahead: turn the waist, or `brace`.
 
 - Before touching the finishing blow, read [game-feel](../reference/game-feel.md#finishing-blow); before a stage, its glow or a held weapon's effects, [weapon stages](../reference/weapon-stages.md).
 
 ## Gaps
 
-- Glass, rubber and metal breaking differently: designed, not built.
-- Only toys with the shared face change eyes; the rest get a mood bubble.
-- A stored half-smashed toy is cut from the top, not to its exact shape.
+- Glass, rubber, metal: no own breaking yet.
+- Only shared-face toys change eyes.
+- A stored half-smashed toy is cut from the top.
 
 ## Files
 
@@ -52,6 +53,7 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 | `src/shared/Cuts.luau` | Pure: the voxels each hit takes |
 | `src/shared/Aim.luau` | Pure: the best spot for a weapon to attack |
 | `src/client/AutoAim.luau` | Keeps that spot worked out, a little each frame |
+| `src/shared/Loadout.luau` | Pure: weapons too weak for the hotbar |
 | `src/shared/Breaking.luau` | Breaking power: the one place toughness is worked out |
 | `src/shared/VoxelGrid.luau` | Pure: carving, merging, falling parts |
 | `src/shared/AttackPose.luau` | Reads attack data; its header is the format |
