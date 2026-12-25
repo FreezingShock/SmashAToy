@@ -35,7 +35,7 @@ local DRAW = {
 		Kit.lantern(out, CF.new(0, 16, 0), { seed = seed, hang = 4 })
 	end,
 }
-local MOST = { cap = 32, thin = 48, drift = 90, icicles = 110, lights = 45, lantern = 40 }
+local MOST = { cap = 48, thin = 60, drift = 90, icicles = 120, lights = 45, lantern = 40 }
 
 local function text(list): string
 	local lines = {}
@@ -80,3 +80,29 @@ for x = 1, 9 do
 	end
 end
 check(filled == wanted, "the slabs cover the cells exactly")
+
+-- once the meshes are imported, one part stands for a whole bunch or flake, over the same stretch
+local assets = Mock.Instance.new("Folder")
+assets.Name = "Assets"
+assets.Parent = Mock.game:GetService("ReplicatedStorage")
+for _, id in Kit.meshes() do
+	local model, mesh = Mock.Instance.new("Model"), Mock.Instance.new("MeshPart")
+	model.Name = id
+	mesh.Parent = model
+	model.Parent = assets
+	Kit.imported[id] = true
+end
+for seed = 1, 12 do
+	local ice, flake = {}, {}
+	DRAW.icicles(ice, seed)
+	DRAW.lantern(flake, seed)
+	check(#ice >= 4 and #ice <= 9, `{#ice} bunches of icicles on 30 studs`)
+	for _, p in ice do
+		check(p.at.Position.X - p.size.X / 2 > -0.1 and p.at.Position.X + p.size.X / 2 < 30.1, "a bunch stays on its edge")
+		check(p.at.Position.Y + p.size.Y / 2 < 20.1 and p.size.Y < 2.6, "a bunch hangs from its edge")
+	end
+	check(#flake == 4, `{#flake} parts in a flake: the mesh, its heart, cord and snow`)
+	local folder = Mock.Instance.new("Folder")
+	Shell.place(folder, ice)
+	check(folder:GetChildren()[1].ClassName == "MeshPart", "the imported mesh is used")
+end

@@ -147,12 +147,59 @@ def coin():
     return done(shade, a)
 
 
+def flake(rows):
+    """A pixel snowflake from a quarter of its picture, mirrored both ways; '+' is a paler pixel."""
+    n = len(rows)
+    size = 2 * n - 1
+    cell = 232 // size
+    edge = (S - cell * size) // 2
+    shade, a = Image.new("L", (S, S), 0), Image.new("L", (S, S), 0)
+    ds, da = ImageDraw.Draw(shade), ImageDraw.Draw(a)
+    for y in range(size):
+        for x in range(size):
+            mark = rows[min(y, size - 1 - y)][min(x, size - 1 - x)]
+            if mark != ".":
+                box = (edge + x * cell, edge + y * cell, edge + (x + 1) * cell - 1, edge + (y + 1) * cell - 1)
+                ds.rectangle(box, fill=255 if mark == "#" else 214)
+                da.rectangle(box, fill=255)
+    shape = Image.merge("RGBA", (shade, shade, shade, a))
+    under = Image.new("RGBA", (S, S), (255, 255, 255, 0))
+    under.putalpha(a.filter(ImageFilter.GaussianBlur(7)).point(lambda v: int(v * .45)))
+    return Image.alpha_composite(under, shape)
+
+
+def snowflake():
+    """Eight arms, the straight ones with barbs."""
+    return flake([
+        ".....+.#",
+        ".+....+#",
+        "..#..+.#",
+        "...#..##",
+        "....#..#",
+        "+.+..#.#",
+        ".+.#..##",
+        "########",
+    ])
+
+
+def snowcrystal():
+    """A small rounder one, for flakes further off."""
+    return flake([
+        "...+#",
+        ".#..#",
+        "..#.#",
+        "+..##",
+        "#####",
+    ])
+
+
 SPRITES = {"glow": glow, "star": star, "ring": ring, "cube": cube, "confetti": confetti,
-           "streak": streak, "puff": puff, "coin": coin}
+           "streak": streak, "puff": puff, "coin": coin,
+           "snowflake": snowflake, "snowcrystal": snowcrystal}
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    sheet = Image.new("RGBA", (S * 4, S * 2), (22, 16, 44, 255))
+    sheet = Image.new("RGBA", (S * 4, S * 3), (22, 16, 44, 255))
     for i, (name, draw) in enumerate(SPRITES.items()):
         img = draw()
         img.save(OUT / f"{name}.png")

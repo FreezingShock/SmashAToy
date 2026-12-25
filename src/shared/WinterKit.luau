@@ -15,6 +15,7 @@ export type Piece = {
 	move: string?, phase: number?, -- "twinkle", and where in its cycle it starts
 	fine: boolean?, -- small stuff that a weak phone leaves out
 	roof: boolean?, -- overhead: hidden from a camera above the building
+	mesh: string?, -- a model in ReplicatedStorage.Assets, stretched to `size`, in place of a block
 	kind: string, -- "snow", "ice", "bulb", "wire" or "flake": what it does when it melts
 }
 export type Opts = {
@@ -25,6 +26,8 @@ export type Opts = {
 	depth: number?, -- drift: how far it reaches from the wall
 	cell: number?, -- drift: a voxel's width
 	step: number?, -- field, drift: a layer's height
+	levels: { number }?, -- field: the layers' tops, when they are not all the same height
+	plain: boolean?, -- fewer pieces, for what hangs high up: no bulb sockets, icicles in two blocks, simpler flakes, no lips
 	long: number?, -- icicles: the longest
 	gap: number?, -- icicles, lights: studs from one to the next
 	bunch: number?, -- icicles: 0 for an even row, 1 for clusters with bare stretches between
@@ -33,11 +36,31 @@ export type Opts = {
 }
 
 local V, at = Vector3.new, CFrame.new
+
+-- Meshes from tools/winter/meshes.py: `size`, and where its middle is from the point it hangs by. One is used only
+-- once its model has been imported (`Kit.imported`, set by whoever can see the assets); until then parts are drawn.
+local MESHES = {
+	winter_flake = { size = V(3.5778, 4.1108, 0.2941), middle = V(0, 0, 0) },
+	winter_icicles_1 = { size = V(4.1411, 3.0675, 0.8948), middle = V(-0.0706, -1.4763, -0.0112) },
+	winter_icicles_2 = { size = V(4.0577, 3.069, 0.8083), middle = V(-0.0289, -1.4755, -0.0008) },
+	winter_icicles_3 = { size = V(4.0906, 3.0677, 0.8931), middle = V(-0.0453, -1.4762, -0.0183) },
+}
+Kit.imported = {} :: { [string]: boolean }
+
+function Kit.meshes(): { string }
+	local ids = {}
+	for id in MESHES do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	return ids
+end
 local SNOW = { Winter.color(Winter.SNOW[1]), Winter.color(Winter.SNOW[2]), Winter.color(Winter.SNOW[3]) }
 local ICE, TIP = Winter.color(Winter.ICE[1]), Winter.color(Winter.ICE[2])
+local MESH_ICE = ICE:Lerp(TIP, 0.5) -- one color for a whole bunch
 local WIRE = Winter.color(Winter.WIRE)
 local WHITE = Winter.color(Winter.WHITE)
-local FLAKE = Color3.fromRGB(170, 235, 255)
+local FLAKE = Color3.fromRGB(120, 215, 255) -- paler neon blooms to a white ball
 local BULBS = {}
 for i, rgb in Winter.BULBS do
 	BULBS[i] = Winter.color(rgb)
@@ -95,28 +118,40 @@ end
 function Kit.field(out: { Piece }, frame: CFrame, nx: number, nz: number, cell: number, height: (x: number, z: number) -> number, opts_: Opts?)
 	local opts: Opts = opts_ or {}
 	local step = opts.step or 0.5
+	local tops = opts.levels
+	local function topOf(layer: number): number
+		return if layer == 0 then 0 elseif tops then tops[layer] else layer * step
+	end
 	local layers: { number } = {}
-	local top = 0
+	local most = 0
 	for z = 1, nz do
 		for x = 1, nx do
-			local n = math.floor(height(x, z) / step + 0.5)
+			local h, n = height(x, z), 0
+			if tops then
+				while n < #tops and h >= (topOf(n) + tops[n + 1]) / 2 do
+					n += 1
+				end
+			else
+				n = math.floor(h / step + 0.5)
+			end
 			layers[(z - 1) * nx + x] = n
-			top = math.max(top, n)
+			most = math.max(most, n)
 		end
 	end
-	for layer = 1, top do
+	for layer = 1, most do
+		local low, high = topOf(layer - 1), topOf(layer)
 		for i, r in Kit.cover(nx, nz, function(x, z)
 			return layers[(z - 1) * nx + x] >= layer
 		end) do
 			local w, d = (r[3] - r[1] + 1) * cell, (r[4] - r[2] + 1) * cell
 			local x, z = ((r[1] + r[3] - 1) / 2 - nx / 2) * cell, ((r[2] + r[4] - 1) / 2 - nz / 2) * cell
-			add(out, opts, "snow", "Snow", SNOW[(top - layer + (if i % 3 == 0 then 1 else 0)) % 3 + 1], V(w, step, d), frame * at(x, (layer - 0.5) * step, z))
+			add(out, opts, "snow", "Snow", SNOW[(most - layer + (if i % 3 == 0 then 1 else 0)) % 3 + 1], V(w, high - low, d), frame * at(x, (low + high) / 2, z))
 		end
 	end
 end
 
 -- A cap of snow on something `sx` by `sz`; `top` is the middle of its top face. It bulges past the edges, hangs
--- over the front and back in uneven lips, and is heaped up in the middle.
+-- over the front and back in uneven lips, and is heaped up in rounded voxel mounds.
 function Kit.snowCap(out: { Piece }, top: CFrame, sx: number, sz: number, opts_: Opts?)
 	local opts: Opts = opts_ or {}
 	local dice = Random.new(opts.seed or 1)
@@ -124,29 +159,31 @@ function Kit.snowCap(out: { Piece }, top: CFrame, sx: number, sz: number, opts_:
 	local w, d = sx + over * 2, sz + over * 2
 	add(out, opts, "snow", "Snow", SNOW[2], V(w, thick, d), top * at(0, thick / 2, 0))
 	-- lips: they start inside the slab's lower half, just proud of its edge
-	for side = -1, 1, 2 do
-		local x = -w / 2 + dice:NextNumber(0.2, 0.8)
+	for side = if opts.plain then 3 else -1, 1, 2 do
+		local x = -w / 2 + dice:NextNumber(0.15, 0.5)
 		while x < w / 2 - 0.7 do
-			local long = math.min(dice:NextNumber(0.8, 2.4), w / 2 - 0.1 - x)
-			local drop = dice:NextNumber(0.25, 0.6) * math.min(1, thick * 2)
+			local long = math.min(dice:NextNumber(0.6, 1.8), w / 2 - 0.1 - x)
+			local drop = dice:NextNumber(0.2, 0.75) * math.min(1, thick * 2)
 			if long > 0.4 then
 				add(out, opts, "snow", "Snow", SNOW[1], V(long, thick * 0.6 + drop, over), top * at(x + long / 2, thick * 0.6 - (thick * 0.6 + drop) / 2, side * (d / 2 - over / 2 + 0.05))).fine = true
 			end
-			x += long + dice:NextNumber(0.8, 2.6)
+			x += long + dice:NextNumber(0.3, 1.8)
 		end
 	end
-	local y, mw, md = thick, w, d
-	for i = 1, opts.mounds or 2 do
-		local nw, nd = mw * dice:NextNumber(0.62, 0.82), md * dice:NextNumber(0.6, 0.8)
-		if nw < 0.6 or nd < 0.4 then
-			break
-		end
-		local tall = thick * dice:NextNumber(0.55, 0.8)
-		local x, z = (mw - nw) / 2 * dice:NextNumber(-0.7, 0.7), (md - nd) / 2 * dice:NextNumber(-0.7, 0.7)
-		top *= at(x, 0, z)
-		add(out, opts, "snow", "Snow", SNOW[i % 2 * 2 + 1], V(nw, tall, nd), top * at(0, y + tall / 2, 0))
-		y, mw, md = y + tall, nw, nd
+	local mounds = opts.mounds or 2
+	local cell = math.clamp(math.min(w, d) / 5, 0.5, 2)
+	local nx, nz = math.floor((w - cell * 0.6) / cell), math.floor((d - cell * 0.6) / cell)
+	if mounds < 1 or nx < 1 or nz < 1 then
+		return
 	end
+	local a, b, c = dice:NextNumber(0, 6), dice:NextNumber(0, 6), dice:NextNumber(7, 11)
+	local step = thick * 0.7
+	Kit.field(out, top * at(0, thick, 0), nx, nz, cell, function(x, z)
+		local px, pz = (x - 0.5) * cell, (z - 0.5) * cell
+		local rim = math.min(px, nx * cell - px, pz, nz * cell - pz) / (cell * 0.9) -- low at the edges, so it looks round
+		local wave = 0.62 + 0.3 * math.sin(px / c * 6.28 + a) + 0.25 * math.sin(pz / c * 5 + px / c * 2.6 + b)
+		return step * mounds * math.min(1, rim) * wave
+	end, { step = step, roof = opts.roof })
 end
 
 -- A drift blown up against a wall: `foot` is where wall and floor meet, halfway along, with +Z out of the wall.
@@ -176,13 +213,28 @@ end
 function Kit.icicles(out: { Piece }, a: Vector3, b: Vector3, opts_: Opts?)
 	local opts: Opts = opts_ or {}
 	local dice = Random.new(opts.seed or 1)
-	local long, gap, bunch = opts.long or 2.4, opts.gap or 1.1, opts.bunch or 0.6
+	local long, gap, bunch = opts.long or 2.4, opts.gap or 0.85, opts.bunch or 0.5
 	local span = b - a
 	local length = span.Magnitude
 	if length < 0.2 then
 		return
 	end
 	local line = CFrame.lookAt(a, b, Vector3.yAxis) -- along -Z
+	if Kit.imported.winter_icicles_1 and Kit.imported.winter_icicles_2 and Kit.imported.winter_icicles_3 then
+		-- whole bunches, a little apart, turned and stretched so no two look alike
+		local s = 0
+		while length - s > 0.8 do
+			local wide = math.min(dice:NextNumber(3.2, 4.8), length - s)
+			local id = `winter_icicles_{dice:NextInteger(1, 3)}`
+			local spec = MESHES[id]
+			local across, down = wide / spec.size.X, long * dice:NextNumber(0.6, 1) / spec.size.Y
+			local flip = if dice:NextNumber() < 0.5 then math.pi / 2 else -math.pi / 2
+			local piece = add(out, opts, "ice", "Ice", MESH_ICE, V(wide, spec.size.Y * down, spec.size.Z), line * at(0, spec.middle.Y * down, -s - wide / 2) * CFrame.Angles(0, flip, 0))
+			piece.mesh = id
+			s += across * spec.size.X + dice:NextNumber(0.4, 1.6) * (0.5 + bunch * 2)
+		end
+		return
+	end
 	local swing, start = dice:NextNumber(5, 8), dice:NextNumber(0, 6)
 	local s = dice:NextNumber(0.2, 0.6) * gap
 	local side = 1
@@ -193,11 +245,11 @@ function Kit.icicles(out: { Piece }, a: Vector3, b: Vector3, opts_: Opts?)
 			continue
 		end
 		local full = math.max(0.45, long * (0.3 + 0.7 * crest) * dice:NextNumber(0.5, 1))
-		local wide = math.clamp(0.2 + full * 0.13, 0.24, 0.62)
+		local wide = math.clamp(0.22 + full * 0.15, 0.28, 0.75)
 		side = -side
 		local spot = line * at(side * dice:NextNumber(0.02, 0.12), 0, -s) * CFrame.Angles(0, dice:NextNumber(-0.5, 0.5), 0)
 		local y = 0
-		local blocks = if full > 1.5 then { { 0.42, 1 }, { 0.34, 0.66 }, { 0.24, 0.34 } } else { { 0.6, 1 }, { 0.4, 0.5 } }
+		local blocks = if full > 1.5 and not opts.plain then { { 0.3, 1 }, { 0.36, 0.62 }, { 0.34, 0.3 } } else { { 0.58, 1 }, { 0.42, 0.5 } }
 		for i, share in blocks do
 			local tall, w = full * share[1], wide * share[2]
 			local last = i == #blocks
@@ -215,7 +267,7 @@ function Kit.lights(out: { Piece }, a: Vector3, b: Vector3, sag: number, opts_: 
 	local gap, size = opts.gap or 1.9, opts.size or 0.36
 	local length = (b - a).Magnitude
 	local bulbs = math.max(1, math.floor(length / gap + 0.5))
-	local segments = math.clamp(math.floor(length / 3.6 + 0.5), 2, 14)
+	local segments = math.clamp(math.floor(length / (if opts.plain then 6 else 3.6) + 0.5), 3, 14)
 	local function spot(t: number): Vector3
 		return a:Lerp(b, t) - V(0, 4 * sag * t * (1 - t), 0)
 	end
@@ -228,8 +280,10 @@ function Kit.lights(out: { Piece }, a: Vector3, b: Vector3, sag: number, opts_: 
 		local t = (i + 0.5) / bulbs
 		local n = math.min(segments - 1, math.floor(t * segments))
 		local on = spot(n / segments):Lerp(spot((n + 1) / segments), t * segments - n) -- on the straight wire, not beside it
-		local cap = add(out, opts, "wire", "SmoothPlastic", WIRE, V(size * 0.6, size * 0.45, size * 0.6), at(on - V(0, size * 0.25, 0)))
-		cap.fine = true
+		if not opts.plain then
+			local cap = add(out, opts, "wire", "SmoothPlastic", WIRE, V(size * 0.6, size * 0.45, size * 0.6), at(on - V(0, size * 0.25, 0)))
+			cap.fine = true
+		end
 		local bulb = add(out, opts, "bulb", "Neon", BULBS[(i + first) % #BULBS + 1], V(size, size * 1.35, size), at(on - V(0, size * 1.14, 0)))
 		bulb.move, bulb.phase = "twinkle", (i * 0.37 + first * 0.11) % 1
 	end
@@ -239,16 +293,25 @@ end
 function Kit.lantern(out: { Piece }, frame: CFrame, opts_: Opts?)
 	local opts: Opts = opts_ or {}
 	local size = opts.size or 4
-	local u = size / 12
+	local u = size / 15
+	local whole = Kit.imported.winter_flake
+	if whole then
+		local spec = MESHES.winter_flake
+		local piece = add(out, opts, "flake", "Neon", FLAKE, spec.size * (size / spec.size.Y), frame)
+		piece.mesh = "winter_flake"
+	end
 	-- the arms cross in the middle, so each is a hair thicker than the last
-	for i = 0, 2 do
+	for i = 0, if whole then -1 else 2 do
 		add(out, opts, "flake", "Neon", FLAKE, V(size, u, u * (1 + i * 0.16)), frame * CFrame.Angles(0, 0, math.rad(90 + i * 60)))
 	end
-	for i = 0, 5 do
+	for i = 0, if whole then -1 else 5 do
 		local arm = frame * CFrame.Angles(0, 0, math.rad(90 + i * 60))
 		for side = -1, 1, 2 do
-			for _, twig in { { 3.7, 2.1, 0.7 }, { 2, 1.2, 0.56 } } do -- how far out it leaves the arm, its length and depth
-				local piece = add(out, opts, "flake", "Neon", WHITE, V(twig[2] * u, u * 0.8, u * twig[3]), arm * at(twig[1] * u, 0, 0) * CFrame.Angles(0, 0, side * math.rad(60)) * at(twig[2] * u / 2 + u * 0.3, 0, 0))
+			for k, twig in { { 4.6, 2.5, 0.7 }, { 2.4, 1.5, 0.56 } } do -- how far out it leaves the arm, its length and depth
+				if k == 2 and opts.plain then
+					break
+				end
+				local piece = add(out, opts, "flake", "Neon", FLAKE, V(twig[2] * u, u * 0.8, u * twig[3]), arm * at(twig[1] * u, 0, 0) * CFrame.Angles(0, 0, side * math.rad(60)) * at(twig[2] * u / 2 + u * 0.3, 0, 0))
 				piece.fine = twig[2] < 2 or nil
 			end
 		end

@@ -4,7 +4,7 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 
 **Read:** the [hall plan](https://claude.ai/artifact/3oJx7c8xYnjrKpnF6WTXtz); [style and light](../reference/map-style.md).
 
-**Check:** `bash tools/test.sh winter_kit flicker map`; look at it with `lune run tools/winter/kit /tmp/k.json`, then `node tools/ui-preview/world.mjs /tmp/k.json /tmp/k`.
+**Check:** `bash tools/test.sh winter_kit winter_shell flicker map` (`lune run tests/winter_shell all` lists every flickering face); look at it with `lune run tools/winter/hall /tmp/h.json` (or `tools/winter/kit`), then `node tools/ui-preview/world.mjs /tmp/h.json /tmp/h`.
 
 ## Rules
 
@@ -12,6 +12,8 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 - Shapes come from `WinterKit`: pure lists of pieces in the caller's space. The hall makes parts of them with `WinterShell.place`; the Arcade looks draw them on the client.
 - Colors come from `Winter`. Bulbs wear the tag `WinterTwinkle` and an attribute `Phase`.
 - Snow never hides the belt, a floor arrow or a door's runner. Nothing collides.
+- The hall's winter parts have a limit for each group, in `tests/winter_shell`. Raise one only by lowering another.
+- Meshes: import `winter_flake.fbx` and `winter_icicles_1` to `_3.fbx` (from `tools/winter/meshes.py`), save each as `assets/models/<name>.rbxm`. One mesh then replaces a whole flake or bunch; until all three bunches are there, icicles stay parts. `WinterKit.imported` is what is there.
 - No two faces in one plane: `tests/winter_kit` tries every shape with 12 seeds.
 
 ## Files
@@ -20,5 +22,7 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 |---|---|
 | `src/shared/Winter.luau` | Pure: the switch and the colors |
 | `src/shared/WinterKit.luau` | Pure: snow caps, drifts, floor snow, icicles, fairy lights, snowflake lanterns |
+| `src/shared/WinterHall.luau` | Pure: where the hall's snow, ice, icicles and lights go; `ground()` says how deep the snow is at a spot |
+| `src/client/WinterFx.luau` | Falling snow, twinkling bulbs; leaves out tiny pieces on phones |
 | `src/server/WinterShell.luau` | Lays winter over the hall; makes parts of kit pieces |
-| `tools/winter/` | Previews of the kit |
+| `tools/winter/` | Previews of the kit and the hall; `meshes.py` models the snowflake and the icicle bunches |
