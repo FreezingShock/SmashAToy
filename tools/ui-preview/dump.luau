@@ -214,7 +214,7 @@ end
 -- UPGRADES, a number being how many windows further down it is, then the shop as it is now, and as if it were open:
 -- "live" for anyone, "mine" for a member who owns a few things, and the pages of an item, a gift and the cart.
 local Store, StoreIds = load("Store"), load("StoreIds")
-for section, pages in { tools = 1, gear = 0, dice = 0, keepers = 0, workers = 0 } do
+for section, pages in { tools = 1, gear = 0, dice = 0, keepers = 0 } do
 	for page = 0, pages do
 		shoot(`upgrades-{section}` .. (if page > 0 then tostring(page) else ""), function(root, compact)
 			local panel = screen("Upgrades").panel(root, compact, actions, section)
@@ -772,12 +772,18 @@ do
 		Hud.setState(near)
 		Card.setState(near)
 		Mock.game:GetService("ProximityPromptService").PromptShown:Fire(prompt)
-		Card.update(1 / 60)
-		Mock.step(0.8)
-		Card.update(1 / 60)
+		-- the card opens frame by frame in its update, so run it until it is fully open
+		for _ = 1, 90 do
+			Mock.step(1 / 60)
+			Card.update(1 / 60)
+		end
 		screens[name] = write.gui(gui:FindFirstChild("Root"))
 		Mock.game:GetService("ProximityPromptService").PromptHidden:Fire(prompt)
-		Card.update(1 / 60)
+		-- and shut again, or a half closed card stays on every later screen
+		for _ = 1, 30 do
+			Mock.step(1 / 60)
+			Card.update(1 / 60)
+		end
 		part:Destroy()
 	end
 	Card.init(function() end)
@@ -963,6 +969,81 @@ do
 	Hud.setTool(Tools.List[12])
 	Mock.step(2)
 	screens["hud-page2"] = write.gui(gui:FindFirstChild("Root"))
+
+	-- the busiest moment of a smash: the toy's bar and meter, the guide card, a find, a banner, the hit numbers
+	-- over the toy, parts flying into the bag and the small deal card
+	do
+		local Vector2, lib = require("@lune/roblox").Vector2, require("@lune/roblox")
+		local Impact, Gains, DealPopup = screen("Impact"), screen("Gains"), screen("DealPopup")
+		local camera = Mock.workspace.CurrentCamera
+		for _, view in { { "smash", 1280, 720 }, { "smash-phone", 844, 390 } } do
+			local phone = view[3] < 500
+			local input = rawget(Mock.game:GetService("UserInputService"), "_props")
+			input.TouchEnabled, input.KeyboardEnabled = phone, not phone
+			camera.ViewportSize = if phone then Vector2.new(1280, 720) else Vector2.new(844, 390)
+			Hud.resize()
+			camera.ViewportSize = Vector2.new(view[2], view[3])
+			Hud.resize()
+			local s = table.clone(state)
+			s.toy = table.clone(state.toy)
+			s.toy.rarity, s.toy.power, s.toy.left = "Divine", 1300000, 670
+			-- something else to save for than the claw gear, which is being cut
+			s.upgrades = table.clone(state.upgrades)
+			s.upgrades.claw = nil
+			Hud.closePanel()
+			Hud.setState(s)
+			Hud.setTool(Tools.List[1])
+			Hud.meter(0)
+			Mock.step(4)
+			Gains.leave(190, 27900000)
+			Gains.land(190, 27900000)
+			local parent, compact, slot = Hud.dealSlot()
+			Hud.dealing(true)
+			DealPopup.small(parent, compact, slot, s, 1700000000, { id = "first_warmup", title = "WARMED UP?", line = "Double sales, once per player." },
+				{ buy = function() end, no = function() end, more = function() end })
+			local deal = gui:FindFirstChild("SmallDeal", true)
+			if deal and slot.scale then
+				Mock.Instance.new("UIScale", deal).Scale = slot.scale
+				if not slot.right then
+					deal.Position = require("@lune/roblox").UDim2.new(0.5, slot.width * slot.scale / 2, 1, -slot.bottom)
+				end
+			end
+			Hud.toast("New in your book: Boba Axolotl", "good")
+			Mock.step(0.9)
+			Impact.hit(Tools.List[2], { position = require("@lune/roblox").Vector3.new(0, 3, 0.5), color = require("@lune/roblox").Color3.new(1, 0, 0), count = 40, share = 0.087, worth = 17900000, big = true })
+			for _ = 1, 24 do
+				Mock.step(1 / 60)
+				Impact.update(1 / 60)
+			end
+			local shot = write.gui(gui:FindFirstChild("Root"))
+			for _, number in Impact.shown() do
+				local node = write.gui(number.body)
+				node.AnchorPoint, node.Position, node.Size = { 0.5, 0.5 }, { 0.5, 30, 0.5, -10 }, { 0, 420, 0, 420 }
+				local list = {}
+				for _, child in shot.children do
+					table.insert(list, child)
+				end
+				table.insert(list, node)
+				shot.children = list
+			end
+			screens[view[1]] = shot
+			Hud.dealing(false)
+		local note = gui:FindFirstChild("SmallDeal", true)
+		if note then
+			note:Destroy()
+		end
+		Mock.step(8)
+		Hud.banner({ kind = "sold", amount = 27900000, sub = "coins for your parts" })
+		Mock.step(1.6)
+		screens[if phone then "smash-banner-phone" else "smash-banner"] = write.gui(gui:FindFirstChild("Root"))
+			local shown = gui:FindFirstChild("SmallDeal", true)
+			if shown then
+				shown:Destroy()
+			end
+			Mock.step(8)
+		end
+	end
 end
 assert(Theme)
+
 fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))

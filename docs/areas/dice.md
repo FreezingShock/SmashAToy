@@ -14,8 +14,11 @@ The dice of the claw: kinds, odds, bad to DIVINE rolls and their scenes, the DIC
 - The dice sit in a row at the bottom (Nate). Keep the top middle clear: the claw hangs there.
 - Every kind has its own shape, edges and movement, not a recolor. The names are Claude's.
 
-- What a die rolled is on its front, facing the player, with a tag under it: red for bad, grey for nothing (Nate). All stand still together for `Wait` before the first one goes. Nothing circles or bursts in front of a landed die.
+- What a die rolled is on its front, facing the player, with a tag under it: red for bad, grey for nothing (Nate). Nothing circles or bursts in front of a landed die.
+- The throw is a cutscene of 2 to 3 s for any count and kind (Nate): dice stop within `Stop`, then all of them, blanks too, fly onto the claw one right after another within `Rush`. Only a rare roll's own scene adds time.
 - A huge roll is in front of everything, and each thing it gives has its own panel with a colored value (Nate): `rewards` in `RollShow`.
+
+- A rare roll's odds are the toys' own plate and count-up (`OddsPlate`, Nate), climbing through the nine rolls (`ladder` in `RollShow`) while the die charges and landing with the burst. Words stay at full until 0.2 s before the scene ends: Studio could not read them when they faded with the die.
 
 ## Lessons
 

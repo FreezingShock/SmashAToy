@@ -6,36 +6,38 @@
 -- Everything here is in the room's own space, in studs and seconds from the foot on the button.
 local BuildShow = {}
 
-BuildShow.Times = { cap = 0.16, coins = 0.55, open = 0.62, first = 1.02, land = 0.24, lights = 0.7, finish = 1.2 }
+BuildShow.Times = { cap = 0.1, coins = 0.3, open = 0.14, first = 0.45, land = 0.18, lights = 0.7, finish = 1.2 }
 local T = BuildShow.Times
-local FLY_LOW, FLY_HIGH = 0.62, 0.95 -- how long a tile is in the air
+local FLY_LOW, FLY_HIGH = 0.35, 0.65 -- how long a tile is in the air
 
 -- how long the tiles stream, the order they attach in, how big they are, how wide they swing round the
 -- site. `flat` things raise no dust.
 export type Look = { time: number, order: string, tile: number, whirl: number, coins: boolean?, flat: boolean? }
 BuildShow.Looks = {
-	pad = { time = 2.6, order = "ring", tile = 2.1, whirl = 1.5 },
-	sell = { time = 2.6, order = "up", tile = 1.7, whirl = 1.1, coins = true },
-	claw = { time = 2.7, order = "up", tile = 1.15, whirl = 1.25 },
-	drop = { time = 2.9, order = "up", tile = 1.3, whirl = 1.25 },
-	cannon = { time = 2.8, order = "up", tile = 1.3, whirl = 1.2 },
-	chute = { time = 3, order = "floors", tile = 1.4, whirl = 1.3 },
-	zone1 = { time = 1.9, order = "up", tile = 1.5, whirl = 1 },
-	zone2 = { time = 1.9, order = "up", tile = 1.5, whirl = 1 },
-	zone3 = { time = 1.9, order = "up", tile = 1.5, whirl = 1 },
-	zone4 = { time = 1.9, order = "up", tile = 1.5, whirl = 1 },
-	rail = { time = 2.8, order = "side", tile = 2.2, whirl = 0.5, flat = true },
-	bench = { time = 2.4, order = "side", tile = 1.3, whirl = 1 },
-	bags = { time = 1.7, order = "up", tile = 1, whirl = 1.1 },
-	buyer = { time = 1.5, order = "up", tile = 0.9, whirl = 1.1 },
-	shelves = { time = 2.8, order = "shelf", tile = 2.1, whirl = 0.6 },
-	charms = { time = 1.7, order = "up", tile = 1.3, whirl = 0.9 },
-	keepers = { time = 2.2, order = "up", tile = 1.1, whirl = 0.9 },
-	rebirth = { time = 2.6, order = "up", tile = 0.9, whirl = 2.2 },
-	plants = { time = 1.6, order = "up", tile = 1.4, whirl = 1.2, flat = true },
-	art = { time = 2, order = "side", tile = 1.4, whirl = 0.6, flat = true },
-	trim = { time = 2.2, order = "side", tile = 3, whirl = 0.3, flat = true },
-	arch = { time = 2, order = "up", tile = 1.6, whirl = 0.8, flat = true },
+	pad = { time = 1.7, order = "ring", tile = 2.1, whirl = 1.5 },
+	sell = { time = 1.7, order = "up", tile = 1.7, whirl = 1.1, coins = true },
+	claw = { time = 1.8, order = "up", tile = 1.15, whirl = 1.25 },
+	drop = { time = 1.9, order = "up", tile = 1.3, whirl = 1.25 },
+	cannon = { time = 1.8, order = "up", tile = 1.3, whirl = 1.2 },
+	chute = { time = 2, order = "floors", tile = 1.4, whirl = 1.3 },
+	zone1 = { time = 1.2, order = "up", tile = 1.5, whirl = 1 },
+	zone2 = { time = 1.2, order = "up", tile = 1.5, whirl = 1 },
+	zone3 = { time = 1.2, order = "up", tile = 1.5, whirl = 1 },
+	zone4 = { time = 1.2, order = "up", tile = 1.5, whirl = 1 },
+	rail = { time = 1.8, order = "side", tile = 2.2, whirl = 0.5, flat = true },
+	bench = { time = 1.6, order = "side", tile = 1.3, whirl = 1 },
+	bags = { time = 1.1, order = "up", tile = 1, whirl = 1.1 },
+	buyer = { time = 1, order = "up", tile = 0.9, whirl = 1.1 },
+	shelves = { time = 1.8, order = "shelf", tile = 2.1, whirl = 0.6 },
+	charms = { time = 1.1, order = "up", tile = 1.3, whirl = 0.9 },
+	keepers = { time = 1.4, order = "up", tile = 1.1, whirl = 0.9 },
+	rebirth = { time = 1.7, order = "up", tile = 0.9, whirl = 2.2 },
+	plants = { time = 1, order = "up", tile = 1.4, whirl = 1.2, flat = true },
+	art = { time = 1.3, order = "side", tile = 1.4, whirl = 0.6, flat = true },
+	blueprint = { time = 1.2, order = "up", tile = 1, whirl = 1.2 },
+	trim = { time = 1.4, order = "side", tile = 3, whirl = 0.3, flat = true },
+	arch = { time = 1.6, order = "up", tile = 1.6, whirl = 0.8, flat = true },
+	stand = { time = 1.4, order = "up", tile = 1.2, whirl = 1.4, flat = true },
 } :: { [string]: Look }
 
 function BuildShow.clamp(v: number): number

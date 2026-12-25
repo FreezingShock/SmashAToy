@@ -71,7 +71,7 @@ end
 
 -- pixels tall
 function Impacts.textSize(force: number, compact: boolean): number
-	return math.floor((40 + 44 * force) * (if compact then 0.68 else 1) + 0.5)
+	return math.floor((27 + 27 * force) * (if compact then 0.7 else 1) + 0.5)
 end
 
 Impacts.Out = 0.26 -- seconds a number takes to leave

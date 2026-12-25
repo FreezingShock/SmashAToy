@@ -10,12 +10,14 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 - Coins and the bag count are top right (Nate), both built on `CounterPlate`. Ten slots on keys 1 to 9 and 0, paging past ten (Nate).
 - Pop-ups never cover the claw, prize or player.
+- Keep the play screen small and calm (Nate).
+- `Ui.text` raises sentences to TextSize 13: phones cannot read smaller.
 - A number that something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
-- Count a timer down in the client every frame. Waiting for the server's next state made it stand still.
+- Count a timer down in the client every frame.
 
 ## Lessons
 
-- Roblox changes chat in 2027 (May, perhaps February): read [chat](../reference/chat.md) before touching it, and recheck its links.
+- Roblox changes chat in 2027: read [chat](../reference/chat.md) before touching it.
 - An entrance moves a cell around a thing (`Anim.cell`), never the thing, which may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
 - Preview floating numbers mid-flight, longest name.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
@@ -30,8 +32,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - Move a voxel shape as one: arrowheads whose cubes hopped alone fell into loose dots (Nate).
 - A goal is reached where its prompt works.
 - To `CoinFly` a 30 fps film is a slow device: step the mock at 1/60, twice a frame.
-- Phones can join with a tiny window: width-sized parts must be rebuilt (`tests/hud_grow`).
-- Previews draw rich-text `size` too big: use `TextScaled`.
+- Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
+- Judge a busy smash with `dump`'s `smash*` screens.
 - Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
 - A touch screen's follow camera undoes a script's turn: go Scriptable and hand back (`Guide.luau`), or lay the view on after it (`CombatCam.luau`).
 - Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. Dims cover the notch; words never go there.

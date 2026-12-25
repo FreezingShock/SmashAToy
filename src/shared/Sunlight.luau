@@ -1,7 +1,6 @@
--- Pure: where sunlight comes into the building. Each skylight is one "opening": leaves lie on its
--- glass, and every gap between them lets one ray through.
--- The server builds the leaves (Canopy) and the client draws the light (GodRays) from the same
--- numbers, so each ray really starts at a gap. Everything is in world studs.
+-- Pure: where sunlight comes into the building. Each skylight is one "opening". Unseen
+-- leaves split its light into streaks: every gap between them lets one ray through. Nothing lies on the glass
+-- itself. The client draws the light (GodRays). Everything is in world studs.
 local Layout = require(script.Parent.MapLayout)
 local Rooms = require(script.Parent.Rooms)
 

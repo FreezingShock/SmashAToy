@@ -37,6 +37,7 @@ PromptStyles.Presets = {
 	sell = { face = "yellow", icon = "bag", enter = "toss", idle = "wiggle" },
 	-- a toy on the collection cabinet: fifty of them, so no beacons
 	collection = { face = "violet", icon = "book", enter = "pop", idle = "bob", notice = 0, lift = 1.6 },
+	blueprint = { face = "cyan", icon = "blueprint", enter = "rise", idle = "bob", notice = 22, lift = 3 },
 	-- the card floats before the middle shelf
 	keepers = { face = "yellow", icon = "toys", enter = "rise", idle = "bob", notice = 22, lift = 3 },
 	upgrades = { face = "lime", icon = "up", enter = "rise", idle = "pulse" },

@@ -14,6 +14,6 @@
   },
   "hide": [
     "^Merge ", "^Studio ", "^Record ", "^Split ", "^Point ", "^Drop a row", "^Add the uploaded", "^Use the uploaded",
-    "^Fill in the uploaded", "^Name every sound", "^Apply lessons", "^Label test-save", "^Add a throwaway save"
+    "^Fill in the uploaded", "^Name every sound", "^Apply lessons", "^Label test-save", "^Docs: ", "^studio-status: ", "^Faster checks and clearer", "^Add a throwaway save"
   ]
 }

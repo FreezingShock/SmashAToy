@@ -1,7 +1,7 @@
 -- Sun rays through the skylights, on this player's screen only. One unseen part, "SunAir", encloses the
 -- whole building and holds every ray.
 -- Roblox lights cannot light the air, so the shaft under a skylight is drawn: columns of soft additive
--- Beams for the lit air, with thin bright rays from the gaps in the leaves. Each is cast into the world
+-- Beams for the lit air, with thin bright rays from the gaps in Sunlight's unseen leaves. Each is cast into the world
 -- a few at a time, and stops at the first thing it meets, so benches, trees and players cut the light.
 -- They follow Lighting:GetSunDirection(), so they stay right when the time of day changes. Only the skylights near the camera are drawn.
 --

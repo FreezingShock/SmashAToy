@@ -2,9 +2,9 @@
 
 Running and testing the game in real Roblox Studio. One thread at a time, the one connected to the computer.
 
-**Read:** [studio guide](../guides/studio.md), [what has been seen](../studio-status.md); [setup](../guides/setup.md) only for a new computer. Skill: `studio-check`.
+**Read:** [studio guide](../guides/studio.md), [what waits](../studio/README.md), [what has been seen](../studio-status.md); [setup](../guides/setup.md) only for a new computer. Skill: `studio-check`.
 
-**Check:** press Play, read the Output window, screenshot, stop, update [studio-status](../studio-status.md).
+**Check:** press Play, read the Output window, screenshot, stop, move what you saw to "Seen" in [studio-status](../studio-status.md) and delete its file in `docs/studio/`.
 
 ## Rules
 
@@ -23,6 +23,7 @@ Running and testing the game in real Roblox Studio. One thread at a time, the on
 
 ## Gaps
 
+- A second Studio window beside the first is documented by Roblox and untried here: [what to try](../guides/studio.md#more-than-one-studio).
 - The dev place id has changed once between sessions. Confirm the open place with Nate if it is not the one you tested last.
 
 ## Files
@@ -38,4 +39,4 @@ Running and testing the game in real Roblox Studio. One thread at a time, the on
 | `src/client/DevClient.luau` | Screen commands: windows, camera, frames, buttons |
 | `src/shared/DevFlags.luau` | Skip the title screen or cutscenes, Studio only |
 | `src/shared/DevPresets.luau` | Ready-made progress |
-| `tools/studio/` | Sync script, sound copy, is Nate at the computer |
+| `tools/studio/` | Sync script, sound copy, is Nate at the computer, `queue.py`: what waits to be looked at |

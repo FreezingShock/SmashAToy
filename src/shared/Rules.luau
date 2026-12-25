@@ -1,6 +1,7 @@
 --!strict
 -- Pure game rules: saved data, money, upgrades and QTE judging. The server is the only writer.
 
+local ArcadeStages = require(script.Parent.ArcadeStages)
 local Bags = require(script.Parent.Bags)
 local Builds = require(script.Parent.Builds)
 local Config = require(script.Parent.Config)
@@ -112,6 +113,7 @@ export type Data = {
 	friendsBrought: number, -- friends this player has been paid for
 	stayGift: number, -- when the last free gift of the leaving offer was taken, in os.time seconds (Stay.luau)
 	keepers: { [string]: boolean }, -- Keepers bought (Keepers.luau); a rebirth leaves them
+	arcade: { [string]: number }, -- the stage of each part of the Arcade above 1 (ArcadeStages.luau)
 	keeperOut: string, -- the one that stands on the pad, "" for none
 	keeperClock: number, -- when it has rebuilt itself, in os.time seconds
 	charms: { [string]: boolean }, -- the ones found, by id (Charms.luau); a rebirth keeps them
@@ -206,6 +208,7 @@ function Rules.newData(): Data
 		friendsBrought = 0,
 		stayGift = 0,
 		keepers = {},
+		arcade = {},
 		keeperOut = "",
 		keeperClock = 0,
 		built = built,
@@ -285,7 +288,7 @@ for _, key in string.split("version coins tickets ticketClock bagCores bagValue 
 	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
 	.. "purchases boosts boostFull charges receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons "
-	.. "playSeconds rewardDay rewardClock rewardClaimed friendsBrought keepers built diceKind diceWorn diceCount", " ") do
+	.. "playSeconds rewardDay rewardClock rewardClaimed friendsBrought keepers built diceKind diceWorn diceCount arcade", " ") do
 	CHECKED[key] = true
 end
 
@@ -375,6 +378,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.friendsBrought = whole(saved.friendsBrought, 0)
 	data.keepers = flags(saved.keepers)
 	data.built = Builds.sanitize(saved.built)
+	data.arcade = ArcadeStages.sanitize(saved.arcade)
 	data.seen = flags(saved.seen)
 	data.claimed = flags(saved.claimed)
 	data.pad = padFrom(saved.pad)
@@ -653,7 +657,13 @@ function Rules.nextCost(data: Data, economy: any, key: string): number?
 	if not upgrade then
 		return nil
 	end
-	return upgrade.cost[(data.upgrades :: any)[key] + 1]
+	return Rules.gearCost(data, economy, key, (data.upgrades :: any)[key])
+end
+
+-- what gear costs from a level to the next, with the Workbench's look taken off; `data` may be the state
+function Rules.gearCost(data: any, economy: any, key: string, level: number): number?
+	local full = economy.Upgrades[key].cost[level + 1]
+	return if full then math.ceil(full * (1 - ArcadeStages.bonus(data, "gear"))) else nil
 end
 
 function Rules.buy(data: Data, economy: any, key: string): boolean
@@ -782,7 +792,12 @@ function Rules.toyBonus(data: Data, economy: any, toys: { [string]: any }): numb
 			bonus += economy.ToyBonus[toys[id].rarity] or 0
 		end
 	end
-	return bonus
+	return bonus + ArcadeStages.bonus(data, "toys")
+end
+
+-- how much more every sale pays for rebirths and for the look of the Arcade
+function Rules.salesLift(data: any): number
+	return Prestige.sales(data) * (1 + ArcadeStages.bonus(data, "sales"))
 end
 
 -- what one coin of part value is worth at the counter
@@ -935,7 +950,12 @@ end
 
 -- the damage every screen shows for a weapon: at the player's own level, or level 0 before it is theirs
 function Rules.shownDamage(economy: any, data: any, tool: any): number
-	return Rules.toolDamage(economy, tool, Rules.toolLevel(data, tool.id)) * (1 + Prestige.perk(data, "damage"))
+	return Rules.toolDamage(economy, tool, Rules.toolLevel(data, tool.id)) * Rules.harder(data)
+end
+
+-- how much harder every weapon hits: the rebirth area's and the Smash Zone's look; `data` may be the state
+function Rules.harder(data: any): number
+	return (1 + Prestige.perk(data, "damage")) * (1 + ArcadeStages.bonus(data, "damage"))
 end
 
 -- what a weapon's tier adds: the chance of a double hit, or the share of its recharge that is left
@@ -1013,13 +1033,27 @@ function Rules.weaponStep(data: Data, economy: any, id: string): Step
 	}
 end
 
+-- A part of the Arcade, whose levels are its stages less one.
+function Rules.arcadeStep(data: Data, id: string): Step
+	return {
+		level = ArcadeStages.of(data, id) - 1,
+		max = ArcadeStages.Top - 1,
+		cost = function(level)
+			return ArcadeStages.price(id, level + 1)
+		end,
+		set = function(level)
+			data.arcade[id] = level + 1
+		end,
+	}
+end
+
 function Rules.gearStep(data: Data, economy: any, key: string): Step
 	local cost = economy.Upgrades[key].cost
 	return {
 		level = (data.upgrades :: any)[key],
 		max = #cost,
 		cost = function(level)
-			return cost[level + 1]
+			return Rules.gearCost(data, economy, key, level)
 		end,
 		set = function(level)
 			(data.upgrades :: any)[key] = level
@@ -1144,12 +1178,17 @@ end
 
 -- rebirth ----------------------------------------------------------------------------------------
 
+-- the machine a toy needs, by its rarity's number: a toy past Divine needs no more than the last machine
+local function machineFor(economy: any, tier: number?): number?
+	return tier and math.min(tier, #economy.ToyTiers)
+end
+
 -- Puts away the toys this run's machine cannot play for, and brings back the ones it can. `tierOf`
 -- gives a toy's rarity as a number, nil for one this build does not have. Returns how many came back.
 function Rules.openVault(data: Data, tierOf: (string) -> number?): number
 	local back = 0
 	for i = #data.vault, 1, -1 do
-		local tier = tierOf(data.vault[i].id)
+		local tier = machineFor(Economy, tierOf(data.vault[i].id))
 		if tier and tier <= data.tier and #data.stash < Rules.StashMax then
 			table.insert(data.stash, table.remove(data.vault, i) :: Pad)
 			back += 1
@@ -1161,7 +1200,7 @@ end
 -- The player starts over: Prestige.ready has to say yes, or nothing changes and this returns nil.
 -- Everything happens in this one step, so no save ever holds half of it. Sell the bag first.
 --   goes   coins, the bag, all three toy machines, weapons and their levels, gear, worker levels
---   stays  everything else: what the buttons built, the book, stored toys, hired workers, tickets, boosts, charges, settings, and
+--   stays  everything else: what the buttons built and how it looks, the book, stored toys, hired workers, tickets, boosts, charges, settings, and
 --          whatever was paid for with Robux (`kept`, `paidCoins`)
 -- Returns the Stars it paid.
 function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): number?
@@ -1197,7 +1236,7 @@ function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): n
 	data.diceKind, data.diceWorn, data.diceCount = fresh.diceKind, fresh.diceWorn, fresh.diceCount
 	data.tier = math.min(1 + Prestige.perk(data, "startTier"), #economy.ToyTiers)
 	data.clawStage = 1
-	-- the other machines are never better than the claw: Toy Drop starts over, the Toy Cannon is covered again
+	-- the other machines are never better than the claw: Toy Drop starts over, the Toy Cannon has to be built again
 	data.dropTier, data.dropStage = 1, 1
 	data.cannonTier, data.cannonStage = 0, 0
 	data.tools = {}
@@ -1220,7 +1259,7 @@ function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): n
 		data.pad = nil
 	end
 	for _, record in data.stash do
-		local tier = tierOf(record.id)
+		local tier = machineFor(economy, tierOf(record.id))
 		table.insert(if tier and tier <= data.tier and #line < Rules.StashMax then line else vault, record)
 	end
 	data.stash = line

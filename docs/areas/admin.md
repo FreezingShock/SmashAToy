@@ -30,7 +30,7 @@ The owner's admin panel and chat commands, and the lock on them.
 
 ## Gaps
 
-- Not seen in Studio yet.
+- Seen in Studio as the owner (2026-12-24). A second account, bans and `/sayall` are untried.
 - Speed, size, invisibility and flying end when the body is replaced. Mutes and the server lock end with the server.
 - Anyone who can edit the game in Studio can change the lock, and whoever is signed in to the account is the owner: that is Roblox's side to protect.
 

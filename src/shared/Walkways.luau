@@ -27,7 +27,7 @@ local WIDE = math.ceil((MAX_X - MIN_X) / CELL)
 local TALL = math.ceil(2 * MAX_Z / CELL)
 
 type Box = { x: number, z: number, w: number, d: number, cos: number, sin: number }
-export type Field = { next: { number }, cost: { number }, open: { number }, box: Box?, goal: Vector3, reach: number?, stop: Vector3? } -- `stop`: where the trail ends, right in front of a prompt
+export type Field = { next: { number }, cost: { number }, open: { number }, box: Box?, goal: Vector3, reach: number?, stop: Vector3?, snug: { [number]: Vector3 } } -- `snug`: cells walked somewhere else than through their middle; `stop`: where the trail ends, right in front of a prompt
 export type Route = { points: { Vector3 }, left: { number }, length: number } -- `left`: studs to go at each point
 
 local function box(x: number, z: number, w: number, d: number, yaw: number?): Box
@@ -108,6 +108,7 @@ local function hall(): { Box }
 		local s = math.sign(room.z)
 		for _, side in { -1, 1 } do
 			table.insert(out, box(room.x + side * 10, s * 49.5, 3, 5))
+			table.insert(out, box(room.x + side * 19.45, s * 49.5, 2.2, 5)) -- the Golden Arch's columns
 		end
 	end
 	hallBoxes = out
@@ -133,8 +134,8 @@ local function roomBoxes(index: number, level: number): { Box }
 		add(box(x, z, if spec.id == "trophies" then Rooms.shelfWidth(spec, level) else spec.w, spec.d, spec.yaw))
 	end
 	-- the posts of the Golden Arch, just inside the door (server/World)
-	for _, x in { -9.1, 9.1 } do
-		add(box(x, Layout.roomSize / 2 - 3, 1.8, 2))
+	for _, x in { -8.8, 8.8 } do
+		add(box(x, Layout.roomSize / 2 - 1.4, 1.8, 2.8))
 	end
 	for _, place in DecorLayout.room(level) do
 		local b = prop(place)
@@ -205,6 +206,28 @@ local function carve(open: { number }, boxes: { Box })
 	end
 end
 
+-- The corner behind the Toy Cannon's stand has one way out, between the stand and the first worker station: four
+-- studs, too little for the grid, so its cells say where the middle of it is. Shut, a trail from there would cut
+-- straight through the stand.
+local function openCorner(open: { number }, snug: { [number]: Vector3 }, room: { x: number, z: number, yaw: number }, level: number)
+	local s = if room.yaw == 180 then -1 else 1
+	local _, back = Rooms.bounds(level)
+	for _, spec in Layout.items do
+		if spec.id == "fuses" then
+			local x, z = Rooms.position(spec, level)
+			local front = Layout.stations[1].z + back + Layout.roomSize / 2 + 5
+			local along = room.z + s * (z - spec.d / 2 + front) / 2
+			for step = -1, 6 do
+				local cell = at(room.x + s * (x + step), along)
+				if open[cell] == SHUT then
+					local across = middle(cell)
+					open[cell], snug[cell] = NARROW, Vector3.new(across, 0, along)
+				end
+			end
+		end
+	end
+end
+
 -- the closest open cell, looking a few cells around; with `cost`, only one that leads to the goal
 local function nearest(open: { number }, x: number, z: number, cost: { number }?): number?
 	local i, j = cellAt(x, z)
@@ -249,8 +272,12 @@ function Walkways.field(goal: Vector3, rooms: { [number]: number }): Field
 	for _, boxes in solids do
 		carve(open, boxes)
 	end
+	local snug = {}
+	for index, level in rooms do
+		openCorner(open, snug, Layout.rooms[index], level)
+	end
 
-	local field: Field = { next = table.create(WIDE * TALL, 0), cost = table.create(WIDE * TALL, math.huge), open = open, box = nil, goal = goal, reach = nil, stop = nil }
+	local field: Field = { next = table.create(WIDE * TALL, 0), cost = table.create(WIDE * TALL, math.huge), open = open, box = nil, goal = goal, reach = nil, stop = nil, snug = snug }
 	-- a goal deep in a fixture is reached from any side of it, one at its edge only from in front
 	local closest = 1.5
 	for _, boxes in solids do
@@ -441,7 +468,7 @@ function Walkways.route(field: Field, from: Vector3): Route?
 	local cells = {}
 	while cell ~= 0 do
 		local x, z = middle(cell)
-		table.insert(cells, Vector3.new(x, 0, z))
+		table.insert(cells, field.snug[cell] or Vector3.new(x, 0, z))
 		cell = field.next[cell]
 	end
 	if field.stop then

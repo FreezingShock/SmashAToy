@@ -15,12 +15,14 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [smashing](areas/smashing.md) | Weapons, attacks, breaking, loose parts, reactions, frenzy |
 | [economy](areas/economy.md) | Prices, payouts, bags, codex rewards, saves |
 | [tycoon](areas/tycoon.md) | The buttons that build a new Arcade: order, colors, animation, saves |
+| [arcade_looks](areas/arcade_looks.md) | Five stages of the floor, walls, signs, stands and more; the Blueprint Table |
 | [book](areas/book.md) | The BOOK: its five pages and the panel a card opens |
 | [charms](areas/charms.md) | The 28 charms: figures, powers, odds, coins, cabinet |
 | [rebirth](areas/rebirth.md) | Starting over for Stars, the upgrade tree, the space room |
 | [toys](areas/toys.md) | Toy design and generation, traits and sizes |
 | [models](areas/models.md) | Machines, held weapons, props, meshes |
 | [map](areas/map.md) | Arcade hall, player rooms, light, teleport |
+| [winter](areas/winter.md) | The winter season: its switch, snow, ice, fairy lights |
 | [characters](areas/characters.md) | Characters, conversations |
 | [workers](areas/workers.md) | The Worker Chute, rarities, traits, inventory, jobs |
 | [hud](areas/hud.md) | The play screen, pop-ups, prompts |
@@ -97,8 +99,9 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 
 | File | Holds | Changes when |
 |---|---|---|
-| [studio-status](studio-status.md) | What has been seen working in Studio, and what waits | Something visible merges or is looked at |
-| [memory/roadmap](memory/roadmap.md) | Order of work, and what the game still needs | Priorities change |
+| [studio-status](studio-status.md) | What has been seen working in Studio, and older checks that wait | The Studio thread has looked |
+| [studio/](studio/README.md) | One file per thing that waits to be seen in Studio | A pull request adds something visible |
+| [memory/roadmap](memory/roadmap.md) | Order of work, the refine passes, what the game still needs | Priorities change or a pass ends |
 | [memory/decisions](memory/decisions.md) | Choices in force and who made them | A choice is made or replaced |
 | [memory/lessons](memory/lessons.md) | Lessons that apply to every area | A retro finds one |
 | [improvement](improvement.md) | The loop that keeps all this current | The loop needs fixing |
