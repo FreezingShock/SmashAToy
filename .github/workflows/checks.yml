@@ -1,6 +1,8 @@
 name: checks
 on:
   pull_request:
+    # the pull request into main shows the result of the push run on the same commit
+    branches-ignore: [main]
   push:
     branches: [main, integration]
 permissions:
@@ -10,22 +12,66 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  # the branch rulesets require a check with exactly this name
-  checks:
+  # docs, the publish script and the Rojo build: seconds
+  quick:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 10
+    outputs:
+      suites: ${{ steps.changed.outputs.suites }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - run: python3 tools/check_docs.py
       - run: python3 tools/publish/test_publish.py
-      - name: Install Lune and Rojo
+      - name: Build with Rojo
+        run: |
+          curl -sSfLo rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip
+          unzip -q rojo.zip -d "$RUNNER_TEMP/tools"
+          chmod +x "$RUNNER_TEMP/tools/rojo"
+          "$RUNNER_TEMP/tools/rojo" build -o "$RUNNER_TEMP/check.rbxlx"
+      # a pull request that changes only .md files skips the suites; a push never does
+      - id: changed
+        run: |
+          suites=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files="$(git diff --name-only HEAD^1 HEAD)"
+            if [ -n "$files" ] && ! grep -qv '\.md$' <<<"$files"; then suites=false; fi
+          fi
+          echo "suites=$suites" | tee -a "$GITHUB_OUTPUT"
+  # every tests/*.luau is a suite; a new feature adds its own file
+  suites:
+    needs: quick
+    if: needs.quick.outputs.suites == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lune
         run: |
           curl -sSfLo lune.zip https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
-          curl -sSfLo rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip
           unzip -q lune.zip -d "$RUNNER_TEMP/tools"
-          unzip -q rojo.zip -d "$RUNNER_TEMP/tools"
-          chmod +x "$RUNNER_TEMP/tools/lune" "$RUNNER_TEMP/tools/rojo"
+          chmod +x "$RUNNER_TEMP/tools/lune"
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
-      # every tests/*.luau is a suite; a new feature adds its own file
       - run: bash tools/test.sh
-      - run: rojo build -o "$RUNNER_TEMP/check.rbxlx"
+        env:
+          SHARD: ${{ matrix.share }}/6
+  # the branch rulesets and the publish run require a check with exactly this name
+  checks:
+    needs: [quick, suites]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          QUICK: ${{ needs.quick.result }}
+          WANTED: ${{ needs.quick.outputs.suites }}
+          SUITES: ${{ needs.suites.result }}
+        run: |
+          echo "quick: $QUICK, suites: $SUITES (wanted: $WANTED)"
+          [ "$QUICK" = success ] || exit 1
+          [ "$SUITES" = success ] || { [ "$WANTED" = false ] && [ "$SUITES" = skipped ]; }
