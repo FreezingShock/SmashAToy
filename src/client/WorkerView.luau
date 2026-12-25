@@ -119,7 +119,6 @@ end
 local function prize(state: Instance, at: Vector3)
 	local rarity = WorkerNews.rarityColor(state:GetAttribute("PrizeRarity"))
 	local gui, one = pop(at, 4.2, 5.2, PRIZE)
-	gui.AlwaysOnTop = true
 	local square = Instance.new("Frame")
 	square.Size = UDim2.fromScale(1, 0.8)
 	square.BackgroundColor3 = INK
