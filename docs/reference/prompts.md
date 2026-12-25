@@ -11,24 +11,35 @@ A prompt made any other way needs `Style = Custom` and the `SmashPrompt` tag (wi
 ## Restyle
 
 - One kind of object: edit its preset in `src/shared/PromptStyles.luau`.
-- One object: set `PromptFace`, `PromptRim`, `PromptIcon`, `PromptEnter`, `PromptIdle`, `PromptNotice`, `PromptLift` or `PromptBeaconLift` on the prompt.
+- One object: set `PromptFace`, `PromptRim`, `PromptIcon`, `PromptNotice`, `PromptLift` or `PromptBeaconLift` on the prompt.
 
-| Preset | Face | Icon | Arrives by | While waiting |
-|---|---|---|---|---|
-| claw | cyan | claw | drop | swing |
-| capsule (Toy Drop) | pink | capsule | drop | bob |
-| fuse (Toy Cannon) | orange | fuse | drop | wiggle |
-| sell | yellow | bag | toss | wiggle |
-| collection | violet | book | pop | bob |
-| upgrades | lime | up | rise | pulse |
-| gear | lime | the gear's own | rise | pulse |
-| toolShop | orange | hammer | spin | bob |
-| vending | cyan, rarity rim | machine | bounce | bob |
-| talk | pink | chat | pop | bob |
-| nextToy | yellow | claw | drop | swing |
-| quickSell | yellow | coin | toss | wiggle |
-| shopItem | orange | deal | pop | bob |
-| soon | grey | lock | slide | still |
+| Preset | Face | Icon |
+|---|---|---|
+| claw | cyan | claw |
+| capsule | pink | capsule |
+| fuse | orange | fuse |
+| chute | lime | worker_ticket |
+| machine | lime | up |
+| sell | yellow | bag |
+| collection | violet | book |
+| blueprint | cyan | blueprint |
+| keepers | yellow | toys |
+| upgrades | lime | up |
+| gear | lime | up |
+| toolShop | orange | hammer |
+| vending | cyan | machine |
+| talk | pink | chat |
+| nextToy | yellow | claw |
+| quickSell | yellow | coin |
+| shopItem | orange | deal |
+| rebirth | violet | star |
+| soon | grey | lock |
+
+## Motion
+
+Every prompt moves the same way (`PromptBody.motion`, Nate's choice): on a computer or console it spins in and bobs, on a phone or tablet it drops in and swings. There is nothing to set per prompt.
+
+What keeps it smooth: one frame counts for at most 1/30 s while a card arrives or leaves, so the slow frame that builds it does not eat its entrance; it grows in 16 sizes, because Roblox draws the letters again for each new size; and the waiting sway eases in after it lands.
 
 ## The card's looks
 

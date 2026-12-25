@@ -42,6 +42,8 @@ export type Data = {
 	bagVoxels: number,
 	upgrades: { claw: number, bag: number, buyer: number, magnet: number, core: number, frenzy: number },
 	toolLevels: { [string]: number }, -- each owned weapon's own level, by tool id
+	usual: { number },
+	pinned: { [string]: boolean },
 	diceKind: number, -- the best kind of dice owned (DiceKinds), and every kind before it
 	diceWorn: number, -- the one rolled, 0 for the best
 	diceCount: number, -- how many are rolled at once
@@ -155,6 +157,8 @@ function Rules.newData(): Data
 		stash = {},
 		bag = 0,
 		tools = {},
+		usual = {}, -- how tough the last toys on the pad were (shared/Loadout)
+		pinned = {}, -- weapons taken back onto the hotbar by hand, never put away again
 		starter = false,
 		sold = false, -- has sold parts at least once
 		tickets = Economy.Tickets.start,
@@ -1258,6 +1262,7 @@ function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): n
 	data.dropTier, data.dropStage = 1, 1
 	data.cannonTier, data.cannonStage = 0, 0
 	data.tools = {}
+	data.usual = {} -- the old run's toys say nothing about the new one's
 	data.toolLevels = levels
 	for id in data.kept do
 		Rules.addTool(data, id)

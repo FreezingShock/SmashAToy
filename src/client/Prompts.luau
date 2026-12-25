@@ -570,7 +570,7 @@ local function build(prompt: ProximityPrompt): View
 
 	gui.Parent = container
 
-	local body = PromptBody.new(card, rimColor, style.enter)
+	local body = PromptBody.new(card, rimColor)
 	local camera = Workspace.CurrentCamera
 	body.base = if camera and camera.ViewportSize.Y < PHONE_HEIGHT then PHONE_SIZE else 1
 
@@ -688,7 +688,7 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 	local prompt, style = view.prompt, view.style
 	local body = view.body
 	local before = body.open
-	PromptBody.step(body, dt, wantOpen, style, 0, -100 * stackIndex(prompt) + clearOfHud(view, style.lift), view.holding ~= nil)
+	PromptBody.step(body, dt, wantOpen, 0, -100 * stackIndex(prompt) + clearOfHud(view, style.lift), view.holding ~= nil)
 	view.near = math.clamp(view.near + if wantNear then dt / 0.35 else -dt / 0.22, 0, 1)
 
 	-- A rarity machine can be reskinned while its prompt is on screen. Looking a few times a second is
