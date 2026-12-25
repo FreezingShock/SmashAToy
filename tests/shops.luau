@@ -132,4 +132,16 @@ for _, shop in { tools, bags } do
 	end
 end
 
+-- a pass bag's card says what the pass costs, as the SHOP has it, and the pass's name under it
+do
+	local Store = load("Store")
+	for stand, pass in { blackhole = "unlimited_bag", vip = "vip" } do
+		local buy = bags["Stand_" .. stand].ShopItemPoint.ShopBuy
+		local price = Store.get(pass).price
+		check(buy:GetAttribute("ShopStatus") == Store.Robux .. tostring(price), `{stand}'s card shows the Robux price, got {buy:GetAttribute("ShopStatus")}`)
+		check(string.find(buy:GetAttribute("ShopNote"), "PASS") ~= nil, "and which pass it is")
+	end
+	check(not bags.Stand_prism.ShopItemPoint.ShopBuy:GetAttribute("ShopRobux"), "the members' bag has no price")
+end
+
 Arcade.done("shop")

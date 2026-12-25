@@ -21,6 +21,7 @@ export type View = {
 	status: string?, -- instead of a price: "OWNED", "LV 4", ...
 	board: string?, -- what the price board says once it is yours, instead of the price of a level
 	note: string, -- the line under it
+	pass: string?, -- the Store item that sells it for Robux, while it is not theirs
 	buy: Press?,
 	max: Press?,
 }
@@ -149,6 +150,7 @@ local function bag(s: any, id: string): View?
 			return {
 				status = if mine then "OWNED" else from,
 				note = if mine then "YOURS" elseif special.pass then "SOLD FOR ROBUX" else "A MEMBERS' PERK",
+				pass = if not mine then special.pass else nil,
 				buy = if not mine then get elseif worn(s) == special.index then { text = "ON YOUR BACK" } else { text = "WEAR", act = "wear", count = special.index },
 			}
 		end

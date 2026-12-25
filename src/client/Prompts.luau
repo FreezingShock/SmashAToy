@@ -522,7 +522,7 @@ local function build(prompt: ProximityPrompt): View
 		big = function(lead: ProximityPrompt)
 			local price, status = lead:GetAttribute("ShopBig"), lead:GetAttribute("ShopStatus")
 			set(if price then Ui.number(price) else status or "", if price then "coins" else "")
-			value.TextColor3 = if not price then C.neon elseif lead:GetAttribute("ShopAfford") ~= false then C.green else C.red
+			value.TextColor3 = if lead:GetAttribute("ShopRobux") then C.text elseif not price then C.neon elseif lead:GetAttribute("ShopAfford") ~= false then C.green else C.red
 			note.Text = lead:GetAttribute("ShopNote") or ""
 			amount.Visible = true
 		end
