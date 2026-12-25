@@ -67,6 +67,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [modelling](reference/modelling.md) | Making a toy that smashes well |
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |
 | [models](reference/models.md) | Model catalog and swap-in |
+| [winter-props](reference/winter-props.md) | The Great Tree and set pieces, their mesh bake and import |
 | [ui](reference/ui.md) | The look, fonts, colors, motion, preloading, Roblox text limits |
 | [changelog](reference/changelog.md) | The changelog window and how version numbers are made |
 | [tooltips](reference/tooltips.md) | The one hover card: attaching it, what it holds, rarity colors, pictures in text |

@@ -4,15 +4,43 @@
 --
 -- Rules the tests hold this to (tests/decor.luau): the belt, the doorways, the spawn and the
 -- walking lines stay clear, and nothing overlaps a shop, stall or the statue.
+--
+-- While Shared.Winter is on, the hall is dressed by DecorLayoutWinter instead. Ask `center()` and
+-- `hallItems()` for what stands there now, never MapLayout.hallItems for a stall or the centrepiece.
 local Layout = require(script.Parent.MapLayout)
 local Rooms = require(script.Parent.Rooms)
+local Winter = require(script.Parent.Winter)
+local WinterLayout = require(script.Parent.DecorLayoutWinter)
 
 local DecorLayout = {}
 
 export type Place = { id: string, x: number, y: number, z: number, yaw: number }
 
 -- the hall's centrepiece, and the toy its mallet is coming down on
+DecorLayout.Tree = WinterLayout.Tree -- winter's own
 DecorLayout.Center = { x = 44, z = 0, yaw = 90, toy = "cupcake_pug", toyYaw = 90 }
+
+function DecorLayout.center(): { x: number, z: number, yaw: number, toy: string, toyYaw: number }
+	return if Winter.enabled then WinterLayout.Center else DecorLayout.Center
+end
+
+-- MapLayout.hallItems as the season has them: winter puts the two stalls away and moves the centrepiece
+function DecorLayout.hallItems(): { any }
+	if not Winter.enabled then
+		return Layout.hallItems
+	end
+	local out = {}
+	for _, spec: any in Layout.hallItems do
+		if spec.kind == "centerpiece" then
+			local moved = table.clone(spec)
+			moved.x, moved.z = WinterLayout.Center.x, WinterLayout.Center.z
+			table.insert(out, moved)
+		elseif spec.kind ~= "display" then
+			table.insert(out, spec)
+		end
+	end
+	return out
+end
 
 -- where the hall's trusses cross (Ceiling.hall); hanging things hang from these
 local TRUSSES = { -198, -154, -110, -66, -22, 22, 66, 110, 154, 198 }
@@ -204,6 +232,10 @@ end
 function DecorLayout.hall(): { Place }
 	local list: { Place } = {}
 	local put = placer(list)
+	if Winter.enabled then
+		WinterLayout.fill(put)
+		return list
+	end
 	center(put)
 	middle(put)
 	walkways(put)
