@@ -62,7 +62,7 @@ function RoadWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 	local width, height = pick(804, 1120) - pad * 2, pick(350, 620) - top - pad
 	local page = Ui.clear({ Name = "Page", Position = UDim2.fromOffset(pad, top), Size = UDim2.fromOffset(width, height), Parent = window })
 
-	local barHeight = pick(24, 40)
+	local barHeight = pick(46, 62)
 	local bar = RoadBar.new(page, UDim2.fromOffset(0, pick(2, 4)), width, barHeight)
 
 	local countHeight = pick(58, 100)
