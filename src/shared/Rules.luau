@@ -501,10 +501,6 @@ function Rules.sanitize(saved: any, economy: any): Data
 	if saved.built == nil and Rules.storeStage(data, Config.StoreStages) >= #Config.StoreStages then
 		data.built.arch = true -- it stood in a fully grown Arcade before it was a VIP's
 	end
-	-- stations built before they filled themselves: nobody at work means nobody was ever put there
-	if #data.crew == 0 then
-		Workers.fillStations(data)
-	end
 	return data
 end
 
@@ -616,7 +612,13 @@ function Rules.load(saved: any, economy: any): Data?
 		MIGRATIONS[step](upgraded)
 	end
 	upgraded.version = Rules.VERSION
-	return Rules.sanitize(upgraded, economy)
+	local data = Rules.sanitize(upgraded, economy)
+	-- stations built before they filled themselves: nobody at work means nobody was ever put there.
+	-- Only on joining: the owner's panel and filming empty a crew on purpose.
+	if #data.crew == 0 then
+		Workers.fillStations(data)
+	end
+	return data
 end
 
 -- A half-smashed toy whose id this build lacks is set aside, and comes back once the id does.

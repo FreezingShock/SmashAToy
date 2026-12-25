@@ -105,8 +105,8 @@ do
 	check(#Workers.fillStations(room) == 0, "and a full crew stays as it is")
 
 	-- a save stuck with a station and an empty crew starts working when it loads
-	local saved = { coins = 0, built = { chute = true, zone1 = true }, workers = room.workers, crew = {} }
-	check(#Rules.sanitize(saved, Economy).crew == 1, "an empty station fills on joining")
+	local saved = { version = Rules.VERSION, coins = 0, built = { chute = true, zone1 = true }, workers = room.workers, crew = {} }
+	check(#Rules.load(saved, Economy).crew == 1, "an empty station fills on joining")
 end
 
 -- the tiles fill each block exactly
