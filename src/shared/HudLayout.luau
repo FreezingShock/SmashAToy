@@ -59,7 +59,7 @@ export type Layout = {
 	-- On a phone `chip` is the button that opens it, and `head` is 0: the button says how many are here
 	players: { right: number, bottom: number, width: number, head: number, row: number, gap: number, pad: number, most: number,
 		chip: { right: number, bottom: number, width: number, height: number }? },
-	hint: { bottom: number, width: number, height: number, saving: number },
+	hint: { bottom: number, width: number, height: number, saving: number, strip: number },
 	-- the small deal card. On the right, over the folded player list and the guide card, or on a phone in the guide card's place
 	deal: { bottom: number, right: number?, width: number, height: number },
 	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
@@ -135,7 +135,9 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local hintWidth = math.min(pick(470, 490, 370), w - 24)
 	local hintHeight = pick(60, 66, 34)
 	local hintBottom = toolName.bottom + toolName.height + 2
-	local hintSaving = pick(32, 34, 26) -- the strip on top of the card: the four steps and what to save for
+	-- the strip on top of the card: the four steps and what is next, and from the first claw win the road under them
+	local hintStrip = pick(32, 34, 26)
+	local hintSaving = pick(58, 62, 46)
 	-- the strip is as tall as Roblox's own bar, which keeps its real size
 	local strip = math.ceil(58 / factor)
 	local chatWidth = math.min(pick(340, 340, 260), math.floor((w - toyWidth) / 2) - 12)
@@ -214,6 +216,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			width = hintWidth,
 			height = hintHeight,
 			saving = hintSaving,
+			strip = hintStrip,
 		},
 		deal = if compact
 			then { bottom = toolName.bottom + 2, width = math.min(380, w - 24), height = 62 }

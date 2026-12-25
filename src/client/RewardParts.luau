@@ -13,6 +13,7 @@ local Pixel = require(script.Parent.Pixel)
 local StatRow = require(script.Parent.StatRow)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
+local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -51,6 +52,8 @@ export type Words = {
 	name: string,
 	value: string,
 	color: Color3,
+	toy: { id: string, trait: string? }?, -- a toy: it is shown itself, not an icon
+	rarity: string?, -- the toy's
 	coins: number?, -- how many, when it is coins: they rain into the number
 }
 
@@ -143,7 +146,13 @@ function RewardParts.prize(parent: Instance, x: number, y: number, w: number, h:
 		ZIndex = 4, Parent = parent }, words.color, words.color:Lerp(C.ink, 0.72), if compact then 4 else 7, if compact then 2 else 3)
 	Theme.glow(panel.root, words.color, if compact then 12 else 20, 0.5)
 	local art = h - (if compact then 22 else 30)
-	local icon = Icons.new(words.icon, art, panel.root)
+	local icon: GuiObject
+	if words.toy then
+		icon = ToyPreview.new(words.toy.id, panel.root, words.toy.trait)
+		icon.Size = UDim2.fromOffset(art, art)
+	else
+		icon = Icons.new(words.icon, art, panel.root)
+	end
 	icon.Position, icon.ZIndex = UDim2.fromOffset(if compact then 7 else 12, math.floor((h - art) / 2) - 2), 3
 	local left = art + (if compact then 12 else 20)
 	local value = Ui.text({ Name = "Value", Position = UDim2.fromOffset(left, h * 0.08), Size = UDim2.new(1, -left - 6, 0, h * 0.5), FontFace = Theme.Fonts.value, TextSize = if compact then 20 else 30,

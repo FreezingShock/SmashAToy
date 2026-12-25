@@ -1,4 +1,5 @@
 -- The walk-in shops: what a stand offers, what BUY MAX takes, and that the server buys exactly that.
+local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")
 local check, load = Arcade.check, Arcade.load
@@ -153,4 +154,20 @@ for side, shop in { [1] = tools, [-1] = bags } do
 			`the path to {shop.Name} has the {name} colour of its floor`)
 	end
 end
+
+-- a pass bag's button opens the SHOP where the pass is sold, not the section above it
+do
+	bags.Stand_blackhole.ShopItemPoint.ShopBuy.Triggered:Fire(game.player)
+	Mock.step(0.05)
+	local screen = game.player:FindFirstChildOfClass("PlayerGui")
+	local title = screen:FindFirstChild("Row_title_passes", true)
+	check(title ~= nil, "the SHOP opens")
+	local page = title.Parent
+	-- a real window has no size in its first frame, so the jump made then can come to nothing
+	page.CanvasPosition = roblox.Vector2.new(0, 0)
+	Mock.step(2)
+	local off = math.abs(page.CanvasPosition.Y - title.Position.Y.Offset)
+	check(off < 10, `on PASSES, {off} from its title`)
+end
+
 Arcade.done("shop")

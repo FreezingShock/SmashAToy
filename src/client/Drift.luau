@@ -90,7 +90,7 @@ local function faceOf(card: Rules.Card): string
 end
 
 local function colorOf(card: Rules.Card): Color3
-	if card.trait then
+	if card.trait and card.id ~= "divine" then -- that one is always the color of a Divine
 		local rgb = (Traits.get(card.trait) :: any).color
 		return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
 	end

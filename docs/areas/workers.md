@@ -25,13 +25,13 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never coins, and leaves at once, mid-go, when the player sits down at any machine. The ticket is only used when a go ends, so a stopped one costs nothing. No names over workers meanwhile.
 - Time away is paid in full, at the crew's zone rate, for the first 2 hours (Nate, over a whole night, which skipped rarities). `WorkerPay` sums it, `Away` pays it once. Claude's choice: it counts toward no rebirth or shop deal.
 - A worker off the screen is moved now and then and its fight is not posed (`Attack.watched`). Weapon pieces and accessories cast no shadow.
-- A worker acts in seconds.
 - No pop-up for a worker's sale or win (Nate): see `WorkerNews`.
 - Workers visibly act within seconds (Nate).
+- WELCOME BACK pays them on COLLECT.
 
 ## Lessons
 
-- Clothes arrive a moment after the body. Ask for them early (`ChuteGame.onDone` builds the winner once before the dive), and leave room for hats instead of measuring the model.
+- Clothes arrive after the body. Ask for them early (`ChuteGame.onDone` builds the winner once before the dive), and leave room for hats instead of measuring the model.
 - Scale the clothes to the body, never the dressed body and back: that lost its head in Studio.
 - In the reveal somebody who spins shows their back half the time: `Reveal` sways an actor and spins a toy.
 - `Reveal` and `RevealCards.present` take any prize (`actor`, `cards`); do not copy them.
@@ -39,9 +39,9 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 
 - Hair made for R15 (Roblox's own from about 2020 on, ids in the billions) loads without an error and does not show on an R6 head. Use the older items, and look at every new one in Studio.
 - A model that waits in ReplicatedStorage for clients to copy needs `Weld`s with their offset written in. With `WeldConstraint`s the lent weapons stayed under the floor and workers swung empty hands (`ToolView.new(info, tier, true)`).
-- A hat that hides the face makes a worker read as a prop. Cover it only when the mask is the character (robot, knight, ninja).
+- A face-hiding hat reads as a prop: only for masked characters (robot, knight, ninja).
 - `CreateHumanoidModelFromDescriptionAsync` yields and can fail: show the bare body at once, dress it when the clothes arrive (`Dressed`).
-- Back-wall station props clear x -33.5 to 21.5 at every level (`tests/decor.luau`).
+- Back-wall props clear x -33.5 to 21.5 (`tests/decor.luau`).
 
 ## Files
 
@@ -57,7 +57,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 | `src/server/Features/Roster.luau` | Messages: ride, equip, train, lock, let go, more room |
 | `src/server/Features/Workers.luau` | Messages: jobs and weapons |
 | `src/server/Crew.luau` | What each worker does; publishes walk legs and actions |
-| `src/server/Away.luau` | Pays for the time away, once, after joining |
+| `src/server/Away.luau` | Greets a returner; pays the time away once |
 | `src/server/WorkerFight.luau` | A worker's attacks |
 | `src/server/StationWork.luau` | What a worker breaks in its small smash zone |
 | `src/client/ChuteMenu.luau` | The machine's menu and odds |
@@ -74,6 +74,8 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 | `src/client/WorkerView.luau` | Workers in the Arcade |
 | `src/client/WorkerNews.luau` | Coins or toy flying to the counter or ITEMS |
 | `src/client/ZoneClaws.luau` | Draws the small zones' claws |
-| `src/client/AwayWindow.luau` | WELCOME BACK: what each worker made |
-| `src/client/Messages/Away.luau` | Opens it once the player stands in the game with nothing open |
+| `src/client/AwayWindow.luau` | The WELCOME BACK card |
+| `src/client/Messages/Away.luau` | Queues it on joining |
+| `src/shared/Welcome.luau` | Pure: who gets it, what is new |
+| `src/server/Features/Welcome.luau` | Its two messages |
 | `src/client/Messages/Workers.luau` | Server messages about workers in the Arcade |

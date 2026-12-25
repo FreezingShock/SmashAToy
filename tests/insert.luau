@@ -190,6 +190,33 @@ check(flying(), "the fuse stays in the breech")
 callOff("CannonGame")
 cleared("a fuse")
 
+-- a press on PLAY shows at once, before the server has answered, and comes down again if no play follows
+local service = Mock.game:GetService("ProximityPromptService")
+ToyPad.finish(session)
+data.tickets, session.dirty = 3, true
+Mock.step(2)
+for _, entry in ToyMachines.List do
+	local point = plot:FindFirstChild(entry.machine):FindFirstChild("PromptPoint", true)
+	local name = string.sub(entry.machine, 1, -8)
+	local floats = plot:FindFirstChild(entry.machine):GetAttribute("Origin") * Intake.Floats[entry.id]
+	check(Plays.at(entry.id).Position.Y < floats.Y + 0.2, `nothing hops at the {entry.id} yet`)
+	service.PromptTriggered:Fire(point:FindFirstChild(name .. "Odds"), player)
+	Mock.step(0.15)
+	check(Plays.at(entry.id).Position.Y < floats.Y + 0.2, "ODDS moves nothing")
+	local _, _, model = Plays.shown(entry.id)
+	service.PromptTriggered:Fire(point:FindFirstChild(name), player)
+	Mock.step(0.15)
+	check(Plays.at(entry.id).Position.Y > floats.Y + 0.5, `the {entry.one} hops at the press`)
+	if entry.id == "claw" then
+		begin("claw", "play", 6)
+		check(flying() == model, "and the very one that hopped goes in")
+		callOff("ClawGame")
+	else
+		Mock.step(1.5)
+		check(Plays.at(entry.id).Position.Y < floats.Y + 0.2 and select(3, Plays.shown(entry.id)) == model, "without an answer it comes down again")
+	end
+end
+
 -- less motion: no flight at all
 Mock.require(client:FindFirstChild("Anim")).setReducedMotion(true)
 begin("drop", "dropPlay")

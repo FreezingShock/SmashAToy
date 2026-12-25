@@ -296,7 +296,7 @@ local function dress(view: View, state: Instance)
 		local roll = DiceKinds.roll(state:GetAttribute("PrizeRoll") or "")
 		if roll then
 			-- the player's dice came up rare: a small word of it over the toy's picture, and no scene
-			local ink = Color3.fromRGB(roll.ink[1], roll.ink[2], roll.ink[3])
+			local ink = Color3.fromRGB(table.unpack(DiceKinds.bright(roll)))
 			local above = view.root.Position + Vector3.new(0, 8.8, 0)
 			local gui, one = pop(above, 9, 1.2, PRIZE)
 			one.label = label(gui, `{roll.title}!`, ink, 0, 1)
