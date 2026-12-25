@@ -46,6 +46,9 @@ local function skin(i: number, rarity: string, stage: number)
 		end
 	end
 	(if i == 1 then World.skinClaw elseif i == 2 then World.skinDrop else World.skinCannon)(plot, rarity, stage)
+	if i ~= 1 then
+		World.skinClaw(plot, "Divine", 3)
+	end
 	session.dirty = true
 	Mock.step(0.6)
 end

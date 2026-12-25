@@ -123,6 +123,11 @@ do
 	World.skinClaw(session.plot, "Rare", 3)
 	again()
 	check(says(stand, "Stage") == "STAGE 3" and says(stand, "Next") == "NEXT: EPIC", "it is rebuilt with its machine")
+	d.tier = #Mock.require(Arcade.shared:FindFirstChild("Rarity")).Order -- paid for, the machine not rebuilt yet
+	again()
+	check(says(stand, "Rarity") == "DIVINE" and says(stand, "Stage") == "STAGE 3" and says(stand, "Next") == "TOP STAGE" and says(stand, "Price") == "MAX", "its words never disagree")
+	d.tier = 3
+	again()
 	local origin = stand:GetAttribute("Origin")
 	Mock.step(1)
 	for _, part in stand:GetDescendants() do

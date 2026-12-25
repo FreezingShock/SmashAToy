@@ -71,8 +71,20 @@ local function write(model: Model, plate: string, said: string, color: Color3, f
 	end
 end
 
+-- Every word at once: a step is paid for a few seconds before its machine and stand are rebuilt, and the
+-- stage must never disagree with what is next.
 local function say(model: Model, data: any)
-	local following = ToyMachines.next(data, Economy, model:GetAttribute("Machine") :: string)
+	local id = model:GetAttribute("Machine") :: string
+	local tier, stage = data.tier, data.clawStage
+	if id == "drop" then
+		tier, stage = data.dropTier, data.dropStage
+	elseif id == "cannon" then
+		tier, stage = data.cannonTier, data.cannonStage
+	end
+	local rarity = Rarity.Order[tier]
+	write(model, "Rarity", string.upper(rarity), Config.Rarity[rarity].color:Lerp(Color3.new(1, 1, 1), 0.25), Fonts.name)
+	write(model, "Stage", `STAGE {stage}`, Color3.new(1, 1, 1), Fonts.name)
+	local following = ToyMachines.next(data, Economy, id)
 	local color = if following.rarity then Config.Rarity[following.rarity].color else Color3.new(1, 1, 1)
 	write(model, "Next", following.says, color:Lerp(Color3.new(1, 1, 1), 0.25), Fonts.name)
 	if following.price then
