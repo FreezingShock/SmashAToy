@@ -219,17 +219,35 @@ function DealCard.line(item: any, contents: { any }, extra: string?): string
 	return if extra then `{text}, {extra}` else text
 end
 
+local function gapOf(height: number): number
+	return if height < 40 then 4 elseif height < 60 then 6 else 8
+end
+
+-- how tall each of `rows` rows of panels is when together they fill `space`
+function DealCard.fill(space: number, rows: number): number
+	local height = 0
+	for _, gap in { 8, 6, 4 } do
+		height = math.floor((space - gap * (rows - 1)) / rows)
+		if gapOf(height) == gap then
+			break
+		end
+	end
+	return height
+end
+
 -- benefit panels, `across` to a row; returns the height they take
 function DealCard.panels(list: { BookParts.Benefit }, parent: Instance, x: number, y: number, width: number, height: number, across: number): number
 	if #list == 0 then
 		return 0
 	end
-	local gap = if height < 40 then 4 elseif height < 60 then 6 else 8
-	-- a single thing gets the whole row
+	local gap = gapOf(height)
 	local columns = math.min(across, #list)
 	local each = math.floor((width - gap * (columns - 1)) / columns)
 	for i, info in list do
-		BookParts.benefit(parent, UDim2.fromOffset(x + (i - 1) % columns * (each + gap), y + (i - 1) // columns * (height + gap)), each, height, info).ZIndex = 3
+		-- the last one takes what is left of its row, so there is never a hole beside it
+		local column = (i - 1) % columns
+		local wide = if i == #list then width - column * (each + gap) else each
+		BookParts.benefit(parent, UDim2.fromOffset(x + column * (each + gap), y + (i - 1) // columns * (height + gap)), wide, height, info).ZIndex = 3
 	end
 	return math.ceil(#list / columns) * (height + gap) - gap
 end
@@ -388,7 +406,10 @@ function DealCard.wide(item: any, view: View, x: number, width: number, height: 
 	for _, content in (DealCard.contents(item, view)) do
 		table.insert(inside, DealCard.benefit(content))
 	end
-	DealCard.panels(inside, body, edge + 4, y + L.name, width - edge * 2 - 8, L.benefit, 2)
+	-- a card with less inside than the one beside it has taller panels instead of a gap
+	local rows = math.ceil(#inside / 2)
+	local space = height - edge - L.lip - (if compact then 3 else 6) - y - L.name
+	DealCard.panels(inside, body, edge + 4, y + L.name, width - edge * 2 - 8, math.max(L.benefit, DealCard.fill(space, rows)), 2)
 	buttons(item, view, body, edge + 6, height - edge - L.lip + math.floor((L.lip - L.button) / 2) - 1, width - edge * 2 - 12, L.button, shine, delay)
 end
 
@@ -465,9 +486,16 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 		end
 		y += high
 	end
+	-- on a computer the words stand in the middle of what is left between the name and the price
+	local function center(tall: number, below: number)
+		y += math.max(0, math.floor((height - edge - lip - below - y - tall) / 2))
+	end
 	if item.section == "coins" then
 		local coins = DealCard.contents(item, view)[1].coins :: number
-		local size = if compact then 19 else 32
+		local size = if compact then 19 else 44
+		if not compact then
+			center(size + 24, 0)
+		end
 		local line = Ui.clear({ Position = UDim2.fromOffset(left, y), Size = UDim2.fromOffset(room, size), ZIndex = 3, Parent = body })
 		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 			HorizontalAlignment = if compact then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center,
@@ -480,11 +508,12 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 		-- one line for both: what the next pack holds, and the price without Roblox Plus
 		local struck, later = DealCard.struck(item), Ui.number(coins / 2)
 		local small = if not first then note elseif struck then `{struck} {Rich.paint("with Plus", C.blue)}. Next: {later}` else `{later} after your first`
-		words(if compact then 14 else 20, if compact then 11 else 14, if first then C.soft else noteColor, small, { FontFace = Theme.Fonts.body, RichText = true })
+		words(if compact then 14 else 24, if compact then 11 else 16, if first then C.soft else noteColor, small, { FontFace = Theme.Fonts.body, RichText = true })
 	else
 		local inside = DealCard.contents(item, view)
 		local facts = DealFacts.short(item, inside)
 		local about = capital(item.about)
+		local lineHeight = 17
 		if compact then
 			-- a phone's picture is too small for the badge that says this on a computer
 			local one = inside[1]
@@ -496,17 +525,26 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 			else
 				amounts(facts, 22, 20, 13)
 			end
-		elseif #facts == 1 then
-			amounts(facts, 34, 32, 18)
 		else
+			-- as large as the longest amount leaves room for
+			local below = if note ~= "" then 20 else 0
+			local big = if #facts == 1 then 18 else 16
+			-- a longer line takes two rows, where one amount leaves the room
+			local two = #facts == 1 and #about * big * 0.53 > room
+			lineHeight = if two then 38 else 21
+			local size = if #facts == 2 then (if below > 0 then 25 else 29) elseif two and below > 0 then 33 else 44
 			for _, fact in facts do
-				amounts({ fact }, 25, 25, 16)
+				size = math.min(size, math.floor((room - 12) / (1.02 + #fact.amount * 0.44 + #fact.what * 0.29)))
+			end
+			local high = if #facts == 1 then math.max(size, 33) else size
+			center(#facts * high + lineHeight, below)
+			for _, fact in facts do
+				amounts({ fact }, high, size, math.max(14, math.floor(size * 0.55)))
 			end
 		end
-		local lines = if compact then 1 elseif #facts == 1 then 2 else 1
-		local label = words((if compact then 17 else 19) * lines, if compact then 13 else 15, C.text, about, { Name = "About", TextWrapped = lines > 1,
-			TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None, TextScaled = true })
-		Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 13 else 15, MinTextSize = 10, Parent = label })
+		local label = words(lineHeight, 18, C.text, about, { Name = "About", TextWrapped = lineHeight > 30,
+			TextYAlignment = if compact then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center, TextTruncate = Enum.TextTruncate.None, TextScaled = true })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 13 elseif #facts == 1 then 18 else 16, MinTextSize = 10, Parent = label })
 		if compact then
 			-- no room above a phone's button: it goes to the right of the name
 			words(0, 10, C.text, note, { FontFace = Theme.Fonts.body, RichText = true, Position = UDim2.fromOffset(left, edge), Size = UDim2.fromOffset(room, plate),

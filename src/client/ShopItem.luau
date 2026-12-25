@@ -152,8 +152,8 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		return y + DealCard.panels(list, middle, 0, y, room, high, across) + (if #list > 0 then (if compact then 5 else 10) else 0)
 	end
 
-	-- what is good to know before paying, on a plate at the bottom
-	local function notes(list: { string })
+	-- what is good to know before paying, on a plate at the bottom; returns the height it takes
+	local function notes(list: { string }): number
 		local line, size = if compact then 18 else 27, if compact then 13 else 18
 		local high = #list * line + (if compact then 10 else 22)
 		local board = BookParts.panel({ Name = "Notes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, if compact then -4 else -10), Size = UDim2.fromOffset(room, high),
@@ -165,20 +165,10 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 			Ui.text({ Position = UDim2.fromOffset(line + (if compact then 8 else 14), y), Size = UDim2.new(1, -line - 20, 0, line), TextSize = size,
 				TextColor3 = C.text, RichText = true, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = text, ZIndex = 3, Parent = board.root })
 		end
+		return high + (if compact then 4 else 10)
 	end
 
 	local function drawMine(contents: { any }, swapped: { string })
-		local y = 0
-		if item.soon then
-			y = small(y, item.about, C.text)
-		else
-			local count = #DealFacts.panels(item, contents)
-			y = title(y, if #contents > 0 then "YOU GET" else "WHAT IT DOES")
-			y = inside(y, contents, 2, if compact then (if count > 4 then 32 elseif count > 2 then 42 else 60) elseif count > 4 then 60 else 68)
-		end
-		if #swapped > 0 then
-			y = small(y, DealCard.swapNote(swapped, "You own") .. ".", C.cream)
-		end
 		local list = {}
 		if Store.firstDoubles(item, view.store.purchases) then
 			table.insert(list, `Your first is {Rich.paint("doubled", C.gold)}. The next holds {Ui.number(contents[1].coins / 2)}`)
@@ -205,8 +195,21 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		if DealCard.status(item, view) == "ok" then
 			table.insert(list, "Roblox asks you once more before you pay")
 		end
-		if #list > 0 then
-			notes(list)
+		local taken = if #list > 0 then notes(list) else 0
+		local y = 0
+		if item.soon then
+			y = small(y, item.about, C.text)
+		else
+			-- the panels fill the page down to the notes
+			local count = #DealFacts.panels(item, contents)
+			local across = if count > 2 then 2 else 1
+			local rows = math.ceil(count / across)
+			y = title(y, if #contents > 0 then "YOU GET" else "WHAT IT DOES")
+			local space = middle.Size.Y.Offset - taken - y - (if #swapped > 0 then (if compact then 24 else 36) else 0) - (if compact then 8 else 16)
+			y = inside(y, contents, across, math.clamp(DealCard.fill(space, rows), if compact then 28 else 46, if compact then 90 else 150))
+		end
+		if #swapped > 0 then
+			y = small(y, DealCard.swapNote(swapped, "You own") .. ".", C.cream)
 		end
 	end
 
