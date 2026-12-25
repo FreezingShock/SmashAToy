@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local DecorLayout = require(Shared.DecorLayout)
 local Layout = require(Shared.MapLayout)
+local Winter = require(Shared.Winter)
 local Center = require(Shared.Models.Props.Center)
 local ModelLoader = require(script.Parent.ModelLoader)
 local ToyView = require(script.Parent.ToyView)
@@ -21,8 +22,21 @@ local function place(parent: Instance, id: string, at: CFrame): Model
 	local model = ModelLoader.spawn(parent, id, at)
 	-- decoration has no place in the collection book
 	model:SetAttribute("ModelId", nil)
+	local winter = string.match(id, "^winter_") ~= nil
+	local bulbs = 0
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
+			if winter then
+				part.CastShadow = false
+				if not part.CanCollide then -- nothing to walk into, so nothing for a ray to look at either
+					part.CanTouch, part.CanQuery = false, false
+				end
+			end
+			if part:GetAttribute("Role") == "bulb" then -- client/WinterFx fades these in turn
+				bulbs += 1
+				part:SetAttribute("Phase", bulbs * 0.618 % 1)
+				part:AddTag("WinterTwinkle")
+			end
 			if math.max(part.Size.X, part.Size.Y, part.Size.Z) < SHADOW_SIZE or at.Position.Y > 8 then
 				part.CastShadow = false
 			end
@@ -46,7 +60,7 @@ local function folder(parent: Instance, name: string): Folder
 end
 
 local function centerpiece(parent: Instance)
-	local c = DecorLayout.Center
+	local c = DecorLayout.center()
 	local toy = require(Shared.Toys[c.toy]) :: any
 	local scale = Center.ToySize / math.max(toy.grid[1], toy.grid[2], toy.grid[3])
 	ToyView.new(parent, toy, frameOf(c.x, Center.ToyY, c.z, c.toyYaw), scale, false)
@@ -74,7 +88,7 @@ function Decor.hall(hall: Instance)
 	for _, at in DecorLayout.hall() do
 		place(parent, at.id, frameOf(at.x, at.y, at.z, at.yaw))
 	end
-	local seats = { "bench_arcade_gold", "bench_arcade_pink", "bench_arcade_aqua" }
+	local seats = if Winter.enabled then { "winter_bench_red", "winter_bench_blue" } else { "bench_arcade_gold", "bench_arcade_pink", "bench_arcade_aqua" }
 	local n = 0
 	for _, spec: any in Layout.hallItems do
 		if spec.kind == "bench" then

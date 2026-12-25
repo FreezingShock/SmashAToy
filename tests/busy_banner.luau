@@ -1,5 +1,5 @@
 -- lune run tests/busy_banner            (from the game folder)
--- A toy smashed by a worker or a friend while the player is at a machine: no marquee over the round.
+-- News that comes while the player is at a machine (a worker or a friend can bring it): no marquee over the round.
 -- The claw, Toy Drop, the Toy Cannon and the Worker Chute all take the screen with Hud.setBusy.
 local Arcade = require("./arcade")
 local Mock = require("./mock")
@@ -14,16 +14,16 @@ local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
 local function up(name: string): boolean
 	return gui:FindFirstChild(name, true) ~= nil
 end
-local function smashed()
-	Hud.banner({ kind = "smashed", toy = "duck", sub = "Rubber Duck: grab the Core" })
+local function news()
+	Hud.banner({ kind = "tool", tool = "bat", sub = "Rubber Duck: grab the Core" })
 end
 
 check(not up("Banner"), "a quiet screen to start with")
-smashed()
-check(up("Banner"), "outside a round SMASHED! has its marquee")
+news()
+check(up("Banner"), "outside a round the news has its marquee")
 Hud.setBusy(true)
 check(not up("Banner"), "a round takes the marquee down")
-smashed()
+news()
 Hud.banner({ kind = "frenzy", sub = "Smash faster!" })
 Mock.step(1)
 check(not up("Banner") and not up("Notice"), "nothing comes up during the round")

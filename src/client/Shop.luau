@@ -221,6 +221,9 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	local innerWidth, innerHeight = window.Size.X.Offset - pad * 2, window.Size.Y.Offset - top - pad
 
 	local last: any = nil
+	-- The section asked for is held for a moment: the window has no real size until a frame or two in, and
+	-- rows grow when Roblox's prices arrive, either of which leaves the page on the section above it.
+	local pinned: string? = nil
 	local prices = 0
 	local rows: { Row } = {}
 	local byKey: { [string]: Row } = {}
@@ -317,6 +320,9 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		look()
 	end
 	local function jump(id: string, glide: boolean)
+		if glide then
+			pinned = nil -- the player is choosing now
+		end
 		if id == SECTIONS[1].id then
 			goTo(0, id, glide)
 			return
@@ -353,6 +359,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 
 	local view: DealCard.View
 	local function cover(on: boolean)
+		pinned = nil
 		over.Visible = on
 		list.Visible, rail.Visible = not on, not on
 		look()
@@ -513,7 +520,20 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		rows, byKey, canvas = wanted, kept, y - gap + 16
 		list.CanvasSize = UDim2.fromOffset(0, canvas)
 		if first and start then
-			jump(start, false)
+			pinned = start
+			task.spawn(function()
+				for _ = 1, 10 do
+					task.wait(0.1)
+					if not window.Parent or not pinned then
+						return
+					end
+					jump(pinned, false)
+				end
+				pinned = nil
+			end)
+		end
+		if pinned then
+			jump(pinned, false)
 		end
 		look()
 		fill()

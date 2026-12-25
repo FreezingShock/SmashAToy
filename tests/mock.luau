@@ -838,6 +838,7 @@ end
 local camera = Instance_.new("Camera")
 rawget(camera, "_props").ViewportSize = roblox.Vector2.new(1280, 720)
 rawget(camera, "_props").FieldOfView = 70
+rawget(camera, "_props").Focus = roblox.CFrame.new(0, 0, -5)
 rawget(camera, "_props").WorldToViewportPoint = function(self, point)
 	local seen, view = self.CFrame:PointToObjectSpace(point), self.ViewportSize
 	local depth = -seen.Z
@@ -1251,39 +1252,44 @@ Mock.task = taskLib
 -- scripts --------------------------------------------------------------------
 local loaded: { [any]: any } = {}
 
-local random = {
-	-- with a seed it repeats itself, as the real one does
-	new = function(seed: number?)
-		local state = if seed then (math.floor(seed) * 48271 + 11) % 2147483647 else 0
-		local function roll(): number
-			local loose = math.random() -- drawn either way, so tests that seed math.random keep their numbers
-			if not seed then
-				return loose
-			end
-			state = (state * 48271 + 1) % 2147483647
-			return state / 2147483647
-		end
-		for _ = 1, if seed then 3 else 0 do
-			state = (state * 48271 + 1) % 2147483647
-		end
-		return {
-			NextNumber = function(_, a, b)
-				return if a then a + roll() * (b - a) else roll()
-			end,
-			NextInteger = function(_, a, b)
-				local loose = math.random(a, b)
+-- `quiet` is for the winter scripts: their seeded draws leave math.random alone, so the season being on or off does
+-- not change what every other suite rolls
+local function randoms(quiet: boolean): any
+	return {
+		-- with a seed it repeats itself, as the real one does
+		new = function(seed: number?)
+			local state = if seed then (math.floor(seed) * 48271 + 11) % 2147483647 else 0
+			local function roll(): number
+				local loose = if quiet and seed then 0 else math.random() -- drawn either way, so tests that seed math.random keep their numbers
 				if not seed then
 					return loose
 				end
 				state = (state * 48271 + 1) % 2147483647
-				return math.min(b, a + math.floor(state / 2147483647 * (b - a + 1)))
-			end,
-			NextUnitVector = function()
-				return roblox.Vector3.new(math.random() - 0.5, 1, math.random() - 0.5).Unit
-			end,
-		}
-	end,
-}
+				return state / 2147483647
+			end
+			for _ = 1, if seed then 3 else 0 do
+				state = (state * 48271 + 1) % 2147483647
+			end
+			return {
+				NextNumber = function(_, a, b)
+					return if a then a + roll() * (b - a) else roll()
+				end,
+				NextInteger = function(_, a, b)
+					local loose = if quiet and seed then a else math.random(a, b)
+					if not seed then
+						return loose
+					end
+					state = (state * 48271 + 1) % 2147483647
+					return math.min(b, a + math.floor(state / 2147483647 * (b - a + 1)))
+				end,
+				NextUnitVector = function()
+					return roblox.Vector3.new(math.random() - 0.5, 1, math.random() - 0.5).Unit
+				end,
+			}
+		end,
+	}
+end
+local random, quietRandom = randoms(false), randoms(true)
 
 local function run(script: any)
 	local env: { [string]: any } = {
@@ -1292,7 +1298,7 @@ local function run(script: any)
 		script = script,
 		task = taskLib,
 		Instance = Instance_,
-		Random = random,
+		Random = if string.find(script.Name, "Winter") then quietRandom else random,
 		RaycastParams = {
 			new = function()
 				return { FilterDescendantsInstances = {} }

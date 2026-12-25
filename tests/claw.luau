@@ -139,7 +139,7 @@ do
 	check(total(Odds.traits()) == 100 and total(Odds.sizes()) == 100, "traits and sizes add up to 100%")
 	check(total(Odds.traits(2)) == 100 and total(Odds.traits(3)) == 100 and total(Odds.rowTraits(1, 2)) > total(Odds.rowTraits(1)), "also with luck")
 	check(math.abs(Odds.traits(2)[2].percent - 2 * Odds.traits()[2].percent) < 1e-9, "a potion shows twice the chance")
-	check(#Odds.traits() == #Traits.List + 1 and #Odds.sizes() == #Traits.Sizes + 1, "none is left out")
+	check(#Odds.traits() == #Traits.live() + 1 and #Odds.sizes() == #Traits.Sizes + 1, "none is left out")
 	-- Roblox: rounded no shorter than four places past the first digit that is not zero
 	check(Odds.text(10) == "10%" and Odds.text(100 / 60) == "1.6667%" and Odds.text(100 / 3000) == "0.033333%" and Odds.text(100 / 7) == "14.286%" and Odds.text(100) == "100%", "chances are rounded far enough")
 end
@@ -166,7 +166,7 @@ Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 local humanoid = Mock.Instance.new("Humanoid", character)
 player.Character = character
 -- the starter toy is long gone, so the pad is free
-saves.put(9, { Data = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, won = {}, upgrades = {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
+saves.put(9, { Data = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, grabs = 1, won = {}, upgrades = {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
 players.PlayerAdded:Fire(player)
 Mock.run(client)
@@ -240,7 +240,7 @@ do
 	check(machine.ModelStreamingMode == roblox.Enum.ModelStreamingMode.PersistentPerPlayer
 		and table.find(machine:GetPersistentPlayers(), player) and #machine:GetPersistentPlayers() == 1,
 		"the machine stays loaded for its owner, and only its owner")
-	local point = plot:FindFirstChild("TicketStand"):FindFirstChild("PromptPoint")
+	local point = plot:FindFirstChild("ClawMachine"):FindFirstChild("PromptPoint", true)
 	local function toys(): number
 		local pitToys = Mock.workspace:FindFirstChild("ClawToys")
 		return if pitToys then #pitToys:GetChildren() else 0
@@ -315,6 +315,12 @@ rejoin(function(save)
 end)
 claw:start()
 Mock.step(1)
+do
+	local text = claw:texts()
+	check(string.find(text, "GRAB!", 1, true) and not string.find(text, "BACK", 1, true) and not string.find(text, "Where this grab", 1, true),
+		"and shows only GRAB!: no odds and no way back")
+	check(player:FindFirstChild("PlayerGui"):FindFirstChild("TapHand", true), "with a hand tapping it")
+end
 claw:press()
 Mock.step(2.5)
 check(string.find(claw:texts(), "The dice push the claw", 1, true) and not string.find(claw:texts(), "SKIP", 1, true),
@@ -444,9 +450,7 @@ rejoin()
 for _, found in saves.record(9).Data.finds do
 	finds += found["golden:huge"] or 0
 end
-local saved = saves.record(9).Data
-local kept = saved.pad or saved.stash[1] -- on the rail until the arm takes it
-check(finds >= 1 and kept.trait == "golden", "the find is saved with the toy")
+check(finds >= 1 and saves.record(9).Data.pad.trait == "golden", "the find is saved with the toy")
 
 -- a bigger room moves the machine, and the toys and the game move with it
 do
@@ -599,7 +603,7 @@ do
 	local worth_ = Economy.ToyTiers[result.tier].value * Economy.Worth * result.mult * Mock.state.sellRate
 	check(math.abs(result.value - worth_) <= worth_ * 0.02 + 1, "and the reveal shows it")
 	rejoin()
-	check(math.abs((saves.record(9).Data.pad or saves.record(9).Data.stash[1]).mult - result.mult) < 1e-9, "the raise is saved with the toy")
+	check(math.abs(saves.record(9).Data.pad.mult - result.mult) < 1e-9, "the raise is saved with the toy")
 
 	local from = claw.pit.toys[8]
 	check(round({ card("push", "up"), card("pull", nil, { x = from.x, z = from.z }) }).index == 8, "a pull takes the claw back to the pick")
@@ -639,12 +643,7 @@ do
 		check(grab.second and grab.second ~= grab.index, "a twin grab names the second toy")
 		claw:lift()
 		local stash = claw.last.state.stash
-		-- both wait in the line now: the first one rides the rail to the empty pad after the reveal
-		local won = {}
-		for _, record in stash do
-			won[record.id] = true
-		end
-		check(claw.last.result.id == was[8].id and won[was[grab.second].id], "both are won")
+		check(claw.last.result.id == was[8].id and #stash == 1 and stash[1].id == was[grab.second].id, "both are won")
 	end
 	rejoin(function(save)
 		save.coins, save.pad, save.stash, save.diceCount = 1e6, nil, {}, 5

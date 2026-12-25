@@ -87,7 +87,7 @@ screen("Fx").play = function() end
 local camera, input = Mock.workspace.CurrentCamera, Mock.game:GetService("UserInputService")
 local nothing = { buy = function() end, more = function() end, no = function() end }
 local offers = {
-	short = { id = "loose_change", title = "NOT ENOUGH COINS", line = "You need 60 more. This gives 100.",
+	short = { id = "loose_change", title = "NOT ENOUGH COINS", line = "You need 60 more. This gives 120.",
 		free = "Or earn them free: smash toys and sell the parts." },
 	kit = { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." },
 	nuke = { id = "mini_nuke", title = "THAT'S A BIG ONE!", line = "Blow up the whole toy and keep the parts." },

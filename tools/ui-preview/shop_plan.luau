@@ -123,6 +123,7 @@ shop("shop-bundles", "bundles")
 shop("shop-deals", "deals")
 shop("item-nuke", "quick", "mini_nuke")
 shop("item-frenzy", "quick", "frenzy_now")
+shop("item-snack", "quick", "smash_snack") -- a saving and Roblox Plus together: two price lines
 state.store.passes = {}
 shop("item-pass", "passes", "rainbow_claw")
 shop("item-vip", "passes", "vip")
@@ -166,7 +167,7 @@ for _, one in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
 	Hud.setState(state)
 	Hud.meter(0.3)
 	Mock.step(0.5)
-	Hud.banner({ kind = "smashed", toy = toy.id, rarity = toy.rarity, sub = `{toy.name}: grab the Core` })
+	Hud.smashed({ sub = `{toy.name}: grab the Core`, core = true })
 	Mock.step(1)
 	snap("act-boom" .. one[1])
 	Mock.step(6)

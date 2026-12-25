@@ -9,7 +9,7 @@
 --   chute, cards, fall, land, reveal, shown. pad: with a gamepad's hints. skip: clicks through every part
 -- [chute] a ride down the Worker Chute, the fan used on its second floor; its marks are floor1.., dive, reveal, shown.
 --   Workers show without their clothes here, which come from Roblox: judge those in Studio
--- insert: from before PLAY is pressed: the ticket (coin: a coin), capsule or fuse going into the machine; its mark is insert.
+-- insert: at the machine, a second before PLAY is pressed: the ticket (coin: a coin), capsule or fuse going into the machine; its mark is insert.
 --   only: stop a second into the game
 -- leave: also the claw taking the toy to the pad; line: to the ceiling line instead; again: not a first win
 -- Then: node tools/claw/render.mjs <out.json> <folder> (see that file)
@@ -155,18 +155,21 @@ Mock.require(shared:FindFirstChild("Traits")).roll = function()
 	return roll[1], roll[2]
 end
 -- and the asked cards come up
-if args.cards and args.drop then
-	local Drop = Mock.require(shared:FindFirstChild("Drop"))
-	local real = Drop.roll
-	Drop.roll = function(economy, lit, random)
-		local rolls = real(economy, lit, random)
-		local i = 0
-		for id in string.gmatch(args.cards, "[%w_]+") do
-			i += 1
-			rolls.cards[i] = { id = id, pegs = if id == "gold" then Drop.light(economy.Drop.cardPegs, lit, math.random) else nil }
-		end
-		return rolls
+local TOYS = if args.drop then 7 elseif args.cannon then 23 else nil -- on show there; the claw deals its own way
+local function cardOf(word: string): any
+	local Drift, K = Mock.require(shared:FindFirstChild("Drift")), Mock.require(shared:FindFirstChild("Config")).Claw
+	local id, what = string.match(word, "^(%a+)_?(.*)$")
+	-- a face of a die (push_left, hold, gold, pull, star; gust_left, pegs, bigball and the like at the other
+	-- machines) or a star special (trait_golden, twin, scramble)
+	local face = if id == "gust" then word elseif id == "push" then what elseif id == "trait" or id == "twin" or id == "scramble" then "star" else id
+	local stars = if id == "trait" or id == "twin" then 3 elseif id == "scramble" then 4 else 1
+	local at = K.Cells[spot]
+	local card = Drift.card(K, face, TOYS or #K.Cells, math.random, stars, id, { x = at[1], z = at[2] })
+	card.trait = if what ~= "" and id ~= "push" and id ~= "gust" then what else card.trait
+	if not card.trait and (id == "enchant" or id == "bigbang" or id == "divine") then
+		card.trait = "galaxy"
 	end
+	return card
 end
 -- the asked toy stands on the asked spot from the start, as the server sees it
 if args.toy or args.size or args.trait then
@@ -208,7 +211,7 @@ Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 Mock.Instance.new("Humanoid", character)
 player.Character = character
 saves.put(9, { Data = { version = Mock.require(shared:FindFirstChild("Rules")).VERSION, coins = 5000000, starter = true,
-	grabs = 1, diceKind = tonumber(args.kind or "1"), diceCount = math.max(tonumber(args.dice or "3") :: number, #string.split(args.cards or "", ",")), tier = if args.cannon then math.max(tier, 6) else tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, tickets = if args.coin then 0 else 5, workerTickets = 5, fuses = 5, cannonTier = if args.cannon then tier else nil, cannonStage = if args.cannon then tonumber(args.stage or "2") else nil, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = if args.claw then { claw = tonumber(args.claw) } else {},
+	grabs = if args.first then 0 else 1, diceKind = tonumber(args.kind or "1"), diceCount = math.max(tonumber(args.dice or "3") :: number, #string.split(args.cards or "", ",")), tier = if args.cannon then math.max(tier, 6) else tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, tickets = if args.coin then 0 else 5, workerTickets = 5, fuses = 5, cannonTier = if args.cannon then tier else nil, cannonStage = if args.cannon then tonumber(args.stage or "2") else nil, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = if args.claw then { claw = tonumber(args.claw) } else {},
 	pad = if args.line then { id = "burger_frog", mult = 1, removed = 0 } else nil,
 	stash = if args.line then { { id = "ramen_panda", mult = 1, removed = 0 }, { id = "boba_axolotl", mult = 1, removed = 0 } } else {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
@@ -220,21 +223,10 @@ for _, model in Mock.workspace.Factories:GetChildren() do
 	plot = if model:GetAttribute("Owner") == 9 then model else plot
 end
 local claw = ClawPlayer.new(player, plot)
-if args.cards and not args.drop then
-	local Drift, K = Mock.require(shared:FindFirstChild("Drift")), Mock.require(shared:FindFirstChild("Config")).Claw
+if args.cards then
 	claw.cards = {}
 	for word in string.gmatch(args.cards, "[%w_]+") do
-		local id, what = string.match(word, "^(%a+)_?(.*)$")
-		-- a face of a die (push_left, hold, gold, pull, star) or a star special (trait_golden, twin, scramble)
-		local face = if id == "push" then what elseif id == "trait" or id == "twin" or id == "scramble" then "star" else id
-		local stars = if id == "trait" or id == "twin" then 3 elseif id == "scramble" then 4 else 1
-		local at = K.Cells[spot]
-		local card = Drift.card(K, face, #K.Cells, math.random, stars, id, { x = at[1], z = at[2] })
-		card.trait = if what ~= "" and id ~= "push" then what else card.trait
-		if not card.trait and (id == "enchant" or id == "bigbang" or id == "divine") then
-			card.trait = "galaxy"
-		end
-		table.insert(claw.cards, card)
+		table.insert(claw.cards, cardOf(word))
 	end
 end
 
@@ -279,9 +271,11 @@ local function collect(): { any }
 	take(Mock.workspace:FindFirstChild(if args.chute then "ChuteRide" elseif args.cannon then "CannonToys" elseif args.drop then "DropToys" else "ClawToys"))
 	take(Mock.workspace:FindFirstChild("PrizeChamber"))
 	take(Mock.workspace:FindFirstChild("ClawDice"))
-	-- what goes into the machine, and the stands it comes from
-	for _, name in { "TicketStand", "CapsuleStand", "FuseStand" } do
-		take(plot:FindFirstChild(name))
+	-- what goes into the machine
+	for _, child in Mock.workspace:GetChildren() do
+		if child.Name == "Play" then
+			take(child)
+		end
 	end
 	take(Mock.workspace:FindFirstChild("Inserting"))
 	local glow = Mock.workspace:FindFirstChild("IntakeGlow")
@@ -297,7 +291,7 @@ local function collect(): { any }
 end
 local room = {}
 local ownParts = {}
-for _, moving in { machine, plot:FindFirstChild("TicketStand"), plot:FindFirstChild("CapsuleStand") or machine, plot:FindFirstChild("FuseStand") or machine, if args.leave then plot:FindFirstChild("Conveyor") else machine, if args.leave then plot:FindFirstChild("Toy") else machine } do
+for _, moving in { machine, if args.leave then plot:FindFirstChild("Conveyor") else machine, if args.leave then plot:FindFirstChild("Toy") else machine } do
 	for _, d in moving:GetDescendants() do
 		ownParts[d] = true
 	end
@@ -432,10 +426,14 @@ if not args.insert then
 	start()
 end
 local step, tick = Mock.step, 0
+local eye: any = nil -- where the player looks from before the game takes the camera
 Mock.step = function(seconds: number)
 	local finish = Mock.now + seconds
 	while Mock.now < finish - 1e-9 do
 		step(1 / 60)
+		if eye then
+			Mock.workspace.CurrentCamera.CFrame = eye
+		end
 		tick += 1
 		if tick % 2 == 0 then
 			loops(1 / 30)
@@ -443,14 +441,43 @@ Mock.step = function(seconds: number)
 		end
 	end
 end
+-- every word on a button
+local function wordsOn(button: any): string
+	local out = button.Text or ""
+	for _, d in button:GetDescendants() do
+		out ..= if d.ClassName == "TextLabel" then " " .. (d.Text or "") else ""
+	end
+	return out
+end
 if args.insert then
-	-- the player stands at the stand, seen from behind
-	local stand = plot:FindFirstChild(if args.cannon then "FuseStand" elseif args.drop then "CapsuleStand" else "TicketStand")
-	local top = Mock.require(shared:FindFirstChild("Models"):FindFirstChild("PlayStandModels")).Top
-	local at = stand:GetAttribute("Origin") * roblox.CFrame.new(0, top, 0)
-	Mock.workspace.CurrentCamera.CFrame = roblox.CFrame.lookAt(at * roblox.Vector3.new(-1, 5.5, 14), at * roblox.Vector3.new(-3, 1.5, 0))
+	-- past the title screen, to the machine, seen from behind: its card opens, PLAY is pressed, and the server
+	-- answers a quarter of a second later, as in a real game
+	for _, d in player:FindFirstChild("PlayerGui"):GetDescendants() do
+		if d.ClassName == "TextButton" and d.Interactable ~= false and string.find(wordsOn(d), "^%s*PLAY%s*$") then
+			d.Activated:Fire()
+			break
+		end
+	end
+	local at = machine:GetAttribute("Origin")
+	local point = machine:FindFirstChild("PromptPoint", true)
+	player.Character:FindFirstChild("HumanoidRootPart").CFrame = roblox.CFrame.new(point.Position + roblox.Vector3.new(0, 1, 0))
+	Mock.step(1)
+	eye = roblox.CFrame.lookAt(at * roblox.Vector3.new(-1, 8.5, 21), at * roblox.Vector3.new(1.5, 5, 0))
+	local prompts = game_:GetService("ProximityPromptService")
+	local base = string.sub(machine.Name, 1, -8)
+	local play = point:FindFirstChild(base)
+	for _, name in { base, base .. "Odds" } do
+		prompts.PromptShown:Fire(point:FindFirstChild(name), roblox.Enum.ProximityPromptInputType.Keyboard)
+	end
+	table.clear(frames)
+	table.clear(known)
+	lastGui = ""
+	Mock.step(1)
 	mark("insert")
-	start()
+	prompts.PromptTriggered:Fire(play, player)
+	Mock.step(0.25)
+	eye = nil
+	play.Triggered:Fire(player)
 end
 local function filmClaw()
 	mark("aim")
@@ -477,6 +504,13 @@ local function filmCannon()
 		bound.ToyCannon("ToyCannon", if down then Enum.UserInputState.Begin else Enum.UserInputState.End, { KeyCode = Enum.KeyCode[name] })
 	end
 	local aim = claw.last.cannonAim
+	mark("cards")
+	local CannonGame = Mock.require(client:FindFirstChild("CannonGame"))
+	while CannonGame.phase() == "dice" do
+		Mock.step(1 / 30)
+	end
+	local rolled = claw.last.cannonRolls
+	local rules = Cannon.rules(Economy, rolled.cards, rolled.hits[#rolled.hits] - aim.start)
 	-- turns for a moment, then holds until letting go would hit, or miss
 	local ball = 0
 	local yaw = 0
@@ -498,8 +532,8 @@ local function filmCannon()
 		for _ = 1, 300 do
 			Mock.step(1 / 30)
 			local held = Mock.now - began
-			local flight = real(Economy, aim.toys, { yaw = yaw, power = Cannon.power(Economy, held), at = Mock.now - aim.start }, aim.winds[ball])
-			if held > 0.9 and wantRow(flight.hit and aim.toys[flight.hit].row) then
+			local flight = real(rules, rolled.toys, { yaw = yaw, power = Cannon.power(rules, held), at = Mock.now - aim.start }, rolled.winds[ball])
+			if held > 0.9 and wantRow(flight.hit and rolled.toys[flight.hit].row) then
 				break
 			end
 		end
@@ -548,10 +582,9 @@ local function filmDrop()
 		return
 	end
 	Mock.step(1 / 20)
-	local rolls = claw.last.dropRolls.rolls
-	Mock.step(K.CardIn + K.Ready)
-	for _, card in rolls.cards do
-		Mock.step(if card.id == "none" then K.Card * 0.6 else K.Card)
+	local DropGame = Mock.require(client:FindFirstChild("DropGame"))
+	while DropGame.phase() == "cards" do
+		Mock.step(1 / 30)
 	end
 	mark("fall")
 	local begins = Mock.now
@@ -593,7 +626,7 @@ local function filmChute()
 	mark("shown")
 end
 if args.only then
-	Mock.step(1.8)
+	Mock.step(2)
 elseif args.chute then
 	filmChute()
 elseif args.cannon then

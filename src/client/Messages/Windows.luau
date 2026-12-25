@@ -5,14 +5,21 @@ local StateDelta = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 
 local Client = script.Parent.Parent
 local Builds = require(Client.Builds)
+local DailyWindow = require(Client.DailyWindow)
 local Deals = require(Client.Deals)
 local GearStands = require(Client.GearStands)
-local PlayStand = require(Client.PlayStand)
+local Plays = require(Client.Plays)
 local UpgradeCard = require(Client.UpgradeCard)
+local UpgradeStand = require(Client.UpgradeStand)
 local Hud = require(Client.Hud)
 local KeeperShow = require(Client.KeeperShow)
 local Rebirth = require(Client.Rebirth)
 local Settings = require(Client.Settings)
+local ShopStands = require(Client.ShopStands)
+-- a pass bag's stand shows the pass in the Robux SHOP, where Roblox's own window sells it
+ShopStands.openShop = function(item: string)
+	Hud.open("shop", { tab = "passes", item = item })
+end
 local SoundLab = require(Client.SoundLab)
 local Voxels = require(Client.Voxels)
 
@@ -31,14 +38,17 @@ return {
 		Hud.setState(data)
 		Deals.setState(data)
 		Builds.setState(data)
-		PlayStand.setState(data)
+		Plays.setState(data)
+		ShopStands.setState(data)
 		UpgradeCard.setState(data)
+		UpgradeStand.setState(data)
 		KeeperShow.setState(data)
 		Voxels.setState(data)
 		Rebirth.setState(data)
+		DailyWindow.onState(data)
 	end,
-	playStand = function(data)
-		Hud.playStand(data.play)
+	playMachine = function(data)
+		Hud.playMachine(data.play)
 	end,
 	openMachine = function()
 		Hud.open("machine")

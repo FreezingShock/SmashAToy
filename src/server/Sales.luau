@@ -44,4 +44,17 @@ function Sales.sell(session: Session, at: Vector3?)
 	session.dirty = true
 end
 
+local WALK_IN = 9 -- studs from the counter's prompt, as far as the prompt itself reaches
+
+-- A new player's first sale needs no button: walking up to their counter is enough (Nate).
+function Sales.walkUp(session: Session, root: BasePart?)
+	local point = session.plot.prompts.sell.Parent :: BasePart?
+	if session.data.sold or session.data.bagValue < 1 or not root or not point then
+		return
+	end
+	if (root.Position - point.Position).Magnitude <= WALK_IN then
+		Sales.sell(session, point.Position)
+	end
+end
+
 return Sales

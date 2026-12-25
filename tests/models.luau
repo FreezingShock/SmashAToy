@@ -20,7 +20,7 @@ do
 	for _, entry in Catalog.List do
 		check(not ids[entry.id], entry.id .. " is listed once")
 		ids[entry.id] = true
-		check(#entry.parts > 0 and #entry.parts <= (if entry.kind == "clawstage" then 480 else 400), entry.id .. " part count")
+		check(#entry.parts > 0 and #entry.parts <= (if entry.id == "winter_great_tree" then 700 elseif entry.kind == "clawstage" then 480 else 400), entry.id .. " part count")
 		for _, part in entry.parts do
 			check(part.size[1] > 0 and part.size[2] > 0 and part.size[3] > 0, entry.id .. " has a flat part")
 		end

@@ -8,9 +8,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PopupDeals = require(Shared:WaitForChild("PopupDeals"))
 local Store = require(Shared:WaitForChild("Store"))
 
+local DailyWindow = require(script.Parent.DailyWindow)
 local DealCard = require(script.Parent.DealCard)
 local DealPopup = require(script.Parent.DealPopup)
-local Ui = require(script.Parent.Ui)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Meter = require(script.Parent.Meter)
@@ -123,7 +123,7 @@ local function openFull(offer: PopupDeals.Offer, walk: (() -> ())?)
 end
 
 local function undisturbed(): boolean
-	return not Hud.fighting() and not Meter.frenzied() and not Teleport.active() and not RewardsWindow.opening() and not ShopCart.paying()
+	return not Hud.fighting() and not Meter.frenzied() and not Teleport.active() and not RewardsWindow.opening() and not DailyWindow.opening() and not ShopCart.paying()
 end
 
 -- The player is `missing` coins short of something they tried to buy. True when a deal opened, which says so itself.
@@ -143,7 +143,7 @@ local function drawSmall()
 	local one = small :: any
 	local parent, compact, slot = Hud.dealSlot()
 	Hud.dealing(true)
-	local card = DealPopup.small(parent, compact, slot, state, Workspace:GetServerTimeNow(), one.offer, {
+	one.card = DealPopup.small(parent, compact, slot, state, Workspace:GetServerTimeNow(), one.offer, {
 		buy = buy,
 		no = function()
 			no(one.offer.id)
@@ -154,13 +154,6 @@ local function drawSmall()
 			end
 		end,
 	})
-	-- kept small beside the play (Nate): drawn at full size and shrunk into its corner
-	Ui.make("UIScale", { Name = "Shrink", Scale = slot.scale, Parent = card.root })
-	if not slot.right then
-		-- it shrinks toward its bottom right corner, which moves in to keep it centred
-		card.root.Position = UDim2.new(0.5, slot.width * slot.scale / 2, 1, -slot.bottom)
-	end
-	one.card = card
 end
 
 local AWAY: PopupDeals.Offer = {
@@ -214,7 +207,7 @@ end
 
 local function moment(): PopupDeals.Now
 	local charges = state.store.charges
-	return { now = os.clock(), clock = Workspace:GetServerTimeNow(), tier = state.tier, hits = Hud.hitsLeft(),
+	return { now = os.clock(), clock = Workspace:GetServerTimeNow(), tier = state.tier, won = next(state.won or {}) ~= nil, hits = Hud.hitsLeft(),
 		nukes = charges.nuke or 0, frenzies = charges.frenzy or 0, doubled = (state.store.boosts.double or 0) > 0, sells = sells }
 end
 

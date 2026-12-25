@@ -32,8 +32,9 @@ local Flush = require(Shared.Flush)
 local PixelSign = require(script.Parent.PixelSign)
 local RebirthStand = require(script.Parent.RebirthStand)
 local SellStand = require(script.Parent.SellStand)
-local PlayStand = require(script.Parent.PlayStand)
-local PlayStands = require(Shared.PlayStands)
+local PlayPrompts = require(script.Parent.PlayPrompts)
+local ToyMachines = require(Shared.ToyMachines)
+local UpgradeStand = require(script.Parent.UpgradeStand)
 local KeeperShelf = require(script.Parent.KeeperShelf)
 local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
@@ -243,7 +244,11 @@ local function buildPlot(root: Folder, index: number): Plot
 	local accent = ArcadeColors.of(index)
 	local model = Build.model(root, "Plot" .. index)
 
-	local sign = Entrance.build(folder(model, "Front"), origin, accent)
+	local front = folder(model, "Front")
+	local sign = Entrance.build(front, origin, accent)
+	-- the lintel and marquee over the doorway: low enough to catch the camera of someone walking in
+	Ceiling.low(front, origin * CFrame.new(0, (Layout.door.height + Layout.wall.height) / 2, Layout.roomSize / 2 + 1.8),
+		Vector3.new(37, Layout.wall.height - Layout.door.height + 1, 4))
 	local shell = folder(model, "Shell")
 	buildShell(shell, origin, accent, 0)
 
@@ -255,25 +260,20 @@ local function buildPlot(root: Folder, index: number): Plot
 	machine:SetAttribute("Origin", clawAt)
 	machine.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 	local clawPoint = machine:FindFirstChild("PromptPoint", true) :: BasePart
-	-- the machine's own prompt upgrades it, on a card the owner's client draws (UpgradeCard)
-	local function upgradePrompt(point: BasePart, id: string, name: string): ProximityPrompt
-		local prompt = Build.prompt(point, name, "Upgrade", "Machine", "machine", { UpgradeCard = id })
-		return prompt
-	end
-	local upPrompt = upgradePrompt(clawPoint, "claw", "ClawUpgrade")
+	-- a play starts at the machine, and the stand beside it upgrades it (Nate)
+	local clawPlay, clawOdds = PlayPrompts.build("claw", clawPoint)
 
 	-- the other two: the owner's client moves their parts and shows the toys in them
-	local function machinePair(id: string, name: string): (Model, ProximityPrompt)
+	local function machinePair(id: string, name: string): (Model, ProximityPrompt, ProximityPrompt)
 		local at = itemFrame(origin, item(Layout.items, id))
 		local made = spawnModel(model, id .. "_machine", at)
 		made.Name = name .. "Machine"
 		made:SetAttribute("Origin", at)
 		made.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
-		local buyPrompt = upgradePrompt(made:FindFirstChild("PromptPoint", true) :: BasePart, id, name .. "Upgrade")
-		return made, buyPrompt
+		return made, PlayPrompts.build(id, made:FindFirstChild("PromptPoint", true) :: BasePart)
 	end
-	local drop, dropUpPrompt = machinePair("drop", "Drop")
-	local cannon, cannonUpPrompt = machinePair("cannon", "Cannon")
+	local drop, dropPlay, dropOdds = machinePair("drop", "Drop")
+	local cannon, cannonPlay, cannonOdds = machinePair("cannon", "Cannon")
 
 	local chuteAt = itemFrame(origin, item(Layout.items, "chute"))
 	local chute = spawnModel(model, "worker_chute", chuteAt)
@@ -291,8 +291,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	GearStands.build(model, function(spec)
 		return itemFrame(origin, spec)
 	end, accent)
-	-- a play starts at the stand beside its machine
-	local play = PlayStand.build(model, function(spec)
+	local upgrade = UpgradeStand.build(model, function(spec)
 		return itemFrame(origin, spec)
 	end)
 	local keeperPrompt = KeeperShelf.build(model, itemFrame(origin, item(Layout.items, "keepers")))
@@ -336,7 +335,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		toy = folder(model, "Toy"),
 		decor = folder(model, "Decor"),
 		sign = sign,
-		prompts = { claw = play.claw, clawOdds = play.clawOdds, drop = play.drop, dropOdds = play.dropOdds, cannonOdds = play.cannonOdds, clawUp = upPrompt, dropUp = dropUpPrompt, cannon = play.cannon, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt, blueprint = blueprintPrompt },
+		prompts = { claw = clawPlay, clawOdds = clawOdds, drop = dropPlay, dropOdds = dropOdds, cannon = cannonPlay, cannonOdds = cannonOdds, clawUp = upgrade.claw, dropUp = upgrade.drop, cannonUp = upgrade.cannon, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt, blueprint = blueprintPrompt },
 	}
 end
 
@@ -356,8 +355,7 @@ end
 function World.skinClaw(plot: Plot, rarity: string, stage: number)
 	plot.prompts.claw:SetAttribute("PromptRarity", rarity) -- the prompt wears the machine's rarity
 	plot.prompts.clawOdds:SetAttribute("PromptRarity", rarity)
-	PlayStand.dress(plot.model, "tickets", rarity)
-	PlayStand.beside(plot.model, "tickets", PlayStands.reach(ClawMachines.parts(rarity, stage)))
+	UpgradeStand.dress(plot.model, "claw", rarity, stage, ToyMachines.reach(ClawMachines.parts(rarity, stage)))
 	local id = ClawMachines.id(rarity, stage)
 	if plot.machine:GetAttribute("Look") == id then
 		return
@@ -391,15 +389,14 @@ local function skin(plot: Plot, machine: Model, prompt: ProximityPrompt, models:
 end
 
 function World.skinDrop(plot: Plot, rarity: string, stage: number)
-	PlayStand.dress(plot.model, "capsules", rarity)
-	PlayStand.beside(plot.model, "capsules", PlayStands.reach(DropMachines.parts(rarity, stage)))
+	plot.prompts.dropOdds:SetAttribute("PromptRarity", rarity)
+	UpgradeStand.dress(plot.model, "drop", rarity, stage, ToyMachines.reach(DropMachines.parts(rarity, stage)))
 	skin(plot, plot.drop, plot.prompts.drop, DropMachines, rarity, stage)
 end
 
 function World.skinCannon(plot: Plot, rarity: string, stage: number)
 	plot.prompts.cannonOdds:SetAttribute("PromptRarity", rarity)
-	PlayStand.dress(plot.model, "fuses", rarity)
-	PlayStand.beside(plot.model, "fuses", PlayStands.reach(CannonMachines.parts(rarity, stage)))
+	UpgradeStand.dress(plot.model, "cannon", rarity, stage, ToyMachines.reach(CannonMachines.parts(rarity, stage)))
 	skin(plot, plot.cannon, plot.prompts.cannon, CannonMachines, rarity, stage)
 end
 
@@ -435,7 +432,7 @@ function World.setSize(plot: Plot, level: number)
 		model:PivotTo(shiftOf(spec) * model:GetPivot())
 	end
 	GearStands.shift(plot.model, shiftOf)
-	PlayStand.shift(plot.model, shiftOf)
+	UpgradeStand.shift(plot.model, shiftOf)
 	WallSigns.shift(plot.model, shiftOf)
 	KeeperShelf.shift(plot.model, shiftOf(item(Layout.items, "keepers")))
 	Stations.setLevel(plot, level)
@@ -598,7 +595,6 @@ local function buildHall(root: Folder): Hall
 	Decor.hall(hall)
 	Belts.build(hall)
 	Showcase.hall(hall)
-	WinterShell.build(hall) -- last: it lies on everything else
 
 	local spawn = SpawnPad.build(hall)
 
@@ -636,6 +632,7 @@ function World.build(): ({ Plot }, Hall)
 		plots[i] = buildPlot(root, i)
 		World.firstMachines(plots[i])
 	end
+	WinterShell.build(hall.model) -- last: it lies round everything else
 	return plots, hall
 end
 

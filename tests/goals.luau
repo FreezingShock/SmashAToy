@@ -62,6 +62,10 @@ id, goal = step({ bagValue = 40, bagVoxels = 110 })
 check(id == "sell" and goal.target == "sell" and goal.count == "BAG 50%", "selling")
 id, goal = step({ bagValue = 195, bagVoxels = 1200, endless = true, capacity = 1e9, load = 450 })
 check(id == "sell" and goal.count == "1,200 PARTS" and not goal.progress, "a bag that never fills shows its parts, not a share")
+for held, said in { [399.9999999999991] = "400 PARTS", [1200.4] = "1,200 PARTS", [1.0000000001] = "1 PART" } do
+	id, goal = step({ bagValue = 195, bagVoxels = held, endless = true, capacity = 1e9, load = 450 })
+	check(goal.count == said, `{held} in the bag reads {goal.count}, not {said}`)
+end
 id, goal = step({ bagValue = 90, bagVoxels = 220, toy = { name = "x", left = 1, total = 2 } })
 check(id == "sell" and goal.count == "BAG FULL", "a full bag does not come first")
 id, goal = step({ stash = { {} } })
@@ -171,6 +175,14 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 		return button:FindFirstChild("Body"):FindFirstChild("Label").Text
 	end
 	check(quest.root.Visible and find("Done") == nil, "a first draw celebrates")
+	-- the road stands over the card from the first claw win, and a press shows all of it
+	check(find("Road").Visible and string.find(find("NextWords").Text, "NEXT: COMMON II", 1, true), "no road after the first win")
+	find("RoadButton").Activated:Fire()
+	check(opened[1] == "progress", "the road does not open PROGRESS")
+	table.clear(opened)
+	quest.draw(state({ grabs = 0, won = {} }))
+	check(not find("Road").Visible and not find("UpNext").Visible, "a road before the first claw win")
+	quest.draw(state())
 	check(press(40) == "SHOW ME" and shown == 1, "far from the claw")
 	check(press(8) == "PLAY" and played == 1 and #opened == 0, "no PLAY at the claw")
 	check(press(300) == "MY ARCADE" and homes == 1, "no way home")
@@ -198,17 +210,6 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	check(find("Done") == nil, "going backwards is not finishing")
 	quest.setVisible(false)
 	check(not quest.root.Visible, "the guide switch does not hide it")
-end
-
-do -- the line over the card: what to save for, from the first claw win on
-	local base = { grabs = 1, won = { biscuit_bot = 1 }, coins = 100, clawStage = 1, clawTier = 1, tier = 1, tools = {}, upgrades = {}, rebirths = 0, perks = {} }
-	local smash = { step = 2, words = "", short = "", target = "pad" }
-	local saving = Goals.saving(base, smash)
-	check(saving ~= nil and saving.cost > 0 and saving.progress > 0, "nothing to save for after the first win")
-	check(Goals.saving(base, { step = 1, words = "", short = "", target = "clawUp" }) == nil, "said twice while the card asks to buy it")
-	local new = table.clone(base)
-	new.grabs, new.won = 0, {}
-	check(Goals.saving(new, smash) == nil, "shown before the first claw win")
 end
 
 print(`OK: {passed} checks passed`)

@@ -1,4 +1,4 @@
--- lune run tools/arcade/export <out folder>     (from the game folder)
+-- lune run tools/arcade/export <out folder> [winter] [the toy machines' rarity and stage, like Mythic 3, or new, or new pad for the smash zone alone]     (from the game folder)
 -- A whole Arcade at each of its five stages, exactly as shared/ArcadeLooks makes it, for tools/arcade/shoot.mjs.
 -- Writes arcade.json, and sign.json for render.mjs, whose pictures arcade.json names.
 local fs = require("@lune/fs")
@@ -10,17 +10,36 @@ local Mock = require("../../tests/mock")
 local write = require("../ui-preview/write")
 
 local out = process.args[1]
+Mock.require(Arcade.shared:FindFirstChild("Winter")).enabled = process.args[2] == "winter"
 Mock.require(Arcade.shared:FindFirstChild("ArcadeColors")).List[1].color = roblox.Color3.fromHex("#1E96FF")
 local game = Arcade.start()
 game.enter()
-local plot = Mock.require(Arcade.server.Sessions).all[game.player].plot
+Mock.require(Arcade.client:FindFirstChild("Settings")).set("particles", 1) -- a computer's room, with the small pieces
+local session = Mock.require(Arcade.server.Sessions).all[game.player]
+local plot = session.plot
 local World = Mock.require(Arcade.server.World)
-World.skinCannon(plot, "Legendary", 1)
+local rarity, stage = process.args[3], tonumber(process.args[4]) or 1
+World.skinCannon(plot, if rarity == "Mythic" or rarity == "Divine" then rarity else "Legendary", stage)
+if rarity and rarity ~= "new" then
+	World.skinClaw(plot, rarity, stage)
+	World.skinDrop(plot, rarity, stage)
+end
 World.setStage(plot, 4, true, false)
 Mock.workspace.CurrentCamera.CFrame = plot.origin * roblox.CFrame.new(0, 14, 30)
 Mock.step(2)
 
 local Looks = Mock.require(Arcade.shared:FindFirstChild("ArcadeLooks"))
+-- "new" is a new player's room, as their own screen shows it: only what stands, and the buttons
+local new = process.args[3] == "new"
+if new then
+	table.clear(session.data.built)
+	session.data.built.pad, session.data.built.sell = true, process.args[4] ~= "pad"
+	session.dirty = true
+	Mock.require(Arcade.server.Room).refresh(session)
+	Mock.step(12)
+	Mock.workspace.CurrentCamera.CFrame = plot.origin * roblox.CFrame.new(0, 14, 30)
+	Mock.step(4)
+end
 local AREAS = { "floor", "walls", "roof", "beams", "signs", "smash", "bench", "sell", "collection", "workers", "decor" }
 local room, back = plot.model, plot.origin:Inverse()
 
@@ -50,9 +69,12 @@ for _, area in AREAS do
 end
 sources.table, objects.table = {}, {} -- the Blueprint Table
 local signs, boards = {}, {}
+local function shown(d: any): boolean
+	return (d.LocalTransparencyModifier or 0) < 0.5
+end
 local taken = {}
 for _, d in room:GetDescendants() do
-	if d:IsA("BasePart") then
+	if d:IsA("BasePart") and not new then
 		taken[d] = true
 		local area = Looks.areaOf(room, d)
 		local material = rawget(d, "_props").Material
@@ -66,9 +88,9 @@ for _, d in room:GetDescendants() do
 end
 -- what the player's own screen adds: toys in the machines and on the shelves, claws over the zones
 for _, d in Mock.workspace:GetDescendants() do
-	if d:IsA("BasePart") and not taken[d] and (d.Transparency or 0) < 0.98 and d.Color then
+	if d:IsA("BasePart") and not taken[d] and shown(d) and (d.Transparency or 0) < 0.98 and d.Color then
 		local at = (back * d.CFrame).Position
-		if math.abs(at.X) < 47.5 and math.abs(at.Z) < 47.5 and at.Y > -1 then
+		if math.abs(at.X) < (if new then 49 else 47.5) and math.abs(at.Z) < (if new then 49 else 47.5) and at.Y > -1 then
 			local material = rawget(d, "_props").Material
 			table.insert(fixed, row(back * d.CFrame, d.Size, d.Color, if material then material.Name else "SmoothPlastic", shape(d), d.Transparency or 0, 0))
 		end
@@ -79,13 +101,16 @@ for name, screen in write.signs({ room }, boards) do
 end
 local pictures = {}
 for _, b in boards do
-	if b.sign and b.sign.picture then
+	if b.sign and b.sign.picture and not new then
 		table.insert(pictures, { cf = row(back * roblox.CFrame.new(table.unpack(b.cf)), roblox.Vector3.zero, roblox.Color3.new(), "", "", 0, 0)[1], size = b.size, face = b.sign.face, picture = b.sign.picture })
 	end
 end
 for _, area in AREAS do
 	local list, stages = sources[area], {}
 	local function find(name: string): { any }
+		if area == "decor" then
+			return Looks.whole(room:FindFirstChild(name), back)
+		end
 		local found = {}
 		for _, source in list do
 			if source.name == name then
@@ -110,7 +135,7 @@ for _, area in AREAS do
 		for _, piece in pieces do
 			table.insert(parts, row(piece.at, piece.size, piece.color, piece.material, piece.shape or "Block", piece.clear or 0, piece.shine or 0))
 		end
-		stages[stage] = parts
+		stages[stage] = if new then {} else parts
 		print(area, stage, `{#list} parts repainted, {#pieces} added`)
 	end
 	areas[area] = stages

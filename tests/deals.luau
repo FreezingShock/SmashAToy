@@ -15,7 +15,7 @@ local function yes(): boolean
 	return true
 end
 local function now(more: { [string]: any }): any
-	local s: { [string]: any } = { now = 0, clock = 0, tier = 3, hits = 5, nukes = 0, frenzies = 0, doubled = false, sells = yes }
+	local s: { [string]: any } = { now = 0, clock = 0, tier = 3, won = true, hits = 5, nukes = 0, frenzies = 0, doubled = false, sells = yes }
 	for key, value in more do
 		s[key] = value
 	end
@@ -35,7 +35,8 @@ do
 		return false
 	end }) == nil, "nothing that can't be bought")
 	PopupDeals.sold(memory, true)
-	check(which(memory, { hits = 60 }) == "first_smash", "the first sale goes first")
+	check(which(memory, { hits = 0, won = false }) == nil, "the first sale's kit waits for the first claw win")
+	check(which(memory, { hits = 60 }) == "first_smash", "then it goes first")
 	PopupDeals.came(memory, { id = "first_smash" }, 0)
 	check(which(memory, { now = PopupDeals.Gap - 1, hits = 60 }) == nil, "a gap between two")
 	check(which(memory, { now = PopupDeals.Gap, hits = 60 }) == "mini_nuke", "then the next")
@@ -130,6 +131,7 @@ local function press(name: string)
 	Mock.step(1, 0.1)
 end
 data.sold, data.bagValue, data.bagVoxels = false, 50, 10
+data.won = { sir_quackers = 1 } -- the kit waits for a claw win
 Sales.sell(me, home)
 Mock.step(0.5)
 check(not find("SmallDeal"), "not on top of the sale")
@@ -179,7 +181,7 @@ Mock.step(4, 0.1)
 check(find("SmallDeal"), "another visit, another card")
 -- at a machine its upgrade card has the corner: the deal steps aside, keeps its time and comes back
 local prompts, clawPrompt = Mock.game:GetService("ProximityPromptService"), nil
-for _, d in game.find("ClawMachine"):GetDescendants() do
+for _, d in game.find("ClawStand"):GetDescendants() do
 	if d:IsA("ProximityPrompt") and d:GetAttribute("UpgradeCard") then
 		clawPrompt = d
 	end
