@@ -151,6 +151,25 @@ do
 		check(toy.Parent == queue, `{id}: still the same toy`)
 	end
 
+	-- a worker's toy arriving while yours waits is not held, and the camera follows yours
+	queue:ClearAllChildren()
+	play(0.1)
+	BeltQueue.hold(true)
+	local mine, cube = newWaiting("drop")
+	local theirs, other = newWaiting("drop")
+	theirs:SetAttribute("From", nil)
+	theirs:SetAttribute("Place", 4)
+	play(3)
+	check(cube.Position.Y < -20 and other.Position.Y > 0, "only your own toy waits for you")
+	local _, _, _, found = BeltQueue.held()
+	check(found.id == "drop", "and it is the one to watch")
+	BeltQueue.hold(false)
+	play(0.2)
+	check(BeltQueue.tripTime() < 0.5, "from the start of its trip")
+	play(5)
+	mine:Destroy()
+	theirs:Destroy()
+
 	-- skipped half way: straight to its place, whole, and the effects gone
 	queue:ClearAllChildren()
 	play(0.1)

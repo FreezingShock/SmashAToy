@@ -15,13 +15,17 @@ Saving needs **Game Settings > Security > Enable Studio Access to API Services**
 ## Loop
 
 1. Pick a rarity at the claw machine and pay. Steer the claw over a toy and drop it.
-2. Five wild cards roll, one after another, and move the claw or the toys. What the claw touches is always won.
+2. Pick the toy you want. Then the dice roll, and can move the claw or change the toy. What the claw touches is always won.
 3. The toy lands on your smash pad. Break it until only the hidden Core is left.
 4. Walk over the parts to bag them, and sell them at the bank in your room.
 5. Buy upgrades, weapons and bags, and take the claw machine from Common to Divine.
 
 Also in the game:
 
+- **[Build buttons](docs/areas/tycoon.md):** a new Arcade is bought thing by thing.
+- **[Dice](docs/areas/dice.md):** better kinds and more of them, up to a DIVINE ROLL.
+- **[The BOOK](docs/areas/book.md) and [charms](docs/areas/charms.md):** collect every toy, tool, machine, charm and trait.
+- **[Shop](docs/areas/shop.md):** UPGRADES for coins, and a separate SHOP for Robux.
 - **[Workers](docs/areas/workers.md):** ride the Worker Chute to roll for helpers, who smash, collect, sell and play the machines, and earn for up to 2 hours while you are away.
 - **[Toy Drop](docs/areas/drop.md):** smashing toys earns capsules, and each one drops through a peg board to win a toy.
 - **[Toy Cannon](docs/areas/cannon.md):** late in the game, fuses buy rounds of shooting toys off five shelves.

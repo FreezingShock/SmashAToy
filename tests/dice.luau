@@ -22,6 +22,7 @@ end
 local Config, Economy, DiceKinds, Drift, Odds = load("Config"), load("Economy"), load("DiceKinds"), load("Drift"), load("Odds")
 local Rules, Traits, RollScenes, Rarity, Effects = load("Rules"), load("Traits"), load("RollScenes"), load("Rarity"), load("Effects")
 local DiceModels = Mock.require(shared:FindFirstChild("Models"):FindFirstChild("DiceModels"))
+local Pool = load("Pool")
 local realRoll = Drift.roll
 local K, D = Config.Claw, Economy.Drift
 local MOST = D.start + #D.slots
@@ -189,6 +190,21 @@ for id, scene in RollScenes.List do
 		end
 	end
 end
+-- the whole throw is a cutscene of 2 to 3 seconds, with any number of dice and any ordinary special
+for count = D.start, D.start + #D.slots do
+	for _, special in { "none", "push", "star", "twin", "trait", "scramble" } do
+		local cards: { any } = { { id = special } }
+		for i = 2, count do
+			cards[i] = { id = if i % 2 == 0 then "push" else "none", way = "up" }
+		end
+		local hits = Drift.hits(K, cards, 0)
+		local took = hits[count] + Drift.show(K, cards[count]) + K.Drift.Settle
+		check(took >= 2 and took <= 3, `{count} dice with {special} take {took} s`)
+		for i = 2, count do
+			check(hits[i] > hits[i - 1], "one after another")
+		end
+	end
+end
 for _, trait in Traits.List do
 	check(RollScenes.Motifs[trait.id], trait.id .. " has a motif")
 end
@@ -333,6 +349,7 @@ do
 			end
 		end
 		check(string.find(table.concat(words, " "), DiceKinds.roll(card.id).title, 1, true), `{card.id} says its name: {table.concat(words, " | ")}`)
+		check(table.find(words, Pool.oneIn(1 / 5000)), `{card.id} counts up to its odds on the plate`)
 		show.stop()
 		check(not folder:FindFirstChild("Show") and #layer:GetChildren() == 0, card.id .. " cleans up")
 		folder:Destroy()

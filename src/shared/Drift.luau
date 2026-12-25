@@ -236,9 +236,9 @@ function Drift.become(cards: { Card }, prize: { id: string, trait: string?, size
 	return out
 end
 
--- seconds from the hit before a card, or from the wait, to this card's own
-function Drift.gap(config: any, card: Card): number
-	return (if card.id == "none" then config.Drift.Blank else config.Drift.Gap) + (config.Drift.Tease[Drift.rank(card)] or 0)
+-- seconds from the hit before a card, or from the wait, to this card's own, in a throw of `count` dice
+function Drift.gap(config: any, card: Card, count: number): number
+	return config.Drift.Rush / count + (config.Drift.Tease[Drift.rank(card)] or 0)
 end
 
 -- how long a card's effect plays before the next one may come
@@ -246,13 +246,13 @@ function Drift.show(config: any, card: Card): number
 	return config.Drift.Show[card.id] or 0
 end
 
--- when each card reaches the claw, for cards that start spinning at `start`
+-- when each card reaches the claw, for dice thrown at `start`
 function Drift.hits(config: any, cards: { Card }, start: number): { number }
 	local pace = config.Drift
-	local at = start + pace.Spin + pace.LockGap * (#cards - 1) + pace.Wait
+	local at = start + pace.Spin + pace.Stop + pace.Wait
 	local out = {}
 	for i, card in cards do
-		at += Drift.gap(config, card)
+		at += Drift.gap(config, card, #cards)
 		out[i] = at
 		at += Drift.show(config, card)
 	end

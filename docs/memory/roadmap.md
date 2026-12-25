@@ -4,7 +4,7 @@ Project-wide order of work. Gaps in one area live in its card under `docs/areas/
 
 ## Now: the first milestone
 
-A polished core loop with saving, the arcade map, the menus and the codex, tested with real players.
+A polished core loop with saving, the arcade map, the menus and the codex, tested with real players. The game is published and the shop is open (2026-12-24); later builds go live by [publishing](../guides/publishing.md).
 
 1. Finish and merge the work in progress (Nate, 2026-12-21), with a Studio pass on each build.
 2. Clear "Still to check" in `docs/studio-status.md`, most of all two players at once, phones and a controller.
@@ -13,12 +13,14 @@ A polished core loop with saving, the arcade map, the menus and the codex, teste
 5. Feel (`docs/reference/game-feel.md`): sound limits, a longer freeze on the last hit.
 6. Onboarding: a short skippable tutorial on top of the guide card.
 
-## Before publishing
+## Left over from launch
+
+Not confirmed as done:
 
 - Name search on Roblox and in the USPTO database.
 - Max players set to 6 in Game Settings.
 - Nate's picked sounds uploaded, the sound picker removed.
-- Roblox's paid random item rules rechecked, and everything under "Before it opens" in `docs/reference/shop.md`, if the shop opens too.
+- The open rows under "Launch checks" in `docs/reference/shop.md`.
 
 ## What the game still needs
 
