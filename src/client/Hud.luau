@@ -305,6 +305,9 @@ local function actions(): Panels.Actions
 	return {
 		send = send,
 		equip = function(id: string)
+			if state and state.resting and state.resting[id] then
+				send("keepTool", id) -- taken back out by hand: it stays on the hotbar
+			end
 			held = id
 			equip(id)
 		end,
@@ -1053,6 +1056,11 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		end,
 		openBag = function()
 			toggle("items")
+		end,
+		rested = function(ids: { string })
+			local tool = Tools.get(ids[1])
+			Popups.notice({ kind = "rested", tool = ids[1],
+				text = if #ids == 1 and tool then `{tool.name} moved to ITEMS` else `{#ids} weak weapons moved to ITEMS` })
 		end,
 	})
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui

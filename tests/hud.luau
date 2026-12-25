@@ -499,6 +499,17 @@ do
 		Hotbar.setState(state)
 		Mock.step(1)
 		check(not find("More") and not find("Page2"), `{at}: arrows with two tools`)
+		-- a weapon too weak to matter leaves the tray, but not while it is in hand
+		local second = Tools.List[3].id
+		state.tools = { [second] = true }
+		Hotbar.setState(state)
+		Hotbar.setTool(Tools.get(second))
+		state.resting = { hammer = true, [second] = true }
+		Hotbar.setState(state)
+		check(not find("Slot_hammer") and find("Slot_" .. second), `{at}: the weak weapons did not leave as they should`)
+		Hotbar.setTool(Tools.get("fists"))
+		check(not find("Slot_" .. second), `{at}: the weak weapon put away kept its slot`)
+		state.resting = nil
 		parent:Destroy()
 	end
 end

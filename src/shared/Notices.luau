@@ -52,6 +52,7 @@ Notices.Kinds = {
 	reward = { face = "violet", icon = "book", label = "SET COMPLETE", sound = "news_win", effect = "good", win = true, sold = true },
 	found = { face = "violet", icon = "book", label = "NEW IN YOUR BOOK", sound = "news_good", effect = "good", later = true, sold = true },
 	charm = { face = "yellow", icon = "star", label = "NEW CHARM", sound = "news_win", effect = "perfect", win = true, low = true, later = true, sold = true },
+	rested = { face = "grey", icon = "bag", label = "TOO WEAK NOW", sound = "news_info", later = true, sold = true },
 	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", sound = "news_win", effect = "perfect", win = true },
 	arcade = { face = "cyan", icon = "blueprint", label = "NEW LOOK", win = true, low = true }, -- a part of the Arcade reached a stage
 	room = { face = "lime", icon = "expand", label = "BIGGER ARCADE", sound = "news_win", effect = "perfect", win = true },
