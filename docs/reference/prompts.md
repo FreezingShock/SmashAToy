@@ -44,6 +44,8 @@ A buyer who talks and sells has one card with a row for each: the buttons in one
 | `PromptRow` | every row | 1, 2, ... from the top |
 | `PromptCard` | one | it names the card (`ObjectText`) and gives its icon and rim |
 | `PromptRowIcon` | rows, optional | the small picture in the button |
+| `PromptPriced`, `PromptPrice`, `PromptAfford` | rows, optional | room for a price, the price, and whether it can be paid |
+| `PromptHave` | a play's row | how many tickets, capsules or fuses are left |
 | `PromptLabel` | the card's, optional | a job label beside the name (skill `make-label`) |
 | `PromptCovers` | the card's, optional | the character model whose overhead name hides while the card is open |
 
@@ -57,7 +59,7 @@ Give the rows different `KeyboardKeyCode` and `GamepadKeyCode` (Roblox offers on
 
 The card wears the game's drawn pixel border (the `card` picture). Set `PromptRarity` to a rarity
 name on a prompt and it shows that rarity on its own pixel plate, with the border, pointer and key
-skirt in the same color. The claw machine's prompt gets it from `World.skinClaw`, so it always
+skirt in the same color. The prompts at the claw machine and its stand get it from `World.skinClaw`, so it always
 matches the machine.
 
 ## Keycap

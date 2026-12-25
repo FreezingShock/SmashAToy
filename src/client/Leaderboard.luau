@@ -310,9 +310,21 @@ function Leaderboard.fold()
 	end
 end
 
--- folds to its header while a deal card stands over it, and opens again after
+-- how far it reaches from the right edge and from the bottom, and how far up when folded to its header
+function Leaderboard.reach(): (number, number, number)
+	if not root or not at or at.players.chip then
+		return 0, 0, 0
+	end
+	local spot = at.players
+	return spot.right + spot.width, spot.bottom + root.Size.Y.Offset, spot.bottom + spot.pad * 2 + spot.head
+end
+
+-- folds to its header while a card stands over it (`who`: a deal, the UPGRADE card), and opens again after the last
 local tucked: string? = nil
-function Leaderboard.tuck(on: boolean)
+local over: { [string]: boolean } = {}
+function Leaderboard.tuck(on: boolean, who: string?)
+	over[who or "deal"] = if on then true else nil
+	on = next(over) ~= nil
 	if on and at and not at.players.chip and open[at.kind] then
 		if tucked then
 			open[tucked] = true -- the screen changed kind meanwhile

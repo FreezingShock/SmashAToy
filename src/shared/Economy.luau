@@ -75,9 +75,10 @@ Economy.Pool = {
 	top = { first = 0.00001, stages = { 1, 2, 4 } },
 	-- the top machine's share of the rarity two below its own, by stage (one below is what is left)
 	topLow = { 14, 10, 7 },
-	-- what every toy from a machine pays on top, by rarity and stage: the best machines give few top toys
+	-- what every toy from a machine pays on top, by rarity and stage: the best machines give few top toys.
+	-- Never less on a later stage of the same rarity: the UPGRADE card shows it (tests/claw_machines)
 	pay = {
-		{ 1, 1, 1 }, { 1.3, 1.25, 1.2 }, { 1.25, 1.2, 1.15 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.15, 1.15 }, { 1.3, 1.35, 1.45 }, { 2.4, 2.6, 2.9 },
+		{ 1, 1, 1 }, { 1.25, 1.25, 1.25 }, { 1.2, 1.2, 1.2 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.15, 1.15 }, { 1.3, 1.35, 1.45 }, { 2.4, 2.6, 2.9 },
 	},
 	ease = 1.5, -- each rarity above the machine's own is only this much tougher to break
 	stay = 3, -- plays a toy above the machine's rarity waits in the claw before it leaves

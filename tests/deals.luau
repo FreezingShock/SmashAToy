@@ -179,7 +179,7 @@ Mock.step(4, 0.1)
 check(find("SmallDeal"), "another visit, another card")
 -- at a machine its upgrade card has the corner: the deal steps aside, keeps its time and comes back
 local prompts, clawPrompt = Mock.game:GetService("ProximityPromptService"), nil
-for _, d in game.find("ClawMachine"):GetDescendants() do
+for _, d in game.find("ClawStand"):GetDescendants() do
 	if d:IsA("ProximityPrompt") and d:GetAttribute("UpgradeCard") then
 		clawPrompt = d
 	end

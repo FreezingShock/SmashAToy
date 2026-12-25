@@ -240,7 +240,7 @@ do
 	check(machine.ModelStreamingMode == roblox.Enum.ModelStreamingMode.PersistentPerPlayer
 		and table.find(machine:GetPersistentPlayers(), player) and #machine:GetPersistentPlayers() == 1,
 		"the machine stays loaded for its owner, and only its owner")
-	local point = plot:FindFirstChild("TicketStand"):FindFirstChild("PromptPoint")
+	local point = plot:FindFirstChild("ClawMachine"):FindFirstChild("PromptPoint", true)
 	local function toys(): number
 		local pitToys = Mock.workspace:FindFirstChild("ClawToys")
 		return if pitToys then #pitToys:GetChildren() else 0

@@ -18,7 +18,8 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Decision | Why | Who |
 |---|---|---|
 | One claw machine per room that changes to the picked rarity | Decision card | Nate |
-| One upgrade path at the sign: stage 1, 2, 3, then the next rarity. Not from PRIZES | Decision card | Nate |
+| Play at each toy machine, upgrade at the small stand beside it, which says the stage and grows with the machine | A thing that says UPGRADE should be what upgrades | Nate; about 4 by 9 studs, the arrow and the floating ticket are Claude's |
+| One upgrade path at the stand: stage 1, 2, 3, then the next rarity. Not from PRIZES | Decision card | Nate |
 | Stages 2 and 3 add 5% and 10% toy value | Decision card | Nate |
 | Plays cost coins; the claw takes what it touches and drops it in the hole; the reveal stays inside the machine | Nate's request | Nate; prices and the free play for broke players are Claude's |
 | A grab never loses the toy | A paid play always wins something | Claude |

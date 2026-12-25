@@ -217,7 +217,7 @@ local function openCorner(open: { number }, snug: { [number]: Vector3 }, room: {
 	local s = if room.yaw == 180 then -1 else 1
 	local _, back = Rooms.bounds(level)
 	for _, spec in Layout.items do
-		if spec.id == "fuses" then
+		if spec.id == "cannon-stand" then
 			local x, z = Rooms.position(spec, level)
 			local front = Layout.stations[1].z + back + Layout.roomSize / 2 + 5
 			local along = room.z + s * (z - spec.d / 2 + front) / 2

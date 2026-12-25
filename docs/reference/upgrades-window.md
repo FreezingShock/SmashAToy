@@ -16,13 +16,14 @@ The six gear upgrades also stand in every Arcade (Nate): on the door wall: a Wor
 
 ## The card you walk up to
 
-`src/client/UpgradeCard.luau` draws one card for the claw machine, Toy Drop, the Toy Cannon and all six gear stands. A prompt with the attribute `UpgradeCard` (`claw`, `drop`, `cannon` or `gear:<id>`) opens it.
+`src/client/UpgradeCard.luau` draws one card for the stands beside the claw machine, Toy Drop and the Toy Cannon, and for all six gear stands. A prompt with the attribute `UpgradeCard` (`claw`, `drop`, `cannon` or `gear:<id>`) opens it. Its picture, color band and face come from `CardKit`, shared with the PLAY cards and the shops' cards.
 
 - Nate's order (2026-12-23): the prompts' format without the icon, whole rarity labels, centered, and no hole where a part is missing.
 - Top to bottom: name with the steps done in the corner ("14/21"), label now and next (`Tag`), a bordered line for each number it changes, UPGRADE and MAX with their keys. No progress bar and no link at the bottom (Nate).
 - A value about coins wears a coin and its line is gold, a cost orange, bag room blue, the rest green (`unit` and `cost` of a row).
 - Short of coins: grey button and a bar with how many are left. It moves in place, because coins change all the time.
 - It arrives, sways, jumps and leaves exactly like the prompt that plays the machine: both use `PromptBody` with the same `enter` and `idle` (`PromptStyles`: `machine`, `gear`, `claw`, `capsule`, `fuse`). Nate asked for one behavior.
-- It floats over the thing with a pointer, and slides beside the player when it would cover them. On a phone it stays docked at the bottom.
+- On a computer it is a billboard at the thing, as the machines' prompts are, so it faces the camera and moves with the world (Nate). It hangs beside the thing with its pointer on it, on the side with more room that leaves the player in sight, and changes sides only when the other is clearly better. On a phone it stays docked at the bottom and its pointer follows the thing.
+- What it says is worked out only when the save changes, never every frame.
 - A new kind of thing returns a `Facts`; nothing in the drawing changes.
 - A tap in the first 0.4 seconds buys nothing. E or gamepad X buys one, R or Y as many as the coins reach.
