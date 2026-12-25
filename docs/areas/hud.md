@@ -4,7 +4,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [chat](../reference/chat.md) for the chat, [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `bash tools/test.sh hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh owner_boards players hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -12,8 +12,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - Pop-ups never cover the claw, prize or player.
 - Keep the play screen small and calm (Nate).
 - `Ui.text` raises sentences to TextSize 13: phones cannot read smaller.
-- A number that something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
-- Count a timer down in the client every frame.
+- Write a number something else animates with `Anim.set`, so `Ui.setCoins` rolls from what is shown.
+- Count timers down client-side, every frame.
 
 ## Lessons
 
@@ -25,7 +25,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - Text placed by drawn width: wait for scale 1, or every hit restarts it.
 - A badge reads by outline alone: judge at 42 px with its icon.
 - `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
-- Phones keep slots a thumb wide and page: shrunk slots are too small to tap.
+- Phones page slots: shrunk ones are too small to tap.
 - Phone pop-ups stack under the toy bar with no spare room: 28 more units push the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
 - A phone window with buttons along its foot returns `notices = kit.notices(compact, x)`, so pop-ups use its header.
 - Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so turning back mid-way reverses.
@@ -34,8 +34,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - A goal is reached where its prompt acts.
 - To `CoinFly` a 30 fps film is a slow device: step the mock at 1/60, twice a frame.
 - Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
-- Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
-- A touch screen's follow camera undoes a script's turn: go Scriptable and hand back (`Guide.luau`), or lay the view on after it (`CombatCam.luau`).
+- Park unused parts apart: stacked, they fail `tests/flicker`.
+- A touch follow camera undoes a script's turn: go Scriptable and hand back (`Guide.luau`), or lay the view on after it (`CombatCam.luau`).
 - Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. Dims cover the notch; words never go there.
 
 
@@ -96,5 +96,6 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/PlayerCard.luau` | A player's hover card and window, with Roblox's friend and block prompts |
 | `src/client/AvatarStage.luau` | A player's own avatar in 3D: waving on that card, and its head in the list |
 | `src/client/PlayerPlates.luau` | The name plates over heads |
+| `src/client/OwnerBoards.luau` | Owner cards at the Arcade doors |
 | `src/client/TestLabel.luau` | The TEST SAVE label, Studio only |
 | `src/client/init.client.luau` | Starts every screen, collects Messages, runs the frame clock |
