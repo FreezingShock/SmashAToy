@@ -226,9 +226,10 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		turn(root, made, at, side * 0.03)
 		rays = made
 	end
-	local motes = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side * 1.9, side * 1.1), ZIndex = 3, Parent = root })
-	shine.motes(motes, { count = 8 + math.floor(strength * 11), color = color, size = if compact then 5 else 8 })
-	shine.sparkles(motes, { count = 3 + math.floor(strength * 5), color = color, size = if compact then 14 else 24 })
+	-- lights drifting up behind it all, and glints on whatever it is
+	Particles.glitter("motes", root, { color = color, amount = 0.7 + strength * 0.8, scale = if compact then 0.6 else 1, z = BEHIND })
+	local sparkling = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side * 1.3, side * 0.9), ZIndex = BEHIND, Parent = root })
+	Particles.glitter("glints", sparkling, { color = color, amount = 0.8 + strength * 1.6, scale = if compact then 0.6 else 1, z = BEHIND })
 
 	-- the thing, in a frame of its own so it can drop, shake and bump
 	local holder = Ui.clear({ Name = "Thing", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side, side), ZIndex = 4, Parent = root })
