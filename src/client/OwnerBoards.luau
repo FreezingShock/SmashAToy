@@ -3,8 +3,9 @@
 -- and a button to their player card. Walking up to the door puts it away. Yours is bigger, gold and bobs.
 -- A free Arcade has none (its marquee already says OPEN ARCADE).
 --
--- It is a BillboardGui sized in studs and depth-tested, so prompts, windows and walls all stay in front
--- of it, and it is put away inside any Arcade and under a window or a machine's camera.
+-- It is a BillboardGui sized in studs and drawn over everything in the world, so its own Arcade's front
+-- never cuts it. That would also show it through walls, so it is up only while you and your camera are
+-- out in the hall, and put away under a window or a machine's camera (prompts stay above it anyway).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -34,25 +35,23 @@ local PX, PY = 340, 500
 local TALL, YOURS = 10, 1.15
 -- studs along the floor from your character to the archway: all of it nearer than FULL, the back and top bar
 -- nearer than OPEN, only the name and the owner beyond. SPARE keeps a stage from blinking at its edge.
-local FULL, OPEN, SPARE = 32, 60, 5
+local FULL, OPEN, SPARE = 22, 26, 5
 local FAR = 480 -- studs from the camera: nothing at all beyond this, which is the hall end to end
 -- put away when the camera or your character is this near the archway, before it can cover the way in
-local CAMERA_NEAR, BODY_NEAR = 16, 14
+local CAMERA_NEAR, BODY_NEAR = 14, 10
 -- with only the name and the owner it is drawn this much bigger, this many pixels lower: mid-archway
 local ALONE, DROP = 1.5, 69
 -- the back ends just under the name until what goes below it comes
 local SHORT, LONG = UDim2.fromOffset(PX - 28, 306), UDim2.fromOffset(PX - 28, PY - 30)
--- A giant statue stands across the belt from each door, taller than the arch. The card is drawn toward
--- you, past its front, and smaller to match: it looks to be in the arch still, and the statue is behind it.
--- FRONT is how far a statue reaches from its pedestal's middle; KEEP, the nearest it comes to the camera.
-local FRONT, KEEP = 7, 16
--- However far it is, it is never drawn smaller than this on screen, so the name can be read: the owner and
--- band (ALONE_PY of the drawing) take SHARE of the screen's height, on a narrow screen of 0.6 of its
--- width, and at least LEAST pixels.
-local SHARE, LEAST, ALONE_PY = 0.2, 96, 262
--- pixels left between two cards that would have overlapped (the farther one moves aside), and kept clear
--- at the top of the screen, where Roblox's buttons are
-local GAP, TOP = 6, 48
+-- On screen it shrinks with distance, but far more gently than the hall does, so a farther Arcade's card
+-- is plainly smaller and its name still reads. Sizes are the height of the owner and band (ALONE_PY of the
+-- drawing): `near` pixels REF studs from the camera, falling with the square root of the distance, and
+-- never under `least`. Each is a share of the screen's height (on a narrow screen of 0.6 of its width),
+-- or a set number of pixels if that is more.
+local REF, ALONE_PY = 60, 262
+local NEAR_SHARE, NEAR_LEAST = 0.24, 128
+local FAR_SHARE, FAR_LEAST = 0.11, 70
+local TALLEST = 0.5 -- the whole card is never taller on screen than this share of it
 -- head and shoulders: the whole figure ("Avatar") left the face too small to make out from the hall
 local FIGURE = "AvatarBust"
 
@@ -72,7 +71,6 @@ type Board = {
 	spin: (number) -> (),
 	stage: number,
 	grow: number, -- how much bigger it is drawn now, between ALONE and 1
-	shift: Vector2, -- pixels it is moved now, to clear a nearer card
 	ticket: { [Frame]: number }, -- so a late close does not undo a newer open
 	shown: boolean,
 	turn: number, -- so a late hide does not undo a newer show
@@ -102,11 +100,24 @@ function OwnerBoards.spot(room: number): Vector3
 	)
 end
 
-local function words(props: { [string]: any }, size: number, font: Font?): TextLabel
+-- How wide each letter of the button font is, as a share of TextSize, a little generous.
+local WIDE = { i = 0.24, j = 0.24, l = 0.24, I = 0.28, [" "] = 0.24, ["."] = 0.24, m = 0.7, w = 0.7, _ = 0.66 }
+
+-- the biggest TextSize, up to `size`, at which `text` fits a box `wide` by `high`
+local function fitted(text: string, size: number, wide: number, high: number): number
+	local units = 0
+	for _, code in utf8.codes(text) do
+		units += WIDE[utf8.char(code)] or 0.53
+	end
+	return math.floor(math.min(size, high, wide / math.max(units, 0.1)))
+end
+
+-- not TextScaled: in a shrunken card Roblox sized it from the box on screen, then shrank it again
+local function words(props: { [string]: any }, size: number, font: Font?, wide: number?): TextLabel
 	local label = Ui.text(props)
 	label.FontFace = font or Theme.Fonts.button
-	label.TextScaled, label.TextWrapped = true, false
-	Ui.make("UITextSizeConstraint", { MaxTextSize = size, MinTextSize = 8, Parent = label })
+	label.TextScaled, label.TextWrapped = false, false
+	label.TextSize = fitted(label.Text, size, wide or label.Size.X.Offset, label.Size.Y.Offset)
 	Theme.outline(label, nil, 0.14)
 	return label
 end
@@ -228,12 +239,12 @@ local function draw(board: Board)
 	local title = band(card, 246, 66, color)
 	words({
 		Name = "PlayerName",
-		Position = UDim2.fromOffset(26, 6),
-		Size = UDim2.fromOffset(PX - 52, 50),
+		Position = UDim2.fromOffset(18, 1),
+		Size = UDim2.fromOffset(PX - 36, 64),
 		ZIndex = 7,
 		Text = info.name,
 		Parent = title,
-	}, 48)
+	}, 64)
 
 	local ribbon = band(top, 0, if mine then 50 else 40, if mine then C.gold else color)
 	ribbon.Name = "Ribbon"
@@ -241,7 +252,7 @@ local function draw(board: Board)
 	words({
 		Name = "Whose",
 		Position = UDim2.fromOffset(26, 5),
-		Size = UDim2.new(0, PX - 52, 1, -12),
+		Size = UDim2.fromOffset(PX - 52, if mine then 38 else 28),
 		ZIndex = 7,
 		Text = if mine then "★ YOUR ARCADE ★" else string.upper(room),
 		Parent = ribbon,
@@ -300,7 +311,7 @@ local function draw(board: Board)
 			ZIndex = 7,
 			Text = fact.value,
 			Parent = tile,
-		}, 34, Theme.Fonts.value)
+		}, 34, Theme.Fonts.value, wide - 6)
 		table.insert(rows, tile)
 	end
 
@@ -376,6 +387,7 @@ local function build(player: Player, room: number)
 	local gui = Ui.make("BillboardGui", {
 		Name = "OwnerBoard" .. room,
 		Adornee = spot,
+		AlwaysOnTop = true,
 		LightInfluence = 0,
 		ResetOnSpawn = false,
 		ClipsDescendants = false,
@@ -422,7 +434,6 @@ local function build(player: Player, room: number)
 		spin = function() end,
 		stage = 1,
 		grow = ALONE,
-		shift = Vector2.zero,
 		ticket = {},
 		shown = false,
 		turn = 0,
@@ -537,7 +548,7 @@ end
 local function show(board: Board, stage: number)
 	board.shown, board.turn = true, board.turn + 1
 	board.page.Parent, board.gui.Enabled = board.gui, true
-	board.stage, board.grow, board.shift = 1, if stage == 1 then ALONE else 1, Vector2.zero
+	board.stage, board.grow = 1, if stage == 1 then ALONE else 1
 	board.back.Visible, board.top.Visible, board.info.Visible = false, false, false
 	board.body.Size = SHORT
 	board.card.Position = UDim2.new(0.5, 0, 0.5, DROP)
@@ -578,91 +589,22 @@ local function stageAt(distance: number, now: number): number
 	return if distance < OPEN + (if now >= 2 then SPARE else 0) then 2 else 1
 end
 
--- which Arcade a point is inside, grown or not
-local function inside(point: Vector3): number?
-	for room = 1, #Layout.rooms do
-		if Rooms.contains(room, 0, point) then
-			return room
-		end
-	end
-	return nil
-end
-
--- how far along the line from the arch to `eye` to draw the card (0 in the arch, 1 at the camera): past
--- its own side's statue, or the one across the hall too when you stand beyond that one
-local function pull(spot: Vector3, eye: Vector3, distance: number): number
-	local side = math.sign(spot.Z)
-	local out = (spot.Z - eye.Z) * side -- studs the camera is out from the wall
-	local near = math.abs(spot.Z) - Layout.statuePedestals.z - FRONT
-	if out <= near then
-		return 0 -- already in front of the statue
-	end
-	local far = math.abs(spot.Z) + Layout.statuePedestals.z - FRONT
-	local past = math.abs(spot.Z) + (if out > far then 1 else -1) * Layout.statuePedestals.z + FRONT
-	return math.clamp(past / out, 0, math.max(0, 1 - KEEP / distance))
-end
-
-type Place = {
-	board: Board,
-	spot: Vector3,
-	eye: Vector3,
-	distance: number,
-	tall: number, -- studs high, were it drawn in the arch
-	forward: number, -- see `pull`
-	x: number, -- where its middle lands on screen, and how much of it is showing there, in pixels
-	y: number,
-	wide: number,
-	high: number,
-	per: number, -- pixels to a stud at the arch
-}
-
--- how far each card must move on screen so that none covers a nearer one: to the closest spot beside,
--- above or below the others that is free and still on screen
-local function shifts(places: { Place }, view: Vector2): { [Board]: Vector2 }
-	table.sort(places, function(a, b)
-		return a.distance < b.distance
-	end)
-	local taken: { Place } = {}
-	local moved = {}
-	for _, place in places do
-		local function free(x: number, y: number): boolean
-			for _, other in taken do
-				if
-					math.abs(x - other.x) < (place.wide + other.wide) / 2 + GAP - 0.5
-					and math.abs(y - other.y) < (place.high + other.high) / 2 + GAP - 0.5
-				then
-					return false
-				end
-			end
+-- whether a point has a wall or a roof between it and the hall: in an Arcade, a shop, or behind either row
+local function walled(point: Vector3): boolean
+	for room, lot in Layout.rooms do
+		local door = math.abs(lot.z) - Layout.roomSize / 2 - Layout.wall.thickness / 2
+		if math.abs(point.Z) > door or Rooms.contains(room, 0, point) then
 			return true
 		end
-		local best, x, y = math.huge, place.x, place.y
-		if not free(x, y) then
-			local across, down = { place.x }, { place.y }
-			for _, other in taken do
-				local wide, high = (place.wide + other.wide) / 2 + GAP, (place.high + other.high) / 2 + GAP
-				table.insert(across, other.x - wide)
-				table.insert(across, other.x + wide)
-				table.insert(down, other.y - high)
-				table.insert(down, other.y + high)
-			end
-			for _, tryX in across do
-				for _, tryY in down do
-					local off = (tryX - place.x) ^ 2 + (tryY - place.y) ^ 2
-					-- moved, it stays wholly on screen
-					local kept = (tryX == place.x or (tryX >= place.wide / 2 and tryX <= view.X - place.wide / 2))
-						and (tryY == place.y or (tryY >= TOP + place.high / 2 and tryY <= view.Y - place.high / 2))
-					if off < best and kept and free(tryX, tryY) then
-						best, x, y = off, tryX, tryY
-					end
-				end
+	end
+	for _, shop in Layout.hallItems do
+		if shop.kind == "shop" and point.Y < shop.h and math.abs(point.X - shop.x) < shop.w / 2 then
+			if math.abs(point.Z - shop.z) < shop.d / 2 then
+				return true
 			end
 		end
-		moved[place.board] = Vector2.new(x - place.x, y - place.y)
-		place.x, place.y = x, y
-		table.insert(taken, place)
 	end
-	return moved
+	return false
 end
 
 local last = 0
@@ -674,14 +616,15 @@ function OwnerBoards.update(clear: boolean)
 	local view = camera.ViewportSize
 	-- pixels to a stud, a stud away
 	local focal = view.Y / 2 / math.tan(math.rad(camera.FieldOfView) / 2)
-	-- pixels to a pixel of the drawing, at the least
-	local least = math.max(LEAST, SHARE * math.min(view.Y, view.X * 0.6)) / ALONE_PY
-	local places: { Place } = {}
-	local away = clear or inside(eye) ~= nil
+	-- the card's size on screen at REF studs and at the least, in pixels to a pixel of the drawing
+	local height = math.min(view.Y, view.X * 0.6)
+	local near = math.max(NEAR_LEAST, NEAR_SHARE * height) / ALONE_PY
+	local least = math.max(FAR_LEAST, FAR_SHARE * height) / ALONE_PY
+	local away = clear or walled(eye)
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local body = root and root.Position
-	local within = body and inside(body)
+	local indoors = body ~= nil and walled(body)
 	local now = os.clock()
 	local step = math.clamp(now - last, 0, 0.1)
 	last = now
@@ -693,7 +636,7 @@ function OwnerBoards.update(clear: boolean)
 		local walk = (((body or eye) - spot) * Vector3.new(1, 0, 1)).Magnitude
 		local spare = if board.shown then 0 else 3
 		local wanted = not away
-			and within ~= board.room
+			and not indoors
 			and distance < FAR + (if board.shown then SPARE else 0)
 			and distance > CAMERA_NEAR + spare
 			and walk > BODY_NEAR + spare
@@ -710,40 +653,18 @@ function OwnerBoards.update(clear: boolean)
 		if board.shown then
 			local target = if board.stage == 1 then ALONE else 1
 			board.grow += (target - board.grow) * math.min(1, step * 10)
-			local point = camera:WorldToViewportPoint(spot)
-			local per = focal / math.max(point.Z, 1)
-			local mine = if board.mine then YOURS else 1
-			local tall = math.max(TALL * board.grow, least * PY / per) * mine
-			local drawn = tall * per / PY -- pixels to a pixel of the drawing
-			table.insert(places, {
-				board = board,
-				spot = spot,
-				eye = eye,
-				distance = distance,
-				tall = tall,
-				forward = pull(spot, eye, distance),
-				x = point.X,
-				y = point.Y,
-				wide = PX * drawn,
-				high = (if board.stage == 1 then ALONE_PY else PY) * drawn,
-				per = per,
-			})
+			local per = focal / math.max(camera:WorldToViewportPoint(spot).Z, 1) -- pixels to a stud at the arch
+			local drawn = math.max(least, near * math.sqrt(REF / math.max(distance, 1)))
+			drawn = math.min(drawn, TALLEST * view.Y / PY)
+			-- close up, its true size in the arch can be the bigger
+			local tall = math.max(TALL * board.grow, drawn * PY / per) * (if board.mine then YOURS else 1)
+			local bob = if board.mine and not calm then math.sin(now * 1.8) * 0.2 else 0
+			board.gui.Size = UDim2.fromScale(tall * PX / PY, tall)
+			board.gui.StudsOffsetWorldSpace = Vector3.new(0, bob, 0)
 			if not calm and board.stage >= 2 then
 				board.spin(now)
 			end
 		end
-	end
-	local moved = shifts(places, view)
-	for _, place in places do
-		local board, forward = place.board, place.forward
-		board.shift += (moved[board] - board.shift) * math.min(1, step * 10)
-		local aside = camera.CFrame.RightVector * (board.shift.X / place.per)
-			- camera.CFrame.UpVector * (board.shift.Y / place.per)
-		local bob = if board.mine and not calm then math.sin(now * 1.8) * 0.2 else 0
-		local tall = place.tall * (1 - forward)
-		board.gui.Size = UDim2.fromScale(tall * PX / PY, tall)
-		board.gui.StudsOffsetWorldSpace = (place.eye - place.spot) * forward
-			+ (aside + Vector3.new(0, bob, 0)) * (1 - forward)
 	end
 end
 
