@@ -10,7 +10,9 @@ local Workspace = game:GetService("Workspace")
 local Client = script.Parent
 local Fx = require(Client.Fx)
 local Hud = require(Client.Hud)
+local Panorama = require(Client.Panorama)
 local React = require(Client.React)
+local TapHand = require(Client.TapHand)
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
@@ -86,6 +88,46 @@ local function frame(toy: Instance, top: { Vector3 })
 		end
 		raise(humanoid, 0)
 	end)
+end
+
+local LANDS = 1.2 -- seconds a toy is on the pad before the hand comes, so it has dropped in
+local hand: Frame? = nil
+local seen: Instance? = nil
+local since = 0
+
+-- A hand taps a new player's first toy until they hit it.
+function FirstView.update()
+	local toy = React.toy()
+	if toy ~= seen then
+		seen, since = toy, os.clock()
+	end
+	local show = toy ~= nil and os.clock() - since > LANDS and Hud.freshStart() and Hud.free() and not Hud.isPanelOpen()
+		and not Panorama.active()
+	if show then
+		local root, compact, scaler = Hud.stage()
+		if hand and hand.Parent ~= root then
+			hand:Destroy()
+			hand = nil
+		end
+		local at = hand or TapHand.new(root, if compact then 4 else 6)
+		hand = at
+		local top = corners(toy :: Instance)
+		if #top > 0 then
+			local middle = Vector3.zero
+			for _, point in top do
+				middle += point
+			end
+			middle /= #top
+			local floor = (toy :: Instance):GetAttribute("Floor")
+			local height = if floor then (middle.Y - floor.Position.Y) / 2 else 1
+			local point = Workspace.CurrentCamera:WorldToScreenPoint(middle - Vector3.yAxis * height)
+			local on = (Vector2.new(point.X, point.Y) - root.AbsolutePosition) / scaler.Scale
+			at.Position = UDim2.fromOffset(on.X, on.Y)
+		end
+	elseif hand then
+		hand:Destroy()
+		hand = nil
+	end
 end
 
 function FirstView.arrive()

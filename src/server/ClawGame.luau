@@ -287,6 +287,8 @@ function ClawGame.award(session: any, prize: Won, more: { [string]: any })
 	host.send(session.player, "result", result)
 end
 
+local FIRST_AIM = 120 -- seconds to press GRAB! the first time ever
+
 function ClawGame.play(session: any, tier: any)
 	if type(tier) ~= "number" or (tier ~= 1 and tier ~= session.data.tier) then
 		return
@@ -319,13 +321,15 @@ function ClawGame.play(session: any, tier: any)
 		sendPit(session)
 	end
 	local now = Workspace:GetServerTimeNow()
+	-- a new player's first play shows no clock, so it waits for them
+	local first = session.data.grabs == 0
 	local round: Round = {
 		tier = tier,
 		free = free,
 		golden = golden,
 		phase = "aim",
 		start = now,
-		deadline = now + Config.Insert.Time + Economy.Qte.aimTime,
+		deadline = now + Config.Insert.Time + (if first then FIRST_AIM else Economy.Qte.aimTime),
 		fee = fee,
 		ticket = ticket,
 		paid = false, -- nothing is taken until a toy is grabbed, with its odds on screen
@@ -340,7 +344,7 @@ function ClawGame.play(session: any, tier: any)
 		deadline = round.deadline,
 		tier = if free then 1 else session.data.tier,
 		golden = golden,
-		first = session.data.grabs == 0, -- the cards are explained, and not skipped
+		first = first, -- the cards are explained and not skipped, and picking shows only GRAB!
 		fee = fee,
 		ticket = ticket,
 		item = if ticket then "ticket" else "coin", -- what the screen puts into the machine
