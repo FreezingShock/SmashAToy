@@ -243,7 +243,11 @@ local function buildPlot(root: Folder, index: number): Plot
 	local accent = ArcadeColors.of(index)
 	local model = Build.model(root, "Plot" .. index)
 
-	local sign = Entrance.build(folder(model, "Front"), origin, accent)
+	local front = folder(model, "Front")
+	local sign = Entrance.build(front, origin, accent)
+	-- the lintel and marquee over the doorway: low enough to catch the camera of someone walking in
+	Ceiling.low(front, origin * CFrame.new(0, (Layout.door.height + Layout.wall.height) / 2, Layout.roomSize / 2 + 1.8),
+		Vector3.new(37, Layout.wall.height - Layout.door.height + 1, 4))
 	local shell = folder(model, "Shell")
 	buildShell(shell, origin, accent, 0)
 

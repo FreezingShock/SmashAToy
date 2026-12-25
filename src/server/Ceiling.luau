@@ -1,5 +1,6 @@
--- Roofs and ceiling lights for the rooms and the hall. Nothing here collides, so the camera
--- passes through; client/Roofs hides these parts from a camera above them.
+-- Roofs and ceiling lights for the rooms and the hall, and the other low things overhead. Nothing here
+-- collides, so the camera passes through; client/Roofs hides ceilings from a camera above them and
+-- makes a low roof see-through when it is in the way.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage.Shared.MapLayout)
@@ -81,6 +82,23 @@ local function replace(parent: Instance): Folder
 	folder.Name = "Roof"
 	folder.Parent = parent
 	return folder
+end
+
+-- Makes a roof low enough to meet the camera (a shop's, an Arcade's doorway) let it through: every part
+-- of `container` at or above the bottom of the box `size` round `at` stops colliding and is tagged
+-- "LowRoof", with the box for client/Roofs. The box's yaw is 0 or 180 degrees. `near` studs round the box,
+-- for a room to look into from outside, turn it see-through for a player that close too.
+function Ceiling.low(container: Instance, at: CFrame, size: Vector3, near: number?)
+	local bottom = at.Position.Y - size.Y / 2
+	for _, part in container:GetDescendants() do
+		if part:IsA("BasePart") and part.Position.Y >= bottom then
+			part.CanCollide, part.CanQuery = false, false
+			part:SetAttribute("RoofAt", at.Position)
+			part:SetAttribute("RoofSize", size)
+			part:SetAttribute("RoofNear", near)
+			part:AddTag("LowRoof")
+		end
+	end
 end
 
 -- A room `width` by `depth` whose door wall stays at local z = +roomSize/2. Call it again
