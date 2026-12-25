@@ -132,11 +132,12 @@ check(state and state.toolLevels.hammer == 2, "the client is told the levels")
 local Upgrades = Mock.require(client:FindFirstChild("Upgrades"))
 local screen = Mock.Instance.new("Frame")
 local warned = nil
+local inHand = "nunchucks" -- the hammer's second button buys a tier until it is the one in the hand
 local panel = Upgrades.panel(screen, false, { send = function(kind, payload)
 	toServer:FireServer(kind, payload)
 	Mock.step(0.1)
 end, equip = function() end, held = function()
-	return "hammer"
+	return inHand
 end, warn = function(text)
 	warned = text
 end } :: any, "tools", "hammer")
@@ -232,7 +233,26 @@ check(state.coins < coins, "a request may name the thing in a table")
 -- closing in the middle of a show leaves nothing running
 press("Section_tools")
 press("Card_hammer")
+inHand = "hammer"
 press("Act")
+local at, purse = state.toolLevels.hammer, state.coins
+local step = Rules.weaponStep(state, Economy, "hammer")
+local count, total = Rules.reach(purse, step, "all")
+local function said(): boolean
+	for _, d in find("Tier"):GetDescendants() do
+		if d:IsA("TextLabel") and d.Text == `MAX + {count} LEVELS` then
+			return true
+		end
+	end
+	return false
+end
+check(count > 1 and said(), "the weapon in the hand says how far the coins reach")
+press("Tier")
+check(state.toolLevels.hammer == at + count and state.coins == purse - (total :: number), "MAX buys every level the coins cover")
+Mock.step(5)
+warned, purse = nil, state.coins
+press("Tier")
+check(warned and state.toolLevels.hammer == at + count and state.coins == purse, "with too few coins MAX only says so")
 panel.root:Destroy()
 Mock.step(1)
 print(`OK: {passed} upgrade checks passed`)
