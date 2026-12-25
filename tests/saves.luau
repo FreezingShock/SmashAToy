@@ -88,7 +88,7 @@ function saves.rules(check, Rules, Economy)
 	local full = Rules.load({ bagVoxels = 400, bagValue = 10, upgrades = { bag = 0 } }, Economy)
 	Rules.bank(full, Economy, 167, 25)
 	check(full.bagVoxels == Economy.Upgrades.bag.capacity[1], "leaving never overfills the bag")
-	check(full.bagValue == 35, "and loses no money")
+	check(full.bagValue == 125, "and loses no money") -- the 10 it held grew with the prices
 	Rules.bank(full, Economy, 0, 0)
 	full.bagVoxels = 517
 	Rules.bank(full, Economy, 10, 1)
