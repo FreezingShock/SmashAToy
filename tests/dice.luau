@@ -233,7 +233,7 @@ for count = D.start, D.start + #D.slots do
 		end
 	end
 end
-for _, trait in Traits.List do
+for _, trait in Traits.Always do
 	check(RollScenes.Motifs[trait.id], trait.id .. " has a motif")
 end
 

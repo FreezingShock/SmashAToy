@@ -16,6 +16,7 @@ local templates: { [string]: Model } = {}
 local function build(toy: any, traitId: string?): Model
 	local trait = Traits.get(traitId)
 	local model = Instance.new("Model")
+	toy = Traits.dress(toy, traitId)
 	local grid = VoxelGrid.new(toy)
 	for _, box in grid:merge(grid:allKeys(), 16) do
 		local entry = toy.palette[box.p]

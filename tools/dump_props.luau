@@ -38,6 +38,7 @@ end
 for i = 2, #process.args do
 	local id, traitId = string.match(process.args[i], "^([^:]+):(.+)$")
 	local toy = Mock.run(shared:FindFirstChild("Toys"):FindFirstChild(id))
+	toy = Traits.dress(toy, traitId)
 	local grid, look = VoxelGrid.new(toy), Traits.get(traitId).look
 	local cells = {}
 	for _, box in grid:merge(grid:allKeys(), 1) do
