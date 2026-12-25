@@ -13,7 +13,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - Keep the play screen small and calm (Nate).
 - `Ui.text` raises sentences to TextSize 13: phones cannot read smaller.
 - A number that something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
-- Count a timer down in the client every frame, never from the server's next state.
+- Count a timer down in the client every frame.
 
 ## Lessons
 
