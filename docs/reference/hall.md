@@ -23,3 +23,7 @@ Nate picked "two big gates" (2026-12-25): the spawn pad on a low step, a runner 
 ## Teleport
 
 Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel cover hides the move, and respawning uses it too. Pictures: `WarpArt.List`.
+
+## How far it loads
+
+`Workspace.StreamingTargetRadius` stays at 1024 (tried 2026-12-25 in Studio on a copy of version 32, desktop only, phone not measured). At 256 against 1024, fps and draw calls were about the same at the pad (156/134 and 151/132), mid hall (110/763 and 106/766) and the hall's end (106/1164 and 102/1134). Part and instance counts were equal and nothing streamed out, even from the far end. Memory read lower at 256 (4.66 and 6.0 GB), but a control run back at 1024 read 4.72 GB, so the setting was not the cause. Don't try it again without a reason to expect parts to stream out.
