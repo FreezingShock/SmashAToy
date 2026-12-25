@@ -89,6 +89,26 @@ check(Rules.sanitize({ coins = 5 }, Economy).built.zone4 and Rules.sanitize({ co
 check(not Rules.sanitize({ coins = 5 }, Economy).built.arch, "but not an arch it did not have")
 check(not Rules.sanitize({ coins = 5, built = { pad = true } }, Economy).built.claw, "a newer save keeps what it had")
 
+-- a station fills itself from the bench, best first
+do
+	local Workers = load("Workers")
+	local room = Rules.newData()
+	room.built.chute = true
+	local first = Workers.add(room, { kind = "sweeper", name = "Dot", level = 1, stars = 1, look = 1 })
+	local best = Workers.add(room, { kind = "king", name = "Rex", level = 1, stars = 3, look = 1 })
+	check(#room.crew == 0, "nobody works before a station stands")
+	room.built.zone1 = true
+	local started = Workers.fillStations(room)
+	check(#started == 1 and Workers.working(room, best) and not Workers.working(room, first), "the best one starts at it")
+	room.built.zone2 = true
+	check(#Workers.fillStations(room) == 1 and Workers.working(room, first), "the next station takes the next one")
+	check(#Workers.fillStations(room) == 0, "and a full crew stays as it is")
+
+	-- a save stuck with a station and an empty crew starts working when it loads
+	local saved = { coins = 0, built = { chute = true, zone1 = true }, workers = room.workers, crew = {} }
+	check(#Rules.sanitize(saved, Economy).crew == 1, "an empty station fills on joining")
+end
+
 -- the tiles fill each block exactly
 local CF = roblox.CFrame
 local solids = { { at = CF.new(3, 4, 5), size = V.new(6, 3, 2), whole = false }, { at = CF.new(0, 1, 0), size = V.new(0.2, 9, 0.2), whole = false },

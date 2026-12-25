@@ -501,6 +501,10 @@ function Rules.sanitize(saved: any, economy: any): Data
 	if saved.built == nil and Rules.storeStage(data, Config.StoreStages) >= #Config.StoreStages then
 		data.built.arch = true -- it stood in a fully grown Arcade before it was a VIP's
 	end
+	-- stations built before they filled themselves: nobody at work means nobody was ever put there
+	if #data.crew == 0 then
+		Workers.fillStations(data)
+	end
 	return data
 end
 

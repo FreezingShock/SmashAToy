@@ -316,6 +316,18 @@ function Workers.equipBest(data: any): boolean
 	return changed
 end
 
+-- Puts the best of the bench to work while a station stands empty: a new station never waits for a
+-- visit to WORKERS. Returns who started.
+function Workers.fillStations(data: any): { Record }
+	local out = {}
+	for _, entry in Workers.sorted(data) do
+		if Workers.equip(data, entry.id) then
+			table.insert(out, entry.worker)
+		end
+	end
+	return out
+end
+
 -- coins ---------------------------------------------------------------------------------------
 
 -- price of the level after `level`, or nil at the top
