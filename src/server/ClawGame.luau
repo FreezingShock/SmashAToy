@@ -15,6 +15,7 @@ local Drop = require(Shared.Drop)
 local Pool = require(Shared.Pool)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
+local Rarity = require(Shared.Rarity)
 local Traits = require(Shared.Traits)
 local WinFacts = require(Shared.WinFacts)
 local Checkout = require(script.Parent.Checkout)
@@ -561,6 +562,16 @@ function ClawGame.free(session: any): any
 		gradeMult = 1, gold = 1, bonus = machinePay(session), chance = prize.chance }) :: any
 	won.size = prize.size
 	return won
+end
+
+-- A certain toy as a gift (the daily chests, server/Features/Rewards), the same way.
+function ClawGame.gift(session: any, id: string, trait: string?): any
+	local toy = host.toys[id]
+	if not toy or #session.data.stash >= Rules.StashMax then
+		return nil
+	end
+	return ClawGame.keep(session, { toy = toy, trait = if Traits.get(trait) then trait else nil, tier = table.find(Rarity.Order, toy.rarity) or 1,
+		gradeMult = 1, gold = 1, bonus = machinePay(session) })
 end
 
 -- where the claw ends once the cards are through, and on which toy

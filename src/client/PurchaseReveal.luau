@@ -20,6 +20,7 @@ local Icons = require(script.Parent.Icons)
 local LootReveal = require(script.Parent.LootReveal)
 local Meter = require(script.Parent.Meter)
 local Panorama = require(script.Parent.Panorama)
+local DailyWindow = require(script.Parent.DailyWindow)
 local RewardsWindow = require(script.Parent.RewardsWindow)
 local ShopCart = require(script.Parent.ShopCart)
 local Teleport = require(script.Parent.Teleport)
@@ -210,7 +211,7 @@ function PurchaseReveal.showing(): boolean
 end
 
 local function free(): boolean
-	return Hud.canCover() and not Teleport.active() and not Meter.brief() and not ShopCart.paying() and not RewardsWindow.opening()
+	return Hud.canCover() and not Teleport.active() and not Meter.brief() and not ShopCart.paying() and not RewardsWindow.opening() and not DailyWindow.opening()
 		and (not Panorama.active() or Hud.isPanelOpen()) -- the flight from the title screen into the game
 end
 

@@ -15,6 +15,7 @@ local ClawMenu = require(script.Parent.ClawMenu)
 local ChuteMenu = require(script.Parent.ChuteMenu)
 local ClawPath = require(script.Parent.ClawPath)
 local CannonMenu = require(script.Parent.CannonMenu)
+local DailyWindow = require(script.Parent.DailyWindow)
 local DropMenu = require(script.Parent.DropMenu)
 local Inventory = require(script.Parent.Inventory)
 local Panels = require(script.Parent.Panels)
@@ -69,6 +70,7 @@ local BUILD: { [string]: Build } = {
 	rewards = function(parent, compact, actions, focus) -- timed, for members, and with friends
 		return RewardsWindow.panel(parent, compact, actions, focus and focus.tab)
 	end,
+	daily = DailyWindow.panel, -- the seven chests for coming back
 	leaving = StayWindow.panel, -- the free gift offered when Roblox's menu is opened
 	rebirth = RebirthWindow.panel, -- the console at the smash pad
 	settings = Panels.settings,

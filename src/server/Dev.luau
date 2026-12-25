@@ -115,7 +115,7 @@ function commands.help()
 	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,fuses=,cannonTier=,cannonStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
 		.. "charm ID (found now, beside the pad), queue {ids}, clear, pad, cost {seconds=}, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
-		.. "advance {toys=}, stay, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
+		.. "advance {toys=}, stay, daily DAY, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
 end
 
 function commands.state()
@@ -500,6 +500,12 @@ end
 -- the leaving offer (Features/Stay), without waiting or opening Roblox's menu
 function commands.stay()
 	return Stay.force(session())
+end
+
+-- the seven daily chests (Features/Rewards): makes the chest of day 1 to 7 ready to open
+function commands.daily(day: number)
+	Rewards.setDaily(session(), tonumber(day) or 1)
+	return `daily chest {day or 1} is ready`
 end
 
 -- runs one command; errors come back as text
