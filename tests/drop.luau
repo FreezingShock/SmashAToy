@@ -61,7 +61,7 @@ do
 end
 
 -- the dice --------------------------------------------------------------------------------------------
-local PLAIN = { kind = 1, worn = 1, count = 3, polish = 0 }
+local PLAIN = { kind = 1, worn = 1, count = 3 }
 do
 	for _ = 1, 4000 do
 		local lit = {}

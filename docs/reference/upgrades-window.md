@@ -6,7 +6,7 @@ What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): weapons, gear an
 
 ## Gear in the Arcade
 
-The six gear upgrades also stand in every Arcade (Nate): on the door wall: a Workbench (claw, magnet, Core, Frenzy) left of the door, Bags and buyer deal right of it.
+The five gear upgrades and the player's dice also stand in every Arcade (Nate): on the door wall: a Workbench (dice, magnet, Core, Frenzy) left of the door, Bags and buyer deal right of it.
 
 - Items of kind `gear` in `MapLayout.json` say where, and which gear each table holds. Table designs are in `src/server/GearStands.luau`.
 - The server writes one number on a stand, `Level`. Each client near enough builds the gear from `GearInfo` on a `Podium`, exactly as UPGRADES does (`MorphModel`), and plays `Morph` when the number changes.
@@ -16,7 +16,7 @@ The six gear upgrades also stand in every Arcade (Nate): on the door wall: a Wor
 
 ## The card you walk up to
 
-`src/client/UpgradeCard.luau` draws one card for the stands beside the claw machine, Toy Drop and the Toy Cannon, and for all six gear stands. A prompt with the attribute `UpgradeCard` (`claw`, `drop`, `cannon` or `gear:<id>`) opens it. Its picture, color band and face come from `CardKit`, shared with the PLAY cards and the shops' cards. Its billboard grows with the screen's scale: Roblox leaves out any piece wholly outside a billboard, which no preview shows. While it is up the guide card steps aside (`Hud.guideAside`).
+`src/client/UpgradeCard.luau` draws one card for the stands beside the claw machine, Toy Drop and the Toy Cannon, for the dice stand and the five gear stands. A prompt with the attribute `UpgradeCard` (`claw`, `drop`, `cannon` or `gear:<id>`) opens it. Its picture, color band and face come from `CardKit`, shared with the PLAY cards and the shops' cards. Its billboard grows with the screen's scale: Roblox leaves out any piece wholly outside a billboard, which no preview shows. While it is up the guide card steps aside (`Hud.guideAside`).
 
 - Nate's order (2026-12-23): the prompts' format without the icon, whole rarity labels, centered, and no hole where a part is missing.
 - Top to bottom: name with the steps done in the corner ("14/21"), label now and next (`Tag`), a bordered line for each number it changes, UPGRADE and MAX with their keys. No progress bar and no link at the bottom (Nate).

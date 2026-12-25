@@ -87,7 +87,7 @@ local nothing = function() end
 Hud.init(nothing, nothing)
 
 local upgrades = {}
-for _, key in { "claw", "bag", "buyer", "magnet", "core", "frenzy" } do
+for _, key in { "bag", "buyer", "magnet", "core", "frenzy" } do
 	upgrades[key] = { level = 1, max = 5, cost = 100 }
 end
 upgrades.room = { level = 0, max = 2, cost = 100 }

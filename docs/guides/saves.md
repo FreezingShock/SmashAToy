@@ -20,7 +20,7 @@ For a rename, a new shape or a new meaning:
 
 1. Raise `Rules.VERSION` by one.
 2. Add `MIGRATIONS[old]`, which turns a save at version `old` into `old + 1`, in place. Change only the saved table it is given.
-3. Never edit or delete a step that has shipped: a player can be any number of versions behind.
+3. Never edit or delete a step that has shipped: a player can be any number of versions behind. If another branch took your number first, move your step to the next one and rerun every save test on it.
 4. Add a case to a suite such as `tests/progress.luau`, with a save as it looked before. `tests/saves.luau` holds the helpers for it.
 
 ## When the server is closing
