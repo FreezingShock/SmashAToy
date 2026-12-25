@@ -81,6 +81,13 @@ local log = run(server, "advance", { toys = 6 })
 check(string.find(log, "toy 6:", 1, true) and not string.find(log, "did nothing", 1, true), log)
 check(run(server, "state").coins >= 0, "advance keeps the books straight")
 
+for _, day in { 3, 7 } do
+	run(server, "daily", day)
+	Mock.step(0.3)
+	local chests = game.last.state.rewards.daily
+	check(chests.ready and chests.opened == day - 1, `daily {day} makes that day's chest the next to open`)
+end
+
 run(server, "win", {})
 run(server, "goto", "pad")
 run(server, "goto", "hall")
