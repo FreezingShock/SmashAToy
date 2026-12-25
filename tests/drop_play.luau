@@ -284,8 +284,7 @@ for _, way in { "die", "leave" } do
 		Mock.step(0.3)
 	end
 	check(session.data.capsules == had and session.data.drops == drops + 1 and not session.game, way .. ": the capsule is spent")
-	local got = session.data.pad or session.data.stash[1] -- on the rail until the arm takes it
-	check(got and got.id == due, way .. ": and its own toy is kept")
+	check(session.data.pad and session.data.pad.id == due, way .. ": and its own toy is on the pad")
 end
 -- the hint names the buttons that are being pressed
 do

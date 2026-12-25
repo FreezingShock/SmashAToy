@@ -155,24 +155,26 @@ local function watch(): (number, boolean, boolean)
 	return seconds, room, walled
 end
 
--- the first win, with an empty pad and the Toy Line built: up the chute onto the rail, then the arm
+-- the first win, with an empty pad: no chute, the claw shows it going onto the pad (Nate), Toy Line built or not
 local queue = plot:FindFirstChild("Conveyor"):FindFirstChild("Queue")
 winning(6)
-local first = queue:GetChildren()[1]
-check(first and lowest(first) < floor - 20, "the won toy is out of sight while its reveal is up")
-Mock.step(8)
-check(claw:playing() and #plot:FindFirstChild("Toy"):GetChildren() == 0, "and waits for its owner to read it")
-local seconds, room, walled = watch()
-check(room and walled and seconds > 3 and seconds < 5, `a first win is followed up the chute in full ({seconds})`)
-Mock.step(6)
 local onPad = plot:FindFirstChild("Toy"):GetChildren()[1]
-check(onPad and lowest(onPad) > floor and not onPad:GetAttribute("Arrive"), "and the arm puts it on the pad")
+check(onPad and lowest(onPad) < floor - 20, "the won toy is out of sight while its reveal is up")
+check(#queue:GetChildren() == 0, "and is not on the line")
 local Sessions
 for _, d in server:GetDescendants() do
 	Sessions = Sessions or (d.Name == "Sessions" and Mock.require(d))
 end
 local session = Sessions.all[player]
-check(session.pad.grid.count == session.pad.grid.total, "whole")
+Mock.step(8)
+check(claw:playing() and Mock.now < session.risingUntil, "no worker may hit it while its owner reads the reveal")
+local seconds, room, walled = watch()
+check(room and walled and seconds > 2.5 and seconds < 4, `a first win is carried to the pad in full ({seconds})`)
+check(not Mock.workspace:FindFirstChild("LineClaws"):FindFirstChild("ChutePod"), "with no capsule up any chute")
+Mock.step(0.5)
+check(lowest(onPad) > floor and not onPad:GetAttribute("Arrive"), "and stands on the pad")
+Mock.step(0.1)
+check(Mock.now >= session.risingUntil and session.pad.grid.count == session.pad.grid.total, "whole, and workers may start now")
 local settled = lowest(onPad)
 
 -- the next one waits in line; a press during the trip skips it
@@ -183,6 +185,7 @@ end
 winning(fresh)
 local waiting = queue:GetChildren()[1]
 check(waiting and lowest(waiting) < floor - 20, "a toy for the line waits out of sight until then")
+check(waiting:GetAttribute("From") == "claw", "and comes up the claw's own chute")
 claw:press()
 Mock.step(1.6)
 check(claw:playing() and lowest(waiting) < floor - 20, "it is still in its chute")
@@ -213,9 +216,6 @@ do
 	end
 	ToyPad.clear(session)
 	table.clear(session.data.stash)
-	-- no Toy Line yet: a claw lowers the toy straight onto the empty pad
-	session.data.built = load("Builds").sanitize(nil)
-	session.data.built.rail = nil
 	winning(10)
 	local view = session.pad
 	local whole = view.grid.total
