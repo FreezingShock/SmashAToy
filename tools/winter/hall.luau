@@ -29,14 +29,14 @@ local spots = {
 	look("spawn", V.new(-14, 8, 0), V.new(20, 6, 0)),
 	look("tree", V.new(17, 8, 3), V.new(47, 10.5, 0), 62),
 	look("tree_close", V.new(27, 6, 15), V.new(47, 10, 0)),
-	look("smash", V.new(70, 8, 12), V.new(94, 7, 0)),
+	look("smash", V.new(66, 9, 14), V.new(94, 8, 0)),
 	look("pond", V.new(106, 9, -6), V.new(134, 1, 2)),
-	look("lounge", V.new(-166, 9, 4), V.new(-134, 4, -6)),
+	look("lounge", V.new(-128, 8, 4), V.new(-150, 4, -14)),
 	look("walkway", V.new(20, 8, 42), V.new(80, 5, 46)),
 	look("shops", V.new(-28, 8, 6), V.new(-70, 6, 0)),
 	look("door", V.new(0, 8, 18), V.new(0, 7, 50)),
 	look("above", V.new(-10, 21, 24), V.new(60, 0, -4), 80),
-	look("east", V.new(150, 9, 10), V.new(200, 7, 0)),
+	look("east", V.new(152, 9, -6), V.new(196, 7, 2)),
 	look("back", V.new(64, 8, 6), V.new(0, 6, 0)),
 }
 local count = 0
