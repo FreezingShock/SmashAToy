@@ -203,7 +203,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	-- (a phone's rows are short, so all three end above the road)
 	local ticket = { top = below, width = corner.width, height = pick(40, 42, 24), gap = pick(5, 5, 2) }
 	-- `top` is under three rows; with no fuses yet they sit a row higher
-	local cores = { top = below + 3 * (ticket.height + ticket.gap), height = pick(26, 28, 16) }
+	local cores = { top = below + 3 * (ticket.height + ticket.gap), height = pick(26, 28, 20) }
 	return {
 		sprint = sprint,
 		players = players,

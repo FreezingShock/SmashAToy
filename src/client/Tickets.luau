@@ -97,7 +97,7 @@ local function drawChips()
 			else `x{kind.n}`
 		local spec = Tag.rarity(kind.name)
 		spec.text, spec.icon, spec.pips, spec.sparkle = text, if #kinds <= 3 then "core" else nil, nil, false
-		local chip = Tag.new(frame, spec, if at.compact then 9 else 12, at.cores.height)
+		local chip = Tag.new(frame, spec, 12, at.cores.height)
 		chip.Name = "Core" .. kind.name
 		chip.LayoutOrder = i
 		Tooltip.attach(chip, function()
