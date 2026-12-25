@@ -697,12 +697,9 @@ end
 
 -- A big moment on the marquee: Hud.banner({ kind = "sold", amount = 120, sub = "coins for your parts" }).
 -- Shown as a ticket instead while a window is open, whose title it would cover. During a round at a machine
--- (a worker or a friend can smash your toy meanwhile) that ticket waits for the end; a frenzy would be over by then.
+-- (a worker or a friend can smash your toy meanwhile) that ticket waits for the end.
 function Hud.banner(data: { [string]: any })
 	local playing = busy and data.kind ~= "upgraded" -- the machine's own show has one too
-	if playing and data.kind == "frenzy" then
-		return
-	end
 	-- what waits for the first sale goes as a ticket, which can be held
 	if openPanel or menuOpen or playing or Popups.holds(data.kind) then
 		local line = table.clone(data)
@@ -805,8 +802,13 @@ function Hud.free(): boolean
 end
 
 -- the smash meter under the toy's health bar; nil puts it away. `left` is the seconds left of a frenzy
-function Hud.meter(share: number?, left: number?, calm: boolean?)
-	toyHud.meter(share, left, calm)
+function Hud.meter(share: number?, left: number?, calm: boolean?, team: boolean?)
+	toyHud.meter(share, left, calm, team)
+end
+
+-- a round at a machine has the screen
+function Hud.busy(): boolean
+	return busy
 end
 
 -- clears the screen for the claw machine and its reveal, and brings everything back after

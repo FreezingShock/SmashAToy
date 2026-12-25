@@ -124,7 +124,7 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	check(#named(page, "Banner") == 0 and #named(page, "Notice") == 0, `{at}: the banner stays`)
 
 	-- a window opens: the banner goes, notices move to the bottom
-	Popups.banner({ kind = "frenzy", sub = "Smash faster!" })
+	Popups.banner({ kind = "upgraded", text = "TOYS PAY +5%", sub = "Claw upgraded" })
 	Popups.place({ x = 0.5, inset = 0, top = top, low = true, max = 2 })
 	Popups.notice({ text = "You still need", kind = "broke", amount = 45 })
 	check(#named(page, "Banner") == 0, `{at}: the banner covers a window`)

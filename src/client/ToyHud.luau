@@ -76,7 +76,7 @@ export type ToyHud = {
 	-- another weapon in hand
 	hits: (count: number?) -> (),
 	-- the smash meter: `share` 0 to 1, or nil to put it away; `left` is the seconds left of a frenzy
-	meter: (share: number?, left: number?, calm: boolean?) -> (),
+	meter: (share: number?, left: number?, calm: boolean?, team: boolean?) -> (),
 	-- the y just under everything showing, for pop-ups
 	bottom: () -> number,
 	-- false puts the whole ticket away (the player has left the pad) without losing what it shows
@@ -1001,10 +1001,10 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 				setHits(count, true)
 			end
 		end,
-		meter = function(amount: number?, seconds: number?, calm: boolean?)
+		meter = function(amount: number?, seconds: number?, calm: boolean?, team: boolean?)
 			local on = amount ~= nil
 			if on then
-				meter.set(amount :: number, seconds, calm)
+				meter.set(amount :: number, seconds, calm, team)
 			end
 			if on ~= meterOn then
 				meterOn = on

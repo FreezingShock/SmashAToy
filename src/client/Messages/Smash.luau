@@ -82,8 +82,8 @@ return {
 			for _, tool in Tools.List do
 				Weapons.setCooldown(tool.id, 0)
 			end
-			if not data.quiet then
-				Hud.banner({ kind = "frenzy", sub = if data.team then "Everyone smashes faster!" else "Smash faster!" })
+			if not data.quiet and not Hud.busy() then
+				Fx.play("news_frenzy") -- the smash meter shows the rest (SmashMeter)
 			end
 		end
 	end,
