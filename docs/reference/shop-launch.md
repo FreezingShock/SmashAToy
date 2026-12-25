@@ -26,10 +26,10 @@ The tables come from `Store.luau`: run `lune run tools/shop_launch` after any ch
 | Id | Name | Robux | Description to paste | Make it now |
 |---|---|---|---|---|
 | `double_coins` | Double Coins | 199 | x2 coins on every sale. Yours forever. | yes |
-| `vip` | VIP Smasher | 199 | +25% coins on every sale. +25% power on every hit. The Velvet Vault: a bag 25% bigger than your best one. A golden sign and arch for your Arcade. Yours forever. | yes |
-| `titan_arms` | Titan Arms | 149 | +50% power on every hit, with every tool. Yours forever. | yes |
-| `quick_fuse` | Quick Fuse | 79 | Big tools recharge 50% faster. Yours forever. | yes |
-| `mega_magnet` | Mega Magnet | 79 | x3 pick-up range for toy parts. Yours forever. | yes |
+| `vip` | VIP Smasher | 199 | +50% coins on every sale. +50% power on every hit. The Velvet Vault: a bag 25% bigger than your best one. A golden sign and arch for your Arcade. Yours forever. | yes |
+| `titan_arms` | Titan Arms | 149 | x2 power on every hit, with every tool. Yours forever. | yes |
+| `quick_fuse` | Quick Fuse | 79 | Big tools recharge 70% faster. Yours forever. | yes |
+| `mega_magnet` | Mega Magnet | 79 | x5 pick-up range for toy parts. Yours forever. | yes |
 | `confetti_smash` | Confetti Smash | 49 | Confetti on every toy you finish. Just for looks. Yours forever. | yes |
 | `rainbow_claw` | Rainbow Claw | 49 | A claw that changes color as it moves. Just for looks. Yours forever. | yes |
 | `roll_anywhere` | ROLL ANYWHERE | 49 | Play your claw machine, Toy Drop, Toy Cannon and Worker Chute from anywhere. Each play still costs coins, a ticket, a capsule or a fuse. Yours forever. | yes |
@@ -49,41 +49,41 @@ The tables come from `Store.luau`: run `lune run tools/shop_launch` after any ch
 
 | Id | Name | Robux | Description to paste | Make it now |
 |---|---|---|---|---|
-| `confetti_pop` | Confetti Pop | 4 | 3 confetti pops that everyone nearby sees. Use them any time. | yes |
-| `loose_change` | Loose Change | 5 | A few coins to finish an upgrade. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `fizz_sip` | Fizz Sip | 9 | 8 min of Double Fizz. X2 coins on every sale. | yes |
-| `pepper_bite` | Pepper Bite | 9 | 8 min of Power Pepper. X2 power on every hit. | yes |
-| `smash_snack` | Smash Snack | 14 | 8 min of Double Fizz and 8 min of Power Pepper. X2 coins on every sale and x2 power on every hit. | yes |
-| `frenzy_now` | Frenzy Now | 15 | 2 minutes of x2 smash speed and +50% coins from parts. Start it any time. | yes |
-| `mini_nuke` | Mini Nuke | 19 | 3 bombs. Each breaks a whole toy. Use them any time. | yes |
-| `boom_combo` | Boom Combo | 29 | 3 bombs that each break a whole toy, and one 2 minute Frenzy. Use them any time. | yes |
-| `frenzy_three` | Frenzy Trio | 39 | 3 Frenzies, 2 minutes each: x2 smash speed and +50% coins from parts. Use them any time. | yes |
-| `nuke_three` | Nuke Trio | 49 | 9 bombs. Each breaks a whole toy. Use them any time. | yes |
-| `coins_0` | Handful of Coins | 25 | A handful of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `coins_1` | Pocket Change | 49 | A pocket full of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `coins_2` | Coin Jar | 99 | A jar full of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `coins_3` | Coin Bucket | 199 | A bucket full of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `coins_4` | Greedy Chest | 399 | A chest full of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `coins_5` | Coin Vault | 799 | A vault full of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `coins_6` | Coin Truck | 1499 | A whole truck full of coins, the biggest pack there is. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `boost_double` | Double Fizz | 29 | 30 min of Double Fizz. X2 coins on every sale. | yes |
-| `boost_power` | Power Pepper | 29 | 30 min of Power Pepper. X2 power on every hit. | yes |
-| `boost_luck` | Lucky Potion | 59 | 30 min of Lucky Potion. Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are shown in the game before you play. | yes |
-| `boost_party` | Block Party | 99 | 30 min of Double Fizz for everyone on the server. X2 coins on every sale. | yes |
-| `boost_buffet` | Boost Buffet | 99 | 1 hour of Double Fizz, 1 hour of Power Pepper and 30 min of Lucky Potion. X2 coins on every sale and x2 power on every hit. Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are shown in the game before you play. | yes |
-| `gadget_crate` | Gadget Crate | 99 | The Buzz Saw, the Zap Rod, 30 min of Power Pepper and a 2 minute Frenzy. | yes |
-| `arcade_starter` | Arcade Starter | 99 | The Slugger Bat, the Marble Blaster, a pile of coins and 30 min of Double Fizz. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `boom_box` | Boom Box | 199 | The Boom Bundle, the Pocket Rocket, a pile of coins and 3 Mini Nuke bombs. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `big_bang` | Big Bang | 399 | The Mini Nuke, a pile of coins, 1 hour of Power Pepper and 3 Frenzies of 2 minutes. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `arcade_mogul` | Arcade Mogul | 799 | The Zap Rod, the Pocket Rocket, the Mini Nuke, a pile of coins, 2 hours of Double Fizz and 2 hours of Power Pepper. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `first_smash` | First Smash Kit | 25 | The Pogo Driller, a pile of coins and 30 min of Double Fizz. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `first_warmup` | Warm-Up Toast | 15 | 1 hour of Double Fizz. X2 coins on every sale. | yes |
-| `first_boom` | First Boom Kit | 79 | The Boom Bundle and a pile of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | no: not shown in the shop |
-| `hot_double` | Double Feature | 79 | 2 hours of Double Fizz. X2 coins on every sale. | yes |
-| `hot_bucket` | Bucket Splash | 99 | A big bucket of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `hot_power` | Power Hour and a Half | 59 | 1 h 30 min of Power Pepper. X2 power on every hit. | yes |
-| `hot_vault` | Vault Day | 399 | A whole vault of coins. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `hot_luck` | Clover Patch | 89 | 1 hour of Lucky Potion. Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are shown in the game before you play. | yes |
-| `hot_boom_box` | Boom Box, Extra Hot | 149 | The Boom Bundle, the Pocket Rocket, a pile of coins and 3 Mini Nuke bombs. Coins grow with what your Arcade has earned; the shop shows the exact amount. | yes |
-| `hot_combo` | Combo Meal | 79 | 1 hour of Double Fizz and 1 hour of Power Pepper. X2 coins on every sale and x2 power on every hit. | yes |
-| `hot_party` | Party All Night | 149 | 1 hour of Double Fizz for everyone on the server. X2 coins on every sale. | yes |
+| `confetti_pop` | Confetti Pop | 4 | 10 confetti pops that everyone nearby sees. Use them any time. | yes |
+| `loose_change` | Loose Change | 5 | A few coins to finish an upgrade. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `fizz_sip` | Fizz Sip | 9 | 15 min of Double Fizz. X2 coins on every sale. | yes |
+| `pepper_bite` | Pepper Bite | 9 | 15 min of Power Pepper. X2 power on every hit. | yes |
+| `smash_snack` | Smash Snack | 14 | 15 min of Double Fizz and 15 min of Power Pepper. X2 coins on every sale and x2 power on every hit. | yes |
+| `frenzy_now` | Frenzy Now | 15 | 3 minutes of x2 smash speed and +50% coins from parts. Start it any time. | yes |
+| `mini_nuke` | Mini Nuke | 19 | 5 bombs. Each breaks a whole toy. Use them any time. | yes |
+| `boom_combo` | Boom Combo | 29 | 5 bombs that each break a whole toy, and one 3 minute Frenzy. Use them any time. | yes |
+| `frenzy_three` | Frenzy Trio | 39 | 3 Frenzies, 3 minutes each: x2 smash speed and +50% coins from parts. Use them any time. | yes |
+| `nuke_three` | Nuke Trio | 49 | 15 bombs. Each breaks a whole toy. Use them any time. | yes |
+| `coins_0` | Handful of Coins | 25 | A handful of coins. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `coins_1` | Pocket Change | 49 | A pocket full of coins. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `coins_2` | Coin Jar | 99 | A jar full of coins. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `coins_3` | Coin Bucket | 199 | A bucket full of coins. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `coins_4` | Greedy Chest | 399 | A chest full of coins. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `coins_5` | Coin Vault | 799 | A vault full of coins. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `coins_6` | Coin Truck | 1499 | A whole truck full of coins, the biggest pack there is. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `boost_double` | Double Fizz | 29 | 1 hour of Double Fizz. X2 coins on every sale. | yes |
+| `boost_power` | Power Pepper | 29 | 1 hour of Power Pepper. X2 power on every hit. | yes |
+| `boost_luck` | Lucky Potion | 59 | 45 min of Lucky Potion. Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are shown in the game before you play. | yes |
+| `boost_party` | Block Party | 99 | 1 hour of Double Fizz for everyone on the server. X2 coins on every sale. | yes |
+| `boost_buffet` | Boost Buffet | 99 | 2 hours of Double Fizz, 2 hours of Power Pepper and 1 h 30 min of Lucky Potion. X2 coins on every sale and x2 power on every hit. Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are shown in the game before you play. | yes |
+| `gadget_crate` | Gadget Crate | 99 | The Buzz Saw, the Zap Rod, 1 hour of Power Pepper and 2 Frenzies of 3 minutes. | yes |
+| `arcade_starter` | Arcade Starter | 99 | The Slugger Bat, the Marble Blaster, a pile of coins and 1 hour of Double Fizz. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `boom_box` | Boom Box | 199 | The Boom Bundle, the Pocket Rocket, a pile of coins and 5 Mini Nuke bombs. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `big_bang` | Big Bang | 399 | The Mini Nuke, a pile of coins, 2 hours of Power Pepper and 3 Frenzies of 3 minutes. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `arcade_mogul` | Arcade Mogul | 799 | The Zap Rod, the Pocket Rocket, the Mini Nuke, a pile of coins, 4 hours of Double Fizz and 4 hours of Power Pepper. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `first_smash` | First Smash Kit | 25 | The Pogo Driller, a pile of coins and 1 hour of Double Fizz. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `first_warmup` | Warm-Up Toast | 15 | 2 hours of Double Fizz. X2 coins on every sale. | yes |
+| `first_boom` | First Boom Kit | 79 | The Boom Bundle and a pile of coins. Coins grow with your claw machine; the shop shows the exact amount. | no: not shown in the shop |
+| `hot_double` | Double Feature | 79 | 4 hours of Double Fizz. X2 coins on every sale. | yes |
+| `hot_bucket` | Bucket Splash | 99 | A big bucket of coins. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `hot_power` | Power Marathon | 59 | 3 hours of Power Pepper. X2 power on every hit. | yes |
+| `hot_vault` | Vault Day | 399 | A whole vault of coins. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `hot_luck` | Clover Patch | 89 | 1 h 30 min of Lucky Potion. Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are shown in the game before you play. | yes |
+| `hot_boom_box` | Boom Box, Extra Hot | 149 | The Boom Bundle, the Pocket Rocket, a pile of coins and 5 Mini Nuke bombs. Coins grow with your claw machine; the shop shows the exact amount. | yes |
+| `hot_combo` | Combo Meal | 79 | 2 hours of Double Fizz and 2 hours of Power Pepper. X2 coins on every sale and x2 power on every hit. | yes |
+| `hot_party` | Party All Night | 149 | 2 hours of Double Fizz for everyone on the server. X2 coins on every sale. | yes |

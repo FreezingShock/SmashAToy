@@ -13,6 +13,7 @@ local BagModels = require(Shared.Models.BagModels)
 local Bags = require(Shared.Bags)
 local Fonts = require(Shared.Fonts)
 local Rarity = require(Shared.Rarity)
+local Road = require(Shared.Road)
 local ShopBuy = require(Shared.ShopBuy)
 local ToolModels = require(Shared.Models.ToolModels)
 local Tools = require(Shared.Tools)
@@ -195,7 +196,7 @@ end
 -- the price board on a plinth's front, and the name plate over the item
 local function signs(stand: Instance, frame: CFrame, item: Item, nameY: number, frontZ: number)
 	PixelSign.new(stand, { name = "PriceTag", at = frame * CFrame.new(0, 1.3, frontZ), size = Vector3.new(3.2, 1.4, 0.14),
-		title = if item.note then item.note elseif item.cost <= 0 then "FREE" else Build.commas(item.cost),
+		title = if item.note then item.note elseif item.cost <= 0 then "FREE" else if item.cost >= 1e5 then Road.short(item.cost) else Build.commas(item.cost), -- long prices short: 1.2M
 		font = Fonts.value, color = if item.note then GOLD else CREAM, icon = if item.cost > 0 and not item.note then "coin" else nil,
 		rim = GOLD, step = 0.12, small = true })
 	PixelSign.new(stand, { name = "NameTag", at = frame * CFrame.new(0, nameY, -1.2), size = Vector3.new(2.8, 0.85, 0.15),

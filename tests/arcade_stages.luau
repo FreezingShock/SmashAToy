@@ -91,10 +91,14 @@ saved.coins = 10
 game.toServer:FireServer("upgradeArcade", "floor")
 Mock.step(0.3)
 check(Stages.of(saved, "floor") == 1 and saved.coins == 10, "not without the coins")
+local offer = game.player:FindFirstChild("PlayerGui"):FindFirstChild("NoThanks", true) -- of the coins that would cover it (tests/deals)
+if offer then
+	offer.Activated:Fire()
+end
 for _, bad in { 7, "nope", {}, 0 / 0 } :: { any } do
 	game.toServer:FireServer("upgradeArcade", bad)
 end
-saved.coins = 1e6
+saved.coins = 1e8
 saved.built.shelves = nil
 game.toServer:FireServer("upgradeArcade", "collection")
 Mock.step(0.3)

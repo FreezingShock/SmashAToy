@@ -10,7 +10,7 @@ local V = roblox.Vector3
 local check, load = Arcade.check, Arcade.load
 local Economy = Mock.require(Arcade.shared:FindFirstChild("Economy"))
 Economy.Start.built = Mock.newPlayer.built -- the suites' player has everything; this one starts empty
-Economy.Start.coins = 100
+Economy.Start.coins = 1000
 local Builds, BuildIcons, BuildShow, Rules, Cannon, Layout =
 	load("Builds"), load("BuildIcons"), load("BuildShow"), load("Rules"), load("Cannon"), load("MapLayout")
 
@@ -42,8 +42,8 @@ check(#vip == 2 and vip[1] == "arch" and vip[2] == "stand", "the Golden Arch and
 local data = Rules.newData()
 check(data.built.pad and data.built.sell and not data.built.claw, "a new player has the smash zone and the sell stand")
 check(#Builds.offers(data) == 1 and Builds.offers(data)[1].id == "claw", "the first button is the claw machine")
-data.coins = 20
-check(Builds.view(data, "claw", false).state == "ready" and Builds.price(data, "claw") == 20, "nobody is stuck without a claw machine")
+data.coins = 200
+check(Builds.view(data, "claw", false).state == "ready" and Builds.price(data, "claw") == 200, "nobody is stuck without a claw machine")
 data.coins = 0
 check(Builds.ready(data, "claw", false), "not even at zero")
 data.coins = 1e9
@@ -190,7 +190,7 @@ local function standOn(id: string)
 	Mock.step(0.5)
 end
 local toServer = game.toServer
-saved.coins = 60
+saved.coins = 600
 check(not BuildPads.allows(session, "play", nil), "the claw cannot be played before it stands")
 game.goTo((origin * roblox.CFrame.new(-34, 1, 20)).Position)
 Mock.step(1.5)
@@ -201,7 +201,7 @@ do
 	game.goTo((origin * roblox.CFrame.new(at[1] + 2.6, 1, at[2])).Position)
 	Mock.step(0.1)
 end
-check(saved.built.claw and saved.coins == 10, `stepping on it buys it at once, {saved.coins} coins left`)
+check(saved.built.claw and saved.coins == 100, `stepping on it buys it at once, {saved.coins} coins left`)
 check(not Unbuilt.stands(plot, "claw"), "it is on its way")
 Mock.step(1)
 check(pieces() > 60, `voxels fly, {pieces()}`)
@@ -279,7 +279,7 @@ do
 end
 
 standOn("bench")
-check(not saved.built.bench and saved.coins == 10, "a red button takes nothing")
+check(not saved.built.bench and saved.coins == 100, "a red button takes nothing")
 check(string.find(game.texts(), "TO GO"), "and says how much is missing")
 saved.coins = 1e6
 session.dirty = true
