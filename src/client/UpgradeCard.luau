@@ -454,29 +454,27 @@ local function draw()
 	Ui.rim(body, said.rim)
 	Theme.glow(body, said.rim, 24, 0.35)
 
-	-- its picture, leaning out of the corner, its name on the band, and how many steps are done at the band's end
-	local faces = CardKit.faces(said.rim)
-	local top, high = 8, size.title + 8
-	local from = size.step - 10 -- clear of the picture, its lean included
-	local band = CardKit.band(body, from, top, size.w - from - 8, high)
-	band.paint(faces)
+	-- its picture, leaning out of the corner over the header, its name, and how many steps are done at the header's end
+	local high = size.title + 16
+	local band = CardKit.band(body, high)
+	band.paint(said.rim)
 	local side = size.title * 2 + 10
-	band.label.Position = UDim2.fromOffset(size.step, top + 2)
-	band.label.Size = UDim2.fromOffset(size.w - size.step - side - 20, high - 5)
+	band.label.Position = UDim2.fromOffset(size.step, 4)
+	band.label.Size = UDim2.fromOffset(size.w - size.step - side - 22, high - 9)
 	band.label.Text = said.title
-	local count = Ui.box({ Name = "Count", Position = UDim2.fromOffset(size.w - side - 12, top + 4), Size = UDim2.fromOffset(side, high - 8),
+	local count = Ui.box({ Name = "Count", Position = UDim2.fromOffset(size.w - side - 12, 9), Size = UDim2.fromOffset(side, high - 16),
 		BackgroundColor3 = C.well, ZIndex = 4, Parent = body }, 6)
 	text(count, "Steps", `{said.at}/{said.steps}`, UDim2.fromOffset(5, 0), UDim2.new(1, -10, 1, 0), math.floor(size.title * 0.7), C.cream, Theme.Fonts.value,
 		0.1).ZIndex = 5
 	local art = CardKit.art(body, -10, -12, size.art, size.art)
 	art.root.Rotation = -6
 	art.well.Size = UDim2.fromScale(1, 1)
-	art.paint(faces)
+	art.paint(CardKit.faces(said.rim))
 	local picture = Icons.new(said.icon, math.floor(size.art * 0.74), art.well)
 	picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 5
 	card.art = art
 
-	local start = top + high + 9
+	local start = high + 13
 	local y = hero(body, said, size.step - 10, start, pad + width - size.step + 10, size)
 	y = math.max(y, size.art)
 	if #said.rows > 0 then
