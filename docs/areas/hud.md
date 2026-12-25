@@ -19,7 +19,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 - Roblox changes chat in 2027: read [chat](../reference/chat.md) before touching it.
 - An entrance moves a cell around a thing (`Anim.cell`), never the thing, which may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
-- Preview floating numbers mid-flight, longest name.
+- Preview floats mid-flight.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
 - Text placed by drawn width: wait for scale 1, or every hit restarts it.
 - A badge reads by outline alone: judge at 42 px with its icon.
@@ -30,7 +30,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so turning back mid-way reverses.
 - The goal trail knows walls only from data. Something solid placed in code, not data, needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
 - Move a voxel shape as one: arrowheads whose cubes hopped alone fell into loose dots (Nate).
-- A goal is reached where its prompt works.
+- A goal is reached where its prompt acts.
 - To `CoinFly` a 30 fps film is a slow device: step the mock at 1/60, twice a frame.
 - Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
 - Judge a busy smash with `dump`'s `smash*` screens.
