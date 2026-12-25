@@ -12,7 +12,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - Worker tickets are found by playing and never sold for Robux. The odds are in the Chute's menu, and every ride ends with a worker.
 - The server rolls one floor at a time (`WorkerChute`), so no client sees ahead. Leaving or skipping finishes the ride; there is no refund.
 - The tenth ride in a row below Rare is sure to reach it, and the tenth Core without a ticket is sure to have one.
-- Four work at once, one for each Worker Station. Free places fill themselves, best first. Room 20 to 60.
+- Four work at once, one for each Worker Station. Free places fill themselves. Room 20–60.
 - A ride takes about 6 seconds, fan included; a click, tap or A skips it (Nate). Commoner workers reveal quicker (`PACE` in `ChuteGame`). Whatever a door gives floats up to its label in the row at the top middle, and only then counts there. A door has the color of its label.
 - A stat is kind x level x stars x trait. Add an effect as a stat, so the card and hover card show it by themselves.
 - A trait has an effect in `Workers.Traits` and a look, the `worker_<id>` particles in `src/shared/Effects.luau`.
