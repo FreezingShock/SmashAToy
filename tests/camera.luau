@@ -44,6 +44,31 @@ check(camera.CameraType == roblox.Enum.CameraType.Custom, "the camera is the pla
 check(pitch(camera.CFrame) > -35.1 and pitch(camera.CFrame) < 10.1, "at a natural angle")
 check((camera.Focus.Position - V.new(0, 4.5, 0)).Magnitude < 0.01, "around their head")
 
+-- the guard on a scripted camera -------------------------------------------------------
+local Lens = Mock.require(Arcade.client:FindFirstChild("Lens"))
+local function block(name: string, at: any, size: any): any
+	local part = Mock.Instance.new("Part", Mock.workspace)
+	part.Name, part.Size, part.CFrame, part.CanQuery = name, size, CF.new(at), false
+	return part
+end
+local eye = V.new(0, 500, 0) -- far from the map
+local view = CF.lookAt(eye, eye + V.new(0, 0, -1))
+local sign = block("Sign", eye + V.new(0, 0, -4), V.new(8, 6, 1)) -- no raycast sees it
+local thread = block("Thread", eye + V.new(0, 0, -3), V.new(0.1, 20, 0.1))
+local subject = block("Subject", eye + V.new(0, 0, -5), V.new(8, 8, 1))
+local far = block("Far", eye + V.new(0, 0, -30), V.new(8, 8, 1))
+local lens = Lens.new({ subject })
+lens.look(view)
+check(sign.LocalTransparencyModifier == 1, "what stands in front of the lens is taken out")
+check(thread.LocalTransparencyModifier ~= 1, "a thin thing across the middle stays")
+check(subject.LocalTransparencyModifier ~= 1, "what is being filmed stays")
+check(far.LocalTransparencyModifier ~= 1, "as does everything further off")
+lens.restore()
+check(sign.LocalTransparencyModifier == 0, "and it is all back afterwards")
+for _, part in { sign, thread, subject, far } do
+	part:Destroy()
+end
+
 -- the tour ------------------------------------------------------------------------------
 local function meets(part, a, b, room)
 	local f = part.CFrame
