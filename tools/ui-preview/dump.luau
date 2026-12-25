@@ -214,7 +214,7 @@ end
 -- UPGRADES, a number being how many windows further down it is, then the shop as it is now, and as if it were open:
 -- "live" for anyone, "mine" for a member who owns a few things, and the pages of an item, a gift and the cart.
 local Store, StoreIds = load("Store"), load("StoreIds")
-for section, pages in { tools = 1, gear = 0, dice = 0, keepers = 0, workers = 0 } do
+for section, pages in { tools = 1, gear = 0, dice = 0, keepers = 0 } do
 	for page = 0, pages do
 		shoot(`upgrades-{section}` .. (if page > 0 then tostring(page) else ""), function(root, compact)
 			local panel = screen("Upgrades").panel(root, compact, actions, section)
