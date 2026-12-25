@@ -26,8 +26,8 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - Cameras: give back with `Sight.giveBack`, guard with `Lens` (raycasts miss stage looks).
 - Fade only what is on screen: tweening all of SHOP froze the closing frame.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; on a page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
-- A mock player has 0 coins: the title stays slim until a suite sells something.
-- Never give two buttons one name: a title test reads only the first match, so the newcomer's gear is `Title_gear`.
+- A mock player has 0 coins: the title stays slim until a sale.
+- Title tests read only the first button of a name, so each needs its own (`Title_gear`).
 - Tests press title buttons by name (`Title_shop`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
 - Never `AutomaticSize` a frame whose scale-sized child reaches past it (drawn rims): it grows for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`).
@@ -39,13 +39,13 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 ## Changelog
 
-From git history: players read PR titles. [Versions](../reference/changelog.md).
+From git history: PR titles are read. [Versions](../reference/changelog.md).
 
 ## Gaps
 
 - `icons_9.png` is uploaded, not yet seen drawing.
 - `Icons.luau` keeps uploaded icons' art.
-- No pets page in the book until pets exist.
+- No pets page until pets exist.
 
 ## Files
 
