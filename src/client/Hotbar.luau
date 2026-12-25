@@ -38,6 +38,7 @@ local SWIPE = 40 -- pixels a finger moves to turn the page
 export type Actions = {
 	use: (string) -> (), -- put a tool in hand
 	openBag: () -> (),
+	rested: (({ string }) -> ())?, -- weapons that just left the tray as too weak
 }
 
 local actions: Actions
@@ -75,6 +76,8 @@ local function mine(): { any }
 			bare = tool
 		elseif state and WorkerJobs.lent(state, tool.id) then
 			continue -- a worker is swinging it
+		elseif state and state.resting and state.resting[tool.id] and not (equipped and equipped.id == tool.id) then
+			continue -- too weak to be worth a slot (shared/Loadout); still in ITEMS
 		elseif tool.cost == 0 or (state and state.tools[tool.id]) then
 			table.insert(list, tool)
 		end
@@ -552,6 +555,68 @@ local function build()
 	drawCooldowns()
 end
 
+-- a weapon leaving for ITEMS hops out of its slot and shrinks into the bag meter, which opens ITEMS
+local function sendOff(gone: { { id: string, x: number } })
+	local made = holder
+	if not made or Anim.reduced() then
+		return
+	end
+	local corner, bar = layout.corner, layout.bar
+	local goal = UDim2.new(1, -corner.right - corner.width / 2, 0, corner.top + corner.height + 8 + corner.bag / 2)
+	for i, one in gone do
+		local start = UDim2.new(0.5, one.x, 1, -bar.bottom - bar.height / 2)
+		local ghost = Ui.box({ Name = "Leaving_" .. one.id, AnchorPoint = Vector2.new(0.5, 0.5), Position = start,
+			Size = UDim2.fromOffset(size, size), BackgroundColor3 = C.window, ZIndex = 8, Parent = made }, 9)
+		Ui.rim(ghost, C.muted)
+		local icon = Icons.new(one.id, math.floor(size * 0.8), ghost)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+		task.delay((i - 1) * 0.12, function()
+			Anim.tween(ghost, 0.22, { Position = start + UDim2.fromOffset(0, -size) }, Enum.EasingStyle.Back)
+			task.wait(0.4)
+			Anim.tween(ghost, 0.45, { Position = goal, Size = UDim2.fromOffset(size * 0.35, size * 0.35) },
+				Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			task.wait(0.45)
+			ghost:Destroy()
+			BagMeter.bump()
+		end)
+	end
+end
+
+-- builds the tray again when what belongs in it has changed; true when it did
+local function refresh(): boolean
+	local ids = {}
+	local now: { [string]: boolean } = {}
+	for _, tool in mine() do
+		table.insert(ids, tool.id)
+		now[tool.id] = true
+	end
+	if table.concat(ids, ",") == owned then
+		return false
+	end
+	-- which of the slots in view are being put away, and where they stood
+	local gone, names = {}, {}
+	for id, slot in slots do
+		if not now[id] and state and state.resting and state.resting[id] then
+			table.insert(names, id)
+			if slot.page == page then
+				table.insert(gone, { id = id, x = from + (slot.at - 1) * step + size / 2 - total / 2 })
+			end
+		end
+	end
+	table.sort(gone, function(a, b)
+		return a.x < b.x
+	end)
+	build()
+	if #names > 0 then
+		sendOff(gone)
+		if actions.rested then
+			actions.rested(names)
+		end
+	end
+	return true
+end
+
 -- public ------------------------------------------------------------------------
 
 function Hotbar.init(given: Actions)
@@ -618,20 +683,17 @@ function Hotbar.setState(s: any)
 	if not holder then
 		return
 	end
-	local ids = {}
-	for _, tool in mine() do
-		table.insert(ids, tool.id)
-	end
-	if table.concat(ids, ",") ~= owned then
-		build()
-	else
+	if not refresh() then
 		drawBag()
 	end
 end
 
 function Hotbar.setTool(tool: any)
 	equipped = tool
-	drawHeld()
+	-- putting away a weak weapon takes its slot with it
+	if not (holder and state and refresh()) then
+		drawHeld()
+	end
 end
 
 function Hotbar.setCooldown(id: string, seconds: number)

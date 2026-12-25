@@ -33,6 +33,12 @@ local Weapons = {}
 local send: (string, any?) -> () = function() end
 local selected = "hammer" -- the tool to hold again after respawning or playing
 local readyAt: { [string]: number } = {} -- tool cooldowns, for the display
+local resting: { [string]: boolean } = {} -- too weak for the hotbar (shared/Loadout), from the server
+local chosen: { [string]: boolean } = {}
+local strongest: string? = nil
+local waiting = false -- a weak weapon is in hand, and will be swapped between hits
+local swinging: Instance? = nil -- the tool whose button is held down
+local busyUntil = 0
 
 function Weapons.equipSelected()
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -55,10 +61,36 @@ end
 
 -- puts a weapon the player owns in their hand: from the tool slots, the number keys and the shop
 function Weapons.use(id: string)
+	if resting[id] then
+		chosen[id] = true -- taken back out by hand: do not swap it away again
+	end
 	selected = id
 	if not ClawGame.playing() and not ClawUpgrade.watching() then
 		Weapons.equipSelected()
 	end
+end
+
+-- What the server says is too weak now, and what to hold instead. A weak weapon in hand is swapped
+-- once the button is up and its blow is done, never in the middle of one.
+function Weapons.rest(rested: { [string]: boolean }?, instead: string?)
+	resting, strongest = rested or {}, instead
+	local function weak(): boolean
+		return resting[selected] == true and not chosen[selected] and strongest ~= nil and strongest ~= selected
+	end
+	if waiting or not weak() then
+		return
+	end
+	waiting = true
+	task.spawn(function()
+		while weak() do
+			if not swinging and os.clock() > busyUntil + 0.3 and not ClawGame.playing() and not ClawUpgrade.watching() then
+				Weapons.use(strongest :: string)
+			else
+				task.wait(0.2)
+			end
+		end
+		waiting = false
+	end)
 end
 
 function Weapons.selected(): string
@@ -70,8 +102,6 @@ function Weapons.setCooldown(id: string, seconds: number)
 	Hud.setCooldown(id, seconds)
 end
 
-local swinging: Instance? = nil -- the tool whose button is held down
-local busyUntil = 0
 local freeAt = 0 -- the same, for uses with no toy to hit
 
 -- every attack aims itself: the best spot for this weapon (AutoAim), or until that is worked out
