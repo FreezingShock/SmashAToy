@@ -24,7 +24,7 @@ Find the longest wait and shorten that one. Measure first: the slow part is rare
 
 | Wait | How to see it | Last measured |
 |---|---|---|
-| GitHub's checks | `gh api "repos/FreezingShock/SmashAToy/actions/runs?per_page=20"`; each run prints its slowest suites | 2026-12-24: 20 to 35 min as one job; split over six since |
+| GitHub's checks | `gh api "repos/FreezingShock/SmashAToy/actions/runs?per_page=20"`; each run prints its slowest suites | 2026-12-24: 7 min in six shares; 20 to 35 as one job before that |
 | One suite | `bash tools/test.sh <name>` prints seconds | 2026-12-24: `combat_cam` about 245 s, `claw` 310 s with others running |
 | Opened to merged | `created_at` and `merged_at` of the last pull requests | 2026-12-24: half within 51 min, one in ten over 158 |
 | Studio queue | `python3 tools/studio/queue.py --count` | 2026-12-24: about 200 checks waiting |
