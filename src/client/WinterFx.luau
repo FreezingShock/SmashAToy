@@ -1,6 +1,5 @@
 -- Winter on this player's screen: snowflakes falling round them in the hall, a light snowfall in an Arcade that
 -- asks for one, and the slow fade of the fairy lights (parts tagged "WinterTwinkle", each with a "Phase").
--- A hanging snowflake (tag "WinterFlake") fades away while the camera is close to it.
 -- Weak devices leave out the smallest pieces (tag "WinterFine"). Does nothing while Winter.enabled is off.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,15 +20,11 @@ local DIM = 0.6 -- how far a bulb fades
 local PHONE = 0.45 -- of a computer's snowfall
 local FALL_FROM = Layout.wall.height - 2.5
 
-local GONE, WHOLE = 5, 11 -- studs from the camera: a snowflake nearer than the first is unseen, past the second whole
-local ROOF = Layout.wall.height - 2 -- a camera above this looks in from outside, and client/Roofs hides what hangs there
-
 type Bulb = { part: BasePart, color: Color3, dark: Color3, phase: number, at: Vector3 }
 
 local groups: { { Bulb } } = {}
 local where: { [Instance]: { any } } = {}
 local filling = 0
-local flakes: { [BasePart]: number } = {} -- how far each has faded
 local clock, wait, turn = 0, 0, 0
 local wasStill = false
 local sky: Part? = nil
@@ -55,23 +50,6 @@ local function remove(part: Instance)
 			group[i] = group[#group]
 			group[#group] = nil
 			return
-		end
-	end
-end
-
--- A snowflake is wide and glows, so one the camera passes through would fill the screen.
-local function fadeFlakes(eye: Vector3)
-	local outside = eye.Y > ROOF
-	for part, faded in flakes do
-		if outside and part:HasTag("Roof") then
-			flakes[part] = 0 -- Roofs has hidden it, and shows it whole again
-			continue
-		end
-		local off = (part.Position - eye).Magnitude
-		local want = if off >= WHOLE then 0 else math.clamp((WHOLE - off) / (WHOLE - GONE), 0, 1)
-		if want ~= faded then
-			flakes[part] = want
-			part.LocalTransparencyModifier = want
 		end
 	end
 end
@@ -119,18 +97,6 @@ function WinterFx.init()
 	for _, part in CollectionService:GetTagged("WinterTwinkle") do
 		add(part)
 	end
-	local function flake(part: Instance)
-		if part:IsA("BasePart") then
-			flakes[part] = 0
-		end
-	end
-	CollectionService:GetInstanceAddedSignal("WinterFlake"):Connect(flake)
-	CollectionService:GetInstanceRemovedSignal("WinterFlake"):Connect(function(part)
-		flakes[part :: BasePart] = nil
-	end)
-	for _, part in CollectionService:GetTagged("WinterFlake") do
-		flake(part)
-	end
 	if Particles.phone() then
 		local function drop(part: Instance)
 			task.defer(part.Destroy, part) -- only on this screen
@@ -172,7 +138,6 @@ function WinterFx.update(dt: number)
 	end
 	wait = 0
 	snowfall(eye)
-	fadeFlakes(eye)
 
 	local still = Settings.on("calm") or not Settings.on("mood")
 	if still and wasStill then
