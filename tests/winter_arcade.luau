@@ -13,7 +13,6 @@ local Winter, Looks, Stages, Motion, Builds, Flush, Kit = load("Winter"), load("
 local Snow = Mock.require(Arcade.shared.ArcadePieces:FindFirstChild("Winter"))
 
 -- off is off -------------------------------------------------------------------------------------------------
-Winter.enabled = false
 local function none()
 	return {}
 end
