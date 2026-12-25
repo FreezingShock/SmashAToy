@@ -9,6 +9,7 @@ local Goals = require(Shared:WaitForChild("Goals"))
 local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
+local KeyCap = require(script.Parent.KeyCap)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -67,10 +68,12 @@ local function holding(): string
 end
 
 function TitlePages.howto(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+	-- a keyboard on a big screen gets every shortcut under the steps, not just the five
+	local keys = holding() == "keys" and not compact
 	local window = frame(parent, compact, actions, "cyan", "HOW TO PLAY", if compact then 290 else 470)
 	local page = body(window, compact)
 	local gap = if compact then 8 else 14
-	local strip = if compact then 52 else 80
+	local strip = if compact then 52 elseif keys then 96 else 80
 	local cards: { GuiObject } = {}
 	for i, step in Goals.Steps do
 		local color = Theme.Faces[step.face][1]
@@ -101,7 +104,21 @@ function TitlePages.howto(parent: Instance, compact: boolean, actions: Panels.Ac
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, if compact then 14 else 34), Parent = row })
-	for i, pair in CONTROLS[holding()] do
+	if keys then
+		row:Destroy()
+		local grid = Ui.clear({ Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 1, -16), ZIndex = 2, Parent = bar })
+		Ui.make("UIGridLayout", { CellSize = UDim2.new(1 / 9, 0, 0.5, 0), CellPadding = UDim2.new(), SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = grid })
+		for i, pair in Controls.Shortcuts do
+			local cell = Ui.clear({ Name = "Key_" .. i, LayoutOrder = i, ZIndex = 2, Parent = grid })
+			local cap = KeyCap.new({ parent = cell, text = pair[1], size = 34, anchor = Vector2.new(0, 0.5), position = UDim2.fromScale(0, 0.5),
+				zIndex = 2, accent = Theme.Faces.violet[3], plain = true })
+			local taken = cap.root.Size.X.Offset + 4
+			words(cell, { Position = UDim2.fromOffset(taken, 0), Size = UDim2.new(1, -taken, 1, 0), FontFace = Theme.Fonts.button,
+				TextSize = 16, Text = pair[2], TextWrapped = false, ZIndex = 2 })
+		end
+	end
+	for i, pair in if keys then {} else CONTROLS[holding()] do
 		local item = Ui.clear({ Name = "Key_" .. i, LayoutOrder = i, Size = UDim2.fromOffset(if compact then 130 else 180, if compact then 34 else 48),
 			Parent = row })
 		local cap = if compact then 56 else 74

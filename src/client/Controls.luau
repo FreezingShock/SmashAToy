@@ -33,6 +33,18 @@ Controls.Actions = {
 	right = { key = "D", pad = "RB", codes = { Enum.KeyCode.D, Enum.KeyCode.Right, Enum.KeyCode.ButtonR1 } },
 } :: { [string]: Action }
 
+-- the menu tray's letters (Windows.Buttons). ODDS is not F: a late press to skip would open it
+Controls.Menu = { shop = "P", upgrades = "U", odds = "C", book = "K", workers = "J", items = "B", rewards = "G", home = "H" }
+
+-- every keyboard key worth knowing, as HOW TO PLAY lists them. A new shortcut gets its row here.
+Controls.Shortcuts = {
+	{ "WASD", "Walk" }, { "SHIFT", "Sprint" }, { "CLICK", "Swing" }, { "1-0", "Weapons" },
+	{ "SPACE", "Go" }, { "F", "Skip" }, { "E", "Use" }, { "X", "Close" }, { "/", "Chat" },
+	{ Controls.Menu.shop, "Shop" }, { Controls.Menu.upgrades, "Upgrades" }, { Controls.Menu.odds, "Odds" },
+	{ Controls.Menu.book, "Book" }, { Controls.Menu.workers, "Workers" }, { Controls.Menu.items, "Items" },
+	{ Controls.Menu.rewards, "Rewards" }, { Controls.Menu.home, "Home" },
+}
+
 local function deviceOf(input: any): Device?
 	if not input then
 		return nil
