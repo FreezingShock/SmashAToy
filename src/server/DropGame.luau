@@ -102,7 +102,7 @@ function DropGame.play(session: any)
 	local round = { machine = "drop", phase = "chute", start = now, deadline = now + aim, fee = 0, ticket = false, capsule = true }
 	session.game, session.dirty = round, true
 	host.send(session.player, "dropAim", { start = now, deadline = round.deadline, tier = session.board.tier, stage = data.dropStage,
-		cups = session.board.cups, lit = session.board.lit, dice = Rules.diceSet(data, Economy) })
+		cups = session.board.cups, lit = session.board.lit, dice = Rules.diceSet(data) })
 	-- the client lets go by itself when time is up; this catches one that never does
 	task.delay(aim + Config.Claw.Latency, function()
 		if host.alive(session) and session.game == round and round.phase == "chute" then

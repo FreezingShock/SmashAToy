@@ -76,6 +76,11 @@ local function near(view: View, distance: number): boolean
 	return distance < (if Pace.light() then DETAIL_SLOW else DETAIL) + (if view.standing.detail() then EDGE else 0)
 end
 
+-- stands it up as it looks from here: in detailed cubes, or in plain parts from afar
+local function show(view: View, most: number?)
+	view.standing.show(GearInfo.parts(view.id, view.level, most == nil), most)
+end
+
 local function build(at: Instance, distance: number)
 	local model = Instance.new("Model")
 	model.Name = "Look"
@@ -87,7 +92,7 @@ local function build(at: Instance, distance: number)
 		ring = Podium.build(model, top * CFrame.new(0, 0, -UpgradeShow.Middle.Z * SCALE), SCALE),
 		standing = MorphModel.new({ name = "GearMorph", parent = model, mover = Workspace, origin = top * CFrame.new(0, 0, -UpgradeShow.Middle.Z * SCALE), scale = SCALE }),
 	}
-	view.standing.show(GearInfo.parts(view.id, view.level), if near(view, distance) then budget(view) else nil)
+	show(view, if near(view, distance) then budget(view) else nil)
 	paint(view)
 	views[at] = view
 end
@@ -120,7 +125,7 @@ local function change(at: Instance, view: View, level: number, distance: number)
 	local seen = level > before and distance < WATCH and (view.mine or not Pace.light())
 	if GearInfo.look(view.id, level) == lookBefore then
 		if seen and not Anim.reduced() then
-			view.standing.level({ word = `LV {level}`, glow = Podium.glow(tier), style = view.id, sparks = sparks })
+			view.standing.level({ word = `LV {level}`, glow = Podium.glow(tier), style = GearInfo.style(view.id), sparks = sparks })
 		elseif seen then
 			sparks("levelup", Vector3.new(0, 1, 5), 0.8)
 		end
@@ -129,7 +134,7 @@ local function change(at: Instance, view: View, level: number, distance: number)
 	paint(view)
 	local parts = GearInfo.parts(view.id, level)
 	if not seen or Anim.reduced() then
-		view.standing.show(parts, if near(view, distance) then budget(view) else nil)
+		show(view, if near(view, distance) then budget(view) else nil)
 		if seen then
 			sparks("levelup", Vector3.new(0, 1, 5), 1.4)
 		end
@@ -137,10 +142,9 @@ local function change(at: Instance, view: View, level: number, distance: number)
 	end
 	view.standing.change(parts, budget(view), {
 		glow = Podium.glow(tier),
-		-- a new tier says its name; a new bag within one tier says its level
-		word = if tier > tierBefore then Tiers.get(tier).name else `LV {level}`,
+		word = GearInfo.word(view.id, before, level),
 		grand = if tier > tierBefore then Tiers.get(tier).grand else 1,
-		style = view.id, quick = true, sound = if view.mine then Fx.play else nil, sparks = sparks,
+		style = GearInfo.style(view.id), quick = true, sound = if view.mine then Fx.play else nil, sparks = sparks,
 	})
 end
 
@@ -212,7 +216,7 @@ function GearStands.update(menuOpen: boolean)
 			-- a device that has caught up gets the finer cubes; one that slows down keeps what stands
 			if (detail == nil) ~= (want == nil) or detail and want and want > detail then
 				built = true
-				view.standing.show(view.standing.parts(), want)
+				show(view, want)
 			end
 		end
 	end
