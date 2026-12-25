@@ -51,7 +51,6 @@ The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus mem
 | `src/client/DailyWindow.luau` | DAILY CHESTS, and opening one |
 | `src/client/PrismShow.luau` | Day 7's opening: seven gems, beams, waves, shards |
 | `src/client/Messages/Daily.luau` | Brings the window up on joining; what was opened |
-| `src/client/Arrivals.luau` | One line for everything that opens by itself on joining |
 | `src/client/RewardsWindow.luau` | The window and its four pages |
 | `src/client/RewardParts.luau` | Its cards, prizes and rows, and how a reward is written |
 | `src/client/RewardStage.luau` | A model in a ViewportFrame, with a lid that opens |

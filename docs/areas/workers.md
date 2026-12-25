@@ -15,8 +15,6 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - Four work at once; the rest wait on the bench. Room for 20, up to 60 for coins.
 - A ride takes about 6 seconds, fan included; a click, tap or A skips it (Nate). Commoner workers reveal quicker (`PACE` in `ChuteGame`). Whatever a door gives floats up to its label in the row at the top middle, and only then counts there. A door has the color of its label.
 - A stat is kind x level x stars x trait. Add an effect as a stat, so the card and hover card show it by themselves.
-- A ride takes about 6 seconds and a click, tap or A skips it (Nate). The reveal is quicker the more common the worker (`PACE` in `ChuteGame`). Whatever a door gives floats up to its label in the row at the top middle, and only then counts there. Door and label share a color.
-- A stat is kind x level x stars x trait. Add an effect as a stat and both cards show it.
 - A trait has an effect in `Workers.Traits` and a look, the `worker_<id>` particles in `src/shared/Effects.luau`.
 - A weapon lent to a worker cannot be used by the player meanwhile.
 - Clothes come from Roblox's own catalog items only (creator 1), worn through a `HumanoidDescription`, never uploaded or sold. The ids live in `WorkerLooks`; `WorkerLooks.assets()` lists them all. Scripts inside an item are removed.
@@ -27,29 +25,23 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never coins, and leaves at once, mid-go, when the player sits down at any machine. The ticket is only used when a go ends, so a stopped one costs nothing. No names over workers meanwhile.
 - Time away is paid in full, at the crew's zone rate, for the first 2 hours (Nate, over a whole night, which skipped rarities). `WorkerPay` sums it, `Away` pays it once. Claude's choice: it counts toward no rebirth or shop deal.
 - A worker off the screen is moved now and then and its fight is not posed (`Attack.watched`). Weapon pieces and accessories cast no shadow.
-- A worker acts in seconds.
 - No pop-up for a worker's sale or win (Nate): see `WorkerNews`.
 - Workers visibly act within seconds (Nate).
-- One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never coins, and leaves at once, mid-go, when the player sits down at any machine. The ticket is only used when a go ends, so a stopped one costs nothing. Names over workers are off meanwhile.
-- Time away is paid in full, at the rate the crew makes in its zones, for the first 2 hours (Nate chose this over a whole night). `WorkerPay` is the one sum for it, `Away` pays it once. Claude's choice: those coins count toward no rebirth and no shop deal.
 - WELCOME BACK pays them on COLLECT.
-- A worker off the screen is moved now and then and its fight is not posed (`Attack.watched`). Weapon pieces and accessories cast no shadow.
 
 ## Lessons
 
-- Clothes arrive a moment after the body. Ask for them early (`ChuteGame.onDone` builds the winner once before the dive), and leave room for hats instead of measuring the model.
+- Clothes arrive after the body. Ask for them early (`ChuteGame.onDone` builds the winner once before the dive), and leave room for hats instead of measuring the model.
 - Scale the clothes to the body, never the dressed body and back: that lost its head in Studio.
 - In the reveal somebody who spins shows their back half the time: `Reveal` sways an actor and spins a toy.
 - `Reveal` and `RevealCards.present` take any prize (`actor`, `cards`); do not copy them.
 - The film draws workers undressed, doors bare: judge both in Studio.
 
-- `Reveal` and `RevealCards.present` take any prize: pass an `actor` and `cards`. Do not copy them.
-- The film draws workers undressed and without the pictures on the doors. Judge both in Studio.
 - Hair made for R15 (Roblox's own from about 2020 on, ids in the billions) loads without an error and does not show on an R6 head. Use the older items, and look at every new one in Studio.
 - A model that waits in ReplicatedStorage for clients to copy needs `Weld`s with their offset written in. With `WeldConstraint`s the lent weapons stayed under the floor and workers swung empty hands (`ToolView.new(info, tier, true)`).
-- A hat that hides the face makes a worker read as a prop. Cover it only when the mask is the character (robot, knight, ninja).
+- A face-hiding hat reads as a prop: only for masked characters (robot, knight, ninja).
 - `CreateHumanoidModelFromDescriptionAsync` yields and can fail: show the bare body at once, dress it when the clothes arrive (`Dressed`).
-- Back-wall station props clear x -33.5 to 21.5 at every level (`tests/decor.luau`).
+- Back-wall props clear x -33.5 to 21.5 (`tests/decor.luau`).
 
 ## Files
 

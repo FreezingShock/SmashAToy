@@ -33,9 +33,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 - The server drops messages under 0.08 s apart: a test that sends two settings must step between.
 - `BeltQueue.hold(true)` hides the won toy: every way out calls `Delivery.stop`.
 - The claw game ends at the grade, before the reveal closes: the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
-- The camera cuts once, then stands (Nate), except up a chute.
 - A win goes up its chute only when the pad is taken; an empty pad gets it from the claw (Nate).
-- The camera cuts once, then holds (Nate: moving ones sicken).
 - The camera cuts once, then stands (Nate: moving ones sicken), except up a chute.
 - With the Toy Line built a win goes to the line, never straight to the pad.
 - Bring a quiet screen to a later step (`onDrift`, `onRolls`).

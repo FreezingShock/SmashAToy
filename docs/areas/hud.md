@@ -12,48 +12,30 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - Pop-ups never cover the claw, prize or player.
 - Keep the play screen small and calm (Nate).
 - `Ui.text` raises sentences to TextSize 13: phones cannot read smaller.
-- A number that something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
+- A number something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
 - Count a timer down in the client every frame.
 
 ## Lessons
 
 - Roblox changes chat in 2027: read [chat](../reference/chat.md) before touching it.
-- New particles shift the mock's dice (`tests/run`).
-- Roblox changes chat in 2027: [chat](../reference/chat.md).
 - An entrance moves a cell around a thing (`Anim.cell`), never the thing, which may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
-- Preview floats mid-flight.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
 - Text placed by drawn width: wait for scale 1, or every hit restarts it.
 - A badge reads by outline alone: judge at 42 px with its icon.
 - `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
-- Phones keep slots a thumb wide and page: shrunk slots are too small to tap.
+- Phones keep slots thumb-wide and page.
 - Phone pop-ups stack under the toy bar with no spare room: 28 more units push the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
-- Place text by drawn width only at scale 1.
-- Judge a badge by its outline, at 42 px with an icon on top.
-- `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
-- Phones page rather than shrink slots.
-- On phones the pop-ups stack under the toy bar with no spare room: 28 units of tag height already pushes the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
-- A phone window with buttons along its foot returns `notices = kit.notices(compact, x)`, so pop-ups use its header.
+- A phone window with foot buttons returns `notices = kit.notices(compact, x)`.
 - Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so turning back mid-way reverses.
-- The goal trail knows walls only from data. Something solid placed in code, not data, needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
+- The goal trail knows walls from data: something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).
 - Move a voxel shape as one: arrowheads whose cubes hopped alone fell into loose dots (Nate).
 - A goal is reached where its prompt acts.
-- To `CoinFly` a 30 fps film is a slow device: step the mock at 1/60, twice a frame.
 - Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
 - Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
-- A goal is reached where its prompt works.
 - Step `CoinFly` films at 1/60: it reads 30 fps as a slow device.
-- Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
-- Judge a busy smash on `dump`'s `smash*`.
-- Park unused parts apart, or `tests/flicker` fails.
-- A goal is reached where its prompt works.
-- To `CoinFly` 30 fps is a slow device: step the mock at 1/60.
-- Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
 - Judge a busy smash with `dump smash*`.
-- Park unused parts apart: stacked, they fail `tests/flicker`.
-- A touch screen's follow camera undoes a script's turn: go Scriptable and hand back (`Guide.luau`), or lay the view on after it (`CombatCam.luau`).
+- Touch follow cameras undo a script's turn: go Scriptable (`Guide.luau`) or apply after (`CombatCam.luau`).
 - Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. No words in the notch.
-
 
 ## Gaps
 
