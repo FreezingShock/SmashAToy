@@ -4,7 +4,7 @@ local Arcade = require("./arcade")
 local check = Arcade.check
 local Mock = require("./mock")
 local roblox = require("@lune/roblox")
-local CF, V = roblox.CFrame, roblox.Vector3
+local CF, V, Vector2 = roblox.CFrame, roblox.Vector3, roblox.Vector2
 local function client(name: string): any
 	return Mock.require(Arcade.client:FindFirstChild(name))
 end
@@ -107,7 +107,55 @@ check(says(mine, "Tester") and says(mine, "★ YOUR ARCADE ★"), "yours is not 
 local big = board(mine).Size.Y.Scale
 walk(theirs, 24)
 check(big > board(theirs).Size.Y.Scale, "yours is not the bigger")
-check(big <= Layout.door.height, "it is taller than the archway")
+
+-- the statue across the belt is taller than the arch: the card is drawn past it, looking no different
+local function drawn(room: number): (number, number)
+	local spot, gui = OwnerBoards.spot(room), board(room)
+	local at, eye = spot + gui.StudsOffsetWorldSpace, Camera.CFrame.Position
+	local statue = math.abs(spot.Z) - Layout.statuePedestals.z
+	local from = math.abs(spot.Z - at.Z) -- studs out from the wall
+	check((at - eye).Unit:FuzzyEq((spot - eye).Unit, 1e-4), "drawn elsewhere on the screen than the arch")
+	return from - statue, gui.Size.Y.Scale / (at - eye).Magnitude * (spot - eye).Magnitude
+end
+-- its drawing on screen, in pixels: middle and size
+local function onScreen(room: number): (any, number, number)
+	local spot, gui = OwnerBoards.spot(room), board(room)
+	local point = Camera:WorldToViewportPoint(spot + gui.StudsOffsetWorldSpace)
+	local high = gui.Size.Y.Scale / point.Z * Camera.ViewportSize.Y / 2 / math.tan(math.rad(Camera.FieldOfView) / 2)
+	return point, high * 340 / 500, high * (if open(room, "Back") then 500 else 262) / 500
+end
+walk(theirs, 80)
+local past = drawn(theirs)
+check(past > 2 * Layout.statuePedestals.z + 5, "far off the statue across the hall covers it")
+walk(theirs, 46)
+check(drawn(theirs) > 6, "closer, the statue covers it")
+-- big enough to read from anywhere, on a phone too
+for _, view in { Vector2.new(1280, 720), Vector2.new(844, 390), Vector2.new(390, 844) } do
+	rawget(Camera, "_props").ViewportSize = view
+	for _, along in { 0, 120, 300 } do
+		walk(theirs, 70, along)
+		local _, wide, high = onScreen(theirs)
+		check(stage(theirs) == 1 and high >= 95, `{view}, {along} along: a far card is {high} pixels high`)
+		check(wide >= 120, `{view}, {along} along: a far band is {wide} pixels wide`)
+	end
+	-- down the hall the two line up, and neither covers the other
+	for _, along in { -300, -150, 150, 300 } do
+		for _, across in { 20, 70 } do
+			walk(theirs, across, along)
+			if stage(theirs) > 0 and stage(mine) > 0 then
+				local a, aw, ah = onScreen(theirs)
+				local b, bw, bh = onScreen(mine)
+				check(
+					math.abs(a.X - b.X) >= (aw + bw) / 2 or math.abs(a.Y - b.Y) >= (ah + bh) / 2,
+					`{view}, {along} along, {across} out: the two cards overlap`
+				)
+			end
+		end
+	end
+end
+rawget(Camera, "_props").ViewportSize = Vector2.new(1280, 720)
+walk(theirs, 16, 0, 8)
+check(board(theirs).StudsOffsetWorldSpace.Magnitude < 0.5, "past the statue it has left the arch")
 
 -- out of the way ------------------------------------------------------------------------
 local Hud = client("Hud")
@@ -127,8 +175,8 @@ check(stage(theirs) == 0, "it stays up in front of a camera in the doorway")
 local lot = Layout.rooms[mine]
 look(V.new(lot.x, 6, lot.z))
 check(stage(mine) == 0 and stage(theirs) == 0, "shown from inside an Arcade")
-walk(theirs, 46, 300)
-check(stage(theirs) == 0, "shown across the whole map")
+walk(theirs, 46, 600)
+check(stage(theirs) == 0, "shown from beyond the hall")
 walk(theirs, 46)
 
 -- it follows the player -----------------------------------------------------------------

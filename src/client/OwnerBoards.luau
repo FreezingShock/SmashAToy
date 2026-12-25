@@ -35,13 +35,24 @@ local TALL, YOURS = 10, 1.15
 -- studs along the floor from your character to the archway: all of it nearer than FULL, the back and top bar
 -- nearer than OPEN, only the name and the owner beyond. SPARE keeps a stage from blinking at its edge.
 local FULL, OPEN, SPARE = 32, 60, 5
-local FAR = 210 -- studs from the camera: nothing at all beyond this
+local FAR = 480 -- studs from the camera: nothing at all beyond this, which is the hall end to end
 -- put away when the camera or your character is this near the archway, before it can cover the way in
 local CAMERA_NEAR, BODY_NEAR = 16, 14
 -- with only the name and the owner it is drawn this much bigger, this many pixels lower: mid-archway
 local ALONE, DROP = 1.5, 69
 -- the back ends just under the name until what goes below it comes
 local SHORT, LONG = UDim2.fromOffset(PX - 28, 306), UDim2.fromOffset(PX - 28, PY - 30)
+-- A giant statue stands across the belt from each door, taller than the arch. The card is drawn toward
+-- you, past its front, and smaller to match: it looks to be in the arch still, and the statue is behind it.
+-- FRONT is how far a statue reaches from its pedestal's middle; KEEP, the nearest it comes to the camera.
+local FRONT, KEEP = 7, 16
+-- However far it is, it is never drawn smaller than this on screen, so the name can be read: the owner and
+-- band (ALONE_PY of the drawing) take SHARE of the screen's height, on a narrow screen of 0.6 of its
+-- width, and at least LEAST pixels.
+local SHARE, LEAST, ALONE_PY = 0.2, 96, 262
+-- pixels left between two cards that would have overlapped (the farther one moves aside), and kept clear
+-- at the top of the screen, where Roblox's buttons are
+local GAP, TOP = 6, 48
 -- head and shoulders: the whole figure ("Avatar") left the face too small to make out from the hall
 local FIGURE = "AvatarBust"
 
@@ -61,6 +72,7 @@ type Board = {
 	spin: (number) -> (),
 	stage: number,
 	grow: number, -- how much bigger it is drawn now, between ALONE and 1
+	shift: Vector2, -- pixels it is moved now, to clear a nearer card
 	ticket: { [Frame]: number }, -- so a late close does not undo a newer open
 	shown: boolean,
 	turn: number, -- so a late hide does not undo a newer show
@@ -110,31 +122,25 @@ local function band(parent: Instance, y: number, height: number, color: Color3):
 		Parent = parent,
 	})
 	for _, side in { 0, 1 } do -- the ribbon's folded ends
-		local fold = Ui.box(
-			{
-				Name = "Fold",
-				AnchorPoint = Vector2.new(side, 0),
-				Position = UDim2.new(side, 0, 0, 12),
-				Size = UDim2.fromOffset(30, height - 8),
-				BackgroundColor3 = faces[3]:Lerp(C.ink, 0.35),
-				ZIndex = 5,
-				Parent = root,
-			},
-			4
-		)
+		local fold = Ui.box({
+			Name = "Fold",
+			AnchorPoint = Vector2.new(side, 0),
+			Position = UDim2.new(side, 0, 0, 12),
+			Size = UDim2.fromOffset(30, height - 8),
+			BackgroundColor3 = faces[3]:Lerp(C.ink, 0.35),
+			ZIndex = 5,
+			Parent = root,
+		}, 4)
 		Ui.border(fold, 3)
 	end
-	local face = Ui.box(
-		{
-			Name = "Face",
-			Position = UDim2.fromOffset(12, 0),
-			Size = UDim2.fromOffset(PX - 24, height),
-			BackgroundColor3 = C.text,
-			ZIndex = 6,
-			Parent = root,
-		},
-		8
-	)
+	local face = Ui.box({
+		Name = "Face",
+		Position = UDim2.fromOffset(12, 0),
+		Size = UDim2.fromOffset(PX - 24, height),
+		BackgroundColor3 = C.text,
+		ZIndex = 6,
+		Parent = root,
+	}, 8)
 	Theme.gradient(face, { faces[1], faces[1]:Lerp(faces[3], 0.45), faces[3] })
 	Ui.border(face, 4)
 	Ui.box({
@@ -183,16 +189,13 @@ local function draw(board: Board)
 	local back, top, facing = layer("Back", 1), layer("Top", 8), layer("Info", 7)
 	board.back, board.top, board.info = back, top, facing
 
-	local body = Ui.box(
-		{
-			Name = "Body",
-			Position = UDim2.fromOffset(14, 26),
-			Size = if board.stage >= 3 then LONG else SHORT,
-			BackgroundColor3 = C.text,
-			Parent = back,
-		},
-		14
-	)
+	local body = Ui.box({
+		Name = "Body",
+		Position = UDim2.fromOffset(14, 26),
+		Size = if board.stage >= 3 then LONG else SHORT,
+		BackgroundColor3 = C.text,
+		Parent = back,
+	}, 14)
 	Theme.gradient(body, { color:Lerp(C.ink, 0.45), CardKit.body(color), C.ink })
 	Ui.border(body, if mine then 9 else 6, rim)
 	board.body = body
@@ -223,32 +226,26 @@ local function draw(board: Board)
 	loaded()
 
 	local title = band(card, 246, 66, color)
-	words(
-		{
-			Name = "PlayerName",
-			Position = UDim2.fromOffset(26, 6),
-			Size = UDim2.fromOffset(PX - 52, 50),
-			ZIndex = 7,
-			Text = info.name,
-			Parent = title,
-		},
-		48
-	)
+	words({
+		Name = "PlayerName",
+		Position = UDim2.fromOffset(26, 6),
+		Size = UDim2.fromOffset(PX - 52, 50),
+		ZIndex = 7,
+		Text = info.name,
+		Parent = title,
+	}, 48)
 
 	local ribbon = band(top, 0, if mine then 50 else 40, if mine then C.gold else color)
 	ribbon.Name = "Ribbon"
 	local room = PlayerTag.place(board.room)
-	words(
-		{
-			Name = "Whose",
-			Position = UDim2.fromOffset(26, 5),
-			Size = UDim2.new(0, PX - 52, 1, -12),
-			ZIndex = 7,
-			Text = if mine then "★ YOUR ARCADE ★" else string.upper(room),
-			Parent = ribbon,
-		},
-		if mine then 34 else 26
-	)
+	words({
+		Name = "Whose",
+		Position = UDim2.fromOffset(26, 5),
+		Size = UDim2.new(0, PX - 52, 1, -12),
+		ZIndex = 7,
+		Text = if mine then "★ YOUR ARCADE ★" else string.upper(room),
+		Parent = ribbon,
+	}, if mine then 34 else 26)
 
 	local rows: { Frame } = {}
 
@@ -260,14 +257,11 @@ local function draw(board: Board)
 		ZIndex = 6,
 		Parent = facing,
 	})
-	Ui.make(
-		"UIListLayout",
-		{
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Parent = reborn,
-		}
-	)
+	Ui.make("UIListLayout", {
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Parent = reborn,
+	})
 	Tag.new(reborn, { tag = "rebirth", text = "Rebirth", value = tostring(info.rebirth), theme = "rebirth" }, 28, 48)
 	table.insert(rows, reborn)
 
@@ -286,52 +280,42 @@ local function draw(board: Board)
 	}
 	local wide = (PX - 48 - 12) / 3
 	for i, fact in list do
-		local tile = Ui.box(
-			{
-				Name = fact.name,
-				Position = UDim2.fromOffset((i - 1) * (wide + 6), 0),
-				Size = UDim2.fromOffset(wide, 74),
-				BackgroundColor3 = C.ink,
-				BackgroundTransparency = 0.2,
-				ZIndex = 6,
-				Parent = facts,
-			},
-			8
-		)
+		local tile = Ui.box({
+			Name = fact.name,
+			Position = UDim2.fromOffset((i - 1) * (wide + 6), 0),
+			Size = UDim2.fromOffset(wide, 74),
+			BackgroundColor3 = C.ink,
+			BackgroundTransparency = 0.2,
+			ZIndex = 6,
+			Parent = facts,
+		}, 8)
 		Ui.border(tile, 2, color:Lerp(C.ink, 0.25))
 		local icon = Icons.new(fact.icon, 40, tile)
 		icon.AnchorPoint, icon.Position, icon.ZIndex = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 0), 7
-		words(
-			{
-				Name = "Value",
-				Position = UDim2.new(0, 3, 0, 40),
-				Size = UDim2.new(1, -6, 0, 31),
-				TextColor3 = fact.color,
-				ZIndex = 7,
-				Text = fact.value,
-				Parent = tile,
-			},
-			34,
-			Theme.Fonts.value
-		)
+		words({
+			Name = "Value",
+			Position = UDim2.new(0, 3, 0, 40),
+			Size = UDim2.new(1, -6, 0, 31),
+			TextColor3 = fact.color,
+			ZIndex = 7,
+			Text = fact.value,
+			Parent = tile,
+		}, 34, Theme.Fonts.value)
 		table.insert(rows, tile)
 	end
 
-	local press = Ui.button(
-		{
-			parent = facing,
-			face = if mine then "yellow" else "cyan",
-			text = if mine then "MY STATS" else "VIEW",
-			size = UDim2.fromOffset(208, 46),
-			position = UDim2.fromOffset(PX / 2, 450),
-			anchor = Vector2.new(0.5, 0),
-			textSize = 32,
-			glow = false,
-		},
-		function()
-			PlayerCard.open(player.UserId)
-		end
-	)
+	local press = Ui.button({
+		parent = facing,
+		face = if mine then "yellow" else "cyan",
+		text = if mine then "MY STATS" else "VIEW",
+		size = UDim2.fromOffset(208, 46),
+		position = UDim2.fromOffset(PX / 2, 450),
+		anchor = Vector2.new(0.5, 0),
+		textSize = 32,
+		glow = false,
+	}, function()
+		PlayerCard.open(player.UserId)
+	end)
 	press.root.Name, press.root.Selectable, press.root.ZIndex = "View", false, 6 -- a gamepad has the player list
 	table.insert(rows, press.root :: any)
 
@@ -347,15 +331,12 @@ local function draw(board: Board)
 				ZIndex = 8,
 				Parent = top,
 			})
-			Ui.make(
-				"UIListLayout",
-				{
-					HorizontalAlignment = if corner == 0
-						then Enum.HorizontalAlignment.Left
-						else Enum.HorizontalAlignment.Right,
-					Parent = holder,
-				}
-			)
+			Ui.make("UIListLayout", {
+				HorizontalAlignment = if corner == 0
+					then Enum.HorizontalAlignment.Left
+					else Enum.HorizontalAlignment.Right,
+				Parent = holder,
+			})
 			Tag.new(holder, spec :: any, 17, 30)
 		end
 	end
@@ -380,35 +361,29 @@ local function build(player: Player, room: number)
 		return
 	end
 	local mine = player == Players.LocalPlayer
-	local spot = Ui.make(
-		"Part",
-		{
-			Name = "Spot" .. room,
-			Anchored = true,
-			CanCollide = false,
-			CanQuery = false,
-			CanTouch = false,
-			Transparency = 1,
-			Size = Vector3.one,
-			CFrame = CFrame.new(OwnerBoards.spot(room)),
-			Parent = home(),
-		}
-	) :: BasePart
+	local spot = Ui.make("Part", {
+		Name = "Spot" .. room,
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Transparency = 1,
+		Size = Vector3.one,
+		CFrame = CFrame.new(OwnerBoards.spot(room)),
+		Parent = home(),
+	}) :: BasePart
 	-- in PlayerGui, where a BillboardGui's button takes input
-	local gui = Ui.make(
-		"BillboardGui",
-		{
-			Name = "OwnerBoard" .. room,
-			Adornee = spot,
-			LightInfluence = 0,
-			ResetOnSpawn = false,
-			ClipsDescendants = false,
-			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-			MaxDistance = FAR + SPARE + 20,
-			Enabled = false,
-			Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
-		}
-	) :: BillboardGui
+	local gui = Ui.make("BillboardGui", {
+		Name = "OwnerBoard" .. room,
+		Adornee = spot,
+		LightInfluence = 0,
+		ResetOnSpawn = false,
+		ClipsDescendants = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		MaxDistance = FAR + SPARE + 20,
+		Enabled = false,
+		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
+	}) :: BillboardGui
 	local page = Ui.clear({
 		Name = "Page",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -447,6 +422,7 @@ local function build(player: Player, room: number)
 		spin = function() end,
 		stage = 1,
 		grow = ALONE,
+		shift = Vector2.zero,
 		ticket = {},
 		shown = false,
 		turn = 0,
@@ -561,7 +537,7 @@ end
 local function show(board: Board, stage: number)
 	board.shown, board.turn = true, board.turn + 1
 	board.page.Parent, board.gui.Enabled = board.gui, true
-	board.stage, board.grow = 1, if stage == 1 then ALONE else 1
+	board.stage, board.grow, board.shift = 1, if stage == 1 then ALONE else 1, Vector2.zero
 	board.back.Visible, board.top.Visible, board.info.Visible = false, false, false
 	board.body.Size = SHORT
 	board.card.Position = UDim2.new(0.5, 0, 0.5, DROP)
@@ -612,11 +588,95 @@ local function inside(point: Vector3): number?
 	return nil
 end
 
+-- how far along the line from the arch to `eye` to draw the card (0 in the arch, 1 at the camera): past
+-- its own side's statue, or the one across the hall too when you stand beyond that one
+local function pull(spot: Vector3, eye: Vector3, distance: number): number
+	local side = math.sign(spot.Z)
+	local out = (spot.Z - eye.Z) * side -- studs the camera is out from the wall
+	local near = math.abs(spot.Z) - Layout.statuePedestals.z - FRONT
+	if out <= near then
+		return 0 -- already in front of the statue
+	end
+	local far = math.abs(spot.Z) + Layout.statuePedestals.z - FRONT
+	local past = math.abs(spot.Z) + (if out > far then 1 else -1) * Layout.statuePedestals.z + FRONT
+	return math.clamp(past / out, 0, math.max(0, 1 - KEEP / distance))
+end
+
+type Place = {
+	board: Board,
+	spot: Vector3,
+	eye: Vector3,
+	distance: number,
+	tall: number, -- studs high, were it drawn in the arch
+	forward: number, -- see `pull`
+	x: number, -- where its middle lands on screen, and how much of it is showing there, in pixels
+	y: number,
+	wide: number,
+	high: number,
+	per: number, -- pixels to a stud at the arch
+}
+
+-- how far each card must move on screen so that none covers a nearer one: to the closest spot beside,
+-- above or below the others that is free and still on screen
+local function shifts(places: { Place }, view: Vector2): { [Board]: Vector2 }
+	table.sort(places, function(a, b)
+		return a.distance < b.distance
+	end)
+	local taken: { Place } = {}
+	local moved = {}
+	for _, place in places do
+		local function free(x: number, y: number): boolean
+			for _, other in taken do
+				if
+					math.abs(x - other.x) < (place.wide + other.wide) / 2 + GAP - 0.5
+					and math.abs(y - other.y) < (place.high + other.high) / 2 + GAP - 0.5
+				then
+					return false
+				end
+			end
+			return true
+		end
+		local best, x, y = math.huge, place.x, place.y
+		if not free(x, y) then
+			local across, down = { place.x }, { place.y }
+			for _, other in taken do
+				local wide, high = (place.wide + other.wide) / 2 + GAP, (place.high + other.high) / 2 + GAP
+				table.insert(across, other.x - wide)
+				table.insert(across, other.x + wide)
+				table.insert(down, other.y - high)
+				table.insert(down, other.y + high)
+			end
+			for _, tryX in across do
+				for _, tryY in down do
+					local off = (tryX - place.x) ^ 2 + (tryY - place.y) ^ 2
+					-- moved, it stays wholly on screen
+					local kept = (tryX == place.x or (tryX >= place.wide / 2 and tryX <= view.X - place.wide / 2))
+						and (tryY == place.y or (tryY >= TOP + place.high / 2 and tryY <= view.Y - place.high / 2))
+					if off < best and kept and free(tryX, tryY) then
+						best, x, y = off, tryX, tryY
+					end
+				end
+			end
+		end
+		moved[place.board] = Vector2.new(x - place.x, y - place.y)
+		place.x, place.y = x, y
+		table.insert(taken, place)
+	end
+	return moved
+end
+
 local last = 0
 
 -- `clear` puts them all away: a window, the title screen, a machine's or the fight camera has the view
 function OwnerBoards.update(clear: boolean)
-	local eye = Workspace.CurrentCamera.CFrame.Position
+	local camera = Workspace.CurrentCamera
+	local eye = camera.CFrame.Position
+	local view = camera.ViewportSize
+	-- pixels to a stud, a stud away
+	local focal = view.Y / 2 / math.tan(math.rad(camera.FieldOfView) / 2)
+	-- pixels to a pixel of the drawing, at the least
+	local least = math.max(LEAST, SHARE * math.min(view.Y, view.X * 0.6)) / ALONE_PY
+	local places: { Place } = {}
 	local away = clear or inside(eye) ~= nil
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -650,14 +710,40 @@ function OwnerBoards.update(clear: boolean)
 		if board.shown then
 			local target = if board.stage == 1 then ALONE else 1
 			board.grow += (target - board.grow) * math.min(1, step * 10)
-			local tall = TALL * (if board.mine then YOURS else 1) * board.grow
-			board.gui.Size = UDim2.fromScale(tall * PX / PY, tall)
-			board.gui.StudsOffsetWorldSpace =
-				Vector3.new(0, if board.mine and not calm then math.sin(now * 1.8) * 0.2 else 0, 0)
+			local point = camera:WorldToViewportPoint(spot)
+			local per = focal / math.max(point.Z, 1)
+			local mine = if board.mine then YOURS else 1
+			local tall = math.max(TALL * board.grow, least * PY / per) * mine
+			local drawn = tall * per / PY -- pixels to a pixel of the drawing
+			table.insert(places, {
+				board = board,
+				spot = spot,
+				eye = eye,
+				distance = distance,
+				tall = tall,
+				forward = pull(spot, eye, distance),
+				x = point.X,
+				y = point.Y,
+				wide = PX * drawn,
+				high = (if board.stage == 1 then ALONE_PY else PY) * drawn,
+				per = per,
+			})
 			if not calm and board.stage >= 2 then
 				board.spin(now)
 			end
 		end
+	end
+	local moved = shifts(places, view)
+	for _, place in places do
+		local board, forward = place.board, place.forward
+		board.shift += (moved[board] - board.shift) * math.min(1, step * 10)
+		local aside = camera.CFrame.RightVector * (board.shift.X / place.per)
+			- camera.CFrame.UpVector * (board.shift.Y / place.per)
+		local bob = if board.mine and not calm then math.sin(now * 1.8) * 0.2 else 0
+		local tall = place.tall * (1 - forward)
+		board.gui.Size = UDim2.fromScale(tall * PX / PY, tall)
+		board.gui.StudsOffsetWorldSpace = (place.eye - place.spot) * forward
+			+ (aside + Vector3.new(0, bob, 0)) * (1 - forward)
 	end
 end
 
