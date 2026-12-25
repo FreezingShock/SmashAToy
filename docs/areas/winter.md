@@ -10,12 +10,13 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 
 - `Winter.enabled` is the one switch. Off must be exactly the usual hall, so delete nothing old: choose with `if Winter.enabled`, read when something is built, never at the top of a file.
 - Shapes come from `WinterKit`: pure lists of pieces in the caller's space. The hall makes parts of them with `WinterShell.place`; the Arcade looks draw them on the client.
+- Icicles always grow out of snow (Nate, 2026-12-24): `WinterKit.icicles` lays a lip over each bunch. Leave it on.
 - Colors come from `Winter`. Bulbs wear the tag `WinterTwinkle` and an attribute `Phase`.
 - Snow never hides the belt, a floor arrow or a door's runner. Nothing collides.
 - The hall's winter parts have a limit for each group, in `tests/winter_shell`. Raise one only by lowering another.
 - The two walk-in shops dress themselves (`server/ShopWinter`, map card); `WinterHall` leaves them alone.
 - Meshes: import `winter_flake.fbx` and `winter_icicles_1` to `_3.fbx` (from `tools/winter/meshes.py`), save each as `assets/models/<name>.rbxm`. One mesh then replaces a whole flake or bunch; until all three bunches are there, icicles stay parts. `WinterKit.imported` is what is there.
-- The hall's snow, ice and lights are about 5,800 parts, 3,700 with the four meshes in.
+- The hall's snow, ice and lights are about 6,200 parts, 4,100 with the four meshes in.
 - No two faces in one plane: `tests/winter_kit` tries every shape with 12 seeds.
 
 ## Files

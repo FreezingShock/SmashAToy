@@ -20,7 +20,7 @@ local made = hall:FindFirstChild("Winter")
 check(made ~= nil, "winter lies over the hall")
 
 -- how much of it there is
-local MOST = { floor = 1600, ice = 60, ceiling = 2800, walls = 1080, signs = 250 }
+local MOST = { floor = 1400, ice = 60, ceiling = 3000, walls = 1200, signs = 250 }
 local ours: { [any]: boolean } = {}
 local total = 0
 for _, group in made:GetChildren() do
