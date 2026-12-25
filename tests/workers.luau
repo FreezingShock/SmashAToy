@@ -156,6 +156,7 @@ do
 	state:SetAttribute("PrizeToy", "biscuit_bot")
 	state:SetAttribute("PrizeRarity", "Common")
 	state:SetAttribute("Prize", "Biscuit Bot")
+	state:SetAttribute("PrizeRoll", "divine")
 	state:SetAttribute("PrizeSeq", (state:GetAttribute("PrizeSeq") or 0) + 1)
 	Mock.step(0.2)
 	check(news() == 2, "a worker's coins and toy are shown: " .. news())
@@ -165,6 +166,17 @@ do
 	for _, block in toy:GetChildren() do
 		check(block.Anchored and not block.CanCollide and not block.CanQuery, "that stay out of the way")
 	end
+	local box, size = toy:GetBoundingBox()
+	local rolled = false
+	for _, spot in anchor:GetChildren() do
+		local gui = spot:IsA("Attachment") and spot:FindFirstChildOfClass("BillboardGui")
+		local words = gui and gui:FindFirstChildOfClass("TextLabel")
+		if words and words.Text == "DIVINE ROLL!" then
+			rolled = true
+			check(spot.WorldPosition.Y - 0.6 > box.Position.Y + size.Y / 2, "the rare roll's word is clear over the toy")
+		end
+	end
+	check(rolled, "a rare roll says so over the toy")
 	Mock.step(4)
 	check(not anchor:FindFirstChildOfClass("Model"), "and go again")
 	check(news() == 0, "and fly away into the HUD")
