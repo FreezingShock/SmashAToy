@@ -50,5 +50,18 @@ for t = 0, 60, 0.7 do
 	end
 end
 
+-- at the time a real server gives, not only in the first minute: a CFrame loses the turn of a huge angle
+local SERVER = 1.79e9
+for _, spec in Pad.parts() do
+	if spec.role == "cube" or spec.role == "dash" then
+		for i = 0, 9 do
+			local a = Pad.pose(spec.role, spec.index, SERVER + i / 10)
+			local step = a.Rotation:Inverse() * Pad.pose(spec.role, spec.index, SERVER + i / 10 + 0.1).Rotation
+			local angle = math.acos(math.clamp((step.XVector.X + step.YVector.Y + step.ZVector.Z - 1) / 2, -1, 1))
+			check(angle > 0.03 and angle < 0.3, `{spec.role} {spec.index} turns {angle} in a tenth of a second at server time`)
+		end
+	end
+end
+
 check(#Mock.errors == 0, table.concat(Mock.errors, "\n"))
 print("spawn_pad ok")

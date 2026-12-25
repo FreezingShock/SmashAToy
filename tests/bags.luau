@@ -349,6 +349,23 @@ do
 		check(bag.endless or last > 0.97 and worn:GetAttribute("Words") == "FULL!", `{bag.id}: full, {last}`)
 	end
 	session.data.bagVoxels = 0
+	-- what turns keeps turning at the time a real server gives: a CFrame loses the turn of a huge angle
+	local BagPose = Mock.require(Arcade.shared:FindFirstChild("Models"):FindFirstChild("BagPose"))
+	local turning = 0
+	for _, bag in Bags.All do
+		for _, spec in (BagModels.raw(bag.id)) do
+			if spec.anim and spec.anim.kind == "turn" then
+				turning += 1
+				for i = 0, 4 do
+					local t = 1.79e9 + i * 0.37
+					local step = BagPose.moved(spec.anim, t, roblox.CFrame.identity).Rotation:Inverse() * BagPose.moved(spec.anim, t + 0.1, roblox.CFrame.identity).Rotation
+					local angle = math.deg(math.acos(math.clamp((step.XVector.X + step.YVector.Y + step.ZVector.Z - 1) / 2, -1, 1)))
+					check(math.abs(angle - math.abs(spec.anim.speed) * 0.1) < 0.2, `{bag.id}: a piece turns {angle} degrees in a tenth of a second, not {spec.anim.speed * 0.1}`)
+				end
+			end
+		end
+	end
+	check(turning > 20, "bags have pieces that turn")
 	-- nobody who bought bags before 2026-12-24 may hold less than they did then
 	for i, held in { 450, 600, 750, 900, 1100, 1350, 1600, 1900, 2300, 2800, 3400 } do
 		check(Economy.Upgrades.bag.capacity[i] >= held, `bag {i} holds less than it used to`)

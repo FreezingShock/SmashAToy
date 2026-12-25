@@ -125,15 +125,18 @@ end
 
 SpawnPad.Moving = { dash = true, cube = true, spark = true }
 
--- where a moving part is at time `t`: its place from the pad's middle, its size and see-through
+local TAU = math.pi * 2
+
+-- where a moving part is at time `t`: its place from the pad's middle, its size and see-through.
+-- `t` is the server's clock, so angles go round (% TAU) before a CFrame gets them: it keeps too few digits for big ones
 function SpawnPad.pose(role: string, index: number, t: number): (CFrame, number, number)
 	if role == "dash" then
-		local a = index / DASHES * math.pi * 2 + t * 0.45
+		local a = (index / DASHES * TAU + t * 0.45) % TAU
 		return CFrame.new(math.cos(a) * 6.3, 0.25, math.sin(a) * 6.3) * CFrame.Angles(0, -a + math.pi / 2, 0), 1, 0
 	elseif role == "cube" then
 		local a = index / #Rarity.Order * math.pi * 2 - t * 0.55
 		local y = 2.1 + math.sin(t * 1.6 + index * 1.9) * 0.55
-		return CFrame.new(math.cos(a) * 8.1, y, math.sin(a) * 8.1) * CFrame.Angles(t * 0.9 + index, t * 1.3 + index * 2, 0.6), 1, 0
+		return CFrame.new(math.cos(a) * 8.1, y, math.sin(a) * 8.1) * CFrame.Angles((t * 0.9 + index) % TAU, (t * 1.3 + index * 2) % TAU, 0.6), 1, 0
 	end
 	-- a spark: rises from its own spot, shrinking and fading, then starts again
 	local life = 2.4 + (index % 5) * 0.35
