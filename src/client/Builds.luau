@@ -648,6 +648,20 @@ function BuildButtons.setState(new: any)
 	end
 end
 
+-- The save stopped being a first visit while the title was up (a toy already hit), so no intro is coming:
+-- what was held for it stands
+local function release()
+	local plot = ownPlot()
+	if arriving ~= "held" or not plot or not state.toy or Hud.freshStart() then
+		return
+	end
+	arriving = "done"
+	for _, id in { "pad", "sell", "toy" } do
+		Unbuilt.finish(plot, id)
+	end
+	Hud.awaitToy(false)
+end
+
 -- The first time past the title: the smash zone builds itself and `drop` brings the toy. The sell stand is behind
 -- a new player's back, so it waits until they turn to it (`stepSell`).
 function BuildButtons.arrive(drop: () -> ())
@@ -877,6 +891,7 @@ function BuildButtons.update()
 	Unbuilt.update()
 	if state and os.clock() >= nextLook then
 		nextLook = os.clock() + LOOK
+		release()
 		moveIn()
 		offers()
 	end
