@@ -48,6 +48,7 @@ local fixed, areas, sources, objects = {}, {}, {}, {}
 for _, area in AREAS do
 	sources[area], objects[area] = {}, {}
 end
+sources.table, objects.table = {}, {} -- the Blueprint Table
 local signs, boards = {}, {}
 local taken = {}
 for _, d in room:GetDescendants() do
