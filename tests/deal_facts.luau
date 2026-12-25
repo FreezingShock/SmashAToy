@@ -49,15 +49,15 @@ for _, item in Store.All do
 end
 
 check(short("double_coins") == "x2 coins" and Store.get("double_coins").perk.sell == 1, "double is x2")
-check(short("vip") == "+25% coins | +25% power", "a quarter is +25%")
+check(short("vip") == "+50% coins | +50% power", "a half is +50%")
 check(string.find(whole("vip"), "25%% bigger") and Economy.SpecialBags.vip == 1.25, "the VIP bag is as much bigger as it says")
-check(whole("frenzy_now") == "Smash speed: x2 | Parts pay: +50% | Lasts: 2 min", "a Frenzy says all it does")
-check(Config.Frenzy.Interval == 0.5 and Store.FrenzyValue == 0.5 and Store.FrenzySeconds == 120, "and does all it says")
-check(string.find(whole("frenzy_three"), "3 Frenzies") and string.find(whole("frenzy_three"), "2 min each"), "three of them, each as long")
-check(short("mini_nuke") == "3 bombs" and short("nuke_three") == "9 bombs", "bombs are counted")
+check(whole("frenzy_now") == "Smash speed: x2 | Parts pay: +50% | Lasts: 3 min", "a Frenzy says all it does")
+check(Config.Frenzy.Interval == 0.5 and Store.FrenzyValue == 0.5 and Store.FrenzySeconds == 180, "and does all it says")
+check(string.find(whole("frenzy_three"), "3 Frenzies") and string.find(whole("frenzy_three"), "3 min each"), "three of them, each as long")
+check(short("mini_nuke") == "5 bombs" and short("nuke_three") == "15 bombs", "bombs are counted")
 -- Roblox: a luck item says in numbers what it changes, before it can be bought from its card
 local odds = `{Traits.share(2)}%, not {Traits.share(1)}%`
 check(string.find(Store.get("boost_luck").about, odds, 1, true) and string.find(whole("boost_luck"), odds, 1, true), "luck shows both chances")
-check(whole("first_smash") == "New weapon: Pogo Driller | Coins: 1,500 | For 30 min: x2 coins", "a kit names each thing and how long")
+check(whole("first_smash") == "New weapon: Pogo Driller | Coins: 4,000 | For 1 hour: x2 coins", "a kit names each thing and how long")
 
 print(`OK: {count} checks`)

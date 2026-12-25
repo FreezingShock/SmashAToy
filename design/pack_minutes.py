@@ -1,32 +1,27 @@
-"""How many minutes of play a coin pack is worth on every machine. Reads Store.luau and plays the economy sim.
+"""What each deal's coins are on every claw machine. Reads Store.luau and Economy.luau.
 
 python3 design/pack_minutes.py
 """
-import re, statistics as st
-import economy_sim as sim
+import pathlib, re
 
-STORE = (sim.pathlib.Path(__file__).resolve().parent.parent / 'src/shared/Store.luau').read_text()
-FROM, GROWTH = (float(re.search(rf'local {k} = ([\d.]+)', STORE).group(1)) for k in ('GROWS_FROM', 'GROWTH'))
-SCALES = [float(x) for x in re.search(r'Store\.Scales = \{(.*?)\}', STORE).group(1).split(',')]
-ITEMS = [(i, int(p), int(c)) for i, p, c in re.findall(r'id = "(\w+)", name = "[^"]*", about = "[^"]*", price = (\d+).*?contents = coins\((\d+)\)', STORE)]
+SHARED = pathlib.Path(__file__).resolve().parent.parent / 'src/shared'
+STORE = (SHARED / 'Store.luau').read_text()
+INCOME = [int(x) for x in re.search(r'Economy\.Income = \{(.*?)\}', (SHARED / 'Economy.luau').read_text()).group(1).split(',')]
+RARITIES = ('Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Divine')
+ITEMS = []
+for entry in re.split(r'(?=\{ id = ")', STORE):
+    head = re.match(r'\{ id = "(\w+)".*?price = (\d+)', entry, re.S)
+    coins = re.search(r'(?:coins\(|income = )([\d.]+)', entry)
+    if head and coins:
+        ITEMS.append((head[1], head[2], coins[1]))
 
 
-def scale(earned):
-    return max(s for s in SCALES if s <= 1 or earned >= FROM * s ** (1 / GROWTH))
+def price(income, minutes):  # Economy.price
+    coins = income * minutes
+    step = max(5, 10 ** (len(str(int(coins))) - 2))
+    return int(coins / step + 0.5) * step
 
 
-runs = [sim.play(.08, seed) for seed in range(4)]
-minutes = [st.mean(r[3][t][0] for r in runs) for t in range(7)]
-coins = [st.mean(r[3][t][1] for r in runs) for t in range(7)]
-print('machine  earned by its middle  grows  coins/min  minutes of play in ' + ', '.join(f'{i} ({p})' for i, p, _ in ITEMS))
-before = 0
-for t, name in enumerate(('Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Divine')):
-    middle, pace = before + coins[t] / 2, coins[t] / minutes[t]
-    before += coins[t]
-    s = scale(middle)
-    print(f'{name:10}{middle:14,.0f}  x{s:<6g}{pace:10,.0f}  ' + '  '.join(f'{c * s / pace:6.1f}' for _, _, c in ITEMS))
-# a bought Frenzy: swings come twice as fast, so smashing takes half the time. Weapons as a player has them there
-for t in range(7):
-    gear = dict(claw=t, bag=t, buyer=t, magnet=max(t, 3), core=t, frenzy=0, dps=sim.dps([max(3, t * 2 + 1)] * (t + 1)))
-    faster = sim.ev(t, dict(gear, dps=gear['dps'] * 2), .08) / sim.ev(t, gear, .08)
-    print(f'machine {t + 1}: a bought Frenzy pays x{faster:.2f} a minute')
+print(f"{'deal':16}{'Robux':>6}{'minutes':>8}" + ''.join(f'{r:>13}' for r in RARITIES))
+for item, robux, minutes in ITEMS:
+    print(f'{item:16}{robux:>6}{float(minutes):>8g}' + ''.join(f'{price(i, float(minutes)):>13,}' for i in INCOME))

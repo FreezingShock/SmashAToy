@@ -69,8 +69,8 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 	local frame = Ui.clear({ Position = art.Position, Size = art.Size, ZIndex = 4, Parent = root })
 	shine.chase(frame, artSize.X, artSize.Y, { count = 3, color = color, block = if compact then 4 else 6 })
 	local bigger: Frame? = nil
-	if view.store.scale > 1 and Store.holdsCoins(item) then
-		bigger = DealCard.badge(art, `x{view.store.scale} coins`, "worth", if compact then 12 else 17, UDim2.fromOffset(8, 8))
+	if view.store.tier > 1 and Store.holdsCoins(item) then
+		bigger = DealCard.badge(art, `x{Store.growth(view.store.tier)} coins`, "worth", if compact then 12 else 17, UDim2.fromOffset(8, 8))
 	end
 
 	local tileTop = L.pad + L.art.Y + (if compact then 6 else 12)

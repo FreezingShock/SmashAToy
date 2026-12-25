@@ -22,32 +22,28 @@ end
 local Store, StoreIds, Rules, Economy = load("Store"), load("StoreIds"), load("Rules"), load("Economy")
 Store.Gifting = true -- parked in the game for now; tests/shop.luau covers that
 
--- deals grow with what was earned ------------------------------------------------------
+-- deals grow with the claw machine -------------------------------------------------------
 do
-	local before = -1
-	for _, scale in Store.Scales do
-		local at = Store.earnedFor(scale)
-		check(at > before and at % 1 == 0, `x{scale} takes more than the step before`)
-		check((Store.scale(at)) == scale, `x{scale} starts at {at} coins earned`)
-		check(at == 0 or (Store.scale(at - 1)) < scale, "and not a coin sooner")
-		before = at
+	local before = 0
+	for tier = 1, #Economy.ToyTiers do
+		check(Store.growth(tier) > before, `machine {tier} holds more than the one before`)
+		before = Store.growth(tier)
 		for _, item in Store.All do
-			for _, content in (Store.contents(item, {}, {}, scale)) do
-				check(not content.coins or (content.coins % 1 == 0 and content.coins > 0), item.id .. " holds whole coins at every step")
+			for _, content in (Store.contents(item, {}, {}, tier)) do
+				check(not content.coins or (content.coins % 1 == 0 and content.coins > 0), item.id .. " holds whole coins on every machine")
 			end
 		end
 	end
-	local _, following = Store.scale(1e12)
-	check(not following, "the last step has nothing after it")
 	local pack = Store.get("coins_2")
-	check(Store.contents(pack, {}, { coins_2 = 1 }, 3)[1].coins == 3 * pack.contents[1].coins, "three times the coins")
-	check(Store.contents(pack, {}, {}, 2)[1].coins == 4 * pack.contents[1].coins, "the doubled first pack grows too")
-	check(Store.contents(pack, {}, {}, 2, true)[1].coins == 2 * pack.contents[1].coins, "a gift is never the doubled first pack")
+	local minutes = pack.contents[1].income
+	check(Store.contents(pack, {}, { coins_2 = 1 }, 3)[1].coins == Economy.price(3, minutes), "coins are minutes of that machine's income")
+	check(Store.contents(pack, {}, {}, 2)[1].coins == 2 * Economy.price(2, minutes), "the doubled first pack grows too")
+	check(Store.contents(pack, {}, {}, 2, true)[1].coins == Economy.price(2, minutes), "a gift is never the doubled first pack")
 
 	local data = Rules.newData()
 	Rules.earn(data, 700)
 	Rules.give(data, { coins = 9000 })
-	check(data.earned == 700 and data.coins == 9700, "bought coins do not make deals grow")
+	check(data.earned == 700 and data.coins == 9700, "bought coins are not earnings")
 	data.coins = 0
 	check(Rules.sanitize(data, Economy).earned == 700, "spending coins does not shrink them")
 	local old = Rules.sanitize({ coins = 500, tier = 3, upgrades = { bag = 2 } }, Economy)
