@@ -11,25 +11,25 @@ local DOC = "docs/reference/shop-launch.md"
 local _, _, shared = Mock.loadProject(".")
 local Store = Mock.require(shared:FindFirstChild("Store"))
 
-local GROWS = " Coins grow with what your Arcade has earned; the shop shows the exact amount."
+local GROWS = " Coins grow with your claw machine; the shop shows the exact amount."
 local LUCK = "Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are shown in the game before you play."
 local TEXT = {
 	double_coins = "x2 coins on every sale. Yours forever.",
-	vip = "+25% coins on every sale. +25% power on every hit. The Velvet Vault: a bag 25% bigger than your best one. A golden sign and arch for your Arcade. Yours forever.",
-	titan_arms = "+50% power on every hit, with every tool. Yours forever.",
-	quick_fuse = "Big tools recharge 50% faster. Yours forever.",
-	mega_magnet = "x3 pick-up range for toy parts. Yours forever.",
+	vip = "+50% coins on every sale. +50% power on every hit. The Velvet Vault: a bag 25% bigger than your best one. A golden sign and arch for your Arcade. Yours forever.",
+	titan_arms = "x2 power on every hit, with every tool. Yours forever.",
+	quick_fuse = "Big tools recharge 70% faster. Yours forever.",
+	mega_magnet = "x5 pick-up range for toy parts. Yours forever.",
 	unlimited_bag = "A bag that never fills up. Yours forever.",
 	confetti_smash = "Confetti on every toy you finish. Just for looks. Yours forever.",
 	rainbow_claw = "A claw that changes color as it moves. Just for looks. Yours forever.",
 	roll_anywhere = "Play your claw machine, Toy Drop, Toy Cannon and Worker Chute from anywhere. Each play still costs coins, a ticket, a capsule or a fuse. Yours forever.",
-	confetti_pop = "3 confetti pops that everyone nearby sees. Use them any time.",
+	confetti_pop = "10 confetti pops that everyone nearby sees. Use them any time.",
 	loose_change = "A few coins to finish an upgrade.",
-	frenzy_now = "2 minutes of x2 smash speed and +50% coins from parts. Start it any time.",
-	mini_nuke = "3 bombs. Each breaks a whole toy. Use them any time.",
-	boom_combo = "3 bombs that each break a whole toy, and one 2 minute Frenzy. Use them any time.",
-	frenzy_three = "3 Frenzies, 2 minutes each: x2 smash speed and +50% coins from parts. Use them any time.",
-	nuke_three = "9 bombs. Each breaks a whole toy. Use them any time.",
+	frenzy_now = "3 minutes of x2 smash speed and +50% coins from parts. Start it any time.",
+	mini_nuke = "5 bombs. Each breaks a whole toy. Use them any time.",
+	boom_combo = "5 bombs that each break a whole toy, and one 3 minute Frenzy. Use them any time.",
+	frenzy_three = "3 Frenzies, 3 minutes each: x2 smash speed and +50% coins from parts. Use them any time.",
+	nuke_three = "15 bombs. Each breaks a whole toy. Use them any time.",
 	coins_0 = "A handful of coins.",
 	coins_1 = "A pocket full of coins.",
 	coins_2 = "A jar full of coins.",
@@ -62,7 +62,7 @@ local function describe(item: any): string
 			table.insert(parts, `{Store.minutes(content.minutes)} of {Store.Boosts[kind].name}{if content.party then " for everyone on the server" else ""}`)
 		elseif content.charge then
 			table.insert(parts, if content.charge == "nuke" then `{content.count} Mini Nuke bombs`
-				elseif content.count == 1 then "a 2 minute Frenzy" else `{content.count} Frenzies of 2 minutes`)
+				elseif content.count == 1 then "a 3 minute Frenzy" else `{content.count} Frenzies of 3 minutes`)
 		else
 			table.insert(parts, "the " .. Store.describe(content))
 		end
