@@ -5,9 +5,10 @@ on:
     branches: [main, integration]
 permissions:
   contents: read
-# a new push to a pull request cancels the run for the old one
+# a new push to a pull request cancels the run for the old one. Every pushed commit gets its own run,
+# since publishing needs a result on the exact commit
 concurrency:
-  group: checks-${{ github.ref }}
+  group: checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   # the branch rulesets require a check with exactly this name
