@@ -109,7 +109,7 @@ local function loop(s: any): Goal
 	end
 	if s.bagValue >= 1 and not onward then
 		local held = math.floor(s.bagVoxels + 1e-6) -- a part's space is rarely a whole number
-		return { step = 4, words = "Sell your parts at your counter.", short = "Sell your parts",
+		return { step = 4, words = if s.sold then "Sell your parts at your counter." else "Walk to your counter to sell.", short = "Sell your parts",
 			-- a bag that never fills has no share to show: it says how many parts are in it, as the one on their back does
 			target = "sell", progress = if s.endless then nil else bag,
 			count = if s.endless then `{coins(held)} {if held == 1 then "PART" else "PARTS"}` else `BAG {percent(bag)}` }
