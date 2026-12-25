@@ -94,6 +94,13 @@ Join.start(plots)
 -- pickup and state updates, 10 times a second
 local elapsed = 0
 RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
+	-- every frame, so a button on the floor is bought as soon as it is stepped on
+	for player, session in sessions do
+		if not session.closing then
+			local _, root = character(player)
+			BuildPads.step(session, root)
+		end
+	end
 	elapsed += dt
 	if elapsed < 0.1 then
 		return
@@ -111,7 +118,6 @@ RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 			Book.look(session, root)
 		end
 		Room.settlePad(session)
-		BuildPads.step(session, root)
 		ToyPad.feed(session)
 		Checkout.tick(session, step)
 		Tickets.step(session, step)

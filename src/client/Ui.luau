@@ -82,6 +82,9 @@ function Ui.valueSize(size: number): number
 	return math.floor(size * Theme.Value.size + 0.5)
 end
 
+-- the smallest a sentence is set: below this a phone cannot read it
+local SENTENCE = 13
+
 function Ui.text(props: { [string]: any }): TextLabel
 	local label = make("TextLabel", merge({
 		BackgroundTransparency = 1,
@@ -93,6 +96,8 @@ function Ui.text(props: { [string]: any }): TextLabel
 	}, props))
 	if props.FontFace == Theme.Fonts.value then
 		Ui.value(label, props.TextSize or 20)
+	elseif props.FontFace == Theme.Fonts.body and label.TextSize < SENTENCE then
+		label.TextSize = SENTENCE
 	end
 	return label
 end

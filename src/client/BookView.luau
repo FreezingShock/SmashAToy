@@ -111,7 +111,7 @@ function BookView.new(parent: Instance, compact: boolean, position: UDim2, size:
 		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			Padding = UDim.new(0, if compact then 3 else 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = row })
 		for i, spec in what.tags or {} do
-			Tag.new(row, spec, if compact then 8 else 13, L.tag).LayoutOrder = i
+			Tag.new(row, spec, if compact then 10 else 13, L.tag).LayoutOrder = i
 		end
 		if what.line then
 			local line = Ui.text({ Name = "Line", Position = UDim2.fromOffset(2, y), Size = UDim2.new(1, -4, 0, lineTall - 4), FontFace = Theme.Fonts.body,
