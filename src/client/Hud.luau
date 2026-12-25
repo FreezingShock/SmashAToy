@@ -725,6 +725,15 @@ function Hud.coins(): number
 	return if state then state.coins else 0
 end
 
+-- the counter waits where it is for coins that are still to be thrown (Purse.hold)
+function Hud.holdCoins()
+	Purse.hold(Hud.coins())
+end
+
+function Hud.releaseCoins()
+	Purse.release()
+end
+
 -- A sale of `earned` coins, leaving `total`; `size` is how big a show it gets (CoinFlight.size) and
 -- `wait` the seconds before the first coin. With Reduce Motion or particles off, or the counter
 -- covered, the counter just rolls up when the new total arrives.
