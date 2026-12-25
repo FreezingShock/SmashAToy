@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PopupDeals = require(Shared:WaitForChild("PopupDeals"))
 local Store = require(Shared:WaitForChild("Store"))
 
+local DailyWindow = require(script.Parent.DailyWindow)
 local DealCard = require(script.Parent.DealCard)
 local DealPopup = require(script.Parent.DealPopup)
 local Fx = require(script.Parent.Fx)
@@ -122,7 +123,7 @@ local function openFull(offer: PopupDeals.Offer, walk: (() -> ())?)
 end
 
 local function undisturbed(): boolean
-	return not Hud.fighting() and not Meter.frenzied() and not Teleport.active() and not RewardsWindow.opening() and not ShopCart.paying()
+	return not Hud.fighting() and not Meter.frenzied() and not Teleport.active() and not RewardsWindow.opening() and not DailyWindow.opening() and not ShopCart.paying()
 end
 
 -- The player is `missing` coins short of something they tried to buy. True when a deal opened, which says so itself.

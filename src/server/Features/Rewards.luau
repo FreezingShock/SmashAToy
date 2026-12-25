@@ -1,14 +1,16 @@
--- The REWARDS window: counts time played, opens timed rewards, and pays for friends brought along.
--- The rules and amounts are in Shared/Rewards.
+-- The REWARDS window: counts time played, opens timed rewards and the daily chests, and pays for friends brought
+-- along. The rules and amounts are in Shared/Rewards and Shared/Daily.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Daily = require(Shared.Daily)
 local Economy = require(Shared.Economy)
 local Rewards = require(Shared.Rewards)
 local Rules = require(Shared.Rules)
 
 local Server = script.Parent.Parent
+local ClawGame = require(Server.ClawGame)
 local Friends = require(Server.Friends)
 local Sessions = require(Server.Sessions)
 
@@ -19,7 +21,7 @@ local send, toast = Sessions.send, Sessions.toast
 local Desk = {}
 
 -- what this server knows about a visit; none of it is saved
-type Visit = { returned: boolean, ready: number, friends: string }
+type Visit = { returned: boolean, ready: number, daily: boolean, friends: string }
 local visits: { [Session]: Visit } = setmetatable({} :: any, { __mode = "k" })
 
 local function today(): number
@@ -42,7 +44,7 @@ local function arrive(session: Session): Visit
 			data.invitedBy = from
 		end
 	end
-	local visit = { returned = data.rewardDay ~= today(), ready = 0, friends = "" }
+	local visit = { returned = data.rewardDay ~= today(), ready = 0, daily = Daily.ready(data, today()), friends = "" }
 	visits[session] = visit
 	return visit
 end
@@ -76,6 +78,16 @@ local function payInvite(session: Session)
 	end
 end
 
+-- The toy of the seventh daily chest, now or as soon as the line has a place for it. Returns what came.
+local function giveToy(session: Session): any
+	local won = if session.data.dailyToy then ClawGame.free(session, true) else nil
+	if won then
+		session.data.dailyToy = false
+		session.dirty = true
+	end
+	return won
+end
+
 -- `dt` seconds in the game
 function Desk.step(session: Session, dt: number)
 	local visit = visits[session] or arrive(session)
@@ -99,6 +111,20 @@ function Desk.step(session: Session, dt: number)
 		visit.ready = ready
 		session.dirty = true
 	end
+	local daily = Daily.ready(data, today())
+	if daily ~= visit.daily then
+		visit.daily = daily
+		if daily then -- a new day came while playing: said, never opened over the game
+			toast(session.player, "Your next daily chest is ready! Open it in REWARDS.", "good", { kind = "timed" })
+		end
+		session.dirty = true
+	end
+	if data.dailyToy and not session.game then
+		local won = giveToy(session)
+		if won then
+			toast(session.player, `Your Prismatic toy is here: {won.name}!`, "good", { kind = "timed" })
+		end
+	end
 	payInvite(session)
 	local friends = ""
 	for _, friend in Friends.here(session.player) do
@@ -120,7 +146,9 @@ function Desk.state(session: Session): { [string]: any }
 	return {
 		clock = data.rewardClock,
 		claimed = data.rewardClaimed,
-		ready = (Rewards.waiting(data.rewardClock, data.rewardClaimed)),
+		-- everything that can be opened now, for the badges: the day's chest too
+		ready = (Rewards.waiting(data.rewardClock, data.rewardClaimed)) + (if Daily.ready(data, today()) then 1 else 0),
+		daily = { ready = Daily.ready(data, today()), opened = Daily.opened(data, today()) },
 		played = data.playSeconds,
 		friends = friends,
 		brought = data.friendsBrought,
@@ -135,6 +163,21 @@ handlers.openReward = function(session, id)
 		send(session.player, "rewardOpened", { id = id, rows = rows })
 		session.dirty = true
 	end
+end
+
+handlers.openDaily = function(session)
+	local day, rows = Daily.claim(session.data, today())
+	if day and rows then
+		local toy = if Daily.Days[day].toy and not session.game then giveToy(session) else nil
+		send(session.player, "dailyOpened", { day = day, rows = rows, toy = toy })
+		session.dirty = true
+	end
+end
+
+-- Studio's `daily` command (server/Dev): the chest of that day is ready now
+function Desk.setDaily(session: Session, day: number)
+	session.data.dailyDay, session.data.dailyStep = today() - 1, math.clamp(day - 1, 0, Daily.Last - 1)
+	session.dirty = true
 end
 
 Desk.handlers = handlers

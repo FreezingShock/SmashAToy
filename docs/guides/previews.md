@@ -40,6 +40,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **ITEMS moving:** `lune run tools/ui-preview/items <out.json> [phone]`, then `popups.mjs`. `upgrades <out.json> bags` draws every bag.
 - **Tooltips:** `lune run tools/ui-preview/tooltips <out.json>`, then `render.mjs`; add `film` and use `popups.mjs` to see them open and close. The `tip-` screens of `dump` show them on the play screen.
 - **A timed reward:** `lune run tools/ui-preview/rewards <out.json>` draws every model; `film [phone] [stage id]` after it films a chest being opened, for `popups.mjs`.
+- **Daily chests:** `lune run tools/ui-preview/daily <out.json> [phone] [day 1-7] [done]`, then `popups.mjs`: the page, that day's chest opening, the way back; marks `page`, `charge`, `burst`, `prizes`, `back`.
 - **Charms:** `lune run tools/ui-preview/charms /tmp/ch [charm id]`, then `world.mjs /tmp/ch/world.json /tmp/ch` for the cabinet and `trail.mjs /tmp/ch` for one being found.
 - **A purchase:** `lune run tools/ui-preview/reveal <out.json> [phone] [item id] [from=NAME] [to=NAME] [more=item id]`, then `popups.mjs`: the full-screen reveal, a gift, two in a row.
 - **"1 in N" and the reveal's cards:** `lune run tools/ui-preview/odds /tmp/o.json [phone] [toy=id chance=1e-7]`, then `popups.mjs`: every rarity in turn, marks `rare`, `rare_done`.

@@ -43,6 +43,11 @@ export type Thing = {
 	lid: ((share: number) -> ())?, -- 0 shut, 1 open
 	opened: (() -> ())?, -- the moment it bursts
 }
+-- a show of its own round the opening (PrismShow.luau)
+export type Grand = {
+	charge: () -> number, -- pressed: builds up, and says for how many seconds
+	burst: () -> (), -- it opens, also when a press cut the charging short
+}
 export type Show = {
 	name: string,
 	hidden: string?, -- shown as its name until it opens: "A gift!"
@@ -50,6 +55,8 @@ export type Show = {
 	strength: number,
 	rarity: string?, -- goes off in this rarity's own way; without one it is a plain burst
 	thing: (holder: Frame, side: number) -> Thing,
+	grand: ((root: Frame, at: Vector2, side: number, title: TextLabel) -> Grand)?, -- instead of the plain burst
+	dress: number?, -- how rich the prizes' cards are (RarityDress), when there is no `rarity`
 	tag: Tag.Spec?, -- a label under the name
 	opens: string?, -- what a press does, in words: "OPEN"
 	auto: number?, -- seconds until it opens by itself
@@ -218,10 +225,14 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 	-- the thing, in a frame of its own so it can drop, shake and bump
 	local holder = Ui.clear({ Name = "Thing", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side, side), ZIndex = 4, Parent = root })
 	local thing = show.thing(holder, side)
+	local grand: Grand? = nil
 
 	local title = Ui.text({ Name = "Name", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(wide / 2, if compact then 0 else 4), Size = UDim2.fromOffset(if compact then 560 else 760, if compact then 28 else 48),
 		TextSize = if compact then 24 else 42, TextColor3 = color:Lerp(C.text, 0.45), TextWrapped = false, Text = show.hidden or show.name, ZIndex = 7, Parent = root })
 	Theme.outline(title, nil, 0.1)
+	if show.grand then
+		grand = show.grand(root, Vector2.new(wide / 2, middle), side, title)
+	end
 	if show.tag then
 		local row = Ui.clear({ Name = "Label", Position = UDim2.fromOffset(0, if compact then 28 else 52), Size = UDim2.new(1, 0, 0, 30), ZIndex = 7, Parent = root })
 		Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = row })
@@ -242,6 +253,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 
 	local born = os.clock()
 	local pressed, shaken, opened, gone = false, false, false, false
+	local pressedAt = 0
 	local finished: number? = nil -- when the last prize had landed and the buttons came
 	local answer = show.prizes
 	task.delay(0.42, function()
@@ -306,7 +318,9 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		Anim.stop(hint)
 		hint.Visible = false
 		Fx.play("news_win")
-		if show.rarity then
+		if grand then
+			grand.burst()
+		elseif show.rarity then
 			-- behind the thing, as in the claw's prize chamber
 			Particles.screen(Effects.reveal(show.rarity), root, at, { color = color, scale = if compact then 0.56 else 1, amount = if compact then 0.7 else 1, z = BEHIND })
 		else
@@ -322,7 +336,8 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		end
 		Anim.punch(holder, 1.2)
 		if rays then
-			Anim.tween(rays, 0.4, { ImageTransparency = 0.1, Size = UDim2.fromOffset(side * 2.8, side * 2.8) })
+			Anim.tween(rays, 0.4, { ImageTransparency = if grand then 1 else 0.1, -- a grand one brings its own light
+				 Size = UDim2.fromOffset(side * 2.8, side * 2.8) })
 		end
 		if show.hidden then
 			title.Text = show.name
@@ -360,7 +375,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 			local prize, spot = prizes[i], spots[i]
 			local card, value = RewardParts.prize(root, spot.X - size.X / 2, spot.Y - size.Y / 2, size.X, size.Y, prize, compact)
 			card.ZIndex = 8
-			local tier = if show.rarity then table.find(Rarity.All, show.rarity) else nil
+			local tier = if show.rarity then table.find(Rarity.All, show.rarity) else show.dress
 			if tier then
 				RarityDress.new(card, size.X, size.Y, compact, { front = 2, delay = i * 0.3 })(tier, prize.color)
 			else
@@ -440,6 +455,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 			return
 		end
 		pressed = true
+		pressedAt = os.clock()
 		if show.ask then
 			show.ask()
 		end
@@ -447,7 +463,8 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		Fx.play("reveal_step")
 		Anim.shake(holder)
 		Particles.screen("tap", root, at, { color = color })
-		task.delay(if Anim.reduced() then 0 else RATTLE, function()
+		local wait = if Anim.reduced() then 0 elseif grand then grand.charge() else RATTLE
+		task.delay(wait, function()
 			shaken = true
 			try()
 		end)
@@ -467,7 +484,10 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		elseif not pressed then
 			open()
 		elseif not opened then
-			return
+			if grand and now - pressedAt > GUARD then -- enough of the build-up: open it
+				shaken = true
+				try()
+			end
 		elseif not finished then
 			hurry()
 			if show.quick and not show.use then

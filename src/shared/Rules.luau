@@ -107,6 +107,9 @@ export type Data = {
 	rewardDay: number, -- the day the timed rewards below belong to (Rewards.luau)
 	rewardClock: number, -- seconds in the game toward them
 	rewardClaimed: { [string]: boolean }, -- the ones opened, by id
+	dailyDay: number, -- the day the last of the seven daily chests was opened (Daily.luau)
+	dailyStep: number, -- how many of the row are open, 0 to 7
+	dailyToy: boolean, -- the seventh one's toy is still owed: there was no place for it
 	invitedBy: number, -- whose invite brought this player here the first time, 0 for nobody's
 	inviteGift: boolean, -- this player's own gift for that has been paid
 	invitePaid: boolean, -- and the one of whoever invited them
@@ -202,6 +205,9 @@ function Rules.newData(): Data
 		rewardDay = 0,
 		rewardClock = 0,
 		rewardClaimed = {},
+		dailyDay = 0,
+		dailyStep = 0,
+		dailyToy = false,
 		invitedBy = 0,
 		inviteGift = false,
 		invitePaid = false,
@@ -288,7 +294,7 @@ for _, key in string.split("version coins tickets ticketClock bagCores bagValue 
 	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
 	.. "purchases boosts boostFull charges receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons "
-	.. "playSeconds rewardDay rewardClock rewardClaimed friendsBrought keepers built diceKind diceWorn diceCount arcade", " ") do
+	.. "playSeconds rewardDay rewardClock rewardClaimed dailyDay dailyStep friendsBrought keepers built diceKind diceWorn diceCount arcade", " ") do
 	CHECKED[key] = true
 end
 
@@ -375,6 +381,8 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.rewardDay = whole(saved.rewardDay, 0)
 	data.rewardClock = number(saved.rewardClock, 0)
 	data.rewardClaimed = flags(saved.rewardClaimed)
+	data.dailyDay = whole(saved.dailyDay, 0)
+	data.dailyStep = math.clamp(whole(saved.dailyStep, 0), 0, 7)
 	data.friendsBrought = whole(saved.friendsBrought, 0)
 	data.keepers = flags(saved.keepers)
 	data.built = Builds.sanitize(saved.built)

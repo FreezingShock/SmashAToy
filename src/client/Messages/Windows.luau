@@ -5,6 +5,7 @@ local StateDelta = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 
 local Client = script.Parent.Parent
 local Builds = require(Client.Builds)
+local DailyWindow = require(Client.DailyWindow)
 local Deals = require(Client.Deals)
 local GearStands = require(Client.GearStands)
 local PlayStand = require(Client.PlayStand)
@@ -38,6 +39,7 @@ return {
 		KeeperShow.setState(data)
 		Voxels.setState(data)
 		Rebirth.setState(data)
+		DailyWindow.onState(data)
 	end,
 	playStand = function(data)
 		Hud.playStand(data.play)

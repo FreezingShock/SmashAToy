@@ -549,14 +549,18 @@ function ClawGame.auto(session: any, luck: number): any
 end
 
 -- A free toy from the player's claw machine, rolled like any other (server/Features/Stay).
--- It joins the back of the line. Returns what came, or nil when there is no place for one.
-function ClawGame.free(session: any): any
+-- It joins the back of the line. Returns what came, or nil when there is no place for one. `sure`: always with a
+-- trait, each as likely against the others as ever (the seventh daily chest, server/Features/Rewards).
+function ClawGame.free(session: any, sure: boolean?): any
 	local data = session.data
 	if #data.stash >= Rules.StashMax then
 		return nil
 	end
 	local draw = draws(session, data.tier, data.clawStage, false)
 	local prize = draw(1)
+	if sure and not prize.trait then
+		prize.trait = Traits.sure(math.random)
+	end
 	local won = ClawGame.keep(session, { toy = host.toys[prize.id], trait = prize.trait, size = prize.size, tier = prize.rarity or 1,
 		gradeMult = 1, gold = 1, bonus = machinePay(session), chance = prize.chance }) :: any
 	won.size = prize.size
