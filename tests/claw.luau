@@ -166,7 +166,7 @@ Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 local humanoid = Mock.Instance.new("Humanoid", character)
 player.Character = character
 -- the starter toy is long gone, so the pad is free
-saves.put(9, { Data = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, won = {}, upgrades = {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
+saves.put(9, { Data = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, grabs = 1, won = {}, upgrades = {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
 players.PlayerAdded:Fire(player)
 Mock.run(client)
@@ -315,6 +315,12 @@ rejoin(function(save)
 end)
 claw:start()
 Mock.step(1)
+do
+	local text = claw:texts()
+	check(string.find(text, "GRAB!", 1, true) and not string.find(text, "BACK", 1, true) and not string.find(text, "Where this grab", 1, true),
+		"and shows only GRAB!: no odds and no way back")
+	check(player:FindFirstChild("PlayerGui"):FindFirstChild("TapHand", true), "with a hand tapping it")
+end
 claw:press()
 Mock.step(2.5)
 check(string.find(claw:texts(), "The dice push the claw", 1, true) and not string.find(claw:texts(), "SKIP", 1, true),

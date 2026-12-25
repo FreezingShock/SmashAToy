@@ -31,12 +31,12 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
 - Move a voxel shape as one: arrowheads whose cubes hopped alone fell into loose dots (Nate).
 - A goal is reached where its prompt works.
-- To `CoinFly` a 30 fps film is a slow device: step the mock at 1/60, twice a frame.
+- To `CoinFly` 30 fps is a slow device: step the mock at 1/60.
 - Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
-- Judge a busy smash with `dump`'s `smash*` screens.
-- Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
+- Judge a busy smash with `dump smash*`.
+- Park unused parts apart: stacked, they fail `tests/flicker`.
 - A touch screen's follow camera undoes a script's turn: go Scriptable and hand back (`Guide.luau`), or lay the view on after it (`CombatCam.luau`).
-- Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. Dims cover the notch; words never go there.
+- Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. No words in the notch.
 
 
 ## Gaps
@@ -73,7 +73,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/Quest.luau` | The guide card |
 | `src/shared/Goals.luau` | Its words and rules |
 | `src/shared/Stages.luau` | Pure: what a new player sees yet |
-| `src/client/FirstView.luau` | A new player's toy dropping in, and the phone view of it |
+| `src/client/FirstView.luau` | A new player's toy dropping in, its phone view and tapping hand |
+| `src/client/TapHand.luau` | The new player's tapping hand |
 | `src/client/Popups.luau` | The ticket and the marquee |
 | `src/shared/Notices.luau` | Every kind of pop-up, as data |
 | `src/shared/Badges.luau` | Which badge shape goes behind an icon |
