@@ -538,7 +538,8 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 
 	-- puts everything in its place for a list this wide
 	local full = 0
-	local marks: { [number]: { frame: Frame, key: string } } = {}
+	local marks: { [number]: { frame: Frame, key: string, top: number, tall: number, pending: (() -> ())? } } = {}
+	local arranged: () -> () = function() end -- what is waiting to be drawn is looked at again
 	local parts: { [number]: Frame } = {}
 	local listWide, listAcross = wide, columns
 	-- the heading that starts a new part of the page
@@ -592,8 +593,11 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 				local under = height - L.pad + (if #section.items > 0 then L.space else 0)
 				local frame = Ui.clear({ Name = "Body", Position = UDim2.fromOffset(L.pad, under), Size = UDim2.fromOffset(room, body.height(room)),
 					ZIndex = 2, Parent = heads[s].panel })
-				body.draw(frame, room)
-				marks[s] = { frame = frame, key = if body.mark then body.mark() else "" }
+				-- drawn when it is near the screen, or a frame at a time: a window of them at once is a long freeze
+				marks[s] = { frame = frame, key = if body.mark then body.mark() else "", top = y + under, tall = frame.Size.Y.Offset,
+					pending = function()
+						body.draw(frame, room)
+					end }
 				height = under + frame.Size.Y.Offset + L.pad
 			end
 			heads[s].panel.Position, heads[s].panel.Size = UDim2.fromOffset(0, y), UDim2.fromOffset(inner, height)
@@ -604,6 +608,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		full = math.max(y - L.apart, tops[many] + size.Y)
 		list.Size = UDim2.fromOffset(width + 16, size.Y + 16)
 		list.CanvasSize = UDim2.fromOffset(0, full + 16)
+		arranged()
 	end
 	arrange(wide, columns)
 
@@ -630,7 +635,9 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 	-- frame, so neither opening the book nor a long jump freezes it. `now` is the first look: it makes
 	-- only those on screen, and leaves the ones just past it for the next frames.
 	local unbuilt = true
+	local looked = false
 	local function look(now: boolean?)
+		looked = looked or now == true
 		local from = scrolledTo()
 		local left = A_FRAME
 		local waiting = false
@@ -648,6 +655,16 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 				else
 					waiting = true
 				end
+			end
+		end
+		-- what a section draws itself: at once where it shows
+		for _, mark in marks do
+			local draw = mark.pending
+			if draw and mark.top < from + room and mark.top + mark.tall > from then
+				mark.pending = nil
+				draw()
+			elseif draw then
+				waiting = true
 			end
 		end
 		if now or unbuilt then
@@ -669,11 +686,24 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 						end
 					end
 					unbuilt = built == CARDS_A_FRAME
+					for _, mark in marks do
+						local draw = mark.pending
+						if draw then
+							mark.pending = nil
+							draw()
+							break -- one a frame
+						end
+					end
 					look()
 				end
 			end)
 		elseif not waiting then
 			rest()
+		end
+	end
+	arranged = function()
+		if looked then
+			look()
 		end
 	end
 	root.Destroying:Connect(rest)

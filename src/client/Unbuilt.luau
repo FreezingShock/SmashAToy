@@ -158,6 +158,12 @@ function Unbuilt.finish(plot: Instance, id: string)
 	end
 end
 
+-- held or playing its show: it is coming, but not all there
+function Unbuilt.arriving(plot: Instance, id: string): boolean
+	local room = rooms[plot]
+	return room ~= nil and room.building[id] == true
+end
+
 -- a thing that is built, taken away again until its show: the first arrival
 function Unbuilt.hold(plot: Instance, id: string)
 	local room = rooms[plot]
