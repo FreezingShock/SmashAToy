@@ -30,6 +30,7 @@ local SHELVES = {
 		{ id = "prizes", text = "ODDS", face = "cyan", icon = "claw", opens = "machine" },
 		{ id = "items", text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
 		{ id = "book", text = "BOOK", face = "violet", icon = "book", opens = "book" },
+		{ id = "rewards", text = "REWARDS", face = "mint", icon = "gift", opens = "rewards" },
 	} },
 }
 
@@ -53,7 +54,7 @@ type Piece = { thing: GuiObject, away: Vector2?, from: number?, after: number }
 export type Controls = {
 	screen: Panorama.Screen,
 	show: (boolean) -> (), -- false while a window is over the title
-	update: (state: any, buys: number, rewards: number) -> (),
+	update: (state: any, buys: number, books: number) -> (),
 	select: () -> (), -- hands a gamepad the PLAY button
 	leave: () -> (), -- PLAY: the pieces fly off, the shade lifts, and the title is gone
 }
@@ -251,6 +252,15 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 		table.insert(pieces, { thing = button.root, away = Vector2.new(0, 300), after = i * 0.02 })
 	end
 
+	-- NEW on the changelog's button until this update's news was seen
+	local news = holders.changelog
+	local fresh = Ui.box({ Name = "NewTag", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 2),
+		Size = UDim2.fromOffset(if compact then 44 else 58, if compact then 20 else 26), BackgroundColor3 = C.red, Rotation = 8,
+		Visible = false, ZIndex = 6, Parent = news }, 6)
+	Ui.border(fresh, 2)
+	Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 14 else 19, Text = "NEW",
+		TextWrapped = false, ZIndex = 7, Parent = fresh })
+
 	-- top right: the coins; under the logo's left, which part of the arcade is on show
 	local wallet = Ui.clear({ Name = "Wallet", AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, if compact then -16 else -36, 0, if compact then 12 else 28),
@@ -314,7 +324,7 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 				end
 			end
 		end,
-		update = function(state: any, buys: number, rewards: number)
+		update = function(state: any, buys: number, books: number)
 			if not known and not newcomer(state) then
 				known = true
 				slim(false)
@@ -322,7 +332,10 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 			pill.Visible = true
 			Ui.setCoins(coins, state.coins)
 			badges.upgrades(if buys > 0 then tostring(buys) else nil)
-			badges.book(if rewards > 0 then tostring(rewards) else nil)
+			badges.book(if books > 0 then tostring(books) else nil)
+			local ready = if state.rewards then state.rewards.ready else 0
+			badges.rewards(if ready > 0 then tostring(ready) else nil)
+			fresh.Visible = state.news == true
 		end,
 		select = function()
 			Ui.select(play.root)

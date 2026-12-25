@@ -24,6 +24,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - A worker's go rolls the player's [dice](dice.md); a rare one shows over it.
 - One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never coins, and leaves at once, mid-go, when the player sits down at any machine. The ticket is only used when a go ends, so a stopped one costs nothing. Names over workers are off meanwhile.
 - Time away is paid in full, at the rate the crew makes in its zones, for the first 2 hours (Nate chose this over a whole night, which skipped rarities). `WorkerPay` is the one sum for it, `Away` pays it once. Claude's choice: those coins count toward no rebirth and no shop deal.
+- Every returner who has played gets WELCOME BACK after 3 hours away, or after 10 minutes with crew coins or an update (Nate asked for the card; the times are Claude's). Its coins are paid on COLLECT, so the counter rolls up in view.
 - A worker off the screen is moved now and then and its fight is not posed (`Attack.watched`). Weapon pieces and accessories cast no shadow.
 - A worker acts in seconds.
 
@@ -55,7 +56,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 | `src/server/Features/Roster.luau` | Messages: ride, equip, train, lock, let go, more room |
 | `src/server/Features/Workers.luau` | Messages: jobs and weapons |
 | `src/server/Crew.luau` | What each worker does; publishes walk legs and actions |
-| `src/server/Away.luau` | Pays for the time away, once, after joining |
+| `src/server/Away.luau` | Greets a returner and pays for the time away, once: on COLLECT, after 10 minutes, or on leaving |
 | `src/server/WorkerFight.luau` | A worker's attacks |
 | `src/server/StationWork.luau` | What a worker breaks in its small smash zone |
 | `src/client/ChuteMenu.luau` | The machine's menu and odds |
@@ -71,6 +72,8 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 | `src/client/WorkerAura.luau` | What a trait looks like |
 | `src/client/WorkerView.luau` | Workers in the Arcade |
 | `src/client/ZoneClaws.luau` | Draws the small zones' claws |
-| `src/client/AwayWindow.luau` | WELCOME BACK: what each worker made |
-| `src/client/Messages/Away.luau` | Opens it once the player stands in the game with nothing open |
+| `src/client/AwayWindow.luau` | WELCOME BACK: time away, the crew's coins or the waiting toy, what is ready, next, new |
+| `src/client/Messages/Away.luau` | Puts it in line with what else opens on joining |
+| `src/shared/Welcome.luau` | Pure: who gets the card and what is new since their last visit |
+| `src/server/Features/Welcome.luau` | Messages: the card was shut, the changelog opened |
 | `src/client/Messages/Workers.luau` | Server messages about workers in the Arcade |
