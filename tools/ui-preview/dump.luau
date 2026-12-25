@@ -106,6 +106,94 @@ end, play = nothing, close = nothing, menu = nothing, open = nothing }
 local Panels, Theme = screen("Panels"), screen("Theme")
 write.fonts(Theme, process.args[3])
 local screens = {}
+-- SIZE=width,height[,touch] in the environment: the play screen and every window at that one size, as the
+-- game itself lays them out, for tools/ui-preview/check.mjs. WINDOWS=shop,book draws only those.
+if process.env.SIZE then
+	local parts = string.split(process.env.SIZE, ",")
+	local width, height, touch = tonumber(parts[1]), tonumber(parts[2]), parts[3] == "touch"
+	local Vector2 = require("@lune/roblox").Vector2
+	local input = rawget(Mock.game:GetService("UserInputService"), "_props")
+	input.TouchEnabled, input.KeyboardEnabled = touch, not touch
+	Mock.workspace.CurrentCamera.ViewportSize = Vector2.new(width, height)
+	local Hud = screen("Hud")
+	data.tools = {}
+	for _, tool in Tools.List do
+		data.tools[tool.id] = true
+	end
+	state.tools = data.tools
+	Hud.init(nothing, nothing)
+	Hud.resize()
+	Hud.setTool(Tools.List[1])
+	local gui = playerGui:FindFirstChild("FactoryHud")
+	for _, d in gui:GetDescendants() do
+		if d.Name == "Title_play" then
+			d.Activated:Fire()
+		end
+	end
+	Mock.step(4)
+	state.store = table.clone(state.store)
+	state.store.boosts = { double = 14 * 3600, power = 23 * 60, quick = 41 }
+	state.store.full = { double = 16 * 3600, power = 30 * 60, quick = 30 * 60 }
+	Hud.setState(state)
+	Mock.step(1)
+	local function take(name: string)
+		local node = write.gui(gui:FindFirstChild("Root"))
+		node.size_ = nil
+		screens[name] = node
+		node.view = { width, height }
+		node.touch = touch
+	end
+	take("play")
+	local busy = table.clone(state)
+	busy.toy = table.clone(state.toy)
+	busy.toy.trait, busy.toy.size, busy.toy.left, busy.toy.power = "golden", "huge", 180, 1250
+	busy.coins, busy.capacity, busy.bagVoxels, busy.bagValue = 901494701, 3300, 3300, 540500
+	Hud.setState(busy)
+	Hud.meter(0.62)
+	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")
+	Hud.toast("Sell your parts at the counter.", "warn", { kind = "bagFull", bag = 3 })
+	Mock.step(1)
+	take("play-busy")
+	Mock.step(6)
+	for _, d in gui:GetDescendants() do
+		if d.Name == "Card" and d.Parent.Name == "Next" then
+			d.Activated:Fire()
+			Mock.step(1)
+			take("play-guide")
+			d.Activated:Fire()
+			Mock.step(1)
+			break
+		end
+	end
+	Hud.setState(state)
+	Hud.banner({ kind = "sold", amount = 4366, sub = "coins for your parts" })
+	Mock.step(0.8)
+	take("play-banner")
+	Mock.step(6)
+	local late = table.clone(state)
+	late.tier, late.cannonTier, late.cannonStage = 7, 6, 1
+	late.rebirths, late.run, late.stars, late.vault = 2, 41500000, 4, 6
+	local windows = { "shop", "upgrades", "clawpath", "machine", "drop", "droppath", "cannon", "cannonpath", "upgraded",
+		"away", "chute", "workers", "items", "book", "rewards", "daily", "leaving", "rebirth", "settings", "howto", "progress" }
+	if process.env.WINDOWS then
+		windows = string.split(process.env.WINDOWS, ",")
+	end
+	for _, name in windows do
+		local ok, problem = pcall(function()
+			Hud.setState(if name == "cannon" or name == "cannonpath" or name == "rebirth" then late else state)
+			Hud.open(name, if name == "upgraded" then { tab = "claw", item = "3 3 4" } else nil)
+			Mock.step(1.2)
+			take(name)
+			Hud.closePanel()
+			Mock.step(2)
+		end)
+		if not ok then
+			print(name .. " did not open: " .. tostring(problem))
+		end
+	end
+	fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))
+	process.exit(0)
+end
 local only = process.env.ONLY
 local function shoot(name: string, build: (any, boolean) -> any)
 	local wanted = not only

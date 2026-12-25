@@ -238,6 +238,7 @@ function viewport(node, w, h, dpr) {
 
 function draw(node, parent, images, dpr) {
   const [x, y, w, h] = node.box, el = document.createElement('div'), st = el.style;
+  Object.assign(el.dataset, { kind: node.class, name: node.Name || '' }); // for check.mjs
   Object.assign(st, { position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', zIndex: node.ZIndex ?? 1, isolation: 'isolate' });
   if (node.Rotation) st.transform = `rotate(${node.Rotation}deg)`;
   const scale = all(node, 'UIScale').reduce((a, s) => a * (s.Scale ?? 1), 1);
