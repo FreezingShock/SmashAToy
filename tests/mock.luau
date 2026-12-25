@@ -780,6 +780,7 @@ end
 local camera = Instance_.new("Camera")
 rawget(camera, "_props").ViewportSize = roblox.Vector2.new(1280, 720)
 rawget(camera, "_props").FieldOfView = 70
+rawget(camera, "_props").Focus = roblox.CFrame.new(0, 0, -5)
 rawget(camera, "_props").WorldToViewportPoint = function(self, point)
 	local seen, view = self.CFrame:PointToObjectSpace(point), self.ViewportSize
 	local depth = -seen.Z

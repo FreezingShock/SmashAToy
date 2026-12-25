@@ -50,8 +50,8 @@ local KEEP: { { any } } = {
 	{ -47, 33.4, -41.4, 45.4, 0.9, "keepers" },
 }
 type Has = (id: string) -> boolean
--- buttons and prompts: { x, z }, bare for this far
-local SPOTS, BARE = { { -30.5, 22.5 }, { -33, 0 }, { -27, -34 }, { -13, -34 }, { 1, -34 }, { 15, -34 }, { 39.5, -30 }, { 30, 7 }, { 0, 26 }, { 26, 26 }, { -21.5, 12 }, { 37, 3 }, { 20, 27.5 }, { -20, 27 }, { 31, -31.5 }, { 19.8, 38.5 }, { 10, 27.5 }, { -34, 37 }, { -24.5, 36.5 }, { 13.2, 37 }, { -10, 27.5 }, { -9.5, 37 }, { -27, -15 }, { 24, -3.5 } }, 2.3
+-- buttons and prompts: { x, z }, no block's middle this near on either axis (a button reaches 2.85, half a block 0.8)
+local SPOTS, BARE = { { -30.5, 22.5 }, { -33, 0 }, { -27, -34 }, { -13, -34 }, { 1, -34 }, { 15, -34 }, { 39.5, -30 }, { 30, 7 }, { 0, 26 }, { 26, 26 }, { -21.5, 12 }, { 37, 3 }, { 20, 27.5 }, { -20, 27 }, { 31, -31.5 }, { 19.8, 38.5 }, { 10, 27.5 }, { -34, 37 }, { -24.5, 36.5 }, { 13.2, 37 }, { -10, 27.5 }, { -9.5, 37 }, { -27, -15 }, { 24, -3.5 } }, 3.7
 
 -- The snow's depth in studs at a spot of the floor; 0 is bare floor.
 function Look.ground(x: number, z: number, has: Has): number
@@ -76,7 +76,8 @@ function Look.ground(x: number, z: number, has: Has): number
 		end
 	end
 	for _, spot in SPOTS do
-		local out = math.sqrt((x - spot[1]) ^ 2 + (z - spot[2]) ^ 2) - BARE
+		local dx, dz = math.abs(x - spot[1]), math.abs(z - spot[2])
+		local out = math.max(math.max(dx, dz) - BARE, math.sqrt(dx * dx + dz * dz) - BARE * 1.22) -- a square with its corners cut, like a button
 		if out < 0 then
 			return 0
 		end
