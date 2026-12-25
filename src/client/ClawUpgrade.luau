@@ -218,7 +218,7 @@ function ClawUpgrade.start(data: any)
 		built = function()
 			if mine then
 				Hud.banner({ kind = "upgraded", machine = `{data.machine or "claw"}_{string.lower(rarity)}_{data.to.stage}`, rarity = rarity, level = if data.newRarity then 3 else 2,
-					text = if data.newRarity then `{string.upper(rarity)} TOYS!` else "RARER TOYS!", sub = if data.from.rarity == CannonMachines.Covered then "Toy Cannon built" else `{kind.name} upgraded` })
+					text = if data.newRarity then `{string.upper(rarity)} TOYS!` else "RARER TOYS!", sub = `{kind.name} upgraded` })
 			end
 		end,
 		ended = function()

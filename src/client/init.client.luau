@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local FrameCost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FrameCost"))
 
 local Actors = require(script.Actors)
+local ArcadeShow = require(script.ArcadeShow)
 local Attack = require(script.Attack)
 local AutoAim = require(script.AutoAim)
 local Auras = require(script.Auras)
@@ -155,6 +156,10 @@ WorkerView.init()
 GearStands.init()
 PlayStand.init()
 KeeperShelf.init()
+ArcadeShow.covered = function()
+	return Hud.isPanelOpen() or Panorama.active()
+end
+ArcadeShow.news = Hud.banner
 KeeperShow.init()
 Collection.init(function(id: string)
 	Hud.openToy(id)
@@ -235,6 +240,7 @@ local function timed(name: string, fn: (number) -> ()): (number) -> ()
 end
 local frame = {
 	timed("builds", Builds.update), -- first: the others ask it what stands
+	timed("arcadeShow", ArcadeShow.update), -- how what stands looks
 	timed("clawGame", ClawGame.update),
 	timed("dropGame", DropGame.update),
 	timed("cannonGame", CannonGame.update),

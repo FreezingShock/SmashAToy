@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArcadeStages = require(Shared:WaitForChild("ArcadeStages"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
@@ -141,6 +142,7 @@ function Windows.shownBy(s: any): string
 	for _, tool in Tools.List do
 		table.insert(parts, if tool.cost == 0 or s.tools[tool.id] then 1 + Rules.toolLevel(s, tool.id) else 0)
 	end
+	table.insert(parts, ArcadeStages.write(s))
 	table.insert(parts, Workers.sign(s))
 	for _, tier in s.tiers do
 		for _, toy in tier.toys do

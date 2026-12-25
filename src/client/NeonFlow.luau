@@ -24,6 +24,16 @@ local function remove(part: Instance)
 	base[part :: BasePart] = nil
 end
 
+-- the color of a tube at its brightest, and a new one for it (client/ArcadeShow)
+function NeonFlow.color(part: BasePart): Color3
+	return base[part] or part.Color
+end
+function NeonFlow.recolor(part: BasePart, color: Color3)
+	if base[part] then
+		base[part] = color
+	end
+end
+
 function NeonFlow.init()
 	CollectionService:GetInstanceAddedSignal("NeonChase"):Connect(add)
 	CollectionService:GetInstanceRemovedSignal("NeonChase"):Connect(remove)

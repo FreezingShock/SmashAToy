@@ -25,7 +25,20 @@ local function prompt(name: string): any
 end
 check(prompt("Claw").Parent:IsDescendantOf(game.plot:FindFirstChild("TicketStand")), "the claw is played from its stand")
 check(prompt("Drop").Parent:IsDescendantOf(game.plot:FindFirstChild("CapsuleStand")), "and so is Toy Drop")
-check(prompt("Cannon") == nil and game.plot:FindFirstChild("FuseStand") == nil, "a covered cannon has no stand yet")
+-- every room, ours and the free ones, holds the real first machines with their stands: this is also all that
+-- Studio's map preview draws (World.build alone)
+for _, room in game.plot.Parent:GetChildren() do
+	if room:FindFirstChild("CannonMachine") then
+		for machine, look in { ClawMachine = "claw_common_1", DropMachine = "drop_common_1", CannonMachine = "cannon_legendary_1" } do
+			check(room[machine]:GetAttribute("Look") == look, `{room.Name}: {machine} is {room[machine]:GetAttribute("Look")}`)
+		end
+		check(room.CannonMachine:FindFirstChild("Barrel", true) and not room.CannonMachine:FindFirstChild("Cover", true) and not room.CannonMachine:FindFirstChild("Notice", true), "a real cannon, no cover")
+		check(room.FuseStand:GetAttribute("Look") == "Legendary" and room.CapsuleStand:GetAttribute("Look") == "Common", "with its stand")
+	end
+end
+local Unbuilt = Mock.require(Arcade.client:FindFirstChild("Unbuilt"))
+Mock.step(0.3)
+check(not Unbuilt.stands(game.plot, "cannon") and prompt("Cannon").MaxActivationDistance == 0, "ours is hidden until it is built")
 local session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[game.player]
 local d = session.data
 local function again()
