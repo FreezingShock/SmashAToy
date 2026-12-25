@@ -26,7 +26,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 - Phones keep slots thumb-wide and page.
 - Phone pop-ups stack under the toy bar with no spare room: 28 more units push the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
 - A phone window with foot buttons returns `notices = kit.notices(compact, x)`.
-- Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so turning back mid-way reverses.
+- Every prompt and `UpgradeCard` move alike, in `PromptBody.luau` and `PromptAnim.luau`: [why](../reference/prompts.md#motion).
 - The goal trail knows walls from data: something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).
 - Move a voxel shape as one: arrowheads whose cubes hopped alone fell into loose dots (Nate).
 - A goal is reached where its prompt acts.
