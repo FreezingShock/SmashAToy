@@ -4,7 +4,7 @@ How each piece on the play screen works. Shared looks (tickets, buttons, fonts, 
 
 ## What sits where
 
-Coin counter, gear and bag count top right, with "+12" bag space and "+340" worth beside the bag count while parts fly in (`Gains.luau`; the meter holds back what is still in the air), the boost rings under them, the toy's health bar top centre, the [chat](chat.md) top left, the menu tray under it, then the guide card, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open; a window that sets `notices` (the shop, in its header) keeps its own spot for them. `HudParts.luau` draws the coin counter and tray, `BagMeter.luau` the bag under it; both counters sit on `CounterPlate.luau` (a medallion for the picture, a rim in the counter's color, a light that runs across when the number moves). A "+500" or "-120" tag on the coin counter's top edge says what it just moved by. The bag turns gold near full and red when full. Roblox's player list is off; the game's own is in the bottom right ([players](players.md)).
+Coin counter, gear and bag count top right, with "+12" bag space and "+340" worth beside the bag count while parts fly in (`Gains.luau`; the meter holds back what is still in the air), the boost rings under them, the toy's health bar top centre, the [chat](chat.md) top left, the menu tray under it, then the guide card, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open; a window that sets `notices` (the shop, in its header) keeps its own spot for them. `HudParts.luau` draws the coin counter and tray, `BagMeter.luau` the bag under it; both sit on `CounterPlate.luau` (a medallion for the picture, a rim in the counter's color, a light that runs across when the number moves). A "+500" or "-120" tag on the coin counter's top edge says what it just moved by. The bag turns gold near full and red when full. Roblox's player list is off; the game's own is in the bottom right ([players](players.md)).
 
 ## The toy's health bar
 
@@ -33,19 +33,19 @@ Coin counter, gear and bag count top right, with "+12" bag space and "+340" wort
 
 ## Pop-ups
 
-Both are drawn by `src/client/Popups.luau`. Every kind (color, icon, heading, sound, sparkle) is one line in `src/shared/Notices.luau`; a new message picks a kind or adds one. Name the thing it is about (`tool`, `bag`, `toy`, `worker`, `item`, `machine`, `boost`) and it shows that thing's own picture. Give coins as `amount`, never inside the sentence.
+Drawn by `src/client/Popups.luau`. Every kind (color, icon, heading, sound, sparkle) is one line in `src/shared/Notices.luau`; a new message picks a kind or adds one. Name the thing it is about (`tool`, `bag`, `toy`, `worker`, `item`, `machine`, `boost`) and it shows that thing's own picture. Give coins as `amount`, never inside the sentence.
 
-- A ticket or sign is only as wide as its words (estimated from letter counts: Roblox cannot measure text before it draws it), up to `HudLayout.pop`. A short message is a name and reads large under its heading, so keep messages to a few words.
+- Tickets and signs are only as wide as their words. Keep messages to a few words.
 - **Ticket** (server `toast`, client `Hud.toast`): the seal stamps down, the ticket rolls out, and it rolls back up to leave. Two at once (one beside the banner); the rest wait. A repeat counts up, and sales add their coins together.
 - **Marquee** (`Hud.banner`): one at a time, under the health bar, so the player stays in view. `level` 1 to 3 sizes it; a sale works its own out from the coins already held. With a window open it becomes a ticket.
 - Until a new player's first sale there is one ticket at a time, none beside the banner, and kinds marked `sold` in `Notices` (finds: charms, worker tickets, book news) wait for the sale, so nothing covers the first smash. After it too, finds are said one at a time, never a find ticket beside a find on the marquee.
-- News during the claw game waits until it ends. Times are `Config.Popups`, sizes `HudLayout.pop`, checks `tests/popups.luau`.
+- News waits out the claw game. Times are `Config.Popups`, sizes `HudLayout.pop`, checks `tests/popups.luau`.
 
 ## Badges
 
 The shape behind an icon is decided in `src/shared/Badges.luau` and nowhere else: each rarity has its own, plainer to grander, each character has its own, and every kind of notice and step of the guide card has one that fits. A screen says what the badge is about (`rarity`, `character`, `worker`, `step` or `kind`) and `Badges.of` answers. The setter that `Ticket.seal` returns takes a color and, if it changes, a shape.
 
-A new shape is one 24 x 24 drawing in `art/ui/badges.py`, told apart by its outline (the icon hides the middle). Keep its window centered on the drawing (`WELLS`), or the icon sits outside it. Run `python3 art/ui/build.py badges badges_face`; both sheets are then uploaded again (they hold 36, and have 26). While either has no id every badge is the star (`tests/badges.luau`).
+A new shape: one 24 x 24 drawing in `art/ui/badges.py`, told apart by its outline (the icon hides the middle). Keep its window centered on the drawing (`WELLS`), or the icon sits outside it. Run `python3 art/ui/build.py badges badges_face`; both sheets are then uploaded again (they hold 36, and have 26). While either has no id every badge is the star(`tests/badges.luau`).
 
 ## Coins after a sale
 
@@ -54,10 +54,10 @@ A sale is one show in two places. Its size (0 to 1) comes from `CoinFlight.size`
 - **World** (`src/client/SaleShow.luau`, seen by the seller only): parts in the colors picked up last fly from the player to the counter, coins burst out of it and fly back, and coins fall round the player. Its particles are the `sale_*` effects.
 - **Screen** (`Hud.sale(earned, total, size, wait)`): coins burst from the middle, rain over the whole screen, bounce, and fly into the counter, which ticks up as each lands. `src/shared/CoinFlight.luau` is the paths and limits (320 coins in the biggest sale, 170 at once; phones 150 and 80), `src/client/CoinFly.luau` draws them with reused icons under the counter.
 
-Coins wait in a queue. When frames run slow or the limit is reached, a waiting coin hands its worth to the next one, so the show thins out and the total stays exact. Nothing holds the player. Opening a window drops the coins and shows the real total. With Reduce Motion the counter only rolls up, after one burst at the shop; with particles off there is no show.
+Coins wait in a queue. When frames run slow or the limit is reached, a waiting coin hands its worth to the next one, so the show thins out and the total stays exact. Opening a window drops the coins and shows the real total. With Reduce Motion the counter only rolls up, after one burst at the shop; with particles off there is no show.
 
 ## ITEMS
 
-`Inventory.luau`, laid out like UPGRADES on the same `SectionWindow` and `UpgradeStage`. A kind of item is one entry in `Inventory.Sections` whose `list` turns the server's state into entries: tile, podium, rows, button. Choosing a tile only looks (`stage.turn`, a quick change of voxels); the button uses it, and once the server's state says so the voxels spell where it went (`stage.celebrate`). Words can only use the letters in `Morph`'s `FONT`.
+`Inventory.luau`, laid out like UPGRADES on the same `SectionWindow` and `UpgradeStage`. A kind of item is one in `Inventory.Sections` whose `list` turns the server's state into entries: tile, podium, rows, button. Choosing a tile only looks (`stage.turn`, a quick change of voxels); the button uses it, and once the server's state says so the voxels spell where it went (`stage.celebrate`). Words use `Morph`'s `FONT` letters only.
 
-Every entry lists all its real numbers as `rows`, as many as it has; the list scrolls. `compare` adds the difference from the one in use, green when better. A weapon that is not owned shows the level it would arrive at, as UPGRADES does. A row or tile that counts coins, bag space or damage sets `unit`, and `Amount.luau` draws the shared icon (`coin`, `bag`, `power`) beside the number. Use `Amount.new` for those numbers in any window.
+Every entry lists all its numbers as `rows`. `compare` adds the difference from the one in use, green when better. A weapon that is not owned shows the level it would arrive at, as UPGRADES does. A row or tile that counts coins, bag space or damage sets `unit`, and `Amount.luau` draws the shared icon (`coin`, `bag`, `power`) beside the number. Use `Amount.new` for those numbers in any window.
