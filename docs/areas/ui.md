@@ -17,7 +17,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - Anything new that a player can point at gets `Tooltip.attach`, with its words in `Tips.luau` ([how](../reference/tooltips.md)). Never build a second hover card.
 - A collection list is `BookPage` (side buttons, one scroll, title bars, cards dark until found); a pressed card opens `BookView` beside it, never a full page (Nate).
 - A line with a name and a number is a `StatRow`, in a card or a window; `StatRow.frame` is its empty frame.
-- Menus never wait on pictures (Nate): draw through `Icons`, `Art` or `Preload.cover`.
+- Menus never wait on pictures (Nate): use `Icons`, `Art` or `Preload.cover`.
 
 ## Lessons
 
@@ -35,7 +35,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - An `Anim.tile` body is white until you set its transparency.
 - Grey art times yellow turns olive: leave the face clear over a `Theme.Faces` gradient.
 - New icons never go on an uploaded sheet: they would count as ready and draw blank.
-- Draw a long list's 3D pictures as they near, two a frame (`BookPage`).
+- A long list draws 3D pictures as they near, two a frame (`BookPage`).
 
 ## Changelog
 
