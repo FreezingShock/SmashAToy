@@ -4,7 +4,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 **Read:** [ui](../reference/ui.md), [icons](../reference/icons.md) before adding or using one. The play screen is the [hud](hud.md) card; SHOP, UPGRADES: [shop](shop.md).
 
-**Check:** `bash tools/test.sh run title loading flight changelog art animations bags book preload shop tooltips` (`shop` opens windows, `tooltips` every tooltip). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh run title loading flight changelog art animations bags book preload shop tooltips camera` (`shop` opens windows, `tooltips` every tooltip). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -23,6 +23,8 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 - Square pieces hide stepped corners: `BookParts.panel` redraws them over its insides; `BookParts.corners` for outsiders.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
+- A scene that had the camera hands it back with `Sight.giveBack`, never by setting `CameraType` alone: Roblox carries on from the scene's angle.
+- Judge a camera spot by drawing it at its start, middle and end (`tools/ui-preview/world`): ray checks passed a gate's sign that filled the picture.
 - Fade only what is on screen: tweening the SHOP's thousands of objects froze the closing frame.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
 - A mock player is a newcomer (0 coins): the title stays slim until a suite sells something.
@@ -69,7 +71,7 @@ Built from git history: PR titles are what players read. Versions: [changelog](.
 | `src/client/Panels.luau` | Window pieces every window is built from; the settings window |
 | `src/client/Menu.luau` | Title screen |
 | `src/client/Arrivals.luau` | What opens by itself on joining, one after another |
-| `src/client/Sight.luau` | PLAY's flight, clear of walls |
+| `src/client/Sight.luau` | What is in the camera's way: PLAY's flight, and the view handed back after a scene |
 | `src/first/Loading.client.luau` | The loading screen, from ReplicatedFirst |
 | `src/client/TitlePages.luau` | HOW TO PLAY, the title screen's own page (PROGRESS is `RoadWindow`, on the play screen's card) |
 | `src/client/Panorama.luau` | The camera tour behind it |

@@ -70,16 +70,18 @@ function Tour.spots(room: number, level: number): { Spot }
 	local spots: { Spot } = {}
 
 	-- down the aisle between the hall machines and the belt
+	-- on the far side from the winter cart, whose sign filled the picture on the near one (tests/camera)
 	local loop = Layout.beltLoop
-	local aisle = loop.z1 - loop.width / 2 - 2
-	table.insert(spots, slide("ARCADE HALL", CFrame.new(), Vector3.new(-50, 12, aisle), Vector3.new(-16, 10, aisle),
-		Vector3.new(40, -2, -5)))
+	local aisle = -(loop.z1 - loop.width / 2 - 2)
+	table.insert(spots, slide("ARCADE HALL", CFrame.new(), Vector3.new(-50, 14, aisle), Vector3.new(-16, 12, aisle),
+		Vector3.new(40, -2, 5)))
 	table.insert(spots, around("CLAW MACHINE", fixture("claw"), 24, -34, 22, 9, 8))
 	local center = find(DecorLayout.hallItems(), "centerpiece")
 	if Winter.enabled then
-		-- the Great Tree instead, from the spawn's side and looking up at the star
+		-- the Great Tree instead, looking up at the star. From the benches' side, beside the gate:
+		-- from the spawn's side the gate's sign filled the picture (tests/camera)
 		local tree = DecorLayout.Tree
-		local spot = around("THE GREAT TREE", CFrame.new(tree.x, 0, tree.z) * CFrame.Angles(0, -math.pi / 2, 0), 31, -26, 22, 11, 11)
+		local spot = around("THE GREAT TREE", CFrame.new(tree.x, 0, tree.z), 30, -14, 26, 12.5, 11)
 		spot.lamp = 0.6
 		table.insert(spots, spot)
 	elseif center then
@@ -101,8 +103,9 @@ function Tour.spots(room: number, level: number): { Spot }
 	local bay = Layout.smashBay
 	local bayX, bayZ = Rooms.padPosition(level)
 	table.insert(spots, around("SMASH PAD", origin * CFrame.new(bayX, bay.padTop, bayZ), 18 + bay.padSize / 2, 38, -14, 13, 5))
-	-- the whole room from a front corner, under the roof
-	local corner = Vector3.new(halfWidth - 7, 19, front - 8)
+	-- the whole room from toward a front corner, under the roof. In from the corner itself, where the Sell
+	-- Stand's coin filled the picture (tests/camera)
+	local corner = Vector3.new(halfWidth - 18, 19, front - 18)
 	table.insert(spots, slide("YOUR ARCADE", origin, corner, corner - Vector3.new(16, 2, 3), Vector3.new(-halfWidth, -13, -front)))
 	return spots
 end
