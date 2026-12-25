@@ -611,6 +611,11 @@ local function hint()
 end
 
 -- the owner's /adminchat, which shows in the text box
+-- the open chat or NEWS page, nil while it is shut; what flies about rests beside it (client/WorkerNews)
+function Chat.panel(): GuiObject?
+	return if view and view.page.Visible then view.page else nil
+end
+
 function Chat.setPrivate(on: boolean)
 	private = on
 	hint()
