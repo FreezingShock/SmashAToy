@@ -35,7 +35,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 - Phones may join tiny: rebuild width-sized parts (`tests/hud_grow`).
 - Park unused parts apart, or `tests/flicker` fails.
 - Step `CoinFly` films at 1/60: it reads 30 fps as a slow device.
-- Judge a busy smash with `dump smash*`.
+- Busy smash: `dump smash*`.
 - Touch follow cameras undo a script's turn: go Scriptable (`Guide.luau`) or apply after (`CombatCam.luau`).
 - Phone top left is Roblox's: start corner cards at `HudLayout.underBar`. No words in the notch.
 
