@@ -51,8 +51,6 @@ for room = 1, #Layout.rooms do
 		`Arcade {room}: its card is not on its front`
 	)
 end
-check(says(mine, "Tester") and says(theirs, "Mina"), "a name is missing")
-check(says(mine, "★ YOUR ARCADE ★") and not says(theirs, "★ YOUR ARCADE ★"), "yours is not marked, or both are")
 
 -- when it shows -------------------------------------------------------------------------
 -- the running game updates them every frame
@@ -66,6 +64,8 @@ local function hall(room: number, away: number): any
 end
 look(hall(mine, 40))
 check(board(mine).Enabled, "yours is not shown from the hall")
+check(says(mine, "Tester") and says(theirs, "Mina"), "a name is missing")
+check(says(mine, "★ YOUR ARCADE ★") and not says(theirs, "★ YOUR ARCADE ★"), "yours is not marked, or both are")
 local big = board(mine).Size.Y.Scale
 look(hall(theirs, 40))
 check(board(theirs).Enabled and big > board(theirs).Size.Y.Scale, "yours is not the bigger")
@@ -73,6 +73,7 @@ local Hud = client("Hud")
 Hud.open("settings")
 Mock.step(0.5)
 check(not board(theirs).Enabled and not board(mine).Enabled, "a window does not put them away")
+check(#board(mine):GetChildren() == 0, "a hidden card still costs the screen")
 Hud.closePanel()
 look(hall(theirs, 40))
 check(board(theirs).Enabled, "it does not come back")

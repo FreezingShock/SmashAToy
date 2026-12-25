@@ -109,6 +109,8 @@ local views = {
 	close = CF.lookAt(V.new(lot.x + 22, 9, door - side * 24), V.new(lot.x + 10, 13, door)),
 }
 
+local seen = {} -- every card's page, by player
+
 -- the boards where the camera sees them, at the size Roblox would draw them, far ones first
 local function overlay(eye: any): any
 	local tall = 2 * math.tan(math.rad(35))
@@ -140,6 +142,7 @@ local function overlay(eye: any): any
 		local studs = one.board.Size.Y.Scale * size.Y / (tall * -at.Z)
 		local x, y = size.X / 2 + at.X / -at.Z * size.Y / tall, size.Y / 2 - at.Y / -at.Z * size.Y / tall
 		local page = one.board.Page
+		seen[one.player] = page
 		figure(one.player, page)
 		page:FindFirstChildOfClass("UIScale").Scale = studs / factor / page.Size.Y.Offset
 		local spot = Mock.Instance.new("Frame")
@@ -197,8 +200,9 @@ else
 	local names = if phone then {} else { "clawqueen_2041", "nathan", "mina" }
 	for i, name in names do
 		for player in folk do
-			if string.lower(player.Name) == name then
-				local page = gui:FindFirstChild("OwnerBoard" .. player:GetAttribute("Room")).Page
+			if string.lower(player.Name) == name and seen[player] then
+				-- a card has its page only while it is shown: keep the one seen in the pictures above
+				local page = seen[player]
 				figure(player, page)
 				Anim.scale(page.Card).Scale = 1
 				local tall = if player == game.player then 640 else 547 -- 1.17 apart, as in the world

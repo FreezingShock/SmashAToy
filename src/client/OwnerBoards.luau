@@ -45,6 +45,7 @@ type Board = {
 	mine: boolean,
 	spot: BasePart,
 	gui: BillboardGui,
+	page: Frame, -- in the gui only while shown: a hidden card costs the screen nothing
 	card: Frame,
 	rows: { Frame },
 	spin: (number) -> (),
@@ -381,7 +382,6 @@ local function build(player: Player, room: number)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(PX, PY),
-		Parent = gui,
 	})
 	local scale = Ui.make("UIScale", { Parent = page })
 	local function fit()
@@ -405,6 +405,7 @@ local function build(player: Player, room: number)
 		mine = mine,
 		spot = spot,
 		gui = gui,
+		page = page,
 		card = card,
 		rows = {},
 		spin = function() end,
@@ -471,7 +472,7 @@ end
 -- it grows in with a bounce, then what is under the name follows one by one
 local function show(board: Board)
 	board.shown, board.turn = true, board.turn + 1
-	board.gui.Enabled = true
+	board.page.Parent, board.gui.Enabled = board.gui, true
 	local scale = Anim.scale(board.card)
 	if Anim.reduced() then
 		scale.Scale = 1
@@ -489,14 +490,17 @@ end
 local function hide(board: Board)
 	board.shown, board.turn = false, board.turn + 1
 	local turn = board.turn
+	local function away()
+		board.gui.Enabled, board.page.Parent = false, nil
+	end
 	if Anim.reduced() then
-		board.gui.Enabled = false
+		away()
 		return
 	end
 	Anim.tween(Anim.scale(board.card), 0.16, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 	task.delay(0.16, function()
 		if board.turn == turn then
-			board.gui.Enabled = false
+			away()
 		end
 	end)
 end
