@@ -2,13 +2,15 @@
 
 How a build reaches players without Alt+P: the `publish` workflow on GitHub builds one commit with Rojo and sends it to Roblox ([place publishing API](https://create.roblox.com/docs/cloud/guides/usage-place-publishing)).
 
-The key is in the `publish` environment (Nate, 2026-12-24). On 2026-12-25 Roblox refused it (403, no `universe:publish`): the game is owned by a group, so a personal key cannot pick it (step 3).
+It works: the first publish was version 23, on 2026-12-24. Its key is in the `publish` environment.
 
 ## The rule (Nate, 2026-12-24)
 
 A build may go live without asking once GitHub's tests and its Studio check have both passed. Say what went live afterwards. A push or a merge never publishes. Still ask Nate first about anything on `main` and anything sold for Robux.
 
 ## Publish a build
+
+`python3 tools/publish/status.py` says what is live, which commit is next, what is in it and what still stops it. When nothing does, it prints the command for step 2. It only reads.
 
 1. The Studio runner passes a commit of `integration` in Studio, then records it:
    `gh api -X POST repos/FreezingShock/SmashAToy/actions/workflows/studio-check.yml/dispatches -f ref=integration -f "inputs[commit]=<full commit id>" -f "inputs[result]=success" -f "inputs[seen]=<what was checked>"`
@@ -17,7 +19,7 @@ A build may go live without asking once GitHub's tests and its Studio check have
    `gh api -X POST repos/FreezingShock/SmashAToy/actions/workflows/publish.yml/dispatches -f ref=integration -f "inputs[commit]=<full commit id>"`
 3. Read the run's summary: the new version, the one before, the commit. It also tags the commit `published/v<number>`.
 
-Give `live_version` from Version History when you can; without it the summary shows the last version this workflow knows of.
+Give `live_version` from Version History when you can; without it the summary shows the last version this workflow knows of. Version numbers skip: every save and autosave in Studio, and every restore, makes a version too, published or not. That is the likely reason 18 was followed by 23; the "published saves" filter in Version History would show it.
 
 The run refuses a commit that is not on `integration`, lacks a passed `checks` run or `studio-check`, is older than the live one (tick `rollback`), has no place settings in `default.project.json` (anything from before 2026-12-24), has an older save format, or changes `src/shared/StoreIds.luau` (tick `robux_ok` only after Nate approves).
 

@@ -17,6 +17,7 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 
 | Decision | Why | Who |
 |---|---|---|
+| The middle of the hall: two big gates (shops one way, the tree or Big Smash the other) in place of floor arrows, stands and pad kept | Picked from pictures, 2026-12-25 | Nate |
 | One claw machine per room that changes to the picked rarity | Decision card | Nate |
 | Play at each toy machine, upgrade at the small stand beside it, which says the stage and grows with the machine | A thing that says UPGRADE should be what upgrades | Nate; about 4 by 9 studs, the arrow and the floating ticket are Claude's |
 | One upgrade path at the stand: stage 1, 2, 3, then the next rarity. Not from PRIZES | Decision card | Nate |

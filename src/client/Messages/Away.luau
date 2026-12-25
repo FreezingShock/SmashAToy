@@ -11,7 +11,7 @@ local AwayWindow = require(Client.AwayWindow)
 local Hud = require(Client.Hud)
 
 local TICK = 0.2 -- seconds between two looks at whether the card is still up
-local PAY = 3 -- seconds the coins are thrown after at the latest, if the counter's number never moved
+local PAY = 3 -- seconds to wait for the pay to show in the state, at most
 
 local waiting = false
 
@@ -21,6 +21,9 @@ AwayWindow.onCollect = function(report)
 	end
 	waiting = false
 	local before = Hud.coins()
+	if report.coins > 0 then
+		Hud.holdCoins() -- or the pay rolls into the counter before its coins do
+	end
 	toServer:FireServer("welcomeDone")
 	if report.coins > 0 then
 		-- into the counter once whatever else opens on joining is done too
@@ -32,7 +35,10 @@ AwayWindow.onCollect = function(report)
 					task.wait(TICK)
 					left -= TICK
 				end
-				Hud.sale(report.coins, Hud.coins())
+				if Hud.coins() ~= before then -- else it was paid before the card shut, and is counted already
+					Hud.sale(report.coins, Hud.coins())
+				end
+				Hud.releaseCoins() -- nothing was thrown: the counter shows the total
 			end)
 		end)
 	end

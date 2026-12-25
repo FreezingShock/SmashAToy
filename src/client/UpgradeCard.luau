@@ -50,6 +50,7 @@ local STAND, GEAR = UpgradeStandModels.Wide / 2 + 0.2, 1.8 -- studs from the mid
 local RISE = 1.5 -- studs over the prompt that it points at
 local BODY = 60 -- pixels at each side of the player's middle it would rather not cover
 local STAY = 120 -- pixels better the other side must be before it changes sides, so it never hops back and forth
+local SPARE = 90 -- pixels of the billboard kept round the card: its picture, sway and burst
 local EDGE = 16
 local MAX_KEY, MAX_PAD = Enum.KeyCode.R, Enum.KeyCode.ButtonY
 
@@ -643,6 +644,14 @@ local function place(card: Card, dt: number)
 	card.y += (y - card.y) * follow
 	gui.StudsOffset = Vector3.new(card.reach * card.turned, 0, 0)
 	scale.Scale = zoom
+	-- Roblox leaves out every piece that lies wholly outside the billboard, even when it does not clip. The card is
+	-- drawn at the screen's scale and pushed sideways, so on a big screen its right end was out: no keys, no count
+	local across = (math.abs(card.x) + half + SPARE) * 2 * zoom
+	local down = (math.abs(card.y) + tall / 2 + SPARE) * 2 * zoom
+	local held = gui.Size
+	if held.X.Offset < across or held.Y.Offset < down then
+		gui.Size = UDim2.fromOffset(math.max(held.X.Offset, math.ceil(across / 200) * 200), math.max(held.Y.Offset, math.ceil(down / 200) * 200))
+	end
 end
 
 local function make(id: string, prompt: ProximityPrompt): Card
@@ -710,6 +719,7 @@ function UpgradeCard.update(dt: number)
 			card.art.spin(card.body.age)
 		end
 	end
+	Hud.guideAside(open ~= nil)
 	Prompts.setCarded(if open then open.prompt else nil)
 end
 

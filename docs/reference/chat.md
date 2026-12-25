@@ -4,7 +4,7 @@
 
 ## What it does
 
-- **Two buttons**, CHAT and NEWS, start where `GuiService.TopbarInset` says Roblox's end. With no room before the health bar they stand in a row under Roblox's (`beside`).
+- **Two buttons**, CHAT and NEWS, stand in what Roblox leaves free of the top strip. A frame in a ScreenGui with `TopbarSafeInsets` is measured live (`free`), so a microphone, a camera button, a notch or a wider strip all count. When one comes or goes the buttons glide along; an open page and a half-typed line stay (`view.move`). With no room before the health bar they stand in a row under Roblox's.
 - **Open:** the pressed button grows into the head of its page and pushes the one right of it along. One outline runs round head and page (`shell`). See-through pieces never overlap: they would show darker there.
 - **CHAT** has everything, newest at the bottom, with the text box under it. **NEWS** has only what the arcade says.
 - **Keys:** `/` opens CHAT ready to type, N opens or shuts NEWS. Each shows on its button.

@@ -31,7 +31,7 @@ end
 -- on ------------------------------------------------------------------------------------------
 Winter.enabled = true
 local names = ids()
-for _, id in { "winter_great_tree", "winter_pond", "winter_cocoa_cart", "winter_spawn_ring", "centerpiece_smash_winter" } do
+for _, id in { "winter_great_tree", "winter_pond", "winter_cocoa_cart", "winter_spawn_step", "winter_gate_shops", "winter_gate_tree", "centerpiece_smash_winter" } do
 	check(names[id], `{id} stands in the hall`)
 end
 local toured = false

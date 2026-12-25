@@ -86,10 +86,37 @@ local function find(name: string): any
 end
 local function shoot(name: string)
 	local scale = root:FindFirstChildOfClass("UIScale").Scale
-	local fake = Ui.box({ Name = "RobloxButton", Position = roblox.UDim2.fromOffset(16 / scale, 12 / scale), Size = roblox.UDim2.fromOffset((ends - 20) / scale, 44 / scale),
-		BackgroundColor3 = roblox.Color3.fromRGB(18, 18, 21), BackgroundTransparency = 0.1, ZIndex = 50, Parent = root }, 30)
-	Ui.box({ AnchorPoint = roblox.Vector2.new(0.5, 0.5), Position = roblox.UDim2.fromScale(0.5, 0.5), Size = roblox.UDim2.fromOffset(16 / scale, 16 / scale),
-		BackgroundColor3 = roblox.Color3.new(1, 1, 1), Rotation = 15, Parent = fake }, 2)
+	-- stand-ins for Roblox's own: the round menu button, then a microphone, a camera and so on in one dark pill
+	local fake = Ui.clear({ Name = "RobloxButtons", Size = roblox.UDim2.fromScale(1, 1), ZIndex = 50, Parent = root })
+	local function dark(x: number, wide: number)
+		Ui.box({ Position = roblox.UDim2.fromOffset(x / scale, 12 / scale), Size = roblox.UDim2.fromOffset(wide / scale, 44 / scale),
+			BackgroundColor3 = roblox.Color3.fromRGB(18, 18, 21), BackgroundTransparency = 0.1, Parent = fake }, math.floor(22 / scale))
+	end
+	local function white(x: number, y: number, w: number, h: number, round: number, turn: number?)
+		Ui.box({ Position = roblox.UDim2.fromOffset(x / scale, y / scale), Size = roblox.UDim2.fromOffset(w / scale, h / scale), ZIndex = 2,
+			BackgroundColor3 = roblox.Color3.new(1, 1, 1), Rotation = turn or 0, Parent = fake }, math.floor(round / scale))
+	end
+	dark(16, 44)
+	white(30, 26, 16, 16, 2, 15)
+	local more = math.floor((ends - 64) / 44)
+	if more > 0 then
+		dark(64, more * 44 - 4)
+	end
+	for i = 1, more do
+		local x = 64 + (i - 1) * 44 + 20
+		if i == 1 then
+			white(x - 4, 22, 8, 14, 4)
+			white(x - 1, 38, 2, 5, 1)
+			white(x - 5, 43, 10, 2, 1)
+		elseif i == 2 then
+			white(x - 10, 27, 13, 14, 3)
+			white(x + 5, 30, 5, 8, 1)
+		else
+			for dot = -1, 1 do
+				white(x - 2 + dot * 7, 32, 4, 4, 2)
+			end
+		end
+	end
 	find("Messages").CanvasPosition = roblox.Vector2.new(0, 1e6) -- the engine stops it at the end
 	screens[name] = write.gui(root)
 	screens[name].view = { camera.ViewportSize.X, camera.ViewportSize.Y }
@@ -97,11 +124,11 @@ local function shoot(name: string)
 end
 -- the last number is where Roblox's own buttons end: with voice chat there are more of them
 for _, kind in { { "", 1280, 720, false, 64 }, { "-tablet", 1024, 768, true, 64 }, { "-phone", 844, 390, true, 64 },
-	{ "-voice", 1920, 1080, false, 160 }, { "-narrow", 549, 700, false, 160 }, { "-voice-phone", 844, 390, true, 160 }, { "-small-phone", 568, 320, true, 160 } } do
+	{ "-voice", 1280, 720, false, 108 }, { "-narrow", 549, 700, false, 160 }, { "-voice-phone", 844, 390, true, 108 }, { "-more", 1280, 720, false, 196 }, { "-big", 1920, 1080, false, 152 }, { "-more-phone", 844, 390, true, 196 }, { "-small-phone", 568, 320, true, 160 } } do
 	ends = kind[5]
 	rawget(Mock.game:GetService("GuiService"), "_props").TopbarInset = { Min = roblox.Vector2.new(ends, 0), Max = roblox.Vector2.new(kind[2], 58) }
 	input.TouchEnabled = kind[4]
-	if kind[2] ~= 1280 then
+	if kind[1] ~= "" then
 		-- the layout is only rebuilt by a change of kind
 		camera.ViewportSize = roblox.Vector2.new(844, 390)
 		Hud.resize()

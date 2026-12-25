@@ -123,6 +123,39 @@ for _, id in Economy.GearOrder do
 end
 check(size == 6, "six gear upgrades")
 
+-- Roblox leaves out what lies wholly outside a billboard, so on every screen the whole card is inside its own (seen
+-- live at 1080p: no keys and no step count)
+do
+	local lens, id = Mock.workspace.CurrentCamera, Economy.GearOrder[1]
+	local was, view = lens.CFrame, lens.ViewportSize
+	for _, wide in { view, roblox.Vector2.new(1920, 1080), roblox.Vector2.new(3840, 2160), roblox.Vector2.new(1024, 768), view } do
+		lens.ViewportSize = wide
+		Mock.step(1)
+		walkUp(id)
+		Mock.step(0.5)
+		local at = stand(id).PromptPoint.Position
+		for _, degrees in { 0, 40, -40 } do
+			for _ = 1, 20 do
+				lens.CFrame = roblox.CFrame.lookAt(at + roblox.Vector3.new(0, 4, 12), at) * roblox.CFrame.Angles(0, -math.rad(degrees), 0)
+				Mock.step(0.05)
+			end
+			local root = card()
+			local gui, face, zoom = root.Parent, root:FindFirstChild("Card"), root:FindFirstChildOfClass("UIScale").Scale
+			for _, axis in { "X", "Y" } do
+				local reach = (math.abs(face.Position[axis].Offset) + root.Size[axis].Offset / 2 + 40) * zoom
+				check(reach <= gui.Size[axis].Offset / 2, `{wide.X} wide, turned {degrees}: the card reaches {reach}, its billboard {gui.Size[axis].Offset / 2}`)
+			end
+			check(face:FindFirstChild("BuyKey", true) and face:FindFirstChild("Steps", true).Text ~= "", "with its key and its count")
+		end
+		local guide = game.gui:FindFirstChild("Next", true)
+		check(guide and not guide.Visible, "the guide card makes room")
+		walkAway(id)
+		Mock.step(0.5)
+		check(guide.Visible or not Mock.require(Arcade.client:FindFirstChild("Settings")).on("guide"), "and comes back after")
+	end
+	lens.CFrame = was
+end
+
 -- a stand at either edge of the screen: its card stays off the menu buttons and the tickets (seen in Studio)
 do
 	local lens, id = Mock.workspace.CurrentCamera, Economy.GearOrder[1]

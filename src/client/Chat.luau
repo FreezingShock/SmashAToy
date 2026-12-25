@@ -22,6 +22,7 @@ local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local PlayerTag = require(Shared:WaitForChild("PlayerTag"))
 
 local Anim = require(script.Parent.Anim)
+local BookParts = require(script.Parent.BookParts)
 local ChatLine = require(script.Parent.ChatLine)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
@@ -40,6 +41,8 @@ local FADE = 0.35
 local PAGE = 30 -- messages drawn at a time; scrolling up draws the next ones
 local NEAR = 40 -- this close to the bottom counts as reading the newest
 local LINE = 3 -- the outline, and one step of its corners
+local GAP = 6 -- between the two buttons
+local NAME = 62 -- what an open button's name takes
 local NATIVE = 206 -- real pixels: Roblox's own window draws nothing when smaller than about 200
 
 type Row = { line: ChatLine.Line, entry: ChatLog.Entry, shown: boolean, cut: boolean? }
@@ -92,22 +95,44 @@ end
 
 type Place = { left: number, side: number, closed: number, right: number, drop: number }
 
--- The buttons stand beside Roblox's own, whose number and real size change. `closed` is how wide one is with its
--- key on it, `right` where the page ends. Without room for both before the health bar they
--- stand in a row under Roblox's, `drop` lower, beside the menu tray where that starts right there (a phone).
-local function beside(layout: HudLayout.Layout): Place
-	-- on a big screen Roblox's strip is fewer of our units
-	local side = math.min(math.max(if layout.compact then 40 elseif UserInputService.TouchEnabled then 52 else 44, HudLayout.reach(layout)), layout.chat.bar - 5)
-	local inset = GuiService.TopbarInset
-	local left = math.max(layout.chat.left, math.ceil((if inset and inset.Min.X > 0 then inset.Min.X else 64) / layout.factor) + 4)
-	local health = (layout.screen.w - layout.toy.width) / 2 - 4
-	local keys = not layout.compact and not UserInputService.TouchEnabled and left + (side + 38) * 2 + 6 <= layout.chat.left + layout.chat.width
-	local right = layout.chat.left + layout.chat.width
-	if left + side * 2 + 6 > health then
-		left = if layout.compact then layout.dock.left + layout.dock.width + 8 else layout.chat.left
-		return { left = left, side = side, closed = side, right = math.max(right, left + side * 2 + 6), drop = side + 4 }
+-- The part of the top strip Roblox leaves free, from its own buttons (menu, microphone, camera, whatever it adds)
+-- to the right, in real pixels from our screen's corner. Read off a frame that Roblox keeps inside that part, so
+-- a notch, a wider strip or another button all count; `GuiService.TopbarInset` until that frame has a size.
+local probe: Frame? = nil
+local function free(): (number, number, number)
+	local spot, size = probe and probe.AbsolutePosition, probe and probe.AbsoluteSize
+	local from = holder and holder.AbsolutePosition
+	if spot and size and from and size.Y > 0 then
+		return spot.X - from.X, spot.X - from.X + size.X, spot.Y - from.Y + size.Y
 	end
-	return { left = left, side = side, closed = if keys then side + 38 else side, right = math.max(right, left + side * 2 + 6), drop = 0 }
+	local inset = GuiService.TopbarInset
+	if inset and inset.Max.X > 0 then
+		return inset.Min.X, inset.Max.X, inset.Max.Y
+	end
+	return 64, math.huge, 0
+end
+
+-- The buttons stand beside Roblox's own. `closed` is how wide one is with its key on it, `right` where the page
+-- ends. Without room for both before the health bar they stand in a row under Roblox's, `drop` lower, beside the
+-- menu tray where that starts right there (a phone).
+local function beside(layout: HudLayout.Layout): Place
+	local chat = layout.chat
+	-- on a big screen Roblox's strip is fewer of our units
+	local side = math.min(math.max(if layout.compact then 40 elseif UserInputService.TouchEnabled then 52 else 44, HudLayout.reach(layout)), chat.bar - 5)
+	local from, to, low = free()
+	local left = math.max(chat.left, math.ceil(from / layout.factor) + 4)
+	local limit = math.min((layout.screen.w - layout.toy.width) / 2 - 4, to / layout.factor)
+	local both = side * 2 + GAP
+	local right = chat.left + chat.width
+	if left + both > limit then
+		left = if layout.compact then layout.dock.left + layout.dock.width + 8 else chat.left
+		return { left = left, side = side, closed = side, right = math.max(right, left + both),
+			drop = side + 4 + math.max(0, math.ceil(low / layout.factor) - chat.bar) }
+	end
+	-- Roblox's buttons push the page's end along too, as far as the health bar lets it, so the head keeps its name
+	right = math.max(math.min(right, limit), math.min(left + both + side + NAME, limit))
+	local keys = not layout.compact and not UserInputService.TouchEnabled and left + (side + 38) * 2 + GAP <= right
+	return { left = left, side = side, closed = if keys then side + 38 else side, right = right, drop = 0 }
 end
 
 local function bubble(parent: Instance, size: number): Frame
@@ -126,6 +151,42 @@ local function bubble(parent: Instance, size: number): Frame
 		bit(2 + i * 2, 2, 1, 2, Theme.Faces.violet[3])
 	end
 	return art
+end
+
+-- seven rows of the cross: where each run of blocks starts, and how long it is
+local CROSS = { { { 0, 2 }, { 5, 2 } }, { { 0, 3 }, { 4, 3 } }, { { 1, 5 } }, { { 2, 3 } }, { { 1, 5 } }, { { 0, 3 }, { 4, 3 } }, { { 0, 2 }, { 5, 2 } } }
+
+-- The X that shuts a page: a red pixel key with a drawn cross that spins when pointed at. Pressed anywhere in
+-- its `side` square.
+local function cross(parent: Instance, side: number, press: () -> ()): TextButton
+	local red = Theme.Faces.red
+	local size = math.max(side - 12, 28)
+	local turn: Frame
+	local button, body = Anim.tile({ Name = "Shut", Selectable = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromOffset(side, side), Visible = false, ZIndex = 5, Parent = parent }, { hover = 1.12, press = 0.86, onHover = function(on: boolean)
+		Anim.tween(turn, Anim.Time.open, { Rotation = if on and not Anim.reduced() then 90 else 0 }, Enum.EasingStyle.Back)
+	end })
+	body.BackgroundTransparency = 1
+	local key = BookParts.panel({ Name = "Key", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 1), Size = UDim2.fromOffset(size, size),
+		ZIndex = 5, Parent = body }, red[2], red[1], 2, 2)
+	local unit = math.max(2, math.floor(size / 14))
+	turn = Ui.clear({ Name = "Cross", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -1), Size = UDim2.fromOffset(unit * 9, unit * 9),
+		ZIndex = 6, Parent = key.root })
+	-- the dark edge first, then the white blocks on it
+	for layer, color in { C.ink, C.text } do
+		local out = if layer == 1 then 1 else 0
+		for row, runs in CROSS do
+			for _, run in runs do
+				Ui.box({ Position = UDim2.fromOffset((run[1] + 1 - out) * unit, (row - out) * unit), Size = UDim2.fromOffset((run[2] + out * 2) * unit, (1 + out * 2) * unit),
+					BackgroundColor3 = color, ZIndex = 5 + layer, Parent = turn })
+			end
+		end
+	end
+	button.Activated:Connect(function()
+		Ui.onPress()
+		press()
+	end)
+	return button
 end
 
 -- how much shows through, from the settings
@@ -318,6 +379,11 @@ local function panelHeight(): number
 	return if native then math.max(height, math.ceil(NATIVE / layout.factor)) else height
 end
 
+local function pageWide(): number
+	local layout = at :: HudLayout.Layout
+	return math.max(view.place.right - layout.chat.left, if native then math.ceil(NATIVE / layout.factor) + 16 else 0)
+end
+
 -- the size and look for open, pointed at, and playing
 arrange = function()
 	if not view then
@@ -332,7 +398,7 @@ arrange = function()
 		end
 	end
 	local roblox = native and open and not newsTab
-	local wide = math.max(place.right - chat.left, if native then math.ceil(NATIVE / layout.factor) + 16 else 0)
+	local wide = pageWide()
 	view.page.Visible = open
 	view.page.Size = UDim2.fromOffset(wide, panelHeight())
 	view.input.Visible = not native and not newsTab
@@ -635,12 +701,15 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 	local root = Ui.clear({ Name = "Chat", Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = parent })
 	local place = beside(layout)
 	local side = place.side
-	local under = chat.bar + place.drop -- where the page starts
-	local top = if place.drop > 0 then under - side - 2 else math.max(3, math.floor((chat.bar - side) / 2))
+	-- where the page starts, and the buttons
+	local function edge(): (number, number)
+		local under = chat.bar + place.drop
+		return under, if place.drop > 0 then under - side - 2 else math.max(3, math.floor((chat.bar - side) / 2))
+	end
 	local mine: any
 
 	-- the page: messages, and the text box under them
-	local page = Ui.clear({ Name = "Panel", Position = UDim2.fromOffset(chat.left, under), Visible = false, Active = true, ZIndex = 2, Parent = root })
+	local page = Ui.clear({ Name = "Panel", Position = UDim2.fromOffset(chat.left, (edge())), Visible = false, Active = true, ZIndex = 2, Parent = root })
 	local list = Ui.make("ScrollingFrame", { Name = "Messages",
 		BackgroundTransparency = 1, BorderSizePixel = 0, Active = false, Selectable = false, ScrollBarThickness = 0, ScrollBarImageColor3 = C.soft,
 		ScrollingDirection = Enum.ScrollingDirection.Y, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 2, Parent = root })
@@ -685,7 +754,7 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 		local art = Ui.clear({ Name = "Art", Size = UDim2.fromOffset(side, side), ZIndex = 3, Parent = body })
 		paint(art, side - 14)
 		local cap: any = nil
-		if place.closed > side then
+		if not small and not UserInputService.TouchEnabled then
 			cap = KeyCap.new({ parent = body, text = key, size = math.min(34, side - 6), anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -7, 0.5, 0), zIndex = 4,
 				accent = Theme.Faces[face][3] })
 			cap.bind({ code })
@@ -694,19 +763,21 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 			TextSize = if small then 21 else 26, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Text = text, Visible = false, ZIndex = 3, Parent = body })
 		Theme.gradient(title, { C.text, Theme.Faces[face][2] })
 		Theme.outline(title)
-		local shut = Ui.text({ Name = "Shut", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(side, side),
-			FontFace = Theme.Fonts.button, TextSize = side - 16, Text = "X", TextColor3 = Theme.Faces.red[2], Visible = false, ZIndex = 3, Parent = body })
-		Theme.outline(shut, nil, 0.12)
-		local cover: Frame? = nil
-		button.Activated:Connect(function()
-			Ui.onPress()
+		local function press()
 			if view == mine then
 				Chat.toggle(string.lower(name))
 			end
+		end
+		local shut = cross(body, side, press)
+		local cover: Frame? = nil
+		button.Activated:Connect(function()
+			Ui.onPress()
+			press()
 		end)
 		local one = { button = button, badge = Ui.badge(button, if small then 20 else 22, UDim2.new(1, -5, 0, 4)) }
 		-- `glide` is off the first time, when there is nothing to move from
 		function one.set(x: number, y: number, wide: number, spread: boolean, glide: boolean)
+			local under, top = edge()
 			local tall = if spread then under - top else side
 			local spot, size = UDim2.fromOffset(x, y + tall / 2), UDim2.fromOffset(wide, tall)
 			if glide and not Anim.reduced() then
@@ -722,8 +793,9 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 			local new = shell(body, "Cover", if spread then "tlr" else "tlrb", if spread then color else C.edge)
 			new.Size, new.ZIndex = UDim2.fromScale(1, 1), 1
 			cover = new
-			title.Visible = spread and wide >= side + 58
-			shut.Visible = spread and wide >= side * 2
+			title.Visible = spread and wide >= side * 2 + NAME
+			shut.Visible = spread
+			art.Visible = not spread or wide >= side * 2 -- the X alone where both do not fit
 		end
 		function one.key(on: boolean)
 			if cap then
@@ -741,11 +813,15 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 	-- puts both buttons and the page's outline where `state` ("shut", "chat" or "news") wants them
 	local edges: Frame? = nil
 	local first = true
-	local function dress(state: string, wide: number)
+	local function dress(state: string, wide: number, settled: boolean?)
+		local _, top = edge()
 		local glide = not first
 		first = false
 		local right = chat.left + wide
-		local x, gap, closed = place.left, 6, place.closed
+		local x, gap, closed = place.left, GAP, place.closed
+		if place.drop > 0 and state ~= "shut" then
+			x = chat.left -- the menu tray has stepped aside, so there is room for the name
+		end
 		local headLeft, headWide = x, closed
 		if state == "chat" then
 			headWide = right - side - gap - x
@@ -762,7 +838,7 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 		end
 		-- a small button has no room for its key
 		for _, one in { chatOne, newsOne } do
-			one.key(state == "shut")
+			one.key(state == "shut" and closed > side)
 		end
 		if edges then
 			edges:Destroy()
@@ -782,12 +858,25 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 			end
 		end
 		edges = new
-		Anim.slide(page, Vector2.new(0, -14))
+		if not settled then
+			Anim.slide(page, Vector2.new(0, -14))
+		end
 	end
 
 	view = { root = root, page = page, list = list, box = box, input = input, foot = foot, more = more.root, stick = true, state = "", place = place,
 		listWide = chat.news.width - 6, chat = chatOne, news = newsOne, dress = dress }
 	mine = view
+	-- Roblox's own buttons came, went or grew: ours glide to their new place, and whatever is open or half typed stays
+	view.move = function(new: Place)
+		for key, value in new :: any do
+			(place :: any)[key] = value
+		end
+		page.Position = UDim2.fromOffset(chat.left, (edge()))
+		if view.state ~= "" then
+			dress(view.state, pageWide(), true)
+		end
+		arrange()
+	end
 
 	list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 		local canvas, window = list.AbsoluteCanvasSize, list.AbsoluteSize
@@ -866,16 +955,18 @@ end
 -- the window changed shape
 function Chat.fit(layout: HudLayout.Layout)
 	local old = at
-	if not old or not view or not holder or not holder.Parent then
+	if not old or not view or not view.root.Parent or not holder or not holder.Parent then
 		return
 	end
 	local a, b = old.chat, layout.chat
 	local place, was = beside(layout), view.place :: Place
-	if was.left ~= place.left or was.drop ~= place.drop or was.closed ~= place.closed or was.right ~= place.right or old.factor ~= layout.factor or a.width ~= b.width or a.open ~= b.open
-		or a.news.height ~= b.news.height or a.news.top ~= b.news.top then
+	if was.side ~= place.side or old.factor ~= layout.factor or a.width ~= b.width or a.open ~= b.open or a.news.height ~= b.news.height
+		or a.news.top ~= b.news.top then
 		draft = view.box.Text
 		view.root:Destroy()
 		Chat.make(holder, layout)
+	elseif was.left ~= place.left or was.right ~= place.right or was.drop ~= place.drop or was.closed ~= place.closed then
+		view.move(place)
 	end
 end
 
@@ -965,10 +1056,29 @@ function Chat.init()
 			Chat.make(holder, at)
 		end
 	end)
-	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(function()
-		if at then
-			Chat.fit(at)
+	-- several of these change in one go
+	local waiting = false
+	local function moved()
+		if waiting then
+			return
 		end
+		waiting = true
+		task.defer(function()
+			waiting = false
+			if at then
+				Chat.fit(at)
+			end
+		end)
+	end
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(moved)
+	task.spawn(function()
+		local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
+		local strip = Ui.make("ScreenGui", { Name = "TopbarProbe", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets, Parent = gui })
+		local frame = Ui.clear({ Name = "Free", Size = UDim2.fromScale(1, 1), Parent = strip })
+		probe = frame
+		frame:GetPropertyChangedSignal("AbsolutePosition"):Connect(moved)
+		frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(moved)
+		moved()
 	end)
 	for _, name in { "OnScreenKeyboardVisible", "OnScreenKeyboardPosition" } do
 		UserInputService:GetPropertyChangedSignal(name):Connect(function()

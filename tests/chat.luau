@@ -85,6 +85,7 @@ players.LocalPlayer = people[1]
 players.GetPlayerByUserId = function(_, id: number)
 	return people[id]
 end
+local gui = Mock.Instance.new("PlayerGui", people[1])
 local input = rawget(Mock.game:GetService("UserInputService"), "_props")
 
 local Chat = Mock.require(client:FindFirstChild("Chat"))
@@ -256,6 +257,52 @@ for _, screen in { { 549, 700, false }, { 800, 600, false }, { 1280, 720, false 
 		Mock.step(0.8)
 		page:ClearAllChildren()
 	end
+end
+
+-- Roblox's microphone comes and goes while somebody types: the buttons move along, the words and the page stay
+do
+	input.TouchEnabled = false
+	local props = rawget(Gui, "_props")
+	local function strip(taken: number, tall: number?)
+		props.TopbarInset = { Min = Roblox.Vector2.new(taken, 0), Max = Roblox.Vector2.new(1280, tall or 58) }
+		Gui:GetPropertyChangedSignal("TopbarInset"):Fire()
+		Mock.step(0.8)
+	end
+	strip(64)
+	Chat.make(page, HudLayout.get(1280, 720, false))
+	Chat.toggle("chat")
+	Mock.step(0.8)
+	local box, before = find("TextBox"), find("ChatButton").Position.X.Offset
+	box.Text = "half a sen"
+	strip(160)
+	check(find("ChatButton").Position.X.Offset * HudLayout.get(1280, 720, false).factor >= 160, "the microphone lands on the chat button")
+	check(find("TextBox") == box and box.Text == "half a sen" and find("Panel").Visible, "the microphone throws away what was being typed")
+	strip(900)
+	check(find("ChatButton").Position.Y.Offset > 58 and find("Panel").Visible, "a full strip does not send the buttons under it")
+	strip(64)
+	check(find("ChatButton").Position.X.Offset == before, "the buttons do not come back when the microphone goes")
+	-- beside a notch our screen starts further in than Roblox counts: the measured frame settles it
+	local frame = gui:FindFirstChild("Free", true)
+	local measured = rawget(frame, "_props")
+	rawget(page.Parent, "_props").AbsolutePosition = Roblox.Vector2.new(59, 0)
+	rawget(page, "_props").AbsolutePosition = Roblox.Vector2.new(59, 0)
+	measured.AbsolutePosition, measured.AbsoluteSize = Roblox.Vector2.new(59 + 120, 0), Roblox.Vector2.new(900, 58)
+	frame:GetPropertyChangedSignal("AbsolutePosition"):Fire()
+	Mock.step(0.8)
+	local x = find("ChatButton").Position.X.Offset * HudLayout.get(1280, 720, false).factor
+	check(x >= 120 and x < 140, `beside a notch the button is at {x}, not 120`)
+	measured.AbsoluteSize = Roblox.Vector2.zero
+	rawget(page, "_props").AbsolutePosition = Roblox.Vector2.zero
+	Chat.toggle("chat")
+	Mock.step(0.8)
+	find("ChatButton").Activated:Fire()
+	Mock.step(0.8)
+	local shut = find("ChatButton"):FindFirstChild("Shut", true)
+	check(shut.Visible, "an open page has no X")
+	shut.Activated:Fire()
+	Mock.step(0.8)
+	check(not find("Panel").Visible, "the X does not shut the page")
+	page:ClearAllChildren()
 end
 rawget(Gui, "_props").TopbarInset = inset
 input.TouchEnabled = false

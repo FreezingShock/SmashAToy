@@ -52,9 +52,7 @@ An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets an
 
 The game loads twelve sheets of up to 25 icons, not one file each.
 
-1. In Studio, open Asset Manager, press the import button and pick the files in `art/icons/sheets/`.
-2. When they pass moderation, set the filter to Image, right-click each and choose Copy Asset ID.
-3. Put the numbers in `src/shared/IconIds.luau`, in order. Use the Image id, not the Decal id.
+[Upload](../guides/uploading.md) the changed sheets; `ids.py apply` fills `src/shared/IconIds.luau`, in order.
 
 Until a sheet has an id, `Icons.luau` draws 43 icons from pixel art with no upload: the ten update icons, `star`, the nine arrow cards, the 14 tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name draws nothing.
 

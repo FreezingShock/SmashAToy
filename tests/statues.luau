@@ -24,6 +24,7 @@ for n, room in Layout.rooms do
 	local z = math.abs(top.Position.Z) + Layout.statuePedestals.size / 2
 	check(z < loop.z1 - loop.width / 2 and math.sign(top.Position.Z) == math.sign(room.z), `pedestal {n} is across the belt, on its own side`)
 	check(pedestal.Lip.Color == ArcadeColors.of(n), `pedestal {n} glows its Arcade's colour`)
+	check(pedestal.Outline.Transparency == 0, `pedestal {n} shows the outline of a player while its Arcade is empty`)
 end
 
 -- a small stand-in for an avatar, five studs tall
@@ -70,6 +71,7 @@ check(math.abs(low - 4) < 0.05, "its feet are on the pedestal")
 check(high - low > 12 and high < 23, "it is huge and under the roof")
 check(statue.HumanoidRootPart.Anchored and not statue.Torso.Anchored, "only the root is anchored, so it can animate")
 local outward = statue.HumanoidRootPart.CFrame.LookVector.Z
+check(hall.Pedestals["Pedestal" .. n].Outline.Transparency == 1, "the outline makes way for the statue")
 check(math.sign(outward) == math.sign(Layout.rooms[n].z), "it faces its Arcade")
 check(statue.Humanoid:FindFirstChildOfClass("Animator"), "it has an animator for the idle")
 check(hall.Pedestals["Pedestal" .. n].Plate:FindFirstChildOfClass("SurfaceGui"):FindFirstChildOfClass("TextLabel").Text == "Tester", "its name is on the plate")
@@ -78,5 +80,6 @@ player.Parent = nil
 players.PlayerRemoving:Fire(player)
 Mock.step(1)
 check(not Mock.workspace.Statues:FindFirstChild("AvatarStatue" .. n), "the statue leaves with its owner")
+check(hall.Pedestals["Pedestal" .. n].Outline.Transparency == 0, "and the outline is back")
 
 print(`statues: {passed} checks passed`)
