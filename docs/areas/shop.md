@@ -8,7 +8,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 ## Rules
 
-- Nate approves anything that goes on sale or gets a price. Its pictures go up with [the upload run](../guides/uploading.md). `Store.Open` is the switch for all sales.
+- Nate approves anything that goes on sale or gets a price. `Store.Open` is the switch for all sales.
 - Never sell what does not exist: mark it `soon`.
 - What an item gives is an icon, an amount and a word or two, never a sentence (Nate): `DealFacts`, from the perk or contents. `about` is the few words after it, 32 letters at most. The name is the loudest text: `DealCard.title`
 - Robux in SHOP, coins in UPGRADES, never mixed (Nate).
