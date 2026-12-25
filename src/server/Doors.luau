@@ -16,9 +16,9 @@ local sessions, send = Sessions.all, Sessions.send
 
 local Doors = {}
 
-function Doors.open(plots: { World.Plot }, hall: any)
+function Doors.open(hall: any)
 	-- what each room's prompts do
-	for _, plot in plots do
+	World.whenFurnished(function(plot: World.Plot)
 		ClawUpgrade.reset(plot)
 		DropUpgrade.reset(plot)
 		CannonUpgrade.reset(plot)
@@ -83,7 +83,7 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				send(player, "openRebirth")
 			end
 		end)
-	end
+	end)
 
 	-- the walk-in shops: the counter opens the buy screen; a stand and the BUY MAX station buy right there
 	for _, offer in hall.shopOffers do

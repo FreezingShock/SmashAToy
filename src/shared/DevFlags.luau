@@ -9,7 +9,8 @@ local DevFlags = {}
 DevFlags.Attribute = "DevFlags" -- on ReplicatedStorage, set by the server
 --   menu       no title screen on joining
 --   cutscenes  no claw reveal, claw upgrade animation or teleport cover
-DevFlags.Names = { "menu", "cutscenes" }
+--   movein     a room somebody moves into does not build itself in
+DevFlags.Names = { "menu", "cutscenes", "movein" }
 
 -- true when `name` is to be skipped
 function DevFlags.skip(name: string): boolean

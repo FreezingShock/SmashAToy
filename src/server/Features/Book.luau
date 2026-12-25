@@ -13,6 +13,7 @@ local Rules = require(Shared.Rules)
 local Server = script.Parent.Parent
 local Sessions = require(Server.Sessions)
 local ToyList = require(Server.ToyList)
+local World = require(Server.World)
 
 type Session = Sessions.Session
 
@@ -23,9 +24,8 @@ local Book = {}
 
 local machines: { { id: string, model: Model, plot: Instance? } } = {} -- rooms can grow, so positions are read live
 
--- every machine standing in the world, for the collection book
-function Book.init()
-	for _, object in Workspace:GetDescendants() do
+local function add(root: Instance)
+	for _, object in root:GetDescendants() do
 		local id = object:GetAttribute("ModelId")
 		if id then
 			-- the book lists one machine per rarity, whatever stage is standing there
@@ -39,6 +39,14 @@ function Book.init()
 	end
 end
 
+-- every machine standing in the world, for the collection book; a room's come and go with its owner
+function Book.init()
+	add(Workspace)
+	World.whenFurnished(function(plot)
+		add(plot.model)
+	end)
+end
+
 local function found(session: Session, id: string)
 	session.data.seen[id] = true
 	session.dirty = true
@@ -48,7 +56,12 @@ end
 
 -- marks the machines the player is standing near as found
 function Book.look(session: Session, root: BasePart)
-	for _, machine in machines do
+	for i = #machines, 1, -1 do
+		local machine = machines[i]
+		if not machine.model.Parent then -- its room was emptied
+			table.remove(machines, i)
+			continue
+		end
 		local away = root.Position - machine.model:GetPivot().Position
 		if Vector3.new(away.X, 0, away.Z).Magnitude > Config.Codex.SeeRange then
 			continue

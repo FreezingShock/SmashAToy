@@ -12,6 +12,7 @@ local Build = require(script.Parent.Build)
 local PixelSign = require(script.Parent.PixelSign)
 local SellStand = require(script.Parent.SellStand)
 local WinterWear = require(script.Parent.WinterWear)
+local World = require(script.Parent.World)
 
 local Npcs = {}
 
@@ -129,7 +130,7 @@ end
 -- ends conversations with anyone who has walked off or started something else
 function Npcs.step()
 	for player, talk in talking do
-		if not inRange(player, talk.model) or not host.context(player) then
+		if not talk.model.Parent or not inRange(player, talk.model) or not host.context(player) then
 			Npcs.stop(player)
 		end
 	end
@@ -275,14 +276,14 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	host = given
 
 	-- one buyer behind every room's counter; E sells at once (World's prompt), F chats
-	for _, plot in plots do
+	World.whenFurnished(function(plot)
 		local stand = plot.model:FindFirstChild("Sell")
 		-- the stand's front faces its local +Z, and a character faces its CFrame's -Z
 		local floor = itemFrame(plot.origin, "sell") * CFrame.new(SellStand.BuyerSpot) * CFrame.Angles(0, math.pi, 0)
 		-- inside the stand's model, so they move with it when the room grows
 		local model, talk = place(stand, "penny", floor, Enum.KeyCode.F, SellStand.BuyerStep)
 		shareCard(talk, (stand :: any).SellPoint.Sell, model, "coin")
-	end
+	end)
 
 	-- shopkeepers stand wherever the walk-in shops leave a KeeperSpot (server/Shops)
 	local staffed: { [string]: boolean } = {}
