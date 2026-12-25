@@ -1,0 +1,51 @@
+# Uploads models, pictures and sounds from art/ to Roblox. Started by hand only; the `assets`
+# environment then waits for Nate's click. Guide: docs/guides/uploading.md
+name: upload
+on:
+  workflow_dispatch:
+    inputs:
+      files:
+        description: Paths under art/, with commas between; "check" only tries the key and uploads nothing
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: upload
+  cancel-in-progress: false
+jobs:
+  # no key here: it checks the files and lists them for whoever approves
+  plan:
+    if: github.ref == 'refs/heads/integration' && github.actor == 'FreezingShock'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/upload/upload.py plan
+        env:
+          FILES: ${{ inputs.files }}
+  send:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: assets
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      # the environment should wait for a click by itself; if that setting is ever lost, this stops the run
+      - name: Someone approved this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          approved="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" --jq '[.[] | select(.state == "approved" and (.environments | any(.name == "assets")))] | length')"
+          [ "$approved" -gt 0 ] || { echo "::error::Nobody approved this upload. Turn on Required reviewers in the assets environment."; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/upload/upload.py send
+        env:
+          FILES: ${{ inputs.files }}
+          ROBLOX_ASSETS_KEY: ${{ secrets.ROBLOX_ASSETS_KEY }}
