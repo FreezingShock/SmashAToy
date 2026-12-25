@@ -2,38 +2,18 @@
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Winter = require(Shared.Winter)
 local WinterHall = require(Shared.WinterHall)
-
-local WinterKit = require(Shared.WinterKit)
+local WinterMesh = require(Shared.WinterMesh)
 
 local WinterShell = {}
-
--- an imported winter mesh, nil until its model is in assets/models
-local function imported(id: string): MeshPart?
-	local assets = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
-	local model = assets and assets:FindFirstChild(id)
-	if not model then
-		return nil
-	end
-	if model:IsA("MeshPart") then
-		return model
-	end
-	for _, inside in model:GetDescendants() do
-		if inside:IsA("MeshPart") then
-			return inside
-		end
-	end
-	return nil
-end
 
 -- Makes parts of a WinterKit list. Nothing here is solid, casts a shadow or gets in the way of a ray.
 function WinterShell.place(parent: Instance, pieces: { any }, origin: CFrame?)
 	local from = origin or CFrame.identity
 	for _, piece in pieces do
 		local part: any
-		local mesh = piece.mesh and imported(piece.mesh)
+		local mesh = piece.mesh and WinterMesh.copy(piece.mesh)
 		if mesh then
-			part = mesh:Clone()
-			part:ClearAllChildren()
+			part = mesh
 		elseif piece.shape == "Wedge" then
 			part = Instance.new("WedgePart")
 		elseif piece.shape == "CornerWedge" then
@@ -72,9 +52,7 @@ function WinterShell.build(hall: Instance)
 	if not Winter.enabled then
 		return
 	end
-	for _, id in WinterKit.meshes() do
-		WinterKit.imported[id] = imported(id) ~= nil
-	end
+	WinterMesh.ready()
 	local root = Instance.new("Folder")
 	root.Name = "Winter"
 	for _, group in WinterHall.Groups do

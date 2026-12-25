@@ -2,9 +2,9 @@
 
 The snow, ice, lights and Christmas set pieces of the winter season, in the hall and the base Arcades.
 
-**Read:** the [hall plan](https://claude.ai/artifact/3oJx7c8xYnjrKpnF6WTXtz); [style and light](../reference/map-style.md).
+**Read:** the [hall plan](https://claude.ai/artifact/3oJx7c8xYnjrKpnF6WTXtz) and the [Arcade plan](https://claude.ai/artifact/C1vu6Ev7MuR7KfwMUMRQz3); [the Arcade's looks](arcade_looks.md) for an Arcade; [style and light](../reference/map-style.md).
 
-**Check:** `bash tools/test.sh winter_kit winter_shell flicker map` (`lune run tests/winter_shell all` lists every flickering face); look at it with `lune run tools/winter/hall /tmp/h.json` (or `tools/winter/kit`), then `node tools/ui-preview/world.mjs /tmp/h.json /tmp/h`.
+**Check:** `bash tools/test.sh winter_kit winter_shell winter_arcade arcade_stages flicker map` (`winter_shell all` and `winter_arcade all` list every flickering face); look at it with `lune run tools/winter/hall /tmp/h.json` (or `tools/winter/kit`), then `node tools/ui-preview/world.mjs /tmp/h.json /tmp/h`; an Arcade with `lune run tools/arcade/export <folder> winter` and `node tools/arcade/shoot.mjs <folder> <out> room:1,door:1`.
 
 ## Rules
 
@@ -16,6 +16,11 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 - The hall's winter parts have a limit for each group, in `tests/winter_shell`. Raise one only by lowering another.
 - Meshes: import `winter_flake.fbx` and `winter_icicles_1` to `_3.fbx` (from `tools/winter/meshes.py`), save each as `assets/models/<name>.rbxm`. One mesh then replaces a whole flake or bunch; until all three bunches are there, icicles stay parts. `WinterKit.imported` is what is there.
 - The hall's snow, ice and lights are about 6,200 parts, 4,100 with the four meshes in.
+- In an Arcade winter is the look of the Classic stage, drawn on each screen: buying a stage for a part melts that part's winter and no other's. The entrance is the hall's and stays snowy.
+- An Arcade's snow keeps off the way in, the smash pad, rugs, buttons and places to stand (`KEEP`, `SPOTS` in `ArcadePieces/Winter`). Something new on the floor there needs a line in it, with its id from `shared/Builds`: until it is built, the spot is plain floor and only its button is kept clear.
+- An Arcade's floor has little snow (Nate asked for less): banks by the walls and loose patches, about a quarter of an empty room. `lune run tools/arcade/export <out> winter new` draws a new player's room, `new pad` the smash zone alone.
+- The toy machines' snow is measured from the machine that stands there (`tops`): only free, flat cells, so a new look needs nothing. It hides with a claw machine's roof while you play. The Mythic cannon has almost none, because clouds fill its top.
+- At most 1,850 pieces in an Arcade, about 900 with the meshes; phones and slow devices skip the `fine` ones. An entrance has at most 200.
 - No two faces in one plane: `tests/winter_kit` tries every shape with 12 seeds.
 
 ## Files
@@ -26,11 +31,16 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 | `src/shared/WinterKit.luau` | Pure: snow caps, drifts, floor snow, icicles, fairy lights, snowflake lanterns |
 | `src/shared/WinterHall.luau` | Pure: where the hall's snow, ice, icicles and lights go; `ground()` says how deep the snow is at a spot |
 | `src/client/WinterFx.luau` | Falling snow, twinkling bulbs; leaves out tiny pieces on phones |
+| `src/shared/ArcadePieces/Winter.luau` | Pure: a Classic Arcade's winter, a function for each part that can be upgraded |
+| `src/shared/WinterMesh.luau` | Which winter meshes are imported, and copies of them |
+| `src/server/WinterEntrance.luau` | Snow, icicles, lights and fir trees on the way into each Arcade |
 | `src/server/WinterShell.luau` | Lays winter over the hall; makes parts of kit pieces |
 | `tools/winter/` | Previews of the kit and the hall; `meshes.py` models the snowflake and the icicle bunches |
 
 ## Lessons
 
+- Snow round an Arcade's things: print a map of the floor from `tools/arcade/export` first. Rectangles guessed from the layout file missed a third of what stands there.
+- For icicles that look dense at the same count, use a small `gap` and a high `bunch`: tight clusters with bare stretches between.
 - A layer that ends exactly at the wall plane flickers with every skirting and pilaster along it (924 faces once). Stop a few hundredths inside the wall instead.
 - Taller layers cost nothing: the part count follows the outline, not the height. For thicker snow raise `WinterHall.Levels`.
 - Mock players have "Reduce flashing" on, so a test of moving lights must set `calm` to 0 first.
