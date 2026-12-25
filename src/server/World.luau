@@ -16,12 +16,10 @@ local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
 local UpgradeBoard = require(Shared.Models.UpgradeBoard)
-local Sunlight = require(Shared.Sunlight)
 local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
 local Cabinet = require(script.Parent.Cabinet)
 local CharmCabinet = require(script.Parent.CharmCabinet)
-local Canopy = require(script.Parent.Canopy)
 local Ceiling = require(script.Parent.Ceiling)
 local Conveyor = require(script.Parent.Conveyor)
 local Decor = require(script.Parent.Decor)
@@ -185,7 +183,7 @@ end
 -- rooms ---------------------------------------------------------------------
 
 -- floor, back and side walls and the roof, rebuilt whenever the room grows
-local function buildShell(shell: Folder, index: number, origin: CFrame, accent: Color3, level: number)
+local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: number)
 	local function part(name, size, offset, color, extra)
 		return block(shell, origin, name, size, offset, color, extra)
 	end
@@ -204,7 +202,6 @@ local function buildShell(shell: Folder, index: number, origin: CFrame, accent: 
 	Surfaces.room(shell, origin, width, depth, accent, level)
 
 	Ceiling.room(shell, origin, width, depth, HEIGHT, accent)
-	Canopy.build(shell:FindFirstChild("Roof") :: Folder, Sunlight.room(index, level))
 	Showcase.room(shell, origin, level, accent)
 end
 
@@ -246,7 +243,7 @@ local function buildPlot(root: Folder, index: number): Plot
 
 	local sign = Entrance.build(folder(model, "Front"), origin, accent)
 	local shell = folder(model, "Shell")
-	buildShell(shell, index, origin, accent, 0)
+	buildShell(shell, origin, accent, 0)
 
 	-- the claw machine: its owner's client moves the claw and shows the toys in it
 	local clawItem = item(Layout.items, "claw")
@@ -419,7 +416,7 @@ function World.setSize(plot: Plot, level: number)
 	local accent = ArcadeColors.of(plot.index)
 	local shell = plot.model:FindFirstChild("Shell") :: Folder
 	shell:ClearAllChildren()
-	buildShell(shell, plot.index, plot.origin, accent, level)
+	buildShell(shell, plot.origin, accent, level)
 	local shelves = plot.model:FindFirstChild("Shelves") :: Folder
 	shelves:ClearAllChildren()
 	buildShelves(shelves, plot.origin, level)
