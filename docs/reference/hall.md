@@ -16,6 +16,10 @@ Area card: [map](../areas/map.md).
 - The shops are 40×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`. Items go in price order down the left wall, across the back dais and up the right; what has no coin price stands on the round stages. A stand buys on the spot (sums in `shared/ShopBuy`), the counter still opens the buy screen.
 - Waiting toys: [the ceiling line](ceiling-line.md).
 
+## The middle
+
+Nate picked "two big gates" (2026-12-25): the spawn pad on a low step, a runner each way, a gate west to SHOPS and east to BIG SMASH (winter: THE TREE), no floor arrows. A gate's posts and its sign are separate props (`Models/Props/Gates`), so the goal trail walks under the sign. Winter's version has candy canes, snow and icicles. The two pedestals facing the pad have little pines; every empty pedestal shows the outline of a player.
+
 ## Teleport
 
 Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel cover hides the move, and respawning uses it too. Pictures: `WarpArt.List`.

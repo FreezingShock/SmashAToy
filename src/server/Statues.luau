@@ -1,5 +1,7 @@
 -- Across the belt from each Arcade's path: a pedestal in the Arcade's colour, and on it a giant statue of
--- whoever owns that Arcade, their own avatar playing its idle animation. An empty Arcade keeps its pedestal.
+-- whoever owns that Arcade, their own avatar playing its idle animation. A little pine stands each side of the two
+-- in the middle of the hall.
+-- An empty Arcade keeps its pedestal, with the glowing outline of a player where the statue would be.
 --
 -- The statue is a real character model, so the idle is the real one: only its root is anchored and the
 -- server's Animator moves the rest. It is built from what the player wears, without their bag or tool.
@@ -12,6 +14,7 @@ local Fonts = require(Shared.Fonts)
 local Layout = require(Shared.MapLayout)
 local Build = require(script.Parent.Build)
 local Lights = require(script.Parent.Lights)
+local Winter = require(Shared.Winter)
 local WinterWear = require(script.Parent.WinterWear)
 
 local Statues = {}
@@ -27,7 +30,7 @@ local IDLE = {
 	[Enum.HumanoidRigType.R6] = "rbxassetid://180435571",
 }
 
-type Stand = { frame: CFrame, model: Model, plate: TextLabel, plain: Color3, statue: Model?, turn: number, gold: { [any]: { any } }? }
+type Stand = { frame: CFrame, model: Model, plates: { TextLabel }, outline: { BasePart }, plain: Color3, statue: Model?, turn: number, gold: { [any]: { any } }? }
 
 local stands: { [number]: Stand } = {}
 
@@ -37,6 +40,15 @@ function Statues.frame(room: number): CFrame
 	local side = math.sign(lot.z)
 	return CFrame.new(lot.x, 0, side * SPEC.z) * CFrame.Angles(0, if side < 0 then math.pi else 0, 0)
 end
+
+-- the edge of a standing player, as bars { x, y, width, height } from the pedestal's middle and top
+local OUTLINE = {
+	{ -1.3, 0, 2.2, 0 }, { 1.3, 0, 2.2, 0 }, { -2.4, 3, 0, 6 }, { 2.4, 3, 0, 6 }, { -0.2, 2.5, 0, 5 }, { 0.2, 2.5, 0, 5 },
+	{ 0, 5, 0.4, 0 }, { -3.4, 6, 2, 0 }, { 3.4, 6, 2, 0 }, { -4.4, 8.5, 0, 5 }, { 4.4, 8.5, 0, 5 },
+	{ -3.05, 11, 2.7, 0 }, { 3.05, 11, 2.7, 0 }, { -1.7, 12.75, 0, 3.5 }, { 1.7, 12.75, 0, 3.5 }, { 0, 14.5, 3.4, 0 },
+}
+local BAR = 0.3
+local PINE = 7 -- studs from the pedestal's middle, clear of the Golden Stand's posts
 
 local function pedestal(parent: Instance, room: number)
 	local frame = Statues.frame(room)
@@ -71,9 +83,45 @@ local function pedestal(parent: Instance, room: number)
 	part("Lip", Vector3.new(w - 0.8, 0.3, w - 0.8), 0, 3.44, 0, accent, neon)
 	local top = part("Top", Vector3.new(w - 1.4, TOP - 3.59, w - 1.4), 0, (TOP + 3.59) / 2, 0, black, Enum.Material.Marble)
 
-	local plate = part("Plate", Vector3.new(w - 3.2, 1.5, 0.2), 0, 2.34, (w - 2) / 2 + 0.1, black)
-	local label = Build.label(plate, EMPTY, accent:Lerp(Color3.new(1, 1, 1), 0.55))
-	label.FontFace = Fonts.heading
+	-- the name, on the Arcade's side and on the side the spawn pad looks at
+	local plates = {}
+	for _, side in { 1, -1 } do
+		local plate = part(if side > 0 then "Plate" else "BackPlate", Vector3.new(w - 3.2, 1.5, 0.2), 0, 2.34, side * ((w - 2) / 2 + 0.1), black)
+		if side < 0 then
+			plate.CFrame *= CFrame.Angles(0, math.pi, 0)
+		end
+		local label = Build.label(plate, EMPTY, accent:Lerp(Color3.new(1, 1, 1), 0.55))
+		label.FontFace = Fonts.heading
+		table.insert(plates, label)
+	end
+
+	-- only the two facing the spawn pad have room for pines; nothing bumps into them
+	for _, s in if Layout.rooms[room].x == 0 then { -1, 1 } else {} do
+		local x = s * PINE
+		part("PinePot", Vector3.new(1.9, 1, 1.9), x, 0.5, 0, deep)
+		part("PinePotGlow", Vector3.new(2, 0.2, 2), x, 1.1, 0, accent, neon)
+		for i, wide in { 2.6, 1.9, 1.2 } do
+			part("Pine", Vector3.new(wide, 1.1, wide), x, 0.65 + i * 1.1, 0, Color3.fromRGB(24, 130, 100))
+			if Winter.enabled then
+				part("PineSnow", Vector3.new(wide - 0.3, 0.16, wide - 0.3), x, 1.28 + i * 1.1, 0, Color3.fromRGB(235, 244, 255))
+			end
+		end
+		part("PineTop", Vector3.new(0.6, 0.6, 0.6), x, 5.35, 0, Color3.fromRGB(255, 214, 72), neon)
+	end
+
+	for _, d in model:GetChildren() do
+		if string.find(d.Name, "^Pine") then
+			(d :: BasePart).CanCollide = false
+			(d :: BasePart).CanQuery = false
+		end
+	end
+
+	local outline = {}
+	for _, bar in OUTLINE do
+		local ghost = part("Outline", Vector3.new(bar[3] + BAR, bar[4] + BAR, BAR), bar[1], TOP + BAR / 2 + bar[2], 0, accent, neon)
+		ghost.CanCollide, ghost.CanQuery = false, false
+		table.insert(outline, ghost)
+	end
 
 	local glow = Instance.new("SurfaceLight")
 	glow.Face = Enum.NormalId.Top
@@ -84,7 +132,7 @@ local function pedestal(parent: Instance, room: number)
 	glow.Shadows = false
 	glow.Parent = top
 
-	stands[room] = { frame = frame, model = model, plate = label, plain = label.TextColor3, statue = nil, turn = 0, gold = nil }
+	stands[room] = { frame = frame, model = model, plates = plates, outline = outline, plain = plates[1].TextColor3, statue = nil, turn = 0, gold = nil }
 end
 
 -- what each part of a golden pedestal turns into (the Golden Stand, server/Gold has the rest)
@@ -115,7 +163,10 @@ function Statues.gild(room: number, on: boolean)
 				part.Color = look and look[1] or GOLD_WORDS
 			end
 		end
-		stand.gold, stand.plate.TextColor3 = was, GOLD_WORDS
+		stand.gold = was
+		for _, plate in stand.plates do
+			plate.TextColor3 = GOLD_WORDS
+		end
 	else
 		for part, look in stand.gold :: any do
 			part.Color = look[1]
@@ -123,7 +174,10 @@ function Statues.gild(room: number, on: boolean)
 				part.Material = look[2]
 			end
 		end
-		stand.gold, stand.plate.TextColor3 = nil, stand.plain
+		stand.gold = nil
+		for _, plate in stand.plates do
+			plate.TextColor3 = stand.plain
+		end
 	end
 end
 
@@ -133,6 +187,12 @@ function Statues.build(hall: Instance)
 	folder.Parent = hall
 	for room = 1, #Layout.rooms do
 		pedestal(folder, room)
+	end
+end
+
+local function write(stand: Stand, words: string)
+	for _, plate in stand.plates do
+		plate.Text = words
 	end
 end
 
@@ -292,6 +352,9 @@ local function make(room: number, player: Player, turn: number)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Parent = folder()
 	stand.statue = model
+	for _, ghost in stand.outline do
+		ghost.Transparency = 1
+	end
 	animate(model, idle :: string)
 end
 
@@ -302,7 +365,10 @@ function Statues.clear(room: number)
 		return
 	end
 	stand.turn += 1
-	stand.plate.Text = EMPTY
+	write(stand, EMPTY)
+	for _, ghost in stand.outline do
+		ghost.Transparency = 0
+	end
 	if stand.statue then
 		stand.statue:Destroy()
 		stand.statue = nil
@@ -316,7 +382,7 @@ function Statues.show(room: number, player: Player)
 		return
 	end
 	Statues.clear(room)
-	stand.plate.Text = player.DisplayName
+	write(stand, player.DisplayName)
 	local turn = stand.turn
 	task.spawn(function()
 		local ok, problem = pcall(make, room, player, turn)

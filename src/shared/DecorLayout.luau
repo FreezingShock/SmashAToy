@@ -8,6 +8,7 @@
 -- While Shared.Winter is on, the hall is dressed by DecorLayoutWinter instead. Ask `center()` and
 -- `hallItems()` for what stands there now, never MapLayout.hallItems for a stall or the centrepiece.
 local Layout = require(script.Parent.MapLayout)
+local Gates = require(script.Parent.Models.Props.Gates)
 local Rooms = require(script.Parent.Rooms)
 local Winter = require(script.Parent.Winter)
 local WinterLayout = require(script.Parent.DecorLayoutWinter)
@@ -62,7 +63,6 @@ local function center(put)
 	put("centerpiece_smash", c.x, c.z, c.yaw)
 	put("bench_arcade_aqua", c.x, c.z + 17.5, 180)
 	put("bench_arcade_aqua", c.x, c.z - 17.8, 0)
-	put("bench_cushion_berry", c.x - 17, c.z, 90)
 	put("bench_cushion_sea", c.x + 17, c.z, 270)
 	put("tree_blossom", c.x - 16, c.z + 17.5, 8)
 	put("tree_green", c.x + 16, c.z + 17.5, 52)
@@ -72,11 +72,14 @@ end
 
 -- the floor between the two runs of the belt
 local function middle(put)
-	-- around the spawn (the pad itself is server/SpawnPad)
-	put("arrows_aqua", 15, 0, 90)
-	put("arrows_gold", -20, 5, -71)
-	put("arrows_gold", -20, -5, -109)
-	put("planter_flowers", -10, -22.5, 0)
+	-- around the spawn (the pad itself is server/SpawnPad): its step, and a gate each way
+	put("spawn_step", 0, 0)
+	for _, gate in { { -27, "gate_shops", 90 }, { 27, "gate_smash", -90 } } do
+		local x, sign, yaw = gate[1] :: number, gate[2] :: string, gate[3] :: number
+		put(sign, x, 0, yaw, Gates.SIGN_Y)
+		put("gate_post", x, Gates.POSTS)
+		put("gate_post", x, -Gates.POSTS)
+	end
 	put("plant_palm", -29, 19.5, 20)
 	put("plant_palm", -29, -19.5, 140)
 	put("plant_topiary", 17, 22.5, 0)
@@ -87,8 +90,6 @@ local function middle(put)
 	put("bench_cushion_sea", -37, -22.5, 0)
 	put("plant_leafy", -50, 22.5, 15)
 	put("plant_cactus", -50, -22.5, -20)
-	put("floor_lamp", -26.5, 14)
-	put("floor_lamp", -26.5, -14)
 
 	-- west lounge: the benches themselves are hallItems in MapLayout.json
 	put("rug_round_pink", -167, 0)
