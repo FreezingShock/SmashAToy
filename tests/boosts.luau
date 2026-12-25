@@ -89,7 +89,7 @@ row.sync({ store = store })
 check(named("Boost_power").Visible and not named("Boost_double").Visible, "only running boosts have a card")
 check(math.abs(bar("power") - 0.5) < 0.01, "the card's bar is the time left of the whole")
 check(said("Boost_power") == "15m left", "and it says the time left: " .. said("Boost_power"))
-check(named("Boost_power"):FindFirstChild("Title", true).Text == "2x POWER", "and what it does")
+check(named("Boost_power"):FindFirstChild("CardName", true).Text == "2x POWER", "and what it does")
 
 -- the one-use buys stack first, then the boosts, and a full column starts another to its left
 store = { boosts = { power = 900, double = 900, luck = 900 }, charges = { nuke = 2, frenzy = 1, confetti = 1 } }

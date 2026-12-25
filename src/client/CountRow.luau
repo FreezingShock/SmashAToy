@@ -31,7 +31,7 @@ function CountRow.new(parent: Instance, name: string, title: string, icon: strin
 		Size = UDim2.new(0, if small then 38 else 56, 1, 0), FontFace = Theme.Fonts.value, TextSize = if small then 17 else 27,
 		TextColor3 = face[1], TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right, Text = "x0", Parent = plate.body })
 	Theme.outline(count, nil, 0.14)
-	local label = Ui.text({ Name = "Title", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(0, if small then 58 else 82, 1, 0),
+	local label = Ui.text({ Name = "CountName", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(0, if small then 58 else 82, 1, 0),
 		FontFace = Theme.Fonts.button, TextSize = if small then 13 else 18, TextColor3 = Theme.Colors.text, TextWrapped = false,
 		TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, Text = title, Parent = plate.body })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = if small then 13 else 18, Parent = label })
