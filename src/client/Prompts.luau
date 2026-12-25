@@ -957,10 +957,14 @@ function Prompts.update(dt: number, quiet: boolean)
 			taken[prompt.Parent] = true
 		end
 	end
+	-- A nearer beacon draws over a farther card, and no billboard can be told to stay in front, so
+	-- there are no beacons while any card is up (an upgrade card's prompt is offered too).
+	local reading = next(offered) ~= nil
+
 	local wantNear = {}
 	for _, entry in nearby do
 		local prompt = entry.prompt
-		if count < MAX_BEACONS and prompt.Parent and not taken[prompt.Parent] and not GuideTrail.covers(entry.at) and not behindWall(prompt, entry.at) then
+		if not reading and count < MAX_BEACONS and prompt.Parent and not taken[prompt.Parent] and not GuideTrail.covers(entry.at) and not behindWall(prompt, entry.at) then
 			taken[prompt.Parent] = true
 			count += 1
 			local lead = leadOf(prompt)

@@ -156,6 +156,36 @@ do
 	Mock.step(0.8)
 end
 
+-- the open card stays clear of its neighbors' beacons ------------------------
+do
+	local service = Mock.game:GetService("ProximityPromptService")
+	local stand = Mock.workspace.Factories.Hall["shop-tools"].Stand_bat.ShopItemPoint
+	local function beacons(): number
+		local count = 0
+		for _, view in gui:GetChildren() do
+			if view.Name == "Prompt" and view.Beacon.Visible then
+				count += 1
+			end
+		end
+		return count
+	end
+	local camera = Mock.workspace.CurrentCamera
+	local home = camera.CFrame
+	camera.CFrame = CF.lookAt(stand.Position + V.new(0, 6, 14), stand.Position)
+	rootPart.CFrame = CF.new(stand.Position + V.new(0, 0, 3))
+	Mock.step(1)
+	check(beacons() > 1, "stands side by side show their beacons")
+	service.PromptShown:Fire(stand.ShopBuy, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(0.8)
+	check(beacons() == 0, "none of them draws over an open card")
+	service.PromptHidden:Fire(stand.ShopBuy)
+	Mock.step(0.8)
+	check(beacons() > 1, "and they are back when it closes")
+	rootPart.CFrame = CF.new(stand.Position + V.new(0, 500, 0))
+	Mock.step(0.8)
+	camera.CFrame = home
+end
+
 -- Penny's two prompts are rows of one card ------------------------------------
 do
 	local service = Mock.game:GetService("ProximityPromptService")

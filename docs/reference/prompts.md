@@ -86,3 +86,4 @@ without the animation.
 - A `Tier` attribute above the player's unlocked tier shows the grey lock and `UNLOCK`.
 - Other players' rooms and unclaimed rooms show nothing.
 - At most four beacons, the nearest first.
+- No beacons at all while any card is up: a nearer beacon would draw over it.
