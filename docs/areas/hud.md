@@ -29,12 +29,9 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 - A phone window with foot buttons returns `notices = kit.notices(compact, x)`.
 - Every prompt and `UpgradeCard` move alike, in `PromptBody.luau` and `PromptAnim.luau`: [why](../reference/prompts.md#motion).
 - The goal trail knows walls from data: something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).
-- Move a voxel shape as one: arrowheads whose cubes hopped alone fell into loose dots (Nate).
-- Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so turning back mid-way reverses.
-- Something solid placed in code needs a box in `Walkways.luau`, for the goal trail (`tests/guide_trail`).
 - Move a voxel shape as one, or it falls into loose dots (Nate).
 - A goal is reached where its prompt acts.
-- Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
+- Phones may join tiny: rebuild width-sized parts (`tests/hud_grow`).
 - Park unused parts apart, or `tests/flicker` fails.
 - Step `CoinFly` films at 1/60: it reads 30 fps as a slow device.
 - Judge a busy smash with `dump smash*`.
