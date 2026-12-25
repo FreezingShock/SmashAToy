@@ -306,33 +306,7 @@ function WinterHall.walls(): { any }
 	return out
 end
 
--- the two shops, the signs and the entry
-function WinterHall.shops(): { any }
-	local out = {}
-	for n, spec: any in Layout.hallItems do
-		if spec.kind ~= "shop" then
-			continue
-		end
-		local frame = at(spec.x, 0, spec.z) * CFrame.Angles(0, math.rad(spec.yaw), 0)
-		local w, d, h = spec.w, spec.d, spec.h
-		local front = d / 2 + 0.7
-		-- the two roofs meet back to back, so each cap stops short of the ridge between them
-		Kit.snowCap(out, frame * at(0, h + 1.2, 0.5), w + 1.4, d + 0.2, { seed = 40 + n, thick = 0.85, over = 0.3, mounds = 3 })
-		local function edge(ax: number, az: number, bx: number, bz: number, y: number, long: number)
-			Kit.icicles(out, (frame * at(ax, y, az)).Position, (frame * at(bx, y, bz)).Position, { seed = 60 + n + math.floor(ax + az), long = long, gap = 0.95, bunch = 0.4 })
-		end
-		edge(-w / 2, front + 0.12, w / 2, front + 0.12, h + 0.8, 1.6)
-		for _, s in { -1, 1 } do
-			edge(s * (w / 2 + 0.62), -d / 2 + 1, s * (w / 2 + 0.62), d / 2, h + 0.8, 2.2)
-			local post = s * (w / 2 - 0.5)
-			-- lights along the front, from each corner post to the middle, and down the open sides
-			Kit.lights(out, (frame * at(post, h - 1.5, d / 2 + 0.85)).Position, (frame * at(0, h - 1.5, d / 2 + 0.85)).Position, 1, { seed = n + s, gap = 1.3, size = 0.36 })
-			Kit.lights(out, (frame * at(s * (w / 2 + 0.35), h - 0.6, d / 2 - 0.5)).Position, (frame * at(s * (w / 2 + 0.35), h - 0.6, 0)).Position, 1.2, { seed = n * 2 + s, gap = 1.3, size = 0.36 })
-		end
-	end
-	return out
-end
-
+-- the signs and the entry (the shops dress themselves: server/ShopWinter)
 function WinterHall.signs(): { any }
 	local out = {}
 	local west, east = at(-MAX_X, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), at(MAX_X, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0)
@@ -366,6 +340,6 @@ function WinterHall.signs(): { any }
 end
 
 -- every group, by the name of the folder it goes in
-WinterHall.Groups = { "floor", "ice", "ceiling", "walls", "shops", "signs" }
+WinterHall.Groups = { "floor", "ice", "ceiling", "walls", "signs" }
 
 return WinterHall

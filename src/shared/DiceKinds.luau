@@ -48,6 +48,18 @@ DiceKinds.Rolls = {
 	{ id = "gold", name = "Pocket Gold", line = "The toy is worth 15% more", short = "+15%", icon = "gold_up", color = { 178, 118, 0 }, ink = { 255, 226, 110 }, group = "good" },
 	{ id = "pull", name = "Magnet", line = "Pulls the claw one toy back to your pick", short = "MAGNET", icon = "magnet", color = { 11, 110, 142 }, ink = { 127, 240, 255 }, group = "good" },
 	{ id = "star", name = "Star", line = "Three put a trait on every toy or grab a second one", short = "STAR", icon = "star", color = { 106, 47, 196 }, ink = { 241, 220, 255 }, group = "good" },
+	-- Toy Drop's own
+	{ id = "gust_left", name = "Gust left", line = "Every bounce leans left", short = "GUST LEFT", icon = "drop_wind_left", color = BAD, ink = BAD_INK, group = "bad" },
+	{ id = "gust_right", name = "Gust right", line = "Every bounce leans right", short = "GUST RIGHT", icon = "drop_wind_right", color = BAD, ink = BAD_INK, group = "bad" },
+	{ id = "shift", name = "Shuffle", line = "All toys move one cup over", short = "TOYS MOVE", icon = "drop_cups_right", color = BAD, ink = BAD_INK, group = "bad" },
+	{ id = "pegs", name = "Gold Pegs", line = "Two more gold pegs", short = "GOLD PEGS", icon = "drop_gold", color = { 178, 118, 0 }, ink = { 255, 226, 110 }, group = "good" },
+	{ id = "nudge", name = "Extra Push", line = "One more push in the fall", short = "+1 PUSH", icon = "expand", color = { 11, 110, 142 }, ink = { 127, 240, 255 }, group = "good" },
+	-- the Toy Cannon's own; it shares the gusts
+	{ id = "fuse", name = "Short Fuse", line = "The power swings faster", short = "FAST FUSE", icon = "fuse", color = BAD, ink = BAD_INK, group = "bad" },
+	{ id = "bigball", name = "Big Ball", line = "The balls are bigger", short = "BIG BALL", icon = "cannon", color = { 178, 118, 0 }, ink = { 255, 226, 110 }, group = "good" },
+	{ id = "slow", name = "Slow Shelves", line = "The toys slide slower", short = "SLOW TOYS", icon = "timer", color = { 11, 110, 142 }, ink = { 127, 240, 255 }, group = "good" },
+	{ id = "extra", name = "Extra Ball", line = "One more ball", short = "+1 BALL", icon = "plus", color = { 20, 128, 66 }, ink = { 150, 255, 170 }, group = "good" },
+	-- the rare ones, the same at every machine
 	{ id = "sweet", name = "Sweet Deal", line = "The toy is worth 50% more", short = "+50%", icon = "deal", color = { 20, 128, 66 }, ink = { 150, 255, 170 }, group = "rare", rank = 1, title = "SWEET DEAL" },
 	{ id = "grow", name = "Growth Spurt", line = "The toy grows a size", short = "GROW", icon = "expand", color = { 190, 84, 10 }, ink = { 255, 214, 140 }, group = "rare", rank = 2, title = "GROWTH SPURT" },
 	{ id = "enchant", name = "Enchantment", line = "The toy gets a trait, most likely your dice's own", short = "ENCHANT", icon = "shiny", color = { 176, 32, 150 }, ink = { 255, 196, 246 }, group = "rare", rank = 3, title = "ENCHANTED" },

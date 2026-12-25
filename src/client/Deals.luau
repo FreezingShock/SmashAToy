@@ -10,7 +10,6 @@ local Store = require(Shared:WaitForChild("Store"))
 
 local DealCard = require(script.Parent.DealCard)
 local DealPopup = require(script.Parent.DealPopup)
-local Ui = require(script.Parent.Ui)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Meter = require(script.Parent.Meter)
@@ -143,7 +142,7 @@ local function drawSmall()
 	local one = small :: any
 	local parent, compact, slot = Hud.dealSlot()
 	Hud.dealing(true)
-	local card = DealPopup.small(parent, compact, slot, state, Workspace:GetServerTimeNow(), one.offer, {
+	one.card = DealPopup.small(parent, compact, slot, state, Workspace:GetServerTimeNow(), one.offer, {
 		buy = buy,
 		no = function()
 			no(one.offer.id)
@@ -154,13 +153,6 @@ local function drawSmall()
 			end
 		end,
 	})
-	-- kept small beside the play (Nate): drawn at full size and shrunk into its corner
-	Ui.make("UIScale", { Name = "Shrink", Scale = slot.scale, Parent = card.root })
-	if not slot.right then
-		-- it shrinks toward its bottom right corner, which moves in to keep it centred
-		card.root.Position = UDim2.new(0.5, slot.width * slot.scale / 2, 1, -slot.bottom)
-	end
-	one.card = card
 end
 
 local AWAY: PopupDeals.Offer = {

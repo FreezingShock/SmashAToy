@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local DecorLayout = require(Shared.DecorLayout)
 local Layout = require(Shared.MapLayout)
 local ParticleIds = require(Shared.ParticleIds)
 local Rarity = require(Shared.Rarity)
@@ -185,7 +186,7 @@ end
 function Showcase.hall(parent: Instance)
 	local lit = folder(parent)
 	local n = 0
-	for _, spec: any in Layout.hallItems do
+	for _, spec: any in DecorLayout.hallItems() do
 		local at = frameAt(CFrame.identity, spec.x, spec.z, spec.yaw)
 		if spec.kind == "machine" then
 			n += 1

@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local DecorLayout = require(Shared.DecorLayout)
 local Layout = require(Shared.MapLayout)
 local Build = require(script.Parent.Build)
 local PixelSign = require(script.Parent.PixelSign)
@@ -124,7 +125,7 @@ local SHOWS: { [string]: (Instance, Spec) -> () } = {
 }
 
 function Landmarks.build(hall: Instance)
-	for _, spec: any in Layout.hallItems do
+	for _, spec: any in DecorLayout.hallItems() do
 		local show = SHOWS[spec.show or ""]
 		if show then
 			show(folder(hall, spec.id), spec)

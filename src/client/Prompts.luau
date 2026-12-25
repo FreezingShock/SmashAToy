@@ -14,6 +14,7 @@ local Rarity = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ra
 local Styles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PromptStyles"))
 local Anim = require(script.Parent.PromptAnim)
 local Art = require(script.Parent.Art)
+local CardKit = require(script.Parent.CardKit)
 local GuideTrail = require(script.Parent.GuideTrail)
 local Amount = require(script.Parent.Amount)
 local Icons = require(script.Parent.Icons)
@@ -35,6 +36,12 @@ local MAX_BEACONS = 4 -- the nearest ones only, so a wall of machines stays read
 local CARD_W, CARD_H = 330, 94
 local FACE_W = CARD_W - 52 - 80
 local PRICE_W = 80 -- a card that sells is this much wider, for the price on each button
+local PRICE_MAX = 116 -- how far a plate grows for millions
+local BAND = 46 -- a shop card (PromptShop) has a big price this tall between the name and the buttons
+local ART, SHOP_ART = 80, 100 -- the picture's starburst tile, hanging off the card's left edge
+local PHONE_HEIGHT, PHONE_SIZE = 500, 0.78 -- a screen lower than this gets the card this much smaller
+-- what a press at a machine spends, by the card's style, for the count on its button (PromptHave)
+local SPENDS = { claw = "ticket", capsule = "capsule", fuse = "fuse" }
 local BUTTON_TRAVEL = 6 -- how far the action button sinks with its key
 -- several prompts as rows of one card (PromptGroup): one column of buttons, one of keys
 local ROW_Y, ROW_PITCH, ROW_FACE_W, ROW_KEY_X = 48, 44, FACE_W + 16, CARD_W - 33
@@ -52,6 +59,9 @@ type Row = {
 	cost: GuiObject?, -- the price plate, on a row that sells (PromptPriced)
 	setCost: ((string) -> ())?,
 	costText: TextLabel?,
+	amount: GuiObject?, -- the coin and number on the price plate
+	have: GuiObject?, -- or how many of a thing are left, when there is no price
+	haveText: TextLabel?,
 }
 
 type View = {
@@ -64,6 +74,9 @@ type View = {
 	body: PromptBody.Body, -- how it moves
 	hit: TextButton,
 	title: TextLabel,
+	art: CardKit.Art,
+	band: CardKit.Band,
+	iconSize: number,
 	height: number,
 	paintRim: (Color3) -> (),
 	setRarity: (spec: any) -> (),
@@ -72,6 +85,7 @@ type View = {
 	icon: GuiObject?,
 	iconName: string,
 	holdFill: Frame,
+	big: ((ProximityPrompt) -> ())?, -- writes a shop card's big price
 	beacon: Frame,
 	beaconScale: UIScale,
 	beaconIcon: GuiObject?,
@@ -263,11 +277,13 @@ local function build(prompt: ProximityPrompt): View
 	local rimColor = rimOf(prompt, style, faceName)
 	local members = membersOf(prompt)
 	local grouped = #members > 1
-	local height = if grouped then ROW_Y + #members * ROW_PITCH + 6 else CARD_H
-	local extra = 0
+	local shop = prompt:GetAttribute("PromptShop") == true
+	local band = if shop then BAND else 0
+	local height = (if grouped then ROW_Y + #members * ROW_PITCH + 6 else CARD_H) + band
+	local extra = if shop then 50 else 0
 	for _, member in members do
-		if member:GetAttribute("PromptPriced") then
-			extra = PRICE_W
+		if member:GetAttribute("PromptPriced") or member:GetAttribute("PromptHave") ~= nil then
+			extra = math.max(extra, if shop then 50 else PRICE_W)
 		end
 	end
 	local cardW = CARD_W + extra
@@ -276,7 +292,7 @@ local function build(prompt: ProximityPrompt): View
 	local gui: BillboardGui = Ui.make("BillboardGui", {
 		Name = "Prompt",
 		Adornee = prompt.Parent,
-		Size = UDim2.fromOffset(440, 260),
+		Size = UDim2.fromOffset(500, 270),
 		StudsOffsetWorldSpace = Vector3.new(0, style.beaconLift, 0),
 		AlwaysOnTop = true,
 		LightInfluence = 0,
@@ -301,6 +317,7 @@ local function build(prompt: ProximityPrompt): View
 		{ Name = "Window", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, ZIndex = 2, Parent = card },
 		9
 	)
+	window.BackgroundColor3 = CardKit.body(rimColor)
 	local paintWindow = Ui.rim(window, rimColor)
 	Theme.glow(window, rimColor, 24, 0.35)
 
@@ -315,24 +332,25 @@ local function build(prompt: ProximityPrompt): View
 		Parent = card,
 	})
 
-	local iconTile = Ui.box({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(8, height / 2),
-		Size = UDim2.fromOffset(70, 70),
-		BackgroundColor3 = C.card,
-		Rotation = -6,
-		ZIndex = 3,
-		Parent = card,
-	}, 9)
-	local paintTile = Ui.rim(iconTile, rimColor)
-	Theme.glow(iconTile, rimColor, 16, 0.4)
+	local artSize = if shop then SHOP_ART else ART
+	local art = CardKit.art(card, 0, 0, artSize, artSize)
+	art.root.AnchorPoint, art.root.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(if shop then 2 else 8, height / 2)
+	art.root.Rotation = -6
+	art.paint(CardKit.faces(rimColor))
+	Theme.glow(art.root, rimColor, 16, 0.4)
+	art.well.Size = UDim2.fromScale(1, 1)
+	local iconTile = art.well
+
+	-- the name's color band, from behind the picture to the card's far edge
+	local nameBand = CardKit.band(card, 44, 6, cardW - 50, 33)
+	nameBand.paint(CardKit.faces(rimColor))
 
 	-- the rarity on its own pixel plate, then the name
 	local heading = Ui.clear({
 		Name = "Heading",
-		Position = UDim2.fromOffset(52, 8),
+		Position = UDim2.fromOffset(if shop then 58 else 52, 8),
 		Size = UDim2.fromOffset(cardW - 60, 28),
-		ZIndex = 4,
+		ZIndex = 5,
 		Parent = card,
 	})
 	Ui.make("UIListLayout", {
@@ -345,27 +363,22 @@ local function build(prompt: ProximityPrompt): View
 	local rarityPlate, setRarity = Tag.new(heading, nil, 14, 26)
 	rarityPlate.Name, rarityPlate.LayoutOrder = "Plate", 1
 	rarityPlate.Visible = false
-	local title = Ui.text({
-		Name = "Title",
-		Size = UDim2.fromOffset(0, 28),
-		AutomaticSize = Enum.AutomaticSize.X,
-		TextSize = 21,
-		TextWrapped = false,
-		LayoutOrder = 2,
-		ZIndex = 4,
-		Parent = heading,
-	})
-	Theme.outline(title, nil, 0.11)
+	-- the SHOP's title, moved from its band's own label into the row with the plate
+	local title = nameBand.label
+	title.TextScaled, title.AutomaticSize = false, Enum.AutomaticSize.X
+	title.Size, title.TextSize, title.LayoutOrder, title.ZIndex = UDim2.fromOffset(0, 28), 26, 2, 5
+	title.Parent = heading
 
 	-- each action button stands on a lip, so it can sink when its key does
+	local left = if shop then 62 else 52
 	local rows = {}
 	local function addRow(member: ProximityPrompt, index: number): Row
-		local y = ROW_Y + (index - 1) * ROW_PITCH
-		local width = (if grouped then ROW_FACE_W else FACE_W) + extra
+		local y = ROW_Y + band + (index - 1) * ROW_PITCH
+		local width = (if grouped then ROW_FACE_W else FACE_W) + extra - (left - 52)
 		local function slab(name: string, top: number): GuiObject
 			local props = {
 				Name = name,
-				Position = UDim2.fromOffset(52, top),
+				Position = UDim2.fromOffset(left, top),
 				Size = UDim2.fromOffset(width, 30),
 				ZIndex = 3,
 				Parent = card,
@@ -385,18 +398,18 @@ local function build(prompt: ProximityPrompt): View
 		local face = slab("Face" .. suffix, y)
 		local action = Ui.text({
 			Name = "Action" .. suffix,
-			Position = UDim2.fromOffset(52, y + 2),
+			Position = UDim2.fromOffset(left, y + 2),
 			Size = UDim2.fromOffset(width, 30),
 			FontFace = Theme.Fonts.button,
-			TextSize = 21,
+			TextSize = 22,
 			TextWrapped = false,
 			ZIndex = 5,
 			Parent = card,
 		})
 		Theme.outline(action, nil, 0.12)
-		local actionX = 52
+		local actionX = left
 		if grouped and member:GetAttribute("PromptRowIcon") then
-			actionX = 96 -- clear of the picture, with a margin at the far end for a long price
+			actionX = left + 44 -- clear of the picture, with a margin at the far end for a long price
 			action.Position = UDim2.fromOffset(actionX, y + 2)
 			action.Size = UDim2.fromOffset(width - 52, 30)
 			action.TextScaled = true
@@ -405,24 +418,41 @@ local function build(prompt: ProximityPrompt): View
 		local parts: { [GuiObject]: number } = { [face] = y, [action] = y + 2 }
 		-- rows that share a card each wear a small picture, all on one line down the left
 		local rowIcon = grouped and member:GetAttribute("PromptRowIcon")
-		local home: { [GuiObject]: number } = { [face] = 52, [action] = actionX }
+		local home: { [GuiObject]: number } = { [face] = left, [action] = actionX }
 		if rowIcon then
 			local picture = Icons.new(rowIcon, 28, card)
 			picture.Name = "RowIcon" .. suffix
-			picture.Position = UDim2.fromOffset(62, y + 1)
+			picture.Position = UDim2.fromOffset(left + 10, y + 1)
 			picture.ZIndex = 5
-			parts[picture], home[picture] = y + 1, 62
+			parts[picture], home[picture] = y + 1, left + 10
 		end
 
 		-- the price on its own dark plate at the button's far end, coin first
 		local cost: GuiObject?, setCost, costText = nil, nil, nil
-		if member:GetAttribute("PromptPriced") then
-			local plate = Ui.box({ Name = "Cost" .. suffix, Position = UDim2.fromOffset(52 + width - PRICE_W - 4, y + 3),
+		local coinPart: GuiObject?, have: GuiObject?, haveText: TextLabel? = nil, nil, nil
+		if member:GetAttribute("PromptPriced") or member:GetAttribute("PromptHave") ~= nil then
+			local plate = Ui.box({ Name = "Cost" .. suffix, Position = UDim2.fromOffset(left + width - PRICE_W - 4, y + 3),
 				Size = UDim2.fromOffset(PRICE_W, 24), BackgroundColor3 = C.well, ZIndex = 5, Parent = card }, 5)
-			local amount, set, value = Amount.new(plate, { unit = "coins", size = 19, icon = 20, align = Enum.HorizontalAlignment.Center })
-			amount.ZIndex, value.ZIndex = 6, 6
-			cost, setCost, costText = plate, set, value
-			parts[plate], home[plate] = y + 3, 52 + width - PRICE_W - 4
+			-- the number shrinks to stay on its plate, however many figures it has
+			local amount = Ui.clear({ Name = "Amount", Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = plate })
+			local coin = Icons.new(Amount.Icons.coins, 20, amount)
+			coin.Position, coin.ZIndex = UDim2.fromOffset(5, 2), 6
+			local value = Ui.text({ Name = "Value", Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -33, 1, 0),
+				FontFace = Theme.Fonts.value, TextSize = Ui.valueSize(19), TextColor3 = C.cream, TextWrapped = false, ZIndex = 6, Parent = amount })
+			local function set(text: string)
+				value.Text = text
+			end
+			cost, setCost, costText, coinPart = plate, set, value, amount
+			local thing = member:GetAttribute("PromptHaveIcon") or SPENDS[member:GetAttribute("PromptStyle") or ""]
+			if thing then
+				local stock = Ui.clear({ Name = "Have", Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = plate })
+				local picture = Icons.new(thing, 22, stock)
+				picture.Position, picture.ZIndex = UDim2.fromOffset(6, 1), 6
+				have = stock
+				haveText = Ui.text({ Name = "Count", Position = UDim2.fromOffset(30, 0), Size = UDim2.new(1, -34, 1, 0),
+					FontFace = Theme.Fonts.value, TextSize = 20, TextWrapped = false, ZIndex = 6, Parent = stock })
+			end
+			parts[plate], home[plate] = y + 3, left + width - PRICE_W - 4
 			action.TextScaled = true
 			if not action:FindFirstChildOfClass("UITextSizeConstraint") then
 				Ui.make("UITextSizeConstraint", { MaxTextSize = 21, Parent = action })
@@ -445,7 +475,7 @@ local function build(prompt: ProximityPrompt): View
 			parent = card,
 			text = "E",
 			size = if grouped then 36 else 56,
-			position = if grouped then UDim2.fromOffset(ROW_KEY_X + extra, y + 17) else UDim2.fromOffset(cardW - 40, 62),
+			position = if grouped then UDim2.fromOffset(ROW_KEY_X + extra, y + 17) else UDim2.fromOffset(cardW - 40, 62 + band),
 			anchor = Vector2.new(0.5, 0.5),
 			zIndex = 4,
 			onDown = sink,
@@ -463,15 +493,39 @@ local function build(prompt: ProximityPrompt): View
 			cost = cost,
 			setCost = setCost,
 			costText = costText,
+			amount = coinPart,
+			have = have,
+			haveText = haveText,
 		}
 	end
 	for index, member in members do
 		rows[index] = addRow(member, index)
 	end
 
+	-- a shop card's price, big enough to read across the aisle, and what it means under it
+	local big: ((ProximityPrompt) -> ())? = nil
+	if shop then
+		local well = Ui.clear({ Name = "BigPrice", Position = UDim2.fromOffset(left, 40), Size = UDim2.fromOffset(cardW - left - 8, BAND),
+			ZIndex = 3, Parent = card })
+		local amount, set, value = Amount.new(well, { unit = "coins", size = 36, icon = 34, align = Enum.HorizontalAlignment.Center,
+			props = { Name = "Value", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 32), ZIndex = 4 } })
+		value.ZIndex = 4
+		Theme.outline(value, nil, 0.1)
+		local note = Ui.text({ Name = "Note", Position = UDim2.fromOffset(0, 31), Size = UDim2.new(1, 0, 0, 14),
+			FontFace = Theme.Fonts.button, TextSize = 14, TextColor3 = C.text, TextWrapped = false, ZIndex = 4, Parent = well })
+		Theme.outline(note, nil, 0.1)
+		big = function(lead: ProximityPrompt)
+			local price, status = lead:GetAttribute("ShopBig"), lead:GetAttribute("ShopStatus")
+			set(if price then Ui.number(price) else status or "", if price then "coins" else "")
+			value.TextColor3 = if not price then C.neon elseif lead:GetAttribute("ShopAfford") ~= false then C.green else C.red
+			note.Text = lead:GetAttribute("ShopNote") or ""
+			amount.Visible = true
+		end
+	end
+
 	local holdFill = Ui.box({
 		Name = "Hold",
-		Position = UDim2.new(0, 52, 1, -6),
+		Position = UDim2.new(0, left, 1, -6),
 		Size = UDim2.fromOffset(0, 4),
 		BackgroundColor3 = C.neon,
 		ZIndex = 6,
@@ -493,7 +547,8 @@ local function build(prompt: ProximityPrompt): View
 
 	local function paintRim(color: Color3)
 		paintWindow(color)
-		paintTile(color)
+		window.BackgroundColor3 = CardKit.body(color)
+		art.paint(CardKit.faces(color))
 		paintBeacon(color)
 		for _, part in tail do
 			part.BackgroundColor3 = color
@@ -502,23 +557,31 @@ local function build(prompt: ProximityPrompt): View
 
 	gui.Parent = container
 
+	local body = PromptBody.new(card, rimColor, style.enter)
+	local camera = Workspace.CurrentCamera
+	body.base = if camera and camera.ViewportSize.Y < PHONE_HEIGHT then PHONE_SIZE else 1
+
 	local view: View = {
 		prompt = prompt,
 		style = style,
 		gui = gui,
 		card = card,
-		body = PromptBody.new(card, rimColor, style.enter),
+		body = body,
 		hit = hit,
 		title = title,
+		art = art,
+		band = nameBand,
+		iconSize = artSize - 14,
 		rows = rows,
 		height = height,
 		paintRim = paintRim,
 		setRarity = setRarity,
 		rarity = rarityPlate,
 		iconTile = iconTile,
-		icon = newIcon(iconName, 62, iconTile),
+		icon = newIcon(iconName, artSize - 14, iconTile),
 		iconName = iconName,
 		holdFill = holdFill,
+		big = big,
 		beacon = beacon,
 		beaconScale = beaconScale,
 		beaconIcon = newIcon(iconName, 36, beacon),
@@ -612,7 +675,7 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 			if view.beaconIcon then
 				view.beaconIcon:Destroy()
 			end
-			view.icon, view.beaconIcon = newIcon(iconName, 62, view.iconTile), newIcon(iconName, 36, view.beacon)
+			view.icon, view.beaconIcon = newIcon(iconName, view.iconSize, view.iconTile), newIcon(iconName, 36, view.beacon)
 			view.iconName = iconName
 		end
 		local rim = rimOf(prompt, style, faceName)
@@ -626,12 +689,19 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 			view.setRarity(Tag.job(label))
 		end
 		view.rarity.LayoutOrder = if rarity then 1 else 3
+		view.band.paint(CardKit.faces(rim))
 		view.rarity.Visible = rarity ~= nil or label ~= nil
-		view.title.Text = prompt.ObjectText
+		view.title.Text = string.upper(prompt.ObjectText)
+		-- a long name beside a plate gets smaller letters, so it stays on its band
+		local room = view.card.Size.X.Offset - 62 - (if view.rarity.Visible then view.rarity.Size.X.Offset + 7 else 0)
+		view.title.TextSize = math.clamp(math.floor(room / (math.max(1, #view.title.Text) * 0.55)), 14, 26)
+		if view.big then
+			view.big(prompt)
+		end
 		for _, row in view.rows do
 			local rowFace = faceName
 			local rowText = actionText
-			if #view.rows > 1 then
+			if #view.rows > 1 or view.big then
 				local rowStyle = Styles.resolve(row.prompt)
 				local _
 				rowFace, _, rowText = looks(row.prompt, rowStyle)
@@ -646,14 +716,31 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 			row.action.Text = rowText
 			if row.cost and row.setCost and row.costText then
 				local price = row.prompt:GetAttribute("PromptPrice")
-				row.cost.Visible = price ~= nil
+				local count = row.prompt:GetAttribute("PromptHave")
+				local counted = price == nil and count ~= nil and row.have ~= nil
+				if row.amount then
+					row.amount.Visible = price ~= nil
+				end
+				if row.have and row.haveText then
+					row.have.Visible = counted
+					row.haveText.Text = if counted then Ui.number(count) else ""
+					row.haveText.TextColor3 = if count == 0 then C.red else C.text
+				end
+				row.cost.Visible = price ~= nil or counted
+				-- a long price gets a wider plate, taken from the words' side of the button
+				local wide = if price then math.clamp(36 + #tostring(price) * 9, PRICE_W, PRICE_MAX) else PRICE_W
+				row.cost.Size = UDim2.fromOffset(wide, row.cost.Size.Y.Offset)
+				if price and row.costText then
+					row.costText.TextSize = math.min(Ui.valueSize(19), math.floor((wide - 33) / (#tostring(price) * 0.4)))
+				end
+				row.cost.Position = UDim2.fromOffset(row.face.Position.X.Offset + row.width - wide - 4, row.cost.Position.Y.Offset)
 				if price then
 					row.setCost(price)
 					row.costText.TextColor3 = if row.prompt:GetAttribute("PromptAfford") ~= false then C.green else C.red
 				end
 				-- the words have the rest of the button
 				local from = row.action.Position.X.Offset
-				row.action.Size = UDim2.fromOffset(52 + row.width - from - (if price then PRICE_W + 8 else 0), 30)
+				row.action.Size = UDim2.fromOffset(row.face.Position.X.Offset + row.width - from - (if price or counted then wide + 8 else 0), 30)
 			end
 			row.key.set(
 				keyName(row.prompt, input),
@@ -664,7 +751,8 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 	end
 
 	if view.body.open > 0 then
-		view.iconTile.Rotation = -6 + math.sin(view.body.age * 3) * 5 + 360 * PromptBody.jump(body)
+		view.art.root.Rotation = -6 + math.sin(view.body.age * 3) * 5 + 360 * PromptBody.jump(body)
+		view.art.spin(view.body.age)
 
 		local held = if view.holding and prompt.HoldDuration > 0
 			then math.clamp((os.clock() - view.holding) / prompt.HoldDuration, 0, 1)

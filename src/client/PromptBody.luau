@@ -23,6 +23,7 @@ export type Body = {
 	scale: UIScale,
 	sparks: { { part: Frame, dx: number, dy: number } },
 	open: number, -- 0 to 1
+	base: number, -- the size it opens to: under 1 for a smaller screen
 	pose: PromptAnim.Pose,
 	bursting: boolean, -- its sparks are out
 	punched: number, -- the age at the last use
@@ -95,7 +96,7 @@ function PromptBody.new(card: Frame, color: Color3, enter: string): Body
 		sparks[i] = { part = part, dx = math.cos(angle), dy = math.sin(angle) }
 	end
 	card.Visible = false
-	return { card = card, scale = Ui.make("UIScale", { Parent = card }), sparks = sparks, open = 0, pose = PromptAnim.enter(enter, 0), bursting = false, punched = -10, age = 0 }
+	return { card = card, scale = Ui.make("UIScale", { Parent = card }), sparks = sparks, open = 0, base = 1, pose = PromptAnim.enter(enter, 0), bursting = false, punched = -10, age = 0 }
 end
 
 function PromptBody.punch(body: Body)
@@ -145,7 +146,7 @@ function PromptBody.step(body: Body, dt: number, wantOpen: boolean, style: { ent
 	local punch = if since < 0.3 then math.sin(since / 0.3 * math.pi) else 0
 	card.Position = UDim2.new(0.5, pose.x + (x or 0), 0.5, pose.y + (y or 0))
 	card.Rotation = pose.rot
-	body.scale.Scale = pose.scale * (1 - 0.12 * punch) * (if held then 0.95 else 1)
+	body.scale.Scale = body.base * pose.scale * (1 - 0.12 * punch) * (if held then 0.95 else 1)
 
 	-- a burst when it opens, and another when it is used
 	local burst = math.min(if wantOpen then (body.open * OPEN_TIME) / 0.4 else 1, 1)

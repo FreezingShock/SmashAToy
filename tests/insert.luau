@@ -103,7 +103,7 @@ local function cleared(what: string)
 	check(flying() == nil and Mock.workspace:FindFirstChild("IntakeGlow") == nil, what .. ": nothing is left lying about")
 end
 local machineOf = { ClawGame = "ClawMachine", DropGame = "DropMachine", CannonGame = "CannonMachine" }
-local begins = { ticket = "aim", coin = "aim", capsule = "chute", fuse = "aim" }
+local begins = { ticket = "aim", coin = "aim", capsule = "chute", fuse = "dice" }
 
 local function watch(kind: string, id: string, name: string, message: string, payload: any?)
 	local way, played = Intake.Ways[kind], games[name]
