@@ -39,6 +39,11 @@ do
 end
 check(#toyFolder:GetChildren() == 1, "a starter toy is waiting on the pad")
 smashAll()
+-- A Core may hold a charm, and a new charm pays coins of its own: luck that any new sparkle on screen
+-- reshuffles. This is about what the toy pays; tests/charms has the charms.
+for _, piece in Mock.require(server:FindFirstChild("Loose")).list(player) do
+	piece.charm = nil
+end
 collectAll()
 local starter = coins()
 -- the Core pays its bonus on top of the toy's value
@@ -161,14 +166,14 @@ check(string.find(texts(), "Lucky Play after", 1, true), "ODDS counts to the Luc
 table.clear(last)
 buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
-check(not last.aim and string.find(texts(), "ROLL FROM ANYWHERE", 1, true), "a far away PLAY offers the ROLL ANYWHERE pass")
+check(not last.aim and string.find(texts(), "WORKS ON ALL 4 MACHINES", 1, true), "a far away PLAY offers the ROLL ANYWHERE pass")
 click("NoThanks") -- and turning it down shows the way there
 Mock.step(0.5)
 buttonNamed("ODDS").Activated:Fire()
 Mock.step(0.5)
 buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.5)
-check(string.find(texts(), "Press PLAY anywhere.", 1, true) and not findButton("NO THANKS"), "every time after it is the small card")
+check(string.find(texts(), "Press PLAY from anywhere", 1, true) and not findButton("NO THANKS"), "every time after it is the small card")
 click("CloseDeal")
 Mock.step(0.5)
 

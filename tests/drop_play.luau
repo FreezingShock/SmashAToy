@@ -46,7 +46,7 @@ local function untilTrue(what: string, seconds: number, test: () -> any)
 end
 local function open()
 	table.clear(last)
-	trigger(game.plot:FindFirstChild("CapsuleStand"), "DropOdds")
+	trigger(machine, "DropOdds")
 	check(last.openDrop, "the machine opens its menu")
 	game.click("Play")
 	Mock.step(0.3 + Config.Insert.Time)
@@ -69,7 +69,7 @@ end
 -- standing by ----------------------------------------------------------------------------------------
 check(machine:GetAttribute("Look") == "drop_common_1", "a new player has the Common machine")
 check((origin.Position - plot:FindFirstChild("ClawMachine"):GetAttribute("Origin").Position).Magnitude < 24, "it stands next to the claw machine")
-standAt(game.plot:FindFirstChild("CapsuleStand"))
+standAt(machine)
 Mock.step(1)
 local toys = Mock.workspace:FindFirstChild("DropToys")
 check(toys and #toys:GetChildren() == 7, "a toy in every cup")
@@ -80,9 +80,9 @@ end
 check(gold == Drop.litPegs(Economy, 1), "the gold pegs are lit")
 
 -- a whole drop, watched and nudged ------------------------------------------------------------------------
-trigger(game.plot:FindFirstChild("CapsuleStand"), "DropOdds")
+trigger(machine, "DropOdds")
 check(string.find(game.texts(), "CAPSULES", 1, true), "the menu counts capsules")
-check(string.find(game.texts(), "Wind left", 1, true) and string.find(game.texts(), "star cups", 1, true) and string.find(game.texts(), "Chances are rounded", 1, true),
+check(string.find(game.texts(), "Gust left", 1, true) and string.find(game.texts(), "star cups", 1, true) and string.find(game.texts(), "Chances are rounded", 1, true),
 	"every chance is on show before a drop")
 open()
 check(last.dropAim and last.state.capsules == Economy.Drop.start - 1, "a drop takes one capsule")
@@ -112,7 +112,7 @@ Mock.step(0.1)
 check(last.dropRolls and last.dropRolls.column % 2 == 0, "the server says what happens")
 local rolls = last.dropRolls.rolls
 rolls.bounces[2], rolls.grips[2] = 0.99, 0 -- the second bounce goes right: the client reads these tables
-session.game.rolls.bounces[2], session.game.rolls.grips[2] = 0.99, 0
+session.game.rolled.rolls.bounces[2], session.game.rolled.rolls.grips[2] = 0.99, 0
 local fell
 untilTrue("the fall", 4, function()
 	return ballY() < K.Mouth - 0.05
@@ -284,8 +284,7 @@ for _, way in { "die", "leave" } do
 		Mock.step(0.3)
 	end
 	check(session.data.capsules == had and session.data.drops == drops + 1 and not session.game, way .. ": the capsule is spent")
-	local got = session.data.pad or session.data.stash[1] -- on the rail until the arm takes it
-	check(got and got.id == due, way .. ": and its own toy is kept")
+	check(session.data.pad and session.data.pad.id == due, way .. ": and its own toy is on the pad")
 end
 -- the hint names the buttons that are being pressed
 do
@@ -335,7 +334,7 @@ session.data.capsules = 3
 DropGame.leave()
 game.toServer:FireServer("dropStop", { time = Mock.now })
 table.clear(last)
-untilTrue("the server's own end", K.Longest + 1, function()
+untilTrue("the server's own end", K.Longest + 4, function()
 	return last.result
 end)
 

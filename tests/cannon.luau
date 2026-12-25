@@ -38,7 +38,11 @@ do
 		end
 	end
 	for row in rules.rows do
-		check(near(with[row] / all[row], Cannon.traitChance(Economy, row), 0.03), `row {row} has traits as often as shown`)
+		local shown = 0 -- winter's trait comes on top of the row's own
+		for _, trait in Traits.List do
+			shown += Cannon.chanceOf(Economy, row, trait)
+		end
+		check(near(with[row] / all[row], shown, 0.03), `row {row} has traits as often as shown`)
 	end
 	check(with[5] == all[5], "the back row always has one")
 	check(near(Cannon.traitChance(Economy, 4), 3 * Cannon.traitChance(Economy, 1), 1e-9), "the fourth has three times the chance")
@@ -103,6 +107,40 @@ do
 		check(math.abs(winds[2]) <= rules.wind, "never harder than shown")
 	end
 	check(near(calm / 3000, rules.calm, 0.04), "a quarter have none")
+end
+
+-- the dice --------------------------------------------------------------------------------------------------------
+do
+	local toys = Cannon.fill(Economy, picks(POOL), 1, math.random)
+	local cards = { { id = "gust_left" }, { id = "gust_left" }, { id = "fuse" }, { id = "bigball" }, { id = "slow" }, { id = "extra" } }
+	local with = Cannon.rules(Economy, cards, 5)
+	check(with.Cannon.balls == rules.balls + 1 and near(with.Cannon.charge, rules.charge * rules.fuse, 1e-9) and with.Cannon.reach > rules.reach, "each roll changes the round")
+	check(rules.slow == nil and rules.balls == 3, "and not the game")
+	for _ = 1, 200 do
+		for _, wind in Cannon.winds(with, math.random) do
+			check(math.abs(wind) <= rules.wind and wind <= rules.wind - 2 * rules.gust + 1e-9, "two gusts left, and never past the hardest")
+		end
+	end
+	for i = 1, #toys do
+		local before, after = Cannon.toyAt(Economy, toys[i], 4.9), Cannon.toyAt(with, toys[i], 4.9)
+		check((before - after).Magnitude < 1e-6, "the toys keep their pace until the dice are through")
+		local a, b = Cannon.toyAt(with, toys[i], 5), Cannon.toyAt(with, toys[i], 5.01)
+		check(near(math.abs(b.X - a.X) % (Cannon.Half * 2 - 0.1), rules.rows[toys[i].row].speed * rules.slower * 0.01, 1e-3), "and then slide slower, without a jump")
+	end
+	local all = Cannon.rules(Economy, table.create(7, { id = "extra" }), 0).Cannon
+	check(all.balls == rules.most.balls, "seven dice stay within bounds")
+	local order = {}
+	for i = 1, #toys do
+		order[i] = i % #toys + 1
+	end
+	local moved = Cannon.deal(toys, { { id = "scramble", order = order }, { id = "trait", trait = "celestial" } })
+	for i, toy in moved do
+		check(toy.id == toys[i].id and toy.row == toys[order[i]].row and toy.x == toys[order[i]].x and toy.trait == "celestial", "toy i goes where the other stood, with the trait")
+	end
+	local at, plain = Cannon.consolation(Economy, moved, 1)
+	check(plain.trait == (if moved[at].gift then "celestial" else nil), "a round without a hit keeps the trait the dice gave")
+	local beside = Cannon.beside(Economy, moved, 1, 2)
+	check(beside ~= 1 and moved[beside].row == moved[1].row, "a twin comes from the same row")
 end
 
 -- how a round goes, for somebody who only holds and lets go ------------------------------------------------------

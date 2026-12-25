@@ -75,9 +75,10 @@ Economy.Pool = {
 	top = { first = 0.00001, stages = { 1, 2, 4 } },
 	-- the top machine's share of the rarity two below its own, by stage (one below is what is left)
 	topLow = { 14, 10, 7 },
-	-- what every toy from a machine pays on top, by rarity and stage: the best machines give few top toys
+	-- what every toy from a machine pays on top, by rarity and stage: the best machines give few top toys.
+	-- Never less on a later stage of the same rarity: the UPGRADE card shows it (tests/claw_machines)
 	pay = {
-		{ 1, 1, 1 }, { 1.3, 1.25, 1.2 }, { 1.25, 1.2, 1.15 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.15, 1.15 }, { 1.3, 1.35, 1.45 }, { 2.4, 2.6, 2.9 },
+		{ 1, 1, 1 }, { 1.25, 1.25, 1.25 }, { 1.2, 1.2, 1.2 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.15, 1.15 }, { 1.3, 1.35, 1.45 }, { 2.4, 2.6, 2.9 },
 	},
 	ease = 1.5, -- each rarity above the machine's own is only this much tougher to break
 	stay = 3, -- plays a toy above the machine's rarity waits in the claw before it leaves
@@ -105,18 +106,9 @@ Economy.Drop = {
 	priceShare = 0.4, -- its stages and rarities cost this share of the claw machine's
 	chute = { 0, 12 }, -- the first and last column the chute can let go over: wall to wall
 	sweep = 1.5, -- seconds from one end to the other
-	-- between the chute and the fall: three cards that each change something
-	cards = 3,
-	deck = {
-		{ id = "wind_left", name = "Wind left", about = "Every bounce leans left", chance = 0.22, wind = -1 },
-		{ id = "wind_right", name = "Wind right", about = "Every bounce leans right", chance = 0.22, wind = 1 },
-		{ id = "cups_left", name = "Toys left", about = "All toys move one cup left", chance = 0.145, slide = -1 },
-		{ id = "cups_right", name = "Toys right", about = "All toys move one cup right", chance = 0.145, slide = 1 },
-		{ id = "gold", name = "Gold pegs", about = "Three more gold pegs", chance = 0.17 },
-		{ id = "none", name = "Nothing", about = "Nothing changes", chance = 0.1 },
-	},
-	gust = 0.1, -- how much more often a bounce goes with the wind, for each card
-	cardPegs = 3, -- pegs a gold card lights
+	-- between the chute and the fall the player's dice roll (Economy.Drift, deck "drop")
+	gust = 0.1, -- how much more often a bounce goes with the wind, for each gust
+	dicePegs = 2, -- pegs a Gold Pegs roll lights
 	litPegs = { 5, 6, 7 }, -- gold pegs at the start, by stage of the machine
 	pegValue = 0.1, -- what each gold peg touched adds to the toy's worth
 	nudges = 3, -- pushes in one drop
@@ -155,6 +147,12 @@ Economy.Cannon = {
 	wind = 3.2, -- the hardest it blows
 	ring = 0.7, -- the gold ring's radius
 	ringValue = 0.25, -- what going through it adds to the toy's worth
+	-- what the player's dice do before the first ball (Economy.Drift, deck "cannon")
+	gust = 1.1, -- added to every ball's wind, for each gust
+	fuse = 0.85, -- a Short Fuse makes `charge` this much of what it was
+	bigger = 0.15, -- a Big Ball adds this to `reach`
+	slower = 0.8, -- Slow Shelves make the toys this much of their speed
+	most = { charge = 0.5, reach = 1.2, slow = 0.4, balls = 6 }, -- as far as any number of dice can push each
 }
 
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
@@ -167,6 +165,8 @@ Economy.Materials = { Plastic = 1, Trim = 1, Metal = 1.8, Rubber = 1.4, Neon = 0
 -- What a prize can roll on top of its rarity: at most one trait and one size, two separate rolls.
 -- oneIn = one toy in this many has it, value = multiplier on the toy's parts. Looks are in Traits.luau.
 Economy.Traits = {
+	-- winter only (Winter.enabled), on top of the usual traits and never from a sure trait
+	snowcapped = { oneIn = 30, value = 1.3, health = 1.05 },
 	wooden = { oneIn = 65, value = 1.4, health = 1.05 },
 	poisonous = { oneIn = 80, value = 1.5, health = 1.1 },
 	zombified = { oneIn = 95, value = 1.6, health = 1.15 },
@@ -434,10 +434,16 @@ Economy.Drift = {
 	kinds = 0.65,
 	-- chances of one die at luck 0 and at luck 1. What is left over is a hold.
 	bad = { 0.44, 0.12 },
-	chips = 0.2, -- share of the bad rolls that chip the toy; the others are arrows
 	star = 0.12, -- the same at any luck
 	pull = { 0.04, 0.2 },
 	gold = { 0.15, 0.2 },
+	-- What the bad, gold and pull rolls are at each machine: the same dice, in that machine's own way. A list
+	-- shares its chance out.
+	decks = {
+		claw = { bad = { { "up", 0.8 / 3 }, { "left", 0.8 / 3 }, { "right", 0.8 / 3 }, { "chip", 0.2 } }, gold = { { "gold", 1 } }, pull = { { "pull", 1 } } },
+		drop = { bad = { { "gust_left", 0.3 }, { "gust_right", 0.3 }, { "shift", 0.4 } }, gold = { { "pegs", 1 } }, pull = { { "nudge", 1 } } },
+		cannon = { bad = { { "gust_left", 0.35 }, { "gust_right", 0.35 }, { "fuse", 0.3 } }, gold = { { "bigball", 1 } }, pull = { { "slow", 0.5 }, { "extra", 0.5 } } },
+	} :: { [string]: { [string]: { { any } } } },
 	-- the rare rolls, one in so many dice at luck 0 and at luck 1, least rare first
 	rare = {
 		{ id = "sweet", from = 40, to = 16 },

@@ -63,7 +63,7 @@ end
 
 -- these come in close together and are limited by the state of the game itself
 local UNGUARDED = { press = true, drop = true, settle = true, swing = true, noshow = true, dropStop = true, dropLand = true, dropNoshow = true, dropReady = true,
-	cannonFire = true, cannonNoshow = true, cannonReady = true, rideOn = true, rideSkip = true }
+	cannonFire = true, cannonRoll = true, cannonNoshow = true, cannonReady = true, rideOn = true, rideSkip = true }
 
 Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 	local session = sessions[player]

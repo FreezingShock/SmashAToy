@@ -239,6 +239,64 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	bar.meter(nil)
 	check(not find("Meter").Visible and bar.bottom() == before, "meter row does not go away")
 
+	-- broken: SMASHED! on the ticket, and the next toy takes the card after a moment
+	local function fresh(left: number): any
+		local new = table.clone(toy)
+		new.left = left
+		return new
+	end
+	local function percent(): string
+		return find("Percent").Text
+	end
+	local broke = { sub = "Zodiac Ram: grab the Core", core = true }
+	bar.draw(fresh(100))
+	Mock.step(1)
+	bar.smashed(broke)
+	Mock.step(0.3)
+	check(find("Smashed").Visible and find("SmashedHint").Text == broke.sub and find("SmashedPrize").Visible, "a broken toy does not say SMASHED!")
+	check(not find("Heading").Visible and not find("Percent").Visible, "the name is still under SMASHED!")
+	bar.draw(nil)
+	Mock.step(1)
+	check(bar.root.Visible and find("Smashed").Visible, "SMASHED! leaves before it is read")
+	check(bar.bottom() > layout.toy.top, "pop-ups move over SMASHED!")
+	Mock.step(3)
+	check(not bar.root.Visible and not find("Smashed").Visible, "SMASHED! never leaves")
+	bar.draw(fresh(1000))
+	Mock.step(1)
+	check(bar.root.Visible and find("Heading").Visible and find("Percent").Visible and percent() == "100%", "the ticket is not whole after SMASHED!")
+
+	-- the next toy lands at once: SMASHED! still shows, then gives way
+	local last = fresh(100)
+	bar.draw(last)
+	Mock.step(1)
+	bar.smashed(broke)
+	bar.draw(last) -- old state painted again is not a new toy
+	bar.draw(fresh(1000))
+	Mock.step(0.3)
+	check(find("Smashed").Visible, "the next toy cuts SMASHED! off at once")
+	Mock.step(1.2)
+	check(not find("Smashed").Visible and find("Heading").Visible and percent() == "100%", "the next toy never takes the card")
+	-- ...and at once when it is hit while it waits
+	bar.draw(fresh(100))
+	Mock.step(1)
+	bar.smashed(broke)
+	bar.draw(fresh(1000))
+	bar.draw(fresh(900))
+	Mock.step(0.5)
+	check(not find("Smashed").Visible and percent() == "90%", "a hit on the next toy does not end SMASHED!: " .. percent())
+	-- broken twice in a row, and walking off in the middle
+	bar.smashed(broke)
+	bar.draw(fresh(1000))
+	bar.smashed(broke)
+	Mock.step(0.3)
+	check(find("Smashed").Visible, "the second break says nothing")
+	bar.near(false)
+	Mock.step(1)
+	check(not bar.root.Visible, "SMASHED! holds the card after walking off")
+	bar.near(true)
+	Mock.step(1)
+	check(not bar.root.Visible, "a broken toy comes back")
+
 	toy.left = 50
 	bar.draw(toy)
 	Mock.step(1)

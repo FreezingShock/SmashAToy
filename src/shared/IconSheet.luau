@@ -172,6 +172,7 @@ IconSheet.Icons = {
 	trait_ruby = { 11, 4, 0 },
 	trait_rusty = { 11, 1, 0 },
 	trait_shadow = { 5, 2, 2 },
+	trait_snowcapped = { 13, 0, 0 },
 	trait_wooden = { 11, 0, 0 },
 	trait_zombified = { 5, 2, 1 },
 	trash = { 4, 4, 2 },

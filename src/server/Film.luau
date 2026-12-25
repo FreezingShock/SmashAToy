@@ -223,11 +223,8 @@ local function film(kit: Kit, id: string, number: number)
 	show(s.player, { op = "leave" })
 	if shot.anchor == "claw" and found then
 		local view, info = s.pad, s.padInfo
-		local kept = s.data.stash[1] -- with the Toy Line built it is still on the rail
-		won[id] = if view and info then { id = view.toy.id, trait = info.trait, size = info.size }
-			elseif kept then { id = kept.id, trait = kept.trait, size = kept.size }
-			else nil
-		say(`prize shot={id} toy={if won[id] then won[id].id else "none"}`)
+		won[id] = if view and info then { id = view.toy.id, trait = info.trait, size = info.size } else nil
+		say(`prize shot={id} toy={if view then view.toy.id else "none"}`)
 	end
 	if shot.untilMark and not found and not me.stopped then
 		say(`drop take={take} why=never reached "{shot.untilMark}"`)

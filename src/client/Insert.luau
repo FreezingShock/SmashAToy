@@ -1,5 +1,5 @@
--- The moment between paying and playing: the ticket, coin, capsule or fuse leaves its stand, goes into the
--- opening on the machine (Shared/Models/Intake), the machine lights up, and the camera is already on its way
+-- The moment between paying and playing: the ticket, coin, capsule or fuse leaves the spot where it
+-- floats (Plays), goes into the opening on the machine (Shared/Models/Intake), the machine lights up, and the camera is already on its way
 -- into the game. The claw, Toy Drop and the Toy Cannon run it as the first phase of their game, with their
 -- own camera, so it is one move. Under a second, and a press skips it.
 --
@@ -18,12 +18,12 @@ local Fx = require(script.Parent.Fx)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
-local PlayStand = require(script.Parent.PlayStand)
+local Plays = require(script.Parent.Plays)
 
 local Insert = {}
 
 local T = Config.Insert
-local GOLD, EDGE = Color3.fromRGB(255, 214, 74), Color3.fromRGB(214, 150, 30)
+local GOLD = Color3.fromRGB(255, 214, 74)
 local ARC, WINDUP = 0.9, 0.22 -- studs: up on the way over, and back before the push
 local INTAKE = T.Fly + T.Line -- when the push begins
 
@@ -34,16 +34,6 @@ local function block(parent: Instance, name: string, size: Vector3, color: Color
 	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
 	part.Parent = parent
 	return part
-end
-
--- a coin on its edge, as it goes into the slot
-local function coin(cf: CFrame): Model
-	local model = Instance.new("Model")
-	model.Name = "Coin"
-	for _, disc in { { 0.13, 0.94, EDGE }, { 0.15, 0.76, GOLD } } :: { { any } } do
-		block(model, "Disc", Vector3.new(disc[1], disc[2], disc[2]), disc[3], Enum.Material.Metal, Enum.PartType.Cylinder).CFrame = cf
-	end
-	return model
 end
 
 -- the model as pieces around `middle`, so it can shrink on the way
@@ -87,7 +77,7 @@ local function clear(run: any)
 		run.trail = nil
 	end
 	if run.id then
-		PlayStand.back(run.id)
+		Plays.back(run.id)
 		run.id = nil
 	end
 end
@@ -123,13 +113,8 @@ function Insert.start(g: any, kind: string, done: (Model?) -> ())
 	local way = Intake.Ways[kind]
 	local run: any = { way = way, began = os.clock(), done = done, inside = false }
 	g.insert = run
-	if way.stand then
-		run.model, run.from = PlayStand.take(way.stand)
-		run.id = if run.model then way.stand else nil
-	else
-		run.from = PlayStand.at(way.from)
-		run.model = if run.from then coin(run.from) else nil
-	end
+	run.model, run.from = Plays.take(way.from, kind)
+	run.id = if run.model then way.from else nil
 	if run.model then
 		run.model.Name = "Inserting"
 		run.model.Parent = Workspace
