@@ -47,6 +47,7 @@ export type Quest = {
 	draw: (state: any, away: boolean?, cart: boolean?) -> (), -- as in Goals.now
 	near: (distance: number?) -> (), -- studs to the target, every frame
 	setVisible: (on: boolean) -> (),
+	aside: (on: boolean) -> (), -- the road tucks away for a phone's open chat; the saved choice stays
 	close: () -> (),
 }
 
@@ -232,7 +233,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			return
 		end
 		local hud = root.Parent
-		if not UserInputService:GetFocusedTextBox() and onRoad and root.Visible and hud and (hud :: GuiObject).Visible then
+		if not UserInputService:GetFocusedTextBox() and onRoad and not tucked and root.Visible and hud and (hud :: GuiObject).Visible then
 			cap.tap()
 			Settings.set("road", if Settings.on("road") then 0 else 1)
 		end
@@ -301,9 +302,11 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local mode = ""
 	local onRoad = false -- the road arrives with the first claw win
 	local roadUp: boolean? = nil -- nil until first drawn, which does not animate
+	local tucked = false -- a phone's chat is open over that side
 
 	local function placeRoad()
-		local up = onRoad and Settings.on("road")
+		local up = onRoad and Settings.on("road") and not tucked
+		toggle.root.Visible = onRoad and not tucked
 		strip.Visible = not open and not up -- the drawer says it in full
 		panel.Visible = panel.Visible and not open
 		if open then
@@ -487,7 +490,6 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		-- the road arrives with the first claw win
 		onRoad = not Goals.unplayed(s) and Builds.has(s, "claw")
 		road.root.Visible, nextPlate.Visible = onRoad, onRoad
-		toggle.root.Visible = onRoad
 		toggle.setFace(if Settings.on("road") then "yellow" else "violet")
 		placeRoad()
 		if onRoad then
@@ -520,6 +522,12 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			elseif not show then
 				root.Visible = false
 				setOpen(false)
+			end
+		end,
+		aside = function(on: boolean)
+			if tucked ~= on then
+				tucked = on
+				placeRoad()
 			end
 		end,
 		close = function()
