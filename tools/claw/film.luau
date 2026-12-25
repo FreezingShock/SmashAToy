@@ -1,5 +1,5 @@
 -- Records a claw game from the real server and client scripts, for a preview outside Roblox.
--- lune run tools/claw/film <out.json> [spot=8] [toy=id] [trait=id] [size=id] [phone] [tier=N]
+-- lune run tools/claw/film <out.json> [spot=8] [toy=id] [trait=id] [size=id] [phone] [tier=N] [select]
 --   [kind=1..9] [dice=3..7] which dice, and how many
 --   [cards=push_up,hold,gold,pull,star,twin,trait_golden,scramble,chip,sweet,grow,enchant_fiery,rankup,jackpot,
 --   mythic,bigbang_galaxy,vault,divine_celestial] one for each die, the rare ones last [skip] [leave] [line] [again]
@@ -481,6 +481,12 @@ if args.insert then
 end
 local function filmClaw()
 	mark("aim")
+	if args.select then -- the claw following the picked toy: slowly, then as fast as keys can go
+		for i, at in { 1, 9, 13, 4, 3, 2, 1, 6, 11 } do
+			claw:steer(pit[at].x, pit[at].z)
+			Mock.step(if i <= 4 or i >= 8 then 0.85 else 0.14)
+		end
+	end
 	claw:steer(pit[1].x + 0.6, pit[1].z + 1)
 	claw:steer(pit[spot].x, pit[spot].z)
 	Mock.step(0.5)
