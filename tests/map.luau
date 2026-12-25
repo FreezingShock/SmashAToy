@@ -101,15 +101,17 @@ do
 		end
 		local stand = tools:FindFirstChild("Stand_" .. tool.id)
 		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), tool.id .. " is on a stand")
+		check(stand.ShopItemPoint:FindFirstChild("ShopBuy") and stand.ShopItemPoint:FindFirstChild("ShopMax"), tool.id .. " can be bought there")
 		check(stand.ShopItemPoint:GetAttribute("ShopItem") == tool.id, tool.id .. " stand names its item")
 	end
 	for _, bag in load("Bags").List do
-		if bag.cost == 0 then
-			continue -- everyone starts with it
-		end
-		local stand = bags:FindFirstChild("Stand_" .. bag.id)
+				local stand = bags:FindFirstChild("Stand_" .. bag.id)
 		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), bag.id .. " is on a stand")
 	end
+	for _, bag in load("Bags").Special do
+		check(bags:FindFirstChild("Stand_" .. bag.id), bag.id .. " is on show")
+	end
+	check(tools:FindFirstChild("Stand_fists") and tools:FindFirstChild("MaxStation") and bags:FindFirstChild("MaxStation"), "gloves and both BUY MAX stations stand there")
 	for _, shop in { tools, bags } do
 		check(shop:FindFirstChild("KeeperSpot") and shop.KeeperSpot:GetAttribute("Shop"), shop.Name .. " has a keeper spot")
 	end
@@ -127,13 +129,13 @@ do
 	Mock.game:GetService("ReplicatedStorage").ToClient.OnClientEvent:Connect(function(kind, payload)
 		table.insert(sent, { kind = kind, item = payload and payload.item })
 	end)
-	tools.Stand_bat.ShopItemPoint.ShopItem.Triggered:Fire(player)
+	tools.ToolShopPoint.ToolShop.Triggered:Fire(player)
 	Mock.step(0.1)
 	local asked = false
 	for _, message in sent do
-		asked = asked or (message.kind == "openTools" and message.item == "bat")
+		asked = asked or message.kind == "openTools"
 	end
-	check(asked, "a stand opens the tool screen on its item")
+	check(asked, "the counter opens the tool screen")
 	toServer:FireServer("goRoom")
 	Mock.step(1)
 	local door = plot.Shell.Floor.Position

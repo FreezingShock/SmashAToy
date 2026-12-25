@@ -66,7 +66,6 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/client/SpawnPad.luau` | It moving |
 | `src/shared/SpawnPad.luau` | Pure: its voxels |
 | `src/server/Build.luau` | Part, sign and prompt helpers |
-| `src/server/Shops.luau` | The walk-in tool and bag shops |
 | `src/server/SmashPad.luau` | The main smash pad |
 | `src/server/SellStand.luau` | The bank where parts are sold |
 | `src/server/WallSigns.luau` | The big signs over places |

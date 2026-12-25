@@ -79,13 +79,17 @@ function Doors.open(plots: { World.Plot }, hall: any)
 		end)
 	end
 
-	-- the walk-in shops: the counter opens the buy screen, a stand opens it on that item
+	-- the walk-in shops: the counter opens the buy screen; a stand and the BUY MAX station buy right there
 	for _, offer in hall.shopOffers do
-		local message = if offer.kind == "bag" then "openBags" else "openTools"
 		offer.prompt.Triggered:Connect(function(player)
 			local session = sessions[player]
-			if session and not session.game then
-				send(player, message, { item = offer.item })
+			if not session or session.game then
+				return
+			end
+			if offer.action then
+				Upgrades.shop(session, offer.kind, offer.item, offer.action == "max")
+			else
+				send(player, if offer.kind == "bag" then "openBags" else "openTools", {})
 			end
 		end)
 	end
