@@ -180,6 +180,20 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	find("RoadButton").Activated:Fire()
 	check(opened[1] == "progress", "the road does not open PROGRESS")
 	table.clear(opened)
+	-- the button beside the card hides the road and brings it back (Hud redraws on the setting)
+	local height = find("Strip").Size.Y.Offset
+	local function flip()
+		find("RoadToggle").Activated:Fire()
+		quest.draw(state())
+		Mock.step(1)
+	end
+	check(find("RoadPanel").Visible and not find("Strip").Visible, "the road does not stand in the strip's place")
+	flip()
+	check(not find("RoadPanel").Visible and find("Strip").Visible, "the button does not hide the road")
+	-- the strip's ticket is drawn for one height: resized under it, the game showed through
+	check(find("Strip").Size.Y.Offset == height, "the strip changed height")
+	flip()
+	check(find("RoadPanel").Visible, "the button does not bring the road back")
 	quest.draw(state({ grabs = 0, won = {} }))
 	check(not find("Road").Visible and not find("UpNext").Visible, "a road before the first claw win")
 	quest.draw(state())

@@ -1084,7 +1084,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			if not busy then
 				build()
 			end
-		elseif id == "guide" and state then
+		elseif (id == "guide" or id == "road") and state then
 			paint(state)
 		end
 		if openPanel and openPanel.name == "settings" then
