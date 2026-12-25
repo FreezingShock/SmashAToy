@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"))
 local Tour = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Tour"))
 
+local KeyControls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Changelog = require(script.Parent.Changelog)
@@ -256,6 +257,9 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 		choose("play")
 	end)
 	play.root.Name = "Title_play"
+	KeyControls.badge(play, "action", { press = function()
+		choose("play")
+	end })
 	Tooltip.attach(play.root, Tips.play)
 	Anim.sway(play.body, 1, 1.8)
 

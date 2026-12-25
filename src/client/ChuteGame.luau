@@ -368,7 +368,7 @@ local function dive(g: any)
 	end) then
 		return
 	end
-	ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
+	ClawHud.tip({ { "action", "to skip" } })
 	local color, theme, tier, prize = prizeOf(g, g.done.worker)
 	local x, y = g.at.X, g.at.Y
 	g.actor:play("fall")
@@ -537,16 +537,16 @@ local function open(data: any, machine: Model): any
 	ContextActionService:BindActionAtPriority("WorkerChute", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
 			local key = if input then input.KeyCode else Enum.KeyCode.Space
-			if key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonX then
+			if key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonX then
 				fan()
-			elseif key == Enum.KeyCode.ButtonB then
+			elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonB then
 				skip(g)
 			else
 				press()
 			end
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX)
+	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.E, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX)
 	Fx.play("claw_start")
 	follow(g, K.Top)
 	return g

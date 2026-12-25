@@ -98,7 +98,7 @@ while not last.rideDone do
 		check(doors == #floor.floor.doors, "every door is there")
 	end
 	if fanned == 0 and floor.fan and Mock.now - began > 0.3 then
-		press("F") -- any time before the door opens
+		press("E") -- any time before the door opens
 	end
 	fanned = if floor.again then 1 else fanned
 	if folder() then

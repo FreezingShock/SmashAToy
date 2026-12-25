@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local DiceKinds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DiceKinds"))
 local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
 local Rarity = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rarity"))
+local Controls = require(script.Parent.Controls)
 local Icons = require(script.Parent.Icons)
 local Settings = require(script.Parent.Settings)
 local Tag = require(script.Parent.Tag)
@@ -25,7 +26,7 @@ local aimLayer: Frame, clock: TextLabel, prize: Frame, prizeName: TextLabel, pri
 local tags: Frame
 local tagged = ""
 local clockRim: (Color3) -> ()
-local word: TextLabel, tip: TextLabel, flash: Frame
+local word: TextLabel, tip: Controls.Hint, flash: Frame
 local finger: InputObject? = nil -- held down
 local pointed: Vector2? = nil -- where on the page that is
 local links: { RBXScriptConnection } = {}
@@ -128,9 +129,7 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 		Size = UDim2.fromOffset(700, 110), FontFace = Theme.Fonts.hit, TextSize = if compact then 44 else 76, Text = "",
 		Visible = false, ZIndex = 4, Parent = root })
 	Theme.outline(word, nil, 0.1)
-	tip = Ui.text({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -14 else -30),
-		Size = UDim2.fromOffset(640, 34), FontFace = Theme.Fonts.body, TextSize = if compact then 16 else 24, Text = "", ZIndex = 4, Parent = root })
-	Theme.outline(tip, nil, 0.14)
+	tip = Controls.hint(root, { compact = compact })
 	flash = Ui.cover({ Name = "Flash", BackgroundColor3 = C.text, BackgroundTransparency = 1,
 		ZIndex = 9, Parent = root })
 end
@@ -160,7 +159,7 @@ end
 function ClawHud.setAiming(on: boolean)
 	aimLayer.Visible = on
 	if on then
-		tip.Text = ""
+		tip.set(nil)
 	end
 end
 
@@ -199,13 +198,14 @@ function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, odds: s
 	end
 end
 
-function ClawHud.tip(text: string)
-	tip.Text = text
+-- the plate of help along the bottom (Controls.hint): words, or keys and what they do
+function ClawHud.tip(parts: any)
+	tip.set(parts)
 end
 
 -- hides the line of help while a scene has the screen
 function ClawHud.quiet(on: boolean)
-	tip.Visible = not on
+	tip.root.Visible = not on
 end
 
 -- While picking: what the player's dice can show. `lines` are Odds.cards, for one die; `rolls` are Odds.rolls,

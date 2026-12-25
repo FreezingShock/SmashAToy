@@ -3,7 +3,6 @@
 -- and the dice's looks in client/Dice; ClawGame owns the claw and the toys and hears of each hit through `onHit`.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -16,6 +15,7 @@ local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
 local ClawHud = require(script.Parent.ClawHud)
+local Controls = require(script.Parent.Controls)
 local Dice = require(script.Parent.Dice)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
@@ -186,17 +186,16 @@ function Drift.open(setup: Setup)
 			spin = Vector3.new(random:NextNumber(5, 9), random:NextNumber(6, 11), random:NextNumber(2, 5)),
 		}
 	end
-	local last = UserInputService:GetLastInputType()
-	local pad = last ~= nil and string.find(last.Name, "Gamepad") ~= nil
 	if setup.hud then
 		live.skip = { root = setup.hud }
 	elseif setup.first then
 		ClawHud.tip("The dice push the claw. You win the toy it ends on.")
 	else
-		ClawHud.tip(if pad then "B skips to the grab" elseif UserInputService.TouchEnabled then "Tap to skip to the grab" else "Click or press F to skip to the grab")
+		ClawHud.tip({ { "skip", "skip to the grab" } })
 		live.skip = Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = if compact then UDim2.fromOffset(104, 50) else UDim2.fromOffset(150, 66),
 			anchor = Vector2.new(1, 1), position = UDim2.new(1, if compact then -26 else -44, 1, if compact then -22 else -44),
 			textSize = if compact then 22 else 32 }, setup.onSkip)
+		Controls.badge(live.skip, "skip")
 	end
 	Drift.step()
 end

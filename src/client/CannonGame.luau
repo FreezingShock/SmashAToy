@@ -382,7 +382,7 @@ local function take(g: any, index: number, prize: Cannon.Toy)
 		g.twin = twin
 	end
 	scene(g, function()
-		ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
+		ClawHud.tip({ { "action", "to skip" } })
 		local from = g.origin:PointToObjectSpace(start.Position)
 		local over = Vector3.new(0, K.Deck + 1.3, K.Hatch.z)
 		PlayStage.view(g, Vector3.new(from.X * 0.3, 10, 8.2), Vector3.new(from.X * 0.35, 3.6, 1), 54, 6)
@@ -657,7 +657,7 @@ local function release(g: any)
 	if g.phase == "aim" and g.held then
 		if now() - g.held < K.Tap then
 			g.held, g.power = nil, 0
-			ClawHud.tip(if UserInputService.TouchEnabled then "Keep holding to charge, then let go." else "Keep it held down to charge, then let go.")
+			ClawHud.tip("Keep holding to charge, then let go.")
 		else
 			fire(g)
 		end
