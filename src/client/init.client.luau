@@ -46,6 +46,7 @@ local Map = require(script.Map)
 local Meter = require(script.Meter)
 local Music = require(script.Music)
 local NameTags = require(script.NameTags)
+local OwnerBoards = require(script.OwnerBoards)
 local Pace = require(script.Pace)
 local React = require(script.React)
 local RainbowClaw = require(script.RainbowClaw)
@@ -150,6 +151,7 @@ RewardsWindow.warm()
 Actors.init()
 PlayerPlates.onTall = Chat.raise
 PlayerPlates.init()
+OwnerBoards.init()
 Talk.init(send, function(busy: boolean)
 	Hud.setTalking(busy)
 end)
@@ -289,6 +291,9 @@ local frame = {
 		local floor = own and own:GetAttribute("Floor")
 		local atPad = floor ~= nil and root ~= nil and ((root :: BasePart).Position - floor.Position).Magnitude < 20
 		PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
+	end),
+	timed("ownerBoards", function()
+		OwnerBoards.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
 	end),
 	timed("nameTags", NameTags.update),
 	timed("auras", Auras.update),

@@ -5,22 +5,23 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
 **Check:** `bash tools/test.sh road hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run stages`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh road owner_boards hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Draw it on desktop, tablet, phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
 - Coins and bag count: top right (Nate), on `CounterPlate`. Ten slots on keys 1 to 9 and 0, paging past ten (Nate).
 - Pop-ups never cover the claw, prize or player.
 - Keep the play screen small and calm (Nate).
-- `Ui.text` raises sentences to TextSize 13: phones cannot read smaller.
+- `Ui.text` raises sentences to TextSize 13, for phones.
 - Write a number something else animates with `Anim.set`, so `Ui.setCoins` rolls from it.
 - Count timers down in the client.
 
 ## Lessons
 
 - Keys come from `Controls.Actions` (SPACE go, F skip, X back, E use); never write "Click to skip" loose.
-- Roblox changes chat in 2027: read [chat](../reference/chat.md) before touching it.
-- An entrance moves a cell around a thing (`Anim.cell`), never the thing, which may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
-- After touching `Ticket.luau`, preview all seven rarities.
+- Chat changes in 2027: read [chat](../reference/chat.md) first.
+- An entrance moves a cell around a thing (`Anim.cell`), never a thing that may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
+- After touching `Ticket.luau`, preview all rarities.
 - Text placed by drawn width: wait for scale 1, or every hit restarts it.
 - A badge reads by outline alone: judge at 42 px with its icon.
 - `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
@@ -98,5 +99,6 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 | `src/client/PlayerCard.luau` | A player's hover card and window, with Roblox's friend and block prompts |
 | `src/client/AvatarStage.luau` | A player's own avatar in 3D: waving on that card, and its head in the list |
 | `src/client/PlayerPlates.luau` | The name plates over heads |
+| `src/client/OwnerBoards.luau` | Door cards |
 | `src/client/TestLabel.luau` | The TEST SAVE label, Studio only |
 | `src/client/init.client.luau` | Starts every screen, collects Messages, runs the frame clock |
