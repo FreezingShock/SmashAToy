@@ -107,6 +107,17 @@ do
 	-- a save stuck with a station and an empty crew starts working when it loads
 	local saved = { version = Rules.VERSION, coins = 0, built = { chute = true, zone1 = true }, workers = room.workers, crew = {} }
 	check(#Rules.load(saved, Economy).crew == 1, "an empty station fills on joining")
+
+	-- a player who takes everyone off keeps it that way, until a station or a new worker
+	for _, uid in table.clone(room.crew) do
+		Workers.unequip(room, uid)
+	end
+	check(room.crewOff, "an emptied crew is remembered")
+	saved.crewOff = true
+	check(#Rules.load(saved, Economy).crew == 0, "and joining leaves it empty")
+	check(#Workers.fillStations(room, 0) == 0, "buying anything else takes nobody on")
+	room.built.zone3 = true
+	check(#Workers.fillStations(room, 1) == 1 and not room.crewOff, "a new station takes on one")
 end
 
 -- the tiles fill each block exactly

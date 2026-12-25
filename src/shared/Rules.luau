@@ -79,6 +79,7 @@ export type Data = {
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
 	starter: boolean, -- the free first toy has been given
 	sold: boolean,
+	crewOff: boolean, -- took every worker off, so joining leaves it that way
 	tickets: number, -- free claw plays (Economy.Tickets)
 	ticketClock: number, -- seconds in the game toward the next one
 	capsules: number, -- plays of the Toy Drop machine (Economy.Drop)
@@ -182,6 +183,7 @@ function Rules.newData(): Data
 		pinned = {}, -- weapons taken back onto the hotbar by hand, never put away again
 		starter = false,
 		sold = false, -- has sold parts at least once
+		crewOff = false,
 		tickets = Economy.Tickets.start,
 		ticketClock = 0,
 		capsules = Economy.Drop.start,
@@ -320,7 +322,7 @@ end
 -- matches the default's, so a plain new field needs nothing here.
 local CHECKED = {}
 for _, key in string.split("version coins tickets ticketClock bagCores bagValue bagVoxels grabs tier clawStage upgrades "
-	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
+	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew crewOff workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
 	.. "purchases boosts boostFull charges receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons "
 	.. "playSeconds rewardDay rewardClock rewardClaimed dailyDay dailyStep dailyRow dailyToys friendsBrought keepers built diceKind diceWorn diceCount arcade", " ") do
@@ -431,6 +433,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.starter = saved.starter == true
+	data.crewOff = saved.crewOff == true
 	data.sold = saved.sold == true
 	data.workers = Workers.sanitize(saved.workers)
 	data.crew = Workers.sanitizeCrew(saved.crew, data.workers)
@@ -614,8 +617,8 @@ function Rules.load(saved: any, economy: any): Data?
 	upgraded.version = Rules.VERSION
 	local data = Rules.sanitize(upgraded, economy)
 	-- stations built before they filled themselves: nobody at work means nobody was ever put there.
-	-- Only on joining: the owner's panel and filming empty a crew on purpose.
-	if #data.crew == 0 then
+	-- Only on joining: the owner's panel and filming empty a crew on purpose, and so may the player.
+	if #data.crew == 0 and not data.crewOff then
 		Workers.fillStations(data)
 	end
 	return data
