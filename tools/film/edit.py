@@ -50,7 +50,10 @@ def page_faults(spec):
     for i, cut in enumerate(spec["cuts"], 1):
         if set(cut) & {"ribbon", "card", "counter", "steps", "film"}:
             out.append(f"cut {i}: only words and the logo may be laid over the game")
-        if cut.get("say") and CLAIMS.search(cut["say"].replace("*", "")):
+        words = (cut.get("say") or "").replace("*", "")
+        for wanted in spec.get("wanted", []):  # what the user asked for all the same, knowing the risk
+            words = words.replace(wanted, "")
+        if CLAIMS.search(words):
             out.append(f'cut {i}: "{cut["say"]}" reads as a claim or an ad')
     return out
 
@@ -586,6 +589,7 @@ def main():
     args.add_argument("--voice", help="which voice of voices.json reads it, or none; the video's own when left out")
     args.add_argument("--voices", default=os.environ.get("FILM_VOICES", "voices"), help="folder voice.py wrote")
     args.add_argument("--still", type=float, nargs="+", help="draw only these seconds, as one picture")
+    args.add_argument("--wordless-end", action="store_true", help="only the logo over the last cut, made as <id>-wordless-end")
     args.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 2),
                       help="pieces made at once; a graphics card only encodes a few videos at a time")
     args = args.parse_args()
@@ -612,6 +616,9 @@ def make(path, args):
     if reads not in (own, "none"):
         spec["id"] += f"-{reads}"
     seconds = spec["total"] / FPS
+    if args.wordless_end:
+        spec["cuts"][-1].pop("say", None)
+        spec["id"] += "-wordless-end"
     if W > H and page_faults(spec):
         raise SystemExit("; ".join(page_faults(spec)))
     if args.still:
