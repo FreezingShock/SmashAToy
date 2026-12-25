@@ -135,7 +135,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local hintWidth = math.min(pick(470, 490, 370), w - 24)
 	local hintHeight = pick(60, 66, 34)
 	local hintBottom = toolName.bottom + toolName.height + 2
-	local hintSaving = pick(20, 22, 16) -- the line on top of the card that names what to save for
+	local hintSaving = pick(32, 34, 26) -- the strip on top of the card: the four steps and what to save for
 	-- the strip is as tall as Roblox's own bar, which keeps its real size
 	local strip = math.ceil(58 / factor)
 	local chatWidth = math.min(pick(340, 340, 260), math.floor((w - toyWidth) / 2) - 12)

@@ -63,11 +63,13 @@ local function iconHolder(parent: Instance, size: number, position: UDim2, ancho
 end
 
 -- A stamped pixel plate (the "tag" picture, as on rarity names). Returns it and a setter for its face.
-local function plaque(props: { [string]: any }): (Frame, ({ Color3 }) -> ())
+-- `outset` is how far the picture reaches past the frame: 0 where it has neighbors.
+local function plaque(props: { [string]: any }, outset: number?): (Frame, ({ Color3 }) -> ())
+	local out = outset or 3
 	local plate = Ui.box(props, 6)
 	if Art.ready("tag") then
 		plate.BackgroundTransparency = 1
-		local art = Art.new("tag", { Position = UDim2.fromOffset(-3, -3), Size = UDim2.new(1, 6, 1, 6), ZIndex = plate.ZIndex,
+		local art = Art.new("tag", { Position = UDim2.fromOffset(-out, -out), Size = UDim2.new(1, out * 2, 1, out * 2), ZIndex = plate.ZIndex,
 			Parent = plate }, 0.8)
 		return plate, function(face)
 			art.ImageColor3 = face[1]
@@ -85,7 +87,7 @@ local PIP_FACES = { done = "lime", now = "yellow", later = "violet" }
 function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions): Quest
 	local compact = layout.compact
 	local width, height = layout.hint.width, layout.hint.height
-	local medal = height + 8
+	local medal = height - 4 -- inside the card's height, so it never reaches into the strip above
 	local buttonWidth, buttonHeight = if compact then 80 else 100, if compact then 30 else 40
 
 	local root = Ui.clear({ Name = "Next", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.hint.bottom),
@@ -103,9 +105,9 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local left = medal / 2 + (if compact then 6 else 10)
 	local textWidth = ticketWidth - left - buttonWidth - (if compact then 16 else 26)
 	-- two rows: the words, and the bar with its count inside. The four steps are on the strip above
-	local wordsHeight = if compact then 15 else 22
-	local barHeight = if compact then 12 else 16
-	local rowGap = if compact then 3 else 5
+	local wordsHeight = if compact then 14 else 22
+	local barHeight = if compact then 10 else 16
+	local rowGap = if compact then 2 else 5
 	local wordsTop = math.floor((height - wordsHeight - rowGap - barHeight) / 2)
 	local barTop = wordsTop + wordsHeight + rowGap
 
@@ -125,28 +127,31 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local seal, recolorSeal = Ticket.seal(root, Theme.Faces.cyan, medal, Badges.of({ step = Goals.Steps[1].id }))
 	seal.Position = UDim2.new(0, medal / 2, 0.5, 0)
 	local picture = iconHolder(seal, math.floor(medal * 0.62), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
-	local alert = Ui.badge(seal, if compact then 16 else 20, UDim2.fromScale(0.86, 0.14))
+	local alert = Ui.badge(seal, if compact then 14 else 18, UDim2.fromScale(0.14, 0.82)) -- low, clear of the strip and the words
 
 	-- the strip on top of the card, in the same frame and color so the two read as one piece: the four
-	-- steps of the loop as small icons, then what to save for ---------------------------
-	local savingHeight = layout.hint.saving
-	local stripHeight = savingHeight + 6
-	local strip = Ui.clear({ Name = "Strip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, medal / 2, 0, 4),
+	-- steps of the loop, each in its own equal slot, then what to save for. Nothing in it touches the rim
+	-- or a neighbor (Nate): the step to do now is told by its color, not by its size
+	local rise = layout.hint.saving -- how far the strip stands above the card
+	local stripHeight = rise + 2
+	local strip = Ui.clear({ Name = "Strip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, medal / 2, 0, 2),
 		Size = UDim2.fromOffset(ticketWidth, stripHeight), Parent = root })
 	local _, recolorStrip = Ticket.body(Ui.clear({ Size = UDim2.fromScale(1, 1), Parent = strip }), ticketWidth, stripHeight, Theme.Faces.cyan)
-	local pipSize, pipGap = savingHeight, 3
-	local pipsLeft = medal / 2 + 4 -- clear of the seal, which reaches up beside it
+	local slot = rise - (if compact then 8 else 10)
+	local slotGap = if compact then 4 else 5
+	local inset = math.floor(stripHeight * 0.14) + 4 -- past the drawn rim
 	local function pipX(place: number): number
-		return pipsLeft + (place - 1) * (pipSize + pipGap) + pipSize / 2
+		return inset + (place - 1) * (slot + slotGap) + slot / 2
 	end
 	local pips: { { frame: Frame, face: ({ Color3 }) -> (), icon: Frame, tick: Frame } } = {}
 	for i, step in Goals.Steps do
 		local pip, face = plaque({ Name = `Pip{i}`, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(pipX(i), stripHeight / 2), Size = UDim2.fromOffset(pipSize, pipSize), ZIndex = 4, Parent = strip })
-		local icon = iconHolder(pip, pipSize - 4, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+			Position = UDim2.fromOffset(pipX(i), stripHeight / 2), Size = UDim2.fromOffset(slot, slot), ZIndex = 4, Parent = strip }, 0)
+		local icon = iconHolder(pip, slot - 6, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 		setIcon(icon, step.icon)
 		icon.ZIndex = 5
-		local tick = iconHolder(pip, math.floor(pipSize * 0.6), UDim2.fromScale(0.85, 0.82), Vector2.new(0.5, 0.5))
+		-- a finished step shows a check in place of its picture
+		local tick = iconHolder(pip, slot - 8, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 		setIcon(tick, "check")
 		tick.ZIndex = 6
 		Tooltip.attach(pip, function()
@@ -155,9 +160,10 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		pips[i] = { frame = pip, face = face, icon = icon, tick = tick }
 	end
 
-	local savingLeft = pipsLeft + #Goals.Steps * (pipSize + pipGap) + 4
-	local savingWidth = ticketWidth - savingLeft - 6
-	local saving, savingBody = Anim.tile({ Name = "Saving", Position = UDim2.fromOffset(savingLeft, 3),
+	local savingHeight = slot
+	local savingLeft = inset + #Goals.Steps * (slot + slotGap) + 3
+	local savingWidth = ticketWidth - savingLeft - inset
+	local saving, savingBody = Anim.tile({ Name = "Saving", Position = UDim2.fromOffset(savingLeft, (stripHeight - savingHeight) / 2),
 		Size = UDim2.fromOffset(savingWidth, savingHeight), Visible = false, ZIndex = 4, Parent = strip }, { hover = 1.02, press = 0.97 })
 	savingBody.BackgroundColor3 = C.window
 	local savingSize = if compact then 11 else 14
@@ -168,8 +174,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = savingBody }))
 	local barLeft = savingHeight + nameWidth + 10
-	local savingTrack = Ui.clear({ Position = UDim2.fromOffset(barLeft, 3),
-		Size = UDim2.fromOffset(savingWidth - barLeft - 4, savingHeight - 6), ZIndex = 3, Parent = savingBody })
+	local savingTrack = Ui.clear({ Position = UDim2.fromOffset(barLeft, 4),
+		Size = UDim2.fromOffset(savingWidth - barLeft - 4, savingHeight - 8), ZIndex = 3, Parent = savingBody })
 	local _, setSavingBar = Ui.bar(savingTrack, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
 	local savingPrice = plain(Ui.text({ Name = "SavingPrice", Position = UDim2.fromOffset(barLeft, 0),
 		Size = UDim2.fromOffset(savingWidth - barLeft - 4, savingHeight), FontFace = Theme.Fonts.value,
@@ -303,7 +309,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	end
 
 	local function celebrate(done: string)
-		local stamp, face = plaque({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, medal / 2 + 20, 0, -4),
+		local stamp, face = plaque({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, medal / 2 + 20, 0, -layout.hint.saving - 4),
 			Size = UDim2.fromOffset(if compact then 96 else 130, if compact then 24 else 32), ZIndex = 6, Parent = root })
 		face(Theme.Faces.lime)
 		plain(Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 18,
@@ -365,11 +371,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			local place = table.find(order, i) :: number
 			local kind = if i == new.step then "now" elseif place < rank then "done" else "later"
 			pip.frame.Position = UDim2.fromOffset(pipX(place), stripHeight / 2)
-			-- the current one stands taller than its neighbors
-			local size = if kind == "now" then pipSize + 4 else pipSize - 2
-			pip.frame.Size = UDim2.fromOffset(size, size)
-			pip.icon.Position = UDim2.fromScale(0.5, 0.5)
 			pip.face(Theme.Faces[if kind == "later" then "grey" else PIP_FACES[kind]])
+			pip.icon.Visible = kind ~= "done"
 			pip.tick.Visible = kind == "done"
 			if moved and kind == "now" then
 				Anim.punch(pip.frame)
@@ -405,7 +408,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			setSavingBar(goingFor.progress, if goingFor.ready then "lime" else "yellow")
 			savingPrice.Text = if goingFor.ready then "READY!" else `{Ui.number(s.coins)} / {Ui.number(goingFor.cost)}`
 		end
-		alert(if unlock and unlock.ready and not Goals.unplayed(s) then "!" else nil)
+		-- the strip's READY! says it already: the "!" is only for when the strip is not naming it
+		alert(if unlock and unlock.ready and not Goals.unplayed(s) and not goingFor then "!" else nil)
 		paintButton()
 	end
 

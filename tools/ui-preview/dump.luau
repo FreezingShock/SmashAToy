@@ -987,6 +987,9 @@ do
 			local s = table.clone(state)
 			s.toy = table.clone(state.toy)
 			s.toy.rarity, s.toy.power, s.toy.left = "Divine", 1300000, 670
+			-- something else to save for than the claw gear, which is being cut
+			s.upgrades = table.clone(state.upgrades)
+			s.upgrades.claw = nil
 			Hud.closePanel()
 			Hud.setState(s)
 			Hud.setTool(Tools.List[1])
