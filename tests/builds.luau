@@ -151,7 +151,7 @@ off, all = hidden(plot.Bay.Deck)
 check(off == all, "a new player's smash zone waits for PLAY")
 for _, room in Mock.workspace.Factories:GetChildren() do
 	if room ~= plot and string.match(room.Name, "^Plot") and room:GetAttribute("Owner") == nil then
-		check(select(1, hidden(room.ClawMachine)) == 0, "a free room shows everything")
+		check(not room:FindFirstChild("ClawMachine") and select(1, hidden(room.Shell)) == 0, "a free room holds no machines, and shows what it has")
 		break
 	end
 end

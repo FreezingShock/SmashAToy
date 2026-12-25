@@ -190,7 +190,7 @@ collectAll()
 
 -- the book: what has been found, claiming and the screen ---------------------
 do
-	goTo(find("PromptPoint").Position)
+	goTo(plot.ClawMachine:FindFirstChild("PromptPoint", true).Position)
 	Mock.step(0.5)
 	check(last.state.seen.claw_machine, "standing at the claw machine adds it to the book")
 	-- the rarity machines are found on the claw itself, as it is upgraded
@@ -211,6 +211,7 @@ do
 	click("Set_toys:Divine")
 	check(string.find(texts(), "0/8", 1, true), "a side button goes to its rarity")
 	buttonNamed("TOOLS").Activated:Fire()
+	Mock.step(0.5) -- cards out of sight are built over the next frames
 	click("Entry_nuke")
 	check(findButton("GET IT"), "a locked tool points to UPGRADES")
 	buttonNamed("MACHINES").Activated:Fire()

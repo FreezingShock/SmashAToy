@@ -4,7 +4,7 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 
 **Read:** [economy](economy.md) before a price; [map](map.md) before moving anything in the room; [ui](../reference/ui.md) for the billboard.
 
-**Check:** `bash tools/test.sh builds goals rules start gear_stands map flicker crew guide_trail`. Then look at it: "Build buttons" in [previews](../guides/previews.md).
+**Check:** `bash tools/test.sh builds goals rules start gear_stands map flicker crew guide_trail moving_in`. Then look at it: "Build buttons" in [previews](../guides/previews.md).
 
 ## Rules
 
@@ -12,7 +12,9 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 - Button colors are Nate's: green when a step buys it, red when it cannot be paid for, gold for what only a VIP gets, grey while it waits for a better claw machine. The billboard says the same in words, with the coins still missing.
 - The Golden Arch and then the Golden Stand are VIP's: free for them, never sold for coins. For anyone else the button says what VIP gives and opens nothing. Coins instead would be a price in `Economy.Builds` and `vip = nil` on the row.
 - `server/Gold` builds both as one model each in the room's `Decor` (`Arch`, `GoldStand`), though parts of them stand in the hall. The statue's own pedestal is recolored (`Statues.gild`), not rebuilt.
-- The server has every thing standing in every room and says what is built in the room's `Built` attribute. Each screen hides the rest (`Unbuilt`). A room nobody owns has no attribute and shows everything.
+- The server furnishes a room when somebody moves in and empties it when they leave (`World.furnish`, `World.strip`): a free room is its shell, front and smash zone. An owned room has every thing standing and says what is built in its `Built` attribute; each screen hides the rest (`Unbuilt`).
+- A furnished room builds itself in with voxels (`Builds` `moveIn`): the owner's when they first see it, claw first, and anyone's that a screen saw empty. `Furnished` is set last. The DevFlags switch `movein` turns it off, as the tests do.
+- A client thing placed round the furnishings is placed again when `Furnished` changes (`ArcadeShow`). Server code that hooks a room's prompts uses `World.whenFurnished`.
 - Messages about a thing that is not built are turned away by `BuildPads.allows`. Add a line there for a new thing with a message of its own.
 - Buying is instant (Nate): the server looks at the buttons every frame, the whole plate counts (`Builds.Reach`), the click is the player's own screen's, and the lead-in before the tiles fly stays short (`BuildShow.Times`).
 - `data.built` is a map of ids. Never rename an id. A save from before the buttons keeps its whole Arcade (`BEFORE` in `Builds`, frozen); it gets the arch only if its Arcade had grown enough to have one.

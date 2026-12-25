@@ -95,6 +95,7 @@ local function press(id: string, name: string)
 	Mock.step(0.1)
 	walkAway(id)
 end
+Mock.require(Arcade.server:FindFirstChild("World")).furnishAll() -- a free room is bare
 -- all six stand in every room, and are built where the player is
 local size = 0
 for _, id in Economy.GearOrder do
@@ -399,9 +400,7 @@ prompts.PromptHidden:Fire(other.PromptPoint.GearBuy)
 -- and an empty room starts over
 game.players.PlayerRemoving:Fire(player)
 Mock.step(1)
-for _, id in Economy.GearOrder do
-	check(stand(id):GetAttribute("Level") == 0, id .. " goes back when its owner leaves")
-end
+check(not plot:FindFirstChild("GearStands"), "the gear goes with its owner")
 
 -- Roblox drops an Instance from a weak table while it still stands in the world, and the plates went
 -- with it. The mock keeps it, so look for the pattern itself: no server code may key one by Instance.

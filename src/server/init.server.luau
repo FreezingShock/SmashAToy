@@ -46,7 +46,7 @@ end
 
 Loose.init(Sessions.send)
 Uploads.load()
-local plots, hall = World.build()
+local plots, hall = World.build(true) -- rooms are furnished as players move in (server/Join)
 Room.init(plots)
 
 -- Every module in Features may return `init`, run once here, and `handlers`, one per message a client sends.
@@ -151,7 +151,7 @@ RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 end))
 
 Talk.open(plots, hall)
-Doors.open(plots, hall)
+Doors.open(hall)
 HallShow.open(plots, hall)
 -- everything is standing now: whatever is left level with its neighbour would flicker
 Flush.separate(workspace.Factories:GetDescendants(), 0)

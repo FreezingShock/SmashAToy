@@ -118,6 +118,7 @@ do
 	rejoin(function(data)
 		data.bagValue, data.bagVoxels = 100, 20
 	end)
+	penny = plot.Sell:FindFirstChild("Character_penny") -- the room emptied and was built again
 
 	local camera = Mock.workspace.CurrentCamera
 	talkTo(penny)

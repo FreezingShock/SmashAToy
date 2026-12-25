@@ -82,6 +82,7 @@ do
 	local Layout0 = load("MapLayout")
 	local root = Mock.workspace.Factories
 	check(root:FindFirstChild("Hall") and root.Hall:FindFirstChild("Belts"), "the hall and its belts are built")
+	Mock.require(Arcade.server:FindFirstChild("World")).furnishAll() -- the rooms nobody is in, to look round them
 	for i = 1, 6 do
 		local room = root:FindFirstChild("Plot" .. i)
 		check(room and not room:FindFirstChild("Vending") and room:FindFirstChild("ClawMachine"), "room " .. i .. " has one claw machine")
@@ -425,7 +426,7 @@ do
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
 	check(saves.record(42).Data.expansion == Rooms.MAX, "the room size is saved")
-	check(plot.Shell.Floor.Size.Z == startD and (plot.ClawMachine:GetPivot().Position - claw).Magnitude < 0.01, "a freed room shrinks back")
+	check(plot.Shell.Floor.Size.Z == startD and not plot:FindFirstChild("ClawMachine"), "a freed room shrinks back, and is bare")
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
 	check(plot.Shell.Floor.Size.Z == maxD, "the room is restored on rejoin")

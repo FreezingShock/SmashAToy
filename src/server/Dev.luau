@@ -31,6 +31,7 @@ local Sessions = require(Server.Sessions)
 local Stay = require(Server.Features.Stay)
 local ToyList = require(Server.ToyList)
 local ToyPad = require(Server.ToyPad)
+local World = require(Server.World)
 
 type Session = Sessions.Session
 type Handlers = { [string]: (Session, any) -> () }
@@ -116,7 +117,7 @@ function commands.help()
 	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,fuses=,cannonTier=,cannonStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
 		.. "charm ID (found now, beside the pad), queue {ids}, clear, pad, cost {seconds=}, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
-		.. "advance {toys=}, stay, daily DAY, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
+		.. "advance {toys=}, furnish, stay, daily DAY, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
 end
 
 function commands.state()
@@ -199,6 +200,12 @@ end
 function commands.toy(info: any)
 	local s = session()
 	return setToy(s, info or {}).id
+end
+
+-- every free room furnished, to measure a full server with one player
+function commands.furnish()
+	World.furnishAll()
+	return "every room is furnished; free ones stay so until someone moves in and out"
 end
 
 -- an empty pad, line and floor
