@@ -226,7 +226,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local meter = SmashMeter.new(root, UDim2.new(0.5, 0, 0, tall - lap + meterTall / 2), column, meterTall, phone)
 
 	-- SMASHED!, drawn over the heading and the bar, and what to grab on the stub
-	local hint = Ui.text({ Name = "Hint", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(left + column / 2, top + rowTall / 2),
+	local hint = Ui.text({ Name = "SmashedHint", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(left + column / 2, top + rowTall / 2),
 		Size = UDim2.fromOffset(column, rowTall), FontFace = Theme.Fonts.body, TextScaled = true, TextWrapped = false, Text = "",
 		Visible = false, ZIndex = 5, Parent = content })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = if phone then 12 else 16, Parent = hint })
@@ -237,10 +237,10 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		Visible = false, ZIndex = 6, Parent = content })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = wordTall, Parent = word })
 	Ticket.loud(word, Theme.Faces.lime, if phone then 2 else 4)
-	local flash = Ui.box({ Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, BackgroundTransparency = 1,
+	local flash = Ui.box({ Name = "BarFlash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, BackgroundTransparency = 1,
 		Visible = false, ZIndex = 3, Parent = back }, corner)
 
-	local prize = Ui.clear({ Name = "Prize", Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 4, Parent = hits })
+	local prize = Ui.clear({ Name = "SmashedPrize", Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 4, Parent = hits })
 	local prizeLabel = Ui.text({ Name = "Label", Position = UDim2.fromOffset(3, top), Size = UDim2.new(1, -3, 0, small + 1),
 		FontFace = Theme.Fonts.button, TextSize = small, TextWrapped = false, Text = "GRAB", Parent = prize })
 	Theme.outline(prizeLabel, nil, 0.16)

@@ -253,7 +253,7 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	Mock.step(1)
 	bar.smashed(broke)
 	Mock.step(0.3)
-	check(find("Smashed").Visible and find("Hint").Text == broke.sub and find("Prize").Visible, "a broken toy does not say SMASHED!")
+	check(find("Smashed").Visible and find("SmashedHint").Text == broke.sub and find("SmashedPrize").Visible, "a broken toy does not say SMASHED!")
 	check(not find("Heading").Visible and not find("Percent").Visible, "the name is still under SMASHED!")
 	bar.draw(nil)
 	Mock.step(1)
