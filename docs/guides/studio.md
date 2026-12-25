@@ -4,7 +4,7 @@ Setup is in [setup](setup.md). This is the loop once a computer is ready.
 
 ## A test pass
 
-Follow `.claude/skills/studio-check/SKILL.md`: `bash tools/studio/sync.sh <branch>`, press Play, run `src/shared/StudioCheck.luau` on the server and the client, walk the "Studio checks" from the merged pull requests, report.
+Follow `.claude/skills/studio-check/SKILL.md`: `bash tools/studio/sync.sh <branch>`, press Play, run `src/shared/StudioCheck.luau` on the server and the client, walk what `python3 tools/studio/queue.py` lists, report.
 
 Edit files only: Rojo overwrites script edits made in Studio.
 
@@ -102,6 +102,25 @@ require(game.ServerScriptService.Game.Lineup).build()
 ```
 
 About 14,000 parts appear under `Workspace.LineUp`. `.clear()` removes them.
+
+## More than one Studio
+
+What needs Studio is smaller than it looks. Without it: the suites, pictures and film ([previews](previews.md)), `rojo build`. Only Studio shows light and glow, physics, real input, frame rate and Roblox's own windows.
+
+Two threads can use Studio at once, on paper. Roblox: one client can connect to "multiple running instances of Studio at the same time", and [every call names its window by `studio_id`](https://create.roblox.com/docs/studio/mcp). Rojo takes another port with `rojo serve --port`. The two lanes:
+
+| Lane | Place | Code gets in by | For |
+|---|---|---|---|
+| Release | The dev place | `sync.sh integration`, Rojo on its usual port | The pass a build needs before publishing, saves, frame rate |
+| Look | `rojo build -o build/look.rbxlx` in a second git worktree, opened with `open_place` | The file itself, no Rojo | One branch's looks and windows. It has no place id, so progress resets on every Play |
+
+**Not tried yet**, so the rule is still one Studio thread:
+
+1. Two Plays running at once on Nate's PC, and the memory left.
+2. Mouse, keys and `screen_capture` in the window that is not in front. A minimized window captures black.
+3. Whether Rojo's plugin stays with its own window.
+
+Even if all three work: one lane at a time measures frame rate, and no Blender render beside it, which halves Studio's. Call `list_roblox_studios` before each batch, because ids change when a place closes. Both lanes stop while Nate uses the PC, and that is the longer wait today.
 
 ## Permission prompts
 

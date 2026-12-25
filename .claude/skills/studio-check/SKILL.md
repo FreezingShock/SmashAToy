@@ -8,13 +8,13 @@ One pass per build, batching every waiting check, so Nate answers as few prompts
 
 1. `bash tools/studio/sync.sh integration` (pull, build, `rojo serve`).
 2. Call `list_roblox_studios` and confirm the dev place. Check the Rojo plugin says Connected.
-3. Collect "Still to check" in `docs/studio-status.md` and the "Studio checks" lists of the pull requests merged since the last pass.
+3. `python3 tools/studio/queue.py`: every check that waits, grouped by what it needs. Do one group per Play. With an area name it prints the steps.
 4. With Play stopped, `execute_luau`, Edit: `return require(game.ReplicatedStorage.Shared.StudioKit).arm({ save = "check1", preset = "mid" })`, so nothing touches Nate's Studio save and the title screen and cutscenes are skipped. `start_stop_play`, then `disarm()` (Edit), so Nate's next Play is their own. Arm again before each Play of yours. Use the kit's commands to reach a state, open a window or measure ([studio guide](../../../docs/guides/studio.md)). Testing the title screen or a cutscene: pass `skip = ""`.
 5. `execute_luau`, Server: `return require(game.ReplicatedStorage.Shared.StudioCheck).run("Server")`
 6. `execute_luau`, Client: `return require(game.ReplicatedStorage.Shared.StudioCheck).run("Client")`
 7. Do the listed checks in one walk. `screen_capture` each screen that changed. For phone layout, switch the device emulator and repeat step 6.
 8. `get_console_output`, then stop play and check that `disarm()` was called.
-9. Report: build (branch and commit), the two check reports, each listed check as seen / failed / not checked, exact error text, and the pictures. Only what you saw counts as seen. Move the rows in `docs/studio-status.md` in the same pass.
+9. Report: build (branch and commit), the two check reports, each listed check as seen / failed / not checked, exact error text, and the pictures. Only what you saw counts as seen. In the same pass, for each thing seen: a row under "Seen" in `docs/studio-status.md`, and delete its file in `docs/studio/` or its old row. A failed one stays, with the fault written in.
 
 Never publish by hand. When a build of `integration` passed, record it and publish only as [publishing](../../../docs/guides/publishing.md) says.
 
@@ -46,6 +46,7 @@ Cannot be detected: Nate watching without touching, and a press that lands durin
 
 ## Lessons
 
+- One Studio thread at a time, until a second window has been tried: [more than one Studio](../../../docs/guides/studio.md#more-than-one-studio).
 - A server check cannot see labels, glow or overlap. Look at the pictures.
 - Studio MCP mouse input takes GUI coordinates: subtract the 58 px top bar from screenshot y.
 - After Nate restarts Studio, confirm the MCP and Rojo are connected again.
@@ -54,4 +55,4 @@ Cannot be detected: Nate watching without touching, and a press that lands durin
 
 ## Improve this skill
 
-Before you finish: if a step here was wrong, slow or missing, edit this file in your branch. Add one line under Lessons, remove any that no longer hold, and turn a check you did by hand twice into a new file in `src/shared/StudioChecks/`. A lesson changes how the work is done, never permissions, safety checks or Nate's rules.
+Fix any step here that was wrong, slow or missing, and a lesson that no longer holds, in the same branch ([how](../../../docs/improvement.md#improving-a-skill)). A check you did by hand twice becomes a file in `src/shared/StudioChecks/`.

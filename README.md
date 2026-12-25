@@ -50,7 +50,7 @@ Also in the game:
 | `src/shared/` | Numbers, data and rules both sides use. Tune in `src/shared/Economy.luau` and `src/shared/Config.luau` |
 | `src/server/` | Every decision: wins, cash, breaks, saves |
 | `src/client/` | Drawing, input, camera, sound |
-| `tests/` | One suite per file, on a stand-in for the engine. `bash tools/test.sh` runs them all; needs [Lune](https://github.com/lune-org/lune) 0.11.2 |
+| `tests/` | One suite per file, on a stand-in for the engine. `bash tools/test.sh claw` runs one, GitHub runs all; needs [Lune](https://github.com/lune-org/lune) 0.11.2 |
 | `art/` | Scripts that draw every toy, icon, picture and sound ([art/README.md](art/README.md)) |
 | `design/` | The economy simulation |
 | `tools/` | Previews without Studio, the Studio sync, the docs check |
