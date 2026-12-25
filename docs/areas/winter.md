@@ -5,6 +5,9 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 **Read:** the [hall plan](https://claude.ai/artifact/3oJx7c8xYnjrKpnF6WTXtz) and the [Arcade plan](https://claude.ai/artifact/C1vu6Ev7MuR7KfwMUMRQz3); [the Arcade's looks](arcade_looks.md) for an Arcade; [style and light](../reference/map-style.md).
 
 **Check:** `bash tools/test.sh winter_kit winter_shell winter_arcade arcade_stages flicker map` (`winter_shell all` and `winter_arcade all` list every flickering face); look at it with `lune run tools/winter/hall /tmp/h.json` (or `tools/winter/kit`), then `node tools/ui-preview/world.mjs /tmp/h.json /tmp/h`; an Arcade with `lune run tools/arcade/export <folder> winter` and `node tools/arcade/shoot.mjs <folder> <out> room:1,door:1`.
+**Read:** the [hall plan](https://claude.ai/artifact/3oJx7c8xYnjrKpnF6WTXtz); [style and light](../reference/map-style.md); for the tree, plants and furniture [winter props](../reference/winter-props.md).
+
+**Check:** `bash tools/test.sh winter_kit winter_decor decor flicker map`; look at it with `lune run tools/winter/kit /tmp/k.json`, then `node tools/ui-preview/world.mjs /tmp/k.json /tmp/k`.
 
 ## Rules
 
@@ -23,6 +26,13 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 - The toy machines' snow is measured from the machine that stands there (`tops`): only free, flat cells, so a new look needs nothing. It hides with a claw machine's roof while you play. The Mythic cannon has almost none, because clouds fill its top.
 - At most 1,850 pieces in an Arcade, about 900 with the meshes; phones and slow devices skip the `fine` ones. An entrance has at most 200.
 - No two faces in one plane: `tests/winter_kit` tries every shape with 12 seeds.
+- Where a prop stands is `DecorLayoutWinter`. Ask `DecorLayout.center()` and `.hallItems()`, never `MapLayout.hallItems`, for a stall or the centrepiece: winter moves the Big Smash to x 92 and puts the two stalls away.
+- At most 12 new point lights: only `winter_lamp_lit`, the tree's star and the cocoa cart cast any.
+
+## Lessons
+
+- A bough or leaf drawn as one flat slab looks like a plank. Taper it in two or three lengths, and let snow lie broken along the top.
+- Turning `Winter.enabled` on by hand and running the other suites finds tests that expect the usual hall; `tests/winter_decor` and both halves of `tests/decor` cover the rest.
 
 ## Files
 
@@ -46,3 +56,9 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 - Taller layers cost nothing: the part count follows the outline, not the height. For thicker snow raise `WinterHall.Levels`.
 - Mock players have "Reduce flashing" on, so a test of moving lights must set `calm` to 0 first.
 - To see both halves of a job, merge the other branch in a throwaway `git worktree` and render there.
+| `src/shared/DecorLayoutWinter.luau` | Pure: where every winter prop stands |
+| `src/shared/Models/WinterProps.luau` | The winter props, from `Props/Winter*`, `Props/Frost` and `Props/Santa` |
+| `src/shared/Models/WinterMeshes.luau` | Made by the bake: each mesh's place and size |
+| `src/server/WinterMesh.luau` | A prop as its meshes, once they are imported |
+| `src/server/WinterWear.luau` | Scarves and Santa hats on the cast and the statues |
+| `tools/winter/` | Previews of the kit, props and hall; the mesh bake |
