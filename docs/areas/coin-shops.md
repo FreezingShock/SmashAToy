@@ -12,6 +12,7 @@ The WEAPONS and BACKPACKS shops in the central hall, where coins buy on the spot
 - A bag cannot be bought without the ones before it, so a later stand's price is all of them.
 - What the card says is per player: the server's prompts are blank, `client/ShopStands` writes them.
 - The four round stages hold what has no coin price (gloves, the starter sack, pass and Plus bags). Nothing is sold for Robux here.
+- The building is wider than the trail and camera code assume by default: after moving or widening a shop, run `guide_trail`, `characters` (what Max's talk camera hides) and `corners`. Decor beside its ends must leave a 9 stud walk.
 
 ## Files
 
