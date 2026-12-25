@@ -269,9 +269,9 @@ Economy.Builds = {
 } :: { [string]: number }
 
 -- The Arcade's looks (shared/ArcadeStages): what a part costs to reach stage 2, 3, 4 and 5, the same for every
--- part, and what each step adds. All eleven together cost about 160 million: the long goal after the machines.
+-- part, and what each step adds. All eleven together cost about 180 million: the long goal after the machines.
 Economy.Arcade = {
-	cost = { Economy.price(4, 4.5), Economy.price(5, 15.6), Economy.price(6, 57), Economy.price(7, 70) } :: { number },
+	cost = { Economy.price(4, 3), Economy.price(5, 6), Economy.price(6, 15), Economy.price(7, 18) } :: { number },
 	gives = { sales = 0.01, damage = 0.025, gear = 0.025, toys = 0.02, crew = 0.025 } :: { [string]: number },
 }
 
@@ -293,11 +293,11 @@ Economy.Keepers = {
 -- Four levels make a tier (Tiers.luau).
 Economy.Weapon = {
 	price = {
-		{ 1, 0.2 }, { 1, 0.35 }, { 2, 0.18 }, { 2, 0.3 },
-		{ 2, 0.35 }, { 3, 0.18 }, { 3, 0.35 }, { 4, 0.18 },
-		{ 5, 0.18 }, { 5, 0.3 }, { 6, 0.22 }, { 6, 0.32 },
-		{ 7, 1 }, { 7, 1.7 }, { 7, 2.6 }, { 7, 3.8 },
-		{ 7, 5 }, { 7, 6 }, { 7, 7.5 }, { 7, 9.5 },
+		{ 1, 0.2 }, { 1, 0.3 }, { 1, 0.4 }, { 1, 0.5 },
+		{ 1, 0.6 }, { 1, 1.8 }, { 1, 4 }, { 2, 3 },
+		{ 3, 2 }, { 3, 4.4 }, { 4, 2.94 }, { 5, 1.67 },
+		{ 5, 3.67 }, { 6, 2.1 }, { 6, 4 }, { 7, 2.14 },
+		{ 7, 3.57 }, { 7, 5.71 }, { 7, 8.57 }, { 7, 12.86 },
 	},
 	damage = { 10, 14, 21, 30, 44, 64, 93, 135, 195, 283, 411, 596, 864, 1253, 1816, 2633, 3818, 4770, 5960, 7450, 9310 },
 	-- levels your best weapon already has cost this share on the others, so trying a new one is cheap
@@ -312,34 +312,37 @@ Economy.GearOrder = { "claw", "bag", "buyer", "magnet", "core", "frenzy" }
 Economy.Upgrades = {
 	-- each level polishes the dice: fewer bad rolls, and every rare roll more often (Economy.Drift)
 	claw = {
-		price = { { 1, 0.12 }, { 1, 0.2 }, { 1, 0.3 }, { 2, 0.18 }, { 2, 0.25 }, { 2, 0.35 }, { 3, 0.3 }, { 3, 0.45 }, { 4, 0.5 },
-			{ 5, 0.6 }, { 5, 0.7 }, { 6, 0.75 }, { 7, 0.9 }, { 7, 1.2 }, { 7, 1.8 } },
+		price = { { 1, 0.2 }, { 1, 0.3 }, { 1, 0.6 }, { 1, 1.2 }, { 1, 2 }, { 1, 4 }, { 2, 3.33 }, { 3, 2 },
+			{ 3, 5 }, { 4, 3.53 }, { 5, 2 }, { 5, 4.17 }, { 6, 2.5 }, { 6, 4.5 }, { 7, 2.29 } },
 		-- times how far off a toy's middle still counts (Economy.Qte)
 		reach = { 1, 1.06, 1.12, 1.18, 1.24, 1.3, 1.36, 1.42, 1.48, 1.53, 1.58, 1.63, 1.69, 1.75, 1.81, 1.87 },
 	},
-	-- 17 bags: each holds about 1.4 times the last and costs about 2.2 times as much (Nate: further apart)
+	-- 17 bags: each holds about 1.4 times the last and costs about 2 times as much, up to 9 million (Nate: further apart)
 	bag = {
-		price = { { 1, 0.14 }, { 1, 0.35 }, { 2, 0.25 }, { 2, 0.55 }, { 3, 0.35 }, { 3, 0.9 }, { 4, 0.4 }, { 4, 0.9 }, { 5, 0.6 }, { 5, 1.3 },
-			{ 6, 0.9 }, { 6, 1.8 }, { 7, 1.2 }, { 7, 2.2 }, { 7, 4 }, { 7, 7 } },
+		price = { { 1, 0.4 }, { 1, 1 }, { 1, 2.4 }, { 1, 5 }, { 2, 3.33 }, { 3, 2 }, { 3, 4 }, { 4, 2.35 },
+			{ 4, 4.71 }, { 5, 2.5 }, { 5, 5 }, { 6, 3 }, { 7, 1.71 }, { 7, 3.43 }, { 7, 6.86 }, { 7, 12.86 } },
 		-- a whole toy of the rarity you are on fits in the bag you have by then (see ToyTiers voxels). Never lower one:
 		-- a save only knows how many bags were bought
 		capacity = { 450, 650, 900, 1250, 1750, 2400, 3300, 4500, 6200, 8500, 11500, 16000, 22000, 30000, 42000, 58000, 80000 },
 	},
 	buyer = {
-		price = { { 1, 0.32 }, { 2, 0.25 }, { 2, 0.5 }, { 3, 0.7 }, { 4, 0.4 }, { 4, 0.8 }, { 5, 1.1 }, { 6, 1.2 },
-			{ 7, 1.2 }, { 7, 1.8 }, { 7, 2.7 }, { 7, 4 }, { 7, 5.5 }, { 7, 7.5 }, { 7, 10 } },
+		price = { { 1, 0.5 }, { 1, 1.2 }, { 1, 3 }, { 2, 2 }, { 2, 4 }, { 3, 2.4 }, { 3, 5 }, { 4, 3.53 },
+			{ 5, 2 }, { 5, 4.17 }, { 6, 2.5 }, { 6, 4 }, { 7, 1.71 }, { 7, 2.57 }, { 7, 4 } },
 		sellMultiplier = { 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5 },
 	},
 	magnet = {
-		price = { { 2, 0.3 }, { 3, 0.2 }, { 3, 0.3 }, { 4, 0.2 }, { 4, 0.4 }, { 5, 0.3 }, { 5, 0.6 }, { 6, 0.6 }, { 7, 1 }, { 7, 2.5 } },
+		price = { { 1, 0.6 }, { 1, 1.2 }, { 1, 2 }, { 2, 2.67 }, { 3, 2.4 }, { 4, 2.06 }, { 5, 1.5 }, { 5, 3.67 },
+			{ 6, 3 }, { 7, 2 } },
 		pull = { 1, 1.2, 1.35, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2 }, -- times how far the bag reaches for loose parts
 	},
 	core = {
-		price = { { 2, 0.4 }, { 3, 0.3 }, { 3, 0.5 }, { 3, 0.8 }, { 4, 0.5 }, { 5, 0.4 }, { 5, 0.7 }, { 6, 0.6 }, { 7, 1.2 }, { 7, 3 } },
+		price = { { 1, 2 }, { 1, 5 }, { 2, 4 }, { 3, 2.8 }, { 4, 1.76 }, { 4, 4.12 }, { 5, 2.5 }, { 6, 1.6 },
+			{ 6, 3.5 }, { 7, 2.14 } },
 		coreValue = { 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5 }, -- times what a Core sells for
 	},
 	frenzy = {
-		price = { { 2, 0.4 }, { 3, 0.25 }, { 3, 0.4 }, { 4, 0.3 }, { 4, 0.5 }, { 5, 0.3 }, { 5, 0.6 }, { 6, 0.6 }, { 7, 1.2 }, { 7, 3 } },
+		price = { { 1, 2 }, { 1, 5 }, { 2, 4 }, { 3, 2.8 }, { 4, 1.76 }, { 4, 4.12 }, { 5, 2.5 }, { 6, 1.6 },
+			{ 6, 3.5 }, { 7, 2.14 } },
 		seconds = { 6, 6.4, 6.8, 7.2, 7.6, 8, 8.4, 8.8, 9.2, 9.6, 10 }, -- how long a frenzy lasts
 	},
 }
@@ -372,7 +375,7 @@ Economy.Workers = {
 	toy = 0.02,
 	dry = 10, -- the tenth Core in a row without one is sure to have it
 	weight = { 0.6, 0.8, 1, 1.3, 1.7, 2.2, 3 }, -- of a level's price, by rarity
-	farewell = { 60, 200, 700, 2500, 8000, 24000, 90000 }, -- coins for letting one go, before its levels
+	farewell = { 200, 700, 2500, 9000, 28000, 85000, 320000 }, -- coins for letting one go, before its levels
 	room = { 20, 25, 30, 40, 50, 60 }, -- workers a player can keep
 	roomCost = { Economy.price(2, 1), Economy.price(3, 1.5), Economy.price(4, 2), Economy.price(5, 3), Economy.price(7, 2) },
 	roll = {
@@ -456,8 +459,8 @@ Economy.Drift = {
 		{ id = "divine", from = 3000000, to = 7000 },
 	},
 	-- what each kind costs, and each die past the first ones
-	price = { { 1, 0 }, { 2, 0.5 }, { 3, 0.6 }, { 4, 0.7 }, { 5, 1 }, { 6, 1.2 }, { 7, 1.5 }, { 7, 4 }, { 7, 10 } },
-	slotPrice = { { 2, 0.6 }, { 3, 1 }, { 5, 1.2 }, { 7, 3 } },
+	price = { { 1, 0 }, { 1, 1.6 }, { 2, 2.67 }, { 3, 3 }, { 4, 2.94 }, { 5, 2.5 }, { 6, 2.25 }, { 7, 2.14 }, { 7, 5 } },
+	slotPrice = { { 1, 5 }, { 3, 4 }, { 5, 3.33 }, { 7, 2.14 } },
 	cost = {} :: { number },
 	slots = {} :: { number },
 	-- a save from before kinds existed gets the kind and the number of dice it was already rolling

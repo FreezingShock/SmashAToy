@@ -36,8 +36,8 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 - Claw tickets: one is a free play on the newest machine, used automatically. A save starts with 3 and gets one every 3 minutes in the game, every minute with Roblox Plus or the older Premium. Never sold.
 - Capsules: one is a drop at Toy Drop ([card](../areas/drop.md)). A save starts with 2 and gets one for every third toy the player smashes, up to 99. Never sold.
 - Fuses: one is a round at the Toy Cannon ([card](../areas/cannon.md)), built for 44,000 coins once the claw machine is Mythic. Three come with it, then one for every frenzy started, up to 99. Never sold.
-- Keepers ([card](../areas/toys.md#keepers)): four toys bought for 14,500 to 320,000 coins that rebuild 60 seconds after each smash and pay 25% of a plain toy. `python design/economy_sim.py --keepers`: a minute spent on one earns 14 to 16% of a minute of winning toys, so a player who stops for every rebuild reaches Divine after 81 minutes instead of 67.
-- The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. The 17 bags hold 450 to 80,000 parts, each about 1.4 times the last and about 2.2 times its price (Nate, 2026-12-24: further apart). VIP's holds 25% and the members' 15% more than the best bag bought; the Infinite Black Hole pass never fills. Selling happens at the counter in your own plot.
+- Keepers ([card](../areas/toys.md#keepers)): four toys bought for 50,000 to 1.5 million coins that rebuild 60 seconds after each smash and pay 25% of a plain toy. `python design/economy_sim.py --keepers`.
+- The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. The 17 bags hold 450 to 80,000 parts, each about 1.4 times the last and about 2 times its price, 200 coins to 9 million (Nate). VIP's holds 25% and the members' 15% more than the best bag bought; the Infinite Black Hole pass never fills. Selling happens at the counter in your own plot.
 
 ## Progression
 
@@ -48,6 +48,7 @@ A new Arcade is empty and is bought thing by thing with buttons on the floor ([c
 Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, Cosmic (`src/shared/Tiers.luau`), a fifth of the levels each. A new tier changes how the thing looks, in the menu and in the world.
 
 - **Weapons**, 20 levels each, on their own (`Economy.Weapon`). Each tier adds 5% chance of a double hit, or takes 6% off the recharge of weapons that have one. A new weapon arrives at the start of your best one's tier, and levels your best weapon already has cost a quarter on the others, so switching is never a setback.
+- **Costs**: up to 10 million (Mini Nuke).
 - **Gear**: claw, bag, buyer deal, parts magnet, Core cracker, frenzy battery (`Economy.Upgrades`).
 - **Workers** are rolled in the Worker Chute with tickets found in Cores (`Economy.Workers`): 21 kinds in seven rarities, up to 5 stars, a trait, 10 levels. Four work at once, 20 fit at first.
 - **Prices** are written as minutes of play at a rarity, `{ 5, 0.7 }` = 0.7 minutes at Legendary, times a yardstick for what a player earns there (`Economy.Income`, set below real earnings). The table is fixed: a price never follows the player's own income, so hoarding cannot change it. After a payout change, run the sim; raising `Economy.Income` to match would raise every price with it.

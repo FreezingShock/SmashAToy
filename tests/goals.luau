@@ -130,6 +130,7 @@ for _, tool in Tools.List do
 end
 -- at the top of the claw, the cheapest thing left
 local top = { tier = #Economy.ToyTiers, clawStage = #Economy.ToyTiers[#Economy.ToyTiers].stageCost + 1 }
+top.upgrades = {}
 unlock = Goals.unlock(state(top))
 check(unlock.name == "Hammer level 1" and unlock.focus.tab == "tools" and unlock.focus.item == "hammer", "cheapest: " .. unlock.name)
 top.tools, top.toolLevels, top.upgrades = all, maxed, {}

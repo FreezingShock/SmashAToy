@@ -227,7 +227,7 @@ check(#toyFolder:GetDescendants() == before, "server rejects out-of-reach swings
 
 -- the save tests below want a bat and a nuke owned (every tool is tried in the arsenal suites)
 rejoin(function(data)
-	data.coins = 1000000
+	data.coins = 100000000
 end)
 for _, id in { "bat", "nuke" } do
 	toServer:FireServer("buyTool", id)

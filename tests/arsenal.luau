@@ -48,7 +48,7 @@ return function(part: number, of: number)
 
 		-- rejoin with a rich save that owns nothing yet, then buy every tool
 		rejoin(function(data)
-			data.coins = 1000000
+			data.coins = 100000000
 		end)
 		for _, tool in Tools.List do
 			if tool.cost > 0 then
@@ -83,7 +83,7 @@ return function(part: number, of: number)
 	else
 		-- part 1 checks the buying; here they are already owned
 		rejoin(function(data)
-			data.coins = 1000000
+			data.coins = 100000000
 			for _, tool in Tools.List do
 				data.tools[tool.id] = true
 			end

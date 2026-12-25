@@ -18,15 +18,15 @@ do
 		check(weapons[i - 1].cost <= weapons[i].cost, "weapons are cheapest first")
 	end
 
-	local list, total = ShopBuy.maxWeapons(save(500))
-	check(#list == 2 and total == 420, `BUY MAX takes nunchucks and bat (the hammer is free) with 500, not {#list} for {total}`)
-	check(ShopBuy.station(save(500), "tool").buy.text == "BUY 2 WEAPONS", "and says so")
-	check(ShopBuy.station(save(0), "tool").buy.count == 0 and ShopBuy.station(save(0), "tool").price == 120, "with no coins it shows the next price")
+	local list, total = ShopBuy.maxWeapons(save(2000))
+	check(#list == 2 and total == 1500, `BUY MAX takes nunchucks and bat (the hammer is free) with 2,000, not {#list} for {total}`)
+	check(ShopBuy.station(save(2000), "tool").buy.text == "BUY 2 WEAPONS", "and says so")
+	check(ShopBuy.station(save(0), "tool").buy.count == 0 and ShopBuy.station(save(0), "tool").price == 300, "with no coins it shows the next price")
 
 	local poor = ShopBuy.item(save(10), "tool", "bat")
-	check(poor.price == 300 and poor.buy.act == "buy" and poor.note == "NOT ENOUGH YET", "a weapon too dear keeps its price")
+	check(poor.price == 1200 and poor.buy.act == "buy" and poor.note == "NOT ENOUGH YET", "a weapon too dear keeps its price")
 	local rich = ShopBuy.item(save(100000), "tool", "bat")
-	check(rich.max.count > 0 and rich.max.price <= 100000 and rich.max.price > 300, "MAX buys it and its levels")
+	check(rich.max.count > 0 and rich.max.price <= 100000 and rich.max.price > 1200, "MAX buys it and its levels")
 	local owned = save(1e12)
 	owned.tools.bat, owned.toolLevels.bat = true, #Economy.Weapon.cost
 	check(ShopBuy.item(owned, "tool", "bat").status == "MAXED", "a finished weapon says so")
@@ -58,15 +58,15 @@ local function press(prompt: any)
 	Mock.step(0.1)
 end
 
-data.coins = 500
+data.coins = 2000
 press(tools.MaxStation.ShopMaxAllPoint.ShopMaxAll)
-check(data.tools.nunchucks and data.tools.bat and not data.tools.drill and data.coins == 80, `BUY MAX bought two, {data.coins} left`)
+check(data.tools.nunchucks and data.tools.bat and not data.tools.drill and data.coins == 500, `BUY MAX bought two, {data.coins} left`)
 press(tools.Stand_drill.ShopItemPoint.ShopBuy)
-check(not data.tools.drill and data.coins == 80, "too few coins buys nothing")
+check(not data.tools.drill and data.coins == 500, "too few coins buys nothing")
 
 data.coins = 100000
 press(tools.Stand_drill.ShopItemPoint.ShopBuy)
-check(data.tools.drill and data.coins == 99500, "E on a stand buys it")
+check(data.tools.drill and data.coins == 97000, "E on a stand buys it")
 local before = data.toolLevels.drill or 0
 press(tools.Stand_drill.ShopItemPoint.ShopBuy)
 check(data.toolLevels.drill == before + 1, "E on an owned weapon upgrades it once")
@@ -74,7 +74,7 @@ press(tools.Stand_drill.ShopItemPoint.ShopMax)
 check(data.toolLevels.drill > before + 1, "F upgrades it as far as the coins go")
 data.coins = 1e7
 press(tools.Stand_saw.ShopItemPoint.ShopMax)
-check(data.tools.saw and data.toolLevels.saw > data.toolLevels.drill and data.coins < 1e7 - 700, "F on a new weapon buys and levels it")
+check(data.tools.saw and data.toolLevels.saw > data.toolLevels.drill and data.coins < 1e7 - 6000, "F on a new weapon buys and levels it")
 
 -- bags: the bench for bags has to be built first
 data.built = data.built or {}
@@ -100,7 +100,7 @@ check(not bags.Stand_blackhole.ShopItemPoint:FindFirstChild("ShopMax"), "and off
 Mock.game:GetService("ReplicatedStorage").ToServer:FireServer("sync")
 Mock.step(1)
 check(tools.Stand_bat.ShopItemPoint.ShopBuy.ActionText == "UPGRADE", "an owned weapon's card offers an upgrade")
-check(tools.Stand_rocket.ShopItemPoint.ShopBuy:GetAttribute("ShopBig") == 5500, "an unowned one shows its price")
+check(tools.Stand_rocket.ShopItemPoint.ShopBuy:GetAttribute("ShopBig") == 1200000, "an unowned one shows its price")
 check(bags.Stand_blackhole.ShopItemPoint.ShopBuy.ActionText == "OPEN SHOP", "the pass bag's button shows the pass in the SHOP")
 
 -- nothing of a side wall comes through the backs of the stands against it
