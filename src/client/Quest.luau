@@ -1,5 +1,5 @@
 -- The guide card above the tools: a prize ticket (Ticket.luau) with the step of the loop, how far
--- along it is and one button that helps. A tap opens the whole loop and the next unlock over it.
+-- along it is and one button that helps. It is kept small (Nate): a tap opens the whole loop and the next unlock over it.
 -- What it says is decided in shared/Goals; everything here is updated in place, never rebuilt, so
 -- a press is not lost when the coins change.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -85,8 +85,8 @@ local PIP_FACES = { done = "lime", now = "yellow", later = "violet" }
 function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions): Quest
 	local compact = layout.compact
 	local width, height = layout.hint.width, layout.hint.height
-	local medal = if compact then height + 8 else math.min(height, 100)
-	local buttonWidth, buttonHeight = if compact then 92 else 136, if compact then 36 else 60
+	local medal = height + 8
+	local buttonWidth, buttonHeight = if compact then 80 else 100, if compact then 30 else 40
 
 	local root = Ui.clear({ Name = "Next", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.hint.bottom),
 		Size = UDim2.fromOffset(width, height), Visible = false, Parent = parent })
@@ -102,64 +102,65 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 
 	local left = medal / 2 + (if compact then 6 else 10)
 	local textWidth = ticketWidth - left - buttonWidth - (if compact then 16 else 26)
-	-- its rows, from the top: the four steps (not on a phone), the words, and the bar with its count inside
-	local pipHeight, pipGap = 30, 6
-	local wordsHeight = if compact then 17 else 26
-	local barHeight = if compact then 14 else 22
-	local rowGap = if compact then 6 else 4
-	local top = math.floor((height - (if compact then 0 else pipHeight + rowGap) - wordsHeight - rowGap - barHeight) / 2)
-	local pipMiddle = top + math.floor(pipHeight / 2)
-	local wordsTop = if compact then top else top + pipHeight + rowGap
+	-- two rows: the words, and the bar with its count inside. The four steps are on the strip above
+	local wordsHeight = if compact then 15 else 22
+	local barHeight = if compact then 12 else 16
+	local rowGap = if compact then 3 else 5
+	local wordsTop = math.floor((height - wordsHeight - rowGap - barHeight) / 2)
 	local barTop = wordsTop + wordsHeight + rowGap
-	local each = math.floor((textWidth - pipGap * (#Goals.Steps - 1)) / #Goals.Steps)
-	local function pipX(place: number): number
-		return left + (place - 1) * (each + pipGap) + each / 2
-	end
-
-	-- the four steps in a row; phones have no room and show them in the drawer
-	local pips: { { frame: Frame, face: ({ Color3 }) -> (), label: TextLabel, tick: Frame } } = {}
-	if not compact then
-		for i, step in Goals.Steps do
-			local pip, face = plaque({ Name = `Pip{i}`, AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset(pipX(i), pipMiddle), Size = UDim2.fromOffset(each, pipHeight - 3),
-				ZIndex = 2, Parent = body })
-			local label = plain(Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = 21, Text = step.name,
-				ZIndex = 4, Parent = pip }))
-			local tick = iconHolder(pip, 20, UDim2.new(0, 2, 0, 1), Vector2.new(0.5, 0.5))
-			setIcon(tick, "check")
-			tick.ZIndex = 5
-			Tooltip.attach(pip, function()
-				return Tips.step(i)
-			end, { side = "top" })
-			pips[i] = { frame = pip, face = face, label = label, tick = tick }
-		end
-	end
 
 	local words = plain(Ui.text({ Name = "Words", Position = UDim2.fromOffset(left, wordsTop),
 		Size = UDim2.fromOffset(textWidth, wordsHeight), FontFace = Theme.Fonts.body,
-		TextSize = if compact then 17 else 22, TextScaled = true, ZIndex = 3, Parent = body }))
-	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 17 else 22, Parent = words })
+		TextSize = if compact then 15 else 17, TextScaled = true, ZIndex = 3, Parent = body }))
+	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 15 else 17, Parent = words })
 
 	-- the bar fills the column, and its count is written large across the middle of it
 	local track = Ui.clear({ Name = "Track", Position = UDim2.fromOffset(left, barTop),
 		Size = UDim2.fromOffset(textWidth, barHeight), ZIndex = 3, Parent = body })
 	local _, setBar = Ui.bar(track, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
-	local countRow, setCount, count = Amount.new(body, { size = if compact then 14 else 18, outline = 0.18,
+	local countRow, setCount, count = Amount.new(body, { size = if compact then 12 else 14, outline = 0.18,
 		align = Enum.HorizontalAlignment.Center, props = { Name = "Tally", Position = UDim2.fromOffset(left, barTop),
 			Size = UDim2.fromOffset(textWidth, barHeight), ZIndex = 5 } })
 	count.Name = "Count"
 	local seal, recolorSeal = Ticket.seal(root, Theme.Faces.cyan, medal, Badges.of({ step = Goals.Steps[1].id }))
 	seal.Position = UDim2.new(0, medal / 2, 0.5, 0)
 	local picture = iconHolder(seal, math.floor(medal * 0.62), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
-	local alert = Ui.badge(seal, if compact then 18 else 24, UDim2.fromScale(0.86, 0.14))
+	local alert = Ui.badge(seal, if compact then 16 else 20, UDim2.fromScale(0.86, 0.14))
 
-	-- what to save for, always in sight: a thin tab on top of the card -----------------
+	-- the strip on top of the card, in the same frame and color so the two read as one piece: the four
+	-- steps of the loop as small icons, then what to save for ---------------------------
 	local savingHeight = layout.hint.saving
-	local savingWidth = if compact then 270 else 400
-	local saving, savingBody = Anim.tile({ Name = "Saving", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 1),
-		Size = UDim2.fromOffset(savingWidth, savingHeight), Visible = false, Parent = root }, { hover = 1.02, press = 0.97 })
+	local stripHeight = savingHeight + 6
+	local strip = Ui.clear({ Name = "Strip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, medal / 2, 0, 4),
+		Size = UDim2.fromOffset(ticketWidth, stripHeight), Parent = root })
+	local _, recolorStrip = Ticket.body(Ui.clear({ Size = UDim2.fromScale(1, 1), Parent = strip }), ticketWidth, stripHeight, Theme.Faces.cyan)
+	local pipSize, pipGap = savingHeight, 3
+	local pipsLeft = medal / 2 + 4 -- clear of the seal, which reaches up beside it
+	local function pipX(place: number): number
+		return pipsLeft + (place - 1) * (pipSize + pipGap) + pipSize / 2
+	end
+	local pips: { { frame: Frame, face: ({ Color3 }) -> (), icon: Frame, tick: Frame } } = {}
+	for i, step in Goals.Steps do
+		local pip, face = plaque({ Name = `Pip{i}`, AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(pipX(i), stripHeight / 2), Size = UDim2.fromOffset(pipSize, pipSize), ZIndex = 4, Parent = strip })
+		local icon = iconHolder(pip, pipSize - 4, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+		setIcon(icon, step.icon)
+		icon.ZIndex = 5
+		local tick = iconHolder(pip, math.floor(pipSize * 0.6), UDim2.fromScale(0.85, 0.82), Vector2.new(0.5, 0.5))
+		setIcon(tick, "check")
+		tick.ZIndex = 6
+		Tooltip.attach(pip, function()
+			return Tips.step(i)
+		end, { side = "top" })
+		pips[i] = { frame = pip, face = face, icon = icon, tick = tick }
+	end
+
+	local savingLeft = pipsLeft + #Goals.Steps * (pipSize + pipGap) + 4
+	local savingWidth = ticketWidth - savingLeft - 6
+	local saving, savingBody = Anim.tile({ Name = "Saving", Position = UDim2.fromOffset(savingLeft, 3),
+		Size = UDim2.fromOffset(savingWidth, savingHeight), Visible = false, ZIndex = 4, Parent = strip }, { hover = 1.02, press = 0.97 })
 	savingBody.BackgroundColor3 = C.window
-	local savingSize = if compact then 12 else 17
+	local savingSize = if compact then 11 else 14
 	local savingIcon = iconHolder(savingBody, savingHeight - 2, UDim2.fromOffset(3, 1))
 	local nameWidth = math.floor(savingWidth * 0.56)
 	local savingName = plain(Ui.text({ Name = "SavingName", Position = UDim2.fromOffset(savingHeight + 4, 0),
@@ -235,7 +236,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			return
 		end
 		open = on
-		saving.Visible = not on and saving:GetAttribute("Wanted") == true -- the drawer says it in full
+		strip.Visible = not on -- the drawer says it in full
 		if on then
 			drawer.Visible = true
 		else
@@ -344,6 +345,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		if moved then
 			recolor(Theme.Faces[step.face])
 			recolorSeal(Theme.Faces[step.face], Badges.of({ step = step.id }))
+			recolorStrip(Theme.Faces[step.face])
 		end
 		setIcon(picture, step.icon)
 		words.Text = if compact then new.short else new.words
@@ -356,18 +358,19 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			elseif string.match(said, "TICKETS?$") then "ticket" else "")
 		-- with neither a bar nor a count, the words take the middle of the space
 		local alone = new.progress == nil and said == ""
-		words.Position = UDim2.fromOffset(left, if alone then math.floor((wordsTop + barTop + barHeight - wordsHeight) / 2) else wordsTop)
+		words.Position = UDim2.fromOffset(left, if alone then math.floor((height - wordsHeight) / 2) else wordsTop)
 		local order = Goals.order(s)
 		local rank = table.find(order, new.step) :: number
 		for i, pip in pips do
 			local place = table.find(order, i) :: number
-			pip.frame.Position = UDim2.fromOffset(pipX(place), pipMiddle)
 			local kind = if i == new.step then "now" elseif place < rank then "done" else "later"
-			pip.face(Theme.Faces[PIP_FACES[kind]])
+			pip.frame.Position = UDim2.fromOffset(pipX(place), stripHeight / 2)
+			-- the current one stands taller than its neighbors
+			local size = if kind == "now" then pipSize + 4 else pipSize - 2
+			pip.frame.Size = UDim2.fromOffset(size, size)
+			pip.icon.Position = UDim2.fromScale(0.5, 0.5)
+			pip.face(Theme.Faces[if kind == "later" then "grey" else PIP_FACES[kind]])
 			pip.tick.Visible = kind == "done"
-			-- the current one stands taller than its neighbours
-			pip.frame.Size = UDim2.fromOffset(each, if kind == "now" then pipHeight + 2 else pipHeight - 3)
-			pip.label.TextSize = if kind == "now" then 23 else 21
 			if moved and kind == "now" then
 				Anim.punch(pip.frame)
 			end
@@ -395,7 +398,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		end
 		local goingFor = Goals.saving(s, new)
 		saving:SetAttribute("Wanted", goingFor ~= nil)
-		saving.Visible = goingFor ~= nil and not open
+		saving.Visible = goingFor ~= nil
 		if goingFor then
 			setIcon(savingIcon, goingFor.icon)
 			savingName.Text = goingFor.name
@@ -438,8 +441,8 @@ function Quest.spot(): (number?, number, number)
 		return nil, 0, 0
 	end
 	local at = root.AbsolutePosition - gui.AbsolutePosition
-	local tab = root:FindFirstChild("Saving")
-	local extra = if tab and tab:IsA("GuiObject") and tab.Visible then tab.AbsoluteSize.Y else 0
+	local tab = root:FindFirstChild("Strip")
+	local extra = if tab and tab:IsA("GuiObject") and tab.Visible then tab.AbsoluteSize.Y * 0.85 else 0
 	return at.X, at.X + root.AbsoluteSize.X, at.Y - extra
 end
 

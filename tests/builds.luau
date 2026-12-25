@@ -247,7 +247,7 @@ do
 		end
 		return n
 	end
-	eye.CFrame = roblox.CFrame.lookAt(back + up * 7, at("bench") + up * 3)
+	eye.CFrame = roblox.CFrame.lookAt(back + up * 7, at("bench") + up * 1)
 	Mock.step(2)
 	check(shown() == 1, "with no room under the health bar only the nearer one shows")
 	eye.CFrame = roblox.CFrame.lookAt(back + up * 7, at("bench") + up * 9)
