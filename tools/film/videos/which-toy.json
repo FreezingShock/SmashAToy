@@ -1,0 +1,35 @@
+{
+ "id": "which-toy",
+ "voice": "granny",
+ "title": "Which toy will I get?",
+ "music": "token_lounge",
+ "hook": "come to *granny,* | little one",
+ "hook_read": "Come to granny, little one.",
+ "cuts": [
+  {"shot": "C1", "from": "phase=drop-0.2", "len": 1.9},
+  {"shot": "C1", "from": 3.2, "len": 1.6, "title": true, "in": "whip"},
+  {"shot": "C1", "from": "phase=carry+0.7", "len": 2.2, "in": "punch", "say": "don't you *dare* drop him"},
+  {"shot": "C1", "from": "shown-3.4", "len": 2.5, "in": "flash", "say": "ooh, i can't *look!*"},
+  {"shot": "C5", "from": "win-3", "len": 2.2, "in": "whip", "say": "bounce, bounce, you *silly* thing"},
+  {"shot": "C5", "from": "shown-2.5", "len": 1.6, "in": "punch"},
+  {"shot": "C6", "from": "phase=fly-1", "len": 1.9, "in": "whip", "say": "in my day, we used a *cannon*"},
+  {"shot": "C6", "from": "shown-2.1", "len": 1.9, "in": "flash", "say": "he's *lovely.* shall we smash him?"}
+ ],
+ "outro": {
+  "line": "coming soon on *Roblox*",
+  "search": "Smash a Toy",
+  "read": "Smash a Toy, dears! Coming soon on Roblox."
+ },
+ "cover": {
+  "at": 0.3,
+  "text": "come to *granny,* | little one"
+ },
+ "captions": {
+  "tiktok": "claw, drop or cannon? #roblox #robloxgames #satisfying #smashatoy",
+  "instagram": "claw, drop or cannon?\n\nSmash a Toy is coming soon on Roblox.\n#roblox #robloxgames #satisfying #smashatoy",
+  "youtube": {
+   "title": "Which toy will I get? #shorts",
+   "description": "claw, drop or cannon?\nSmash a Toy is coming soon on Roblox. #roblox #shorts"
+  }
+ }
+}

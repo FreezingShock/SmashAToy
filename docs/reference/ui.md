@@ -1,0 +1,131 @@
+# UI design system
+
+Source of truth: the [design file](https://claude.ai/artifact/8snJYksyhZADdL6WU3opUi) (menu, side buttons and shop, desktop and phone). Nate asked for it on 2026-12-22: many good fonts, colorful text, neon glow, Roblox's newer text features. 
+
+## The look: arcade cabinet
+
+Everything is cut from square blocks, like the toys: corners go in steps, never curves.
+
+| Piece | Use | Notes |
+|---|---|---|
+| Window | `Panels.frame`, or `Ui.window` without a header | thick cabinet, neon tube and corner brackets in the screen's color, bulbs, arcade carpet |
+| Card | `Ui.card(props, color)` returns the card and a setter for its rim | any item, toy, row or pop-up |
+| Rim only | `Ui.rim(frame, color)` returns the setter | for a frame you already have; the frame needs `Ui.round(9, frame)` |
+| Button | `Ui.button`, `Ui.sideButton` | the color and dark lip come from `Theme.Faces`; an icon alone sits in the middle, `together` keeps it beside the words |
+| Bar, coins | `Ui.bar`, `Ui.coins` | block-cut bar in a metal frame, gold-rimmed wallet |
+| Label | `Tag.new(parent, spec, textSize)` | pixel tag for every rarity, trait, size, bonus, name and badge; see [Labels](#labels) |
+| One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, the next step |
+| Small news | `Hud.toast(message, tone, { kind = ... })` | a prize ticket; see [Pop-ups](hud.md#pop-ups) |
+| Limit | `Ring.new(parent, size, color)` returns `root` and `set(share)` | a ring of blocks that empties clockwise: what is left of a whole. Boost badges (`Boosts.luau`); use it for cooldowns and caps |
+| "To continue" | `ContinuePanel.new(parent, compact, color, note?)` | `RevealCards` gives it to every machine |
+| Big moment | `Hud.banner({ kind = ... })` | a marquee with bulbs; see [Pop-ups](hud.md#pop-ups) |
+| Badge behind an icon | `Ticket.seal(parent, face, size, Badges.of({ ... }))` | the shape says what it is; see [Badges](hud.md#badges) |
+| Bag picture | `Icons.bag(index)` | the bag's own icon, or the plain bag until it has one |
+| Picture | `Art.new(name, props)`, `Art.tile(name, props)` | check `Art.ready(name)` and draw something plain when it says no |
+
+Ready but not placed yet: `stage` (inside of a prize cabinet), `shelf` (lit board), `ticket` (list button). Grey pictures are tinted with `ImageColor3`.
+
+**Adding a picture.** Frames are functions in `art/ui/kit.py`, voxel figures in `art/ui/scenes.py`. Run `python3 art/ui/build.py [name]` (needs numpy and Pillow), add the name to `src/shared/ArtIds.luau` as 0, and use it through `Art`.
+
+**Uploading.** [Upload](../guides/uploading.md) the changed files of `art/ui/out/`; `ids.py apply` fills `ArtIds.luau`. Nothing else changes.
+
+See any screen without Studio: [previews](../guides/previews.md#screens).
+
+## Labels
+
+`src/client/Tag.luau` draws every label: a block-cut tag with an icon, a word and, when there is one, a number in a dark socket. Every trait and size has its own face colors and edge trim (`THEMES`, keyed `trait_<id>` or `size_<id>`). Rarity tags stay plain: Nate wants no squares on them.
+
+- Kinds (color, icon, sparkle) are one line each in `KINDS`; a new label picks one or adds one. `Tag.rarity(name)`, `Tag.trait(id)` and `Tag.size(id)` fill in a toy's own.
+- A job label is `Tag.job(id)` (skill `make-label`).
+- A new trait or size needs a `THEMES` entry. Leave half the tag's height under it for the trim.
+- Show a toy's trait or size as a tag wherever it appears. Over a toy in the world, `Aura.sign` makes the billboard and `Tag.sign` dresses it (`src/client/Auras.luau` calls it).
+- Center a row of tags under what it belongs to.
+- A tag only says something that happened. The claw's reveal shows rarity, trait, size, double roll, machine bonus and new, first of its rarity or first win.
+- Don't draw a label of your own with `Ui.box` and text. Specs use `tag =`, because tests read `kind = "..."` as a pop-up kind.
+- On a reveal the labels are one row; the size and trait pictures stand level with the name, never in the corners (Nate).
+
+Hover cards: [tooltips](tooltips.md).
+
+## Odds
+
+- "1 in N" is written by `Pool.oneIn` and nothing else; `Tag.odds(rarity, chance)` is the label with both.
+- A reveal says it on `OddsPlate`: the number rolls up on wheels while the plate climbs from Common to the toy's own rarity. `OddsRoll` sets the pace: the exponent climbs evenly, so each ten times rarer gets the same time. Never ease the number itself, or it leaps over whole sizes.
+- `RarityDress.new(host, w, h, compact)` makes any plate richer with its rarity: studs, glow, second frame, wings, running lights, a frame of all seven colors. Put the words at a ZIndex over its `front` (5). A tall card passes `scene` too: a crest and a moving scene of its own for all 15 rarities (`RarityScene`), as the claw's toy card does.
+- A toy is revealed in its own rarity, not its machine's (`Reveal.luau`): every machine holds all seven.
+
+## Preloading pictures
+
+[Its own page](preload.md): read it before adding a picture.
+
+## Title screen
+
+`Menu.luau`: logo, PLAY, the STORE and MY STUFF shelves, the title's own pages (`PAGES`). All but PLAY open over the title (gamepad B backs out). PLAY flies the camera into the character. A newcomer gets PLAY and SETTINGS only. `Panorama.luau` tours `src/shared/Tour.luau`.
+
+## Fonts
+
+Nate chose these on 2026-12-22 from mock-ups. They live in `src/shared/Fonts.luau` only; screens read it as `Theme.Fonts`, signs in the world directly.
+
+| Use | Role | Font | Asset id |
+|---|---|---|---|
+| Window titles | `sign` | Monoton | 12187374098 |
+| REBIRTH | `grand` | Playfair Display Black | 12187374765 |
+| Headers | `heading` | Bungee Inline | 12187370000 |
+| Coins, prices, counts, percentages, timers | `value` | Teko Bold | 12187376174 |
+| Buttons, side labels | `button` | Londrina Solid Heavy | 113086061264643 |
+| Hit words | `hit` | Bangers | |
+| Item names, world signs | `name` | Fredoka One | |
+| Small hints | `hint` | Silkscreen | 12187371840 |
+| Sentences | `body` | Nunito Bold | |
+| Character talk | `talk` | Lora SemiBold | 12187366657 |
+
+`Ui.button` switches to `value` by itself when its text is only a number or price. Teko is small for its TextSize, so `Ui.text` and `Ui.value(label, size)` enlarge it (`Theme.Value`): write the size you would give any other font, and pass a TextScaled number's limit through `Ui.valueSize`. A number gets `value`, never `hint`: Silkscreen's 4 looks like a 9 when small. To compare fonts, add a set to `tools/ui-preview/fonts.json` and give its name to `dump`, `talk` or `popups` as the last argument.
+
+## Color meaning
+
+lime play and buy · cyan equip and prizes · yellow coins, titles and upgrades · pink brand and shop · orange tools · violet toy book and settings · mint rewards · red close and danger · grey unavailable
+
+Colored words in a sentence: `src/client/Rich.luau`, with RichText on. `Rich.tone(hue)` is a name in its item's color, `Rich.marks(text, color)` picks out the numbers and words like "double", `Rich.paint` does one word. In the shop: coins gold, time blue, gains green, tools orange, old prices red.
+
+Rarity colors come from `src/shared/Rarity.luau`. Put a rarity name on a solid plate: Rare and Epic text is too dark on a loose background.
+
+## Roblox limits (checked 2026-12-22)
+
+- `UIShadow` with Mode = Text gives a real text glow. Outlines cast no glow.
+- Shadow color is ignored when RichText is on.
+- Stay under 100 shadows and 300 strokes on screen.
+- There is no letter spacing.
+
+Sources: DevForum 4934553, 4846594.
+
+## Shine
+
+`src/client/Shine.luau` makes things worth looking at glint: `Shine.group(holder)` gives `glint`, `sparkles`, `motes` and `chase` (lights round an edge); `Shine.burst` throws blocks once. All of it is square blocks on one clock that stops when nothing shines. Set `group.lit = false` for what is out of sight. "Reduce flashing" and reduced motion make nothing at all, and a change counts at once in an open window; and the particles setting sets the number of sparkles. Keep it for deals, prices and rewards: if everything shines, nothing does.
+
+## Animation
+
+All UI motion lives in `src/client/Anim.luau`. Call it; don't make UI tweens of your own. World motion (claw, effects) is not covered.
+
+Free, with nothing to call:
+- `Ui.button` and `Ui.sideButton`: hover, press, release, gamepad selection.
+- `Ui.window`: pops in when made and whenever `Visible` turns on.
+- `Ui.bar`: glides to its new fill.
+
+| Need | Call |
+|---|---|
+| Clickable card, chip or slot | `Anim.tile(props, feel)` returns the button and a centred body for the visuals |
+| Your own button shape | `Anim.button(button, body, feel)` |
+| Open or close something | `Anim.open(obj)`, `Anim.close(obj)` (destroys), `Anim.show(obj)`, `Anim.hide(obj)` |
+| Items arriving in turn | `Anim.stagger(list)`, only for new content, not every redraw |
+| Stamp; a piece of a whole | `Anim.stamp`, `unstamp`; `cell`, `enter`, `exit` |
+| Roll a strip out or up, switch a sign off | `Anim.roll(obj, width)`, `Anim.switchOff(obj, done)` |
+| Glide to a new place | `Anim.moveTo(obj, position)` |
+| Slide in without resizing | `Anim.slide(obj, Vector2.new(0, 40))` |
+| Something changed, or "no" | `Anim.punch(obj)`, `Anim.wiggle(obj)`, `Anim.shake(obj)` |
+| Words too long for their space | `Anim.pan(obj, from, to, seconds)` in a clipped frame |
+| Ongoing attention | `Anim.breathe(obj)`, `Anim.sway(obj)`, `Anim.stop(obj)`; `Anim.shimmer(obj)` is the sway for anything with stars or rays on it |
+| Coins and other numbers | `Ui.setCoins(label, n)` or `Anim.count(label, n, format)` |
+| Less motion | Roblox's own reduced motion setting, or `Anim.setReducedMotion(on)`; the game's Reduce flashing setting stops the sign flicker, `shimmer` and `drift` (`Anim.setCalm`), at once in an open window |
+
+- Never rebuild a button because the coins changed: a worker changes them many times a second, and a press on a button that is replaced in between is lost. Update it in place (`setFace`, `label.Text`), or guard the rebuild with `Panels.changes()`. `tests/shop.luau` opens every window and fails if coins replace a button; add a new window to its list.
+- Scaling grows from the AnchorPoint, so centre the anchor. Layouts (lists, grids) ignore it: animate a centred child, as `Anim.tile` does.
+- An object that already has a `UIScale` can only be moved or rotated (`slide`, `sway`).
