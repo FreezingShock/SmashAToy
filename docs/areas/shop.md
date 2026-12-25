@@ -69,7 +69,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/client/ShopCart.luau` | The cart and its page |
 | `src/client/ShopParts.luau` | Tiles, ribbons and strips |
 | `src/client/ShopTab.luau` | The section buttons |
-| `src/client/Shine.luau` | Glints, sparkles, motes, running lights, bursts |
+| `src/client/Shine.luau` | Glints, sparkles, motes, running lights, bursts; `light(on)` |
 | `src/client/Upgrades.luau` | The UPGRADES window |
 | `src/client/UpgradeStage.luau` | The podium in UPGRADES and ITEMS, and its animations |
 | `src/server/GearStands.luau` | The Arcade furniture gear stands on, its plates and prompts |

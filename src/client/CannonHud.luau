@@ -11,6 +11,7 @@ local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
 local Anim = require(script.Parent.Anim)
 local ClawHud = require(script.Parent.ClawHud)
+local Controls = require(script.Parent.Controls)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -126,8 +127,10 @@ function CannonHud.open(rarity: string, color: Color3, skip: () -> ())
 	timer.AnchorPoint, timer.Position, timer.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, pick(18, 28), 0.5, 0), 3
 	live.clock, live.clockRim, live.clockBox = Ui.text({ Position = UDim2.fromScale(0.34, 0), Size = UDim2.fromScale(0.64, 1), FontFace = Theme.Fonts.value,
 		TextSize = pick(20, 34), TextColor3 = C.gold, Text = "", ZIndex = 2, Parent = box }), rim, box
-	live.skip = Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = pick(UDim2.fromOffset(96, 46), UDim2.fromOffset(150, 66)),
-		anchor = Vector2.new(1, 0), position = pick(UDim2.new(1, -20, 0, 12), UDim2.new(1, -34, 0, 28)), textSize = pick(21, 32) }, skip).root
+	local skip = Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = pick(UDim2.fromOffset(96, 46), UDim2.fromOffset(150, 66)),
+		anchor = Vector2.new(1, 0), position = pick(UDim2.new(1, -20, 0, 12), UDim2.new(1, -34, 0, 28)), textSize = pick(21, 32) }, skip)
+	Controls.badge(skip, "skip", { corner = "bottomLeft" })
+	live.skip = skip.root
 	live.skip.Visible = false
 end
 
@@ -141,16 +144,19 @@ function CannonHud.phase(name: string)
 	live.skip.Visible = name == "fly" or name == "dice"
 	live.windBox.Visible = name ~= "dice" -- each ball has its own, shown when its turn comes
 	live.layer.Visible = aiming or name == "dice" or name == "fly" or name == "miss"
-	local last = UserInputService:GetLastInputType()
 	if aiming then
-		ClawHud.tip(if last ~= nil and string.find(last.Name, "Gamepad") then "Aim with the stick. Hold A to charge, let go to fire."
-			elseif UserInputService.TouchEnabled then "Hold where you want to shoot. Let go to fire."
-			else "Hold where you want to shoot, let go to fire.")
+		ClawHud.tip(function(device)
+			if device == "pad" then
+				return { "Aim with the stick.", { "action", "hold to charge, let go to fire" } }
+			elseif device == "touch" then
+				return "Hold where you want to shoot. Let go to fire."
+			end
+			return { "Aim with the mouse.", { "action", "hold to charge, let go to fire" } }
+		end)
 	elseif name == "dice" then
-		ClawHud.tip(if last ~= nil and string.find(last.Name, "Gamepad") then "Press A to skip to the first ball" elseif UserInputService.TouchEnabled then "Tap to skip to the first ball"
-			else "Click to skip to the first ball")
+		ClawHud.tip({ { "action", "skip to the first ball" } })
 	elseif name == "fly" then
-		ClawHud.tip("")
+		ClawHud.tip(nil)
 	end
 end
 

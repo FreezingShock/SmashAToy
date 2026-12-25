@@ -3,8 +3,10 @@
 -- card that plays a machine and the card that upgrades it feel the same. The curves are in PromptAnim.
 --
 --   local body = PromptBody.new(card, color)       `card` is centered on its anchor
---   PromptBody.step(body, dt, wantOpen, style)     every frame; body.open runs from 0 (gone) to 1
+--   PromptBody.step(body, dt, wantOpen)            every frame; body.open runs from 0 (gone) to 1
 --   PromptBody.punch(body)                         it was used
+local UserInputService = game:GetService("UserInputService")
+
 local Theme = require(script.Parent.Theme)
 local PromptAnim = require(script.Parent.PromptAnim)
 local Ui = require(script.Parent.Ui)
@@ -14,11 +16,28 @@ local C = Theme.Colors
 local PromptBody = {}
 
 local OPEN_TIME, CLOSE_TIME = 0.42, 0.24
+-- The most one frame moves a card that is arriving or leaving. The frame that builds a card is a long one, and
+-- without this its length was taken out of the animation: the card jumped a third of the way in.
+local MAX_STEP = 1 / 30
+-- Growing and shrinking goes through this many sizes. Roblox draws a card's letters again for every new size, so
+-- a card that grows smoothly paid for all its words on every frame.
+local SIZES = 16
+local SETTLE = 0.6 -- seconds the waiting sway takes to come in, so a card that lands does not twitch
 local SPARKS = 10
 local TAIL = { 28, 18, 8 } -- the pointer's blocks, from the card out
 local SMALL = 330 -- a card wider than this sways less, so its edges travel as far as a small one's
 
+-- Every prompt moves the same (Nate): on a computer or console it spins in and bobs; on a phone or tablet, where a
+-- turning card would cover the screen, it drops in and swings.
+type Motion = { enter: string, idle: string }
+local BIG: Motion, TOUCH: Motion = { enter = "spin", idle = "bob" }, { enter = "drop", idle = "swing" }
+
+function PromptBody.motion(): Motion
+	return if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then TOUCH else BIG
+end
+
 export type Body = {
+	motion: Motion, -- picked anew each time it opens
 	card: Frame,
 	scale: UIScale,
 	sparks: { { part: Frame, dx: number, dy: number } },
@@ -28,6 +47,7 @@ export type Body = {
 	bursting: boolean, -- its sparks are out
 	punched: number, -- the age at the last use
 	age: number,
+	rested: number, -- seconds since it landed
 }
 
 local calm: () -> boolean = function()
@@ -86,7 +106,7 @@ function PromptBody.point(card: Instance, side: string, along: number?)
 	end
 end
 
-function PromptBody.new(card: Frame, color: Color3, enter: string): Body
+function PromptBody.new(card: Frame, color: Color3): Body
 	local sparks = {}
 	local colors = { C.pink, C.gold, C.blue, C.green, color }
 	for i = 1, SPARKS do
@@ -96,7 +116,8 @@ function PromptBody.new(card: Frame, color: Color3, enter: string): Body
 		sparks[i] = { part = part, dx = math.cos(angle), dy = math.sin(angle) }
 	end
 	card.Visible = false
-	return { card = card, scale = Ui.make("UIScale", { Parent = card }), sparks = sparks, open = 0, base = 1, pose = PromptAnim.enter(enter, 0), bursting = false, punched = -10, age = 0 }
+	local motion = PromptBody.motion()
+	return { motion = motion, card = card, scale = Ui.make("UIScale", { Parent = card }), sparks = sparks, open = 0, base = 1, pose = PromptAnim.enter(motion.enter, 0), bursting = false, punched = -10, age = 0, rested = 0 }
 end
 
 function PromptBody.punch(body: Body)
@@ -108,10 +129,13 @@ function PromptBody.jump(body: Body): number
 	return math.min(1, (body.age - body.punched) / 0.3)
 end
 
--- `style` is a PromptStyles style; `x`, `y` move its resting place; `held` presses it in a little
-function PromptBody.step(body: Body, dt: number, wantOpen: boolean, style: { enter: string, idle: string }, x: number?, y: number?, held: boolean?)
+-- `x`, `y` move its resting place; `held` presses it in a little
+function PromptBody.step(body: Body, dt: number, wantOpen: boolean, x: number?, y: number?, held: boolean?)
 	local before = body.open
 	body.age += dt
+	if not (wantOpen and before >= 1) then
+		dt = math.min(dt, MAX_STEP)
+	end
 	body.open = math.clamp(before + if wantOpen then dt / OPEN_TIME else -dt / CLOSE_TIME, 0, 1)
 	local card = body.card
 	card.Visible = body.open > 0
@@ -119,17 +143,25 @@ function PromptBody.step(body: Body, dt: number, wantOpen: boolean, style: { ent
 		return
 	end
 
+	if before <= 0 then
+		body.motion = PromptBody.motion()
+	end
 	local target
+	local style = body.motion
 	if wantOpen then
 		target = PromptAnim.enter(style.enter, body.open)
 		if body.open >= 1 then
 			target = PromptAnim.idle(style.idle, body.age)
+			body.rested += dt
+			local ease = math.min(1, body.rested / SETTLE)
 			local less = math.min(1, SMALL / math.max(1, card.Size.X.Offset))
-			target.rot *= less
-			target.scale = 1 + (target.scale - 1) * less
+			target.x, target.y, target.rot = target.x * ease, target.y * ease, target.rot * ease * less
 		end
 	else
 		target = PromptAnim.exit(style.enter, body.open)
+	end
+	if body.open < 1 then
+		body.rested = 0
 	end
 	local still = UiAnim.reduced()
 	if still then
@@ -146,7 +178,8 @@ function PromptBody.step(body: Body, dt: number, wantOpen: boolean, style: { ent
 	local punch = if since < 0.3 then math.sin(since / 0.3 * math.pi) else 0
 	card.Position = UDim2.new(0.5, pose.x + (x or 0), 0.5, pose.y + (y or 0))
 	card.Rotation = pose.rot
-	body.scale.Scale = body.base * pose.scale * (1 - 0.12 * punch) * (if held then 0.95 else 1)
+	local size = math.round(pose.scale * SIZES) / SIZES
+	body.scale.Scale = body.base * size * (1 - 0.12 * punch) * (if held then 0.95 else 1)
 
 	-- a burst when it opens, and another when it is used
 	local burst = math.min(if wantOpen then (body.open * OPEN_TIME) / 0.4 else 1, 1)

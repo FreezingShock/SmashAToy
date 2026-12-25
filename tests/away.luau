@@ -85,16 +85,18 @@ do
 	K.Gold = 0
 	local data = session().data
 	local before = data.coins
-	for _ = 1, 4 * 60 do
+	-- Toys are random and paid whole, so one minute swings from 0.8 to 1.9 times the sum, and over many the
+	-- crew makes about 1.2 times it (measured over 48). Two minutes and these bounds do not fail by chance.
+	for _ = 1, 8 * 60 do
 		Mock.step(0.25)
 	end
-	local seen = (data.coins - before)
+	local seen = (data.coins - before) / 2
 	local sum = 0
 	for _, uid in data.crew do
 		sum += WorkerPay.minute(data, data.workers[uid], Away.power(3), 1 + Mock.require(server:FindFirstChild("Sales")).saleBonus(session()))
 	end
 	print(string.format("  a crew makes %.0f a minute, the sum says %.0f", seen, sum))
-	check(sum / seen > 0.75 and sum / seen < 1.25, "away pays what the same crew makes while you play")
+	check(seen / sum > 0.8 and seen / sum < 1.6, `away pays about what the same crew makes while you play: {seen / sum}`)
 	K.Gold = gold
 end
 

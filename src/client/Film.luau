@@ -18,9 +18,11 @@ local FilmShots = require(Shared:WaitForChild("FilmShots"))
 local CannonGame = require(script.Parent.CannonGame)
 local ChuteGame = require(script.Parent.ChuteGame)
 local ClawGame = require(script.Parent.ClawGame)
+local ClawHud = require(script.Parent.ClawHud)
 local CombatCam = require(script.Parent.CombatCam)
 local DropGame = require(script.Parent.DropGame)
 local Hud = require(script.Parent.Hud)
+local Prompts = require(script.Parent.Prompts)
 local React = require(script.Parent.React)
 local Rebirth = require(script.Parent.Rebirth)
 local Reveal = require(script.Parent.Reveal)
@@ -92,6 +94,14 @@ local function put(piece: Instance)
 	end
 end
 
+-- out of sight rather than off, which its own code would undo
+local function away(sign: BillboardGui)
+	if not plates[sign] then
+		plates[sign] = sign.MaxDistance
+		sign.MaxDistance = 0.1
+	end
+end
+
 -- Every frame, because the HUD shows its pieces again by itself. What a machine's game or a window
 -- draws is left alone: when it is on screen, the shot wants it.
 local function hide(shot: FilmShots.Shot)
@@ -129,14 +139,26 @@ local function hide(shot: FilmShots.Shot)
 			put(piece)
 		end
 	end
+	-- a machine's own screen comes back for the reveal, which is a show of its own
+	local page = ClawHud.page()
+	if shot.clean and page then
+		local phase = take and take.phase
+		page.Visible = phase == "reveal" or phase == "done"
+	end
+	Prompts.setHidden("film", true) -- its own frame turns the service on again otherwise
 	ProximityPromptService.Enabled = false
-	-- names over heads: out of sight rather than off, which PlayerPlates would undo
+	-- the signs over the build buttons, which their own code switches on again
+	for _, sign in gui:GetChildren() do
+		if sign:IsA("BillboardGui") and sign.Name == "BuildSign" then
+			away(sign)
+		end
+	end
+	-- and names over heads
 	for _, player in Players:GetPlayers() do
 		local head = player.Character and player.Character:FindFirstChild("Head")
 		local plate = head and head:FindFirstChild("PlayerPlate")
-		if plate and plate:IsA("BillboardGui") and not plates[plate] then
-			plates[plate] = plate.MaxDistance
-			plate.MaxDistance = 0.1
+		if plate and plate:IsA("BillboardGui") then
+			away(plate)
 		end
 	end
 end
@@ -384,6 +406,7 @@ local function leave()
 		choose(kept)
 		kept = nil
 	end
+	Prompts.setHidden("film", false)
 	ProximityPromptService.Enabled = true
 	if not Rebirth.active() then
 		Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom

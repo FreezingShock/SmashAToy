@@ -52,7 +52,12 @@ for _, view in {
 	check(label.left + label.width <= left - 8 and label.left + label.width <= (w - l.bar.maxWidth) / 2, `{at}: test save label over the health bar or hotbar`)
 	check(l.toy.top >= (l.toy.medal - l.toy.height) / 2, `{at}: the seal leaves the screen`)
 	local lowest = l.toy.top + l.toy.height + l.toy.meter + l.toy.tag
-	check(lowest < h - (l.hint.bottom + l.hint.height + l.hint.saving) - h * 0.3, `{at}: no room left to see the toy`)
+	-- with the road hidden, under a third of the screen is taken from the toy; the road, which is shown until
+	-- its button hides it, may take some of that for names a phone can read
+	local card = h - (l.hint.bottom + l.hint.height)
+	check(lowest < card - l.hint.strip - h * 0.3, `{at}: no room left to see the toy`)
+	check(lowest < card - l.hint.saving - h * 0.22, `{at}: the road leaves no room to see the toy`)
+	check(l.hint.road >= 500 and (w - l.hint.road) / 2 >= l.dock.left + l.dock.width, `{at}: the road is too narrow for its names, or over the menu tray`)
 	local s = l.sprint
 	local from, top = w - s.right - s.width, h - s.bottom - s.height
 	check(from >= 0 and top >= l.boost.top + l.boost.size, `{at}: sprint bar off screen or over the boosts`)
@@ -499,6 +504,17 @@ do
 		Hotbar.setState(state)
 		Mock.step(1)
 		check(not find("More") and not find("Page2"), `{at}: arrows with two tools`)
+		-- a weapon too weak to matter leaves the tray, but not while it is in hand
+		local second = Tools.List[3].id
+		state.tools = { [second] = true }
+		Hotbar.setState(state)
+		Hotbar.setTool(Tools.get(second))
+		state.resting = { hammer = true, [second] = true }
+		Hotbar.setState(state)
+		check(not find("Slot_hammer") and find("Slot_" .. second), `{at}: the weak weapons did not leave as they should`)
+		Hotbar.setTool(Tools.get("fists"))
+		check(not find("Slot_" .. second), `{at}: the weak weapon put away kept its slot`)
+		state.resting = nil
 		parent:Destroy()
 	end
 end

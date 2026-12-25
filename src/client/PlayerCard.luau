@@ -15,6 +15,7 @@ local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local PlayerTag = require(Shared:WaitForChild("PlayerTag"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
+local Controls = require(script.Parent.Controls)
 local AvatarStage = require(script.Parent.AvatarStage)
 local Icons = require(script.Parent.Icons)
 local Pixel = require(script.Parent.Pixel)
@@ -184,8 +185,10 @@ function PlayerCard.panel(parent: Instance, compact: boolean, actions: any, focu
 	Ui.make("UIScale", { Scale = scale, Parent = page })
 
 	local close = if compact then 68 else 58 -- 50 across once a phone's card is scaled down
-	Ui.button({ parent = page, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
-		position = UDim2.fromOffset(WIDTH - 24, 22), textSize = 32 }, actions.close).root.Name = "Close"
+	local shut = Ui.button({ parent = page, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
+		position = UDim2.fromOffset(WIDTH - 24, 22), textSize = 32 }, actions.close)
+	shut.root.Name = "Close"
+	Controls.badge(shut, "back", { press = actions.close, corner = "bottomLeft", scale = 0.85 })
 
 	local face, setFace = PlayerCard.portrait(page, STAGE_WIDTH, "Avatar")
 	face.Position, face.Size = UDim2.fromOffset(28, 26), UDim2.fromOffset(STAGE_WIDTH, STAGE_HEIGHT)
