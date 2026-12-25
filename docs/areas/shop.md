@@ -33,16 +33,17 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - A pass whose words change fails `tests/pass_effects.luau` until what it promises is measured.
 - A new machine must play from afar too: `actions.roll`, `Reach`, `RANGE` in `Hud`, `STANDS` in `Guide`.
 - Never change an uploaded picture sheet: add new ones at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
-- `lune run tools/ui-preview/popdeals <out folder>` draws every pop-up deal and films one sliding in and opening.
+- `lune run tools/ui-preview/popdeals <out folder>` draws and films the pop-up deals.
 - Film UPGRADES: `tools/ui-preview/upgrades`, then `popups.mjs`.
-- `lune run tools/ui-preview/shop_plan <out.json>` draws the shop, item pages and USE buttons (then `burger_frog plus`: with Roblox Plus).
+- `lune run tools/ui-preview/shop_plan <out.json>` draws the shop, item pages, USE buttons (`burger_frog plus`: Roblox Plus).
 
 ## Gaps
 
-- Unfinished passes: `hidden` or COMING SOON.
-- A visitor uses a Mini Nuke or Frenzy only on their own pad.
-- No gift has been made and gamepad selection is untried. Gifts need two players in Studio.
-- To own no pass, or to see Roblox Plus prices, in Studio: `NoPasses`, `PlusTest` ([studio](../guides/studio.md)).
+- The shop is open. Open launch checks are in the reference.
+- Unfinished passes are `hidden` or COMING SOON.
+- A visitor can use a Mini Nuke or Frenzy only on their own pad.
+- Gifts (two players) and gamepad selection are untried in Studio.
+- Studio: `NoPasses` owns no pass, `PlusTest` shows Roblox Plus prices ([studio](../guides/studio.md)).
 
 ## Files
 

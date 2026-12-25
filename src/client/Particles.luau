@@ -27,7 +27,7 @@ local Particles = {}
 export type Options = {
 	color: Color3?, accent: Color3?, rarity: string?, trait: string?, tier: number?, scale: number?, amount: number?, glow: number?,
 	white: Color3?, -- what layers with the tint "white" get instead
-	z: number?, way: Vector3?, at: Vector3?, on: Attachment?,
+	z: number?, way: Vector3?, at: Vector3?, on: (Attachment | BasePart)?,
 }
 export type Handle = { stop: (Handle) -> (), rate: (number) -> () }
 

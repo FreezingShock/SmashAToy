@@ -40,11 +40,12 @@ function SectionWindow.new(parent: Instance, compact: boolean, props: {
 	if compact then
 		rail.ScrollBarThickness = 3
 	end
-	Ui.make("UIListLayout", { Padding = UDim.new(0, if compact then 9 else 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail })
+	local many = compact and #props.sections > 5 -- six fit a phone without scrolling
+	Ui.make("UIListLayout", { Padding = UDim.new(0, if many then 6 elseif compact then 9 else 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail })
 	local buttons: { [string]: { button: Ui.Button, face: string, badge: (string?) -> () } } = {}
 	for i, section in props.sections do
 		local button = Ui.button({ parent = rail, face = section.face, text = section.label, glow = false, icon = section.icon,
-			size = UDim2.new(1, 0, 0, if compact then 45 else 62), order = i, textSize = if compact then 15 else 23 }, function()
+			size = UDim2.new(1, 0, 0, if many then 40 elseif compact then 45 else 62), order = i, textSize = if compact then 15 else 23 }, function()
 			props.pick(section.id)
 		end)
 		button.root.Name = "Section_" .. section.id

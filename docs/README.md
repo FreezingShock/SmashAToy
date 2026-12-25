@@ -15,12 +15,14 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [smashing](areas/smashing.md) | Weapons, attacks, breaking, loose parts, reactions, frenzy |
 | [economy](areas/economy.md) | Prices, payouts, bags, codex rewards, saves |
 | [tycoon](areas/tycoon.md) | The buttons that build a new Arcade: order, colors, animation, saves |
+| [arcade_looks](areas/arcade_looks.md) | Five stages of the floor, walls, signs, stands and more; the Blueprint Table |
 | [book](areas/book.md) | The BOOK: its five pages and the panel a card opens |
 | [charms](areas/charms.md) | The 28 charms: figures, powers, odds, coins, cabinet |
 | [rebirth](areas/rebirth.md) | Starting over for Stars, the upgrade tree, the space room |
 | [toys](areas/toys.md) | Toy design and generation, traits and sizes |
 | [models](areas/models.md) | Machines, held weapons, props, meshes |
 | [map](areas/map.md) | Arcade hall, player rooms, light, teleport |
+| [winter](areas/winter.md) | The winter season: its switch, snow, ice, fairy lights |
 | [characters](areas/characters.md) | Characters, conversations |
 | [workers](areas/workers.md) | The Worker Chute, rarities, traits, inventory, jobs |
 | [hud](areas/hud.md) | The play screen, pop-ups, prompts |

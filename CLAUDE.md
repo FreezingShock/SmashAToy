@@ -17,12 +17,12 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Toy Cannon, the late shooting machine | `docs/areas/cannon.md` |
 | Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |
 | Prices, payouts, bags, codex rewards, saves | `docs/areas/economy.md` |
-| Build buttons: a new Arcade bought thing by thing | `docs/areas/tycoon.md` |
+| Build buttons: a new Arcade bought thing by thing; the Arcade's five looks | `docs/areas/tycoon.md`, `docs/areas/arcade_looks.md` |
 | The BOOK's pages; charms: figures, powers, their cabinet | `docs/areas/book.md`, `docs/areas/charms.md` |
 | Rebirth, Stars, the upgrade tree, the space room | `docs/areas/rebirth.md` |
 | Toys, traits, sizes | `docs/areas/toys.md` |
 | Machines, props, Blender, meshes | `docs/areas/models.md` |
-| Arcade hall, player rooms, lights, teleport | `docs/areas/map.md` |
+| Arcade hall, player rooms, lights, teleport; the winter season | `docs/areas/map.md`, `docs/areas/winter.md` |
 | Characters, conversations | `docs/areas/characters.md` |
 | Workers: the Worker Chute, WORKERS window, jobs, traits | `docs/areas/workers.md` |
 | Play screen: health bar, hotbar, guide, pop-ups, prompts | `docs/areas/hud.md` |

@@ -36,7 +36,7 @@ for i, thing in Builds.List do
 		check((V.new(thing.at[1], 0, thing.at[2]) - V.new(other[1], 0, other[2])).Magnitude > 5.8, `{thing.id} and {Builds.List[j].id} do not touch`)
 	end
 end
-check(#vip == 1 and vip[1] == "arch", "only the Golden Arch is VIP's")
+check(#vip == 2 and vip[1] == "arch" and vip[2] == "stand", "the Golden Arch and the Golden Stand are VIP's")
 
 -- buying all of it, always the cheapest offered
 local data = Rules.newData()
@@ -195,10 +195,15 @@ check(not BuildPads.allows(session, "play", nil), "the claw cannot be played bef
 game.goTo((origin * roblox.CFrame.new(-34, 1, 20)).Position)
 Mock.step(1.5)
 check(next(saved.seen) == nil, "the BOOK finds no machine that is not built")
-standOn("claw")
-check(saved.built.claw and saved.coins == 10, `stepping on it buys it, {saved.coins} coins left`)
+do
+	-- near the edge of its plate, and only for a moment
+	local at = Builds.get("claw").at
+	game.goTo((origin * roblox.CFrame.new(at[1] + 2.6, 1, at[2])).Position)
+	Mock.step(0.1)
+end
+check(saved.built.claw and saved.coins == 10, `stepping on it buys it at once, {saved.coins} coins left`)
 check(not Unbuilt.stands(plot, "claw"), "it is on its way")
-Mock.step(2.4)
+Mock.step(1)
 check(pieces() > 60, `voxels fly, {pieces()}`)
 Mock.step(6)
 check(Unbuilt.stands(plot, "claw"), "it stands")
@@ -306,7 +311,12 @@ session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
 saved, plot = session.data, session.plot.model
 check(saved.coins == 12345 and saved.tier == 6 and saved.clawStage == 2 and saved.cannonTier == 5 and saved.cannonStage == 2 and saved.upgrades.bag == 4,
 	"an old save keeps its coins, machines and upgrades")
+local LATER = { blueprint = true } -- came after the buttons did: an old player buys it like everyone else
 for _, thing in Builds.List do
+	if LATER[thing.id] then
+		check(not Unbuilt.stands(plot, thing.id) and Client.spot(thing.id), `an old player gets a button for the {thing.name}`)
+		continue
+	end
 	check(thing.vip or Unbuilt.stands(plot, thing.id), `an old player still has the {thing.name}`)
 	check(thing.vip or not Client.spot(thing.id), `and no button for the {thing.name}`)
 end

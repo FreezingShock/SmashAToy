@@ -419,7 +419,7 @@ function commands.advance(info: any)
 				end
 			end
 			for _, key in Economy.GearOrder do
-				offer(Economy.Upgrades[key].cost[(s.data.upgrades :: any)[key] + 1], "buy", key, key)
+				offer(Rules.nextCost(s.data, Economy, key), "buy", key, key)
 			end
 			for _, tool in Tools.List do
 				if Rules.ownsTool(s.data, tool) then

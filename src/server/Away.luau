@@ -37,7 +37,7 @@ end
 
 -- the sale bonus without boosts, whose time stands still while the player is away
 local function rate(session: any): number
-	return (1 + Sales.toyBonus(session)) * Prestige.sales(session.data) * Store.perk("sell", session.passes, {})
+	return (1 + Sales.toyBonus(session)) * Rules.salesLift(session.data) * Store.perk("sell", session.passes, {})
 end
 
 local function pay(session: any)

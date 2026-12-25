@@ -1,5 +1,5 @@
--- The Toy Cannon's upgrades, whose first step builds the machine (MachineUpgrade has the buying and
--- the animation).
+-- The Toy Cannon's upgrades once its button has built it (MachineUpgrade has the buying and the
+-- animation, BuildPads the button).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -29,6 +29,6 @@ return MachineUpgrade.new({
 	end,
 	stock = CannonGame.stock,
 	empty = function(plot)
-		World.skinCannon(plot, nil, 0)
+		World.skinCannon(plot, Rarity.Order[Cannon.First], 1)
 	end,
 })

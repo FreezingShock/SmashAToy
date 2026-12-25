@@ -56,8 +56,8 @@ for _, rarity in Rarity.Order do
 	end
 end
 
--- the Toy Cannon: covered until it is built, then three rarities
-table.insert(list, { id = "cannon_machine", kind = "cannon", name = "Toy Cannon", parts = Cannons.parts(Cannons.Covered, 0), required = { "PromptPoint" } })
+-- the Toy Cannon: a room starts with the first of three rarities
+table.insert(list, { id = "cannon_machine", kind = "cannon", name = "Toy Cannon", parts = Cannons.parts("Legendary", 1), required = Cannons.Required })
 for _, rarity in Cannons.Order do
 	for stage = 1, Cannons.MaxStage do
 		table.insert(list, {

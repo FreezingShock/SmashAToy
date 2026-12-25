@@ -1,6 +1,8 @@
 -- The arcade's lighting: an afternoon sky through the skylight, soft purple fill so dark colours stay
 -- readable on phones, and a little bloom so the neon glows. The lamps themselves are in Ceiling
 -- and Showcase; they are all scaled by LAMPS, the one knob for "too bright" or "too dark".
+local Winter = require(game:GetService("ReplicatedStorage").Shared.Winter)
+
 local Lights = {}
 
 -- Roblox adds overlapping lamps together, and rooms have many: keep this well under 1
@@ -39,8 +41,9 @@ function Lights.apply(lighting: any)
 	end
 	local l = lighting :: Lighting
 	-- low, cool fill: the lamps and neon do the lighting, so surfaces keep their shape
-	l.Ambient = Color3.fromRGB(70, 60, 104)
-	l.OutdoorAmbient = Color3.fromRGB(80, 72, 116)
+	-- in winter it turns from violet to an icy blue, a little brighter, as if snow threw it back
+	l.Ambient = if Winter.enabled then Color3.fromRGB(78, 96, 132) else Color3.fromRGB(70, 60, 104)
+	l.OutdoorAmbient = if Winter.enabled then Color3.fromRGB(96, 116, 150) else Color3.fromRGB(80, 72, 116)
 	-- an afternoon sun, high enough to shine down through the skylights: the sun rays follow it.
 	-- The roof casts no shadow, so its light lands on every floor
 	local look = Lights.Looks[Lights.Look]

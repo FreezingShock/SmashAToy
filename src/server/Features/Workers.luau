@@ -8,6 +8,7 @@ local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
 local WorkerJobs = require(Shared.WorkerJobs)
+local WorkerPay = require(Shared.WorkerPay)
 
 local Server = script.Parent.Parent
 local CannonGame = require(Server.CannonGame)
@@ -102,7 +103,7 @@ function WorkerDesk.init()
 			return paid
 		end,
 		rate = function(session: Session)
-			return 1 + Sales.saleBonus(session)
+			return (1 + Sales.saleBonus(session)) * WorkerPay.lift(session.data)
 		end,
 		smashed = function(session: Session, record: any)
 			if Rules.rollWorkerTicket(session.data, Economy, "worker", math.random()) then
