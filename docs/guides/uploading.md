@@ -10,6 +10,8 @@ The `upload` workflow on GitHub sends files from `art/` to Roblox's [Assets API]
 4. The run lists the files, then waits. Nate approves every upload: send one picture of everything in it, each name, and the run's link (Review deployments, `assets`, Approve and deploy).
 5. `python3 tools/upload/ids.py apply <run id>` puts each id where the game reads it and records it in `art/uploads.json`. Commit that; nobody copies an id by hand.
 
+Pictures come back as `Reviewing`: Roblox still checks them, so one may stay blank for a while. The first batch (nine pictures, one model) went up on 2026-12-24 in about a minute; the model was approved at once.
+
 A run sends each file once and stops at the first failure. `apply` also works on a run that stopped half way, for what it did make.
 
 ## Where the ids go
@@ -32,7 +34,7 @@ A new kind is one line in `PLACES` in `tools/upload/ids.py`. The ids are Image i
 
 Code that uses one sets its size itself and turns off what it does not need: an upload has no settings for scale, anchoring or collision. `RenderFidelity` and `CollisionFidelity` cannot be changed from a script. A copy saved in `assets/models/` wins over an upload.
 
-Tested on the stand-in engine, not seen with a real upload. Look at the first one in Studio for its scale, which way it faces and its colors.
+The first one, `winter_flake`, is uploaded but not yet seen in Studio. Look there for its scale, which way it faces and its colors.
 
 ## The key (Nate, once)
 
