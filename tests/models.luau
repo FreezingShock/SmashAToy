@@ -92,6 +92,8 @@ do
 	for name in ModelIds do
 		ModelIds[name] = 0
 	end
+	local season = Winter.enabled
+	Winter.enabled = false
 	ModelIds.winter_flake, ModelIds.test_crate, ModelIds.test_broken = 11, 12, 13
 	Uploads.load()
 	check(assets:FindFirstChild("test_crate") and assets.test_crate:FindFirstChild("Ice"), "an uploaded model is there under its own name")
@@ -101,7 +103,7 @@ do
 	Uploads.load()
 	check(assets:FindFirstChild("winter_flake"), "and are once it is on")
 	check(#asked == 4, `each model is fetched once, and a failed one again ({#asked})`)
-	Winter.enabled = false
+	Winter.enabled = season
 	for name in ModelIds do
 		ModelIds[name] = kept[name]
 	end
