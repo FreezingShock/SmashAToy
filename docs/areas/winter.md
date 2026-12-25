@@ -8,6 +8,7 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 
 ## Rules
 
+- The Snowcapped toy trait is part of the season: [traits](../reference/traits.md#season-traits).
 - `Winter.enabled` is the one switch. Off must be exactly the usual hall, so delete nothing old: choose with `if Winter.enabled`, read when something is built, never at the top of a file.
 - Shapes come from `WinterKit`: pure lists of pieces in the caller's space. The hall makes parts of them with `WinterShell.place`; the Arcade looks draw them on the client.
 - Icicles always grow out of snow (Nate, 2026-12-24): `WinterKit.icicles` lays a lip over each bunch. Leave it on.
@@ -35,7 +36,7 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 - A layer that ends exactly at the wall plane flickers with every skirting and pilaster along it (924 faces once). Stop a few hundredths inside the wall instead.
 - Taller layers cost nothing: the part count follows the outline, not the height. For thicker snow raise `WinterHall.Levels`.
 - No snow reaches into anything on a floor (Nate asked): `tests/winter_clip` measures it. The hall's snow is laid last, round every part that really stands there (`WinterKit.headroom`). An Arcade's comes from `KEEP` and `SPOTS`, so new things there need a line. Parts of the building it may bury are in `WinterHall.isBuilding`.
-- An entry with a name such as `Concourse` missing from that list once cleared the whole plaza of snow and every test still passed: look at a picture of the hall too.
+- An entry with a name such as `Concourse` missing from that list once cleared the whole plaza, and every test still passed: look at a picture too.
 - Hanging snowflakes (`WinterFlake`) fade while the camera is within 11 studs: at 5 studs across, one filled the screen by the shops in Studio.
 - Mock players have "Reduce flashing" on, so a test of moving lights must set `calm` to 0 first.
 - To see both halves of a job, merge the other branch in a throwaway `git worktree` and render there.

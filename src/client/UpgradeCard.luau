@@ -1,8 +1,10 @@
--- The card that upgrades whatever the player walks up to: the claw machine, Toy Drop, the Toy Cannon
--- and every gear stand by the workbench. The thing's own prompts (attribute UpgradeCard) say it is in
--- reach, and Prompts leaves them to this. One layout for all of them, beside the thing on a computer
--- and along the bottom on a phone, moving as every prompt does (PromptBody): what it is and what the next step makes it, what you get for it,
--- how many of its steps are done, and two buttons, one step and as many as the coins reach.
+-- The card that upgrades whatever the player walks up to: the stands beside the claw machine, Toy Drop and
+-- the Toy Cannon, and every gear stand by the workbench. The thing's own prompts (attribute UpgradeCard) say it is in
+-- reach, and Prompts leaves them to this. One layout for all of them. On a computer it hangs in the world beside
+-- the thing, as the prompt that plays a machine does, and points at it; on a phone it lies along the bottom and points
+-- up at it. It moves as every prompt does (PromptBody): what it is and what the next step makes it, what you get for it,
+-- how many of its steps are done, and two buttons, one step and as many as the coins reach. Its look is CardKit's,
+-- as on every card at a thing: the picture on its starburst, the name on the color band, the face in the same color.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,13 +20,18 @@ local PromptStyles = require(Shared:WaitForChild("PromptStyles"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
+local ToyMachines = require(Shared:WaitForChild("ToyMachines"))
+local UpgradeStandModels = require(Shared:WaitForChild("Models"):WaitForChild("UpgradeStandModels"))
 
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
+local CardKit = require(script.Parent.CardKit)
 local ClawPath = require(script.Parent.ClawPath)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
+local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
+local Leaderboard = require(script.Parent.Leaderboard)
 local Panorama = require(script.Parent.Panorama)
 local PromptBody = require(script.Parent.PromptBody)
 local Prompts = require(script.Parent.Prompts)
@@ -38,8 +45,12 @@ local UpgradeCard = {}
 
 -- a tap this soon after the card opens is ignored: walking up must not spend coins
 local ARM = 0.4
-local TAIL = 26 -- how far over the thing the card floats, for its pointer
-local ROOM, HEAD = 70, 90 -- kept clear at each side of the player, and above their middle
+local TAIL = 24 -- pixels between the card and the thing's edge, for its pointer
+local STAND, GEAR = UpgradeStandModels.Wide / 2 + 0.2, 1.8 -- studs from the middle of a stand, or of a piece of gear, to where the pointer ends
+local RISE = 1.5 -- studs over the prompt that it points at
+local BODY = 60 -- pixels at each side of the player's middle it would rather not cover
+local STAY = 120 -- pixels better the other side must be before it changes sides, so it never hops back and forth
+local EDGE = 16
 local MAX_KEY, MAX_PAD = Enum.KeyCode.R, Enum.KeyCode.ButtonY
 
 type Row = { name: string, now: string, next: string?, unit: string?, cost: boolean? }
@@ -48,6 +59,7 @@ type Press = { label: string, price: number, ready: boolean, act: () -> () }
 -- everything a card says; `facts` below builds it from the save
 type Facts = {
 	title: string,
+	icon: string,
 	rim: Color3,
 	now: Tag.Spec, -- what it is
 	after: Tag.Spec?, -- and what it becomes
@@ -64,9 +76,12 @@ local state: any = nil
 local near: { [ProximityPrompt]: boolean } = {} -- offered by Roblox: in reach
 -- a card on the screen: `root` stands at the thing, and `body` moves in it as every prompt does (PromptBody)
 type Card = { id: string, prompt: ProximityPrompt, root: Frame, body: PromptBody.Body, tail: { Frame }, style: PromptStyles.Style, compact: boolean,
-	since: number, drawn: string?, max: (() -> ())?, saving: { set: (number) -> (), label: TextLabel }?, price: number?,
-	aside: boolean, slid: number } -- beside the player instead of over the thing, and how far it has slid there, 0 to 1
+	since: number, drawn: string?, pad: boolean?, art: CardKit.Art?, max: (() -> ())?, saving: { set: (number) -> (), label: TextLabel }?, price: number?,
+	gui: BillboardGui?, scale: UIScale?, reach: number, -- on a computer: what it hangs in, and studs to the thing's edge
+	side: number, turned: number, faced: string?, -- 1 right of the thing or -1 left, how far it has gone there, and where its pointer points
+	x: number, y: number } -- its resting place in `root`
 local open: Card? = nil
+local stale = true -- the save changed since the card was drawn
 local leaving: { Card } = {} -- walked away from, still on their way out
 
 local function colorOf(rarity: string): Color3
@@ -87,6 +102,7 @@ local function close()
 	if open then
 		open.root.Interactable = false
 		table.insert(leaving, open)
+		Leaderboard.tuck(false, "upgrade")
 		open = nil
 	end
 end
@@ -126,7 +142,7 @@ local function odds(stop: any, tier: number, stage: number): Row
 	-- both sides of the arrow read the same way: percents, or counts when either is rarer than 1 in 100
 	local now, after = atLeast(tier, stage, rarity), atLeast(stop.tier, stop.stage, rarity)
 	local say = if math.min(now, after) < 0.01 then Pool.oneIn else Pool.said
-	local name = Rarity.Order[rarity] .. (if rarity < #Rarity.Order then " or up" else "")
+	local name = Rarity.Order[rarity] .. (if rarity < #Rarity.Order then "+" else "")
 	return { name = name, now = say(now), next = say(after) }
 end
 
@@ -142,7 +158,7 @@ local function gains(id: string, stop: any, tier: number, stage: number): { Row 
 				return Ui.number(math.floor(Economy.ToyTiers[at].value * Pool.pay(Economy, at, level) + 0.5))
 			end
 			table.insert(rows, { name = "Toy value", now = worth(tier, stage), next = worth(stop.tier, stop.stage), unit = "coins" })
-			table.insert(rows, { name = "Coin cost", now = Ui.number(Pool.price(Economy, tier, stage)),
+			table.insert(rows, { name = "Play cost", now = Ui.number(Pool.price(Economy, tier, stage)),
 				next = Ui.number(Pool.price(Economy, stop.tier, stop.stage)), unit = "coins", cost = true })
 		end
 		return rows
@@ -182,6 +198,7 @@ local function machineFacts(id: string): Facts?
 	end
 	local facts: Facts = {
 		title = if id == "claw" then "CLAW MACHINE" else machine.title,
+		icon = PromptStyles.Presets[ToyMachines.get(id).style].icon,
 		rim = colorOf(Rarity.Order[tier]),
 		now = stageTag(tier, stage),
 		after = if stop then stageTag(stop.tier, stop.stage) else nil,
@@ -228,6 +245,7 @@ local function gearFacts(id: string): Facts?
 	end
 	local facts: Facts = {
 		title = string.upper(GearInfo.name(id, level)),
+		icon = if id == "bag" then Icons.bag(level + 1) else GearInfo.List[id].icon,
 		rim = tierColor(tier),
 		now = levelTag(id, level),
 		after = if price then levelTag(id, level + 1) else nil,
@@ -255,7 +273,7 @@ local function facts(id: string): Facts?
 end
 
 -- drawing -----------------------------------------------------------------------------------------
--- The prompt cards' format without the picture: their dark plate and stepped rim, labels for what it is,
+-- The shared look of every card at a thing (CardKit): its picture on a starburst, its name on a color band. Labels for what it is,
 -- and buttons with the price on a plate and the key beside them. Everything sits on one middle line, and
 -- each part returns where the next one goes, so a missing part leaves no hole.
 
@@ -280,7 +298,7 @@ local function row(parent: Instance, name: string, x: number, y: number, width: 
 	return made
 end
 
-type Sizes = { w: number, pad: number, title: number, tag: number, word: number, plate: number, small: number, value: number,
+type Sizes = { w: number, pad: number, art: number, hang: number, title: number, tag: number, word: number, plate: number, small: number, value: number,
 	button: number, action: number, gap: number }
 
 -- a row of blocks getting shorter, pointing right
@@ -369,7 +387,7 @@ local function button(body: Instance, name: string, face: string, press: Press, 
 	local plate = Ui.box({ Name = "Cost", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 7), Size = UDim2.new(0, cost, 1, -19),
 		BackgroundColor3 = C.well, ZIndex = 2, Parent = made.body }, 6)
 	-- a price in the millions is written smaller, so it stays on its plate
-	local price = Ui.number(press.price)
+	local price = Ui.short(press.price)
 	local letters = math.min(math.floor(size.button * 0.44), math.floor((cost - 36) / (#price * 0.46)))
 	local amount, _, value = Amount.new(plate, { unit = "coins", text = price, size = letters, icon = letters + 3,
 		color = if press.ready then C.green else C.text, align = Enum.HorizontalAlignment.Center, outline = 0.1 })
@@ -384,16 +402,18 @@ local function button(body: Instance, name: string, face: string, press: Press, 
 	return act
 end
 
-local FULL: Sizes = { w = 440, pad = 18, title = 28, tag = 40, word = 21, plate = 48, small = 26, value = 28, button = 54, action = 27, gap = 13 }
-local SMALL: Sizes = { w = 512, pad = 12, title = 20, tag = 30, word = 14, plate = 34, small = 19, value = 19, button = 44, action = 20, gap = 9 }
-local LEFT = 276 -- a phone's card: the words' width, with the buttons right of them
+local FULL: Sizes = { w = 440, pad = 18, art = 92, hang = 38, title = 28, tag = 36, word = 18, plate = 48, small = 26, value = 28, button = 54, action = 27, gap = 13 }
+local LONG: Sizes = { w = 440, pad = 18, art = 92, hang = 38, title = 28, tag = 36, word = 18, plate = 40, small = 25, value = 26, button = 47, action = 26, gap = 9 } -- three lines or more still fit between the coins and the player list
+local SMALL: Sizes = { w = 600, pad = 12, art = 70, hang = 28, title = 24, tag = 34, word = 16, plate = 40, small = 23, value = 24, button = 48, action = 24, gap = 9 }
+local SAVING = 44 -- the bar under a price out of reach, and the gap over it
+local LEFT = 350 -- a phone's card: the words' width, with the buttons right of them
 
 -- how far the coins are, while they are short: moved in place, because they change all the time
 local function saving()
 	local bar, price = open and open.saving, open and open.price
 	if bar and price then
 		bar.set(state.coins / price)
-		bar.label.Text = `{Ui.number(math.max(0, math.ceil(price - state.coins)))} COINS TO GO`
+		bar.label.Text = `NEED {Ui.short(math.max(0, math.ceil(price - state.coins)))} MORE`
 	end
 end
 
@@ -402,12 +422,16 @@ local function draw()
 	if not card or not state then
 		return
 	end
+	local pad_ = padInHand()
+	if not stale and card.drawn and card.pad == pad_ then
+		return -- working the odds out every frame made it stutter
+	end
+	stale, card.pad = false, pad_
 	local said = facts(card.id)
 	if not said then
 		return
 	end
 	local buy, max = said.buy, said.max
-	local pad_ = padInHand()
 	local key = `{said.title} {said.at} {buy and buy.price} {buy and buy.ready} {max and max.label} {max and max.price} {pad_} {said.note}`
 	for _, one in said.rows do
 		key ..= ` {one.now} {one.next}`
@@ -424,35 +448,47 @@ local function draw()
 	if old then
 		old:Destroy()
 	end
-	local size = if card.compact then SMALL else FULL
+	local size = if card.compact then SMALL elseif #said.rows > 2 then LONG else FULL
 	local pad = size.pad
 	local width = if card.compact then LEFT else size.w - pad * 2
-	local body = Ui.box({ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, ZIndex = 2, Parent = holder }, 9)
+	local body = Ui.box({ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = CardKit.body(said.rim), ZIndex = 2, Parent = holder }, 9)
 	for _, part in card.tail do
 		part.BackgroundColor3 = said.rim
 	end
 	Ui.rim(body, said.rim)
 	Theme.glow(body, said.rim, 24, 0.35)
 
-	-- the name in the middle, and how many steps are done in the corner
-	local inner = size.w - pad * 2
-	local side = size.title * 2 + 14
-	text(body, "Title", said.title, UDim2.fromOffset(pad + side, pad - 4), UDim2.fromOffset(inner - side * 2, size.title + 4), size.title, C.text,
-		Theme.Fonts.heading, 0.09)
-	local count = Ui.box({ Name = "Count", Position = UDim2.fromOffset(pad + inner - side + 4, pad - 3), Size = UDim2.fromOffset(side - 4, size.title + 2),
-		BackgroundColor3 = C.well, Parent = body }, 6)
-	Ui.rim(count, said.rim)
-	text(count, "Steps", `{said.at}/{said.steps}`, UDim2.fromOffset(5, 0), UDim2.new(1, -10, 1, 0), math.floor(size.title * 0.7), C.cream, Theme.Fonts.value,
-		0.1).ZIndex = 3
-	local start = pad + size.title + size.gap
+	-- its picture, leaning out of the corner over the header, its name, and how many steps are done at the header's end
+	local high = size.title + 16
+	local band = CardKit.band(body, high)
+	band.paint(said.rim)
+	local side = size.title * 2 + 10
+	band.label.Position = UDim2.fromOffset(side + 18, 4)
+	band.label.Size = UDim2.fromOffset(size.w - side * 2 - 36, high - 9)
+	band.label.TextXAlignment = Enum.TextXAlignment.Center
+	band.label.Text = said.title
+	local count = Ui.box({ Name = "Count", Position = UDim2.fromOffset(size.w - side - 12, 9), Size = UDim2.fromOffset(side, high - 16),
+		BackgroundColor3 = C.well, ZIndex = 4, Parent = body }, 6)
+	text(count, "Steps", `{said.at}/{said.steps}`, UDim2.fromOffset(5, 0), UDim2.new(1, -10, 1, 0), math.floor(size.title * 0.8), C.cream, Theme.Fonts.value,
+		0.1).ZIndex = 5
+	local art = CardKit.art(body, -size.hang, -12, size.art, size.art)
+	art.root.Rotation = -6
+	art.well.Size = UDim2.fromScale(1, 1)
+	art.paint(CardKit.faces(said.rim))
+	local picture = Icons.new(said.icon, math.floor(size.art * 0.74), art.well)
+	picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 5
+	card.art = art
+
+	local start = high + 13
 	local y = hero(body, said, pad, start, width, size)
+	y = math.max(y, size.art)
 	if #said.rows > 0 then
 		y = gets(body, said, pad, y + size.gap, width, size)
 	end
 
 	-- the buttons: under the rest, or on a phone right of it and level with its middle
 	local x, wide = pad, width
-	local tall = if not buy then 36 else size.button + (if max then size.button + 10 else 0) + (if buy.ready then 0 else 32)
+	local tall = if not buy then 36 else size.button + (if max then size.button + 10 else 0) + (if buy.ready then 0 else SAVING)
 	local height
 	if card.compact then
 		x = pad + width + 16
@@ -468,13 +504,13 @@ local function draw()
 		button(body, "Buy", "lime", buy, x, y, wide, size, keys[1], { Enum.KeyCode.E, Enum.KeyCode.ButtonX })
 		y += size.button
 		if not buy.ready then
-			local bar, set = Ui.bar(body, UDim2.fromOffset(x + 4, y + 12), UDim2.fromOffset(wide - 8, 20), "yellow")
+			local bar, set = Ui.bar(body, UDim2.fromOffset(x + 4, y + 12), UDim2.fromOffset(wide - 8, SAVING - 12), "yellow")
 			bar.Name = "Saving"
-			local label = text(bar, "ToGo", "", UDim2.new(), UDim2.fromScale(1, 1), 17, C.text, Theme.Fonts.value, 0.15)
+			local label = text(bar, "ToGo", "", UDim2.new(), UDim2.fromScale(1, 1), 25, C.text, Theme.Fonts.value, 0.15)
 			label.ZIndex = 5
 			card.saving, card.price = { set = set, label = label }, buy.price
 			saving()
-			y += 32
+			y += SAVING
 		end
 		if max then
 			card.max = button(body, "Max", "violet", max, x, y + 10, wide, size, keys[2], { MAX_KEY, MAX_PAD })
@@ -493,7 +529,7 @@ end
 -- when to show it ----------------------------------------------------------------------------------
 
 function UpgradeCard.setState(s: any)
-	state = s
+	state, stale = s, true
 end
 
 -- what the card up now is for ("claw", "gear:magnet"), if one is
@@ -523,57 +559,139 @@ local function wanted(): ProximityPrompt?
 	return best
 end
 
--- Over the thing with its pointer on it, like a prompt. A card this big would often stand in front of the
--- player, and then it slides beside them. Never off the screen, nor over the menu
--- buttons, the toy's bar, the coins, the bag, the tickets or the hotbar.
-local function place(card: Card, dt: number)
-	local root = card.root
-	if card.compact then
-		root.AnchorPoint, root.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -66)
-		return
+local function point(card: Card, side: string, along: number?)
+	local at = math.round((along or 0) / 2) * 2
+	local key = `{side} {at}`
+	if card.faced ~= key then
+		card.faced = key
+		PromptBody.point(card.body.card, side, at)
 	end
+end
+
+-- Beside the thing with its pointer on it. The billboard hangs at the thing and faces the camera, so the card
+-- moves with the world as the machines' own prompts do; here it only picks its side, the one with more room that
+-- leaves the player in sight, and stays off the screen's edges, the menu buttons, the coins and the hotbar.
+local function place(card: Card, dt: number)
 	local camera = Workspace.CurrentCamera
 	local at = positionOf(card.prompt)
 	local _, _, scaler = Hud.stage()
 	if not camera or not at then
 		return
 	end
-	local screen = camera.ViewportSize / scaler.Scale
-	local function on(point: Vector3): Vector2?
-		local seen = camera:WorldToViewportPoint(point)
-		return if seen.Z > 0 then Vector2.new(seen.X, seen.Y) / scaler.Scale else nil
+	local zoom = scaler.Scale
+	local screen = camera.ViewportSize / zoom
+	local eye = camera.CFrame
+	local function on(spot: Vector3): Vector2?
+		local seen = camera:WorldToViewportPoint(spot)
+		return if seen.Z > 0 then Vector2.new(seen.X, seen.Y) / zoom else nil
 	end
-	local size = root.Size
+	local size = card.root.Size
 	local half, tall = size.X.Offset / 2, size.Y.Offset
-	local point = on(at + Vector3.new(0, 1.5, 0)) or screen * 0.5
-	local bottom = math.max(tall + 128, math.min(point.Y - TAIL, screen.Y - 100))
+	local aim = at + Vector3.new(0, RISE, 0)
+	if card.compact then
+		local seen = on(aim)
+		point(card, "up", math.clamp((if seen then seen.X else screen.X / 2) - screen.X / 2, 40 - half, half - 40))
+		return
+	end
+	local gui, scale = card.gui, card.scale
+	if not gui or not scale then
+		return
+	end
+	local right = eye.RightVector
 	local character = Players.LocalPlayer.Character
 	local me = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local body = me and on(me.Position)
-	local x = point.X
-	local least = Hud.menuEdge() + half + 16
-	if body then
-		-- once aside it stays there, so it never hops back and forth
-		card.aside = card.aside or (math.abs(point.X - body.X) < half + ROOM and bottom > body.Y - HEAD)
-		if card.aside then
-			local right = body.X + half + ROOM
-			local left = body.X - half - ROOM
-			local goal = if right + half <= screen.X - 16 or left < least then right else left
-			card.slid = if card.body.open <= 0 then 1 else math.min(1, card.slid + dt * 5)
-			x += (goal - x) * card.slid
+	local least, most = Hud.menuEdge() + EDGE, screen.X - EDGE
+	-- where the card's middle would be on a side
+	local function middle(side: number): number?
+		local edge = on(aim + right * (card.reach * side))
+		return if edge then edge.X + side * (half + TAIL) else nil
+	end
+	local function cost(side: number): number
+		local x = middle(side)
+		if not x then
+			return 0
+		end
+		local off = math.max(0, least - (x - half)) + math.max(0, x + half - most)
+		local hides = if body then math.max(0, math.min(x + half, body.X + BODY) - math.max(x - half, body.X - BODY)) else 0
+		return off + hides
+	end
+	local first = card.side == 0
+	if first then
+		card.side = if cost(-1) < cost(1) then -1 else 1
+		card.turned = card.side
+	elseif cost(-card.side) + STAY < cost(card.side) then
+		card.side = -card.side
+	end
+	card.turned += (card.side - card.turned) * (1 - math.exp(-14 * dt))
+	if math.abs(card.side - card.turned) < 0.01 then
+		card.turned = card.side
+	end
+	point(card, if card.turned > 0 then "left" else "right", -tall * 0.12) -- level with the stage, over the player's shoulder
+
+	-- the push that keeps it on the screen, on top of where the billboard puts it
+	local x, y = card.turned * (half + TAIL), 0
+	local seen = on(aim + right * (card.reach * card.turned))
+	if seen then
+		local free = seen.X + x
+		local kept = math.clamp(free, least + half, math.max(least + half, most - half))
+		local across, down = Hud.purseEdge()
+		local top = if kept + half > screen.X - across then down else EDGE
+		x += kept - free
+		-- over the hotbar, and over the player list, which folds to its header when the card needs its place
+		local bottom = screen.Y - 100
+		local wide, high, folded = Leaderboard.reach()
+		if kept + half > screen.X - wide then
+			bottom = math.min(bottom, screen.Y - folded - 8)
+			if card == open and math.clamp(seen.Y + tall / 2, top + tall, math.max(top + tall, bottom)) > screen.Y - high - 8 then
+				Leaderboard.tuck(true, "upgrade")
+			end
+		end
+		y = math.clamp(seen.Y, top + tall / 2, math.max(top + tall / 2, bottom - tall / 2)) - seen.Y
+	end
+	-- a push glides too, or the card would twitch as it meets an edge
+	local follow = if first then 1 else 1 - math.exp(-18 * dt)
+	card.x += (x - card.x) * follow
+	card.y += (y - card.y) * follow
+	gui.StudsOffset = Vector3.new(card.reach * card.turned, 0, 0)
+	scale.Scale = zoom
+end
+
+local function make(id: string, prompt: ProximityPrompt): Card
+	local parent, compact = Hud.stage()
+	local style = PromptStyles.resolve(prompt)
+	local gui: BillboardGui?, scale: UIScale? = nil, nil
+	local width = if compact then SMALL.w else FULL.w
+	if not compact then
+		-- it lives in PlayerGui like every prompt: buttons take input there
+		gui = Ui.make("BillboardGui", { Name = "UpgradeCardGui", Adornee = prompt.Parent, Size = UDim2.fromOffset(width * 2.6, 900),
+			StudsOffsetWorldSpace = Vector3.new(0, RISE, 0), AlwaysOnTop = true, LightInfluence = 0, Active = true, ResetOnSpawn = false,
+			ClipsDescendants = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
+	end
+	local root = Ui.clear({ Name = "UpgradeCard", AnchorPoint = Vector2.new(0.5, if compact then 1 else 0.5),
+		Position = if compact then UDim2.new(0.5, 0, 1, -66) else UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(width, 200), ZIndex = 8, Parent = gui or parent })
+	if gui then
+		scale = Ui.make("UIScale", { Parent = root })
+	end
+	local holder = Ui.clear({ Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = root.Size, Parent = root })
+	return { id = id, prompt = prompt, root = root, body = PromptBody.new(holder, C.text, style.enter), tail = PromptBody.tail(holder, C.text), style = style,
+		compact = compact, since = os.clock(), gui = gui, scale = scale, reach = if string.sub(id, 1, 5) == "gear:" then GEAR else STAND,
+		side = 0, turned = 0, x = 0, y = 0 }
+end
+
+-- walked back before it was gone: the same card turns round, instead of a second one over it
+local function back(id: string, prompt: ProximityPrompt): Card?
+	local compact = select(2, Hud.stage())
+	for i, card in leaving do
+		if card.id == id and card.prompt == prompt and card.compact == compact then
+			table.remove(leaving, i)
+			card.root.Interactable, card.since = true, os.clock()
+			stale = true
+			return card
 		end
 	end
-	x = math.clamp(x, least, math.max(least, screen.X - half - 16))
-	local across, down = Hud.purseEdge()
-	if x + half > screen.X - across then
-		bottom = math.max(bottom, tall + down)
-	end
-	for _, part in card.body.card:GetChildren() do
-		if part.Name == "Tail" or part.Name == "TailEdge" then
-			(part :: Frame).Visible = not card.aside and math.abs(x - point.X) < 30
-		end
-	end
-	root.AnchorPoint, root.Position = Vector2.new(0.5, 1), UDim2.fromOffset(x, bottom)
+	return nil
 end
 
 function UpgradeCard.update(dt: number)
@@ -585,26 +703,24 @@ function UpgradeCard.update(dt: number)
 	end
 	for i = #leaving, 1, -1 do
 		local card = leaving[i]
-		PromptBody.step(card.body, dt, false, card.style)
+		place(card, dt)
+		PromptBody.step(card.body, dt, false, card.style, card.x, card.y)
 		if card.body.open <= 0 then
-			card.root:Destroy()
+			(card.gui or card.root):Destroy()
 			table.remove(leaving, i)
 		end
 	end
 	if shown and prompt then
 		if not open then
-			local parent, compact = Hud.stage()
-			local style = PromptStyles.resolve(prompt)
-			local root = Ui.clear({ Name = "UpgradeCard", Size = UDim2.fromOffset(if compact then SMALL.w else FULL.w, 200), ZIndex = 8, Parent = parent })
-			local holder = Ui.clear({ Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = root.Size, Parent = root })
-			local tail = if compact then {} else PromptBody.tail(holder, C.text)
-			open = { id = id :: any, prompt = prompt, root = root, body = PromptBody.new(holder, C.text, style.enter), tail = tail, style = style,
-				compact = compact, since = os.clock(), aside = false, slid = 0 }
+			open = back(id :: any, prompt) or make(id :: any, prompt)
 		end
 		draw()
 		local card = open :: Card
 		place(card, dt)
-		PromptBody.step(card.body, dt, true, card.style)
+		PromptBody.step(card.body, dt, true, card.style, card.x, card.y)
+		if card.art and not Anim.reduced() then
+			card.art.spin(card.body.age)
+		end
 	end
 	Prompts.setCarded(if open then open.prompt else nil)
 end

@@ -258,3 +258,14 @@ def size_colossal(i):
     for x, h in ((-10, 9), (-5.5, 5), (5.5, 4), (10, 11)):
         i.box(x - 2.2, -12, x + 2.2, -12 + h, 'violet', z=(3, 7))
         i.front((abs(X - x) < 1.2) & (((Y + 24) % 3) < 1) & (Y < -13 + h) & (Y > -11) & (Z > 3), 'yellow', True)
+
+
+@icon('Winter', 'cyan', 'Snowcapped')
+def trait_snowcapped(i):
+    # a gift-blue block wearing a thick cap of snow with drips and an icicle
+    i.rbox(-8, -10, 8, 5, 2, 'blue', z=(-6, 6)).eyes(0, -3, 3.4, 2.8)
+    i.rbox(-10, 3, 10, 9, 3, 'white', z=(-8, 8))
+    for x, y, r in ((-7, 3, 2.6), (-1, 2, 2), (6, 3, 3)):
+        i.disc(x, y, r, 'white', z=(5, 8))
+    i.ell(1, 9, 0, 5, 3, 5, 'white')
+    i.poly([(5, 0), (7.4, 0), (6.2, -6)], 'cyan', z=(6, 8), neon=True)

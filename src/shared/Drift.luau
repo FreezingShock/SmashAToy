@@ -96,7 +96,7 @@ end
 
 -- the traits an enchantment, a Big Bang or a divine roll can bring, each with its share
 function Drift.traits(economy: any, set: Set, id: string): { { trait: Traits.Trait, share: number } }
-	local list = Traits.List
+	local list = Traits.Always
 	local first = if id == "bigbang" then #list - 4 elseif id == "divine" then #list // 2 + 1 else 1
 	local own = DiceKinds.get(set.worn).trait
 	local out, all = {}, 0

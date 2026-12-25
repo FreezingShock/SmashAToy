@@ -12,7 +12,7 @@ local Config = Mock.require(shared:FindFirstChild("Config"))
 local Toys = shared:FindFirstChild("Toys")
 
 local function export(id: string, traitId: string?, sizeId: string?)
-	local toy = Mock.run(Toys:FindFirstChild(id))
+	local toy = Traits.dress(Mock.run(Toys:FindFirstChild(id)), traitId)
 	local grid = VoxelGrid.new(toy)
 	local trait, size = Traits.get(traitId), Traits.size(sizeId)
 	local scale = Traits.scale(toy.grid, Config.VoxelSize, if size then size.scale else 1, Config.MaxToyWidth, Config.MaxToyHeight)

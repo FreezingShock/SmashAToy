@@ -778,6 +778,13 @@ do
 			Card.update(1 / 60)
 		end
 		screens[name] = write.gui(gui:FindFirstChild("Root"))
+		-- on a computer it hangs in the world: laid in the middle of the screen here
+		local hung = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("UpgradeCardGui")
+		if hung then
+			local node = write.gui(hung.UpgradeCard)
+			node.children[#node.children].Position = { 0.5, 0, 0.5, 0 }
+			table.insert(screens[name].children, node)
+		end
 		Mock.game:GetService("ProximityPromptService").PromptHidden:Fire(prompt)
 		-- and shut again, or a half closed card stays on every later screen
 		for _ = 1, 30 do
@@ -953,7 +960,7 @@ do
 		Mock.step(1)
 		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
 		Mock.step(5)
-		Hud.banner({ kind = "smashed", toy = state.toy.id, rarity = state.toy.rarity, sub = "Grab the Core! With MiaBuilds 38%, LeoTheGreat 12% and 2 more" })
+		Hud.smashed({ sub = "Grab the Core! With MiaBuilds 38%, LeoTheGreat 12% and 2 more", core = true })
 		Mock.step(1)
 		screens[view[1] .. "-end"] = write.gui(gui:FindFirstChild("Root"))
 		Mock.step(5)

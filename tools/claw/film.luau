@@ -271,9 +271,11 @@ local function collect(): { any }
 	take(Mock.workspace:FindFirstChild(if args.chute then "ChuteRide" elseif args.cannon then "CannonToys" elseif args.drop then "DropToys" else "ClawToys"))
 	take(Mock.workspace:FindFirstChild("PrizeChamber"))
 	take(Mock.workspace:FindFirstChild("ClawDice"))
-	-- what goes into the machine, and the stands it comes from
-	for _, name in { "TicketStand", "CapsuleStand", "FuseStand" } do
-		take(plot:FindFirstChild(name))
+	-- what goes into the machine
+	for _, child in Mock.workspace:GetChildren() do
+		if child.Name == "Play" then
+			take(child)
+		end
 	end
 	take(Mock.workspace:FindFirstChild("Inserting"))
 	local glow = Mock.workspace:FindFirstChild("IntakeGlow")
@@ -289,7 +291,7 @@ local function collect(): { any }
 end
 local room = {}
 local ownParts = {}
-for _, moving in { machine, plot:FindFirstChild("TicketStand"), plot:FindFirstChild("CapsuleStand") or machine, plot:FindFirstChild("FuseStand") or machine, if args.leave then plot:FindFirstChild("Conveyor") else machine, if args.leave then plot:FindFirstChild("Toy") else machine } do
+for _, moving in { machine, if args.leave then plot:FindFirstChild("Conveyor") else machine, if args.leave then plot:FindFirstChild("Toy") else machine } do
 	for _, d in moving:GetDescendants() do
 		ownParts[d] = true
 	end
@@ -436,11 +438,9 @@ Mock.step = function(seconds: number)
 	end
 end
 if args.insert then
-	-- the player stands at the stand, seen from behind
-	local stand = plot:FindFirstChild(if args.cannon then "FuseStand" elseif args.drop then "CapsuleStand" else "TicketStand")
-	local top = Mock.require(shared:FindFirstChild("Models"):FindFirstChild("PlayStandModels")).Top
-	local at = stand:GetAttribute("Origin") * roblox.CFrame.new(0, top, 0)
-	Mock.workspace.CurrentCamera.CFrame = roblox.CFrame.lookAt(at * roblox.Vector3.new(-1, 5.5, 14), at * roblox.Vector3.new(-3, 1.5, 0))
+	-- the player stands at the machine, seen from behind
+	local at = machine:GetAttribute("Origin")
+	Mock.workspace.CurrentCamera.CFrame = roblox.CFrame.lookAt(at * roblox.Vector3.new(-1, 8.5, 24), at * roblox.Vector3.new(1.5, 5, 0))
 	mark("insert")
 	start()
 end

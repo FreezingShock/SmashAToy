@@ -77,7 +77,6 @@ Notices.Kinds = {
 	-- the big banner's
 	sold = { face = "yellow", icon = "coin_bag", label = "SOLD", sound = "news_coins", win = true, sum = true }, -- its coins are the sale animation's
 	smashIt = { face = "orange", icon = "hammer", label = "SMASH IT!", sound = "news_good", effect = "good", win = true, low = true },
-	smashed = { face = "lime", icon = "core", label = "SMASHED!", effect = "perfect", win = true },
 	frenzy = { face = "orange", icon = "power", label = "FRENZY!", sound = "news_frenzy", effect = "perfect", win = true },
 	upgraded = { face = "cyan", icon = "claw", label = "UPGRADED!", effect = "perfect", win = true },
 } :: { [string]: Kind }

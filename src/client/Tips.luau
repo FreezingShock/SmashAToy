@@ -458,7 +458,7 @@ function Tips.variant(kind: string, id: string): Tip?
 	end
 	return { title = info.name, kicker = if kind == "size" then "Toy size" else "Toy trait", icon = `{kind}_{id}`, color = rgb(info.color),
 		glow = if rare >= 1000 then 7 elseif rare >= 400 then 6 elseif rare >= 200 then 5 elseif rare >= 80 then 4 else 2,
-		text = if kind == "size" then "Rolled for each toy. It multiplies with a trait." else "Rolled for each toy. It multiplies with a size.", rows = rows }
+		text = if kind == "size" then "Rolled for each toy. It multiplies with a trait." elseif info.season then "Only in winter. It multiplies with a size." else "Rolled for each toy. It multiplies with a size.", rows = rows }
 end
 
 -- the traits and size of the toy on the pad: one label at a time, or both on a phone's joined label

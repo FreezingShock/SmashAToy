@@ -46,7 +46,7 @@ local function untilTrue(what: string, seconds: number, test: () -> any)
 end
 local function open()
 	table.clear(last)
-	trigger(game.plot:FindFirstChild("CapsuleStand"), "DropOdds")
+	trigger(game.plot:FindFirstChild("DropMachine"), "DropOdds")
 	check(last.openDrop, "the machine opens its menu")
 	game.click("Play")
 	Mock.step(0.3 + Config.Insert.Time)

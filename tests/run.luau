@@ -39,6 +39,11 @@ do
 end
 check(#toyFolder:GetChildren() == 1, "a starter toy is waiting on the pad")
 smashAll()
+-- A Core may hold a charm, and a new charm pays coins of its own: luck that any new sparkle on screen
+-- reshuffles. This is about what the toy pays; tests/charms has the charms.
+for _, piece in Mock.require(server:FindFirstChild("Loose")).list(player) do
+	piece.charm = nil
+end
 collectAll()
 local starter = coins()
 -- the Core pays its bonus on top of the toy's value

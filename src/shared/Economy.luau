@@ -75,9 +75,10 @@ Economy.Pool = {
 	top = { first = 0.00001, stages = { 1, 2, 4 } },
 	-- the top machine's share of the rarity two below its own, by stage (one below is what is left)
 	topLow = { 14, 10, 7 },
-	-- what every toy from a machine pays on top, by rarity and stage: the best machines give few top toys
+	-- what every toy from a machine pays on top, by rarity and stage: the best machines give few top toys.
+	-- Never less on a later stage of the same rarity: the UPGRADE card shows it (tests/claw_machines)
 	pay = {
-		{ 1, 1, 1 }, { 1.3, 1.25, 1.2 }, { 1.25, 1.2, 1.15 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.15, 1.15 }, { 1.3, 1.35, 1.45 }, { 2.4, 2.6, 2.9 },
+		{ 1, 1, 1 }, { 1.25, 1.25, 1.25 }, { 1.2, 1.2, 1.2 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.15, 1.15 }, { 1.3, 1.35, 1.45 }, { 2.4, 2.6, 2.9 },
 	},
 	ease = 1.5, -- each rarity above the machine's own is only this much tougher to break
 	stay = 3, -- plays a toy above the machine's rarity waits in the claw before it leaves
@@ -164,6 +165,8 @@ Economy.Materials = { Plastic = 1, Trim = 1, Metal = 1.8, Rubber = 1.4, Neon = 0
 -- What a prize can roll on top of its rarity: at most one trait and one size, two separate rolls.
 -- oneIn = one toy in this many has it, value = multiplier on the toy's parts. Looks are in Traits.luau.
 Economy.Traits = {
+	-- winter only (Winter.enabled), on top of the usual traits and never from a sure trait
+	snowcapped = { oneIn = 30, value = 1.3, health = 1.05 },
 	wooden = { oneIn = 65, value = 1.4, health = 1.05 },
 	poisonous = { oneIn = 80, value = 1.5, health = 1.1 },
 	zombified = { oneIn = 95, value = 1.6, health = 1.15 },

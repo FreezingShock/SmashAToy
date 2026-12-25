@@ -57,7 +57,7 @@ local function dice()
 end
 local function open(watch: boolean?)
 	table.clear(last)
-	local point = game.plot:FindFirstChild("FuseStand"):FindFirstChild("PromptPoint")
+	local point = game.plot:FindFirstChild("CannonMachine"):FindFirstChild("PromptPoint", true)
 	game.goTo(point.Position)
 	camera.CFrame = CF.new(origin * V.new(0, 8, 14))
 	point:FindFirstChild("CannonOdds").Triggered:Fire(player)

@@ -37,7 +37,7 @@ do
 	for i, trait in Traits.List do
 		check(Enum.Material[trait.look.material], trait.id .. " material exists")
 		check(not trait.look.dark or Enum.Material[trait.look.dark], trait.id .. " dark material exists")
-		check(trait.look.ramp or trait.look.wave, trait.id .. " recolors the toy")
+		check(trait.look.ramp or trait.look.wave or trait.look.snow, trait.id .. " changes the toy")
 		local look = trait.look
 		check((look.reflect or 0) <= 0.2 and (not look.spark or look.spark.share <= 0.2),
 			trait.id .. " glows gently enough to read the toy")
@@ -58,13 +58,48 @@ do
 		traits[trait or ""] = (traits[trait or ""] or 0) + 1
 		sizes[size or ""] = (sizes[size or ""] or 0) + 1
 	end
-	for _, trait in Traits.List do
+	for _, trait in Traits.Always do
 		check(math.abs(traits[trait.id] - steps / trait.oneIn) <= 1.01, trait.id .. " comes up as often as shown")
 	end
 	for _, size in Traits.Sizes do
 		check(math.abs(sizes[size.id] - steps / size.oneIn) <= 1.01, size.id .. " comes up as often as shown")
 	end
 	check(traits[""] > steps * 0.9 and sizes[""] > steps * 0.8, "most toys stay plain")
+end
+
+-- winter's own trait ----------------------------------------------------------------
+do
+	local Winter = Mock.require(shared:FindFirstChild("Winter"))
+	local was = Winter.enabled
+	local function share(id: string): number
+		local hits = 0
+		for i = 0, 2999 do
+			if Traits.roll(function()
+				return (i + 0.5) / 3000
+			end) == id then
+				hits += 1
+			end
+		end
+		return hits
+	end
+	Winter.enabled = false
+	check(share("snowcapped") == 0 and share("wooden") > 0, "no snow out of season")
+	check(Traits.get("snowcapped") ~= nil, "a saved snowy toy is still one in summer")
+	Winter.enabled = true
+	check(math.abs(share("snowcapped") - 100) <= 1, "snow comes up one time in thirty in winter")
+	check(math.abs(share("wooden") - 3000 / 65) <= 1.01, "and takes nothing from the others")
+	for i = 0, 999 do
+		assert(Traits.sure(function()
+			return (i + 0.5) / 1000
+		end) ~= "snowcapped", "a sure trait is never the season's")
+	end
+	Winter.enabled = was
+
+	local toy = Mock.run(shared:FindFirstChild("Toys"):FindFirstChild("sushi_sumo"))
+	local plain, snowy = VoxelGrid.new(toy), VoxelGrid.new(Traits.dress(toy, "snowcapped"))
+	check(Traits.dress(toy, "golden") == toy and Traits.dress(toy, nil) == toy, "only snow changes the toy")
+	check(snowy.coreCount == plain.coreCount and snowy.count >= plain.count and snowy.count <= plain.count + 8,
+		"snow keeps the Core and adds only a few icicles")
 end
 
 -- names, values and saved keys ---------------------------------------------------
@@ -105,8 +140,14 @@ for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 	local boxes = grid:merge(grid:allKeys(), Config.MaxMergeEdge)
 	for _, trait in Traits.List do
 		local tones, ok = {}, true
-		for _, box in boxes do
-			local entry = toy.palette[box.p]
+		local worn = Traits.dress(toy, trait.id)
+		local painted = if worn == toy then boxes else nil
+		if not painted then
+			local snowed = VoxelGrid.new(worn)
+			painted = snowed:merge(snowed:allKeys(), Config.MaxMergeEdge)
+		end
+		for _, box in painted :: any do
+			local entry = worn.palette[box.p]
 			local paint = Traits.paint(trait.look, entry.color, entry.kind, (box.x + box.w / 2) / grid.gx,
 				(box.y + box.h / 2) / grid.gy, (box.z + box.d / 2) / grid.gz, box.w * box.h * box.d)
 			for _, c in paint.color do
@@ -180,7 +221,7 @@ end
 -- the claw is played by its rules here; tests/claw.luau plays it through the screens
 toServer:FireServer("ready")
 Mock.step(0.2)
-goTo(find(plot, "TicketStand"):FindFirstChild("PromptPoint").Position)
+goTo(find(plot, "ClawMachine"):FindFirstChild("PromptPoint", true).Position)
 -- no cards, so the claw stays over the toy it is dropped on
 Mock.require(shared:FindFirstChild("Drift")).roll = function()
 	return { { id = "none" } }

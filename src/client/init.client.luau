@@ -37,7 +37,7 @@ local Fx = require(script.Fx)
 local GearStands = require(script.GearStands)
 local KeeperShelf = require(script.KeeperShelf)
 local KeeperShow = require(script.KeeperShow)
-local PlayStand = require(script.PlayStand)
+local Plays = require(script.Plays)
 local Guide = require(script.Guide)
 local Highlighter = require(script.Highlighter)
 local Hud = require(script.Hud)
@@ -63,6 +63,7 @@ local TestLabel = require(script.TestLabel)
 local Theme = require(script.Theme)
 local Ui = require(script.Ui)
 local UpgradeCard = require(script.UpgradeCard)
+local UpgradeStand = require(script.UpgradeStand)
 local Voxels = require(script.Voxels)
 local Walk = require(script.Walk)
 local Weapons = require(script.Weapons)
@@ -154,7 +155,6 @@ end)
 UpgradeCard.init(send)
 WorkerView.init()
 GearStands.init()
-PlayStand.init()
 KeeperShelf.init()
 ArcadeShow.covered = function()
 	return Hud.isPanelOpen() or Panorama.active()
@@ -249,6 +249,10 @@ local frame = {
 	timed("pace", Pace.update),
 	timed("clawIdle", ClawIdle.update),
 	timed("clawUpgrade", ClawUpgrade.update),
+	timed("plays", function()
+		Plays.update(ClawGame.playing() or ClawUpgrade.watching())
+	end),
+	timed("upgradeStand", UpgradeStand.update),
 	timed("rainbowClaw", RainbowClaw.update),
 	timed("rebirth", Rebirth.update),
 	timed("gearStands", function()

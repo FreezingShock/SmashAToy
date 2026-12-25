@@ -28,7 +28,7 @@ do
 		check(Styles.Presets[prompt:GetAttribute("PromptStyle")], "prompt names a preset")
 	end
 
-	local prompt = find("TicketStand"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local prompt = find("ClawMachine"):FindFirstChild("PromptPoint", true):FindFirstChild("Claw")
 	local function card()
 		for _, view in gui:GetChildren() do
 			if view.Name == "Prompt" and view.Adornee == prompt.Parent then
@@ -52,7 +52,7 @@ do
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
 	Mock.step(0.8)
 	check(card().Card.Visible and not card().Beacon.Visible, "in reach opens the card")
-	check(card().Card.Heading.Title.Text == "Claw Machine" and card().Card.Action.Text == "PLAY FREE", "card says what it does, and that the first play is free")
+	check(card().Card.Heading.Title.Text == "CLAW MACHINE" and card().Card.Action.Text == "PLAY FREE", "card says what it does, and that the first play is free")
 	check(card().StudsOffsetWorldSpace.Y > 1, "the card floats over its part")
 	prompt:SetAttribute("PromptRarity", "Divine")
 	Mock.step(0.1)
@@ -136,21 +136,21 @@ do
 	end
 end
 
--- a machine's upgrade card and the PLAY and ODDS beside it: one of them holds E, and only that one is up -----
+-- a machine's PLAY and ODDS and the upgrade card of the stand beside it: one of them holds E, and only that one is up -----
 do
 	local service = Mock.game:GetService("ProximityPromptService")
 	local keyboard = roblox.Enum.ProximityPromptInputType.Keyboard
-	local stand = find("TicketStand"):FindFirstChild("PromptPoint")
-	local up, odds = find("ClawMachine"):FindFirstChild("ClawUpgrade", true), stand.ClawOdds
+	local stand = find("ClawMachine"):FindFirstChild("PromptPoint", true)
+	local up, odds = find("ClawStand"):FindFirstChild("ClawUpgrade", true), stand.ClawOdds
 	rootPart.CFrame = CF.new(up.Parent.Position)
-	service.PromptShown:Fire(up, keyboard) -- nearer for E; the stand still wins F
+	service.PromptShown:Fire(up, keyboard) -- nearer for E; the machine still wins F
 	service.PromptShown:Fire(odds, keyboard)
 	Mock.step(0.8)
 	check(gui:FindFirstChild("UpgradeCard", true), "the upgrade card is up")
-	check(not odds.Enabled, "and the stand's other key rests, so its card stays away")
+	check(not odds.Enabled, "and the machine's other key rests, so its card stays away")
 	service.PromptHidden:Fire(up)
 	Mock.step(0.5)
-	check(odds.Enabled and not gui:FindFirstChild("UpgradeCard", true), "it is back when the machine lets go of E")
+	check(odds.Enabled and not gui:FindFirstChild("UpgradeCard", true), "it is back when the stand lets go of E")
 	service.PromptHidden:Fire(odds)
 	rootPart.CFrame = CF.new(stand.Position + V.new(0, 500, 0))
 	Mock.step(0.8)
@@ -182,7 +182,7 @@ do
 	Mock.step(0.8)
 	check(#cards() == 1, "one card for the two")
 	local card = cards()[1].Card
-	check(card.Heading.Title.Text == "Penny" and card.Heading.Plate.Visible, "named Penny, wearing her label")
+	check(card.Heading.Title.Text == "PENNY" and card.Heading.Plate.Visible, "named Penny, wearing her label")
 	check(card.Action.Text == "TALK" and card.Action2.Text == "SELL BAG", "talk on top, sell under it")
 	check(card.Face.Position.X.Offset == card.Face2.Position.X.Offset and card.Face.Size.X.Offset == card.Face2.Size.X.Offset, "buttons line up")
 	check(card.KeyCap.Position.X.Offset == card.KeyCap2.Position.X.Offset, "keys line up")
@@ -192,7 +192,7 @@ do
 	local rest = card.Face.Position.Y.Offset
 	input.InputBegan:Fire({ KeyCode = talk.KeyboardKeyCode })
 	Mock.step(0.3)
-	check(card.Face.Position.Y.Offset > rest and card.Face2.Position.Y.Offset == rest + 44, "F sinks only the top row")
+	check(card.Face.Position.Y.Offset > rest and card.Face2.Position.Y.Offset == rest + 50, "F sinks only the top row")
 	input.InputEnded:Fire({ KeyCode = talk.KeyboardKeyCode })
 	Mock.step(0.3)
 	service.PromptHidden:Fire(talk)
@@ -294,7 +294,7 @@ do
 	check(page2(), "E turns the page")
 	press("Q")
 	check(not page2(), "Q turns back")
-	local prompt = find("TicketStand"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local prompt = find("ClawMachine"):FindFirstChild("PromptPoint", true):FindFirstChild("Claw")
 	check(prompt.KeyboardKeyCode == roblox.Enum.KeyCode.E, "the claw prompt is on E")
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
 	press("E")
@@ -315,10 +315,10 @@ do
 end
 
 -- What draws over the world shows through walls and the goal trail's arrow. Only these may: the prompts,
--- which hide their beacons themselves, and the ring under the claw, which is there only during a claw game.
+-- which hide their beacons themselves, the upgrade card, which is one of them and only opens within reach, and the ring under the claw, which is there only during a claw game.
 do
 	local fs = require("@lune/fs")
-	local allowed = { ["Prompts.luau"] = true, ["ClawGame.luau"] = true }
+	local allowed = { ["Prompts.luau"] = true, ["ClawGame.luau"] = true, ["UpgradeCard.luau"] = true }
 	local function scan(folder: string)
 		for _, name in fs.readDir(folder) do
 			local path = folder .. "/" .. name

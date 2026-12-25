@@ -41,7 +41,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 
 ## Progression
 
-Seven tiers, one per rarity from Common to Divine. The claw machine is upgraded at the machine itself, along one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. A higher stage drops the rarer toys more often and pays a little more for them (`Economy.Pool.pay`). The plot gains decorations as you upgrade.
+Seven tiers, one per rarity from Common to Divine. The claw machine is upgraded at the machine itself, along one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. A higher stage drops the rarer toys more often and never pays less for them; the last two rarities pay more (`Economy.Pool.pay`). The plot gains decorations as you upgrade.
 
 A new Arcade is empty and is bought thing by thing with buttons on the floor ([card](../areas/tycoon.md)). In the economy sim with the mixed pool, an average player following the guide gets the first better claw machine after about 4 minutes (2 with a finished Arcade), Rare after about 8 (7) and everything after about 114 (113). The last cheap button comes at about 18 minutes.
 
