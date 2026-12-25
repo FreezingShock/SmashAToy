@@ -481,12 +481,13 @@ local atPad = true -- set by watchPad, below
 -- A phone's view is raised for the first smash (client/FirstView), which puts the character where
 -- the guide card sits, so the card stays off until the toy is broken or they walk away.
 local tucked = false
+local stepped = false -- aside: an UPGRADE card is open, where the guide card would lie over its corner
 local function tuck(s: any): boolean
-	return compact and atPad and s.toy ~= nil and Stages.firstRound(s)
+	return stepped or (compact and (dealing or (atPad and s.toy ~= nil and Stages.firstRound(s)))) -- a phone has no room for both
 end
 
 local function drawHint(s: any)
-	tucked = tuck(s) or (compact and dealing) -- a phone has no room for both
+	tucked = tuck(s)
 	quest.draw(s, away, cart)
 	quest.setVisible(Settings.on("guide") and not tucked)
 end
@@ -731,6 +732,15 @@ function Hud.coins(): number
 	return if state then state.coins else 0
 end
 
+-- the counter waits where it is for coins that are still to be thrown (Purse.hold)
+function Hud.holdCoins()
+	Purse.hold(Hud.coins())
+end
+
+function Hud.releaseCoins()
+	Purse.release()
+end
+
 -- A sale of `earned` coins, leaving `total`; `size` is how big a show it gets (CoinFlight.size) and
 -- `wait` the seconds before the first coin. With Reduce Motion or particles off, or the counter
 -- covered, the counter just rolls up when the new total arrives.
@@ -816,6 +826,17 @@ function Hud.dealing(on: boolean)
 	end
 	dealing = on
 	Leaderboard.tuck(on)
+	if state then
+		drawHint(state)
+	end
+end
+
+-- an UPGRADE card is open or gone: the guide card makes room for it
+function Hud.guideAside(on: boolean)
+	if on == stepped then
+		return
+	end
+	stepped = on
 	if state then
 		drawHint(state)
 	end

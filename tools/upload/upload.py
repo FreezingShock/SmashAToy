@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Uploads models, pictures and sounds to the group that owns the game. Run by .github/workflows/upload.yml.
 
-    upload.py plan    checks the files and lists them, so Nate can see what they approve (no key)
+    upload.py plan    checks the files and lists them (no key)
     upload.py send    uploads them (needs ROBLOX_ASSETS_KEY)
 
 FILES holds the paths, one a line or with commas between; "check" only tries the key. Guide: docs/guides/uploading.md
