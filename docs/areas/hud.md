@@ -33,7 +33,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - A goal is reached where its prompt works.
 - Step `CoinFly` films at 1/60: it reads 30 fps as a slow device.
 - Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
-- Judge a busy smash with `dump`'s `smash*` screens.
+- Judge a busy smash on `dump`'s `smash*`.
 - Park unused parts apart, or `tests/flicker` fails.
 - A touch screen's follow camera undoes a script's turn: go Scriptable and hand back (`Guide.luau`), or lay the view on after it (`CombatCam.luau`).
 - Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. Dims cover the notch; words never go there.
