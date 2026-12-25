@@ -118,7 +118,8 @@ local function board(spot: Spot): (BillboardGui, TextLabel)
 	gui.Name = "PlaysLeft"
 	gui.Size, gui.MaxDistance, gui.LightInfluence = UDim2.fromScale(2.6, 1.05), NEAR, 0
 	local label = Instance.new("TextLabel")
-	label.Size, label.BackgroundTransparency, label.TextScaled = UDim2.fromScale(1, 1), 1, true
+	label.Size, label.BackgroundTransparency = UDim2.fromScale(1, 1), 1
+	label.TextSize, label.TextScaled = 40, true
 	label.FontFace = Theme.Fonts.value
 	label.Parent = gui
 	Theme.outline(label, nil, 0.12)
