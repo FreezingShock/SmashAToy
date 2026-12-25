@@ -210,6 +210,11 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		TextSize = if compact then 13 else 17, Text = "ROAD", ZIndex = 5, Parent = toggle.body }))
 	word.TextColor3 = C.cream
 
+	-- declared before the key that reads them: below it they were empty globals there, and V did nothing
+	local onRoad = false -- the road arrives with the first claw win
+	local roadUp: boolean? = nil -- nil until first drawn, which does not animate
+	local tucked = false -- a phone's chat is open over that side
+
 	-- its key (V, or R3 on a gamepad), shown while keys or a gamepad are what is in use
 	local function device(): string
 		local ok, last = pcall(function()
@@ -300,9 +305,6 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local distance: number? = nil
 	local open = false
 	local mode = ""
-	local onRoad = false -- the road arrives with the first claw win
-	local roadUp: boolean? = nil -- nil until first drawn, which does not animate
-	local tucked = false -- a phone's chat is open over that side
 
 	local function placeRoad()
 		local up = onRoad and Settings.on("road") and not tucked

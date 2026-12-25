@@ -194,6 +194,16 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	check(find("Strip").Size.Y.Offset == height, "the strip changed height")
 	flip()
 	check(find("RoadPanel").Visible, "the button does not bring the road back")
+	-- V and R3 do what the button does
+	for _, name in { "V", "ButtonR3" } do
+		for _ = 1, 2 do
+			local was = find("RoadPanel").Visible
+			Mock.game:GetService("UserInputService").InputBegan:Fire({ KeyCode = require("@lune/roblox").Enum.KeyCode[name] }, false)
+			quest.draw(state())
+			Mock.step(1)
+			check(find("RoadPanel").Visible ~= was, name .. " does not show or hide the road")
+		end
+	end
 	quest.aside(true)
 	Mock.step(1)
 	check(not find("RoadPanel").Visible and not find("RoadToggle").Visible and find("Strip").Visible, "the road stays up under an open phone chat")
