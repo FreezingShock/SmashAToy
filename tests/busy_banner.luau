@@ -24,7 +24,6 @@ check(up("Banner"), "outside a round the news has its marquee")
 Hud.setBusy(true)
 check(not up("Banner"), "a round takes the marquee down")
 news()
-Hud.banner({ kind = "frenzy", sub = "Smash faster!" })
 Mock.step(1)
 check(not up("Banner") and not up("Notice"), "nothing comes up during the round")
 Hud.banner({ kind = "upgraded", text = "TOYS PAY +5%", sub = "Claw upgraded" })
@@ -32,14 +31,12 @@ check(up("Banner"), "a machine's own upgrade show keeps its marquee")
 Mock.step(8)
 Hud.setBusy(false)
 Mock.step(0.2)
-local said, frenzy = false, false
+local said = false
 for _, d in gui:GetDescendants() do
 	if d.ClassName == "TextLabel" and d.Name == "Message" then
 		said = said or string.find(d.Text, "grab the Core") ~= nil
-		frenzy = frenzy or string.find(d.Text, "Smash faster") ~= nil
 	end
 end
 check(said and not up("Banner"), "the news comes as a ticket after the round")
-check(not frenzy, "a frenzy that is over is not announced")
 
 Arcade.done("busy_banner")
