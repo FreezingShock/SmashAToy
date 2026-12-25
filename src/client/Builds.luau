@@ -42,7 +42,7 @@ local SIGHT, CLOSE, PATIENCE = 75, 24, 40 -- the sell stand builds once it is lo
 local TICK = 0.05 -- seconds between two landing sounds
 -- a room somebody just moved into builds itself in: every thing it has, one after another and quickly, with
 -- fewer tiles than a bought one, since several fly at once
-local WELCOME_RATE, WELCOME_GAP, WELCOME_BUDGET, WELCOME_BUDGET_LIGHT = 2.2, 0.18, 160, 60
+local WELCOME_RATE, WELCOME_GAP, WELCOME_BUDGET, WELCOME_BUDGET_LIGHT = 2.8, 0.1, 160, 60
 
 local LOOK = 0.1 -- seconds between two looks at what is on offer
 
@@ -104,7 +104,7 @@ type Show = {
 	tiles: { BuildShow.Tile }, solids: { Solid }, sent: number, flying: { Flyer }, late: { { object: BasePart, at: number, how: string } }, pops: { Pop },
 	lamps: { Instance }, lit: boolean, low: Vector3, high: Vector3, ticks: number, ticked: number, plane: BasePart?, coins: { BasePart }, coined: number,
 	onLit: (() -> ())?,
-	quiet: boolean, budget: number?, -- no sounds or coins, and how many tiles at most
+	quiet: boolean, budget: number?, -- moving in: blocks knock where they land instead of the upgrade sounds; tiles at most
 }
 local shows: { Show } = {}
 
@@ -259,7 +259,7 @@ local function lightUp(show: Show)
 		Particles.play("land", foot, { scale = wide })
 	end
 	Particles.play("confetti", mid, { scale = wide, color = GREEN, accent = GOLD })
-	if show.own then
+	if show.own and not show.quiet then
 		Fx.play("up_built")
 		task.delay(0.35, Fx.play, "up_cheer")
 		if not Settings.on("calm") then
@@ -368,7 +368,9 @@ local function stepShow(show: Show): boolean
 				if t - show.ticked > TICK then
 					show.ticked = t
 					show.ticks += 1
-					if show.own and not show.quiet then
+					if show.quiet then
+						Fx.block(show.frame * target.Position)
+					elseif show.own then
 						Fx.play("up_cubes", 0.85 + 0.75 * clamp((t - T.first) / BuildShow.Looks[show.id].time), nil, 0.55)
 					end
 				end
@@ -463,7 +465,7 @@ local function stepShow(show: Show): boolean
 	return true
 end
 
-function BuildButtons.play(plot: Instance, id: string, rate: number?, onLit: (() -> ())?, welcome: { quiet: boolean, budget: number }?): boolean
+function BuildButtons.play(plot: Instance, id: string, rate: number?, onLit: (() -> ())?, welcome: { budget: number }?): boolean
 	local frame, thing = frameOf(plot), Builds.get(id)
 	if not frame or not thing or not BuildShow.Looks[id] then
 		return false
@@ -476,7 +478,7 @@ function BuildButtons.play(plot: Instance, id: string, rate: number?, onLit: (()
 	local show: Show = {
 		plot = plot, id = id, start = os.clock(), rate = rate or 1, own = own, frame = frame, from = from, planned = false, tiles = {}, solids = {}, sent = 0,
 		flying = {}, late = {}, pops = {}, lamps = {}, lit = false, low = from, high = from, ticks = 0, ticked = 0, plane = nil, coins = {}, coined = 0, onLit = onLit,
-		quiet = welcome ~= nil and welcome.quiet, budget = welcome and welcome.budget,
+		quiet = welcome ~= nil, budget = welcome and welcome.budget,
 	}
 	if own and not welcome and not thing.free and not thing.vip then
 		for i = 1, 12 do
@@ -544,6 +546,8 @@ local function outline(plot: Instance, id: string, frame: CFrame): { BasePart }
 	return out
 end
 
+local chimed = 0
+
 local function draw(pad: Pad, view: Builds.View)
 	-- drawn again when it changes kind; the coins still missing only move its bar
 	local key = `{view.state} {view.price} {pad.bought ~= nil}`
@@ -556,7 +560,10 @@ local function draw(pad: Pad, view: Builds.View)
 		return
 	end
 	if pad.key ~= "" and view.state == "ready" and string.sub(pad.key, 1, 5) == "short" then
-		Fx.play("prompt") -- it just became affordable
+		if os.clock() - chimed > 0.8 then -- several at once chime once
+			chimed = os.clock()
+			Fx.play("prompt") -- it just became affordable
+		end
 		Particles.play("rung", pad.at.Position + Vector3.new(0, 1.4, 0), { scale = 0.7, color = GREEN })
 	end
 	pad.key = key
@@ -869,13 +876,13 @@ local function stepWelcomes(now: number)
 	for i = #welcomes, 1, -1 do
 		local one = welcomes[i]
 		local own = mine(one.plot)
-		if own and Panorama.active() then
-			continue -- not before they look
+		if own and Panorama.active() and not Panorama.leaving() then
+			continue -- not before they look: it starts as PLAY turns the camera their way
 		end
 		while one.n <= #one.ids and now >= (one.at or now) do
 			local id = one.ids[one.n]
 			local light = Pace.light()
-			if not BuildButtons.play(one.plot, id, WELCOME_RATE, nil, { quiet = one.n > 1, budget = if light then WELCOME_BUDGET_LIGHT else WELCOME_BUDGET }) then
+			if not BuildButtons.play(one.plot, id, WELCOME_RATE, nil, { budget = if light then WELCOME_BUDGET_LIGHT else WELCOME_BUDGET }) then
 				Unbuilt.finish(one.plot, id) -- too far off to watch
 			end
 			one.n += 1

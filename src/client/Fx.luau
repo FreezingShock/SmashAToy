@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -57,6 +58,51 @@ local function versionOf(id: string): Sound?
 	local version = picks[id]
 	local address = if version and version ~= "old" then Sounds.address(id, version, studio) else nil
 	return if address then clip(address) else nil
+end
+
+-- Blocks being set down somewhere in the world (a room building itself in): quiet, heard from where they
+-- land and gone with distance. A few voices and a gap between them, however many land, so it never turns
+-- into a rattle.
+local VOICES, APART_ = 4, 0.11
+local BLOCK = "claw_touch" -- a soft knock
+local voices: { { part: BasePart, sound: Sound, free: number } } = {}
+local placed = 0
+
+function Fx.block(position: Vector3)
+	local level, sound, now = Settings.get("sound"), Sounds.get(BLOCK), os.clock()
+	if level <= 0 or not sound or now - placed < APART_ then
+		return
+	end
+	local voice
+	for _, one in voices do
+		if now >= one.free then
+			voice = one
+			break
+		end
+	end
+	if not voice then
+		if #voices >= VOICES then
+			return
+		end
+		local part = Instance.new("Part")
+		part.Name, part.Size, part.Transparency = "BlockSound", Vector3.one * 0.2, 1
+		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+		local s = Instance.new("Sound")
+		s.RollOffMode = Enum.RollOffMode.InverseTapered
+		s.RollOffMinDistance, s.RollOffMaxDistance = 8, 70
+		s.Parent = part
+		part.Parent = Workspace
+		voice = { part = part, sound = s, free = 0 }
+		table.insert(voices, voice)
+	end
+	local new = versionOf(BLOCK)
+	local old = Sounds.Clips[sound.old[1][1]]
+	voice.part.Position = position
+	voice.sound.SoundId = if new and new.IsLoaded then new.SoundId else old[1]
+	voice.sound.Volume = sound.volume * 0.3 * level
+	voice.sound.PlaybackSpeed = 1.15 + math.random() * 0.5 -- never the same knock twice in a row
+	voice.free, placed = now + 0.3, now
+	voice.sound:Play()
 end
 
 function Fx.init()

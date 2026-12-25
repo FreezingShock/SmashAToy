@@ -320,6 +320,7 @@ function methods.BulkMoveTo(_, parts, frames)
 	end
 end
 function methods.Clear() end -- a Trail or an emitter forgetting what it drew
+function methods.Play() end -- a Sound in the world makes no noise here
 -- a Sound goes on or stops; its clock only moves when a suite moves it (tests/music.luau)
 function methods.Resume(self)
 	self.Playing = true
