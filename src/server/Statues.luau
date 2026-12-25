@@ -118,7 +118,9 @@ local function pedestal(parent: Instance, room: number)
 
 	local outline = {}
 	for _, bar in OUTLINE do
-		local ghost = part("Outline", Vector3.new(bar[3] + BAR, bar[4] + BAR, BAR), bar[1], TOP + BAR / 2 + bar[2], 0, accent, neon)
+		-- one clean corner each: the flat bar runs to the upright's outer edge, the upright stops under it
+		local size = if bar[4] == 0 then Vector3.new(bar[3] + BAR, BAR, BAR) else Vector3.new(BAR, bar[4] - BAR, BAR)
+		local ghost = part("Outline", size, bar[1], TOP + BAR / 2 + bar[2], 0, accent, neon)
 		ghost.CanCollide, ghost.CanQuery = false, false
 		table.insert(outline, ghost)
 	end
