@@ -74,6 +74,14 @@ class Ids(unittest.TestCase):
         self.apply("art/ui/out/badge.png")  # recorded with another hash than the file has
         self.assertIn(("art/ui/out/badge.png", "changed since its upload"), ids.pending(self.root))
 
+    def test_follows_a_renamed_file(self):
+        new = os.path.join(self.root, "art", "ui", "out", "new_name.png")
+        with open(new, "w") as f:
+            f.write("x")
+        ids.apply([{"path": "art/ui/out/old_name.png", "sha256": ids.sha(new), "asset": 9, "moderation": "Approved"}], self.root, lambda _: None)
+        self.assertEqual(ids.read(self.text("ArtIds"), "names", "new_name"), 9)
+        self.assertNotIn("old_name", self.text("ArtIds"))
+
     def test_reads_a_log(self):
         line = '2026-12-25T04:40:00.1Z     {"path": "art/a.png", "sha256": "x", "asset": 5, "type": "Image", "moderation": "Approved"}'
         self.assertEqual([one["asset"] for one in ids.made_in(f"noise\n{line}\n{line}\n")], [5])

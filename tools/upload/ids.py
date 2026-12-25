@@ -104,9 +104,23 @@ def record(root):
         return json.load(f)
 
 
+def now_at(one, root):
+    """Where that file is today: it may have been renamed between its upload and now."""
+    if not os.path.exists(os.path.join(root, one["path"])):
+        for full in glob.glob(os.path.join(root, "art", "**", "*" + os.path.splitext(one["path"])[1]), recursive=True):
+            if sha(full) == one["sha256"]:
+                return os.path.relpath(full, root).replace(os.sep, "/")
+    return one["path"]
+
+
+def sha(full):
+    with open(full, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
 def apply(made, root=upload.ROOT, say=print):
     done = record(root)
-    for one in made:
+    for one in [{**one, "path": now_at(one, root)} for one in made]:
         path, asset = one["path"], int(one["asset"])
         if one.get("moderation") not in ("Approved", "MODERATION_STATE_APPROVED"):
             say(f"{path}: Roblox's check says {one.get('moderation')}; it may not show until that is Approved")
@@ -140,9 +154,8 @@ def pending(root=upload.ROOT):
         path = os.path.relpath(full, root).replace(os.sep, "/")
         where = place(path)
         if path in last:
-            with open(full, "rb") as f:
-                if hashlib.sha256(f.read()).hexdigest() != last[path]:
-                    out.append((path, "changed since its upload"))
+            if sha(full) != last[path]:
+                out.append((path, "changed since its upload"))
         elif where and where[0] not in BY_CHOICE:
             with open(os.path.join(root, "src", "shared", f"{where[0]}.luau")) as f:
                 if not read(f.read(), where[1], where[2]):
