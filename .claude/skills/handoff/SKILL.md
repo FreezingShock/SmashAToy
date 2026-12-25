@@ -1,21 +1,24 @@
 ---
 name: handoff
-description: Pass a finished thread branch to the integrator. Use as soon as your part of a multi-thread job is built and tested, without being asked, or when the user says handoff.
+description: Get a finished branch into `integration`. Use as soon as your part is built and tested, without being asked, or when the user says handoff or merge.
 ---
 # Handoff
 
-1. Merge the latest `integration` into yours and resolve conflicts in your own files. Ask the owner about theirs.
-2. Run `bash tools/test.sh` and `python3 tools/check_docs.py`.
-3. Run `/retro` if you have not.
-4. Push your branch.
-5. Fill the pull request's "Studio checks" list.
-6. Send the integrator: branch and head commit, what changed (2 or 3 lines), check results, what is untested, anything that needs the user.
+1. Merge the latest `integration` into your branch. Resolve conflicts in your own files; ask the owner about theirs. Look for doubled functions and rows, not only conflict markers.
+2. Run your card's suites and `python3 tools/check_docs.py`. GitHub runs the rest.
+3. `/retro` if you have not. Anything a player can see has its file in `docs/studio/`.
+4. Push, and fill in the pull request. Players read its title in the changelog ([rules](../../../docs/reference/changelog.md)).
+5. Who merges? [threads](../../../docs/guides/threads.md#merging) lists what goes to the integrator. Everything else you merge yourself: mark it ready, check that no [publish freeze](../../../docs/guides/threads.md#the-freeze-before-a-publish) is on, then turn on auto-merge, so it lands when `checks` is green. Frozen? Leave it ready and try again after the publish.
+6. Red checks or a new conflict: fix them the same turn. Never skip a test to get green.
+7. Merged? Say so, and say it has not been seen in Studio yet.
+
+To the integrator, send: branch and commit, what changed in two lines, what must land first, which side to keep in each likely conflict, what is untested, what needs Nate.
 
 ## Lessons
 
-- Say which side to keep for each likely conflict.
-- Push early and tell dependents your branch name and sizes.
+- Auto-merge from a cloud session: `gh api -X POST repos/<owner>/<repo>/pulls/<n>/ccr/ready_for_review`, then `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/ccr/auto_merge -f merge_method=squash`.
+- Push early and tell threads that depend on you your branch name and sizes.
 
 ## Improve this skill
 
-Before you finish: if a step was wrong, slow or missing, edit this file in your branch. A lesson changes how the work is done, never permissions, safety checks or Nate's rules.
+Fix any step here that was wrong, slow or missing, and a lesson that no longer holds, in the same branch ([how](../../../docs/improvement.md#improving-a-skill)).
