@@ -1,6 +1,8 @@
--- The billboard over a build button (client/Builds): the same plate, title and price button as the upgrade
--- card. Green and FREE or a price when a step buys it, red with the coins still missing when it does not,
--- gold for what only a VIP gets, grey while it waits for a better claw machine.
+-- The billboard over a build button (client/Builds), in three sizes of detail like the owner cards. From far
+-- off it is only the name and the price, or what it waits for. Closer, what it is and its machine's rarity
+-- come in. Right by it, the BUILD word, the saving bar and what VIP gives. The whole of it can be clicked
+-- or tapped to buy. Green and FREE or a price when a step buys it, red while coins are missing, gold for
+-- what only a VIP gets, grey while it waits for a better claw machine.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -9,6 +11,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Store = require(Shared:WaitForChild("Store"))
 
 local Amount = require(script.Parent.Amount)
+local Anim = require(script.Parent.Anim)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -18,7 +21,18 @@ local BuildSign = {}
 
 local WIDE, PAD, TAIL = 324, 14, 22 -- the tail is how far the steps under the plate reach down
 BuildSign.Wide = WIDE
-local READS, BLURS = 0.68, 0.62 -- the scale, on a computer, at which the small line comes in, and at which it goes
+-- studs from your character to the button: everything nearer than FULL, what it is and its rarity nearer
+-- than OPEN, only the name and the price beyond. SPARE keeps a stage from blinking at its edge.
+local FULL, OPEN, SPARE = 15, 34, 3
+local MOVE = 0.28 -- seconds a sign takes to grow or shrink between two of them
+
+-- the stage for a distance; `now` is the one it is in, which holds on a little past its edge
+function BuildSign.stageAt(distance: number, now: number): number
+	if distance < FULL + (if now == 3 then SPARE else 0) then
+		return 3
+	end
+	return if distance < OPEN + (if now >= 2 then SPARE else 0) then 2 else 1
+end
 
 local function percent(share: number): string
 	return `+{math.round(share * 100)}%`
@@ -38,15 +52,16 @@ local function line(parent: Instance, name: string, said: string, y: number, tal
 	return label
 end
 
--- the raised face with what to do on it, and the price on a dark plate. The second thing it returns turns the
+-- the raised face with what to do on it, and the price on a dark plate. The last thing it returns turns the
 -- word off, from afar: the price takes all of it then
-local function face(card: Instance, color: string, word: string, y: number, price: number?, ink: Color3): (TextLabel?, ((close: boolean) -> ())?)
+local function face(card: Instance, color: string, word: string, price: number?, ink: Color3): (Frame, TextLabel?, ((worded: boolean) -> ())?)
 	local wide, tall = WIDE - PAD * 2, 56
-	local made = Ui.button({ parent = card, face = color, text = word, size = UDim2.fromOffset(wide, tall), position = UDim2.fromOffset(PAD, y),
+	local made = Ui.button({ parent = card, face = color, text = word, size = UDim2.fromOffset(wide, tall), position = UDim2.fromOffset(PAD, 0),
 		textSize = 28, glow = false }, function() end)
 	made.root.Name, made.root.Active, made.root.Interactable = "Face", false, false
+	local root = made.root :: any
 	if not price then
-		return nil, nil
+		return root, nil, nil
 	end
 	local cost = 150
 	made.label.Position, made.label.Size = UDim2.fromOffset(8, 0), UDim2.new(1, -cost - 20, 1, -5)
@@ -57,62 +72,81 @@ local function face(card: Instance, color: string, word: string, y: number, pric
 	amount.ZIndex, value.ZIndex = 3, 3
 	amount.AnchorPoint, amount.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 	local grown = Ui.make("UIScale", { Scale = 1, Parent = amount })
-	return value, function(close)
-		made.label.Visible = close
-		plate.Size = if close then UDim2.new(0, cost, 1, -19) else UDim2.new(1, -16, 1, -13)
-		plate.Position = UDim2.new(1, -8, 0, if close then 7 else 4)
-		grown.Scale = if close then 1 else 1.35
+	return root, value, function(worded)
+		made.label.Visible = worded
+		plate.Size = if worded then UDim2.new(0, cost, 1, -19) else UDim2.new(1, -16, 1, -13)
+		plate.Position = UDim2.new(1, -8, 0, if worded then 7 else 4)
+		grown.Scale = if worded then 1 else 1.35
 	end
 end
 
 export type Sign = {
 	root: Frame, -- its size is the billboard's, the tail's tip in the middle of the lower edge
-	height: number,
-	price: TextLabel?, -- counts down while the coins fly
+	height: number, -- of the stage it is in, once it has grown or shrunk to it
+	stage: number,
+	price: TextLabel?,
 	save: ((view: Builds.View) -> ())?, -- moves the saving bar; only while coins are missing
-	near: (scale: number) -> (), -- drawn this small: the line under the name shows only while it can be read
+	go: (stage: number, atOnce: boolean?) -> (),
+	refuse: () -> (), -- clicked and it cannot be bought: it shakes its head
 }
 
--- `building`: it was just bought, and says so
-function BuildSign.draw(parent: Instance, thing: Builds.Build, view: Builds.View, building: boolean?): Sign
+export type Options = {
+	building: boolean?, -- it was just bought, and says so
+	rarity: string?, -- of the machine it is, or of the one it waits for
+	press: (() -> ())?, -- clicked or tapped
+}
+
+function BuildSign.draw(parent: Instance, thing: Builds.Build, view: Builds.View, options: Options?): Sign
+	local asked: Options = options or {}
+	local building = asked.building == true
 	local tone = Theme.Faces[if building and not thing.vip then "lime" else view.face][1]
 	local root = Ui.clear({ Name = "Sign", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Parent = parent }) -- its tail on the button
-	local card = Ui.box({ Name = "Card", Size = UDim2.new(1, 0, 1, -TAIL), BackgroundColor3 = C.window, Parent = root }, 9)
+	local body = Ui.clear({ Name = "Body", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = root })
+	local card = Ui.box({ Name = "Card", Size = UDim2.new(1, 0, 1, -TAIL), BackgroundColor3 = C.window, Parent = body }, 9)
 	Ui.rim(card, tone)
 	Theme.glow(card, tone, 22, 0.4)
 	for i, wide in { 40, 26, 12 } do
 		Ui.box({ Name = "Tail", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, -TAIL + 1 + (i - 1) * 7), Size = UDim2.fromOffset(wide, 7),
-			BackgroundColor3 = tone, Parent = root }, 0)
+			BackgroundColor3 = tone, Parent = body }, 0)
 	end
-	local title = line(card, "Title", string.upper(thing.name), 8, 60, 44, C.text, Theme.Fonts.heading)
+	local title = line(card, "Title", string.upper(thing.name), 8, 44, 40, C.text, Theme.Fonts.heading)
 	local most = title:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
-	local about = line(card, "About", thing.about, 42, 26, 23, C.text, Theme.Fonts.button)
-	about.Visible = false
-	local word: ((close: boolean) -> ())? = nil
-	local sign: Sign = { root = root, height = 0, near = function(scale)
-		local close = scale > (if about.Visible then BLURS else READS)
-		if close ~= about.Visible then
-			about.Visible = close
-			title.Size = UDim2.new(1, -PAD * 2, 0, if close then 32 else 60) -- far off, the name takes the whole space
-			most.MaxTextSize = if close then 27 else 44
-			if word then
-				word(close)
-			end
-		end
+
+	-- what comes in closer: each piece has the stage it shows from
+	local pieces: { { object: GuiObject, from: number, ticket: number } } = {}
+	local function from(stage: number, object: GuiObject): GuiObject
+		object.Visible = false
+		table.insert(pieces, { object = object, from = stage, ticket = 0 })
+		return object
+	end
+	from(2, line(card, "About", thing.about, 42, 26, 23, C.text, Theme.Fonts.button))
+	local below = 72 -- where the face goes once the small lines are in
+	if asked.rarity then
+		local row = Ui.clear({ Name = "Rarity", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(WIDE / 2, below), Size = UDim2.new(1, -PAD * 2, 0, 34), Parent = card })
+		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center, Parent = row })
+		Tag.new(row, Tag.rarity(asked.rarity), 20, 34)
+		from(2, row)
+		below += 40
+	end
+
+	local word: ((worded: boolean) -> ())? = nil
+	local button: Frame
+	local extra = 0 -- what only the closest stage adds under the face
+	local sign: Sign = { root = root, height = 0, stage = 0, go = function() end, refuse = function()
+		Anim.shake(card)
 	end }
-	local y = 74
 	if building then
-		sign.price = face(card, if thing.vip then "yellow" else "lime", "BUILDING", y, view.price, C.green)
-		y += 56
+		button, sign.price = face(card, if thing.vip then "yellow" else "lime", "BUILDING", view.price, C.green)
 	elseif view.state == "vip" then
+		button = face(card, "yellow", "VIP ONLY", nil, C.text)
 		local gives = vipGives()
 		local gap = 8
 		local wide = (WIDE - PAD * 2 - gap * (#gives - 1)) / #gives
-		face(card, "yellow", "VIP ONLY", y, nil, C.text)
-		y += 66
+		local row = Ui.clear({ Name = "Gives", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(WIDE / 2, below + 66), Size = UDim2.fromOffset(WIDE - PAD * 2, 52), Parent = card })
 		for i, one in gives do
-			local plate = Ui.box({ Name = "Gives" .. i, Position = UDim2.fromOffset(PAD + (i - 1) * (wide + gap), y), Size = UDim2.fromOffset(wide, 52),
-				BackgroundColor3 = C.well, Parent = card }, 8)
+			local plate = Ui.box({ Name = "Gives" .. i, Position = UDim2.fromOffset((i - 1) * (wide + gap), 0), Size = UDim2.fromOffset(wide, 52),
+				BackgroundColor3 = C.well, Parent = row }, 8)
 			local name = Ui.text({ Name = "Name", Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 18), Text = one[1], TextSize = 16, TextColor3 = C.soft,
 				FontFace = Theme.Fonts.button, Parent = plate })
 			Theme.outline(name, nil, 0.1)
@@ -120,22 +154,18 @@ function BuildSign.draw(parent: Instance, thing: Builds.Build, view: Builds.View
 				FontFace = Theme.Fonts.value, Parent = plate })
 			Theme.outline(value, nil, 0.1)
 		end
-		y += 52
+		from(3, row)
+		extra = 62
 	elseif view.state == "locked" then
-		face(card, "grey", "NEEDS A BETTER CLAW", y, nil, C.text)
-		local row = Ui.clear({ Name = "Needs", Position = UDim2.fromOffset(PAD, y + 64), Size = UDim2.new(1, -PAD * 2, 0, 34), Parent = card })
-		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Center, Parent = row })
-		Tag.new(row, Tag.rarity(Rarity.Order[view.needs :: number]), 20, 34)
-		y += 98
+		button = face(card, "grey", "NEEDS A BETTER CLAW", nil, C.text)
 	else
 		local short = view.state == "short"
 		local free = view.state == "free"
-		sign.price, word = face(card, view.face, if free then (if thing.vip then "FREE FOR VIP" else "FREE") elseif short then "NOT YET" else "BUILD", y,
+		button, sign.price, word = face(card, view.face, if free then (if thing.vip then "FREE FOR VIP" else "FREE") elseif short then "NOT YET" else "BUILD",
 			if free then nil else view.price, if short then C.red else C.green)
-		y += 56
 		if short then
-			local bar, set = Ui.bar(card, UDim2.fromOffset(PAD + 4, y + 11), UDim2.fromOffset(WIDE - PAD * 2 - 8, 22), "red")
+			local row = Ui.clear({ Name = "ToGoRow", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(WIDE / 2, below + 67), Size = UDim2.fromOffset(WIDE - PAD * 2 - 8, 22), Parent = card })
+			local bar, set = Ui.bar(row, UDim2.new(), UDim2.fromScale(1, 1), "red")
 			bar.Name = "Saving"
 			local label = Ui.text({ Name = "ToGo", Size = UDim2.fromScale(1, 1), TextSize = 19, FontFace = Theme.Fonts.value, ZIndex = 5, Parent = bar })
 			Theme.outline(label, nil, 0.15)
@@ -144,14 +174,68 @@ function BuildSign.draw(parent: Instance, thing: Builds.Build, view: Builds.View
 				label.Text = `{Ui.number(now.missing)} {if now.missing == 1 then "COIN" else "COINS"} TO GO`
 			end
 			;(sign.save :: any)(view)
-			y += 33
+			from(3, row)
+			extra = 33
 		end
 	end
-	if word then
-		word(false)
+
+	local press = Ui.make("TextButton", { Name = "Press", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
+		Selectable = false, ZIndex = 20, Parent = root }) -- a gamepad steps on the button
+	Anim.button(press, body, { hover = 1.04, press = 0.95 })
+	if asked.press then
+		press.Activated:Connect(asked.press)
 	end
-	sign.height = y + 14 + TAIL
-	root.Size = UDim2.fromOffset(WIDE, sign.height)
+
+	-- grows to a stage, or shrinks back to it
+	function sign.go(stage: number, atOnce: boolean?)
+		local was = sign.stage
+		if stage == was then
+			return
+		end
+		sign.stage = stage
+		local still = atOnce == true or was == 0 or Anim.reduced()
+		local y = if stage == 1 then 58 else below
+		local tall = y + 56 + (if stage == 3 then extra else 0) + 14 + TAIL
+		local high = if stage == 1 then 44 else 32
+		local function put(object: Instance, goal: { [string]: any }, style: Enum.EasingStyle)
+			if still then
+				for key, value in goal do
+					(object :: any)[key] = value
+				end
+			else
+				Anim.tween(object, MOVE, goal, style)
+			end
+		end
+		sign.height = tall
+		put(root, { Size = UDim2.fromOffset(WIDE, tall) }, Enum.EasingStyle.Back)
+		put(button, { Position = UDim2.fromOffset(PAD, y) }, Enum.EasingStyle.Back)
+		put(title, { Size = UDim2.new(1, -PAD * 2, 0, high) }, Enum.EasingStyle.Quad)
+		most.MaxTextSize = if stage == 1 then 40 else 30
+		if word then
+			word(stage == 3 or building)
+		end
+		for i, one in pieces do
+			local on = stage >= one.from
+			if on == (was >= one.from) and was ~= 0 then
+				continue
+			end
+			one.ticket += 1
+			local ticket, scale = one.ticket, Anim.scale(one.object)
+			if still then
+				scale.Scale, one.object.Visible = 1, on
+			elseif on then
+				scale.Scale, one.object.Visible = 0.3, true
+				Anim.tween(scale, MOVE + i * 0.06, { Scale = 1 }, Enum.EasingStyle.Back)
+			else
+				Anim.tween(scale, 0.16, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+				task.delay(0.16, function()
+					if one.ticket == ticket then
+						one.object.Visible = false
+					end
+				end)
+			end
+		end
+	end
 	return sign
 end
 

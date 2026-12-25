@@ -34,7 +34,7 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 - A move is cheap; a new size or color is not. Tiles change both in five steps.
 - Two shows at once share the pool of tiles. Whatever lies on the floor must clear the neon lines there (`flicker` finds it).
 - The billboards may not be AlwaysOnTop (`prompts` checks it): walls and the goal arrow have to cover them.
-- A billboard is read from across the room: far off it is only the name and the price, and the small line and BUILD come in close up. `stack` moves a farther billboard up when a nearer one would cover it, or hides it when that would put it under the health bar.
+- A billboard grows in three steps by walking distance (`BuildSign.stageAt`): name and price; then the line and rarity; then BUILD, saving bar, VIP perks. It shrinks with camera distance, pops in and out, and a click buys (Nate). `stack` moves a farther billboard up when a nearer one would cover it, or hides it when that would put it under the health bar.
 - White pictures wash out on a lit cap without a dark edge.
 
 ## Gaps
@@ -50,7 +50,8 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 | `src/shared/Builds.luau` | Pure: the list, what is offered, prices, colors, old saves |
 | `src/shared/BuildIcons.luau` | The white pictures on the caps |
 | `src/shared/BuildShow.luau` | Pure: how the tiles fly, land and fill a part |
-| `src/server/BuildPads.luau` | Stepping on a button; what may be used before it is built |
+| `src/server/BuildPads.luau` | Stepping on a button or clicking its billboard; what may be used before it is built |
+| `src/server/Features/Builds.luau` | The message a click sends |
 | `src/server/Gold.luau` | What the two VIP buttons build |
 | `src/client/GoldGlow.luau` | The sparkles round them |
 | `src/client/Unbuilt.luau` | Hides what a room has not built |

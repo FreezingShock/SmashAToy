@@ -176,7 +176,7 @@ for _, one in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
 	state.store.charges = { frenzy = 1 }
 	Hud.setState(state)
 	Hud.meter(0.87, 13)
-	Hud.banner({ kind = "frenzy", sub = "Smash faster!" })
+	Hud.meter(1, 8)
 	Mock.step(1)
 	snap("act-frenzy" .. one[1])
 	Mock.step(6)
