@@ -534,7 +534,7 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 			lineHeight = if two then 38 else 21
 			local size = if #facts == 2 then (if below > 0 then 25 else 29) elseif two and below > 0 then 33 else 44
 			for _, fact in facts do
-				size = math.min(size, math.floor((room - 12) / (1.02 + #fact.amount * 0.44 + #fact.what * 0.29)))
+				size = math.min(size, math.floor((room - 12) / (1.02 + #fact.amount * 0.5 + #fact.what * 0.34)))
 			end
 			local high = if #facts == 1 then math.max(size, 33) else size
 			center(#facts * high + lineHeight, below)
