@@ -22,13 +22,13 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - Preview floating numbers mid-flight, longest name.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
 - Text placed by drawn width: wait for scale 1, or every hit restarts it.
-- A badge is recognized by its outline alone. Judge shapes at 42 px with an icon on top.
+- A badge reads by outline alone: judge at 42 px with its icon.
 - `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
 - Phones keep slots a thumb wide and page: shrunk slots are too small to tap.
-- On phones the pop-ups stack under the toy bar with no spare room: 28 units of tag height already pushes the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
+- Phone pop-ups stack under the toy bar with no spare room: 28 more units push the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
 - A phone window with buttons along its foot returns `notices = kit.notices(compact, x)`, so pop-ups use its header.
-- Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
-- The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
+- Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so turning back mid-way reverses.
+- The goal trail knows walls only from data. Something solid placed in code, not data, needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
 - Move a voxel shape as one: arrowheads whose cubes hopped alone fell into loose dots (Nate).
 - A goal is reached where its prompt works.
 - To `CoinFly` a 30 fps film is a slow device: step the mock at 1/60, twice a frame.
@@ -84,6 +84,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/shared/CoinFlight.luau` | Pure: their paths and counts |
 | `src/client/Prompts.luau` | Custom proximity prompts |
 | `src/client/PromptBody.luau` | Its motion |
+| `src/client/CardKit.luau` | A card's looks, from the SHOP's cards: starburst picture tile, color band, colors |
 | `src/client/PromptAnim.luau` | Its curves |
 | `src/shared/PromptStyles.luau` | Their look per object |
 | `src/client/KeyCap.luau` | The key that clicks down |

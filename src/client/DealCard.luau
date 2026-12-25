@@ -173,19 +173,31 @@ function DealCard.title(item: any, props: { [string]: any }, size: number, bande
 end
 
 -- the bright band in the item's color that its name stands on, on a card and on a pop-up
-function DealCard.band(item: any, dim: boolean, parent: Instance, x: number, y: number, width: number, height: number, block: number, noted: boolean)
+-- Returns what paints it in another three shades (a face, a light one, a dark one).
+function DealCard.band(item: any, dim: boolean, parent: Instance, x: number, y: number, width: number, height: number, block: number, noted: boolean): ({ Color3 }) -> ()
 	local face = Theme.Faces[item.hue]
 	local back = Ui.box({ Name = "NameBand", Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(width, height), BackgroundColor3 = C.text, ZIndex = 3, Parent = parent })
-	local top, bottom = face[1]:Lerp(face[3], 0.35), face[3]
-	Theme.gradient(back, if dim then { top:Lerp(C.card, 0.6), bottom:Lerp(C.card, 0.6) } else { top, bottom })
+	local gradient = Theme.gradient(back, { C.text, C.text })
 	if noted then -- it darkens toward the price note at its right, whose crossed-out number is red
 		local shade = Ui.box({ Name = "Shade", Position = UDim2.fromScale(0.35, 0), Size = UDim2.fromScale(0.65, 1), BackgroundColor3 = C.ink, ZIndex = 2, Parent = back })
 		Ui.make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.25), NumberSequenceKeypoint.new(1, 0.15) }), Parent = shade })
 	end
-	for _, line in { { 0, face[2] }, { height - block, face[3]:Lerp(C.ink, 0.55) } } do
-		Ui.box({ Position = UDim2.fromOffset(0, line[1] :: number), Size = UDim2.new(1, 0, 0, block), BackgroundColor3 = line[2] :: Color3,
+	local edges = {}
+	for i, top in { 0, height - block } do
+		edges[i] = Ui.box({ Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 0, block),
 			BackgroundTransparency = if dim then 0.6 else 0, ZIndex = 3, Parent = back })
 	end
+	local function paint(shades: { Color3 })
+		local top, bottom = shades[1]:Lerp(shades[3], 0.35), shades[3]
+		if dim then
+			top, bottom = top:Lerp(C.card, 0.6), bottom:Lerp(C.card, 0.6)
+		end
+		gradient.Color = ColorSequence.new(top, bottom)
+		edges[1].BackgroundColor3 = shades[2]
+		edges[2].BackgroundColor3 = shades[3]:Lerp(C.ink, 0.55)
+	end
+	paint(face)
+	return paint
 end
 
 -- one thing inside, for a benefit panel

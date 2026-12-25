@@ -30,6 +30,10 @@ A prompt made any other way needs `Style = Custom` and the `SmashPrompt` tag (wi
 | shopItem | orange | deal | pop | bob |
 | soon | grey | lock | slide | still |
 
+## The card's looks
+
+The SHOP's cards, in the shape of a small card: the picture on a starburst tile hanging off the left edge, the name in capitals on a color band (`DealCard.band` and `title`), a face tinted with the rim color, a pointer under it. The pieces are in `src/client/CardKit.luau` for any other card at a stand or machine; `PromptBody.tail` also points left or right. A screen under 500 tall gets the card at 0.78. A play button shows what is left of what a press spends when its prompt has a number `PromptHave` (and no price).
+
 ## Several prompts, one card
 
 A buyer who talks and sells has one card with a row for each: the buttons in one column, the keys in another. It is still two `ProximityPrompt`s on the server, on the **same part**, and each row works like its own prompt (key, tap, click-down).

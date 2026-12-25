@@ -59,5 +59,56 @@ shot("3-weapon-owned", 5000, "shop-tools", "Stand_bat", both)
 shot("4-bag-later", 20000, "shop-bags", "Stand_duffel", both)
 shot("5-max-weapons", 2000, "shop-tools", "MaxStation", { "ShopMaxAll" })
 shot("6-pass-bag", 2000, "shop-bags", "Stand_blackhole", { "ShopBuy" })
+-- the longest names and numbers
+data.upgrades.bag, data.tools.blackhole, data.toolLevels.blackhole = 0, nil, nil
+shot("71-owned-bag-poor", 150, "shop-bags", "Stand_sack", both)
+shot("72-owned-bag-rich", 500000000, "shop-bags", "Stand_sack", both)
+shot("73-millions", 500000000, "shop-bags", "Stand_starforge", both)
+shot("74-millions-too-dear", 150, "shop-bags", "Stand_starforge", both)
+shot("75-long-weapon", 500000000, "shop-tools", "Stand_blackhole", both)
+shot("76-weapon-too-dear-long", 150, "shop-tools", "Stand_blackhole", both)
+shot("77-max-bags", 500000000, "shop-bags", "MaxStation", { "ShopMaxAll" })
+
+-- the same card at a machine and at a character
+local function show(name: string, coins: number, point: any, keys: { string })
+	data.coins = coins
+	Mock.game:GetService("ReplicatedStorage").ToServer:FireServer("sync")
+	Mock.step(1)
+	root.CFrame = CF.new(point.Position + V.new(0, 0, 3))
+	Mock.workspace.CurrentCamera.CFrame = CF.lookAt(point.Position + V.new(0, 3, 14), point.Position)
+	for _, key in keys do
+		service.PromptShown:Fire(point:FindFirstChild(key), roblox.Enum.ProximityPromptInputType.Keyboard)
+	end
+	Mock.step(1.2)
+	for _, view in gui:GetDescendants() do
+		if view.Name == "Prompt" and view.ClassName == "BillboardGui" and view.Adornee == point then
+			local screen = write.gui(view)
+			screen.view = { 460, 260 }
+			screens[name] = screen
+		end
+	end
+	for _, key in keys do
+		service.PromptHidden:Fire(point:FindFirstChild(key))
+	end
+	root.CFrame = CF.new(point.Position + V.new(0, 500, 0))
+	Mock.step(1.2)
+end
+local seen = {}
+for _, d in Mock.workspace:GetDescendants() do
+	if d.ClassName == "ProximityPrompt" and d.Parent and not seen[d.Parent] then
+		local style = d:GetAttribute("PromptStyle")
+		local wanted = if style == "claw" then "8-claw" elseif style == "sell" then "9-penny" else nil
+		if wanted and not seen[wanted] then
+			seen[d.Parent], seen[wanted] = true, true
+			local keys = {}
+			for _, one in d.Parent:GetChildren() do
+				if one.ClassName == "ProximityPrompt" then
+					table.insert(keys, one.Name)
+				end
+			end
+			show(wanted, 2000, d.Parent, keys)
+		end
+	end
+end
 fs.writeFile(process.args[1], serde.encode("json", { images = images, screens = screens }))
 process.exit(0)

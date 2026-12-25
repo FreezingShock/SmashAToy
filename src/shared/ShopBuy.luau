@@ -78,7 +78,7 @@ local function weapon(s: any, id: string): View?
 	local coins = s.coins
 	if not Rules.ownsTool(s, tool) then
 		local buy: Press = { text = "BUY", act = "buy", price = tool.cost }
-		local max: Press = { text = "BUY MAX", act = "max", price = tool.cost, count = 0 }
+		local max: Press = { text = "BUY + LEVELS", act = "max", price = tool.cost, count = 0 }
 		if tool.cost <= coins then
 			local after = copy(s)
 			Rules.addTool(after, id)
@@ -134,9 +134,9 @@ local function maxBags(s: any): Press
 	end
 	local count, total = bagReach(owned, s.coins)
 	if count == 0 then
-		return { text = "BUY MAX", act = "max", price = Economy.Upgrades.bag.cost[owned], count = 0 }
+		return { text = `NEXT: {string.upper(Bags.List[owned + 1].name)}`, act = "max", price = Economy.Upgrades.bag.cost[owned], count = 0 }
 	end
-	return { text = `MAX: {plural(count, "BAG")}`, act = "max", price = total, count = count }
+	return { text = `BUY {plural(count, "NEW BAG")}`, act = "max", price = total, count = count }
 end
 
 local function bag(s: any, id: string): View?
@@ -147,7 +147,7 @@ local function bag(s: any, id: string): View?
 			return {
 				status = if mine then "OWNED" else from,
 				note = if mine then "YOURS" else "FROM THE ROBUX SHOP",
-				buy = if not mine then { text = from } elseif worn(s) == special.index then { text = "WEARING" } else { text = "WEAR", act = "wear", count = special.index },
+				buy = if not mine then { text = from } elseif worn(s) == special.index then { text = "ON YOUR BACK" } else { text = "WEAR", act = "wear", count = special.index },
 			}
 		end
 	end
@@ -161,7 +161,7 @@ local function bag(s: any, id: string): View?
 			return {
 				status = if worn(s) == n then "WEARING" else "OWNED",
 				note = `HOLDS {one.capacity} PARTS`,
-				buy = if worn(s) == n then { text = "WEARING" } else { text = "WEAR", act = "wear", count = n },
+				buy = if worn(s) == n then { text = "ON YOUR BACK" } else { text = "WEAR", act = "wear", count = n },
 				max = if built then maxBags(s) else { text = "BUILD BAGS FIRST" },
 			}
 		end
