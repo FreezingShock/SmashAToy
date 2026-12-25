@@ -12,7 +12,8 @@
 --   LookAt                  the point it turns to while standing
 --   Status                  a line over its head: what it is doing, or why it cannot
 --   Pay, PayAt, PaySeq      the last coins it earned; PaySeq counts them
---   Prize, PrizeRarity, PrizeSeq   the last toy it won at a machine
+--   Sold, SaleSeq           the coins for the last bag it sold
+--   Prize, PrizeToy, PrizeTrait, PrizeRarity, PrizeSeq   the last toy it won at a machine
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -38,7 +39,7 @@ local K = Config.Workers
 
 local Crew = {}
 
-export type Prize = { name: string, rarity: string }
+export type Prize = { name: string, rarity: string, toy: string?, trait: string? }
 
 -- what the workers may do to the rest of the game; Features/Workers fills these in
 export type Hooks = {
@@ -56,11 +57,11 @@ export type Hooks = {
 	collect: (session: any, piece: any, to: Vector3) -> boolean,
 	-- how full the bag is, 0 to 1, and whether anything is in it
 	bag: (session: any) -> (number, boolean),
-	sell: (session: any, name: string) -> (),
+	sell: (session: any) -> number,
 	-- why this machine cannot be played now, or nil
 	machineBusy: (session: any, id: string) -> string?,
 	-- one go at a machine, paid with the player's ticket, capsule or fuse
-	machine: (session: any, id: string, luck: number, name: string) -> Prize?,
+	machine: (session: any, id: string, luck: number) -> Prize?,
 }
 
 type Bot = {
@@ -488,7 +489,11 @@ function JOBS.collect(turn)
 		if at(bot, plot, spot(plot, "sell", SellStand.CashierWait.X, SellStand.CashierWait.Z), now) then
 			bot.idleSince = nil
 			work(bot, "play", 1.2, spot(plot, "sell", SellStand.CashierWork.X, SellStand.CashierWork.Z), now, function()
-				hooks.sell(session, bot.state:GetAttribute("Name"))
+				local earned = hooks.sell(session)
+				if earned > 0 then
+					bot.state:SetAttribute("Sold", earned)
+					count(bot, "SaleSeq")
+				end
 			end)
 		end
 		return
@@ -524,10 +529,12 @@ local function machine(id: string): (Turn) -> ()
 		say(bot, MACHINES[id])
 		-- the ticket is only used when the go is over, so one that is cut short costs nothing
 		work(bot, "play", K.Play[id] / turn.stats.spin, spot(plot, id, 0, 0), turn.now, function()
-			local prize = hooks.machine(session, id, turn.stats.luck, bot.state:GetAttribute("Name"))
+			local prize = hooks.machine(session, id, turn.stats.luck)
 			if prize then
 				bot.state:SetAttribute("Prize", prize.name)
 				bot.state:SetAttribute("PrizeRarity", prize.rarity)
+				bot.state:SetAttribute("PrizeToy", prize.toy)
+				bot.state:SetAttribute("PrizeTrait", prize.trait)
 				count(bot, "PrizeSeq")
 				work(bot, "cheer", 2.5, nil, Workspace:GetServerTimeNow())
 			end

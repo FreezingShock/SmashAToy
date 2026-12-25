@@ -141,6 +141,27 @@ do
 	check(drawn.t2:FindFirstChild("WorkerTool") and drawn.t2["Right Arm"]:FindFirstChild("RightGrip"), "a lent weapon is in its hand")
 	check(drawn.t2.WorkerTool:GetAttribute("SmashTool") == "bat" and not drawn.t1:FindFirstChild("WorkerTool"), "and others show their fists")
 
+	-- a sale and a win show on the screen and then fly into the HUD, instead of a pop-up
+	local function news(): number
+		local found = 0
+		for _, d in player:FindFirstChildOfClass("PlayerGui"):GetDescendants() do
+			found += if d.Name == "WorkerNews" then 1 else 0
+		end
+		return found
+	end
+	Mock.step(5)
+	local state = bots().t1
+	state:SetAttribute("Sold", 40)
+	state:SetAttribute("SaleSeq", (state:GetAttribute("SaleSeq") or 0) + 1)
+	state:SetAttribute("PrizeToy", "biscuit_bot")
+	state:SetAttribute("PrizeRarity", "Common")
+	state:SetAttribute("Prize", "Biscuit Bot")
+	state:SetAttribute("PrizeSeq", (state:GetAttribute("PrizeSeq") or 0) + 1)
+	Mock.step(0.2)
+	check(news() == 2, "a worker's coins and toy are shown: " .. news())
+	Mock.step(4)
+	check(news() == 0, "and fly away into the HUD")
+
 	-- every piece is held by offsets of its own, never by a WeldConstraint, which would leave it behind
 	for _, id in { "t2", "t3" } do
 		local tool = drawn[id].WorkerTool

@@ -369,18 +369,18 @@ for name, open in { ["claw-notice"] = screen("ClawMenu").panel, ["cannon-notice"
 		return { draw = function() end }
 	end)
 end
--- a toy won by a worker, the longest kind of news, while the machine's menu is open
+-- the longest kind of news, while the machine's menu is open
 shoot("chute-notice", function(root, compact)
 	local Popups = screen("Popups")
 	local panel = screen("ChuteMenu").panel(root, compact, actions)
 	panel.draw(state)
 	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
 	Popups.place({ x = 0.5, inset = 0, top = 0, low = true, slot = panel.notices })
-	Popups.notice({ text = "Sleepy Stocker won you a Celestial Lantern Koi Pagoda!", kind = "crewWin", toy = "ramen_panda", rarity = "Rare", tone = "good" })
+	Popups.notice({ text = "Sleepy Stocker won you a Celestial Lantern Koi Pagoda!", kind = "luckyWin", toy = "ramen_panda", rarity = "Rare", tone = "good" })
 	Mock.step(0.5)
 	return { draw = function() end }
 end)
--- a worker's win at the longest name there is, over PRIZES and over the play screen
+-- news at the longest name there is, over PRIZES and over the play screen
 for name, window in { ["odds-crew"] = true, ["crew-win"] = false } do
 	shoot(name, function(root, compact)
 		local Popups = screen("Popups")
@@ -390,7 +390,7 @@ for name, window in { ["odds-crew"] = true, ["crew-win"] = false } do
 		end
 		Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
 		Popups.place({ x = 0.5, inset = 0, top = 60, low = window, slot = panel and panel.notices })
-		Popups.notice({ text = "Popcorn Seller won you a Colossal Poisonous Kraken Treasure Galleon!", kind = "crewWin", tone = "good" })
+		Popups.notice({ text = "Popcorn Seller won you a Colossal Poisonous Kraken Treasure Galleon!", kind = "luckyWin", tone = "good" })
 		Mock.step(0.5)
 		return { draw = function() end }
 	end)
