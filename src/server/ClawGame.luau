@@ -179,7 +179,7 @@ end
 -- whether there is a place for one more toy; tells the player when there is not
 function ClawGame.room(session: any): boolean
 	if session.pad and #session.data.stash >= Rules.StashMax then
-		host.toast(session.player, "Smash a toy to make room.", "warn", { kind = "shelfFull" })
+		host.toast(session.player, "Smash a toy first", "warn", { kind = "shelfFull" })
 		return false
 	end
 	return true
@@ -306,7 +306,7 @@ function ClawGame.play(session: any, tier: any)
 		return
 	end
 	if session.data.coins < fee then
-		host.toast(session.player, "To play, you still need", "warn", { kind = "broke", amount = math.ceil(fee - session.data.coins) })
+		host.toast(session.player, "Need", "warn", { kind = "broke", amount = math.ceil(fee - session.data.coins) })
 		return
 	end
 	local free = tier == 1 and fee == 0 and not ticket

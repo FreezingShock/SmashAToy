@@ -78,7 +78,7 @@ end
 function Pickup.full(session: Session)
 	if os.clock() - session.hinted > 4 then
 		session.hinted = os.clock()
-		toast(session.player, "Sell your parts at the counter.", "warn", { kind = "bagFull", bag = Rules.equippedBag(session.data) })
+		toast(session.player, "Go sell your parts", "warn", { kind = "bagFull", bag = Rules.equippedBag(session.data) })
 	end
 end
 

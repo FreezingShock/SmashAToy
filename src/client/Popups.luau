@@ -44,7 +44,8 @@ export type Place = {
 
 type Notice = {
 	key: string, message: Message, count: number, amount: number?, holder: Frame, ticket: Frame, medal: Frame, words: Frame,
-	text: TextLabel, value: TextLabel?, worth: Frame?, born: number, token: number, kind: Notices.Kind, face: { Color3 },
+	text: TextLabel, label: TextLabel, value: TextLabel?, worth: Frame?, born: number, token: number, kind: Notices.Kind, face: { Color3 },
+	width: number, wide: number, left: number, -- the ticket's, what its words need, and where they start
 }
 type Banner = {
 	id: string, root: Frame, sign: Frame, words: Frame, medal: Frame, main: TextLabel, amount: number?, token: number, seconds: number, level: number, fixed: boolean?,
@@ -166,15 +167,22 @@ local function bannerRoom(): number
 	return if banner and not banner.fixed then banner.root.Size.Y.Offset + layout.pop.gap else 0
 end
 
-local function spot(index: number): UDim2
+-- about how wide a line comes out: Roblox cannot say before it is drawn
+local function wide(text: string, size: number, per: number): number
+	return math.ceil((utf8.len(text) or 0) * size * per)
+end
+
+local function spot(index: number, width: number): UDim2
 	local pop = layout.pop
+	-- the seal reaches past its ticket's left end: half of that back, so the two sit centered
+	local lean = math.ceil((pop.medal - pop.height) / 4)
 	if place.slot then
-		return UDim2.new(0.5, place.slot.X, 0.5, place.slot.Y - pop.height / 2)
+		return UDim2.new(0.5, place.slot.X + lean, 0.5, place.slot.Y - pop.height / 2)
 	end
 	local step = (index - 1) * (pop.height + pop.gap)
 	-- the seal reaches past its ticket
 	local over = math.ceil((pop.medal - pop.height) / 2)
-	local x = if place.x == 1 then -place.inset - pop.width / 2 else 0
+	local x = if place.x == 1 then -place.inset - width / 2 else lean
 	return if place.low
 		then UDim2.new(place.x, x, 1, -over - pop.height - 4 - step)
 		else UDim2.new(place.x, x, 0, place.top + over + bannerRoom() + step)
@@ -183,7 +191,7 @@ end
 local function arrange()
 	for i, notice in live do
 		-- the newest sits at the bottom of the screen when they stack from there
-		Anim.moveTo(notice.holder, spot(if place.low then #live - i + 1 else i))
+		Anim.moveTo(notice.holder, spot(if place.low then #live - i + 1 else i, notice.width))
 	end
 end
 
@@ -222,20 +230,39 @@ local function endLater(notice: Notice)
 	end)
 end
 
+-- A ticket is as wide as what it says, up to the layout's width.
+local function fit(notice: Notice, stub: number): number
+	local pop = layout.pop
+	local least = if layout.compact then 170 else 220
+	local need = notice.left + notice.wide + (if stub > 0 then stub + 6 else 0) + math.ceil(pop.height * 0.15) + 12
+	return math.clamp(need, least, pop.width)
+end
+
+local function resize(notice: Notice, width: number, stub: number)
+	local pop = layout.pop
+	notice.width = width
+	notice.holder.Size = UDim2.fromOffset(width, pop.height)
+	notice.words.Size = UDim2.fromOffset(width - notice.left - math.ceil(pop.height * 0.15) - 4, pop.height)
+	local space = notice.words.Size.X.Offset - (if stub > 0 then stub + 4 else 0)
+	notice.text.Size = UDim2.fromOffset(space, notice.text.Size.Y.Offset)
+	notice.label.Size = UDim2.fromOffset(space, notice.label.Size.Y.Offset)
+	if notice.worth then
+		(notice.worth :: Frame).Position = UDim2.fromOffset(notice.words.Size.X.Offset, 0)
+	end
+end
+
 -- the end of the ticket past the tear line: coins, or how many times it happened
 local function setWorth(notice: Notice, text: string, coin: boolean)
 	local compact, pop = layout.compact, layout.pop
-	local size = if compact then 16 else 21
+	local size = if compact then 18 else 24
 	local art = if coin then size + 2 else 0
-	local width = math.ceil(#text * size * 0.6) + art + (if compact then 14 else 22)
-	local full = notice.words.Size.X.Offset
+	local stub = math.ceil(#text * size * 0.52) + art + (if compact then 14 else 22)
 	if notice.worth then
 		-- grows with a longer number, and never jumps back and forth with a shorter one
-		width = math.max(width, (notice.worth :: Frame).Size.X.Offset)
-		notice.worth.Size = UDim2.fromOffset(width, pop.height)
+		stub = math.max(stub, (notice.worth :: Frame).Size.X.Offset)
+		notice.worth.Size = UDim2.fromOffset(stub, pop.height)
 	else
-		local worth = Ui.clear({ Name = "Worth", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(full, 0),
-			Size = UDim2.fromOffset(width, pop.height), Parent = notice.words })
+		local worth = Ui.clear({ Name = "Worth", AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(stub, pop.height), Parent = notice.words })
 		Ticket.tear(worth, pop.height, compact)
 		-- the row pops from its middle when the number changes
 		local row = Ui.clear({ Name = "Row", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 1, 0.5, 0), Size = UDim2.fromScale(1, 1),
@@ -251,7 +278,9 @@ local function setWorth(notice: Notice, text: string, coin: boolean)
 		loud(value, Theme.Faces.yellow, if compact then 2 else 3)
 		notice.worth, notice.value = worth, value
 	end
-	notice.text.Size = UDim2.fromOffset(full - width - 6, notice.text.Size.Y.Offset)
+	local width = math.max(fit(notice, stub), notice.width)
+	resize(notice, width, stub)
+	notice.ticket.Size = UDim2.fromOffset(width, pop.height)
 end
 
 local function sparkle(notice: Notice, amount: number)
@@ -277,32 +306,38 @@ local function open(data: Message)
 	local kind = Notices.kind(data.kind, data.tone)
 	local compact, pop = layout.compact, layout.pop
 	local face = faceFor(data, kind)
-	local width, height = pop.width, pop.height
-	local holder = Ui.clear({ Name = "Notice", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(width, height), Parent = parent })
-	local ticket = Ui.clear({ Name = "Ticket", Size = UDim2.fromOffset(width, height), ZIndex = 2, Parent = holder })
+	local height = pop.height
 	local edge = math.ceil(height * 0.15)
-	local shine = Ticket.body(ticket, width, height, face)
+	local left = math.floor(height / 2 + pop.medal / 2) + (if compact then 3 else 6)
+
+	-- A short line is a name and reads large. A long one shrinks into two lines, and then the heading
+	-- goes, as a ticket is too low for all three: the seal and the color already say it.
+	local small, big = if compact then 11 else 13, if compact then 15 else 19
+	local room = pop.width - left - edge - 12 - (if data.amount then (if compact then 80 else 100) else 0)
+	local named = wide(data.text, big, 0.54) <= room
+	if not named then
+		big = if compact then 12 else 15
+	end
+	local long = wide(data.text, big, 0.52) > room
+	local need = if long then room else math.max(wide(data.text, big, if named then 0.54 else 0.52), wide(kind.label, small, 0.5))
+
+	local holder = Ui.clear({ Name = "Notice", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(pop.width, height), Parent = parent })
+	local ticket = Ui.clear({ Name = "Ticket", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = holder })
+	-- built for the widest, so the stripes still reach the end of a ticket that grows
+	local shine = Ticket.body(ticket, pop.width, height, face)
 
 	-- the words keep their places while the ticket rolls out over them
-	local left = math.floor(height / 2 + pop.medal / 2) + (if compact then 3 else 6)
 	local clip = Ui.clear({ Name = "Clip", Size = UDim2.new(1, -edge, 1, 0), ClipsDescendants = true, ZIndex = 3, Parent = ticket })
-	local words = Ui.clear({ Name = "Words", Position = UDim2.fromOffset(left, 0), Size = UDim2.fromOffset(width - left - edge * 2, height),
-		Parent = clip })
-	local small, big = if compact then 9 else 11, if compact then 12 else 15
-	local top = math.floor(height * 0.17)
-	local label = Ui.text({ Name = "Kind", Position = UDim2.fromOffset(0, top), Size = UDim2.fromOffset(words.Size.X.Offset, small + 2),
-		FontFace = Theme.Fonts.button, TextSize = small, TextColor3 = face[2], TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
-		Text = kind.label, Parent = words })
+	local words = Ui.clear({ Name = "Words", Position = UDim2.fromOffset(left, 0), Size = UDim2.fromOffset(0, height), Parent = clip })
+	local top = math.floor((height - small - big - 2) / 2)
+	local label = Ui.text({ Name = "Kind", Position = UDim2.fromOffset(0, top - 1), Size = UDim2.fromOffset(0, small + 2),
+		FontFace = Theme.Fonts.button, TextSize = small, TextColor3 = face[2], TextWrapped = false, Text = kind.label, Parent = words })
 	Theme.outline(label, nil, 0.16)
-	-- Long sentences shrink into two lines. A ticket is too low for those and a heading, so then the
-	-- heading goes: the seal and the color already say it.
-	local space = words.Size.X.Offset - (if data.amount then 80 else 0) -- the coins' end of the ticket
-	local long = (utf8.len(data.text) or 0) * big * 0.52 > space
 	label.Visible = not long
 	local from = if long then math.floor(height * 0.1) else top + small + 1
 	local text = Ui.text({ Name = "Message", Position = UDim2.fromOffset(0, from),
-		Size = UDim2.fromOffset(words.Size.X.Offset, if long then height - from * 2 else height - top * 2 - small - 1 + (if compact then 3 else 4)), TextScaled = true,
-		FontFace = Theme.Fonts.body, TextXAlignment = Enum.TextXAlignment.Left, Text = data.text, Parent = words })
+		Size = UDim2.fromOffset(0, if long then height - from * 2 else big + 4), TextScaled = true,
+		FontFace = if named then Theme.Fonts.name else Theme.Fonts.body, Text = data.text, Parent = words })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = big, Parent = text })
 	Theme.outline(text, nil, 0.12)
 
@@ -310,9 +345,12 @@ local function open(data: Message)
 	medal.Position = UDim2.new(0, height / 2, 0.5, 0)
 
 	local notice: Notice = { key = data.key, message = data, count = 1, amount = data.amount, holder = holder, ticket = ticket, medal = medal,
-		words = words, text = text, value = nil, worth = nil, born = os.clock(), token = 0, kind = kind, face = face }
+		words = words, text = text, label = label, value = nil, worth = nil, born = os.clock(), token = 0, kind = kind, face = face,
+		width = 0, wide = need, left = left }
+	resize(notice, fit(notice, 0), 0)
+	ticket.Size = UDim2.fromOffset(notice.width, height)
 	table.insert(live, notice)
-	holder.Position = spot(if place.low then 1 else #live)
+	holder.Position = spot(if place.low then 1 else #live, notice.width)
 	arrange()
 
 	if notice.amount then
@@ -332,11 +370,12 @@ local function open(data: Message)
 		Anim.fade(holder, true, 0.15)
 	else
 		-- the seal stamps down, then the ticket rolls out of it
+		local width = notice.width
 		ticket.Size = UDim2.fromOffset(height, height)
 		Anim.stamp(medal, 0.2, -120)
 		Anim.roll(ticket, width, 0.12)
 	end
-	glint(shine, width, 0.5)
+	glint(shine, notice.width, 0.5)
 	task.delay(0.14, function()
 		if holder.Parent then
 			sparkle(notice, 1)
@@ -550,6 +589,13 @@ function Popups.banner(data: Message)
 	local compact, pop, size = layout.compact, layout.pop, SCALES[level]
 	local face = faceFor(data, kind)
 	local width, height = math.floor(pop.bannerWidth * size), math.floor(pop.bannerHeight * size)
+	-- the sign is as wide as its words, never under two thirds of its full width
+	do
+		local room = height - math.ceil(height * 0.2) * 2
+		local line = if data.amount then plus(kind)(data.amount) else (data.text or kind.label)
+		local words = math.max(wide(line, room * 0.66, if data.amount then 0.55 else 0.56), wide(data.sub or "", room * 0.34, 0.52))
+		width = math.clamp(math.floor(height * 0.42 + height * 0.58) + words + height, math.floor(width * 0.66), width)
+	end
 	local seconds = data.seconds or (K.Banner + (level - 1) * 0.4)
 	local top = if place.low then layout.toy.top else place.top
 	-- a call to hit the thing in the middle of the screen sits low, above the guide card
@@ -557,7 +603,8 @@ function Popups.banner(data: Message)
 	if fixed then
 		top = layout.screen.h - layout.hint.bottom - layout.hint.height - (if layout.compact then 0 else layout.hint.saving) - height - 8
 	end
-	local root = Ui.clear({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, top + height / 2 + 4),
+	local lean = math.floor(height * 0.08) -- as with a ticket, the seal and sign sit centered together
+	local root = Ui.clear({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, lean, 0, top + height / 2 + 4),
 		Size = UDim2.fromOffset(width, height), ZIndex = 2, Parent = parent })
 	local medalSize = math.floor(height * 1.16)
 	local medalAt = UDim2.new(0, math.floor(height * 0.42), 0.5, 0)
@@ -697,7 +744,7 @@ function Popups.place(where: Place)
 		if where.low then
 			endBanner(true) -- a window opened: it would cover its title
 		elseif not one.fixed then
-			Anim.moveTo(one.root, UDim2.new(0.5, 0, 0, where.top + one.root.Size.Y.Offset / 2 + 4))
+			Anim.moveTo(one.root, UDim2.new(0.5, one.root.Position.X.Offset, 0, where.top + one.root.Size.Y.Offset / 2 + 4))
 		end
 	end
 	for i = #live, 1, -1 do

@@ -121,7 +121,7 @@ function MachineUpgrade.new(kind: Kind): any
 			return -- not a step ahead of this player
 		end
 		if data.coins < step.total then
-			host.toast(session.player, "This upgrade still needs", "warn", { kind = "broke", amount = math.ceil(step.total - data.coins) })
+			host.toast(session.player, "Need", "warn", { kind = "broke", amount = math.ceil(step.total - data.coins) })
 			return
 		end
 		local newRarity = step.tier > kind.here(data)

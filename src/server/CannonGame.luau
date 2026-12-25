@@ -150,7 +150,7 @@ function CannonGame.play(session: any)
 		return
 	end
 	if data.fuses < 1 then
-		host.toast(session.player, "Start a frenzy for a fuse: smash without stopping.", "warn", { kind = "fuse" })
+		host.toast(session.player, "Smash nonstop for a fuse", "warn", { kind = "fuse" })
 		return
 	end
 	data.fuses -= 1

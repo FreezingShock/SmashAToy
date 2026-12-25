@@ -578,7 +578,7 @@ function ChuteGame.onDone(data: any)
 		WorkerRig.build(data.worker.kind, data.worker.look):Destroy() -- asks for the clothes now, so they are here in time
 	else
 		local kind = Workers.kind(data.worker.kind) :: any
-		Hud.toast(`{data.worker.name} the {kind.name} joined you`, "good", { kind = "workerTicket" })
+		Hud.toast(`{data.worker.name} the {kind.name}`, "good", { kind = "crewJoined" })
 	end
 end
 

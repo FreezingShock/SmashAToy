@@ -86,7 +86,7 @@ handlers.expand = function(session)
 		ClawGame.stock(session) -- the machine moved with the wall
 		send(session.player, "bought", { key = "room" })
 		local width, depth = Rooms.size(session.data.expansion)
-		toast(session.player, `Arcade expanded to {width} x {depth}!`, "good", { kind = "room" })
+		toast(session.player, `{width} x {depth}`, "good", { kind = "room" })
 		session.dirty = true
 	else
 		Buying.short(session, Rules.expansionCost(session.data, Economy))
@@ -154,7 +154,7 @@ handlers.buyTool = function(session, id)
 	if Rules.buyTool(session.data, tool) then
 		Gear.giveTools(session)
 		send(session.player, "bought", { key = "tool", tool = tool.id })
-		toast(session.player, `{tool.name} unlocked!`, "good", { kind = "tool", tool = tool.id })
+		toast(session.player, tool.name, "good", { kind = "tool", tool = tool.id })
 		session.dirty = true
 	else
 		Buying.short(session, tool.cost)
@@ -180,7 +180,7 @@ function Upgrades.shop(session: Session, kind: string, id: string?, max: boolean
 			end
 			Gear.giveTools(session)
 			send(session.player, "bought", { key = "tool", tool = list[#list].id })
-			toast(session.player, if #list == 1 then `{list[1].name} unlocked!` else `{#list} new weapons!`, "good", { kind = "tool", tool = list[#list].id })
+			toast(session.player, if #list == 1 then list[1].name else `{#list} weapons`, "good", { kind = "tool", tool = list[#list].id })
 			session.dirty = true
 			return
 		end

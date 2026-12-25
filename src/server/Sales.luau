@@ -39,7 +39,7 @@ function Sales.sell(session: Session, at: Vector3?)
 	if earned > 0 then
 		send(session.player, "sold", { coins = earned, total = session.data.coins, at = at, full = full, first = not before and Checkout.sells(session, "first_smash") })
 	else
-		toast(session.player, "Smash a toy and collect the parts.", "warn", { kind = "bagEmpty", bag = Rules.equippedBag(session.data) })
+		toast(session.player, "Smash a toy first", "warn", { kind = "bagEmpty", bag = Rules.equippedBag(session.data) })
 	end
 	session.dirty = true
 end
