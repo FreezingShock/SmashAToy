@@ -6,6 +6,7 @@
 -- Places across the board are half cups: cup c (1 to 7) stands at column 2(c - 1), and every bounce
 -- moves the capsule one column left or right. Row r (1 to 8) has pegs in every other column.
 local Rules = require(script.Parent.Rules)
+local Drift = require(script.Parent.Drift)
 local Pool = require(script.Parent.Pool)
 local Traits = require(script.Parent.Traits)
 
@@ -15,8 +16,10 @@ Drop.Cups = 7
 Drop.Rows = 8
 Drop.Edge = (Drop.Cups - 1) * 2 -- the last column; 0 and this one are the walls
 
-export type Cup = { id: string, trait: string?, size: string?, star: boolean, rarity: number?, chance: number?, new: boolean? }
-export type Card = { id: string, pegs: { string }? } -- `pegs`: the ones a gold card lights
+export type Cup = { id: string, trait: string?, size: string?, star: boolean, rarity: number?, chance: number?, new: boolean?,
+	-- once the dice have rolled: its trait came from them (it had `had`), the rarity it was before a rare roll, and by how many that raised it
+	gift: boolean?, had: string?, was: number?, lifted: number? }
+export type Card = Drift.Card
 export type Lit = { [string]: boolean } -- gold pegs, by Drop.peg
 export type Rolls = { cards: { Card }, bounces: { number }, grips: { number } }
 
@@ -69,15 +72,6 @@ function Drop.fill(picks: { Pool.Pick }, random: () -> number, luck: number?): {
 	return cups
 end
 
--- every cup's toy moves one cup to the left (-1) or right (1); the last goes round to the other end
-function Drop.slide(cups: { Cup }, way: number): { Cup }
-	local out = {}
-	for cup, held in cups do
-		out[(cup - 1 + way) % Drop.Cups + 1] = held
-	end
-	return out
-end
-
 -- studs per voxel of a toy standing in a cup, and how tall that makes it
 function Drop.size(config: any, toy: any, sizeId: string?): (number, number)
 	local g, size = toy.grid, Traits.size(sizeId)
@@ -114,38 +108,20 @@ function Drop.light(count: number, lit: Lit, random: () -> number): { string }
 	return out
 end
 
--- the cards ----------------------------------------------------------------------------------------
+-- the dice ------------------------------------------------------------------------------------------
+-- The player's dice roll between the chute and the fall (Drift, deck "drop"); a rolled die is a card.
 
-function Drop.card(economy: any, id: string): any
-	for _, card in economy.Drop.deck do
-		if card.id == id then
-			return card
-		end
-	end
-	error(`no drop card {id}`)
-end
-
--- everything random about one drop
-function Drop.roll(economy: any, lit: Lit, random: () -> number): Rolls
-	local cards: { Card } = {}
+-- everything random about one drop after its dice, which learn here which pegs they light
+function Drop.roll(economy: any, lit: Lit, cards: { Card }, random: () -> number): Rolls
 	local all = table.clone(lit)
-	for i = 1, economy.Drop.cards do
-		local roll, id = random(), "none"
-		for _, card in economy.Drop.deck do
-			roll -= card.chance
-			if roll < 0 then
-				id = card.id
-				break
-			end
-		end
-		local pegs = nil
-		if id == "gold" then
-			pegs = Drop.light(economy.Drop.cardPegs, all, random)
+	for _, card in cards do
+		if card.id == "pegs" then
+			local pegs = Drop.light(economy.Drop.dicePegs, all, random)
+			card.pegs = pegs
 			for _, peg in pegs do
 				all[peg] = true
 			end
 		end
-		cards[i] = { id = id, pegs = pegs }
 	end
 	local bounces, grips = {}, {}
 	for row = 1, Drop.Rows do
@@ -154,14 +130,40 @@ function Drop.roll(economy: any, lit: Lit, random: () -> number): Rolls
 	return { cards = cards, bounces = bounces, grips = grips }
 end
 
--- the board once its cards are played: where the toys are, how hard the wind leans, which pegs are gold
+-- which way a card leans the wind: -1, 0 or 1
+function Drop.wind(card: Card): number
+	return if card.id == "gust_left" then -1 elseif card.id == "gust_right" then 1 else 0
+end
+
+-- the cup that the toy of each cup goes to, or nil when a card moves none
+function Drop.moves(card: Card): { number }?
+	if card.id == "scramble" then
+		return card.order
+	elseif card.id ~= "shift" then
+		return nil
+	end
+	local out = {}
+	for cup = 1, Drop.Cups do
+		out[cup] = (cup - 1 + (if card.way == "left" then -1 else 1)) % Drop.Cups + 1
+	end
+	return out
+end
+
+-- The board once its dice have hit: where the toys are, how hard the wind leans, which pegs are gold. What a
+-- rare roll makes of the toys comes after this (Drift.turn).
 function Drop.deal(economy: any, cups: { Cup }, lit: Lit, cards: { Card }): ({ Cup }, number, Lit)
 	local lean, pegs = 0, table.clone(lit)
 	for _, card in cards do
-		local info = Drop.card(economy, card.id)
-		lean += (info.wind or 0) * economy.Drop.gust
-		if info.slide then
-			cups = Drop.slide(cups, info.slide)
+		lean += Drop.wind(card) * economy.Drop.gust
+		local moves = Drop.moves(card)
+		if moves then
+			local after = {}
+			for cup, to in moves do
+				after[to] = cups[cup]
+			end
+			cups = after
+		elseif card.id == "trait" then
+			cups = Drift.gift(cups, card.trait :: string)
 		end
 		for _, peg in card.pegs or {} do
 			pegs[peg] = true
@@ -199,10 +201,20 @@ function Drop.judge(economy: any, early: number, grip: number): string
 	return "Miss"
 end
 
+-- pushes in one drop: the usual ones, and one for each die that says so, up to one a row
+function Drop.pushes(economy: any, cards: { Card }): number
+	return math.min(Drop.Rows, economy.Drop.nudges + Drift.count(cards, "nudge"))
+end
+
+-- the cup whose toy comes along on a Twin Grab: the next one
+function Drop.beside(cup: number): number
+	return if cup == Drop.Cups then cup - 1 else cup + 1
+end
+
 -- A nudge for every row, as sent by the client: 0 for none, otherwise how early it was, right positive
--- and left negative. Anything that is not such a list is no nudges. A row too many is not counted.
-function Drop.nudges(economy: any, given: any): { number }
-	local out, left = table.create(Drop.Rows, 0), economy.Drop.nudges
+-- and left negative. Anything that is not such a list is no nudges. More than `most` are not counted.
+function Drop.nudges(given: any, most: number): { number }
+	local out, left = table.create(Drop.Rows, 0), most
 	if type(given) == "table" then
 		for row = 1, Drop.Rows do
 			local early = given[row]

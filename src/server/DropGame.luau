@@ -8,11 +8,14 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Drift = require(Shared.Drift)
 local Drop = require(Shared.Drop)
 local Pool = require(Shared.Pool)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
+local Traits = require(Shared.Traits)
 local Server = script.Parent
+local CannonGame = require(Server.CannonGame)
 local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
 local WorkerChute = require(Server.WorkerChute)
@@ -99,7 +102,7 @@ function DropGame.play(session: any)
 	local round = { machine = "drop", phase = "chute", start = now, deadline = now + aim, fee = 0, ticket = false, capsule = true }
 	session.game, session.dirty = round, true
 	host.send(session.player, "dropAim", { start = now, deadline = round.deadline, tier = session.board.tier, stage = data.dropStage,
-		cups = session.board.cups, lit = session.board.lit })
+		cups = session.board.cups, lit = session.board.lit, dice = Rules.diceSet(data, Economy) })
 	-- the client lets go by itself when time is up; this catches one that never does
 	task.delay(aim + Config.Claw.Latency, function()
 		if host.alive(session) and session.game == round and round.phase == "chute" then
@@ -108,7 +111,36 @@ function DropGame.play(session: any)
 	end)
 end
 
--- the chute was stopped at `time`: everything random is decided here, then the capsule falls
+-- everything random about one drop: the player's dice, what they make of the board, and the bounces
+local function roll(session: any): any
+	local board, luck = session.board, { trait = Checkout.perk(session, "luck"), size = 1 }
+	local set, cards = ClawGame.throw(session, "drop", Drop.Cups)
+	local rolls = Drop.roll(Economy, board.lit, cards, math.random)
+	local cups, lean, lit = Drop.deal(Economy, board.cups, board.lit, cards)
+	cups = ClawGame.turn(set, cards, cups, function(cup, trait)
+		return if not cup.star then Pool.traitShare(trait, luck) elseif trait then Drop.starChance(Traits.get(trait) :: Traits.Trait) else 0
+	end)
+	return { set = set, cards = cards, rolls = rolls, cups = cups, lean = lean, lit = lit }
+end
+
+-- where a drop comes down, and what is won there
+local function outcome(session: any, rolled: any, column: number, given: any): any
+	local board = session.board
+	local path = Drop.path(Economy, column, rolled.lean, rolled.rolls, Drop.nudges(given, Drop.pushes(Economy, rolled.cards)))
+	local at = Drop.cupAt(path[#path])
+	local cup, touched = rolled.cups[at], Drop.touched(path, rolled.lit)
+	local dice = Drift.value(Economy, rolled.cards, nil, cup.was or cup.rarity)
+	return {
+		dice = dice, -- what they alone multiply its worth by
+		cup = cup, touched = touched,
+		second = if Drift.twin(rolled.cards) then rolled.cups[Drop.beside(at)] else nil,
+		won = { toy = host.toys[cup.id], trait = cup.trait, size = cup.size, tier = cup.rarity or 1, gradeMult = 1,
+			gold = Drop.gold(Economy, touched) * dice,
+			bonus = Pool.pay(Economy, board.tier, board.stage), chance = cup.chance },
+	}
+end
+
+-- the chute was stopped at `time`: everything random is decided here, then the dice roll and the capsule falls
 function DropGame.stop(session: any, time: number)
 	local round = session.game
 	if not round or round.machine ~= "drop" or round.phase ~= "chute" then
@@ -117,9 +149,13 @@ function DropGame.stop(session: any, time: number)
 	local seconds = math.clamp(time - round.start, 0, round.deadline - round.start)
 	round.phase = "fall"
 	round.column = Drop.hole(Economy, Drop.chute(Economy, seconds))
-	round.rolls = Drop.roll(Economy, session.board.lit, math.random)
-	host.send(session.player, "dropRolls", { column = round.column, rolls = round.rolls })
-	task.delay(K.Longest, function()
+	round.rolled = roll(session)
+	local cards = round.rolled.cards
+	local now = Workspace:GetServerTimeNow()
+	local hits = Drift.hits(Config.Claw, cards, now)
+	-- `cups` is the board once every die has hit; the screen gets there card by card
+	host.send(session.player, "dropRolls", { column = round.column, rolls = round.rolled.rolls, hits = hits, cups = round.rolled.cups })
+	task.delay(hits[#hits] - now + Drift.show(Config.Claw, cards[#cards]) + K.Longest, function()
 		if host.alive(session) and session.game == round then
 			DropGame.land(session, nil) -- the screen never answered: the fall as it was, without nudges
 		end
@@ -132,43 +168,32 @@ function DropGame.land(session: any, given: any)
 	if not round or round.machine ~= "drop" or round.phase ~= "fall" then
 		return
 	end
-	local board, data = session.board, session.data
-	local cups, lean, lit = Drop.deal(Economy, board.cups, board.lit, round.rolls.cards)
-	local path = Drop.path(Economy, round.column, lean, round.rolls, Drop.nudges(Economy, given))
-	local cup = cups[Drop.cupAt(path[#path])]
-	local touched = Drop.touched(path, lit)
+	local board, data, rolled = session.board, session.data, round.rolled
+	local out = outcome(session, rolled, round.column, given)
+	local cup, won = out.cup, out.won
 	data.drops += 1
 	session.game = nil
-	countDry(session, cup.rarity or 1)
-	ClawGame.award(session, {
-		toy = host.toys[cup.id],
-		trait = cup.trait,
-		size = cup.size,
-		tier = cup.rarity or 1,
-		gradeMult = 1,
-		gold = Drop.gold(Economy, touched),
-		bonus = Pool.pay(Economy, board.tier, board.stage),
-		chance = cup.chance,
-	}, { machine = "drop", pegs = touched, star = cup.star, golden = board.golden })
+	countDry(session, cup.was or cup.rarity or 1)
+	ClawGame.award(session, won, { machine = "drop", pegs = out.touched, dice = out.dice, star = cup.star, golden = board.golden })
+	ClawGame.shout(session, rolled.set, rolled.cards, won.toy, won.trait)
+	if out.second then
+		ClawGame.alongside(session, out.second, won.bonus, "Twin Grab!")
+	end
 	deal(session)
 	sendCups(session)
 end
 
--- a worker's go with one of the player's capsules (server/Crew): the fall as it is, without nudges
+-- a worker's go with one of the player's capsules (server/Crew): the fall as it is, with the player's dice but without nudges
 function DropGame.auto(session: any): any
 	local data, board = session.data, session.board
 	if data.capsules < 1 or not board then
 		return nil
 	end
 	data.capsules -= 1
-	local rolls = Drop.roll(Economy, board.lit, math.random)
-	local cups, lean, lit = Drop.deal(Economy, board.cups, board.lit, rolls.cards)
-	local start = Drop.hole(Economy, Drop.chute(Economy, math.random() * K.Aim))
-	local path = Drop.path(Economy, start, lean, rolls, Drop.nudges(Economy, nil))
-	local cup = cups[Drop.cupAt(path[#path])]
+	local rolled = roll(session)
+	local out = outcome(session, rolled, Drop.hole(Economy, Drop.chute(Economy, math.random() * K.Aim)), nil)
 	data.drops += 1
-	local won = ClawGame.keep(session, { toy = host.toys[cup.id], trait = cup.trait, size = cup.size, tier = cup.rarity or 1, gradeMult = 1,
-		gold = Drop.gold(Economy, Drop.touched(path, lit)), bonus = Pool.pay(Economy, board.tier, board.stage), chance = cup.chance })
+	local won = ClawGame.crewWin(session, out.won, rolled.set, rolled.cards, out.second)
 	deal(session)
 	sendCups(session)
 	return won
@@ -183,6 +208,8 @@ function DropGame.leave(session: any)
 		WorkerChute.finish(session) -- the same goes for the Worker Chute
 	elseif round and round.machine == "drop" and round.phase == "fall" then
 		DropGame.land(session, nil)
+	elseif round and round.machine == "cannon" and round.phase == "cannon" then
+		CannonGame.give(session) -- and for the cannon once its dice are out
 	else
 		ClawGame.cancel(session)
 	end

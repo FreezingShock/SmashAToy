@@ -62,7 +62,7 @@ local function colorsOf(scene: RollScenes.Scene, card: any): { Color3 }
 		if trait then
 			out = { rgb(trait.color), rgb(trait.look.aura.cycle[2]), WHITE }
 		else
-			local color = rgb(Rarity.Info[Economy.ToyTiers[card.tier or 1].rarity].trim)
+			local color = if card.id == "rankup" and not card.tier then rgb((DiceKinds.roll("rankup") :: DiceKinds.Roll).ink) else rgb(Rarity.Info[Economy.toy(card.tier or 1).rarity].trim)
 			out = { color, color:Lerp(WHITE, 0.5), color:Lerp(Color3.new(0, 0, 0), 0.25) }
 		end
 	end
@@ -78,8 +78,11 @@ local function rewards(card: any): { Reward }
 	local function add(icon: string, name: string, value: string, color: Color3)
 		table.insert(out, { icon = icon, name = name, value = value, color = color })
 	end
-	if card.tier and not card.kept then
-		local rarity = Economy.ToyTiers[card.tier].rarity
+	if card.id == "rankup" and not card.tier then
+		-- at Toy Drop and the Toy Cannon every toy goes up from its own
+		add("level", "RARITY", "+1 RARITY", rgb((DiceKinds.roll("rankup") :: DiceKinds.Roll).ink))
+	elseif card.tier and not card.kept then
+		local rarity = Economy.toy(card.tier).rarity
 		add("egg_" .. string.lower(rarity), "RARITY", string.upper(rarity), rgb(Rarity.Info[rarity].trim))
 	end
 	if card.id == "bigbang" then
@@ -245,7 +248,7 @@ function RollShow.start(setup: Setup): Show
 				end
 			end)
 		end
-		local rarity = scene.reveal or (if card.id == "rankup" then Economy.ToyTiers[card.tier or 1].rarity else nil)
+		local rarity = scene.reveal or (if card.id == "rankup" and card.tier then Economy.toy(card.tier).rarity else nil)
 		if rarity then
 			Particles.play(Effects.reveal(rarity), at.Position, { rarity = rarity, color = colors[1], accent = colors[2], scale = unit / 6 })
 		else

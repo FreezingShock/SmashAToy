@@ -1,5 +1,5 @@
 -- lune run tests/drop   (from the game folder)
--- Toy Drop's rules and models: the cups, the cards, the fall, the odds, nudges, capsules, the upgrade
+-- Toy Drop's rules and models: the cups, the dice, the fall, the odds, nudges, capsules, the upgrade
 -- path and saves. Playing it through the real client is tests/drop_play.luau.
 local Arcade = require("./arcade")
 local Mock = require("./mock")
@@ -8,6 +8,7 @@ local check, shared = Arcade.check, Arcade.shared
 local function load(name: string)
 	return Mock.require(shared:FindFirstChild(name))
 end
+local Drift = load("Drift")
 local Drop, Economy, Rules, Traits, Config, Rarity = load("Drop"), load("Economy"), load("Rules"), load("Traits"), load("Config"), load("Rarity")
 
 local function near(a: number, b: number, slack: number): boolean
@@ -54,39 +55,43 @@ do
 	check(near(stars[Traits.List[1].id] / 8000, Drop.starChance(Traits.List[1]), 0.02), "star traits come up as often as shown")
 	check(#Drop.fill(picks({ "a", "b" }), math.random) == 7, "a small rarity still fills every cup")
 	local cups = Drop.fill(picks(pool), math.random)
-	check(Drop.slide(cups, 1)[2] == cups[1] and Drop.slide(cups, 1)[1] == cups[7], "toys move right and the last goes round")
-	check(Drop.slide(cups, -1)[1] == cups[2] and Drop.slide(cups, -1)[7] == cups[1], "and left")
+	local right, left = Drop.moves({ id = "shift", way = "right" }), Drop.moves({ id = "shift", way = "left" })
+	check(right[1] == 2 and right[7] == 1, "toys move right and the last goes round")
+	check(left[2] == 1 and left[1] == 7, "and left")
 end
 
--- cards ----------------------------------------------------------------------------------------------
+-- the dice --------------------------------------------------------------------------------------------
+local PLAIN = { kind = 1, worn = 1, count = 3, polish = 0 }
 do
-	local sum, count = 0, {}
-	for _, card in Economy.Drop.deck do
-		sum += card.chance
-	end
-	check(near(sum, 1, 1e-9), "the deck adds up to 100%")
 	for _ = 1, 4000 do
 		local lit = {}
 		for _, peg in Drop.light(5, lit, math.random) do
 			check(not lit[peg], "a peg is lit once")
 			lit[peg] = true
 		end
-		local rolls = Drop.roll(Economy, lit, math.random)
+		local cards = Drift.roll(Config.Claw, Economy, Drop.Cups, math.random, PLAIN, nil, "drop")
+		local rolls = Drop.roll(Economy, lit, cards, math.random)
 		check(#rolls.cards == 3 and #rolls.bounces == 8 and #rolls.grips == 8, "a drop's rolls are complete")
 		for _, card in rolls.cards do
-			count[card.id] = (count[card.id] or 0) + 1
+			check((card.id == "pegs") == (card.pegs ~= nil), "Gold Pegs knows which")
 			for _, peg in card.pegs or {} do
-				check(not lit[peg], "a gold card lights new pegs")
+				check(not lit[peg], "and lights new ones")
 				lit[peg] = true
 			end
 		end
 	end
-	for _, card in Economy.Drop.deck do
-		check(near(count[card.id] / 12000, card.chance, 0.02), card.id .. " comes up as often as shown")
-	end
 	local cups = Drop.fill(picks({ "a", "b", "c", "d", "e", "f", "g" }), math.random)
-	local after, lean, lit = Drop.deal(Economy, cups, {}, { { id = "wind_left" }, { id = "cups_right" }, { id = "gold", pegs = { "2_3" } } })
-	check(near(lean, -0.1, 1e-9) and after[2] == cups[1] and lit["2_3"], "every card does what it says")
+	local after, lean, lit = Drop.deal(Economy, cups, {}, { { id = "gust_left" }, { id = "shift", way = "right" }, { id = "pegs", pegs = { "2_3" } } })
+	check(near(lean, -0.1, 1e-9) and after[2] == cups[1] and lit["2_3"], "every roll does what it says")
+	after = Drop.deal(Economy, cups, {}, { { id = "scramble", order = { 2, 3, 4, 5, 6, 7, 1 } } })
+	check(after[2] == cups[1] and after[1] == cups[7], "a scramble moves every toy")
+	after = Drop.deal(Economy, cups, {}, { { id = "trait", trait = "celestial" } })
+	for cup, held in after do
+		check(held.trait == "celestial" and (held == cups[cup] or held.gift and held.had == cups[cup].trait), "a trait for all, which remembers what was there")
+	end
+	check(Drop.pushes(Economy, { { id = "nudge" }, { id = "none" }, { id = "nudge" } }) == Economy.Drop.nudges + 2, "Extra Push is one more push each")
+	check(Drop.pushes(Economy, table.create(7, { id = "nudge" })) == Drop.Rows, "but no more than there are rows")
+	check(Drop.beside(1) == 2 and Drop.beside(7) == 6, "a twin stands next door")
 end
 
 -- the fall --------------------------------------------------------------------------------------------
@@ -100,7 +105,7 @@ do
 			check(near(sum, 1, 1e-9), "the odds add up to 100%")
 			local hits = table.create(7, 0)
 			for _ = 1, 3000 do
-				local rolls = Drop.roll(Economy, {}, math.random)
+				local rolls = Drop.roll(Economy, {}, {}, math.random)
 				local path = Drop.path(Economy, start, lean, rolls, table.create(8, 0))
 				check(#path == 9 and path[1] == start, "nine places")
 				for row = 1, 8 do
@@ -119,10 +124,10 @@ do
 	-- nudges
 	check(Drop.judge(Economy, 0.05, 0.99) == "Perfect" and Drop.judge(Economy, 0.15, 0.5) == "Good" and Drop.judge(Economy, 0.15, 0.9) == "Miss"
 		and Drop.judge(Economy, 0.5, 0) == "Miss" and Drop.judge(Economy, -0.1, 0) == "Miss", "a nudge is judged by how close it was")
-	local nudges = Drop.nudges(Economy, { 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05 })
+	local nudges = Drop.nudges({ 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05 }, 3)
 	check(nudges[3] ~= 0 and nudges[4] == 0, "only three nudges count")
 	for _, bad in { "x", 5, { "x", 0 / 0, 1e9 }, {} } :: { any } do
-		for _, early in Drop.nudges(Economy, bad) do
+		for _, early in Drop.nudges(bad, 3) do
 			check(early == 0, "nonsense is no nudge")
 		end
 	end

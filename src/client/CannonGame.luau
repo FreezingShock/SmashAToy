@@ -18,6 +18,7 @@ local Cannon = require(Shared:WaitForChild("Cannon"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 local Config = require(Shared:WaitForChild("Config"))
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
+local Drift = require(Shared:WaitForChild("Drift"))
 local Drop = require(Shared:WaitForChild("Drop"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
@@ -36,6 +37,7 @@ local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
+local Throw = require(script.Parent.Drift)
 local ToyModel = require(script.Parent.ToyModel)
 local Unbuilt = require(script.Parent.Unbuilt)
 
@@ -49,6 +51,8 @@ local DOTS = 14 -- of the aiming line
 local FAR = 0.55 -- how much of the way the line shows; the rest is up to the player
 local LABEL_ROOM, LABEL_LEAN = 4.25, 0.8 -- a label stays this near the middle, clear of the tunnels, by moving this far at most
 local KEY_TURN = 0.8 -- radians a second with keys or a stick
+local MOVE = 0.45 -- seconds a scrambled toy takes to its new place
+local SHOUT = Vector2.new(0.5, 0.5) -- where the dice say what they did, under the toys
 local LAZY = 0.55 -- charge of a ball that fires itself because nobody held
 -- from further back with a narrow view: the toys are big, no row hides the one behind it, and little of the deck shows
 local EYE, LOOK, FOV = Vector3.new(0, 12.4, 13.4), Vector3.new(0, 4.3, -2.3), 40
@@ -90,8 +94,9 @@ local function clearToys()
 	shownAt = nil
 end
 
-local function standing(toy: Cannon.Toy, seconds: number): CFrame
-	local at = place(Cannon.toyAt(Economy, toy, seconds))
+-- `rules` are the round's, once its dice have rolled
+local function standing(toy: Cannon.Toy, seconds: number, rules: any?): CFrame
+	local at = place(Cannon.toyAt(rules or Economy, toy, seconds))
 	return range.origin * CFrame.new(at.X, Booth.shelf(RULES.rows[toy.row]), at.Z)
 end
 
@@ -219,11 +224,18 @@ local function slide(g: any, seconds: number)
 	local light = Pace.light()
 	for i, slot in g.slots do
 		-- a slow device moves half of the toys each frame
-		if i ~= g.taken and not (light and (i + g.frame) % 2 == 0) then
-			local x = place(Cannon.toyAt(Economy, slot.toy, seconds)).X
+		if i ~= g.taken and slot.model ~= g.twin and not (light and (i + g.frame) % 2 == 0) then
+			local at = standing(slot.toy, seconds, g.rules)
+			if slot.from then
+				-- a scramble: over the others to its new place
+				local f = math.min(1, (os.clock() - slot.moved) / MOVE)
+				at = slot.from:Lerp(at, Motion.smooth(f)) + Vector3.new(0, math.sin(f * math.pi) * 1.6, 0)
+				slot.from = if f < 1 then slot.from else nil
+			end
+			local x = g.origin:PointToObjectSpace(at.Position).X
 			slot.model:lean(math.clamp(math.clamp(x, -LABEL_ROOM, LABEL_ROOM) - x, -LABEL_LEAN, LABEL_LEAN))
 			local hop = math.abs(math.sin(seconds * 5 + i * 1.7)) * 0.07
-			g.count = slot.model:gather(standing(slot.toy, seconds) * CFrame.new(0, hop, 0) * CFrame.Angles(0, 0, math.sin(seconds * 5 + i * 1.7) * 0.05),
+			g.count = slot.model:gather(at * CFrame.new(0, hop, 0) * CFrame.Angles(0, 0, math.sin(seconds * 5 + i * 1.7) * 0.05),
 				g.parts, g.frames, g.count)
 		end
 	end
@@ -257,7 +269,7 @@ end
 
 -- the line of dots: where a ball of this power starts out, without the wind
 local function drawAim(g: any)
-	local v = Cannon.velocity(Economy, g.yaw, if g.held then g.power else LAZY)
+	local v = Cannon.velocity(g.rules, g.yaw, if g.held then g.power else LAZY)
 	local far = RULES.rows[#RULES.rows].z * FAR / v.Z
 	for i, dot in g.dots do
 		-- they creep forward, so the line reads as a direction
@@ -356,11 +368,19 @@ local function take(g: any, index: number, prize: Cannon.Toy)
 	g.taken, g.prize = index, prize
 	local slot = g.slots[index]
 	local start = slot.model.cframe
-	if prize.trait ~= slot.toy.trait then
-		slot.model:destroy() -- the plain one is won
+	if prize.trait ~= slot.toy.trait or slot.stale then
+		slot.model:destroy() -- the plain one is won, or the dice's change is not drawn yet
 		slot.model = makeToy(prize, start)
+		slot.stale = nil
 	end
 	slot.model:label(false)
+	-- a Twin Grab: its neighbor jumps in after it
+	local twin = if Drift.twin(g.cards) then g.slots[Cannon.beside(g.rules, g.toys, index, now() - g.start)].model else nil
+	local twinFrom = twin and g.origin:PointToObjectSpace(twin.cframe.Position)
+	if twin then
+		twin:label(false)
+		g.twin = twin
+	end
 	scene(g, function()
 		ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
 		local from = g.origin:PointToObjectSpace(start.Position)
@@ -378,6 +398,10 @@ local function take(g: any, index: number, prize: Cannon.Toy)
 			local at = from:Lerp(over, Motion.smooth(t))
 			local bow = 4 * (top - (from.Y + over.Y) / 2) * t * (1 - t)
 			slot.model:move(g.origin * CFrame.new(at + Vector3.new(0, bow, 0)) * CFrame.Angles(t * math.pi * 2, t * 4, 0))
+			if twin then
+				local with = (twinFrom :: Vector3):Lerp(over + Vector3.new(0, 1.7, 0), Motion.smooth(t))
+				twin:move(g.origin * CFrame.new(with + Vector3.new(0, bow, 0)) * CFrame.Angles(-t * math.pi * 2, -t * 3, 0))
+			end
 			moveDoors(g, Motion.into(math.clamp(t * 2 - 1, 0, 1)))
 		end)
 		Fx.play("claw_prize", 1.2)
@@ -386,6 +410,9 @@ local function take(g: any, index: number, prize: Cannon.Toy)
 		Motion.over(K.Dive, function()
 			local t = os.clock() - began
 			slot.model:move(g.origin * CFrame.new(over - Vector3.new(0, 4 * t + 26 * t * t, 0)) * CFrame.Angles(t * 0.8, 4 + t * 2, 0))
+			if twin then
+				twin:move(g.origin * CFrame.new(over + Vector3.new(0, 1.7 - 4 * t - 26 * t * t, 0)) * CFrame.Angles(-t, -t * 2, 0))
+			end
 			local f = Motion.smooth(math.min(1, t / (K.Dive - 0.06)))
 			local edge = Vector3.new(0, K.Deck + 3, K.Hatch.z + 0.3)
 			g.eye = eye:Lerp(edge, f):Lerp(edge:Lerp(Vector3.new(0, K.Deck - 0.4, K.Hatch.z), f), f)
@@ -394,6 +421,9 @@ local function take(g: any, index: number, prize: Cannon.Toy)
 			ClawHud.cover(g.color, math.clamp((t - (K.Dive - 0.15)) / 0.14, 0, 1))
 		end)
 		slot.model.model.Parent = nil
+		if twin then
+			twin.model.Parent = nil
+		end
 		phase(g, "reveal")
 		CannonHud.phase("land")
 		Reveal.fall(g.color, g.theme, g.tier, prize)
@@ -417,6 +447,111 @@ local function nextBall(g: any)
 	end
 end
 
+-- a few of the toys that a roll changed at a time: a whole machine of them in one frame would be felt
+local function redraw(g: any, limit: number)
+	for _, slot in g.slots do
+		if slot.stale and limit > 0 then
+			limit -= 1
+			local at = slot.model.cframe
+			slot.stale = nil
+			slot.model:destroy()
+			slot.model = makeToy(slot.toy, at)
+			slot.model:restless(true)
+			Particles.play("reveal", at.Position + Vector3.new(0, 0.5, 0),
+				{ rarity = Economy.toy(slot.toy.rarity or g.tier).rarity, trait = slot.toy.trait, tier = slot.toy.rarity, scale = 0.12 })
+		end
+	end
+end
+
+local function setToys(g: any, toys: { any })
+	for i, toy in toys do
+		local slot = g.slots[i]
+		local was = slot.toy
+		if toy.row ~= was.row or toy.x ~= was.x then
+			slot.from, slot.moved = slot.model.cframe, os.clock()
+		end
+		slot.stale = slot.stale or toy.id ~= was.id or toy.trait ~= was.trait or toy.size ~= was.size or nil
+		slot.toy = toy
+	end
+	g.toys = toys
+end
+
+-- every die up to number `count` has hit: what they do to the shelves and the barrel. The rules of the whole
+-- throw count from the start (`onRolls`); here the player sees them come.
+local function playCards(g: any, count: number)
+	for i = g.played + 1, count do
+		local card = g.cards[i]
+		g.played = i
+		if card.id == "gust_left" or card.id == "gust_right" then
+			g.gust = math.clamp(g.gust + (if card.id == "gust_left" then -1 else 1) * RULES.gust, -RULES.wind, RULES.wind)
+			Fx.play("arrow_push", 1.2)
+			g.shake = 0.15
+		elseif card.id == "bigball" or card.id == "fuse" then
+			g.kick = 0.5
+			Particles.play("muzzle", g.origin * g.tip, { color = if card.id == "fuse" then C.red else C.gold, scale = 0.6 })
+		elseif card.id == "extra" then
+			CannonHud.balls(math.min(RULES.most.balls, RULES.balls + Drift.count(table.move(g.cards, 1, i, 1, {}), "extra")))
+		elseif card.id == "scramble" or card.id == "trait" then
+			setToys(g, Cannon.deal(g.toys, { card }))
+			Fx.play("claw_motor", 0.8)
+		end
+		if i == g.turnsAt then
+			setToys(g, g.final) -- the last rare roll that changes the toys: the server has said into what
+		end
+	end
+end
+
+-- the dice are done with, whether they were watched or not: the first ball
+local function dealOut(g: any)
+	Throw.close()
+	playCards(g, #g.cards)
+	setToys(g, g.final)
+	local wide = K.Ball * g.rules.Cannon.reach / RULES.reach
+	g.shot.part.Size = Vector3.one * wide
+	nextBall(g)
+end
+
+-- once the fuse is in, the player's dice tumble until the server says what they show, then hit the machine
+local function rollDice(g: any)
+	phase(g, "dice")
+	viewRange(g)
+	send("cannonRoll")
+	Throw.open({
+		dice = g.dice, tier = g.tier, x = 0, z = 0, toys = {}, hud = CannonHud.layer(), words = SHOUT,
+		claw = function()
+			return g.origin * g.tip
+		end,
+		onHit = function(_, _, _, count)
+			playCards(g, count)
+		end,
+		onSkip = function() end,
+	})
+	scene(g, function()
+		if Throw.run(Config.Drop.Lost) then
+			dealOut(g)
+		else
+			task.defer(CannonGame.leave) -- no word from the server, which finishes the round by itself
+		end
+	end)
+end
+
+local function skipDice(g: any)
+	if g.cards and Throw.skip() then -- not while a huge roll is still to be seen
+		scene(g, function()
+			dealOut(g)
+		end)
+	end
+end
+
+function CannonGame.onRolls(data: any)
+	local g = game_
+	if g then
+		g.cards, g.winds, g.final, g.deadline, g.turnsAt = data.cards, data.winds, data.toys, data.deadline, Drift.turnsAt(data.cards)
+		g.rules = Cannon.rules(Economy, data.cards, data.hits[#data.hits] - g.start)
+		Throw.deal(data.cards, data.hits)
+	end
+end
+
 -- the ball has touched a toy, or landed without one
 local function land(g: any)
 	local flight, index = g.flight, g.flight.hit
@@ -436,23 +571,23 @@ local function land(g: any)
 	Particles.play("land", at, { color = C.soft, scale = 0.4 })
 	Fx.play("claw_missed")
 	g.shake = 0.15
-	if g.ball < RULES.balls then
+	if g.ball < g.rules.Cannon.balls then
 		CannonHud.floater("MISS!", C.red, at)
 		phase(g, "miss")
 	else
 		CannonHud.floater("ONE FOR YOU ANYWAY!", C.gold, at)
-		take(g, Cannon.consolation(Economy, g.toys, g.firedAt - g.start + flight.seconds))
+		take(g, Cannon.consolation(g.rules, g.toys, g.firedAt - g.start + flight.seconds))
 	end
 end
 
 local function fire(g: any)
 	local time = math.min(now(), g.deadline)
-	local held = if g.held then math.max(0, time - g.held) else RULES.charge * LAZY
+	local held = if g.held then math.max(0, time - g.held) else g.rules.Cannon.charge * LAZY
 	g.held = nil
 	local yaw = Cannon.aim(Economy, g.yaw)
 	send("cannonFire", { time = time, yaw = yaw, held = held })
-	local shot = { yaw = yaw, power = Cannon.power(Economy, held), at = time - g.start }
-	g.firedAt, g.flight = time, Cannon.fly(Economy, g.toys, shot, g.gust)
+	local shot = { yaw = yaw, power = Cannon.power(g.rules, held), at = time - g.start }
+	g.firedAt, g.flight = time, Cannon.fly(g.rules, g.toys, shot, g.gust)
 	g.deadline = time + g.flight.seconds + K.Between + K.Aim
 	g.ringed, g.bumped = false, false
 	hideAim(g)
@@ -537,6 +672,8 @@ local function skip()
 	end
 	if g.phase == "insert" then
 		Insert.skip(g)
+	elseif g.phase == "dice" then
+		skipDice(g)
 	elseif g.phase == "fly" then
 		-- to the end of the flight as it stands
 		if g.flight.ring and not g.ringed then
@@ -587,7 +724,7 @@ local function skipAll()
 	if not g or os.clock() - g.since < K.Skip then
 		return
 	end
-	if g.phase == "fly" then
+	if g.phase == "fly" or g.phase == "dice" then
 		skip()
 	end
 	if g.phase == "land" or g.phase == "reveal" then
@@ -644,7 +781,7 @@ local function stepAim(g: any, dt: number)
 	end
 	g.yaw = Motion.lerp(g.yaw, g.target, Motion.follow(18, dt))
 	if g.held then
-		local power = Cannon.power(Economy, now() - g.held)
+		local power = Cannon.power(g.rules, now() - g.held)
 		local tick = math.floor(power * 8)
 		if tick ~= g.tick then
 			g.tick = tick
@@ -673,7 +810,8 @@ local function open(data: any, machine: Model)
 	local trim, theme = Rarity.Info[rarity].trim, ClawThemes[rarity]
 	local g: any = {
 		origin = origin, machine = machine, rig = rig(machine, origin), hiddenCharacters = {}, nextHide = 0, frame = 0, parts = {}, frames = {}, count = 0,
-		tier = data.tier, stage = data.stage, start = data.start, deadline = data.start + Config.Insert.Time + K.Aim, toys = data.toys, winds = data.winds, slots = shown,
+		tier = data.tier, stage = data.stage, start = data.start, deadline = data.start + Config.Insert.Time + K.Aim, toys = data.toys, slots = shown,
+		dice = data.dice, rules = Economy, played = 0,
 		color = Color3.fromRGB(trim[1], trim[2], trim[3]), theme = theme,
 		ball = 0, gust = 0, yaw = 0, target = 0, power = 0, kick = 0, stick = 0, tip = place(Cannon.Muzzle), dots = {},
 		shake = 0, eye = origin:PointToObjectSpace(camera.CFrame.Position),
@@ -712,7 +850,7 @@ local function open(data: any, machine: Model)
 		end
 		CannonHud.open(rarity, g.color, skipAll)
 		Fx.play("claw_start")
-		nextBall(g)
+		rollDice(g)
 	end)
 end
 
@@ -758,6 +896,7 @@ function CannonGame.leave()
 	Delivery.stop()
 	Reveal.close()
 	CannonHud.close()
+	Throw.close()
 	ClawHud.close()
 	Hud.setBusy(false)
 	if g.fuse then
@@ -823,6 +962,7 @@ function CannonGame.update(dt: number)
 	g.kick *= math.exp(-7 * dt)
 	moveBarrel(g)
 	moveSweepers(g, seconds)
+	redraw(g, 2)
 	slide(g, seconds)
 	if g.phase == "aim" and not g.result then
 		drawAim(g)

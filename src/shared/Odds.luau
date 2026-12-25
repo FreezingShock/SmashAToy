@@ -78,10 +78,10 @@ local function faceLine(id: string, chance: number): Line
 	return { id = id, name = roll.name, percent = chance * 100, oneIn = math.floor(10 / chance + 0.5) / 10, value = nil, color = roll.color }
 end
 
--- each face one die of a set can show, with its chance
-function Odds.cards(set: Drift.Set): { Line }
+-- each face one die of a set can show at a machine ("claw", "drop" or "cannon"), with its chance
+function Odds.cards(set: Drift.Set, machine: string?): { Line }
 	local out = {}
-	for i, one in Drift.chances(Economy, set) do
+	for i, one in Drift.chances(Economy, set, machine) do
 		out[i] = faceLine(one.id, one.chance)
 	end
 	return out
@@ -105,15 +105,6 @@ function Odds.rollTraits(set: Drift.Set, id: string): { Line }
 	return out
 end
 
--- Toy Drop: each of its cards, and the trait of a toy in a star cup, which always has one
-function Odds.dropCards(): { Line }
-	local out = {}
-	for _, card in Economy.Drop.deck do
-		table.insert(out, { name = card.name, percent = card.chance * 100, color = if card.id == "gold" then { 255, 217, 46 } else nil })
-	end
-	return out
-end
-
 -- every trait, for a toy that has one `share` of the time
 local function traitLines(share: number): { Line }
 	local out = {}
@@ -124,6 +115,7 @@ local function traitLines(share: number): { Line }
 	return out
 end
 
+-- of a toy that always has one: in a star cup, or when the stars give every toy a trait
 function Odds.starTraits(): { Line }
 	return traitLines(1)
 end

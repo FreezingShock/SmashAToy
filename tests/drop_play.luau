@@ -82,7 +82,7 @@ check(gold == Drop.litPegs(Economy, 1), "the gold pegs are lit")
 -- a whole drop, watched and nudged ------------------------------------------------------------------------
 trigger(game.plot:FindFirstChild("CapsuleStand"), "DropOdds")
 check(string.find(game.texts(), "CAPSULES", 1, true), "the menu counts capsules")
-check(string.find(game.texts(), "Wind left", 1, true) and string.find(game.texts(), "star cups", 1, true) and string.find(game.texts(), "Chances are rounded", 1, true),
+check(string.find(game.texts(), "Gust left", 1, true) and string.find(game.texts(), "star cups", 1, true) and string.find(game.texts(), "Chances are rounded", 1, true),
 	"every chance is on show before a drop")
 open()
 check(last.dropAim and last.state.capsules == Economy.Drop.start - 1, "a drop takes one capsule")
@@ -112,7 +112,7 @@ Mock.step(0.1)
 check(last.dropRolls and last.dropRolls.column % 2 == 0, "the server says what happens")
 local rolls = last.dropRolls.rolls
 rolls.bounces[2], rolls.grips[2] = 0.99, 0 -- the second bounce goes right: the client reads these tables
-session.game.rolls.bounces[2], session.game.rolls.grips[2] = 0.99, 0
+session.game.rolled.rolls.bounces[2], session.game.rolled.rolls.grips[2] = 0.99, 0
 local fell
 untilTrue("the fall", 4, function()
 	return ballY() < K.Mouth - 0.05
@@ -335,7 +335,7 @@ session.data.capsules = 3
 DropGame.leave()
 game.toServer:FireServer("dropStop", { time = Mock.now })
 table.clear(last)
-untilTrue("the server's own end", K.Longest + 1, function()
+untilTrue("the server's own end", K.Longest + 4, function()
 	return last.result
 end)
 

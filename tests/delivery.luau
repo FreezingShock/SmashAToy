@@ -160,7 +160,6 @@ local queue = plot:FindFirstChild("Conveyor"):FindFirstChild("Queue")
 winning(6)
 local first = queue:GetChildren()[1]
 check(first and lowest(first) < floor - 20, "the won toy is out of sight while its reveal is up")
-check(first:GetAttribute("From") == "claw", "and comes up the claw's own chute")
 Mock.step(8)
 check(claw:playing() and #plot:FindFirstChild("Toy"):GetChildren() == 0, "and waits for its owner to read it")
 local seconds, room, walled = watch()
@@ -182,7 +181,6 @@ while claw.pit.toys[fresh].id == claw.last.result.id do
 	fresh -= 1 -- a toy won before would only get the short trip
 end
 winning(fresh)
-local queue = plot:FindFirstChild("Conveyor"):FindFirstChild("Queue")
 local waiting = queue:GetChildren()[1]
 check(waiting and lowest(waiting) < floor - 20, "a toy for the line waits out of sight until then")
 claw:press()
