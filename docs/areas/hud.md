@@ -2,8 +2,9 @@
 
 The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and prompts.
 
-**Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [chat](../reference/chat.md) for the chat, [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
+**Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
+**Check:** `bash tools/test.sh road hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run stages`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 **Check:** `bash tools/test.sh road owner_boards hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Draw it on desktop, tablet, phone: [previews](../guides/previews.md#screens).
 
 ## Rules
@@ -34,7 +35,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 - Phones may join tiny: rebuild width-sized parts (`tests/hud_grow`).
 - Park unused parts apart, or `tests/flicker` fails.
 - Step `CoinFly` films at 1/60: it reads 30 fps as a slow device.
-- Judge a busy smash with `dump smash*`.
+- Busy smash: `dump smash*`.
 - Touch follow cameras undo a script's turn: go Scriptable (`Guide.luau`) or apply after (`CombatCam.luau`).
 - Phone top left is Roblox's: start corner cards at `HudLayout.underBar`. No words in the notch.
 
@@ -48,8 +49,6 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 |---|---|
 | `src/client/Walk.luau` | Stops and frees the player's feet |
 | `src/client/Windows.luau` | Every window: its builder and its side button. A new window is a row here |
-| `src/client/Chat.luau` | The chat: its bar, text box and messages |
-| `src/shared/ChatLog.luau` | Pure: what was said, grouping, tidying, refusals |
 | `src/client/Dock.luau` | The menu tray on the left |
 | `src/client/Purse.luau` | The coin counter, its landing coins and "+500" tag |
 | `src/client/CounterPlate.luau` | The plate and medallion the two counters share |

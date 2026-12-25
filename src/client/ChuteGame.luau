@@ -31,6 +31,7 @@ local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
+local Sight = require(script.Parent.Sight)
 local Theme = require(script.Parent.Theme)
 local WorkerActor = require(script.Parent.WorkerActor)
 local WorkerCard = require(script.Parent.WorkerCard)
@@ -519,7 +520,7 @@ local function open(data: any, machine: Model): any
 	local g: any = {
 		origin = origin, machine = machine, folder = folder, hidden = hidden, hiddenCharacters = {}, nextHide = 0, rush = 1, shake = 0, at = Vector3.new(0, K.Top + K.Step, K.Deep),
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12),
-		fov = camera.FieldOfView or 70, oldFov = camera.FieldOfView or 70, phase = "ride", since = os.clock(), began = os.clock(), next = data,
+		fov = camera.FieldOfView or 70, oldFov = camera.FieldOfView or 70, oldView = camera.CFrame, phase = "ride", since = os.clock(), began = os.clock(), next = data,
 	}
 	g.actor = WorkerActor.new(folder, nil, 1, TALL, origin * CFrame.new(g.at))
 	g_ = g
@@ -604,7 +605,7 @@ function ChuteGame.leave()
 	PlayStage.showCharacters(g)
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = g.oldFov
-	camera.CameraType = Enum.CameraType.Custom
+	Sight.giveBack(g.oldView)
 	ProximityPromptService.Enabled = true
 	setFrozen(false)
 end

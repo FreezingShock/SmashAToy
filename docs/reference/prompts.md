@@ -39,7 +39,7 @@ A prompt made any other way needs `Style = Custom` and the `SmashPrompt` tag (wi
 
 Every prompt moves the same way (`PromptBody.motion`, Nate's choice): on a computer or console it spins in and bobs, on a phone or tablet it drops in and swings. There is nothing to set per prompt.
 
-What keeps it smooth: one frame counts for at most 1/30 s while a card arrives or leaves, so the slow frame that builds it does not eat its entrance; it grows in 16 sizes, because Roblox draws the letters again for each new size; and the waiting sway eases in after it lands.
+What keeps it smooth: one frame counts for at most 1/30 s while a card arrives or leaves, so the slow frame that builds it does not eat its entrance; the spin is a third of a turn, because a faster one moves the corners too far per frame and looks like stutter at a steady 60; and the waiting sway eases in after it lands. Do not round its size to steps: it saved no time in Studio and could be seen.
 
 ## The card's looks
 

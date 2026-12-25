@@ -238,7 +238,7 @@ box.Text = ""
 Mock.game:GetService("TextChatService").MessageReceived:Fire({ MessageId = "one", Text = "hello", TextSource = { UserId = 8 }, Status = Enum.TextChatMessageStatus.Success })
 Mock.step(0.3)
 local said_by = find(find(root, "Chat"), "PlayerName")
-check(said_by and string.find(said_by.Text, "Admin"), "the message has no name")
+check(said_by and string.find(said_by.Parent.Words.Text, "Admin"), "the message has no name")
 said_by.Activated:Fire()
 Mock.step(0.5)
 check(card() and find(card(), "PlayerName").Text == "Admin", "a name in the chat does not open the card")
