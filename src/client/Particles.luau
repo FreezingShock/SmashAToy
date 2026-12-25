@@ -473,4 +473,9 @@ Settings.changed(function(id)
 	end
 end)
 
+-- once after joining, so that animated effects are crisp from the first one on
+function Particles.sharpen(loaded: (image: string) -> boolean)
+	ScreenParticles.sharpen(Particles.phone(), loaded)
+end
+
 return Particles

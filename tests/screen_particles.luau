@@ -228,6 +228,28 @@ loop.stop()
 check(not emitters()[1].Enabled, "stopped: those in the air finish")
 Mock.step(3, 0.1)
 check(#emitters() == 0, "and then it is gone")
+-- the first use of a sheet is as sharp as the last: each was large once
+local playerGui = Mock.Instance.new("Folder", player)
+playerGui.Name = "PlayerGui"
+shots = {}
+local there = false
+Particles.sharpen(function()
+	return there
+end)
+Mock.step(2, 0.1)
+check(#shots == 0, "waits for a sheet that is still loading")
+there = true
+Mock.step(30, 0.1)
+local large = {}
+for _, shot in shots do
+	large[shot.props.TextureContent.Uri] = shot.props.Size.Keypoints[1].Value >= 256 and shot.props.Transparency.Keypoints[1].Value > 0.95
+end
+for name, entry in ParticleIds do
+	if string.find(name, "_spin", 1, true) or ScreenLook.of({ sprite = name, life = 1, speed = { 0, 0 }, size = { 9, 9 } }).sheet == name then
+		check(large[entry.id], name .. " is drawn large once, unseen")
+	end
+end
+check(#playerGui:GetChildren() == 0, "and leaves nothing behind")
 loop.stop()
 check(#Mock.errors == 0, "nothing went wrong: " .. tostring(Mock.errors[1]))
 Arcade.done("screen particles")

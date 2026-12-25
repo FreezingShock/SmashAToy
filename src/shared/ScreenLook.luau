@@ -41,6 +41,16 @@ local BY_SPRITE: { [string]: any } = {
 	ticket_spin = { blend = 0, shine = 1.1, hot = 0.1, wild = 0.2, order = 5, own = true, frames = { 14, 24 }, turned = { -40, 40 } },
 	petal_spin = { blend = 0, shine = 1.1, hot = 0.1, wild = 0.4, order = 5, own = true, frames = { 9, 18 } },
 }
+-- every animated sheet a screen can show, by name in ParticleIds
+function ScreenLook.sheets(): { string }
+	local names = {}
+	for sprite, base in BY_SPRITE do
+		table.insert(names, if base.own then sprite else base.sheet)
+	end
+	table.sort(names)
+	return names
+end
+
 local OTHER = { blend = 0, shine = 1, hot = 0, wild = 0.2, order = 5 }
 
 -- Short layers say how far things fly in all (half of speed times life). These turn that into a launch
