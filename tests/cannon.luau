@@ -218,7 +218,7 @@ end
 do
 	local Machines = Mock.require(shared:FindFirstChild("Models"):FindFirstChild("CannonMachines"))
 	local K = Config.Cannon
-	local looks = { { "Covered", 0 } }
+	local looks = {}
 	for _, rarity in Machines.Order do
 		for stage = 1, 3 do
 			table.insert(looks, { rarity, stage })
@@ -233,7 +233,7 @@ do
 			local x, y, z = part.pos[1], part.pos[2], part.pos[3]
 			check(math.abs(x) < 7.6 and y > -0.1 and y < 24 and z > -7.4 and z < 8.6, `{look[1]} {look[2]}: {part.name} stays in its bay ({x}, {y}, {z})`)
 			-- nothing solid where the balls, the toys and the camera go
-			if part.name ~= "PromptPoint" and look[2] > 0 and (part.group ~= "Front") and part.group ~= "Barrel" and part.group ~= "Ring" and part.group ~= "Bumper" then
+			if part.name ~= "PromptPoint" and (part.group ~= "Front") and part.group ~= "Barrel" and part.group ~= "Ring" and part.group ~= "Bumper" then
 				local w, h, d = part.size[1] / 2, part.size[2] / 2, part.size[3] / 2
 				if not part.rot then
 					local inside = math.abs(x) - w < 5.1 and y + h > K.Deck + 4.2 * K.Scale[2] + 1 and y - h < 12 and z + d > -5.8 and z - d < 6
@@ -241,12 +241,12 @@ do
 				end
 			end
 		end
-		for _, name in if look[2] == 0 then { "PromptPoint" } else Machines.Required do
+		for _, name in Machines.Required do
 			check(names[name], `{look[1]} {look[2]} has {name}`)
 		end
 		table.insert(counts, #parts)
 	end
-	check(counts[2] < counts[3] and counts[3] < counts[4], "every stage is grander")
+	check(counts[1] < counts[2] and counts[2] < counts[3], "every stage is grander")
 	print("parts:", table.concat(counts, " "))
 end
 

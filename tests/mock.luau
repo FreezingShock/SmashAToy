@@ -144,6 +144,8 @@ local DEFAULTS: { [string]: any } = {
 	TimeLength = 0, TimePosition = 0, Playing = false,
 }
 
+local PART: { [string]: any } = { Color = roblox.Color3.fromRGB(163, 162, 165), Material = roblox.Enum.Material.Plastic, Reflectance = 0, Shape = roblox.Enum.PartType.Block }
+
 local meta = {}
 meta.__index = function(self, key)
 	if methods[key] then
@@ -170,6 +172,9 @@ meta.__index = function(self, key)
 	end
 	local property = findProperty(self.ClassName, key)
 	if property then
+		if PART[key] and isA(self, "BasePart") then
+			return PART[key]
+		end
 		return DEFAULTS[key]
 	end
 	error(`{key} is not a valid member of {self.ClassName} "{props.Name}"`, 2)
@@ -188,6 +193,14 @@ meta.__newindex = function(self, key, value)
 		if removed then
 			removed:Fire(self)
 		end
+		local above = if old ~= value then old else nil
+		while above do
+			local leaving = rawget(above, "_props").DescendantRemoving
+			if leaving then
+				leaving:Fire(self)
+			end
+			above = rawget(above, "_parent")
+		end
 		treeChanges += 1
 		if value then
 			assert(not rawget(self, "_destroyed"), "parenting a destroyed instance")
@@ -196,8 +209,11 @@ meta.__newindex = function(self, key, value)
 			local node = value
 			while node do
 				local added = rawget(node, "_props").DescendantAdded
-				if added then
+				if added then -- once for the object and once for everything already in it
 					added:Fire(self)
+					for _, inside in methods.GetDescendants(self) do
+						added:Fire(inside)
+					end
 				end
 				node = rawget(node, "_parent")
 			end
@@ -301,6 +317,14 @@ end
 function methods.FindFirstChildOfClass(self, className)
 	for _, child in rawget(self, "_children") do
 		if child.ClassName == className then
+			return child
+		end
+	end
+	return nil
+end
+function methods.FindFirstChildWhichIsA(self, className)
+	for _, child in rawget(self, "_children") do
+		if child:IsA(className) then
 			return child
 		end
 	end
@@ -714,6 +738,7 @@ function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
 	local hat = Instance_.new("Accessory", model)
 	local handle = Instance_.new("Part", hat)
 	handle.Name = "Handle"
+	handle.Shape = roblox.Enum.PartType.Ball -- a hat is a mesh: no flat faces to find
 	local weld = Instance_.new("Weld", handle)
 	weld.Part0, weld.Part1 = handle, head
 	weld.C0, weld.C1 = roblox.CFrame.new(), roblox.CFrame.new(0, -0.5, 0)
@@ -1169,13 +1194,31 @@ Mock.task = taskLib
 local loaded: { [any]: any } = {}
 
 local random = {
-	new = function()
+	-- with a seed it repeats itself, as the real one does
+	new = function(seed: number?)
+		local state = if seed then (math.floor(seed) * 48271 + 11) % 2147483647 else 0
+		local function roll(): number
+			local loose = math.random() -- drawn either way, so tests that seed math.random keep their numbers
+			if not seed then
+				return loose
+			end
+			state = (state * 48271 + 1) % 2147483647
+			return state / 2147483647
+		end
+		for _ = 1, if seed then 3 else 0 do
+			state = (state * 48271 + 1) % 2147483647
+		end
 		return {
 			NextNumber = function(_, a, b)
-				return if a then a + math.random() * (b - a) else math.random()
+				return if a then a + roll() * (b - a) else roll()
 			end,
 			NextInteger = function(_, a, b)
-				return math.random(a, b)
+				local loose = math.random(a, b)
+				if not seed then
+					return loose
+				end
+				state = (state * 48271 + 1) % 2147483647
+				return math.min(b, a + math.floor(state / 2147483647 * (b - a + 1)))
 			end,
 			NextUnitVector = function()
 				return roblox.Vector3.new(math.random() - 0.5, 1, math.random() - 0.5).Unit

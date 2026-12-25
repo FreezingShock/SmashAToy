@@ -256,7 +256,7 @@ function ClawGame.award(session: any, prize: Won, more: { [string]: any })
 	local mult = rolled * Traits.value(trait, size)
 	local before = #data.stash
 	-- which machine's chute the toy comes up (shared/Chute)
-	session.from = if session.game and session.game.machine then session.game.machine else "claw"
+	session.from = more.machine or "claw" -- the round is already gone by now, so `more` says it
 	local rate = host.win(session, toy, rolled, trait, size)
 	local value = worth(prize, rolled, rate)
 	local toughness = Breaking.power(toy, prize.tier, trait, size) * Pool.ease(Economy, prize.tier, data.tier)

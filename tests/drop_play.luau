@@ -165,6 +165,7 @@ untilTrue("the end", 12, function()
 end)
 check(restored(), "everything is put back")
 check(session.data.drops == 1 and session.data.won[result.id] >= 1, "the win is saved")
+check(session.from == "drop", "the toy comes up Toy Drop's own chute")
 Mock.step(1)
 check(#toys:GetChildren() == 7, "new toys are dealt")
 

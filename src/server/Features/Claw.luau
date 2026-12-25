@@ -52,7 +52,8 @@ function Claw.init()
 			-- with the Toy Line built every win comes up a chute onto the rail; the arm then takes it to the pad
 			local rail = Builds.has(session.data, "rail") and #session.data.stash < Rules.StashMax
 			if session.pad or lined or rail then
-				table.insert(session.data.stash, { id = toy.id, mult = mult, removed = 0, trait = trait, size = size })
+				session.fromRecord = { id = toy.id, mult = mult, removed = 0, trait = trait, size = size }
+				table.insert(session.data.stash, session.fromRecord)
 				-- it stays up there while its owner watches: `seen` says when they are done
 				session.lineHold = os.clock() + Config.Claw.AutoClose + REVEAL_SPARE
 			else

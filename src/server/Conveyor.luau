@@ -194,7 +194,8 @@ local function hang(room: Room, toy: any, record: any, place: number, enters: bo
 	return view
 end
 
-function Conveyor.show(plot: { model: Model }, records: { any }, toys: { [string]: any }, from: string?)
+-- `won`: the owner's own win, up `from`'s chute. Any other new toy, a worker's say, appears at a station.
+function Conveyor.show(plot: { model: Model }, records: { any }, toys: { [string]: any }, from: string?, won: any?)
 	local room = rooms[plot.model]
 	if not room then
 		return
@@ -223,7 +224,7 @@ function Conveyor.show(plot: { model: Model }, records: { any }, toys: { [string
 			end
 		else
 			-- the back of the line comes in by a chute; one put in between just hangs there
-			room.shown[record] = hang(room, toys[record.id], record, place, room.ready and place == #order, from)
+			room.shown[record] = hang(room, toys[record.id], record, place, room.ready and (place == #order or record == won), if record == won then from else nil)
 		end
 	end
 	room.order, room.ready = order, true

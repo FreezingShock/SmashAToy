@@ -50,6 +50,12 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Signs:** `lune run tools/ui-preview/signs /tmp/s`, then `render.mjs /tmp/s/sign.json /tmp/s/signs` about 15 names at a time, then `trail.mjs /tmp/s 0,1,2` with the numbers it printed.
 - **Teleport:** `lune run tools/ui-preview/teleport /tmp/tp [phone|desktop] [seed]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
 
+## The Arcade's stages
+
+- **Rooms:** `lune run tools/arcade/export /tmp/ar`, `render.mjs /tmp/ar/sign.json /tmp/ar/signs`, then `node tools/arcade/shoot.mjs /tmp/ar <out> room:4,room:mix`.
+- **Upgrades as they play:** `lune run tools/arcade/live /tmp/af film floor:4,sell:3`, then `node tools/arcade/film.mjs /tmp/af /tmp/ar` for mp4s, or with `5,13,23` for those frames.
+- **Menu:** `lune run tools/arcade/live /tmp/al menu [phone]`, then `render.mjs`.
+
 ## Build buttons
 
 The running game, server and client: the arrival, a claw machine building itself, and the button green, red and gold.

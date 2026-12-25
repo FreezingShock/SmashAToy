@@ -66,7 +66,7 @@ function CannonGame.stock(session: any)
 	local data = session.data
 	if not Cannon.built(data) then
 		session.range = nil
-		World.skinCannon(session.plot, nil, 0)
+		World.skinCannon(session.plot, Rarity.Order[Cannon.First], 1) -- what its button builds; hidden until then (client/Unbuilt)
 	else
 		if not session.range or session.range.tier ~= data.cannonTier or session.range.stage ~= data.cannonStage then
 			deal(session)

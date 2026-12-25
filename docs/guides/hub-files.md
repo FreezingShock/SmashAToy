@@ -2,25 +2,15 @@
 
 Status: steps 1 to 4 are done. Steps 5 and 6 are a plan: do them if those files keep causing conflicts, when few feature branches are open, and agree the timing with the integrator.
 
-## The problem, counted on 2026-12-22
+## The problem
 
-Commits that touched each file since the start, merges left out:
-
-| File | Commits | Why everyone edits it |
-|---|---|---|
-| `tests/run.luau` | 64 | Checks for every feature |
-| `src/server/init.server.luau` | 52 | Every remote handler and join or leave step, 1,600 lines |
-| `src/client/init.client.luau` | 38 | Every message from the server |
-| `src/client/Hud.luau` | 37 | Which windows exist and what opens them |
-| `src/server/World.luau` | 30 | Every builder in the hall and rooms |
-
-The docs had the same trouble (the module list 42 times, the UI card 38) until each file got one row in one card.
+A file every feature edits collides on every merge. The first five were split on 2026-12-22. `src/client/Hud.luau`, `src/server/World.luau` and `src/shared/Economy.luau` are still edited often: count with `git log --no-merges --name-only --format= -- src tests docs | sort | uniq -c | sort -rn | head`.
 
 ## The fix: each feature registers itself
 
 A folder that the hub file loops over, one file per feature. This already works for `src/shared/StudioChecks/`, `src/shared/Attacks/` and the test suites.
 
-| Order | Hub | Becomes |
+| Step | Hub | Becomes |
 |---|---|---|
 | 1 (done) | `tests/run.luau` | One `tests/<feature>.luau` each, started from `tests/arcade.luau` |
 | 2 (done) | Remote handlers in `init.server.luau` | `src/server/Features/<name>.luau` returns `handlers`, one per message, and `init`, run once. Join and leave steps stay together in `src/server/Join.luau`, because their order matters |

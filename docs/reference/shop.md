@@ -19,7 +19,7 @@ One page that scrolls (Nate, 2026-12-22). The drawers on the left jump to a sect
 | Boosts | Timed perks | Time runs only while playing |
 | Coins | Coin packs | The first purchase of each pack is doubled |
 
-A card's green price goes straight to Roblox's own window (Nate, 2026-12-22). The little cart, or anywhere else on the card, opens the item's page: everything inside, the price, FOR ME or FOR A FRIEND, ADD TO CART and BUY NOW. The little cart shows a check once the item is in the cart.
+A card's green price goes straight to Roblox's own window (Nate, 2026-12-22). The rest of the card, little cart included, opens the item's page: contents, price, FOR ME or FOR A FRIEND, ADD TO CART and BUY NOW. The little cart shows a check once the item is in it.
 
 **Deals grow.** `Store.scale(earned)` multiplies the coins in packs, bundles and deals, x1 to x1,000, by the coins the player ever earned (`data.earned`: sales, workers, book rewards; never bought coins). The Robux price stays the same. The server works it out when it gives the goods, and it can only go up. Steps: `Store.Scales`, `Store.earnedFor`. x2 is at 1,400 earned, x10 at 14,000, x100 at 360,000, x1,000 at 9.7 million, so 25 Robux buys about 1 to 3 minutes of play on every machine (`design/pack_minutes.py`).
 
@@ -82,9 +82,9 @@ Deals also pop up while playing: [pop-deals](pop-deals.md).
 
 To finish a coming soon pass: build the feature, give it a `perk` (or read `session.passes`), remove `soon`.
 
-## Before it opens
+## Launch checks
 
-Checked against [Roblox's odds rules](https://create.roblox.com/docs/en-us/production/monetization/paid-random-items) on 2026-12-22.
+The shop opened on 2026-12-24. These hold for every new item and build. Checked against [Roblox's odds rules](https://create.roblox.com/docs/en-us/production/monetization/paid-random-items) on 2026-12-22.
 
 | Must be true | State |
 |---|---|
@@ -94,9 +94,9 @@ Checked against [Roblox's odds rules](https://create.roblox.com/docs/en-us/produ
 | Anything else random that changes a toy's worth, such as gold cards, has its own chances listed | Waits for that feature |
 | Lucky Potion: its card says the change in numbers, and every ODDS list shows the raised chances while it runs ("dynamically updated when these items are active") | Built (`state.luck`, `Odds.traits(luck)`, `Odds.rarities(..., lucky)`). Not seen in Studio. Lucky Star stays `soon` |
 | The chance to land on the picked toy is on screen before a paid claw play | Built with "pick a toy" (#390); passed in Studio 2026-12-24 |
-| The [Maturity & Compliance Questionnaire](https://create.roblox.com/docs/production/promotion/content-ratings) says yes to digital purchases and yes to random items in them | Nate, on the Creator Hub, before the build is published |
-| A test purchase works in Studio | All seven passes, free in Studio, 2026-12-24. No product bought since the new list, and no real purchase yet: step 6 of [shop-launch](shop-launch.md) |
+| The [Maturity & Compliance Questionnaire](https://create.roblox.com/docs/production/promotion/content-ratings) says yes to digital purchases and yes to random items in them | Nate, on the Creator Hub. Not confirmed as submitted |
+| A test purchase works | Seven passes free in Studio and one real purchase (Nate), 2026-12-24. Not reported: owned after rejoining ([shop-launch](shop-launch.md) step 6) |
 
 ## Going on sale
 
-The steps, prices and descriptions: [shop-launch](shop-launch.md). Nate decides it.
+Steps and prices: [shop-launch](shop-launch.md). Nate decides.

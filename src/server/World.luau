@@ -20,6 +20,7 @@ local Sunlight = require(Shared.Sunlight)
 local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
 local Cabinet = require(script.Parent.Cabinet)
+local BlueprintTable = require(script.Parent.BlueprintTable)
 local CharmCabinet = require(script.Parent.CharmCabinet)
 local Canopy = require(script.Parent.Canopy)
 local Ceiling = require(script.Parent.Ceiling)
@@ -45,6 +46,7 @@ local SpawnPad = require(script.Parent.SpawnPad)
 local Statues = require(script.Parent.Statues)
 local Surfaces = require(script.Parent.Surfaces)
 local WallSigns = require(script.Parent.WallSigns)
+local WinterShell = require(script.Parent.WinterShell)
 
 local World = {}
 
@@ -63,7 +65,7 @@ export type Plot = {
 	starterCFrame: CFrame, -- the very first visit: on the pad, the free toy straight ahead
 	machine: Model,
 	drop: Model, -- Toy Drop, the peg board machine
-	cannon: Model, -- the Toy Cannon, covered until it is built
+	cannon: Model, -- the Toy Cannon
 	chute: Model, -- the Worker Chute, where new workers are rolled for
 	toy: Folder,
 	decor: Folder,
@@ -298,6 +300,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local keeperPrompt = KeeperShelf.build(model, itemFrame(origin, item(Layout.items, "keepers")))
 	local shelves = folder(model, "Shelves")
 	buildShelves(shelves, origin, 0)
+	local blueprintPrompt = BlueprintTable.build(model, itemFrame(origin, item(Layout.items, "blueprint")))
 	CharmCabinet.build(model, itemFrame(origin, item(Layout.items, "charms")))
 	Decor.room(folder(model, "Dressing"), origin, 0)
 	machineSign(folder(model, "MachineSign"), origin, accent)
@@ -335,7 +338,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		toy = folder(model, "Toy"),
 		decor = folder(model, "Decor"),
 		sign = sign,
-		prompts = { claw = play.claw, clawOdds = play.clawOdds, drop = play.drop, dropOdds = play.dropOdds, cannonOdds = play.cannonOdds, clawUp = upPrompt, dropUp = dropUpPrompt, cannon = play.cannon, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt },
+		prompts = { claw = play.claw, clawOdds = play.clawOdds, drop = play.drop, dropOdds = play.dropOdds, cannonOdds = play.cannonOdds, clawUp = upPrompt, dropUp = dropUpPrompt, cannon = play.cannon, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt, blueprint = blueprintPrompt },
 	}
 end
 
@@ -395,16 +398,19 @@ function World.skinDrop(plot: Plot, rarity: string, stage: number)
 	skin(plot, plot.drop, plot.prompts.drop, DropMachines, rarity, stage)
 end
 
--- `rarity` nil: under its cover, before it is built
-function World.skinCannon(plot: Plot, rarity: string?, stage: number)
-	skin(plot, plot.cannon, plot.prompts.cannon, CannonMachines, rarity or CannonMachines.Covered, stage)
-	plot.prompts.cannon:SetAttribute("PromptRarity", rarity)
+function World.skinCannon(plot: Plot, rarity: string, stage: number)
 	plot.prompts.cannonOdds:SetAttribute("PromptRarity", rarity)
-	if rarity then
-		PlayStand.dress(plot.model, "fuses", rarity)
-		PlayStand.beside(plot.model, "fuses", PlayStands.reach(CannonMachines.parts(rarity, stage)))
-	end
-	PlayStand.open(plot.model, "fuses", rarity ~= nil)
+	PlayStand.dress(plot.model, "fuses", rarity)
+	PlayStand.beside(plot.model, "fuses", PlayStands.reach(CannonMachines.parts(rarity, stage)))
+	skin(plot, plot.cannon, plot.prompts.cannon, CannonMachines, rarity, stage)
+end
+
+-- each machine at its very first step with its stand, as a free room and Studio's map preview show them.
+-- What an owner has not built is hidden by their screen (client/Unbuilt), never drawn another way
+function World.firstMachines(plot: Plot)
+	World.skinClaw(plot, "Common", 1)
+	World.skinDrop(plot, "Common", 1)
+	World.skinCannon(plot, CannonMachines.Order[1], 1)
 end
 
 -- moves the walls out to an expansion level, and everything standing against them
@@ -599,6 +605,7 @@ local function buildHall(root: Folder): Hall
 	Decor.hall(hall)
 	Belts.build(hall)
 	Showcase.hall(hall)
+	WinterShell.build(hall) -- last: it lies on everything else
 
 	local spawn = SpawnPad.build(hall)
 
@@ -634,6 +641,7 @@ function World.build(): ({ Plot }, Hall)
 	local plots = {}
 	for i = 1, #Layout.rooms do
 		plots[i] = buildPlot(root, i)
+		World.firstMachines(plots[i])
 	end
 	return plots, hall
 end
