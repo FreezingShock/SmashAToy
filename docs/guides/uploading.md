@@ -1,20 +1,34 @@
 # Uploading to Roblox without Studio
 
-The `upload` workflow on GitHub sends files from `art/` to Roblox's [Assets API](https://create.roblox.com/docs/cloud/guides/usage-assets), owned by the group that owns the game. It needs no computer and no Allow prompt. Not used yet. Run it once with `inputs[files]=check`, which tries the key and uploads nothing, then with one small model.
+The `upload` workflow on GitHub sends files from `art/` to Roblox's [Assets API](https://create.roblox.com/docs/cloud/guides/usage-assets), owned by the group that owns the game. It needs no computer and no Allow prompt. The key was tried on 2026-12-24 and works (`inputs[files]=check` tries it again and uploads nothing). Use this for every model, picture and sound, not Studio's importer or Asset Manager: those put the asset on Nate's own account and need their computer.
 
 ## Upload
 
-1. Nate approves every upload. Show a picture of what it is first.
-2. Merge the files into `integration`: `.fbx`, `.glb`, `.png`, `.jpg`, `.ogg` or `.mp3`, up to 20 MB each and 20 at a time.
-3. `gh api -X POST repos/FreezingShock/SmashAToy/actions/workflows/upload.yml/dispatches -f ref=integration -f "inputs[files]=art/meshes/a.fbx,art/meshes/b.fbx"`
-4. The run lists the files, then waits. Send Nate its link: Review deployments, `assets`, Approve and deploy.
-5. The run's summary prints one line for each asset. Put them in `art/uploads.json` (a JSON list), so nothing is uploaded twice.
+1. `python3 tools/upload/ids.py pending` lists what has no id yet or changed since its upload. Sounds are not listed: only versions Nate picked go up.
+2. Merge the files into `integration`: `.fbx`, `.glb`, `.png`, `.jpg`, `.ogg` or `.mp3`, up to 20 MB each and 20 at a time. Put everything that waits in one run, so Nate clicks once.
+3. `gh api -X POST repos/FreezingShock/SmashAToy/actions/workflows/upload.yml/dispatches -f ref=integration -f "inputs[files]=art/meshes/a.fbx,art/ui/out/b.png"`
+4. The run lists the files, then waits. Nate approves every upload: send one picture of everything in it, each name, and the run's link (Review deployments, `assets`, Approve and deploy).
+5. `python3 tools/upload/ids.py apply <run id>` puts each id where the game reads it and records it in `art/uploads.json`. Commit that; nobody copies an id by hand.
 
-It sends each file once and stops at the first failure. What was made before that is in the summary.
+A run sends each file once and stops at the first failure. `apply` also works on a run that stopped half way, for what it did make.
 
-## Then use it
+## Where the ids go
 
-A model arrives as one asset holding its MeshParts. Check three things on the first one: that the game's servers can load it, its scale, and its moderation state. Then write here how it gets into the game. Upload each mesh once and clone it. Pictures go into `src/shared/` as ids, as before.
+| Files | Id file in `src/shared/` |
+|---|---|
+| `art/icons/sheets/`, by number | `IconIds` |
+| `art/traits/sheets/`, by number | `CardIds` |
+| `art/ui/out/<name>.png` | `ArtIds` |
+| `art/particles/png/<name>.png` | `ParticleIds`; a new name needs its line, with a `fallback`, first |
+| `art/shop/sheets/`, by number | `StoreIds.sheets`, never what is sold. Publishing then asks for `robux_ok` |
+| `art/sounds/`, `art/music/` | `SoundIds`, `SongIds` |
+| `art/meshes/` | only `art/uploads.json` so far |
+
+A new kind is one line in `PLACES` in `tools/upload/ids.py`. The ids are Image ids, not Decal ids.
+
+## Models
+
+A model arrives as one asset holding its MeshParts. Check three things on the first one: that the game's servers can load it, its scale, and its moderation state. Then write here how it gets into the game. Upload each mesh once and clone it.
 
 ## The key (Nate, once)
 
