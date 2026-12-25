@@ -111,7 +111,7 @@ function RoadWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 		local column, row = (i - 1) % 2, (i - 1) // 2
 		local holder = Ui.clear({ Name = "Gem_" .. rarity, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(gem, gem),
 			Position = UDim2.new(0.5, (column * 2 - 1) * gem * 0.6, 0, pick(20, 34) + row * (gem + pick(3, 8))), ZIndex = 3, Parent = more })
-		Icons.new("shard_" .. string.lower(rarity), gem, holder)
+		Icons.new(("shard_" .. string.lower(rarity)), gem, holder)
 		local shade = Ui.box({ Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.well, BackgroundTransparency = 0.45,
 			ZIndex = 5, Parent = holder }, 4)
 		gems[i] = shade

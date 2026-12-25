@@ -54,7 +54,7 @@ function RoadBar.new(parent: Instance, position: UDim2, width: number, height: n
 	local steps = {}
 	for i, rarity in Rarity.Order do
 		local box, rim, fill, ghost = increment(rarity, colorOf(rarity))
-		local icon = Icons.new("shard_" .. string.lower(rarity), height - 4, box)
+		local icon = Icons.new(("shard_" .. string.lower(rarity)), height - 4, box)
 		icon.AnchorPoint, icon.ZIndex = Vector2.new(0.5, 0.5), 7
 		local label = word(box, height, textSize)
 		label.Text = string.upper(rarity)
