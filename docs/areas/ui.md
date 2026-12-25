@@ -82,6 +82,7 @@ Built from git history: PR titles are what players read. Versions: [changelog](.
 | `src/shared/Settings.luau` | What the settings menu offers |
 | `src/client/Preload.luau` | Loads and keeps every picture |
 | `src/shared/Pictures.luau` | Every picture, in the order players need it |
+| `src/shared/MemorySwitches.luau` | Memory switches |
 | `src/shared/ArtIds.luau` | Uploaded frame art |
 | `src/shared/ArtSheet.luau` | Generated: slices of the frame art |
 | `src/shared/IconIds.luau` | Uploaded icon sheets |
