@@ -42,8 +42,8 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - The shop is open. Open launch checks are in the reference.
 - Unfinished passes are `hidden` or COMING SOON.
 - A visitor can use a Mini Nuke or Frenzy only on their own pad.
-- No gift has been made and gamepad selection is untried. Gifts need two players in Studio.
-- To own no pass, or to see Roblox Plus prices, in Studio: `NoPasses`, `PlusTest` ([studio](../guides/studio.md)).
+- Gifts (two players) and gamepad selection are untried in Studio.
+- Studio: `NoPasses` owns no pass, `PlusTest` shows Roblox Plus prices ([studio](../guides/studio.md)).
 
 ## Files
 
