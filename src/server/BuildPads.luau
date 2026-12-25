@@ -52,6 +52,14 @@ function BuildPads.buy(session: Session, id: string): boolean
 	return true
 end
 
+-- a click or a tap on the button's billboard: the same purchase as a step on it, from anywhere in reach of the
+-- screen, so only the same states stop it
+function BuildPads.click(session: Session, id: any)
+	if type(id) == "string" and not session.below and not session.game and not session.closing and not ClawUpgrade.busy(session) then
+		BuildPads.buy(session, id)
+	end
+end
+
 -- from the server's tick: whoever stands on a button they can pay for has bought it
 function BuildPads.step(session: Session, root: BasePart?)
 	if not root or session.below or session.game or session.closing or ClawUpgrade.busy(session) then
