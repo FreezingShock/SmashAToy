@@ -41,7 +41,7 @@ local function shot(name: string, coins: number, shop: string, stand: string, pr
 	for _, view in gui:GetDescendants() do
 		if view.Name == "Prompt" and view.ClassName == "BillboardGui" and view.Adornee == point then
 			local screen = write.gui(view)
-			screen.view = { 500, 260 }
+			screen.view = { 620, 320 }
 			screens[name] = screen
 		end
 	end
@@ -83,7 +83,7 @@ local function show(name: string, coins: number, point: any, keys: { string })
 	for _, view in gui:GetDescendants() do
 		if view.Name == "Prompt" and view.ClassName == "BillboardGui" and view.Adornee == point then
 			local screen = write.gui(view)
-			screen.view = { 500, 260 }
+			screen.view = { 620, 320 }
 			screens[name] = screen
 		end
 	end

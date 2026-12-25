@@ -9,6 +9,7 @@ The WEAPONS and BACKPACKS shops in the central hall, where coins buy on the spot
 ## Rules
 
 - E buys; F buys as much as the coins allow (Nate asked for max buying). The BUY MAX station takes every weapon it can, cheapest first, or bags in order. All sums are in `shared/ShopBuy`, used by the card and by the server.
+- Stands sit right against the side walls, so nothing on a wall's inside face (rail, brick) and no wall part may reach past a stand's back (`tests/shops`).
 - A bag cannot be bought without the ones before it, so a later stand's price is all of them.
 - What the card says is per player: the server's prompts are blank, `client/ShopStands` writes them.
 - The four round stages hold what has no coin price (gloves, the starter sack, pass and Plus bags). Nothing is sold for Robux here.
