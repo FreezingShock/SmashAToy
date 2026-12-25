@@ -9,7 +9,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PromptStyles = require(Shared:WaitForChild("PromptStyles"))
 local Bags = require(Shared:WaitForChild("Bags"))
 local ShopBuy = require(Shared:WaitForChild("ShopBuy"))
+local Store = require(Shared:WaitForChild("Store"))
 local Icons = require(script.Parent.Icons)
+local Prices = require(script.Parent.Prices)
 local Ui = require(script.Parent.Ui)
 
 local CAN = Color3.fromRGB(150, 255, 110) -- a price the coins cover
@@ -42,8 +44,15 @@ local state: any = nil
 -- what the card's lead prompt says above its buttons
 local function head(prompt: ProximityPrompt, view: ShopBuy.View)
 	prompt:SetAttribute("ShopBig", view.price)
-	prompt:SetAttribute("ShopStatus", view.status)
-	local note = view.note
+	local status, note = view.status, view.note
+	-- a pass says what it costs, from where the SHOP reads it; the words under it say which pass
+	local item = view.pass and Store.get(view.pass)
+	local robux = item ~= nil and Prices.sold(item) ~= false
+	if robux then
+		status, note = Store.Robux .. Ui.number(Prices.of(item)), view.status :: string
+	end
+	prompt:SetAttribute("ShopStatus", status)
+	prompt:SetAttribute("ShopRobux", robux)
 	if view.price and view.price > state.coins then
 		note = `NEED {Ui.number(math.ceil(view.price - state.coins))} MORE`
 	end
@@ -167,6 +176,10 @@ function ShopStands.setState(s: any)
 	end
 end
 
+-- the planned price shows until Roblox has said what this player pays
+Prices.load("shopStands", function()
+	ShopStands.setState(state)
+end)
 for _, prompt in CollectionService:GetTagged(PromptStyles.Tag) do
 	track(prompt)
 end

@@ -59,6 +59,7 @@ shot("3-weapon-owned", 5000, "shop-tools", "Stand_bat", both)
 shot("4-bag-later", 20000, "shop-bags", "Stand_duffel", both)
 shot("5-max-weapons", 2000, "shop-tools", "MaxStation", { "ShopMaxAll" })
 shot("6-pass-bag", 2000, "shop-bags", "Stand_blackhole", { "ShopBuy" })
+shot("61-vip-bag", 2000, "shop-bags", "Stand_vip", { "ShopBuy" })
 -- the longest names and numbers
 data.upgrades.bag, data.tools.blackhole, data.toolLevels.blackhole = 0, nil, nil
 shot("71-owned-bag-poor", 150, "shop-bags", "Stand_sack", both)
