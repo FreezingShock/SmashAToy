@@ -567,9 +567,46 @@ local function rarityOf(id: string, view: Builds.View): string?
 	return at and Rarity.Order[at :: number]
 end
 
+-- Whether something seen stands between the camera and where the billboard was clicked: a wall, a machine or
+-- a player then covers it, and the click is not for it. `at` is the click on screen; without one (a test), the
+-- billboard's middle.
+local function covered(pad: Pad, at: Vector3?): boolean
+	local camera = Workspace.CurrentCamera
+	local anchor = (pad.gui.Adornee :: BasePart).Position + pad.gui.StudsOffsetWorldSpace
+	local depth = camera.CFrame:PointToObjectSpace(anchor)
+	local far = -depth.Z -- studs ahead of the camera the billboard is drawn
+	local aim: Vector3
+	if at then
+		local ray = camera:ScreenPointToRay(at.X, at.Y)
+		aim = ray.Direction.Unit
+	else
+		local per = camera.ViewportSize.Y / 2 / math.tan(math.rad(camera.FieldOfView) / 2) / far -- pixels to a stud there
+		local up = (pad.up + (pad.sign :: BuildSign.Sign).height * pad.scale.Scale / 2) / per
+		aim = (anchor + camera.CFrame.UpVector * up - camera.CFrame.Position).Unit
+	end
+	local from = camera.CFrame.Position
+	local reach = aim * (far / math.max(0.1, aim:Dot(camera.CFrame.LookVector)))
+	local passed: { Instance } = { home() }
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	for _ = 1, 8 do -- past glass and what cannot be seen
+		params.FilterDescendantsInstances = passed
+		local hit = Workspace:Raycast(from, reach, params)
+		if not hit then
+			return false
+		end
+		local part = hit.Instance :: BasePart
+		if math.max(part.Transparency, part.LocalTransparencyModifier) < 0.5 then
+			return true
+		end
+		table.insert(passed, part)
+	end
+	return false
+end
+
 -- a click or a tap on a billboard: the server buys it, or it says no and shows why
-local function click(pad: Pad)
-	if pad.bought or not pad.view then
+local function click(pad: Pad, at: Vector3?)
+	if pad.bought or not pad.view or not pad.sign or covered(pad, at) then
 		return
 	end
 	if pad.view.state == "ready" or pad.view.state == "free" then
@@ -609,8 +646,8 @@ local function draw(pad: Pad, view: Builds.View)
 	local sign = BuildSign.draw(pad.scale.Parent :: Instance, pad.thing, view, {
 		building = pad.bought ~= nil,
 		rarity = rarityOf(pad.thing.id, view),
-		press = function()
-			click(pad)
+		press = function(at: Vector3?)
+			click(pad, at)
 		end,
 	})
 	sign.go(if pad.bought then math.max(2, pad.stage) else pad.stage, true) -- a redraw keeps what was open
@@ -620,7 +657,7 @@ end
 local function add(thing: Builds.Build, plot: Instance, frame: CFrame, wait: number)
 	local at = frame * CFrame.new(thing.at[1], 0, thing.at[2])
 	local gui = Ui.make("BillboardGui", { Name = "BuildSign", Size = UDim2.fromOffset(BuildSign.Wide, TALL), LightInfluence = 0,
-		MaxDistance = FAR + SPARE + 20, ResetOnSpawn = false, Active = true, ClipsDescendants = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false,
+		MaxDistance = FAR + SPARE + 20, ResetOnSpawn = false, Active = true, StudsOffsetWorldSpace = Vector3.zero, ClipsDescendants = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false,
 		SizeOffset = Vector2.new(0, 0.5) })
 	local button = BuildButton.new(home(), thing.cap)
 	local marks = outline(plot, thing.id, frame)
@@ -833,6 +870,20 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 	pad.gui.StudsOffsetWorldSpace = Vector3.new(0, pad.lift, 0)
 end
 
+-- where the billboards are on screen, as of this frame
+type Box = { left: number, right: number, top: number, foot: number }
+local onScreen: { Box } = {}
+
+-- whether a box on screen would lie over a billboard: your own name plate steps aside then (PlayerPlates)
+function BuildButtons.overlaps(left: number, right: number, top: number, foot: number): boolean
+	for _, one in onScreen do
+		if left < one.right and right > one.left and top < one.foot and foot > one.top then
+			return true
+		end
+	end
+	return false
+end
+
 -- One button can stand behind another. The billboard of the nearer one stays where it is, and the other
 -- moves up until it is clear of it, or stays away while that would put it under the toy's health bar.
 local function stack()
@@ -847,7 +898,7 @@ local function stack()
 		return a.far < b.far
 	end)
 	local ceiling = if Hud.nearPad() then Hud.barBottom() else 0
-	local taken: { { left: number, right: number, top: number, foot: number } } = {}
+	local taken: { Box } = {}
 	for _, pad in order do
 		local spot = camera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
 		if spot.Z <= 0 then
@@ -872,6 +923,7 @@ local function stack()
 		pad.up += (spot.Y - foot - pad.up) * 0.2
 		pad.gui.SizeOffset = Vector2.new(0, 0.5 + pad.up / TALL)
 	end
+	onScreen = taken
 end
 
 -- a room's list grew while this screen watched
@@ -981,6 +1033,7 @@ function BuildButtons.update()
 		end
 	end
 	if next(pads) == nil and not sellBy then
+		table.clear(onScreen)
 		return
 	end
 	local character = Players.LocalPlayer.Character

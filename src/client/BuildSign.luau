@@ -93,7 +93,7 @@ export type Sign = {
 export type Options = {
 	building: boolean?, -- it was just bought, and says so
 	rarity: string?, -- of the machine it is, or of the one it waits for
-	press: (() -> ())?, -- clicked or tapped
+	press: ((at: Vector3?) -> ())?, -- clicked or tapped, and where on screen
 }
 
 function BuildSign.draw(parent: Instance, thing: Builds.Build, view: Builds.View, options: Options?): Sign
@@ -183,7 +183,10 @@ function BuildSign.draw(parent: Instance, thing: Builds.Build, view: Builds.View
 		Selectable = false, ZIndex = 20, Parent = root }) -- a gamepad steps on the button
 	Anim.button(press, body, { hover = 1.04, press = 0.95 })
 	if asked.press then
-		press.Activated:Connect(asked.press)
+		local pressed = asked.press
+		press.Activated:Connect(function(input: InputObject?)
+			pressed(input and input.Position)
+		end)
 	end
 
 	-- grows to a stage, or shrinks back to it

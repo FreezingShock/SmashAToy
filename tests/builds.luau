@@ -324,7 +324,7 @@ local function walkTo(id: string, studs: number)
 	local spot = (origin * roblox.CFrame.new(at[1], 1, at[2])).Position
 	local toward = (origin.Position - spot) * roblox.Vector3.new(1, 0, 1)
 	game.goTo(spot + toward.Unit * studs)
-	eye.CFrame = roblox.CFrame.lookAt(spot + toward.Unit * (studs + 6) + roblox.Vector3.new(0, 8, 0), spot)
+	eye.CFrame = roblox.CFrame.lookAt(spot + toward.Unit * (studs + 6) + roblox.Vector3.new(0, 30, 0), spot) -- over the toy
 	Mock.step(1)
 end
 do
@@ -361,6 +361,33 @@ check(saved.built.bench, "until there are enough coins")
 do
 	walkTo("bags", 30)
 	local _, sign = billboard("BAG RACK")
+	local gui = billboard("BAG RACK")
+	check(not gui.AlwaysOnTop, "walls, machines and players cover a billboard")
+	-- your own name plate steps aside while it would lie over one
+	local Plates = Mock.require(Arcade.client:FindFirstChild("PlayerPlates"))
+	local head = Mock.Instance.new("Part", game.player.Character)
+	head.Name, head.Position = "Head", game.player.Character.HumanoidRootPart.Position + roblox.Vector3.new(0, 1.5, 0)
+	Mock.step(0.2)
+	if not head:FindFirstChild("PlayerPlate") then
+		Plates.init()
+	end
+	local plate = head:FindFirstChild("PlayerPlate")
+	Plates.update(false, function()
+		return false
+	end)
+	check(plate.Enabled, "your name is over your head")
+	Plates.update(false, function()
+		return true
+	end)
+	check(not plate.Enabled, "and steps aside from a billboard behind it")
+	-- a wall in the way of it
+	local wall = Mock.Instance.new("Part", Mock.workspace)
+	wall.Anchored, wall.Size = true, roblox.Vector3.new(40, 40, 1)
+	wall.CFrame = eye.CFrame * roblox.CFrame.new(0, 0, -4)
+	sign.Press.Activated:Fire()
+	Mock.step(1)
+	check(not saved.built.bags, "a click does not go through what covers it")
+	wall.Transparency = 1
 	sign.Press.Activated:Fire()
 	Mock.step(1)
 	check(saved.built.bags, "a click on a green billboard buys it from where you stand")
