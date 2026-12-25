@@ -37,7 +37,18 @@ Leave it to the integrator, with a message, when:
 
 Use a merge commit when branches contain each other's commits; squash otherwise.
 
-A build being prepared for publishing does not freeze `integration`: it is one commit, and later merges wait for the next build.
+### The freeze before a publish
+
+While a build waits to be published, nobody else merges into `integration`, or untested work slips into it. The sign is an open pull request with the label `publish-freeze`. Look right before you merge or turn on auto-merge:
+
+```
+gh api "repos/FreezingShock/SmashAToy/issues?state=open&labels=publish-freeze" --jq '.[].html_url'
+```
+
+- Prints a link: frozen. Leave your pull request ready, auto-merge off, and carry on with other work.
+- Prints nothing: merge.
+
+The integrator sets the label on the build's own pull request, and turns off auto-merge on the others in the same step. Merging that pull request lifts the freeze by itself, because it is no longer open: the publish uses that one commit, and what lands later waits for the next build. If the build needs a fix after that, its fix gets the label. Only the integrator removes it early.
 
 ## Studio
 

@@ -11,7 +11,7 @@ Read `docs/guides/threads.md`. Independent pull requests merge themselves; you t
 3. After resolving a conflict, search for doubled functions and dropped hooks, not only conflict markers.
 4. Before each push: the suites of the cards you touched, `python3 tools/check_docs.py`, `rojo build`. GitHub runs every suite.
 5. After each merge, look at the `checks` run on `integration`. Red: fix it forward at once, before anything else merges; if you can't within the hour, revert that merge.
-6. For a publish, name one green commit of `integration`. Don't hold other merges for it. Tell the Studio thread that commit once, through the coordinator.
+6. For a publish: put the label `publish-freeze` on the build's pull request and turn off auto-merge on every other one ([why](../../../docs/guides/threads.md#the-freeze-before-a-publish)). Give the Studio thread the build's commit, through the coordinator. Merging the pull request ends the freeze; then turn auto-merge back on for those that were ready.
 7. Never merge into `main` unless Nate asks.
 
 ## Lessons

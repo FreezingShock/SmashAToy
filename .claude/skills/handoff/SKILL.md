@@ -8,7 +8,7 @@ description: Get a finished branch into `integration`. Use as soon as your part 
 2. Run your card's suites and `python3 tools/check_docs.py`. GitHub runs the rest.
 3. `/retro` if you have not. Anything a player can see has its file in `docs/studio/`.
 4. Push, and fill in the pull request. Players read its title in the changelog ([rules](../../../docs/reference/changelog.md)).
-5. Who merges? [threads](../../../docs/guides/threads.md#merging) lists what goes to the integrator. Everything else you merge yourself: mark it ready and turn on auto-merge, so it lands when `checks` is green.
+5. Who merges? [threads](../../../docs/guides/threads.md#merging) lists what goes to the integrator. Everything else you merge yourself: mark it ready, check that no [publish freeze](../../../docs/guides/threads.md#the-freeze-before-a-publish) is on, then turn on auto-merge, so it lands when `checks` is green. Frozen? Leave it ready and try again after the publish.
 6. Red checks or a new conflict: fix them the same turn. Never skip a test to get green.
 7. Merged? Say so, and say it has not been seen in Studio yet.
 
