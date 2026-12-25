@@ -51,6 +51,8 @@ check(Pool.oneIn(0) == "0%" and Pool.said(0) == "0%", "what cannot come says 0%,
 check(Pool.oneIn(0.75) == "1 in 1.3" and Pool.said(0.75) == "75%" and Pool.said(0.083) == "8.3%" and Pool.said(1 / 2000) == "1 in 2,000", "common chances are not 1 in 1")
 check(Pool.oneIn(1 / 14) == "1 in 14" and Pool.oneIn(1 / 1249) == "1 in 1,250", "readable counts")
 check(Pool.oneIn(1 / 2.14e6) == "1 in 2.1M", `millions ({Pool.oneIn(1 / 2.14e6)})`)
+check(Pool.oneIn(1e-9) == "1 in 1B" and Pool.oneIn(1 / 999999999) == "1 in 1B" and Pool.oneIn(1 / 999999) == "1 in 1M" and Pool.oneIn(1e-12) == "1 in 1T",
+	`the next letter is reached, never "1000M" ({Pool.oneIn(1e-9)}, {Pool.oneIn(1 / 999999999)})`)
 check(Pool.ease(Economy, 2, 3) == 1 and Economy.ToyTiers[7].health * Pool.ease(Economy, 7, 1) < 900, "a lucky toy stays smashable")
 local pools = { { "a" }, { "b" }, { "c" }, { "d" }, { "e" }, { "f" }, { "g" } }
 check(Pool.missing(pools, { a = 1 }, 3) == 2, "the lowest rarity still missing")

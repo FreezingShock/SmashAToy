@@ -1178,12 +1178,17 @@ end
 
 -- rebirth ----------------------------------------------------------------------------------------
 
+-- the machine a toy needs, by its rarity's number: a toy past Divine needs no more than the last machine
+local function machineFor(economy: any, tier: number?): number?
+	return tier and math.min(tier, #economy.ToyTiers)
+end
+
 -- Puts away the toys this run's machine cannot play for, and brings back the ones it can. `tierOf`
 -- gives a toy's rarity as a number, nil for one this build does not have. Returns how many came back.
 function Rules.openVault(data: Data, tierOf: (string) -> number?): number
 	local back = 0
 	for i = #data.vault, 1, -1 do
-		local tier = tierOf(data.vault[i].id)
+		local tier = machineFor(Economy, tierOf(data.vault[i].id))
 		if tier and tier <= data.tier and #data.stash < Rules.StashMax then
 			table.insert(data.stash, table.remove(data.vault, i) :: Pad)
 			back += 1
@@ -1254,7 +1259,7 @@ function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): n
 		data.pad = nil
 	end
 	for _, record in data.stash do
-		local tier = tierOf(record.id)
+		local tier = machineFor(economy, tierOf(record.id))
 		table.insert(if tier and tier <= data.tier and #line < Rules.StashMax then line else vault, record)
 	end
 	data.stash = line
