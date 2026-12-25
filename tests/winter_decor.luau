@@ -44,7 +44,8 @@ local game_ = Arcade.start()
 local hall = Mock.workspace.Factories.Hall
 local decor = hall.Decor
 
--- the same finder as tests/flicker, on what this season adds
+-- the same finder as tests/flicker, for the hall (the Arcades are that suite's); it needs
+-- the whole map to know what is hidden behind what
 local Flush = Arcade.load("Flush")
 local near = {}
 for _, d in Mock.workspace:GetDescendants() do
@@ -52,7 +53,12 @@ for _, d in Mock.workspace:GetDescendants() do
 		table.insert(near, d)
 	end
 end
-local spots = Flush.find(near, 0)
+local spots = {}
+for _, spot in Flush.find(near, 0) do
+	if spot.a.box.part:IsDescendantOf(hall) or spot.b.box.part:IsDescendantOf(hall) then
+		table.insert(spots, spot)
+	end
+end
 for i = 1, math.min(#spots, 12) do
 	local p, q, at = spots[i].a.box.part, spots[i].b.box.part, spots[i].at
 	print(`  {p.Parent.Name}.{p.Name} on {q.Parent.Name}.{q.Name} at {at.X}, {at.Y}, {at.Z}`)
