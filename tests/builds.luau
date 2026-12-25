@@ -380,14 +380,6 @@ do
 		return true
 	end)
 	check(not plate.Enabled, "and steps aside from a billboard behind it")
-	-- a wall in the way of it
-	local wall = Mock.Instance.new("Part", Mock.workspace)
-	wall.Anchored, wall.Size = true, roblox.Vector3.new(40, 40, 1)
-	wall.CFrame = eye.CFrame * roblox.CFrame.new(0, 0, -4)
-	sign.Press.Activated:Fire()
-	Mock.step(1)
-	check(not saved.built.bags, "a click does not go through what covers it")
-	wall.Transparency = 1
 	sign.Press.Activated:Fire()
 	Mock.step(1)
 	check(saved.built.bags, "a click on a green billboard buys it from where you stand")

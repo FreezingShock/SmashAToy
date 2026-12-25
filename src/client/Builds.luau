@@ -508,7 +508,7 @@ type Pad = {
 	due: number, bought: number?, stood: boolean, sunk: number, lift: number, outline: { BasePart },
 	far: number, up: number, -- studs from the camera; pixels it is moved up, clear of the one in front
 	crowded: boolean, -- there is no room up there
-	wants: boolean, size: number, -- in range and not covered; its scale, the pop aside
+	wants: boolean, size: number, -- in range and not behind a window; its scale, the pop aside
 	pop: number, stage: number, peek: number, -- 0 gone to 1 in; how much it shows; until when a click keeps all of it
 }
 local pads: { [string]: Pad } = {}
@@ -567,46 +567,10 @@ local function rarityOf(id: string, view: Builds.View): string?
 	return at and Rarity.Order[at :: number]
 end
 
--- Whether something seen stands between the camera and where the billboard was clicked: a wall, a machine or
--- a player then covers it, and the click is not for it. `at` is the click on screen; without one (a test), the
--- billboard's middle.
-local function covered(pad: Pad, at: Vector3?): boolean
-	local camera = Workspace.CurrentCamera
-	local anchor = (pad.gui.Adornee :: BasePart).Position + pad.gui.StudsOffsetWorldSpace
-	local depth = camera.CFrame:PointToObjectSpace(anchor)
-	local far = -depth.Z -- studs ahead of the camera the billboard is drawn
-	local aim: Vector3
-	if at then
-		local ray = camera:ScreenPointToRay(at.X, at.Y)
-		aim = ray.Direction.Unit
-	else
-		local per = camera.ViewportSize.Y / 2 / math.tan(math.rad(camera.FieldOfView) / 2) / far -- pixels to a stud there
-		local up = (pad.up + (pad.sign :: BuildSign.Sign).height * pad.scale.Scale / 2) / per
-		aim = (anchor + camera.CFrame.UpVector * up - camera.CFrame.Position).Unit
-	end
-	local from = camera.CFrame.Position
-	local reach = aim * (far / math.max(0.1, aim:Dot(camera.CFrame.LookVector)))
-	local passed: { Instance } = { home() }
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	for _ = 1, 8 do -- past glass and what cannot be seen
-		params.FilterDescendantsInstances = passed
-		local hit = Workspace:Raycast(from, reach, params)
-		if not hit then
-			return false
-		end
-		local part = hit.Instance :: BasePart
-		if math.max(part.Transparency, part.LocalTransparencyModifier) < 0.5 then
-			return true
-		end
-		table.insert(passed, part)
-	end
-	return false
-end
-
 -- a click or a tap on a billboard: the server buys it, or it says no and shows why
-local function click(pad: Pad, at: Vector3?)
-	if pad.bought or not pad.view or not pad.sign or covered(pad, at) then
+-- Roblox itself keeps a press from a billboard where something solid covers it (seen in Studio).
+local function click(pad: Pad)
+	if pad.bought or not pad.view or not pad.sign then
 		return
 	end
 	if pad.view.state == "ready" or pad.view.state == "free" then
@@ -646,8 +610,8 @@ local function draw(pad: Pad, view: Builds.View)
 	local sign = BuildSign.draw(pad.scale.Parent :: Instance, pad.thing, view, {
 		building = pad.bought ~= nil,
 		rarity = rarityOf(pad.thing.id, view),
-		press = function(at: Vector3?)
-			click(pad, at)
+		press = function()
+			click(pad)
 		end,
 	})
 	sign.go(if pad.bought then math.max(2, pad.stage) else pad.stage, true) -- a redraw keeps what was open
