@@ -9,6 +9,7 @@ local Frenzy = require(Shared.Frenzy)
 local Rules = require(Shared.Rules)
 
 local Server = script.Parent
+local Away = require(Server.Away)
 local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
 local ClawUpgrade = require(Server.ClawUpgrade)
@@ -137,6 +138,9 @@ local function removePlayer(player: Player)
 	leaveStep("loose parts", function()
 		Pickup.bank(player, session.data)
 	end)
+	leaveStep("away pay", function()
+		Away.settle(session)
+	end)
 	leaveStep("save", session.save.close)
 	leaveStep("workers", function()
 		Crew.clear(session)
@@ -212,6 +216,11 @@ local function addPlayer(player: Player)
 			leaveStep("loose parts", function()
 				Pickup.bank(player, data)
 			end)
+			if session then
+				leaveStep("away pay", function()
+					Away.settle(session)
+				end)
+			end
 		end,
 		onLost = function()
 			if sessions[player] then

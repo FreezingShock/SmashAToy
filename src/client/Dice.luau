@@ -199,6 +199,7 @@ function Dice.new(kind: number, faces: { string }, parent: Instance): Die
 			local place = sides[side]
 			local roll = DiceKinds.roll(face) :: DiceKinds.Roll
 			place.plate.part.Color = rgb(roll.color)
+			place.plate.part.Material = if roll.lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			local cell = DiceModels.Cell
 			local boxes = DiceModels.Boxes[face]
 			for i = 1, math.max(#boxes, #place.ink) do

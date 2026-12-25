@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuyWords = require(Shared:WaitForChild("BuyWords"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Cannon = require(Shared:WaitForChild("Cannon"))
@@ -34,6 +35,22 @@ end
 local function nameOf(tier: number, stage: number): string
 	return `{string.upper(Rarity.Order[tier])} {ROMAN[stage]}`
 end
+
+-- the chance of `rarity` or better from a machine of a level, 0 to 1, with the player's luck (`state.luck`)
+function ClawPath.atLeast(state: any, tier: number, stage: number, rarity: number): number
+	local sum = 0
+	for i, percent in Pool.odds(Economy, tier, stage, { luck = state ~= nil and state.luck ~= nil and state.luck.other > 1 }) do
+		sum += if i >= rarity then percent else 0
+	end
+	return sum / 100
+end
+
+-- what a toy of a machine's own rarity is worth, in coins
+function ClawPath.worth(tier: number, stage: number): number
+	return math.floor(Economy.ToyTiers[tier].value * Pool.pay(Economy, tier, stage) + 0.5)
+end
+
+ClawPath.roman = ROMAN
 
 -- what differs between the machines
 type Machine = {

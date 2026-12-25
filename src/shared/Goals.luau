@@ -109,7 +109,7 @@ local function loop(s: any): Goal
 	end
 	if s.bagValue >= 1 and not onward then
 		local held = math.floor(s.bagVoxels + 1e-6) -- a part's space is rarely a whole number
-		return { step = 4, words = "Sell your parts at your counter.", short = "Sell your parts",
+		return { step = 4, words = if s.sold then "Sell your parts at your counter." else "Walk to your counter to sell.", short = "Sell your parts",
 			-- a bag that never fills has no share to show: it says how many parts are in it, as the one on their back does
 			target = "sell", progress = if s.endless then nil else bag,
 			count = if s.endless then `{coins(held)} {if held == 1 then "PART" else "PARTS"}` else `BAG {percent(bag)}` }
@@ -266,15 +266,6 @@ function Goals.unlock(s: any): Unlock?
 	best.progress = math.clamp(s.coins / math.max(1, best.cost), 0, 1)
 	best.ready = s.coins >= best.cost
 	return best
-end
-
--- The line over the guide card that keeps that in sight: from the first claw win on, except while the
--- card itself is asking to buy it.
-function Goals.saving(s: any, goal: Goal?): Unlock?
-	if unplayed(s) or not goal or goal.target == "clawUp" or goal.action == "home" then
-		return nil
-	end
-	return Goals.unlock(s)
 end
 
 return Goals

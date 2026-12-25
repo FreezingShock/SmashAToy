@@ -10,6 +10,7 @@ local Rarity = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ra
 local Icons = require(script.Parent.Icons)
 local Settings = require(script.Parent.Settings)
 local Tag = require(script.Parent.Tag)
+local TapHand = require(script.Parent.TapHand)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -31,9 +32,10 @@ local links: { RBXScriptConnection } = {}
 local wordToken = 0
 local scaler: UIScale
 
--- `rarity` and `color` name the shelf; onDrop is the button, onTap any press outside it and where
+-- `rarity` and `color` name the shelf; onDrop is the button, onTap any press outside it and where. A `first`
+-- play, a new player's very first, is one green button with a hand tapping it and nothing else to read.
 function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: string, color: Color3, onDrop: () -> (),
-	onTap: (Vector2) -> ())
+	onTap: (Vector2) -> (), first: boolean?)
 	ClawHud.close()
 	compact, scaler = small, scale
 	local root = Ui.clear({ Name = "ClawHud", Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = parent })
@@ -98,12 +100,18 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 		TextSize = if compact then 21 else 34, TextColor3 = C.gold, Text = "", ZIndex = 2, Parent = clockBox })
 
 	local dropSize = if compact then UDim2.fromOffset(136, 78) else UDim2.fromOffset(220, 108)
-	local grab = Ui.button({ parent = aimLayer, face = "red", text = "GRAB!", size = dropSize, anchor = Vector2.new(1, 1),
+	local grab = Ui.button({ parent = aimLayer, face = if first then "lime" else "red", text = "GRAB!", size = dropSize, anchor = Vector2.new(1, 1),
 		position = UDim2.new(1, if compact then -26 else -44, 1, if compact then -22 else -44),
 		textSize = if compact then 28 else 42 }, onDrop)
 	grabWords = grab.label
+	if first then
+		prize.Visible, clockBox.Visible = false, false
+		local hand = TapHand.new(aimLayer, if compact then 4 else 6)
+		-- beside the button's word, its whole hand on the screen
+		hand.Position = UDim2.new(1, if compact then -148 else -254, 1, if compact then -72 else -116)
+	end
 
-	if not UserInputService.TouchEnabled then
+	if not UserInputService.TouchEnabled and not first then
 		local hint = Ui.card({ Name = "Keys", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 36, 1, -40),
 			Size = UDim2.fromOffset(276, 84), BackgroundColor3 = C.window, Parent = aimLayer }, C.pink)
 		for i, line in { { "CLICK", "a toy to grab it" }, { "WASD", "then SPACE" } } do

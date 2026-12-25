@@ -98,8 +98,8 @@ Mock.step(0.6)
 check(shown("Title_play"), "and that shuts back to the title")
 
 press("Title_progress")
-check(string.find(game.texts(), "TOYS FOUND", 1, true), "progress counts the toys")
-press("OpenBook")
+check(string.find(game.texts(), "TOYS  %d+/%d+") and string.find(game.texts(), "REBIRTH", 1, true), "progress shows the toys and the road")
+press("Count1") -- the toys' card leads to the BOOK
 game.findButton("^ ?X$").Activated:Fire()
 Mock.step(0.6)
 

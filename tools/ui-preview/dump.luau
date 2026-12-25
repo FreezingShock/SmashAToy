@@ -85,7 +85,7 @@ end
 local onPad = record(0, byRarity.Common[1], 0.6)
 local state = {
 	coins = data.coins, bagValue = 312, toyBonus = 0.12, bagVoxels = 410,
-	capsules = 2, capsuleToys = 1, fuses = 4, cannonTier = 0, cannonStage = 0, dropTier = 3, dropStage = 2, drops = 7,
+	clawStage = 2, rebirths = 0, run = 8240000, capsules = 2, capsuleToys = 1, fuses = 4, cannonTier = 0, cannonStage = 0, dropTier = 3, dropStage = 2, drops = 7,
 	tickets = 3, ticketLeft = 134, ticketEvery = 180, bagCores = { Legendary = 1, Rare = 2 }, capacity = Economy.Upgrades.bag.capacity[3], tier = data.tier,
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
 	special = { vip = { owned = true, room = 1125 }, prism = { owned = false, room = 1035 }, blackhole = { owned = true, room = 1e9 } }, load = 900,
@@ -244,7 +244,15 @@ end)
 shoot("away", function(root, compact)
 	local AwayWindow = screen("AwayWindow")
 	local shares, total = load("WorkerPay").away(data, 31500, 300, 1.3)
-	AwayWindow.set({ seconds = 31500, coins = total, workers = shares })
+	AwayWindow.set({ seconds = 31500, coins = total, workers = shares, since = "0.6.0" })
+	local panel = AwayWindow.panel(root, compact, actions)
+	panel.draw(state)
+	Mock.step(1.5)
+	return panel
+end)
+shoot("away-nocrew", function(root, compact)
+	local AwayWindow = screen("AwayWindow")
+	AwayWindow.set({ seconds = 90000, coins = 0, workers = {}, since = "0.7.4" })
 	local panel = AwayWindow.panel(root, compact, actions)
 	panel.draw(state)
 	Mock.step(1.5)
@@ -454,11 +462,12 @@ end)
 shoot("changelog", function(root, compact)
 	return screen("Changelog").panel(root, compact, actions)
 end)
-for _, page in { "howto", "progress" } do
-	shoot(page, function(root, compact)
-		return screen("TitlePages")[page](root, compact, actions)
-	end)
-end
+shoot("howto", function(root, compact)
+	return screen("TitlePages").howto(root, compact, actions)
+end)
+shoot("progress", function(root, compact)
+	return screen("RoadWindow").panel(root, compact, actions)
+end)
 -- the server pays the toys' set rewards by itself
 load("Codex").payToys(state, load("Codex").build(Economy, toys, load("Tools").List, {}))
 shoot("book", function(root, compact)
@@ -647,7 +656,9 @@ shoot("loading", function(root, compact)
 end)
 shoot("menu", function(root, compact)
 	local _, controls = screen("Menu").build(root, compact, nothing)
-	controls.update(state, 3, 1)
+	local back = table.clone(state)
+	back.news = true
+	controls.update(back, 3, 1)
 	local view = controls.screen
 	if view then
 		view.fade.BackgroundTransparency = 1

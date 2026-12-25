@@ -6,15 +6,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Badges = require(Shared:WaitForChild("Badges"))
+local Builds = require(Shared:WaitForChild("Builds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
+local Road = require(Shared:WaitForChild("Road"))
 
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
+local RoadBar = require(script.Parent.RoadBar)
 local Theme = require(script.Parent.Theme)
 local Ticket = require(script.Parent.Ticket)
 local Tips = require(script.Parent.Tips)
@@ -130,23 +133,25 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local alert = Ui.badge(seal, if compact then 14 else 18, UDim2.fromScale(0.14, 0.82)) -- low, clear of the strip and the words
 
 	-- the strip on top of the card, in the same frame and color so the two read as one piece: the four
-	-- steps of the loop, each in its own equal slot, then what to save for. Nothing in it touches the rim
-	-- or a neighbor (Nate): the step to do now is told by its color, not by its size
-	local rise = layout.hint.saving -- how far the strip stands above the card
+	-- steps of the loop, each in its own equal slot, then what is next on the road, and under them the road
+	-- itself (RoadBar). Nothing in it touches the rim or a neighbor (Nate): the step to do now is told by
+	-- its color, not by its size. Until the first claw win there is no road, and the strip is one row
+	local bare, rise = layout.hint.strip, layout.hint.saving -- how far the strip stands above the card
 	local stripHeight = rise + 2
 	local strip = Ui.clear({ Name = "Strip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, medal / 2, 0, 2),
-		Size = UDim2.fromOffset(ticketWidth, stripHeight), Parent = root })
+		Size = UDim2.fromOffset(ticketWidth, bare + 2), Parent = root })
 	local _, recolorStrip = Ticket.body(Ui.clear({ Size = UDim2.fromScale(1, 1), Parent = strip }), ticketWidth, stripHeight, Theme.Faces.cyan)
-	local slot = rise - (if compact then 8 else 10)
-	local slotGap = if compact then 4 else 5
-	local inset = math.floor(stripHeight * 0.14) + 4 -- past the drawn rim
+	local slot = bare - (if compact then 10 else 12)
+	local slotGap = if compact then 3 else 5
+	local inset = math.floor(bare * 0.14) + 4 -- past the drawn rim
+	local pipMiddle = math.floor(bare / 2) + 1
 	local function pipX(place: number): number
 		return inset + (place - 1) * (slot + slotGap) + slot / 2
 	end
 	local pips: { { frame: Frame, face: ({ Color3 }) -> (), icon: Frame, tick: Frame } } = {}
 	for i, step in Goals.Steps do
 		local pip, face = plaque({ Name = `Pip{i}`, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(pipX(i), stripHeight / 2), Size = UDim2.fromOffset(slot, slot), ZIndex = 4, Parent = strip }, 0)
+			Position = UDim2.fromOffset(pipX(i), pipMiddle), Size = UDim2.fromOffset(slot, slot), ZIndex = 4, Parent = strip }, 0)
 		local icon = iconHolder(pip, slot - 6, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 		setIcon(icon, step.icon)
 		icon.ZIndex = 5
@@ -160,26 +165,26 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		pips[i] = { frame = pip, face = face, icon = icon, tick = tick }
 	end
 
-	local savingHeight = slot
-	local savingLeft = inset + #Goals.Steps * (slot + slotGap) + 3
-	local savingWidth = ticketWidth - savingLeft - inset
-	local saving, savingBody = Anim.tile({ Name = "Saving", Position = UDim2.fromOffset(savingLeft, (stripHeight - savingHeight) / 2),
-		Size = UDim2.fromOffset(savingWidth, savingHeight), Visible = false, ZIndex = 4, Parent = strip }, { hover = 1.02, press = 0.97 })
-	savingBody.BackgroundColor3 = C.window
-	local savingSize = if compact then 11 else 14
-	local savingIcon = iconHolder(savingBody, savingHeight - 2, UDim2.fromOffset(3, 1))
-	local nameWidth = math.floor(savingWidth * 0.56)
-	local savingName = plain(Ui.text({ Name = "SavingName", Position = UDim2.fromOffset(savingHeight + 4, 0),
-		Size = UDim2.fromOffset(nameWidth, savingHeight), FontFace = Theme.Fonts.button, TextSize = savingSize,
-		TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
-		TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = savingBody }))
-	local barLeft = savingHeight + nameWidth + 10
-	local savingTrack = Ui.clear({ Position = UDim2.fromOffset(barLeft, 4),
-		Size = UDim2.fromOffset(savingWidth - barLeft - 4, savingHeight - 8), ZIndex = 3, Parent = savingBody })
-	local _, setSavingBar = Ui.bar(savingTrack, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
-	local savingPrice = plain(Ui.text({ Name = "SavingPrice", Position = UDim2.fromOffset(barLeft, 0),
-		Size = UDim2.fromOffset(savingWidth - barLeft - 4, savingHeight), FontFace = Theme.Fonts.value,
-		TextSize = savingSize, TextColor3 = C.cream, ZIndex = 5, Parent = savingBody }))
+	-- what is next on the road, on a dark plate beside the steps; a press opens the whole road
+	local plateLeft = inset + #Goals.Steps * (slot + slotGap) + 3
+	local plateWidth = ticketWidth - plateLeft - inset
+	local nextPlate, nextBody = Anim.tile({ Name = "UpNext", Position = UDim2.fromOffset(plateLeft, pipMiddle - slot / 2),
+		Size = UDim2.fromOffset(plateWidth, slot), Visible = false, ZIndex = 4, Parent = strip }, { hover = 1.02, press = 0.97 })
+	nextBody.BackgroundColor3 = C.window
+	local nextSize = if compact then 13 else 17
+	local priceWidth = math.floor(plateWidth * 0.34)
+	local nextWords = plain(Ui.text({ Name = "NextWords", Position = UDim2.fromOffset(6, 0),
+		Size = UDim2.fromOffset(plateWidth - 12, slot), FontFace = Theme.Fonts.button, TextSize = nextSize,
+		TextColor3 = C.cream, TextScaled = true, ZIndex = 3, Parent = nextBody }))
+	Ui.make("UITextSizeConstraint", { MaxTextSize = nextSize, Parent = nextWords })
+	local priceRow, setNextPrice = Amount.new(nextBody, { size = nextSize, outline = 0.14, align = Enum.HorizontalAlignment.Right,
+		props = { Name = "NextPrice", Position = UDim2.fromOffset(plateWidth - priceWidth - 6, 0),
+			Size = UDim2.fromOffset(priceWidth, slot), ZIndex = 5 } })
+	local barHeightRoad = rise - bare - (if compact then 3 else 6)
+	local road = RoadBar.new(strip, UDim2.fromOffset(inset, bare - (if compact then 0 else 1)), ticketWidth - inset * 2, barHeightRoad)
+	road.root.Visible = false
+	local overRoad = Ui.make("TextButton", { Name = "RoadButton", Text = "", BackgroundTransparency = 1, Visible = false, ZIndex = 9,
+		Position = UDim2.fromOffset(0, bare - 3), Size = UDim2.new(1, 0, 1, -bare + 3), Parent = strip })
 
 	-- the drawer: the whole loop and what to save for -------------------------------
 	local drawerHeight = if compact then 112 else 160
@@ -263,9 +268,11 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	end)
 	unlockButton.root.Name = "UnlockButton"
 
-	saving.Activated:Connect(function()
-		setOpen(true)
-	end)
+	local function openRoad()
+		actions.open("progress")
+	end
+	nextPlate.Activated:Connect(openRoad)
+	overRoad.Activated:Connect(openRoad)
 
 	-- what the card's one button does right now
 	local button = Ui.button({ parent = body, face = "lime", size = UDim2.fromOffset(buttonWidth, buttonHeight),
@@ -370,7 +377,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		for i, pip in pips do
 			local place = table.find(order, i) :: number
 			local kind = if i == new.step then "now" elseif place < rank then "done" else "later"
-			pip.frame.Position = UDim2.fromOffset(pipX(place), stripHeight / 2)
+			pip.frame.Position = UDim2.fromOffset(pipX(place), pipMiddle)
 			pip.face(Theme.Faces[if kind == "later" then "grey" else PIP_FACES[kind]])
 			pip.icon.Visible = kind ~= "done"
 			pip.tick.Visible = kind == "done"
@@ -399,17 +406,23 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			unlockButton.label.Text = if not unlock.focus then "SHOW ME" elseif unlock.ready then "BUY IT" else "LOOK"
 			unlockButton.setFace(if unlock.ready then "lime" else "grey")
 		end
-		local goingFor = Goals.saving(s, new)
-		saving:SetAttribute("Wanted", goingFor ~= nil)
-		saving.Visible = goingFor ~= nil
-		if goingFor then
-			setIcon(savingIcon, goingFor.icon)
-			savingName.Text = goingFor.name
-			setSavingBar(goingFor.progress, if goingFor.ready then "lime" else "yellow")
-			savingPrice.Text = if goingFor.ready then "READY!" else `{Ui.number(s.coins)} / {Ui.number(goingFor.cost)}`
+		-- the road arrives with the first claw win
+		local onRoad = not Goals.unplayed(s) and Builds.has(s, "claw")
+		road.root.Visible, overRoad.Visible, nextPlate.Visible = onRoad, onRoad, onRoad
+		strip.Size = UDim2.fromOffset(ticketWidth, if onRoad then stripHeight else bare + 2)
+		if onRoad then
+			local at = Road.of(s)
+			road.draw(at)
+			nextWords.Text = at.next
+			nextWords.TextColor3 = if at.ready then C.green else C.cream
+			priceRow.Visible = at.coins ~= nil
+			nextWords.Size = UDim2.fromOffset(plateWidth - 12 - (if at.coins then priceWidth else 0), slot)
+			if at.coins then
+				setNextPrice(Road.short(at.coins), "coins")
+			end
 		end
-		-- the strip's READY! says it already: the "!" is only for when the strip is not naming it
-		alert(if unlock and unlock.ready and not Goals.unplayed(s) and not goingFor then "!" else nil)
+		-- the "!" is for what can be bought that the strip does not name: the machine's own step it does
+		alert(if unlock and unlock.ready and not Goals.unplayed(s) and (new.target == "clawUp" or unlock.focus or not onRoad) then "!" else nil)
 		paintButton()
 	end
 

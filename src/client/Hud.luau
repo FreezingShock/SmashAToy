@@ -424,6 +424,9 @@ function Hud.openMenu()
 			send("titlePlay") -- for the funnels
 			closeMenu(true)
 		else
+			if choice == "changelog" then
+				send("seenNews")
+			end
 			Hud.open(if choice == "prizes" then "machine" else choice)
 		end
 	end)

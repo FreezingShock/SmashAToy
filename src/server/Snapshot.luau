@@ -11,6 +11,7 @@ local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
 local StateDelta = require(Shared.StateDelta)
+local Welcome = require(Shared.Welcome)
 
 local Server = script.Parent
 local Checkout = require(Server.Checkout)
@@ -149,6 +150,7 @@ function Snapshot.send(session: Session)
 		tools = data.tools,
 		toolLevels = data.toolLevels,
 		settings = data.settings,
+		news = Welcome.unseen(data.seenVersion),
 		won = data.won,
 		finds = data.finds,
 		seen = data.seen,
