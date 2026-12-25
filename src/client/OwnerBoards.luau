@@ -1,9 +1,10 @@
--- The card beside every Arcade's door, on the hall side: its owner, big, then their name on a band,
--- how often they have been reborn, what they have, and a button to their player card. Yours is bigger,
--- gold-rimmed and bobs. A free Arcade has none (its marquee already says OPEN ARCADE).
+-- The card in the middle of every Arcade's archway, for its owner. From far off it is only their name on
+-- a band with them peeking over it; closer, its back and top bar grow in; closer still, what they have
+-- and a button to their player card. Walking up to the door puts it away. Yours is bigger, gold and bobs.
+-- A free Arcade has none (its marquee already says OPEN ARCADE).
 --
 -- It is a BillboardGui sized in studs and depth-tested, so prompts, windows and walls all stay in front
--- of it, and it is put away inside any Arcade, under a window or a machine's camera, and close up.
+-- of it, and it is put away inside any Arcade and under a window or a machine's camera.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -29,13 +30,18 @@ local OwnerBoards = {}
 
 -- the drawing, in pixels
 local PX, PY = 340, 500
--- its height in the world, in studs; yours is YOURS times that
-local TALL, YOURS = 13, 1.17
--- beside the door: studs along the wall from its middle (clear of the statue across the belt), how high
--- its middle is, and how far it stands out from the wall
-local SIDE, HIGH, OUT = 16.4, 16, 4
--- studs from the camera: shown between NEAR and FAR, and it stops growing on screen nearer than CLOSE
-local NEAR, FAR, CLOSE, SPARE = 11, 210, 30, 8
+-- its whole height in studs, which fits the archway; yours is YOURS times that
+local TALL, YOURS = 10, 1.15
+-- studs along the floor from your character to the archway: all of it nearer than FULL, the back and top bar
+-- nearer than OPEN, only the name and the owner beyond. SPARE keeps a stage from blinking at its edge.
+local FULL, OPEN, SPARE = 32, 60, 5
+local FAR = 210 -- studs from the camera: nothing at all beyond this
+-- put away when the camera or your character is this near the archway, before it can cover the way in
+local CAMERA_NEAR, BODY_NEAR = 16, 14
+-- with only the name and the owner it is drawn this much bigger, this many pixels lower: mid-archway
+local ALONE, DROP = 1.5, 69
+-- the back ends just under the name until what goes below it comes
+local SHORT, LONG = UDim2.fromOffset(PX - 28, 306), UDim2.fromOffset(PX - 28, PY - 30)
 -- head and shoulders: the whole figure ("Avatar") left the face too small to make out from the hall
 local FIGURE = "AvatarBust"
 
@@ -48,7 +54,14 @@ type Board = {
 	page: Frame, -- in the gui only while shown: a hidden card costs the screen nothing
 	card: Frame,
 	rows: { Frame },
+	back: Frame, -- its parts by stage: 2 adds `back` and `top`, 3 adds `info`
+	top: Frame,
+	info: Frame,
+	body: Frame, -- the back's plate, which lengthens for `info`
 	spin: (number) -> (),
+	stage: number,
+	grow: number, -- how much bigger it is drawn now, between ALONE and 1
+	ticket: { [Frame]: number }, -- so a late close does not undo a newer open
 	shown: boolean,
 	turn: number, -- so a late hide does not undo a newer show
 	stop: () -> (),
@@ -68,11 +81,13 @@ local function home(): Folder
 	return made
 end
 
--- where a room's card hangs
+-- where a room's card hangs: the middle of its archway
 function OwnerBoards.spot(room: number): Vector3
 	local lot = Layout.rooms[room]
 	local origin = CFrame.new(lot.x, 0, lot.z) * CFrame.Angles(0, math.rad(lot.yaw), 0)
-	return origin:PointToWorldSpace(Vector3.new(SIDE, HIGH, Layout.roomSize / 2 + Layout.wall.thickness + OUT))
+	return origin:PointToWorldSpace(
+		Vector3.new(0, Layout.door.height / 2, Layout.roomSize / 2 + Layout.wall.thickness / 2)
+	)
 end
 
 local function words(props: { [string]: any }, size: number, font: Font?): TextLabel
@@ -153,21 +168,37 @@ local function draw(board: Board)
 	local color = info.color
 	local rim = if mine then C.gold else color
 
+	-- each layer grows from the name band
+	local function layer(name: string, z: number): Frame
+		return Ui.clear({
+			Name = name,
+			AnchorPoint = Vector2.new(0.5, 0.55),
+			Position = UDim2.fromScale(0.5, 0.55),
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = z,
+			Visible = false,
+			Parent = card,
+		})
+	end
+	local back, top, facing = layer("Back", 1), layer("Top", 8), layer("Info", 7)
+	board.back, board.top, board.info = back, top, facing
+
 	local body = Ui.box(
 		{
 			Name = "Body",
 			Position = UDim2.fromOffset(14, 26),
-			Size = UDim2.fromOffset(PX - 28, PY - 30),
+			Size = if board.stage >= 3 then LONG else SHORT,
 			BackgroundColor3 = C.text,
-			Parent = card,
+			Parent = back,
 		},
 		14
 	)
 	Theme.gradient(body, { color:Lerp(C.ink, 0.45), CardKit.body(color), C.ink })
 	Ui.border(body, if mine then 9 else 6, rim)
+	board.body = body
 
 	-- the owner, the biggest thing on it
-	local art = CardKit.art(card, 30, 56, PX - 60, 204)
+	local art = CardKit.art(back, 30, 56, PX - 60, 204)
 	art.paint(CardKit.faces(color))
 	board.spin = art.spin
 	local stand = Icons.new("friends", 130, card) -- until Roblox's picture is here, or if it never is
@@ -204,7 +235,7 @@ local function draw(board: Board)
 		48
 	)
 
-	local ribbon = band(card, 0, if mine then 50 else 40, if mine then C.gold else color)
+	local ribbon = band(top, 0, if mine then 50 else 40, if mine then C.gold else color)
 	ribbon.Name = "Ribbon"
 	local room = PlayerTag.place(board.room)
 	words(
@@ -227,7 +258,7 @@ local function draw(board: Board)
 		Position = UDim2.fromOffset(0, 318),
 		Size = UDim2.fromOffset(PX, 50),
 		ZIndex = 6,
-		Parent = card,
+		Parent = facing,
 	})
 	Ui.make(
 		"UIListLayout",
@@ -245,7 +276,7 @@ local function draw(board: Board)
 		Position = UDim2.fromOffset(24, 370),
 		Size = UDim2.fromOffset(PX - 48, 74),
 		ZIndex = 6,
-		Parent = card,
+		Parent = facing,
 	})
 	local best = Rarity.Order[player:GetAttribute("Tier") or 1] or Rarity.Order[1]
 	local list = {
@@ -288,7 +319,7 @@ local function draw(board: Board)
 
 	local press = Ui.button(
 		{
-			parent = card,
+			parent = facing,
 			face = if mine then "yellow" else "cyan",
 			text = if mine then "MY STATS" else "VIEW",
 			size = UDim2.fromOffset(208, 46),
@@ -314,7 +345,7 @@ local function draw(board: Board)
 				Position = UDim2.fromOffset(if corner == 0 then 6 else PX - 6, 56),
 				Size = UDim2.fromOffset(120, 30),
 				ZIndex = 8,
-				Parent = card,
+				Parent = top,
 			})
 			Ui.make(
 				"UIListLayout",
@@ -329,6 +360,8 @@ local function draw(board: Board)
 		end
 	end
 	board.rows = rows
+	-- a redraw keeps what was open
+	back.Visible, top.Visible, facing.Visible = board.stage >= 2, board.stage >= 2, board.stage >= 3
 end
 
 local function remove(player: Player)
@@ -368,7 +401,6 @@ local function build(player: Player, room: number)
 			Name = "OwnerBoard" .. room,
 			Adornee = spot,
 			LightInfluence = 0,
-			Active = true,
 			ResetOnSpawn = false,
 			ClipsDescendants = false,
 			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -408,7 +440,14 @@ local function build(player: Player, room: number)
 		page = page,
 		card = card,
 		rows = {},
+		back = card, -- until it is drawn
+		top = card,
+		info = card,
+		body = card,
 		spin = function() end,
+		stage = 1,
+		grow = ALONE,
+		ticket = {},
 		shown = false,
 		turn = 0,
 		stop = function() end,
@@ -469,10 +508,64 @@ function OwnerBoards.init()
 	end
 end
 
--- it grows in with a bounce, then what is under the name follows one by one
-local function show(board: Board)
+-- grows a layer in, or shrinks it away
+local function open(board: Board, part: Frame, on: boolean)
+	local ticket = (board.ticket[part] or 0) + 1
+	board.ticket[part] = ticket
+	local scale = Anim.scale(part)
+	if Anim.reduced() then
+		scale.Scale, part.Visible = 1, on
+	elseif on then
+		scale.Scale, part.Visible = 0.3, true
+		Anim.tween(scale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+	else
+		Anim.tween(scale, 0.18, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		task.delay(0.18, function()
+			if board.ticket[part] == ticket then
+				part.Visible = false
+			end
+		end)
+	end
+end
+
+-- 1: the owner and their name. 2: with the back and top bar. 3: everything
+local function setStage(board: Board, stage: number)
+	local was = board.stage
+	board.stage = stage
+	board.gui.Active = stage == 3 -- only its button may take a click or a tap
+	if (stage >= 2) ~= (was >= 2) then
+		open(board, board.back, stage >= 2)
+		open(board, board.top, stage >= 2)
+		local at = UDim2.new(0.5, 0, 0.5, if stage >= 2 then 0 else DROP)
+		if Anim.reduced() then
+			board.card.Position = at
+		else
+			Anim.tween(board.card, 0.3, { Position = at }, Enum.EasingStyle.Quart)
+		end
+	end
+	if (stage == 3) ~= (was == 3) then
+		local size = if stage == 3 then LONG else SHORT
+		if Anim.reduced() then
+			board.body.Size = size
+		else
+			Anim.tween(board.body, 0.3, { Size = size }, Enum.EasingStyle.Back)
+		end
+		open(board, board.info, stage == 3)
+		if stage == 3 then
+			Anim.stagger(board.rows :: any, { delay = 0.1, from = 0.4, rise = 14 })
+		end
+	end
+end
+
+-- it arrives far off as it would at any distance: a bounce, then the layers its distance calls for
+local function show(board: Board, stage: number)
 	board.shown, board.turn = true, board.turn + 1
 	board.page.Parent, board.gui.Enabled = board.gui, true
+	board.stage, board.grow = 1, if stage == 1 then ALONE else 1
+	board.back.Visible, board.top.Visible, board.info.Visible = false, false, false
+	board.body.Size = SHORT
+	board.card.Position = UDim2.new(0.5, 0, 0.5, DROP)
+	setStage(board, stage)
 	local scale = Anim.scale(board.card)
 	if Anim.reduced() then
 		scale.Scale = 1
@@ -480,16 +573,12 @@ local function show(board: Board)
 	end
 	scale.Scale = 0.2
 	Anim.tween(scale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
-	Anim.stagger(board.rows :: any, { delay = 0.25, from = 0.5, rise = 14 })
-	local ribbon = board.card:FindFirstChild("Ribbon") :: GuiObject?
-	if ribbon then
-		Anim.stamp(ribbon, 1.8, 0, 0.3)
-	end
 end
 
 local function hide(board: Board)
 	board.shown, board.turn = false, board.turn + 1
 	local turn = board.turn
+	board.gui.Active = false
 	local function away()
 		board.gui.Enabled, board.page.Parent = false, nil
 	end
@@ -505,38 +594,67 @@ local function hide(board: Board)
 	end)
 end
 
--- true inside any Arcade, grown or not
-local function indoors(eye: Vector3): boolean
+-- the stage for a distance; `now` is the one it is in, which holds on a little past its edge
+local function stageAt(distance: number, now: number): number
+	if distance < FULL + (if now == 3 then SPARE else 0) then
+		return 3
+	end
+	return if distance < OPEN + (if now >= 2 then SPARE else 0) then 2 else 1
+end
+
+-- which Arcade a point is inside, grown or not
+local function inside(point: Vector3): number?
 	for room = 1, #Layout.rooms do
-		if Rooms.contains(room, 0, eye) then
-			return true
+		if Rooms.contains(room, 0, point) then
+			return room
 		end
 	end
-	return false
+	return nil
 end
+
+local last = 0
 
 -- `clear` puts them all away: a window, the title screen, a machine's or the fight camera has the view
 function OwnerBoards.update(clear: boolean)
 	local eye = Workspace.CurrentCamera.CFrame.Position
-	local away = clear or indoors(eye)
+	local away = clear or inside(eye) ~= nil
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local body = root and root.Position
+	local within = body and inside(body)
 	local now = os.clock()
+	local step = math.clamp(now - last, 0, 0.1)
+	last = now
 	local calm = Settings.on("calm") or Anim.reduced()
 	for _, board in boards do
-		local distance = (board.spot.Position - eye).Magnitude
-		-- the spare keeps it from blinking at the edges
-		local spare = if board.shown then SPARE else 0
-		local wanted = not away and distance < FAR + spare and distance > NEAR - math.min(spare, 2)
+		local spot = board.spot.Position
+		local distance = (spot - eye).Magnitude
+		-- how far you still have to walk
+		local walk = (((body or eye) - spot) * Vector3.new(1, 0, 1)).Magnitude
+		local spare = if board.shown then 0 else 3
+		local wanted = not away
+			and within ~= board.room
+			and distance < FAR + (if board.shown then SPARE else 0)
+			and distance > CAMERA_NEAR + spare
+			and walk > BODY_NEAR + spare
 		if wanted and not board.shown then
-			show(board)
+			show(board, stageAt(walk, 1))
 		elseif not wanted and board.shown then
 			hide(board)
+		elseif wanted then
+			local stage = stageAt(walk, board.stage)
+			if stage ~= board.stage then
+				setStage(board, stage)
+			end
 		end
 		if board.shown then
-			local tall = TALL * (if board.mine then YOURS else 1) * math.clamp(distance / CLOSE, 0.3, 1)
+			local target = if board.stage == 1 then ALONE else 1
+			board.grow += (target - board.grow) * math.min(1, step * 10)
+			local tall = TALL * (if board.mine then YOURS else 1) * board.grow
 			board.gui.Size = UDim2.fromScale(tall * PX / PY, tall)
 			board.gui.StudsOffsetWorldSpace =
-				Vector3.new(0, if board.mine and not calm then math.sin(now * 1.8) * 0.3 else 0, 0)
-			if not calm then
+				Vector3.new(0, if board.mine and not calm then math.sin(now * 1.8) * 0.2 else 0, 0)
+			if not calm and board.stage >= 2 then
 				board.spin(now)
 			end
 		end
