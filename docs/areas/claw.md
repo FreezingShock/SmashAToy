@@ -27,12 +27,12 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 - The guide's arrow hangs before the machine for a play (`PLAY_ARROW` in `Guide`; machines reach the ceiling), over the stand for an upgrade.
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after payment, within the server's clock. Keep the opening free (`tests/insert`). A press on PLAY makes the floating one hop at once (`Plays.press`), since the server takes a moment; that same model then goes in, with the camera on it.
 - Players pick the best visible roll: balance for that, not the average.
-- A full pit slowed the game 20%: two plain toys swap after a win.
+- A full pit cost 20% speed: two plain toys swap after a win.
 - A test sets the dice (`Economy.Drift.dice`) or `claw.cards`; in code a face is a "card".
-- A scramble moves every toy (`Drift.scramble`).
-- The server drops messages under 0.08 s apart: a test that sends two settings must step between.
+- `Drift.scramble` moves every toy.
+- The server drops messages under 0.08 s apart: tests step between settings.
 - `BeltQueue.hold(true)` hides the won toy: every way out calls `Delivery.stop`.
-- The claw game ends at the grade, before the reveal closes: the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
+- The claw game ends at the grade: the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
 - A win goes up its chute only when the pad is taken; an empty pad gets it from the claw (Nate).
 - The camera cuts once, then stands (Nate: moving ones sicken), except up a chute.
 - With the Toy Line built a win goes to the line, never straight to the pad.
