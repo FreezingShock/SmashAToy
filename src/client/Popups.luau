@@ -589,11 +589,20 @@ function Popups.banner(data: Message)
 	local compact, pop, size = layout.compact, layout.pop, SCALES[level]
 	local face = faceFor(data, kind)
 	local width, height = math.floor(pop.bannerWidth * size), math.floor(pop.bannerHeight * size)
+	-- a sum of coins is the biggest thing the sign says, so its sign is taller
+	if data.amount then
+		height = math.floor(height * 1.24)
+	end
+	local inset = math.ceil(height * (if data.amount then 0.18 else 0.2))
+	local room = height - inset * 2
+	local kicker = math.floor(room * 0.34) -- the word over a sum
+	local numberSize = room - kicker + 2 -- Ui.text makes a number's font bigger to match
+	local coin = math.floor((room - kicker) * 1.12)
 	-- the sign is as wide as its words, never under two thirds of its full width
 	do
-		local room = height - math.ceil(height * 0.2) * 2
-		local line = if data.amount then plus(kind)(data.amount) else (data.text or kind.label)
-		local words = math.max(wide(line, room * 0.66, if data.amount then 0.55 else 0.56), wide(data.sub or "", room * 0.34, 0.52))
+		local words = if data.amount
+			then coin + 6 + wide(plus(kind)(data.amount), Ui.valueSize(numberSize), 0.45)
+			else math.max(wide(data.text or kind.label, room * 0.66, 0.56), wide(data.sub or "", room * 0.36, 0.5))
 		width = math.clamp(math.floor(height * 0.42 + height * 0.58) + words + height, math.floor(width * 0.66), width)
 	end
 	local seconds = data.seconds or (K.Banner + (level - 1) * 0.4)
@@ -606,7 +615,7 @@ function Popups.banner(data: Message)
 	local lean = math.floor(height * 0.08) -- as with a ticket, the seal and sign sit centered together
 	local root = Ui.clear({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, lean, 0, top + height / 2 + 4),
 		Size = UDim2.fromOffset(width, height), ZIndex = 2, Parent = parent })
-	local medalSize = math.floor(height * 1.16)
+	local medalSize = math.floor(height * 1.24)
 	local medalAt = UDim2.new(0, math.floor(height * 0.42), 0.5, 0)
 	rays(root, medalAt, medalSize * (1.1 + level * 0.1), face[2], seconds + 1)
 
@@ -635,7 +644,6 @@ function Popups.banner(data: Message)
 			end)
 		end
 	end
-	local inset = math.ceil(height * 0.2)
 	local shine = Ui.clear({ Name = "Shine", Position = UDim2.fromOffset(inset, inset), Size = UDim2.new(1, -inset * 2, 1, -inset * 2),
 		ClipsDescendants = true, ZIndex = 3, Parent = sign })
 	glint(shine, width, 0.45)
@@ -644,19 +652,34 @@ function Popups.banner(data: Message)
 	local left = math.floor(height * 0.42 + medalSize / 2)
 	local words = Ui.clear({ Name = "Words", Position = UDim2.fromOffset(left, inset), Size = UDim2.new(1, -left - inset, 1, -inset * 2), ZIndex = 4,
 		Parent = root })
-	local room = height - inset * 2
-	local subSize = math.floor(room * (if compact then 0.4 else 0.34))
-	local mainHeight = room - subSize
 	local format = plus(kind)
-	local main = Ui.text({ Name = "Main", AnchorPoint = Vector2.new(0.5, 0.5), 
-		Position = UDim2.new(0.5, 0, 0, mainHeight * 0.52),
-		Size = UDim2.new(1, 0, 0, if data.amount then math.ceil(Ui.valueSize(mainHeight + 4) * 1.12) else mainHeight + 10), FontFace = if data.amount then Theme.Fonts.value else Theme.Fonts.button, TextScaled = true, TextWrapped = false,
-		Text = if data.amount then format(data.amount) else (data.text or kind.label), Parent = words })
-	Ui.make("UITextSizeConstraint", { MaxTextSize = if data.amount then Ui.valueSize(mainHeight + 4) else mainHeight + 4, Parent = main })
-	loud(main, face, if compact then 2 else 4)
-	local sub = Ui.text({ Name = "Sub", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 1), Size = UDim2.new(1, 0, 0, subSize + 2),
-		FontFace = Theme.Fonts.body, TextScaled = true, TextWrapped = false, Text = data.sub or "", Parent = words })
-	Ui.make("UITextSizeConstraint", { MaxTextSize = subSize, Parent = sub })
+	local main: TextLabel, sub: TextLabel
+	local row: Frame? = nil
+	if data.amount then
+		-- the word on top, then the coin with the amount beside it
+		sub = Ui.text({ Name = "Sub", Size = UDim2.new(1, 0, 0, kicker + 2), FontFace = Theme.Fonts.button, TextScaled = true, TextWrapped = false,
+			Text = kind.label .. "!", Parent = words })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = kicker + 2, Parent = sub })
+		local line = Ui.clear({ Name = "Sum", Position = UDim2.fromOffset(0, kicker), Size = UDim2.new(1, 0, 0, room - kicker), Parent = words })
+		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6),
+			Parent = line })
+		Icons.new("coin", coin, line).LayoutOrder = 1
+		main = Ui.text({ Name = "Main", Size = UDim2.fromOffset(0, Ui.valueSize(numberSize)), AutomaticSize = Enum.AutomaticSize.X,
+			FontFace = Theme.Fonts.value, TextSize = numberSize, TextWrapped = false, LayoutOrder = 2, Text = format(data.amount), Parent = line })
+		row = line
+	else
+		local subSize = math.floor(room * (if compact then 0.42 else 0.36))
+		local mainHeight = room - subSize
+		main = Ui.text({ Name = "Main", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, mainHeight * 0.52),
+			Size = UDim2.new(1, 0, 0, mainHeight + 10), FontFace = Theme.Fonts.button, TextScaled = true, TextWrapped = false,
+			Text = data.text or kind.label, Parent = words })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = mainHeight + 4, Parent = main })
+		sub = Ui.text({ Name = "Sub", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 1), Size = UDim2.new(1, 0, 0, subSize + 2),
+			FontFace = Theme.Fonts.button, TextScaled = true, TextWrapped = false, Text = data.sub or "", Parent = words })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = subSize + 2, Parent = sub })
+	end
+	loud(main, if data.amount then Theme.Faces.yellow else face, if compact then 2 else 4)
 	Theme.outline(sub, nil, 0.14)
 
 	local medal = seal(root, data, kind, face, medalSize)
@@ -685,7 +708,7 @@ function Popups.banner(data: Message)
 		-- the sign swings down, the seal stamps onto it and the words land last
 		Anim.open(sign, { from = 0.35, rise = -height, seconds = Anim.Time.popup })
 		Anim.stamp(medal, 1.6, 60, 0.1)
-		Anim.stamp(main, 1.9, -5, 0.16)
+		Anim.stamp(row or main, 1.9, -5, 0.16)
 		Anim.stamp(sub, 0.5, 0, 0.22)
 	end
 	if data.amount then

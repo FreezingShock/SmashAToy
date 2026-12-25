@@ -88,10 +88,10 @@ end
 
 film(0.3)
 mark("small-sale")
-Hud.banner({ kind = "sold", amount = 48, sub = "coins for your parts" })
+Hud.banner({ kind = "sold", amount = 48, sub = "for your parts" })
 film(2.8)
 mark("huge-sale")
-Hud.banner({ kind = "sold", amount = 4366, sub = "coins for your parts" })
+Hud.banner({ kind = "sold", amount = 4366, sub = "for your parts" })
 film(3.6)
 mark("frenzy")
 Hud.banner({ kind = "frenzy", sub = "Smash faster!" })

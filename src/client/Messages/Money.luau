@@ -13,7 +13,7 @@ local Weapons = require(Client.Weapons)
 
 return {
 	sold = function(data)
-		Hud.banner({ kind = "sold", amount = data.coins, sub = "coins for your parts" })
+		Hud.banner({ kind = "sold", amount = data.coins, sub = "for your parts" })
 		local size = CoinFlight.size(data.coins, data.full)
 		Hud.sale(data.coins, data.total, size, SaleShow.play(data.at, size))
 		Deals.sold(data.first == true)
