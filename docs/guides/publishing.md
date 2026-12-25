@@ -2,7 +2,7 @@
 
 How a build reaches players without Alt+P: the `publish` workflow on GitHub builds one commit with Rojo and sends it to Roblox ([place publishing API](https://create.roblox.com/docs/cloud/guides/usage-place-publishing)).
 
-The key is in the `publish` environment (Nate, 2026-12-24); no run has used it yet.
+The key is in the `publish` environment (Nate, 2026-12-24). On 2026-12-25 Roblox refused it (403, no `universe:publish`): the game is owned by a group, so a personal key cannot pick it (step 3).
 
 ## The rule (Nate, 2026-12-24)
 
@@ -60,7 +60,7 @@ Never paste the key into chat, a file or code.
 
 1. Open [API keys](https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab), signed in as your own account, with your own account selected rather than the group.
 2. Create API Key. Name: `smash-a-toy-publish`.
-3. Access Permissions, Select API System: `universe`. Keep Restrict by Experience on and pick Smash a Toy (universe 10792561783). Operation: `publish`. Add nothing else.
+3. Access Permissions, Select API System: `universe`. Turn **Restrict by Experience off**: the game is group-owned, and a personal key's experience search cannot pick it. Operation: `publish`. Add nothing else. The key then reaches every game your account can publish, your own and any group's, including ones made later ([Roblox docs](https://create.roblox.com/docs/cloud/auth/api-keys)). Your account needs permission to publish this game in the group, and the key must be yours, not the group's: group keys cannot be given the publish permission.
 4. Security: leave IP restriction off, since GitHub's addresses change. If an address is required, enter `0.0.0.0/0`. No expiry date.
 5. Save & Generate key, then copy it. Keep the tab open until step 10.
 
@@ -77,6 +77,8 @@ Roblox switches off a key unused for 60 days; turn Enable Key off and on again. 
 ## Who can reach the key
 
 Only the `publish` job reads it, only from the `publish` environment on `integration`, and that job runs no code from the commit being published. The workflow runs only for FreezingShock, and pull requests and forks cannot start it. Anyone who can merge into `integration` can change the workflow, so keep write access to yourself.
+
+The key is not limited to this game (step 3): if it leaked, every game your account can publish is exposed. Delete it on Roblox at once. Roblox's docs suggest a separate account with access to only this group if you want it narrower.
 
 ## The live place was compared
 
