@@ -491,18 +491,14 @@ function Effects.spots(layer_: Layer): { { x: number, y: number, way: number, wa
 	return out
 end
 
--- a layer of the world as one for a screen, so what goes off for a rarity is said once, in RevealEffects
+-- a layer of the world as one for a screen, so what goes off for a rarity is said once, in RevealEffects.
+-- Both kinds of emitter move particles the same way, so only the units change
 local PIXELS = 44 -- for one stud
 local function flat(world: Layer): Layer
 	local out = table.clone(world)
-	local life = (world.life[1] + world.life[2]) / 2
-	-- a screen particle has flown half its speed times its life when it ends; drag halves one in the world
-	local even = world.drag == 0
-	local reach = if even then 1 else (1 - 2 ^ (-world.drag * life)) / (world.drag * math.log(2)) / life * 2
-	out.life, out.even = life, even
-	out.speed = { world.speed[1] * reach * PIXELS, world.speed[2] * reach * PIXELS }
+	out.speed = { world.speed[1] * PIXELS, world.speed[2] * PIXELS }
 	out.size = { world.size[1] * PIXELS, world.size[2] * PIXELS, world.size[3] * PIXELS }
-	out.pull = -world.pull * PIXELS * (if even then 1 else math.min(1, reach))
+	out.pull = -world.pull * PIXELS
 	if world.spots then
 		local s = table.clone(world.spots)
 		if s.line then
@@ -530,66 +526,191 @@ Effects.Colors = {
 	poof = { 255, 255, 255 },
 } :: { [string]: { number } }
 
--- flat screen effects, in pixels: for the cards, buttons and popups
+-- Flat screen effects, in pixels: for the cards, buttons and popups. shared/ScreenLook fills in how each
+-- picture shines, tumbles and differs in size, so a layer only says what is special about it. Two forms:
+--   short  `life` is one number: things fly out half of speed * life in all, and slow down by themselves
+--   full   `life` is { min, max }: `speed` is the launch and `drag` slows it, as in the world
+-- `size` is { start, end } or { start, middle, end }, `pull` px/s² down, `spread` degrees either side of up
+-- (180 = all ways). To change the look: `light` (1 = only adds light), `shine` (brightness), `hot` (how white
+-- it starts, 0 to 1), `wild` (how much sizes differ, 0 to 1). Layers with a `rate` are for Particles.glitter.
+local EMBERS: Layer = { -- small lights that shoot out, hang and twinkle after the burst is over
+	sprite = "star", n = 14, life = { 0.6, 1.3 }, speed = { 120, 900 }, drag = 5, size = { 6, 15, 0 }, tint = "accent", spin = 90, pull = 60, light = 1, hot = 0.5,
+}
+local SHOCK: Layer = { sprite = "ring", n = 1, life = 0.4, speed = { 0, 0 }, size = { 40, 180 }, tint = "main" }
+local SHEEN: Layer = { sprite = "glow", n = 1, life = 0.3, speed = { 0, 0 }, size = { 90, 220 }, tint = "main", flash = true }
+-- pictures that move by themselves: 16 frames played once in `life`
+local BOOK: Layer = { n = 1, speed = { 0, 0 }, even = true, tint = "main" }
+local SPIN: Layer = { n = 8, life = { 0.8, 1.3 }, speed = { 260, 620 }, drag = 1, spread = 180, size = { 34, 34, 20 }, fade = { 0, 0, 1 }, tint = "main", spin = 60, pull = 900 }
+local TWINKLES: Layer = layer(BOOK, { sprite = "twinkle", life = { 0.35, 0.6 }, size = { 44, 44 }, tint = "white" })
+local RAYS: Layer = { sprite = "streak", n = 12, life = 0.4, speed = { 260, 620 }, size = { 44, 10 }, tint = "accent", along = true }
+
 Effects.Screen = {
 	warp = { -- loose voxels off a teleporting player
 		{ sprite = "cube", n = 9, life = 0.5, speed = { 500, 1500 }, size = { 18, 44 }, tint = "main", spin = 320 },
 		{ sprite = "cube", n = 7, life = 0.55, speed = { 300, 1100 }, size = { 14, 30 }, tint = "accent", spin = 420 },
 	},
 	tap = {
-		{ sprite = "ring", n = 1, life = 0.3, speed = { 0, 0 }, size = { 30, 110 }, tint = "main" },
-		{ sprite = "star", n = 6, life = 0.45, speed = { 90, 220 }, size = { 22, 0 }, tint = "accent", spin = 200 },
+		layer(SHOCK, { life = 0.3, size = { 30, 110 } }),
+		{ sprite = "star", n = 7, life = 0.45, speed = { 90, 240 }, size = { 24, 0 }, tint = "accent", spin = 200 },
+		layer(TWINKLES, { size = { 64, 64 } }),
 	},
 	perfect = {
-		{ sprite = "glow", n = 1, life = 0.25, speed = { 0, 0 }, size = { 80, 190 }, tint = "main", flash = true },
-		{ sprite = "ring", n = 1, life = 0.4, speed = { 0, 0 }, size = { 40, 180 }, tint = "main" },
-		{ sprite = "star", n = 12, life = 0.6, speed = { 150, 380 }, size = { 34, 0 }, tint = "accent", spin = 240 },
-		{ sprite = "cube", n = 8, life = 0.7, speed = { 120, 300 }, size = { 18, 8 }, tint = "main", spin = 300, pull = 700 },
+		layer(BOOK, { sprite = "bloom", life = 0.55, size = { 210, 260 } }),
+		layer(TWINKLES, { spots = { n = 4, out = 78, start = 45, every = 0.06 }, delay = 0.12 }),
+		layer(SPIN, { sprite = "star_spin", n = 5, spread = 60, speed = { 320, 560 }, size = { 34, 34, 22 } }),
+		layer(SHEEN, { size = { 110, 260 } }),
+		layer(SHOCK),
+		layer(SHOCK, { delay = 0.08, size = { 20, 120 }, tint = "accent" }),
+		layer(RAYS),
+		{ sprite = "star", n = 12, life = 0.65, speed = { 160, 420 }, size = { 38, 0 }, tint = "accent", spin = 240 },
+		{ sprite = "cube", n = 9, life = 0.8, speed = { 160, 420 }, size = { 24, 10 }, tint = "main", spin = 300, pull = 800 },
+		layer(EMBERS),
 	},
 	good = {
-		{ sprite = "ring", n = 1, life = 0.35, speed = { 0, 0 }, size = { 36, 140 }, tint = "main" },
-		{ sprite = "star", n = 7, life = 0.5, speed = { 110, 260 }, size = { 24, 0 }, tint = "main", spin = 200 },
+		layer(SHOCK, { life = 0.35, size = { 36, 140 } }),
+		layer(BOOK, { sprite = "shock", life = 0.45, size = { 130, 165 } }),
+		{ sprite = "star", n = 8, life = 0.5, speed = { 110, 280 }, size = { 27, 0 }, tint = "main", spin = 200 },
+		layer(EMBERS, { n = 6, speed = { 100, 500 }, tint = "main" }),
 	},
 	miss = {
-		{ sprite = "puff", n = 6, life = 0.5, speed = { 30, 90 }, size = { 26, 60 }, tint = { 150, 140, 175 } },
+		layer(BOOK, { sprite = "poof", life = 0.6, size = { 84, 104 }, tint = { 190, 180, 215 } }),
+		{ sprite = "puff", n = 5, life = 0.5, speed = { 30, 90 }, size = { 26, 60 }, tint = { 150, 140, 175 } },
 	},
 	trail = {
-		{ sprite = "star", n = 1, life = 0.4, speed = { 10, 50 }, size = { 24, 0 }, tint = "accent", spin = 160 },
-		{ sprite = "glow", n = 1, life = 0.3, speed = { 0, 0 }, size = { 36, 8 }, tint = "main" },
+		{ sprite = "star", n = 2, life = 0.5, speed = { 10, 70 }, size = { 22, 0 }, tint = "accent", spin = 160 },
+		{ sprite = "glow", n = 1, life = 0.3, speed = { 0, 0 }, size = { 40, 8 }, tint = "main" },
 	},
 	fuse = { -- call every few frames at the head of a burning line
-		{ sprite = "streak", n = 3, life = 0.25, speed = { 70, 210 }, size = { 18, 4 }, tint = { 255, 180, 60 }, pull = 400, along = true },
-		{ sprite = "glow", n = 1, life = 0.14, speed = { 0, 0 }, size = { 30, 14 }, tint = { 255, 230, 140 }, flash = true },
+		layer(BOOK, { sprite = "flame", life = { 0.2, 0.32 }, speed = { 20, 50 }, spread = 10, size = { 34, 26 }, tint = { 255, 150, 50 } }),
+		{ sprite = "streak", n = 3, life = 0.25, speed = { 90, 260 }, size = { 24, 6 }, tint = { 255, 180, 60 }, along = true },
+		{ sprite = "star", n = 2, life = { 0.25, 0.6 }, speed = { 60, 300 }, drag = 3, size = { 4, 9, 0 }, tint = { 255, 150, 40 }, pull = 500, light = 1 },
+		{ sprite = "glow", n = 1, life = 0.14, speed = { 0, 0 }, size = { 38, 16 }, tint = { 255, 230, 140 }, flash = true },
 	},
 	coins = {
-		{ sprite = "coin", n = 10, life = 0.8, speed = { 140, 320 }, size = { 24, 20 }, tint = { 255, 205, 66 }, spin = 120, pull = 900 },
-		{ sprite = "star", n = 4, life = 0.4, speed = { 60, 160 }, size = { 20, 0 }, tint = { 255, 240, 160 }, spin = 160 },
+		layer(SHEEN, { size = { 70, 170 }, tint = GOLD }),
+		layer(BOOK, { sprite = "shock", life = 0.45, size = { 120, 160 }, tint = GOLD }),
+		layer(TWINKLES, { spots = { n = 5, out = 66, every = 0.09, skip = 2 }, delay = 0.15, tint = { 255, 246, 190 } }),
+		{ sprite = "coin", n = 11, life = { 0.8, 1.15 }, speed = { 280, 560 }, drag = 0.8, spread = 70, size = { 32, 32, 24 }, tint = GOLD, spin = 60, pull = 1150 },
+		{ sprite = "star", n = 6, life = 0.5, speed = { 80, 220 }, size = { 24, 0 }, tint = { 255, 240, 160 }, spin = 160 },
+		layer(EMBERS, { n = 8, speed = { 100, 600 }, tint = { 255, 214, 92 } }),
 	},
 	purse_coin = { -- a coin of a sale reaches the counter
-		{ sprite = "star", n = 3, life = 0.35, speed = { 60, 170 }, size = { 20, 0 }, tint = { 255, 240, 160 }, spin = 160 },
+		{ sprite = "star", n = 3, life = 0.35, speed = { 60, 170 }, size = { 22, 0 }, tint = { 255, 240, 160 }, spin = 160 },
 	},
 	purse_full = { -- the last one
-		{ sprite = "ring", n = 1, life = 0.45, speed = { 0, 0 }, size = { 30, 190 }, tint = GOLD },
-		{ sprite = "coin", n = 10, life = 0.8, speed = { 140, 340 }, size = { 24, 18 }, tint = GOLD, spin = 120, pull = 900 },
-		{ sprite = "star", n = 12, life = 0.6, speed = { 120, 340 }, size = { 28, 0 }, tint = { 255, 240, 160 }, spin = 200 },
+		layer(SHEEN, { size = { 80, 230 }, tint = GOLD }),
+		layer(BOOK, { sprite = "bloom", life = 0.6, size = { 200, 260 }, tint = GOLD }),
+		layer(SHOCK, { life = 0.45, size = { 30, 190 }, tint = GOLD }),
+		{ sprite = "coin", n = 11, life = { 0.8, 1.15 }, speed = { 280, 580 }, drag = 0.8, spread = 80, size = { 30, 30, 22 }, tint = GOLD, spin = 60, pull = 1150 },
+		{ sprite = "star", n = 12, life = 0.6, speed = { 120, 360 }, size = { 30, 0 }, tint = { 255, 240, 160 }, spin = 200 },
+		layer(EMBERS, { tint = { 255, 214, 92 } }),
 	},
 	upgrade = { -- a new level on the workshop's stage
-		{ sprite = "ring", n = 1, life = 0.45, speed = { 0, 0 }, size = { 60, 330 }, tint = "main" },
-		{ sprite = "cube", n = 14, life = 0.8, speed = { 180, 460 }, size = { 17, 5 }, tint = "main", spin = 320, pull = 500 },
-		{ sprite = "star", n = 8, life = 0.6, speed = { 140, 380 }, size = { 26, 0 }, tint = "accent", spin = 220 },
+		layer(SHEEN, { size = { 140, 360 } }),
+		layer(BOOK, { sprite = "rune", life = 0.9, size = { 300, 400 }, tint = "accent", fade = { 0.2, 0.3, 1 }, light = 0.6 }),
+		layer(BOOK, { sprite = "swirl", life = 0.5, size = { 300, 340 } }),
+		layer(SPIN, { sprite = "star_spin", n = 6, spread = 70, speed = { 380, 700 }, delay = 0.1 }),
+		layer(BOOK, { sprite = "bloom", life = 0.6, size = { 330, 410 }, delay = 0.16, tint = "accent" }),
+		layer(TWINKLES, { spots = { n = 6, out = 130, every = 0.06, skip = 5 }, delay = 0.25, size = { 56, 56 } }),
+		layer(SHOCK, { life = 0.45, size = { 60, 330 } }),
+		layer(RAYS, { speed = { 400, 860 } }),
+		{ sprite = "cube", n = 14, life = 0.9, speed = { 220, 560 }, size = { 24, 8 }, tint = "main", spin = 320, pull = 600 },
+		{ sprite = "star", n = 9, life = 0.65, speed = { 140, 420 }, size = { 32, 0 }, tint = "accent", spin = 220 },
+		layer(EMBERS, { speed = { 160, 1100 } }),
 	},
 	tierup = { -- a new tier
-		{ sprite = "glow", n = 1, life = 0.4, speed = { 0, 0 }, size = { 160, 460 }, tint = "main", flash = true },
-		{ sprite = "ring", n = 1, life = 0.6, speed = { 0, 0 }, size = { 60, 480 }, tint = "accent" },
-		{ sprite = "cube", n = 26, life = 1.1, speed = { 240, 700 }, size = { 24, 7 }, tint = "main", spin = 360, pull = 620 },
-		{ sprite = "streak", n = 14, life = 0.5, speed = { 320, 760 }, size = { 34, 6 }, tint = "accent", along = true },
-		{ sprite = "star", n = 12, life = 0.9, speed = { 160, 480 }, size = { 38, 0 }, tint = "accent", spin = 240 },
+		layer(SHEEN, { life = 0.45, size = { 200, 560 } }),
+		layer(BOOK, { sprite = "rune", life = 1.3, size = { 420, 620 }, fade = { 0.2, 0.3, 1 } }),
+		layer(BOOK, { sprite = "beam", life = 0.9, size = { 420, 560 }, fade = { 0.55, 0.6, 1 }, delay = 0.12 }),
+		layer(BOOK, { sprite = "boom", life = 0.65, size = { 360, 430 } }),
+		layer(SPIN, { sprite = "star_spin", n = 12, speed = { 420, 900 }, size = { 46, 46, 28 }, life = { 1, 1.6 }, delay = 0.06 }),
+		layer(BOOK, { sprite = "shock", life = 0.7, size = { 520, 640 }, delay = 0.1, tint = "accent" }),
+		layer(BOOK, { sprite = "bloom", life = 0.7, size = { 440, 560 }, delay = 0.24, tint = "white" }),
+		layer(TWINKLES, { spots = { n = 9, out = 190, every = 0.07, skip = 4 }, delay = 0.35, size = { 72, 72 } }),
+		layer(SHOCK, { life = 0.6, size = { 60, 480 }, tint = "accent" }),
+		layer(SHOCK, { life = 0.6, size = { 40, 360 }, delay = 0.12 }),
+		{ sprite = "cube", n = 26, life = 1.2, speed = { 260, 820 }, size = { 32, 10 }, tint = "main", spin = 360, pull = 700 },
+		layer(RAYS, { n = 20, life = 0.55, speed = { 420, 1000 }, size = { 70, 12 } }),
+		{ sprite = "star", n = 14, life = 0.95, speed = { 160, 540 }, size = { 44, 0 }, tint = "accent", spin = 240 },
+		layer(EMBERS, { n = 26, life = { 0.8, 1.8 }, speed = { 200, 1500 }, size = { 7, 18, 0 } }),
 	},
-	confetti = {
-		{ sprite = "confetti", n = 24, life = 1.4, speed = { 160, 520 }, size = { 18, 16 }, tint = "main", spin = 420, pull = 650 },
-		{ sprite = "confetti", n = 24, life = 1.4, speed = { 160, 520 }, size = { 18, 16 }, tint = "accent", spin = 420, pull = 650 },
+	confetti = { -- thrown up, then it flutters down
+		{ sprite = "confetti", n = 24, life = { 1.3, 2.1 }, speed = { 380, 1150 }, drag = 2.6, spread = 100, size = { 26, 26, 22 }, tint = "main", spin = 160, pull = 900, fade = { 0, 0, 1 } },
+		{ sprite = "confetti", n = 24, life = { 1.3, 2.1 }, speed = { 380, 1150 }, drag = 2.6, spread = 100, size = { 26, 26, 22 }, tint = "accent", spin = 160, pull = 900, fade = { 0, 0, 1 } },
+		{ sprite = "confetti", n = 10, life = { 1.3, 2.1 }, speed = { 380, 1250 }, drag = 2.6, spread = 100, size = { 20, 20, 16 }, tint = "white", spin = 160, pull = 900, fade = { 0, 0, 1 } },
+	},
+	glints = { -- looping: something precious catches the light
+		{ sprite = "twinkle", rate = 3, n = 1, life = { 0.5, 0.9 }, speed = { 0, 0 }, size = { 42, 42 }, tint = "accent", even = true },
+		{ sprite = "star", rate = 3, n = 1, life = { 0.5, 1 }, speed = { 0, 12 }, size = { 0, 24, 0 }, tint = "accent", spin = 50 },
+	},
+	motes = { -- looping: lights drifting up behind something, over a whole screen
+		{ sprite = "glow", rate = 9, n = 1, life = { 2, 3.6 }, speed = { 30, 110 }, spread = 14, size = { 0, 22, 0 }, fade = { 0.2, 0.2, 1 }, tint = "main", wild = 0.6 },
+		{ sprite = "star", rate = 5, n = 1, life = { 1.6, 3 }, speed = { 40, 120 }, spread = 14, size = { 0, 13, 0 }, fade = { 0.1, 0.1, 1 }, tint = "accent", wild = 0.6, spin = 60 },
 	},
 } :: { [string]: { Layer } }
+
+-- new ones for whoever needs them, each led by a moving picture
+Effects.Screen.poof = { -- something small goes away
+	layer(BOOK, { sprite = "poof", life = 0.65, size = { 130, 165 } }),
+	{ sprite = "cube", n = 7, life = 0.6, speed = { 120, 320 }, size = { 18, 6 }, tint = "main", spin = 260, pull = 500 },
+}
+Effects.Screen.boom = { -- something is blown up
+	layer(SHEEN, { size = { 160, 380 } }),
+	layer(BOOK, { sprite = "boom", life = 0.6, size = { 260, 320 }, tint = { 255, 170, 60 } }),
+	layer(BOOK, { sprite = "shock", life = 0.55, size = { 340, 420 }, delay = 0.05, tint = { 255, 214, 130 } }),
+	layer(BOOK, { sprite = "poof", life = 0.8, spots = { n = 5, out = 74, every = 0.04 }, delay = 0.18, speed = { 20, 60 }, size = { 84, 120 }, tint = { 130, 118, 150 } }),
+	layer(RAYS, { n = 16, speed = { 380, 900 }, tint = { 255, 200, 80 } }),
+	{ sprite = "cube", n = 14, life = 0.9, speed = { 240, 700 }, size = { 24, 8 }, tint = "main", spin = 340, pull = 900 },
+	layer(EMBERS, { n = 18, tint = { 255, 160, 60 }, pull = 260 }),
+}
+Effects.Screen.zap = { -- charged, switched on
+	layer(SHEEN, { size = { 90, 240 } }),
+	layer(BOOK, { sprite = "zap", life = 0.4, size = { 210, 240 } }),
+	layer(BOOK, { sprite = "zap", life = 0.35, size = { 150, 180 }, delay = 0.12, tint = "white" }),
+	layer(SHOCK, { life = 0.35, size = { 40, 190 } }),
+	layer(RAYS, { n = 9, life = 0.25 }),
+	layer(EMBERS, { n = 9, tint = "main" }),
+}
+Effects.Screen.tickets = { -- claw tickets or a worker's
+	layer(BOOK, { sprite = "shock", life = 0.45, size = { 130, 170 } }),
+	layer(SPIN, { sprite = "ticket_spin", n = 9, spread = 75, size = { 46, 46, 36 }, speed = { 300, 640 }, drag = 1.6, pull = 760, life = { 1, 1.6 }, wind = 40 }),
+	layer(TWINKLES, { spots = { n = 4, out = 74, every = 0.08 }, delay = 0.12 }),
+	layer(EMBERS, { n = 8, tint = "main" }),
+}
+Effects.Screen.stars = { -- a level, a full set, something finished
+	layer(SHEEN),
+	layer(BOOK, { sprite = "bloom", life = 0.6, size = { 220, 280 } }),
+	layer(SPIN, { sprite = "star_spin", n = 11, spread = 85, size = { 40, 40, 26 } }),
+	layer(TWINKLES, { spots = { n = 5, out = 86, every = 0.07, skip = 2 }, delay = 0.12 }),
+	layer(EMBERS),
+}
+Effects.Screen.gems = { -- something rare to keep
+	layer(SHEEN),
+	layer(BOOK, { sprite = "rune", life = 0.8, size = { 170, 240 }, tint = "accent", fade = { 0.1, 0.25, 1 } }),
+	layer(SPIN, { sprite = "gem_spin", n = 9, spread = 80, size = { 40, 40, 28 } }),
+	layer(BOOK, { sprite = "bloom", life = 0.55, size = { 200, 250 }, tint = "accent" }),
+	layer(TWINKLES, { spots = { n = 5, out = 84, every = 0.07, skip = 2 }, delay = 0.12 }),
+}
+Effects.Screen.petals = { -- looping: petals blown across a screen
+	{ sprite = "petal_spin", rate = 7, n = 1, life = { 2.5, 4 }, speed = { 20, 70 }, spread = 180, size = { 0, 26, 18 }, fade = { 0, 0, 1 }, tint = "main", pull = 34, wind = 46, spin = 40 },
+}
+Effects.Screen.bubbles = { -- looping: they rise, wobble and pop
+	{ sprite = "bubble", rate = 5, n = 1, life = { 1.4, 2.4 }, speed = { 40, 110 }, spread = 16, size = { 30, 44 }, tint = "main", wind = 6 },
+}
+-- the moment an effect's blow lands: { seconds after it starts, how long its particles all but stop }.
+-- Not with Reduce flashing
+Effects.Hold = { tierup = { 0.13, 0.07 }, upgrade = { 0.2, 0.05 }, boom = { 0.07, 0.06 }, reveal_primal = { 0.5, 0.07 }, reveal_mythic = { 0.62, 0.07 }, reveal_divine = { 1.06, 0.08 },
+	reveal_eternal = { 0.9, 0.08 }, reveal_paradox = { 1.2, 0.08 }, reveal_singularity = { 1.16, 0.1 } } :: { [string]: { number } }
+Effects.Screen.appear = { -- drawn together out of nothing
+	layer(BOOK, { sprite = "swirl", life = 0.6, size = { 260, 220 } }),
+	layer(SHEEN, { delay = 0.42 }),
+	layer(BOOK, { sprite = "bloom", life = 0.55, size = { 220, 280 }, delay = 0.42, tint = "accent" }),
+	layer(EMBERS, { delay = 0.42 }),
+}
+Effects.Screen.embers = { -- looping: a fire along the bottom of something
+	{ sprite = "flame", rate = 7, n = 1, life = { 0.5, 0.9 }, speed = { 30, 80 }, spread = 8, size = { 34, 20 }, tint = "main", wild = 0.4 },
+	{ sprite = "star", rate = 10, n = 1, life = { 0.8, 1.6 }, speed = { 60, 190 }, spread = 22, size = { 4, 10, 0 }, tint = "accent", light = 1 },
+}
 
 -- the name of a rarity's own effect, in both lists
 function Effects.reveal(rarity: string): string
@@ -619,12 +740,49 @@ for name in Effects.Weapon do
 		end
 	end
 end
+-- on a screen a rarity also has moving pictures, timed to the high point of its effect
+local function book(sprite: string, life: number, size: number, delay: number?, tint: any?, spots: any?): Layer
+	return layer(BOOK, { sprite = sprite, life = life, size = { size * 0.85, size }, delay = delay, tint = tint or "main", spots = spots })
+end
+local function twinkles(n: number, out: number, delay: number, size: number?): Layer
+	return layer(TWINKLES, { spots = { n = n, out = out, every = 0.06, skip = if n % 2 == 1 then 2 else 1 }, delay = delay, size = { size or 64, size or 64 } })
+end
+local function spin(sprite: string, n: number, delay: number?, more: Layer?): Layer
+	return layer(layer(SPIN, { sprite = sprite, n = n, delay = delay, size = { 60, 60, 40 }, speed = { 420, 900 } }), more)
+end
+local ALONG = { n = 5, line = { -260, -170, 260, -170 }, every = 0.05 } -- the floor
+local SOFT = { 0.25, 0.35, 1 } -- for what lies behind everything for long
+local function behind(sprite: string, life: number, size: number, delay: number?, tint: any?): Layer
+	return layer(book(sprite, life, size, delay, tint), { fade = if sprite == "beam" then { 0.6, 0.62, 1 } else SOFT })
+end
+local function bubbles(size: number, delay: number, tint: any, spots: any): Layer
+	return { sprite = "bubble", n = 1, life = { 0.8, 1.4 }, speed = { 90, 240 }, spread = 14, size = { size * 0.7, size }, delay = delay, tint = tint, spots = spots }
+end
+local MOVING: { [string]: { Layer } } = {
+	Common = { book("poof", 0.7, 150, 0, nil, { n = 3, line = { -150, -170, 150, -170 }, every = 0.05 }) },
+	Uncommon = { book("shock", 0.55, 420), spin("star_spin", 6, 0.1, { spread = 40 }), twinkles(5, 180, 0.4) },
+	Rare = { book("splash", 0.9, 620, 0.02), book("shock", 0.6, 460), book("shock", 0.65, 620, 0.16, "accent"), bubbles(80, 0.25, "accent", { n = 9, line = { -250, -190, 250, -190 }, every = 0.05, skip = 4 }), twinkles(6, 230, 0.3) },
+	Epic = { behind("rune", 1.2, 640), book("swirl", 0.8, 620, 0, "accent"), spin("gem_spin", 10, 0.55), book("bloom", 0.6, 560, 0.6), twinkles(7, 250, 0.7) },
+	Legendary = { behind("beam", 1.1, 760), book("boom", 0.7, 560), book("bloom", 0.8, 760, 0.12, GOLD), spin("star_spin", 8, 0.1), twinkles(9, 280, 0.35, 80) },
+	Mythic = { behind("rune", 0.7, 700, 0, "accent"), book("swirl", 0.55, 640), book("shock", 0.6, 620, 0.5), book("bloom", 0.85, 820, 0.52), book("bloom", 0.75, 520, 0.66, "white"),
+		spin("petal_spin", 26, 0.55, { life = { 1.4, 2.2 }, drag = 2.4, pull = 260, wind = 70, size = { 56, 56, 40 }, speed = { 300, 1100 } }), twinkles(9, 290, 0.8, 80) },
+	Divine = { behind("beam", 1.3, 900, 0.05, "white"), behind("rune", 1.5, 760, 0.2), book("boom", 0.7, 640, 0.95), book("bloom", 0.85, 900, 1, "white"), spin("star_spin", 12, 1), twinkles(11, 310, 1.15, 88) },
+	Astral = { behind("rune", 1.7, 720, 0, "accent"), book("twinkle", 0.6, 120, 0.05, "white", { n = 12, out = 330, every = 0.09 }), spin("star_spin", 12, 1.15), book("bloom", 0.8, 820, 1.15) },
+	Primal = { layer(book("crack", 1.3, 900), { tint = { 255, 140, 50 } }), book("boom", 0.6, 260, 0, { 255, 150, 60 }, ALONG), book("boom", 0.6, 300, 0.45, nil, layer(ALONG, { skip = 2 })), book("flame", 0.7, 150, 0.6, { 255, 130, 40 }, ALONG), book("shock", 0.7, 800, 0.9) },
+	Abyssal = { behind("beam", 1.6, 900, 0, "accent"), bubbles(120, 0.1, "main", { n = 14, line = { -300, -230, 300, -200 }, every = 0.08, skip = 5 }), book("swirl", 1, 700, 0.3), book("splash", 0.9, 800, 1.15), book("shock", 0.8, 800, 1.2, "accent") },
+	Eternal = { behind("rune", 1.4, 800), book("swirl", 0.8, 680, 0, "accent"), book("bloom", 0.8, 860, 0.8), spin("gem_spin", 12, 0.82), twinkles(12, 330, 0.9, 72) },
+	Paradox = { book("crack", 1.2, 860, 0, "white"), book("zap", 0.35, 460, 0, nil, { n = 5, out = 90, every = 0.2 }), book("boom", 0.7, 700, 1.1, "white"), book("shock", 0.7, 900, 1.15), spin("gem_spin", 10, 1.12, { pull = -500 }) },
+	Infinite = { behind("rune", 1.8, 860), book("bloom", 0.7, 460, 0.1, nil, { n = 6, out = 210, every = 0.07 }), book("bloom", 0.9, 900, 0.9, "accent"), spin("star_spin", 14, 0.9), spin("gem_spin", 10, 0.95), twinkles(9, 300, 1) },
+	Cosmic = { behind("rune", 1.6, 700, 0, "accent"), book("swirl", 1.1, 860), book("shock", 0.8, 900, 1.2), book("bloom", 0.9, 760, 1.25, "accent"), spin("star_spin", 16, 1.2, { pull = 200 }), twinkles(12, 340, 1.3, 80) },
+	Singularity = { behind("rune", 1.1, 900), book("swirl", 1, 900), book("crack", 0.9, 900, 0.5, "white"), book("boom", 0.8, 900, 1.05), book("bloom", 0.9, 1100, 1.1, "white"), book("shock", 0.8, 1200, 1.2), spin("gem_spin", 16, 1.08), twinkles(12, 360, 1.3, 96) },
+}
 for rarity, layers in RevealEffects(layer, { STARS = STARS, CUBES = CUBES, RING = RING, FLASH = FLASH, PUFF = PUFF, CONFETTI = CONFETTI, SPARKS = SPARKS }) do
 	local screen = {}
 	for i, one in layers do
 		one.z = one.z or if one.sprite == "glow" then -5 else -3 -- behind the prize, never over it
 		screen[i] = flat(one)
 	end
+	table.move(MOVING[rarity] or {}, 1, #(MOVING[rarity] or {}), #screen + 1, screen)
 	Effects.List[Effects.reveal(rarity)] = layers
 	Effects.Screen[Effects.reveal(rarity)] = screen
 end

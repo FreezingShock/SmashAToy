@@ -6,7 +6,25 @@ local luau = require("@lune/luau")
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
-local db = roblox.getReflectionDatabase()
+local database = roblox.getReflectionDatabase()
+-- classes newer than the list Lune comes with, as Roblox documents them
+local NEWER: { [string]: any } = {
+	ParticleEmitter2D = { Name = "ParticleEmitter2D", Superclass = "Instance", Properties = {} },
+}
+for _, name in { "Acceleration", "Blend", "Brightness", "Color", "Drag", "EmissionAngle", "EmissionMode", "EmissionOffset", "EmissionSpread", "Enabled",
+	"FlipbookBlendFrames", "FlipbookFramerate", "FlipbookLayout", "FlipbookMode", "FlipbookSizeX", "FlipbookSizeY", "FlipbookStartRandom", "Lifetime",
+	"LightInfluence", "LockedToParent", "Rate", "Rotation", "RotSpeed", "Size", "Speed", "SpreadAngle", "Squash", "TextureContent", "TimeScale", "Transparency", "ZIndex" } do
+	NEWER.ParticleEmitter2D.Properties[name] = { Name = name }
+end
+-- and what else is newer than Lune: an enum, and Content (kept as the address itself)
+local Enum_ = setmetatable({ ParticleEmitter2DEmissionMode = { Point = "Point", BoundingBox = "BoundingBox" } }, { __index = roblox.Enum :: any })
+local Content_ = { fromUri = function(uri: string)
+	return { Uri = uri }
+end }
+local db = {}
+function db.GetClass(_, name: string): any
+	return NEWER[name] or database:GetClass(name)
+end
 local Mock = { tracks = {} :: { any }, dressed = {} :: { any }, now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, onPrint = nil :: any, lastInput = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
@@ -747,6 +765,18 @@ function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
 	return model
 end
 function methods.Emit(self, count)
+	if self.ClassName == "ParticleEmitter2D" then
+		-- what it was asked for, for suites and for the pictures of tools/ui-preview
+		local shots = rawget(self, "_shots") or {}
+		rawset(self, "_shots", shots)
+		local holder = self.Parent
+		local shot = { t = Mock.now, n = count, seed = math.random(1, 2 ^ 30), props = table.clone(rawget(self, "_props")), at = holder and holder.Position }
+		table.insert(shots, shot)
+		if Mock.onEmit2D then
+			Mock.onEmit2D(self, count, shot)
+		end
+		return
+	end
 	if Mock.onEmit then
 		Mock.onEmit(self, count)
 	end
@@ -1280,6 +1310,8 @@ local function run(script: any)
 	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Rect", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
 		env[name] = (roblox :: any)[name]
 	end
+	env.Enum = Enum_
+	env.Content = Content_
 	local source = sources[script]
 	assert(source, "no source for " .. script.Name)
 	if source:sub(1, 1) == "{" then

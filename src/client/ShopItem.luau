@@ -369,7 +369,7 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		buy.root.Visible = open
 		if open then
 			local ready = not forFriend or chosen ~= nil
-			eager.lit = ready
+			eager.light(ready)
 			local glint = buy.body:FindFirstChild("Glint")
 			if glint and not ready then
 				(glint :: Frame).Visible = false

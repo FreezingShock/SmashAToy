@@ -286,7 +286,10 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 				row.holder.Visible = near
 			end
 			if row.shine then
-				row.shine.lit = not covered and y + row.height > at and y < at + windowHeight
+				local lit = not covered and y + row.height > at and y < at + windowHeight
+				if row.shine.lit ~= lit then
+					row.shine.light(lit)
+				end
 			end
 			if y <= at + windowHeight * 0.35 then
 				section = row.section
