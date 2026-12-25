@@ -67,6 +67,7 @@ local UpgradeStand = require(script.UpgradeStand)
 local Voxels = require(script.Voxels)
 local Walk = require(script.Walk)
 local Weapons = require(script.Weapons)
+local WorkerNews = require(script.WorkerNews)
 local WorkerView = require(script.WorkerView)
 local ZoneClaws = require(script.ZoneClaws)
 
@@ -274,6 +275,7 @@ local frame = {
 	timed("workerView", function()
 		WorkerView.update(ClawGame.playing())
 	end),
+	timed("workerNews", WorkerNews.update),
 	timed("zoneClaws", ZoneClaws.update),
 	timed("playerPlates", function()
 		-- your own name stays off while you stand at your toy, which it would cover

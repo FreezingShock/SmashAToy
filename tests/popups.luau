@@ -105,8 +105,8 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	end
 	check(#named(page, "Notice") == 1 and named(page, "Value")[1].Text == "x3", `{at}: a repeat does not count up`)
 	Mock.step(12)
-	Popups.notice({ text = "Dealer sold your bag", kind = "sale", amount = 100 })
-	Popups.notice({ text = "Dealer sold your bag", kind = "sale", amount = 1150 })
+	Popups.notice({ text = "Goodbye, Dealer", kind = "letGo", amount = 100 })
+	Popups.notice({ text = "Goodbye, Dealer", kind = "letGo", amount = 1150 })
 	Mock.step(1.5)
 	check(#named(page, "Notice") == 1 and named(page, "Value")[1].Text == "+1,250", `{at}: sales do not add up`)
 
@@ -140,19 +140,19 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	check(#up == 1 and up[1].Position.Y.Scale == 0.5 and up[1].Position.Y.Offset < 0, `{at}: not in the window's header`)
 	Mock.step(20)
 
-	-- a worker's win holds back while a window is open, and leaves when one opens over it
+	-- late news (a ticket a worker found) holds back while a window is open, and leaves when one opens over it
 	Popups.place(where)
-	Popups.notice({ text = "Ada won you a Duck!", kind = "crewWin" })
-	check(#named(page, "Notice") == 1, `{at}: a worker's win is not shown`)
+	Popups.notice({ text = "Ada found a ticket!", kind = "timed" })
+	check(#named(page, "Notice") == 1, `{at}: late news is not shown`)
 	Popups.place({ x = 0.5, inset = 0, top = top, low = true, max = 2 })
-	Popups.notice({ text = "Ada won you a Cat!", kind = "crewWin" })
-	check(#named(page, "Notice") == 0, `{at}: a worker's win over a window`)
+	Popups.notice({ text = "Bo found a ticket!", kind = "timed" })
+	check(#named(page, "Notice") == 0, `{at}: late news over a window`)
 	Popups.notice({ text = "You still need", kind = "broke", amount = 45 })
-	check(#named(page, "Notice") == 1, `{at}: a worker's win holds up other news`)
+	check(#named(page, "Notice") == 1, `{at}: late news holds up other news`)
 	Mock.step(10)
-	check(#named(page, "Notice") == 0, `{at}: a worker's win over a window, later`)
+	check(#named(page, "Notice") == 0, `{at}: late news over a window, later`)
 	Popups.place(where)
-	check(#named(page, "Notice") == 2, `{at}: a worker's win is lost with the window`)
+	check(#named(page, "Notice") == 2, `{at}: late news is lost with the window`)
 	Mock.step(20)
 
 	-- a machine for the book waits too: it is said on joining, when PRIZES may be open already
@@ -201,7 +201,7 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	Mock.step(20)
 	-- a sentence too long for one line has room for two that can be read
 	local long = "Sleepy Stocker won you a Celestial Lantern Koi Pagoda!"
-	Popups.notice({ text = long, kind = "crewWin", toy = "biscuit_bot", rarity = "Rare" })
+	Popups.notice({ text = long, kind = "luckyWin", toy = "biscuit_bot", rarity = "Rare" })
 	local message, heading = named(page, "Message")[1], named(page, "Kind")[1]
 	check(message.Text == long and message.Size.Y.Offset >= 2 * 13, `{at}: a long sentence is squeezed small`)
 	check(not heading.Visible or heading.Position.Y.Offset + heading.Size.Y.Offset <= message.Position.Y.Offset + 1, `{at}: the heading lies on the words`)

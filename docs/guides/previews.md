@@ -28,6 +28,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Admin panel:** `lune run tools/ui-preview/admin /tmp/ui.json`, then `render.mjs`: every tab, the picker, a question; desktop and phone.
 - **Chat:** `lune run tools/ui-preview/chat /tmp/chat.json`, then `render.mjs`: playing, faded, typing; desktop, tablet, phone.
 - **Pop-ups:** `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
+- **Worker news flying to the HUD:** `lune run tools/ui-preview/worker_news /tmp/wn.json [phone]`, then `popups.mjs`.
 - **A sale:** `lune run tools/ui-preview/sale /tmp/s [small|huge] [phone]`, `trail.mjs /tmp/s`, then `popups.mjs /tmp/s/screen.json /tmp/s/ui "" /tmp/s/trail.mp4`.
 - **Badges:** `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
 - **Title screen and the map behind it:** `lune run tools/ui-preview/world /tmp/world.json`, then `node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour`. `W=844 H=390` in front gives a phone's shape. To judge what a player sees, put the camera 12.5 studs behind them and 3 above their head, not at their eyes.

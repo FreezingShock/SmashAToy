@@ -45,7 +45,6 @@ Notices.Kinds = {
 	save = { face = "violet", icon = "info", label = "YOUR SAVE", sound = "news_info" },
 
 	-- something good
-	sale = { face = "yellow", icon = "coin_bag", label = "SOLD", sound = "news_coins", effect = "coins", sum = true },
 	prize = { face = "violet", icon = "gift", label = "BOOK REWARD", sound = "news_coins", effect = "coins", win = true, sum = true },
 	stay = { face = "pink", icon = "gift", label = "FREE GIFT", sound = "news_win", effect = "good", win = true },
 	timed = { face = "mint", icon = "gift", label = "REWARD READY", sound = "news_win", effect = "good", win = true, later = true },
@@ -68,7 +67,6 @@ Notices.Kinds = {
 	trial = { face = "lime", icon = "timer", label = "FREE TRIAL", sound = "news_info" },
 	boostOver = { face = "grey", icon = "timer", label = "BOOST OVER", sound = "news_info" },
 	away = { face = "yellow", icon = "coins", label = "WELCOME BACK", sound = "news_coins", effect = "coins" },
-	crewWin = { face = "cyan", icon = "claw", label = "YOUR WORKER WON", sound = "news_good", effect = "good", later = true },
 	luckyWin = { face = "yellow", icon = "star", label = "LUCKY WIN", sound = "news_good", effect = "good" },
 
 	coop = { face = "cyan", icon = "friends", label = "SMASH TOGETHER", sound = "news_good", effect = "good" },
