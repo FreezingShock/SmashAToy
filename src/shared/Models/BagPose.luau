@@ -46,7 +46,9 @@ function BagPose.moved(anim: any, t: number, rest: CFrame): (CFrame, number)
 	if anim.kind == "turn" then
 		local at, axis = anim.at, anim.axis or { 0, 1, 0 }
 		local pivot = CFrame.new(at[1], at[2], at[3])
-		return pivot * CFrame.fromAxisAngle(Vector3.new(axis[1], axis[2], axis[3]).Unit, math.rad(anim.speed * t + (anim.phase or 0) * 360)) * pivot:Inverse() * rest, 1
+		-- `t` is the server's clock: a CFrame keeps too few digits for an angle that big, and would stand still
+		local turn = math.rad((anim.speed * t + (anim.phase or 0) * 360) % 360)
+		return pivot * CFrame.fromAxisAngle(Vector3.new(axis[1], axis[2], axis[3]).Unit, turn) * pivot:Inverse() * rest, 1
 	end
 	local wave = math.sin((t * (anim.speed or 1) + (anim.phase or 0)) * math.pi * 2)
 	if anim.kind == "bob" then
