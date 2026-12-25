@@ -17,6 +17,7 @@ Eleven parts of a player's Arcade (floor, walls, roof, beams, signs, decorations
 - A part can only be upgraded once its thing is built. Stages survive a rebirth.
 - The toy machines, the front and the golden arch stay out: they have looks of their own.
 - What you buy in the window plays in the room when the window closes.
+- In the winter season the first stage has a look of its own ([winter](winter.md)); its pieces have a `kind` and melt (`ArcadeMotion.melt`).
 
 ## How an upgrade plays
 
