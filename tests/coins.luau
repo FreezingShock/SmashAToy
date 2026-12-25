@@ -174,6 +174,33 @@ Hud.setState(state(6400))
 Mock.step(5)
 check(CoinFly.flying() == 0 and amount() == Ui.number(6400), "ends on what the server said: " .. amount())
 
+-- the away pay (WELCOME BACK's COLLECT): the server's total holds it already, or arrives later. Counted once.
+local toServer = Mock.Instance.new("RemoteEvent")
+toServer.Name = "ToServer"
+toServer.Parent = Mock.game:GetService("ReplicatedStorage")
+local AwayMessage = Mock.require(client:FindFirstChild("Messages"):FindFirstChild("Away"))
+local AwayWindow = Mock.require(client:FindFirstChild("AwayWindow"))
+local Arrivals = Mock.require(client:FindFirstChild("Arrivals"))
+for _, late in { 0, 1.5 } do
+	Hud.setState(met(100))
+	Mock.step(5)
+	local report = { card = true, coins = 5000, seconds = 36000, workers = {}, since = "" }
+	AwayMessage.away(report)
+	Arrivals.drop("welcome")
+	AwayWindow.onCollect(report)
+	Mock.step(late)
+	Hud.setState(met(5100))
+	Mock.step(1.5)
+	check(CoinFly.flying() > 0, "the away pay's coins fly")
+	Mock.step(5)
+	check(amount() == Ui.number(5100), `the away pay is counted once ({late}s late): {amount()}`)
+	check(find("Delta").Text == "+5,000", `and nothing is taken back: {find("Delta").Text}`)
+	Hud.setState(met(5100))
+	check(amount() == Ui.number(5100), "the next state changes nothing")
+end
+Hud.setState(state(100))
+Mock.step(5)
+
 -- the coin pictures are used again
 local layer = find("Coinflight")
 local made = #layer:GetChildren()
