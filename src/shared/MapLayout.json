@@ -45,8 +45,8 @@
   "statuePedestals": { "note": "one per room, at its x, this far from the hall's middle on its side: inside the belt, facing the Arcade", "z": 18.5, "size": 9 },
   "hallItems": [
     {"id": "centerpiece", "label": "The big smash", "kind": "centerpiece", "x": 44, "z": 0, "w": 24, "d": 32, "h": 22, "yaw": 0},
-    {"id": "shop-tools", "label": "Tool shop", "kind": "shop", "stock": "tools", "x": -73, "z": 10, "w": 34, "d": 20, "h": 18, "yaw": 0},
-    {"id": "shop-bags", "label": "Bag shop", "kind": "shop", "stock": "bags", "x": -73, "z": -10, "w": 34, "d": 20, "h": 18, "yaw": 180},
+    {"id": "shop-tools", "label": "Tool shop", "kind": "shop", "stock": "tools", "x": -73, "z": 10, "w": 40, "d": 20, "h": 15, "yaw": 0},
+    {"id": "shop-bags", "label": "Bag shop", "kind": "shop", "stock": "bags", "x": -73, "z": -10, "w": 40, "d": 20, "h": 15, "yaw": 180},
     {"id": "fizz-bar", "label": "Fizz bar", "kind": "display", "show": "fizz", "color": "aqua", "x": 88, "z": 7, "w": 20, "d": 12, "h": 12, "yaw": 0},
     {"id": "toy-showcase", "label": "Toy showcase", "kind": "display", "show": "toys", "color": "green", "x": 88, "z": -7, "w": 20, "d": 12, "h": 12, "yaw": 180},
     {"id": "bench1", "label": "Seating", "kind": "bench", "x": -170, "z": 8, "w": 10, "d": 4, "h": 2, "yaw": 180},

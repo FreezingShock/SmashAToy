@@ -35,6 +35,7 @@ local MAX_BEACONS = 4 -- the nearest ones only, so a wall of machines stays read
 local CARD_W, CARD_H = 330, 94
 local FACE_W = CARD_W - 52 - 80
 local PRICE_W = 80 -- a card that sells is this much wider, for the price on each button
+local BAND = 56 -- a shop card (PromptShop) has a big price this tall between the name and the buttons
 local BUTTON_TRAVEL = 6 -- how far the action button sinks with its key
 -- several prompts as rows of one card (PromptGroup): one column of buttons, one of keys
 local ROW_Y, ROW_PITCH, ROW_FACE_W, ROW_KEY_X = 48, 44, FACE_W + 16, CARD_W - 33
@@ -72,6 +73,7 @@ type View = {
 	icon: GuiObject?,
 	iconName: string,
 	holdFill: Frame,
+	big: ((ProximityPrompt) -> ())?, -- writes a shop card's big price
 	beacon: Frame,
 	beaconScale: UIScale,
 	beaconIcon: GuiObject?,
@@ -263,8 +265,10 @@ local function build(prompt: ProximityPrompt): View
 	local rimColor = rimOf(prompt, style, faceName)
 	local members = membersOf(prompt)
 	local grouped = #members > 1
-	local height = if grouped then ROW_Y + #members * ROW_PITCH + 6 else CARD_H
-	local extra = 0
+	local shop = prompt:GetAttribute("PromptShop") == true
+	local band = if shop then BAND else 0
+	local height = (if grouped then ROW_Y + #members * ROW_PITCH + 6 else CARD_H) + band
+	local extra = if shop then PRICE_W else 0
 	for _, member in members do
 		if member:GetAttribute("PromptPriced") then
 			extra = PRICE_W
@@ -360,7 +364,7 @@ local function build(prompt: ProximityPrompt): View
 	-- each action button stands on a lip, so it can sink when its key does
 	local rows = {}
 	local function addRow(member: ProximityPrompt, index: number): Row
-		local y = ROW_Y + (index - 1) * ROW_PITCH
+		local y = ROW_Y + band + (index - 1) * ROW_PITCH
 		local width = (if grouped then ROW_FACE_W else FACE_W) + extra
 		local function slab(name: string, top: number): GuiObject
 			local props = {
@@ -445,7 +449,7 @@ local function build(prompt: ProximityPrompt): View
 			parent = card,
 			text = "E",
 			size = if grouped then 36 else 56,
-			position = if grouped then UDim2.fromOffset(ROW_KEY_X + extra, y + 17) else UDim2.fromOffset(cardW - 40, 62),
+			position = if grouped then UDim2.fromOffset(ROW_KEY_X + extra, y + 17) else UDim2.fromOffset(cardW - 40, 62 + band),
 			anchor = Vector2.new(0.5, 0.5),
 			zIndex = 4,
 			onDown = sink,
@@ -467,6 +471,25 @@ local function build(prompt: ProximityPrompt): View
 	end
 	for index, member in members do
 		rows[index] = addRow(member, index)
+	end
+
+	-- a shop card's price, big enough to read across the aisle, and what it means under it
+	local big: ((ProximityPrompt) -> ())? = nil
+	if shop then
+		local well = Ui.box({ Name = "BigPrice", Position = UDim2.fromOffset(52, 40), Size = UDim2.fromOffset(cardW - 60, BAND - 10),
+			BackgroundColor3 = C.well, ZIndex = 3, Parent = card }, 7)
+		local amount, set, value = Amount.new(well, { unit = "coins", size = 34, icon = 32, align = Enum.HorizontalAlignment.Center,
+			props = { Name = "Value", Position = UDim2.fromOffset(0, 1), Size = UDim2.new(1, 0, 0, 30), ZIndex = 4 } })
+		value.ZIndex = 4
+		local note = Ui.text({ Name = "Note", Position = UDim2.fromOffset(6, 31), Size = UDim2.new(1, -12, 0, 14),
+			FontFace = Theme.Fonts.button, TextSize = 13, TextColor3 = C.soft, TextWrapped = false, ZIndex = 4, Parent = well })
+		big = function(lead: ProximityPrompt)
+			local price, status = lead:GetAttribute("ShopBig"), lead:GetAttribute("ShopStatus")
+			set(if price then Ui.number(price) else status or "", if price then "coins" else "")
+			value.TextColor3 = if not price then C.neon elseif lead:GetAttribute("ShopAfford") ~= false then C.green else C.red
+			note.Text = lead:GetAttribute("ShopNote") or ""
+			amount.Visible = true
+		end
 	end
 
 	local holdFill = Ui.box({
@@ -519,6 +542,7 @@ local function build(prompt: ProximityPrompt): View
 		icon = newIcon(iconName, 62, iconTile),
 		iconName = iconName,
 		holdFill = holdFill,
+		big = big,
 		beacon = beacon,
 		beaconScale = beaconScale,
 		beaconIcon = newIcon(iconName, 36, beacon),
@@ -628,10 +652,13 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		view.rarity.LayoutOrder = if rarity then 1 else 3
 		view.rarity.Visible = rarity ~= nil or label ~= nil
 		view.title.Text = prompt.ObjectText
+		if view.big then
+			view.big(prompt)
+		end
 		for _, row in view.rows do
 			local rowFace = faceName
 			local rowText = actionText
-			if #view.rows > 1 then
+			if #view.rows > 1 or view.big then
 				local rowStyle = Styles.resolve(row.prompt)
 				local _
 				rowFace, _, rowText = looks(row.prompt, rowStyle)
