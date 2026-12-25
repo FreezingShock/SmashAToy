@@ -239,7 +239,7 @@ def lucky(u,rar): # the average of the hugest rolls, for judging a purchase
   worth=dict(rankup=V(min(rar+1,6)),jackpot=10,mythic=V(max(rar,5))*(3 if rar>=5 else 1),bigbang=BEST[0]*BESTT[0],vault=100,divine=V(6)*3*GROW[0]*TRAIT[0])
   return 1+n*sum(f[i]*(worth[i]-1) for i in HUGE)
 def cycle(t,u,sd,r,pit,s,got=frozenset(),dry=0,even=False):
-  T=WALK['claw']+7+(3.05+.45*(DRIFT['cards']+u['dice']) if DRIFTS else 0)+1+8 # walk, aim, cards, drop and grab, reveal
+  T=WALK['claw']+7+(3.7 if DRIFTS else 0)+1+8 # walk, aim, cards, drop and grab, reveal
   q,kept,gold,more,trait,rare=grab(dict(tier=t+1),u,sd,r)
   isg=dry>=PITY
   if isg: pit[:]=[new_toy(r,t,s,True) for _ in range(PIT)]
@@ -282,6 +282,13 @@ def ev(ti,u,sd,stage=1,seed=1):
   return G/T
 # rebirths (--rebirths): goals, Stars and the tree are read from Prestige.luau. Only the perks that change
 # the time or the coins of a run a lot are played out; the others make real runs a little shorter.
+# the Arcade's looks (shared/ArcadeStages), `--looks`: eleven parts, one stage at a time, bought when a step is
+# at most a third of the purse. Counts the sales, damage and gear steps; the collection's and the crew's are not.
+LOOKS='--looks' in sys.argv
+_a=LUAU.split('Economy.Arcade = {')[1].split('\n}')[0]
+LCOST=[price(int(t),float(m)) for t,m in re.findall(r'Economy\.price\((\d), ([\d.]+)\)',_a)]
+LGIVE={k:float(v) for k,v in re.findall(r'(\w+) = ([\d.]+)',_a.split('gives = {')[1])}
+LPARTS=['sales']*7+['damage','gear','toys','crew']
 PRESTIGE=(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Prestige.luau').read_text()
 GOALS=[float(x) for x in re.search(r'Prestige\.Goals = \{([^}]*)\}',PRESTIGE).group(1).split(',')]
 GROWTH,SALE=(float(re.search(r'Prestige\.%s = ([\d.]+)'%k,PRESTIGE).group(1)) for k in ('Growth','SaleBonus'))
@@ -308,7 +315,8 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
   P=lambda k:perks.get(k,0); sale=1+SALE*number+P('sales'); run=0; off=1-P('clawCost')
   # what the tree does to the gear, as the cycle sees it
   def lift(u):
-    v=dict(u); v['dps']=u['dps']*(1+P('damage')); return v
+    v=dict(u); v['dps']=u['dps']*(1+P('damage')+LGIVE['damage']*look('damage')); return v
+  look=lambda k:sum(looks//11+(i<looks%11) for i,g in enumerate(LPARTS) if g==k) if looks else 0
   r=random.Random(seed);u=dict(claw=0,bag=0,buyer=0,magnet=start('upgrades'),core=0,frenzy=0,kind=0,dice=0);w=[max(start('weapons'),kept[0] if kept else 0)];u['dps']=dps(w);first=None;tier=int(P('startTier'));stage=1;c=start('coins');T=0;ev_=[];n=0;bonus=0;got=[0]*7;tickets=0 if BEFORE else START;pit=[new_toy(r,tier,stage) for _ in range(PIT)];got=set();dry=0;first_won=[0]*7;cache=CACHE.setdefault(sd,{});earned=[[0,0] for _ in TOYS]
   def E(ti,u,s=None):
     s=s or stage
@@ -317,7 +325,7 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
     return cache[k]
   keep,ready=0,0
   charms=[0]*7;cr=random.Random(seed+1000) # its own dice, so the rest of a run rolls the same with or without charms
-  stood={'pad','sell'}
+  stood={'pad','sell'};looks=0;lsum=[0]
   def build(c,T):
     for _ in range(3):
       open_=[i for i in BUILDS if i not in stood and all(a in stood for a in AFTER[i])][:3]
@@ -334,6 +342,10 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
       while keep<len(KCOST) and c*.34>=KCOST[keep]: c-=KCOST[keep];keep+=1;ev_.append((T/60,'keeper%d'%keep))
       if keep and T>=ready:
         dt,g=keeper(TOYS[tier],lift(u));T+=dt;ready=T+KWAIT;c+=g*(1+bonus)*sale;run+=g*(1+bonus)*sale
+    while LOOKS and looks<44 and c*.34>=LCOST[looks//11]:
+      p=LCOST[looks//11];c-=p;looks+=1;lsum[0]+=p
+      if looks%11==1: ev_.append((T/60,'look%d'%(looks//11+2)))
+      if looks%11==0: ev_.append((T/60,'allLook%d'%(looks//11+1)))
     fee=fee_of(tier,stage)
     if tickets>=1: tickets-=1; fee=0
     elif c<fee: fee=0 # broke players play Common I for free
@@ -341,7 +353,7 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
     if not BEFORE: tickets+=dt/EVERY+(r.random()<CHANCE[best])
     dry=0 if isg or best>tier or best==6 else dry+1
     if not first_won[best]: first_won[best]=T/60; ev_.append((T/60,'won%d'%(best+1)))
-    paid=g*(1+bonus)*sale*charmed(charms)-fee;c+=paid;run+=paid+fee;earned[tier][0]+=dt/60;earned[tier][1]+=paid
+    paid=g*(1+bonus)*sale*(1+LGIVE['sales']*look('sales'))*charmed(charms)-fee;c+=paid;run+=paid+fee;earned[tier][0]+=dt/60;earned[tier][1]+=paid
     if (best,won['i']) not in got: got.add((best,won['i']));bonus+=BONUS[best][0]
     if charms[best]<4 and cr.random()<CHARM:
       charms[best]+=1;c+=CHARM_FIND[best];run+=CHARM_FIND[best]
@@ -353,7 +365,7 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
       gain=lambda v:E(tier,v)-cur
       for k in UP:
         if u[k]<len(UP[k]) and (k not in AT or AT[k] in stood):
-          v=dict(u);v[k]+=1;v['dps']=dps(w,v['frenzy']);p=UP[k][u[k]]
+          v=dict(u);v[k]+=1;v['dps']=dps(w,v['frenzy']);p=UP[k][u[k]]*(1-LGIVE['gear']*look('gear'))
           # gear with a small effect is still bought once it is cheap for what the player makes
           o.append((p/max(gain(v),cur*(.006 if k in ('magnet','core','frenzy') else 1e-6)),k,p))
       # the weapon worth the most, and the next one to unlock; it comes at the best one's tier
@@ -372,7 +384,7 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
         way=sum(STAGE[tier][stage-1:])+(UNLOCK[tier+1] if tier<6 else 0)
         o.append((way/max((.35 if tier<6 else .05*(3-stage))*cur,1e-6),'sign',step))
       if not o:
-        if goal: break
+        if goal or LOOKS and looks<44 and T<maxT: break
         return T,ev_,n,earned
       _,k,p=min(o)
       if c<p: 
@@ -391,6 +403,13 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
 def runs(who):
   R=[rebirths(who[1],s*20) for s in range(4)]
   return who[0]+' minutes to each rebirth '+str([round(st.median(x)) for x in zip(*R)])
+def looked(who): # what the looks cost in play
+  name,sd=who; R=[play(sd,s) for s in range(6)]
+  at=lambda k:round(st.median(next((t for t,e in x[1] if e==k),999) for x in R))
+  rate=[sum(x[3][i][1] for x in R)/max(sum(x[3][i][0] for x in R),.01) for i in range(7)]
+  return '\n'.join(['%s Divine machine %s; coins a minute by rarity %s'%(name,at('TIER7'),[round(x) for x in rate])]+
+    ['   stage %d, %d a part: %.1f minutes at %s, %.1f at Divine; first %s, all eleven %s'%(i+2,p,p/rate[t],TOYNAMES[t],p/rate[6],at('look%d'%(i+2)),at('allLook%d'%(i+2))) for i,(p,t) in enumerate(zip(LCOST,(3,4,5,6)))])
+TOYNAMES=('Common','Uncommon','Rare','Epic','Legendary','Mythic','Divine')
 def report(who):
   name,sd=who
   R=[play(sd,s) for s in range(12)]
@@ -411,7 +430,9 @@ if __name__=='__main__':
   from multiprocessing import Pool
   print('traits and sizes',('on: average value x%.2f, health x%.2f'%MEAN) if VARIANTS else 'off')
   with Pool(3) as pool:
-    if '--rebirths' in sys.argv:
+    if LOOKS:
+      for text in pool.map(looked,[('casual',.13),('average',.08),('sharp',.045)]): print(text)
+    elif '--rebirths' in sys.argv:
       for text in pool.map(runs,[('casual',.13),('average',.08),('sharp',.045)]): print(text)
     else:
      for text in pool.map(report,[('casual',.13),('average',.08),('sharp',.045)]): print(text)

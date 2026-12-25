@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArcadeStages = require(Shared:WaitForChild("ArcadeStages"))
 local Bags = require(Shared:WaitForChild("Bags"))
 local Builds = require(Shared:WaitForChild("Builds"))
 local BuyWords = require(Shared:WaitForChild("BuyWords"))
@@ -17,7 +18,6 @@ local Drift = require(Shared:WaitForChild("Drift"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
 local Keepers = require(Shared:WaitForChild("Keepers"))
 local Pool = require(Shared:WaitForChild("Pool"))
-local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModels"))
@@ -26,6 +26,7 @@ local Traits = require(Shared:WaitForChild("Traits"))
 local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
 
 local Amount = require(script.Parent.Amount)
+local ArcadeView = require(script.Parent.ArcadeView)
 local Anim = require(script.Parent.Anim)
 local BuyButton = require(script.Parent.BuyButton)
 local Icons = require(script.Parent.Icons)
@@ -61,10 +62,11 @@ export type Entry = {
 	arrive: string, -- the word its cubes spell when it is new
 	look: string, -- changes when it looks different
 	style: string, -- how its cubes move (Shared/MorphStyles)
-	parts: () -> { UpgradeShow.Part }, -- as it stands on the podium
+	parts: () -> any, -- as it stands on the podium: UpgradeShow.Parts, or an ArcadeView.Picture
 	main: Press,
 	bulk: { price: number, what: string, act: () -> () }?, -- every level up to the next tier
 	extra: Press?,
+	stages: boolean?, -- a part of the Arcade: `level` runs over its five stages (shared/ArcadeStages) instead of the six tiers
 	-- something without levels, such as a Keeper or a kind of dice, which says this instead. `toy`: its tile
 	-- shows the toy of its id, not an icon
 	keeper: { tag: string, rank: string, color: Color3, toy: boolean? }?,
@@ -77,6 +79,14 @@ export type Section = {
 	list: ((state: any, actions: Panels.Actions, redraw: () -> ()) -> { Entry })?,
 	opens: string?, -- a window of its own instead of a list
 }
+
+-- the tier whose colors an entry wears at a level
+local function tierOf(entry: Entry, level: number): number
+	return if entry.stages then ArcadeStages.Tiers[level + 1] else Tiers.of(level, entry.max)
+end
+local function rankName(entry: Entry, tier: number): string
+	return if entry.stages and tier == 0 then ArcadeStages.name(1) else Tiers.get(tier).name
+end
 
 local ROWS = 5 -- most rows an entry may have
 
@@ -148,7 +158,7 @@ end
 local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()): { Entry }
 	local out = {}
 	local max = #Economy.Weapon.cost
-	local harder = 1 + Prestige.perk(state, "damage")
+	local harder = Rules.harder(state)
 	for _, tool in Tools.List do
 		local mine = Panels.owns(state, tool)
 		local level = Rules.toolLevel(state, tool.id)
@@ -263,7 +273,7 @@ local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 		local stand = Builds.get(Builds.Gear[id]) :: Builds.Build
 		local missing = not Builds.has(state, stand.id)
 		local main, bulk, price = climbing(state, actions, { level = level, max = #cost, cost = function(at)
-			return cost[at + 1]
+			return Rules.gearCost(state, Economy, id, at)
 		end, set = nothing }, "buy", id)
 		local rows = Upgrades.gearRows(id, level, state)
 		local bag = GearInfo.bag(id, level)
@@ -414,9 +424,55 @@ local function diceEntries(state: any, actions: Panels.Actions): { Entry }
 	return out
 end
 
+-- the Arcade itself, part by part: the same list the Blueprint Table opens
+local function arcadeEntries(state: any, actions: Panels.Actions): { Entry }
+	local out = {}
+	for _, part in ArcadeStages.List do
+		local stage = ArcadeStages.of(state, part.id)
+		local top = stage >= ArcadeStages.Top
+		local after = part.after and Builds.get(part.after)
+		local missing = not ArcadeStages.open(state, part.id)
+		local price = if missing then nil else ArcadeStages.price(part.id, stage)
+		local gives = ArcadeStages.Gives[part.gives]
+		local function share(of: number): string
+			local value = math.floor(of * 1000 + 0.5) / 10
+			return (if gives.down and value > 0 then "-" elseif value > 0 then "+" else "") .. value .. "%"
+		end
+		local shown = math.min(stage + 1, ArcadeStages.Top)
+		local rows = { row(gives.name, share(ArcadeStages.share(part.id, stage)), share(ArcadeStages.share(part.id, shown))) }
+		local all = ArcadeStages.bonus(state, part.gives)
+		if all > ArcadeStages.share(part.id, stage) then
+			table.insert(rows, row("Whole Arcade", share(all)))
+		end
+		table.insert(rows, row(`{ArcadeStages.name(shown)} parts`, `{ArcadeStages.count(state, shown)} of {#ArcadeStages.List}`))
+		table.insert(rows, row("After a rebirth", "You keep it"))
+		local main: Press
+		if missing and after then
+			main = { label = `BUILD THE {string.upper(after.name)}`, face = "grey", icon = "lock", act = nothing }
+		elseif price then
+			main = buying(state, actions, price, `MAKE IT {ArcadeStages.name(stage + 1)}`, function()
+				actions.send("upgradeArcade", part.id)
+			end)
+		else
+			main = { label = "MAXED", face = "grey", icon = "trophy", act = nothing }
+		end
+		table.insert(out, {
+			id = part.id, name = part.name, about = part.about, icon = part.icon, owned = true, level = stage - 1, max = ArcadeStages.Top - 1, stages = true,
+			price = price, locked = missing, rows = rows, arrive = "Yours", look = part.id .. stage, style = "bag",
+			perk = if top then "" else "a whole new look in your Arcade",
+			parts = function()
+				return { area = part.id, stage = stage } -- ArcadeView draws it
+			end,
+			main = main,
+		})
+	end
+	return out
+end
+
 Upgrades.Sections = {
 	{ id = "tools", label = "WEAPONS", face = "orange", icon = "hammer", list = toolEntries },
 	{ id = "gear", label = "GEAR", face = "lime", icon = "up", list = gearEntries },
+	{ id = "arcade", label = "ARCADE", face = "pink", icon = "room", list = arcadeEntries },
 	{ id = "dice", label = "DICE", face = "pink", icon = "luck", list = diceEntries },
 	{ id = "keepers", label = "KEEPERS", face = "yellow", icon = "toys", list = keeperEntries },
 	{ id = "workers", label = "WORKERS", face = "cyan", icon = "friends", opens = "workers" },
@@ -452,7 +508,7 @@ local ROW_ICONS = { Damage = "power", ["Per second"] = "speed", ["Double hits"] 
 	["Bad rolls"] = "scrap", ["Good rolls"] = "magnet", ["Rare roll a play"] = "luck", ["Divine a play"] = "trophy", ["Dice a play"] = "luck", ["Enchants most"] = "shiny" }
 
 local function tipOf(entry: Entry, coins: number): TooltipCard.Tip
-	local tier = Tiers.of(entry.level, entry.max)
+	local tier = tierOf(entry, entry.level)
 	local rows: { TooltipCard.Row } = {}
 	for _, info in entry.rows do
 		table.insert(rows, { icon = ROW_ICONS[info.name] or "level", name = info.name, value = info.now, gain = if info.next then "to " .. info.next else nil })
@@ -465,8 +521,8 @@ local function tipOf(entry: Entry, coins: number): TooltipCard.Tip
 	if keeper then
 		return { title = entry.name, kicker = if entry.owned then keeper.tag else "Not yours yet", toy = if keeper.toy then { id = entry.id } else nil, icon = if keeper.toy then nil else entry.icon, color = keeper.color, text = entry.about, rows = rows }
 	end
-	return { title = entry.name, kicker = if entry.owned then Tiers.get(tier).name elseif entry.locked then "Locked" else "Not yours yet", icon = entry.icon,
-		color = tierColor(tier), glow = tier + 1, count = if not entry.owned then nil elseif entry.level >= entry.max then "MAX" else `LV{entry.level}`,
+	return { title = entry.name, kicker = if entry.owned then rankName(entry, tier) elseif entry.locked then "Locked" else "Not yours yet", icon = entry.icon,
+		color = tierColor(tier), glow = tier + 1, count = if not entry.owned then nil elseif entry.stages then `{entry.level + 1}/{entry.max + 1}` elseif entry.level >= entry.max then "MAX" else `LV{entry.level}`,
 		text = entry.about, bar = if entry.owned then { share = entry.level / entry.max, face = Tiers.get(tier).face } else nil, rows = rows }
 end
 
@@ -504,10 +560,10 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 		if not keeper or not keeper.toy then
 			setIcon(now.icon)
 		end
-		local tier = Tiers.of(now.level, now.max)
+		local tier = tierOf(now, now.level)
 		local can = now.price ~= nil and not now.locked and coins >= now.price
 		local key = `{tier}{on}{now.owned}{can}`
-		setTag(if keeper and now.owned then keeper.tag elseif now.owned and not now.locked then (if now.level >= now.max then "MAX" else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0),
+		setTag(if keeper and now.owned then keeper.tag elseif now.owned and not now.locked then (if now.level >= now.max then "MAX" elseif now.stages then `STAGE {now.level + 1}` else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0),
 			if now.owned or now.locked then "" else "coins")
 		if key == shown then
 			return
@@ -527,7 +583,7 @@ local function newLadder(parent: Instance, compact: boolean): (Entry) -> ()
 		Size = UDim2.new(1, -16, 0, if compact then 26 else 40), ZIndex = 5, Parent = parent })
 	local names, pips = {}, {}
 	local each = 1 / Tiers.Top
-	for tier = 1, Tiers.Top do
+	for tier = 1, Tiers.Top do -- the Arcade's five stages have their own words in the same five places
 		local cell = Ui.clear({ Position = UDim2.fromScale((tier - 1) * each, 0), Size = UDim2.new(each, -4, 1, 0), Parent = holder })
 		names[tier] = Ui.text({ Size = UDim2.new(1, 0, 1, if compact then -10 else -14), FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 15,
 			TextWrapped = false, Text = Tiers.get(tier).name, Parent = cell })
@@ -538,6 +594,20 @@ local function newLadder(parent: Instance, compact: boolean): (Entry) -> ()
 	local blocks: { Frame } = {}
 	return function(entry)
 		holder.Visible = not entry.keeper
+		if entry.stages then
+			if `s{entry.level}` ~= shown then
+				shown, built = `s{entry.level}`, 0
+				for i, label in names do
+					local color = tierColor(ArcadeStages.Tiers[i])
+					local reached = i <= entry.level + 1
+					label.Text = ArcadeStages.name(i)
+					label.TextColor3 = if reached then color else C.edge:Lerp(C.text, 0.15)
+					pips[i]:ClearAllChildren()
+					Ui.box({ Position = UDim2.fromOffset(1, 0), Size = UDim2.new(1, -2, 1, 0), BackgroundColor3 = if reached then color else color:Lerp(C.well, 0.82), Parent = pips[i] }, 2)
+				end
+			end
+			return
+		end
 		if `{entry.max}:{entry.level}` == shown then
 			return
 		end
@@ -638,11 +708,15 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 					gain = if info.next then "> " .. string.gsub(info.next, ">", "") else nil })
 			end
 		end
-		local tier = Tiers.of(entry.level, entry.max)
+		local tier = tierOf(entry, entry.level)
 		if entry.level >= entry.max then
 			perk.Text = Rich.paint("COSMIC", tierColor(Tiers.Top)) .. ": as good as it gets"
 		elseif not entry.owned then
 			perk.Text = if tier > 0 then `Arrives as {Rich.paint(Tiers.get(tier).name, tierColor(tier))}, level {entry.level}` else entry.about
+		elseif entry.stages then
+			local following = tierOf(entry, entry.level + 1)
+			perk.Text = `{Rich.paint(Tiers.get(following).name, tierColor(following))} next: {entry.perk}`
+			tier = following - 1
 		else
 			perk.Text = `{Rich.paint(Tiers.get(tier + 1).name, tierColor(tier + 1))} at level {Tiers.start(tier + 1, entry.max)}: {entry.perk}`
 		end
@@ -688,7 +762,7 @@ local function newPage(section: Section, body: Frame, compact: boolean, redraw: 
 	end
 	Ui.make("UIGridLayout", { CellSize = if compact then UDim2.fromOffset(72, 66) else UDim2.fromOffset(110, 98),
 		CellPadding = UDim2.fromOffset(if compact then 8 else 12, if compact then 8 else 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
-	local stage = UpgradeStage.new(body, { position = UDim2.fromOffset(left + gap, 8), size = UDim2.new(1, -left - side - gap * 2 - 8, 1, -16) })
+	local stage = (if section.id == "arcade" then ArcadeView.new else UpgradeStage.new)(body, { position = UDim2.fromOffset(left + gap, 8), size = UDim2.new(1, -left - side - gap * 2 - 8, 1, -16) })
 	local setRim = Ui.rim(stage.root, C.edge)
 	local name = Ui.text({ Name = "Title", Position = UDim2.fromOffset(8, if compact then 6 else 16), Size = UDim2.new(1, -16, 0, if compact then 22 else 34), FontFace = Theme.Fonts.name,
 		TextScaled = true, Text = "", ZIndex = 5, Parent = stage.root })
@@ -699,7 +773,7 @@ local function newPage(section: Section, body: Frame, compact: boolean, redraw: 
 	local ladder = newLadder(stage.root, compact)
 	local card = Ui.card({ Name = "Detail", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 8),
 		Size = UDim2.new(0, side, 1, -16), BackgroundColor3 = C.dark, Parent = body }, C.blue)
-	local describe = newDetail(Ui.clear({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = card }), compact, section.id ~= "gear")
+	local describe = newDetail(Ui.clear({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = card }), compact, section.id ~= "gear" and section.id ~= "arcade")
 
 	local tiles: { [string]: (Entry, boolean, number) -> () } = {}
 	local shown: { id: string, look: string, level: number, owned: boolean }? = nil
@@ -717,9 +791,10 @@ local function newPage(section: Section, body: Frame, compact: boolean, redraw: 
 			if not on then
 				continue
 			end
-			local tier = Tiers.of(entry.level, entry.max)
+			local tier = tierOf(entry, entry.level)
 			name.Text = entry.name
 			rank.Text = if not entry.owned then "NOT YOURS YET"
+				elseif entry.stages then `{rankName(entry, tier)}  STAGE {entry.level + 1}/{entry.max + 1}`
 				else `{Tiers.get(tier).name}  LV {entry.level}/{entry.max}`
 			local keeper = entry.keeper
 			if keeper and entry.owned then
@@ -740,7 +815,7 @@ local function newPage(section: Section, body: Frame, compact: boolean, redraw: 
 				stage.evolve(entry.parts(), tier, entry.arrive, 2, entry.style)
 				detail.punch()
 			elseif entry.level > was.level then
-				if tier > Tiers.of(was.level, entry.max) then
+				if tier > tierOf(entry, was.level) then
 					stage.evolve(entry.parts(), tier, Tiers.get(tier).name, Tiers.get(tier).grand, entry.style)
 				else
 					stage.level(if entry.look == was.look then nil else entry.parts(), tier, entry.style)

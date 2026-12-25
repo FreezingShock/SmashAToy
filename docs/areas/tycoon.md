@@ -14,7 +14,7 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 - The server has every thing standing in every room and says what is built in the room's `Built` attribute. Each screen hides the rest (`Unbuilt`). A room nobody owns has no attribute and shows everything.
 - Messages about a thing that is not built are turned away by `BuildPads.allows`. Add a line there for a new thing with a message of its own.
 - `data.built` is a map of ids. Never rename an id. A save from before the buttons keeps its whole Arcade (`BEFORE` in `Builds`, frozen); it gets the arch only if its Arcade had grown enough to have one.
-- What is built stays through a rebirth, except the Toy Cannon, which is covered again.
+- What is built stays through a rebirth, except the Toy Cannon, whose button comes back.
 - The claw machine never costs more than the player has, so nobody is stuck.
 
 ## Adding a thing
@@ -37,7 +37,7 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 
 - Not seen yet: two players, and a real phone.
 - The Toy Cannon and the Rebirth Gate are not in the economy sim's buttons.
-- Left for later: looks, more room and themes for the Arcade. A look would be a second row for the same place.
+- Left for later: more room. Looks are their own system: [arcade_looks](arcade_looks.md).
 
 ## Files
 

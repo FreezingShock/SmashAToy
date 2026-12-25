@@ -22,7 +22,7 @@ Creator Hub > Analytics > Funnels shows where players stop. Steps and their name
 - Step numbers are the dashboard's key: after publishing, add steps at the end and keep names.
 - A player moves down a funnel strictly in order, since Roblox counts skipped steps as done. So a step also means every step above it: someone who never sells stays at "Broke first toy" in Onboarding.
 - Onboarding counts only players who were new. The others count everybody, so a player from before the publish fills in their reached steps on their next visit (one step a second).
-- The shop funnel counts visits to SHOP. A pop-up deal bought without opening it is not in it. It stays short of "Bought" until sales start.
+- The shop funnel counts visits to SHOP. A pop-up deal bought without opening it is not in it.
 
 ## In a test
 

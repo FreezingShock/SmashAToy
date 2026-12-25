@@ -264,7 +264,7 @@ function Leaderboard.make(parent: Frame, layout: any, over: Frame?)
 			TextColor3 = C.muted, TextWrapped = false, Text = if open[layout.kind] then "–" else "+", Parent = body })
 		arrow = sign
 		if not UserInputService.TouchEnabled then
-			KeyCap.new({ parent = body, text = "Tab", size = 22, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -28, 0.5, -2), zIndex = 3,
+			KeyCap.new({ parent = body, text = "Tab", size = 34, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -28, 0.5, -2), zIndex = 3,
 				accent = Theme.Faces.violet[3] }).bind({ Enum.KeyCode.Tab })
 		end
 		header.Activated:Connect(Leaderboard.toggle)

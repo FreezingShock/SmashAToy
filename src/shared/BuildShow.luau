@@ -34,6 +34,7 @@ BuildShow.Looks = {
 	rebirth = { time = 2.6, order = "up", tile = 0.9, whirl = 2.2 },
 	plants = { time = 1.6, order = "up", tile = 1.4, whirl = 1.2, flat = true },
 	art = { time = 2, order = "side", tile = 1.4, whirl = 0.6, flat = true },
+	blueprint = { time = 1.8, order = "up", tile = 1, whirl = 1.2 },
 	trim = { time = 2.2, order = "side", tile = 3, whirl = 0.3, flat = true },
 	arch = { time = 2, order = "up", tile = 1.6, whirl = 0.8, flat = true },
 } :: { [string]: Look }
