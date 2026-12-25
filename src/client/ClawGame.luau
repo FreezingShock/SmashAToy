@@ -25,6 +25,7 @@ local Traits = require(Shared:WaitForChild("Traits"))
 local WinFacts = require(Shared:WaitForChild("WinFacts"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 
+local Anim = require(script.Parent.Anim)
 local ClawHud = require(script.Parent.ClawHud)
 local Delivery = require(script.Parent.Delivery)
 local CombatCam = require(script.Parent.CombatCam)
@@ -429,7 +430,8 @@ end
 -- camera -----------------------------------------------------------------------------------
 
 local function viewPit(g: any)
-	view(g, Vector3.new(g.x * 0.1, 17.4, 9.6), Vector3.new(g.x * 0.08, 4.4, 1.35), 50, 6)
+	-- leans after the claw, or it would leave the top of the screen over the back row
+	view(g, Vector3.new(g.x * 0.1, 17.4, 9.6), Vector3.new(g.x * 0.08, 4.4, 1.35 + math.min(g.z, 0) * 0.22), 50.5, 6)
 end
 
 -- scenes -------------------------------------------------------------------------------------
@@ -954,26 +956,48 @@ local function stepDrift(g: any, dt: number)
 	end
 end
 
--- the claw's own trip to the picked toy
+-- The trolley on a spring to toy `g.picked`: quick, a touch past it, then still. The claw under it swings
+-- (stepSwing), the stick leans the way it goes, and the prongs draw in while it moves and spring open over the toy.
+local function glide(g: any, dt: number)
+	local prize = g.toys[g.picked]
+	local toX, toZ = Claw.limit(K, prize.x, prize.z)
+	local spring = K.Glide
+	local calm = if Anim.reduced() then 2 * math.sqrt(spring.Pull) else spring.Calm -- no overshoot with reduced motion
+	local x, z = g.x, g.z
+	local steps = math.ceil(dt * 120)
+	for _ = 1, steps do -- small steps: the same motion at 20 frames a second as at 144
+		local h = dt / steps
+		g.goX += (spring.Pull * (toX - g.x) - calm * g.goX) * h
+		g.goZ += (spring.Pull * (toZ - g.z) - calm * g.goZ) * h
+		local speed = math.sqrt(g.goX * g.goX + g.goZ * g.goZ)
+		if speed > spring.Speed then
+			g.goX, g.goZ = g.goX * spring.Speed / speed, g.goZ * spring.Speed / speed
+		end
+		g.x += g.goX * h
+		g.z += g.goZ * h
+	end
+	local speed = math.sqrt(g.goX * g.goX + g.goZ * g.goZ)
+	local share = math.min(speed / 8, 1)
+	g.stick = g.stick:Lerp(if share > 0.1 then Vector2.new(g.goX, g.goZ) / speed * share else Vector2.zero, Motion.follow(16, dt))
+	g.prong = Motion.lerp(g.prong, OPEN + (SHUT - OPEN) * 0.4 * share, Motion.follow(14, dt))
+	g.travel += math.sqrt((g.x - x) ^ 2 + (g.z - z) ^ 2)
+	if g.travel > OVER_PIT then
+		g.travel = 0
+		Fx.play("claw_motor", 1 + 0.4 * share)
+	end
+end
+
+-- once a toy is chosen: the claw is over it already or about to be, and snaps its prongs, ready to go
 local function stepTravel(g: any, dt: number)
 	local t = math.min(1, (os.clock() - g.since) / g.tripTime)
 	local prize = g.toys[g.picked]
-	-- speeds up, then runs a touch past and comes back
-	local s = if t < 0.5 then 4 * t * t * t else 1 + 2.1 * (t - 1) ^ 3 + 1.1 * (t - 1) ^ 2
-	local x, z = Claw.limit(K, Motion.lerp(g.fromX, prize.x, s), Motion.lerp(g.fromZ, prize.z, s))
-	local moved = Vector2.new(x - g.x, z - g.z)
-	g.travel += moved.Magnitude
-	g.stick = g.stick:Lerp(if moved.Magnitude > 0.001 and t < 0.7 then moved.Unit else Vector2.zero, Motion.follow(18, dt))
-	g.x, g.z = x, z
-	if g.travel > OVER_PIT then
-		g.travel = 0
-		Fx.play("claw_motor", 1 + 0.5 * t)
-	end
+	glide(g, dt)
+	g.prong = OPEN + (SHUT - OPEN) * 0.55 * math.abs(math.sin(t * math.pi * 2)) * (1 - t * 0.5)
 	g.pressed *= math.exp(-6 * dt)
 	view(g, Vector3.new(g.x * 0.35, 16, 10.6), Vector3.new(g.x * 0.45, 4.8, 0.6 + g.z * 0.35), 47, 5)
 	stepGuides(g)
 	if t >= 1 then
-		g.x, g.z = prize.x, prize.z
+		g.x, g.z, g.goX, g.goZ, g.prong = prize.x, prize.z, 0, 0, OPEN
 		g.shake = 0.18
 		Fx.play("claw_lined")
 		Particles.play("beat_good", shown[g.picked].toy.cframe.Position + Vector3.new(0, 1.4, 0), { color = Theme.Colors.gold, scale = 0.7 })
@@ -985,7 +1009,7 @@ local function travel(g: any)
 	ClawHud.landing(nil)
 	phase(g, "travel")
 	local prize = g.toys[g.picked]
-	g.fromX, g.fromZ, g.travel, g.homing = g.x, g.z, 0, false
+	g.travel = 0
 	g.tripTime = Claw.travel(K, prize.x, prize.z)
 	g.pressed = 1
 	ClawHud.setAiming(false)
@@ -1104,13 +1128,7 @@ local function stepAim(g: any, dt: number)
 		end
 		return
 	end
-	if g.homing then
-		-- from over the shaft to the toys
-		local f = Motion.follow(K.Glide, dt)
-		g.x, g.z = Motion.lerp(g.x, K.Start.x, f), Motion.lerp(g.z, K.Start.z, f)
-		g.homing = math.abs(g.x - K.Start.x) > 0.03
-	end
-	g.stick = g.stick:Lerp(Vector2.zero, Motion.follow(8, dt))
+	glide(g, dt)
 	viewPit(g)
 	stepGuides(g)
 end
@@ -1156,7 +1174,7 @@ local function open(data: any, machine: Model)
 		toys = pit.toys, shapes = shapes(), rocking = {},
 		odds = {}, facts = {}, -- by picked toy
 		price = if data.ticket then "{ticket} 1 TICKET" elseif (data.fee or 0) > 0 then "{coin} " .. Ui.number(data.fee) else nil,
-		homing = true, x = K.Hole.x, z = K.Hole.z, picked = 1, lower = K.AimLower, prong = OPEN, travel = 0,
+		goX = 0, goZ = 0, x = K.Hole.x, z = K.Hole.z, picked = 1, lower = K.AimLower, prong = OPEN, travel = 0,
 		lastX = K.Hole.x, lastZ = K.Hole.z, lastVx = 0, lastVz = 0, ax = 0, az = 0, sx = 0, sz = 0,
 		stick = Vector2.zero, pressed = 0, shake = 0, sag = 0, tipX = 0, tipZ = 0,
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = look, fov = camera.FieldOfView or 70,
@@ -1303,7 +1321,7 @@ function ClawGame.onDrift(data: any)
 		-- The server picked by itself while this screen stood still (a phone in the background): go along
 		-- with it.
 		g.picked, g.lower, g.prong = data.toy, K.AimLower, OPEN
-		g.x, g.z, g.homing = data.x, data.z, false
+		g.x, g.z, g.goX, g.goZ = data.x, data.z, 0, 0
 		ClawHud.setAiming(false)
 		drift(g)
 	end
