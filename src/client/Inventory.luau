@@ -902,7 +902,7 @@ function Inventory.shownBy(state: any): string
 	for _, bag in Bags.Special do
 		own ..= if state.special and state.special[bag.id].owned then "1" else "0"
 	end
-	local parts = { state.bag, state.bags, own, math.floor(state.bagVoxels), math.floor(state.bagValue), coresCarried(state), state.tickets or 0, state.capsules or 0, state.fuses or 0, state.workerTickets or 0,
+	local parts = { state.bag, state.bags, own, math.floor(state.bagVoxels + 1e-6), math.floor(state.bagValue), coresCarried(state), state.tickets or 0, state.capsules or 0, state.fuses or 0, state.workerTickets or 0,
 		if state.toy then `{state.toy.number}:{state.toy.left}` else "-" }
 	for _, record in state.stash do
 		table.insert(parts, `{record.number}:{record.left}`)

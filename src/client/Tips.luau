@@ -125,7 +125,7 @@ local MENU: { [string]: { text: string, rows: ((any) -> { Row })? } } = {
 	end },
 	items = { text = "Pick the toy, the bag and the weapon you want to use.", rows = function(s)
 		return { { icon = "toys", name = "Toys in line", value = `{#s.stash} of {s.stashMax}` },
-			{ icon = "bag", name = "Bag space used", value = if s.endless then Ui.number(math.floor(s.bagVoxels)) else `{Ui.number(math.floor(s.bagVoxels))} / {Ui.number(s.capacity)}` } }
+			{ icon = "bag", name = "Bag space used", value = if s.endless then Ui.number(math.floor(s.bagVoxels + 1e-6)) else `{Ui.number(math.floor(s.bagVoxels + 1e-6))} / {Ui.number(s.capacity)}` } }
 	end },
 }
 

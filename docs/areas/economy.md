@@ -31,6 +31,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 - Bag n of the 17 is level n-1 of the `bag` upgrade. Read capacity with `Rules.stat(data, economy, "bag")`, which follows the bag worn (`data.bag`, 0 = biggest). Never lower one: a save only knows how many bags were bought.
 - The three special bags (`Bags.Special`, numbers from 101: VIP, members, the `unlimited_bag` pass) are lent, not saved: `Gear.lendBags` asks ten times a second and `Rules.lend` keeps it. VIP's and the members' hold a share more than the best bag bought. An endless bag has a room of 1e9, so read `state.endless` before showing a share or "of N", and `state.load` for a full load.
+- `bagVoxels` is rarely a whole number and collects crumbs (399.9999999999991). Every place that shows it writes `math.floor(n + 1e-6)`; test with a number like that one.
 - `Bags.List` is for buying, `Bags.All` and `Bags.get(number)` for anything that may be worn.
 - `data.stash` holds the toys waiting (up to `Rules.StashMax`), the same record as `data.pad`, and is the queue on the ceiling line, front first (`ToyPad.sendNext` moves one there): an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, a new win joins the back. Picking one in ITEMS (`placeToy`) swaps it with the toy on the pad; there is no putting a toy away.
 - Every toy has a number while its player is on (`ToyPad.number`), the same on the pad and in the queue. Clients ask by it, never by position: the queue moves by itself, and a late press moved the wrong toy.
