@@ -29,7 +29,9 @@ function Uploads.load()
 		end
 		waiting += 1
 		task.spawn(function()
-			local ok, got = pcall(InsertService.LoadAsset, InsertService, id)
+			local ok, got = pcall(function()
+				return InsertService:LoadAsset(id)
+			end)
 			waiting -= 1
 			if not ok then
 				warn(`[Models] {name} ({id}) did not load, using the built-in parts: {got}`)

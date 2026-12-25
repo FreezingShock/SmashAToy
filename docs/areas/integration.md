@@ -15,6 +15,7 @@ Merging thread branches, the docs, the checks and repo tooling.
 ## Lessons
 
 - The suites run in six shares (`SHARD=2/6 bash tools/test.sh`). Shares go out in the order of the `slow` list in `tools/test.sh`, so keep that list slowest first.
+- A suite that stops half way, waiting, exits clean and looked passed: PR 480 was green on GitHub that way. The mock now fails when the suite itself waits. A suite that is suddenly fast is a warning sign.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy.
 - The mock calls its own instance methods before a service stand-in, so `CollectionService:AddTag` and `instance:AddTag` share one function there.
 - Before the cards were split, one UI card owned over 40 files and was edited in 38 commits, and its conflicts held up at least three pull requests in one night.
