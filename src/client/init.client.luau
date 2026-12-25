@@ -300,7 +300,7 @@ local frame = {
 		PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
 	end),
 	timed("ownerBoards", function()
-		OwnerBoards.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
+		OwnerBoards.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active(), Hud.ceiling())
 	end),
 	timed("nameTags", NameTags.update),
 	timed("auras", Auras.update),
