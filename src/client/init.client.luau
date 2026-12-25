@@ -21,6 +21,7 @@ local Builds = require(script.Builds)
 local Book = require(script.Book)
 local RewardsWindow = require(script.RewardsWindow)
 local Chat = require(script.Chat)
+local ChatFeed = require(script.ChatFeed)
 local ClawGame = require(script.ClawGame)
 local CannonGame = require(script.CannonGame)
 local ChuteGame = require(script.ChuteGame)
@@ -177,6 +178,7 @@ Voxels.init()
 AutoAim.init()
 Sprint.init()
 Chat.init()
+ChatFeed.start()
 
 -- claw machine --------------------------------------------------------------
 
