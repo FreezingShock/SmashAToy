@@ -3,7 +3,8 @@
 -- reach, and Prompts leaves them to this. One layout for all of them. On a computer it hangs in the world beside
 -- the thing, as the prompt that plays a machine does, and points at it; on a phone it lies along the bottom and points
 -- up at it. It moves as every prompt does (PromptBody): what it is and what the next step makes it, what you get for it,
--- how many of its steps are done, and two buttons, one step and as many as the coins reach.
+-- how many of its steps are done, and two buttons, one step and as many as the coins reach. Its look is CardKit's,
+-- as on every card at a thing: the picture on its starburst, the name on the color band, the face in the same color.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,13 +20,16 @@ local PromptStyles = require(Shared:WaitForChild("PromptStyles"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
+local ToyMachines = require(Shared:WaitForChild("ToyMachines"))
 local UpgradeStandModels = require(Shared:WaitForChild("Models"):WaitForChild("UpgradeStandModels"))
 
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
+local CardKit = require(script.Parent.CardKit)
 local ClawPath = require(script.Parent.ClawPath)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
+local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local Panorama = require(script.Parent.Panorama)
 local PromptBody = require(script.Parent.PromptBody)
@@ -54,6 +58,7 @@ type Press = { label: string, price: number, ready: boolean, act: () -> () }
 -- everything a card says; `facts` below builds it from the save
 type Facts = {
 	title: string,
+	icon: string,
 	rim: Color3,
 	now: Tag.Spec, -- what it is
 	after: Tag.Spec?, -- and what it becomes
@@ -70,7 +75,7 @@ local state: any = nil
 local near: { [ProximityPrompt]: boolean } = {} -- offered by Roblox: in reach
 -- a card on the screen: `root` stands at the thing, and `body` moves in it as every prompt does (PromptBody)
 type Card = { id: string, prompt: ProximityPrompt, root: Frame, body: PromptBody.Body, tail: { Frame }, style: PromptStyles.Style, compact: boolean,
-	since: number, drawn: string?, pad: boolean?, max: (() -> ())?, saving: { set: (number) -> (), label: TextLabel }?, price: number?,
+	since: number, drawn: string?, pad: boolean?, art: CardKit.Art?, max: (() -> ())?, saving: { set: (number) -> (), label: TextLabel }?, price: number?,
 	gui: BillboardGui?, scale: UIScale?, reach: number, -- on a computer: what it hangs in, and studs to the thing's edge
 	side: number, turned: number, faced: string?, -- 1 right of the thing or -1 left, how far it has gone there, and where its pointer points
 	x: number, y: number } -- its resting place in `root`
@@ -191,6 +196,7 @@ local function machineFacts(id: string): Facts?
 	end
 	local facts: Facts = {
 		title = if id == "claw" then "CLAW MACHINE" else machine.title,
+		icon = PromptStyles.Presets[ToyMachines.get(id).style].icon,
 		rim = colorOf(Rarity.Order[tier]),
 		now = stageTag(tier, stage),
 		after = if stop then stageTag(stop.tier, stop.stage) else nil,
@@ -237,6 +243,7 @@ local function gearFacts(id: string): Facts?
 	end
 	local facts: Facts = {
 		title = string.upper(GearInfo.name(id, level)),
+		icon = if id == "bag" then Icons.bag(level + 1) else GearInfo.List[id].icon,
 		rim = tierColor(tier),
 		now = levelTag(id, level),
 		after = if price then levelTag(id, level + 1) else nil,
@@ -264,7 +271,7 @@ local function facts(id: string): Facts?
 end
 
 -- drawing -----------------------------------------------------------------------------------------
--- The prompt cards' format without the picture: their dark plate and stepped rim, labels for what it is,
+-- The shared look of every card at a thing (CardKit): its picture on a starburst, its name on a color band. Labels for what it is,
 -- and buttons with the price on a plate and the key beside them. Everything sits on one middle line, and
 -- each part returns where the next one goes, so a missing part leaves no hole.
 
@@ -289,7 +296,7 @@ local function row(parent: Instance, name: string, x: number, y: number, width: 
 	return made
 end
 
-type Sizes = { w: number, pad: number, title: number, tag: number, word: number, plate: number, small: number, value: number,
+type Sizes = { w: number, pad: number, art: number, step: number, title: number, tag: number, word: number, plate: number, small: number, value: number,
 	button: number, action: number, gap: number }
 
 -- a row of blocks getting shorter, pointing right
@@ -393,9 +400,9 @@ local function button(body: Instance, name: string, face: string, press: Press, 
 	return act
 end
 
-local FULL: Sizes = { w = 440, pad = 18, title = 28, tag = 40, word = 21, plate = 48, small = 26, value = 28, button = 54, action = 27, gap = 13 }
-local SMALL: Sizes = { w = 512, pad = 12, title = 20, tag = 30, word = 14, plate = 34, small = 19, value = 19, button = 44, action = 20, gap = 9 }
-local LEFT = 276 -- a phone's card: the words' width, with the buttons right of them
+local FULL: Sizes = { w = 440, pad = 18, art = 104, step = 124, title = 28, tag = 36, word = 18, plate = 48, small = 26, value = 28, button = 54, action = 27, gap = 13 }
+local SMALL: Sizes = { w = 560, pad = 12, art = 68, step = 80, title = 20, tag = 30, word = 14, plate = 34, small = 19, value = 19, button = 44, action = 20, gap = 9 }
+local LEFT = 316 -- a phone's card: the words' width, with the buttons right of them
 
 -- how far the coins are, while they are short: moved in place, because they change all the time
 local function saving()
@@ -440,25 +447,38 @@ local function draw()
 	local size = if card.compact then SMALL else FULL
 	local pad = size.pad
 	local width = if card.compact then LEFT else size.w - pad * 2
-	local body = Ui.box({ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, ZIndex = 2, Parent = holder }, 9)
+	local body = Ui.box({ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = CardKit.body(said.rim), ZIndex = 2, Parent = holder }, 9)
 	for _, part in card.tail do
 		part.BackgroundColor3 = said.rim
 	end
 	Ui.rim(body, said.rim)
 	Theme.glow(body, said.rim, 24, 0.35)
 
-	-- the name in the middle, and how many steps are done in the corner
-	local inner = size.w - pad * 2
-	local side = size.title * 2 + 14
-	text(body, "Title", said.title, UDim2.fromOffset(pad + side, pad - 4), UDim2.fromOffset(inner - side * 2, size.title + 4), size.title, C.text,
-		Theme.Fonts.heading, 0.09)
-	local count = Ui.box({ Name = "Count", Position = UDim2.fromOffset(pad + inner - side + 4, pad - 3), Size = UDim2.fromOffset(side - 4, size.title + 2),
-		BackgroundColor3 = C.well, Parent = body }, 6)
-	Ui.rim(count, said.rim)
+	-- its picture, leaning out of the corner, its name on the band, and how many steps are done at the band's end
+	local faces = CardKit.faces(said.rim)
+	local top, high = 8, size.title + 8
+	local from = math.floor(size.art * 0.62)
+	local band = CardKit.band(body, from, top, size.w - from - 8, high)
+	band.paint(faces)
+	local side = size.title * 2 + 10
+	band.label.Position = UDim2.fromOffset(size.step, top + 2)
+	band.label.Size = UDim2.fromOffset(size.w - size.step - side - 20, high - 5)
+	band.label.Text = said.title
+	local count = Ui.box({ Name = "Count", Position = UDim2.fromOffset(size.w - side - 12, top + 4), Size = UDim2.fromOffset(side, high - 8),
+		BackgroundColor3 = C.well, ZIndex = 4, Parent = body }, 6)
 	text(count, "Steps", `{said.at}/{said.steps}`, UDim2.fromOffset(5, 0), UDim2.new(1, -10, 1, 0), math.floor(size.title * 0.7), C.cream, Theme.Fonts.value,
-		0.1).ZIndex = 3
-	local start = pad + size.title + size.gap
-	local y = hero(body, said, pad, start, width, size)
+		0.1).ZIndex = 5
+	local art = CardKit.art(body, -10, -12, size.art, size.art)
+	art.root.Rotation = -6
+	art.well.Size = UDim2.fromScale(1, 1)
+	art.paint(faces)
+	local picture = Icons.new(said.icon, math.floor(size.art * 0.74), art.well)
+	picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 5
+	card.art = art
+
+	local start = top + high + 9
+	local y = hero(body, said, size.step - 10, start, pad + width - size.step + 10, size)
+	y = math.max(y, size.art - 10)
 	if #said.rows > 0 then
 		y = gets(body, said, pad, y + size.gap, width, size)
 	end
@@ -686,6 +706,9 @@ function UpgradeCard.update(dt: number)
 		local card = open :: Card
 		place(card, dt)
 		PromptBody.step(card.body, dt, true, card.style, card.x, card.y)
+		if card.art and not Anim.reduced() then
+			card.art.spin(card.body.age)
+		end
 	end
 	Prompts.setCarded(if open then open.prompt else nil)
 end

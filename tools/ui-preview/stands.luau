@@ -21,6 +21,10 @@ local view = if phone then { 844, 390 } else { 1280, 720 }
 rawget(Mock.workspace.CurrentCamera, "_props").ViewportSize = roblox.Vector2.new(view[1], view[2])
 Mock.lastInput = if phone then roblox.Enum.UserInputType.Touch else nil
 Arcade.tickets = true
+-- before the client loads, or its cards are drawn without their frame art
+local images = write.images(function(name)
+	return Mock.require(Arcade.shared:FindFirstChild(name))
+end, true)
 local game = Arcade.start()
 game.enter()
 local session = Mock.require(Arcade.server.Sessions).all[game.player]
@@ -301,15 +305,10 @@ else
 end
 table.move(worded, 1, #worded, #world + 1, world)
 fs.writeDir(out)
-fs.writeFile(out .. "/sign.json", serde.encode("json", { images = write.images(function(name)
-	return Mock.require(Arcade.shared:FindFirstChild(name))
-end, true), screens = signs }))
+fs.writeFile(out .. "/sign.json", serde.encode("json", { images = images, screens = signs }))
 fs.writeFile(out .. "/world.json", serde.encode("json", { parts = world, spots = {} }))
 fs.writeFile(out .. "/film.json", serde.encode("json", { frames = frames, fps = 24, view = if cards and not film then { view[1] * 2, view[2] * 2 } else view }))
 if cards then
-	local images = write.images(function(name)
-		return Mock.require(Arcade.shared:FindFirstChild(name))
-	end, true)
 	fs.writeFile(out .. "/order.txt", table.concat(order, "\n") .. "\n")
 	for _, layer in { "under", "over" } do
 		local screens = {}

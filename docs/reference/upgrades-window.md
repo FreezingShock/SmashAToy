@@ -16,7 +16,7 @@ The six gear upgrades also stand in every Arcade (Nate): on the door wall: a Wor
 
 ## The card you walk up to
 
-`src/client/UpgradeCard.luau` draws one card for the stands beside the claw machine, Toy Drop and the Toy Cannon, and for all six gear stands. A prompt with the attribute `UpgradeCard` (`claw`, `drop`, `cannon` or `gear:<id>`) opens it.
+`src/client/UpgradeCard.luau` draws one card for the stands beside the claw machine, Toy Drop and the Toy Cannon, and for all six gear stands. A prompt with the attribute `UpgradeCard` (`claw`, `drop`, `cannon` or `gear:<id>`) opens it. Its picture, color band and face come from `CardKit`, shared with the PLAY cards and the shops' cards.
 
 - Nate's order (2026-12-23): the prompts' format without the icon, whole rarity labels, centered, and no hole where a part is missing.
 - Top to bottom: name with the steps done in the corner ("14/21"), label now and next (`Tag`), a bordered line for each number it changes, UPGRADE and MAX with their keys. No progress bar and no link at the bottom (Nate).
