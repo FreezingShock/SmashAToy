@@ -19,10 +19,10 @@ local Tools, Rules, Store, Prestige = shared("Tools"), shared("Rules"), shared("
 -- Whoever changes the words of a pass has to look at what is measured below.
 local PROMISES = {
 	double_coins = "x2 coins on every sale",
-	vip = "+25% coins, +25% power. Bigger bag, gold sign and arch",
-	titan_arms = "+50% power on every hit",
-	quick_fuse = "50% faster recharge for big tools",
-	mega_magnet = "x3 reach for picking up parts",
+	vip = "+50% coins, +50% power. Bigger bag, gold sign and arch",
+	titan_arms = "x2 power on every hit",
+	quick_fuse = "70% faster recharge for big tools",
+	mega_magnet = "x5 reach for picking up parts",
 	confetti_smash = "Confetti on every toy you finish",
 	unlimited_bag = "No limit. A bag that never fills up",
 	rainbow_claw = "Rainbow claw that changes color as it moves",
@@ -129,7 +129,7 @@ for way, measure in ways do
 	own()
 	local plain = measure()
 	check(plain > 0, way .. " pays something")
-	for id, times in { double_coins = 2, vip = 1.25, titan_arms = 1 } do
+	for id, times in { double_coins = 2, vip = 1.5, titan_arms = 1 } do
 		own(id)
 		near(measure() / plain, times, `{id}, {way}`)
 	end

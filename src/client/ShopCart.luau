@@ -208,7 +208,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 		showWithout(if full > sum then full else 0)
 		pay.setFace(if #items > 0 and not paying then "lime" else "grey")
 		pay.label.Text = if paying then "PAYING..." else "CHECK OUT"
-		local inside = Store.cart(items, view.tools, view.store.purchases, view.store.scale)
+		local inside = Store.cart(items, view.tools, view.store.purchases, view.store.tier)
 		local signs = { tostring(paying), tostring(sum), tostring(full) }
 		for i, item in items do
 			table.insert(signs, item.id .. (at[item.id] or "") .. DealCard.line(item, inside[i].contents))

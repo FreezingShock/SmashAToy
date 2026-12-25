@@ -50,7 +50,7 @@ local starter = coins()
 local whole = Economy.ToyTiers[1].value * (1 + Economy.CoreShare * (Economy.CoreBonus - 1))
 check(starter >= whole - 1 and starter <= whole + 1, "starter toy pays its value, got " .. starter)
 
-local fee = Economy.ToyTiers[1].playCost
+local fee = load("Pool").price(Economy, 1, 1) -- a play of the first machine
 local first = play(1)
 check(first.state.toy.power > 0, "the toy on the pad carries its breaking power")
 check(first.result.grade == "Mint", "the picked toy with no push is dead centre, got " .. first.result.grade)

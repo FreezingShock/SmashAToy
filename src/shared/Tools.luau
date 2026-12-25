@@ -81,10 +81,10 @@ Tools.List = {
 	{ id = "rocket", name = "Pocket Rocket", about = "Fast, far and loud", cost = 1200000, power = 35,
 		interval = 0.5, cooldown = 10, reach = 40, shape = ROUND, pieces = 18, fling = 2, delay = 0.6, kind = "rocket",
 		shake = 1.8, cut = "burrow", blast = 1 },
-	{ id = "blackhole", name = "Pocket Black Hole", about = "Sucks parts out and tosses them to you", cost = 5000000,
+	{ id = "blackhole", name = "Pocket Black Hole", about = "Sucks parts out and tosses them to you", cost = 7000000,
 		power = 55, interval = 0.5, cooldown = 15, reach = 32, shape = ROUND, pieces = 24, fling = 1, delay = 1.2,
 		kind = "void", shake = 1.2, pull = true },
-	{ id = "nuke", name = "Mini Nuke", about = "Flattens almost anything", cost = 10000000, power = 100,
+	{ id = "nuke", name = "Mini Nuke", about = "Flattens almost anything", cost = 15000000, power = 100,
 		interval = 1, cooldown = 25, reach = 40, shape = ROUND, pieces = 30, fling = 2.4, delay = 2.5, kind = "nuke",
 		shake = 3, blast = 2.4 },
 } :: { Tool }

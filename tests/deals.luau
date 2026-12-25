@@ -76,7 +76,7 @@ do
 end
 do
 	local function holds(id: string): number
-		return Store.get(id).contents[1].coins
+		return Store.contents(Store.get(id), {}, { [id] = 1 }, 1)[1].coins
 	end
 	for _, missing in { 1, 90, 101, 650, 1400, 3000, 8000 } do
 		local offer = PopupDeals.short(PopupDeals.new(0), missing, 0, yes, holds)

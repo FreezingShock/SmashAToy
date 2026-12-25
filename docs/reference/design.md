@@ -37,7 +37,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 - Capsules: one is a drop at Toy Drop ([card](../areas/drop.md)). A save starts with 2 and gets one for every third toy the player smashes, up to 99. Never sold.
 - Fuses: one is a round at the Toy Cannon ([card](../areas/cannon.md)), built for 44,000 coins once the claw machine is Mythic. Three come with it, then one for every frenzy started, up to 99. Never sold.
 - Keepers ([card](../areas/toys.md#keepers)): four toys bought for 50,000 to 1.5 million coins that rebuild 60 seconds after each smash and pay 25% of a plain toy. `python design/economy_sim.py --keepers`.
-- The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. The 17 bags hold 450 to 80,000 parts, each about 1.4 times the last and about 2 times its price, 200 coins to 9 million (Nate). VIP's holds 25% and the members' 15% more than the best bag bought; the Infinite Black Hole pass never fills. Selling happens at the counter in your own plot.
+- The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. The 17 bags hold 450 to 80,000 parts, each about 1.4 times the last and about 2 times its price, 200 coins to 14 million (Nate). VIP's holds 25% and the members' 15% more than the best bag bought; the Infinite Black Hole pass never fills. Selling happens at the counter in your own plot.
 
 ## Progression
 
@@ -48,7 +48,7 @@ A new Arcade is empty and is bought thing by thing with buttons on the floor ([c
 Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, Cosmic (`src/shared/Tiers.luau`), a fifth of the levels each. A new tier changes how the thing looks, in the menu and in the world.
 
 - **Weapons**, 20 levels each, on their own (`Economy.Weapon`). Each tier adds 5% chance of a double hit, or takes 6% off the recharge of weapons that have one. A new weapon arrives at the start of your best one's tier, and levels your best weapon already has cost a quarter on the others, so switching is never a setback.
-- **Costs**: up to 10 million (Mini Nuke).
+- **Costs**: up to 15 million (Mini Nuke).
 - **Gear**: claw, bag, buyer deal, parts magnet, Core cracker, frenzy battery (`Economy.Upgrades`).
 - **Workers** are rolled in the Worker Chute with tickets found in Cores (`Economy.Workers`): 21 kinds in seven rarities, up to 5 stars, a trait, 10 levels. Four work at once, 20 fit at first.
 - **Prices** are written as minutes of play at a rarity, `{ 5, 0.7 }` = 0.7 minutes at Legendary, times a yardstick for what a player earns there (`Economy.Income`, set below real earnings). The table is fixed: a price never follows the player's own income, so hoarding cannot change it. After a payout change, run the sim; raising `Economy.Income` to match would raise every price with it.
@@ -57,7 +57,7 @@ Arcade parts have five looks ([card](../areas/arcade_looks.md)), all Cosmic at a
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-24 with the mixed pool, simulated, not played, with a finished Arcade: `--no-builds`): an average player buys a first upgrade in about 1 minute, reaches the Uncommon machine in about 2, Rare in about 4, Divine in about 54, first wins a Divine toy in about 70, has a weapon at the top level in about 98 and everything in about 105 (medians of 24 runs). The longest wait between purchases is about 5 minutes. A first rebirth takes about 92 minutes, the next ones about 60, the eighth about 80 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; walking times are assumed.
+Pacing (`design/economy_sim.py --quick`, 2026-12-25 rebalance, simulated, not played): an average player buys the first upgrade at once, reaches the Uncommon machine in about 3 minutes, Rare in about 12, Epic 26, Legendary 50, Mythic 80, Divine in about 2.5 hours and has everything after about 6. A first rebirth takes about 4 hours, the next ones about 2.5 (`--rebirths`). `--levels` prints every level of all three machines: odds, average rarity, typical and average sale, play cost and profit. The script counts walking, frenzies, workers, Toy Drop, Toy Cannon and the collection book, but not double hits; walking times are assumed.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 1%, Mythic 1.25%, Divine 1.5% (about +59% for all 63 toys; adding toys to a rarity lowers its share, so the whole set stays worth the same). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 

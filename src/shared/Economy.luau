@@ -22,17 +22,18 @@ Economy.Start = {
 }
 
 Economy.ToyTiers = {
-	-- playCost = coins for one go on the claw
+	-- playCost = coins for one go on the claw: about a tenth to a fifth of what a typical toy from that machine
+	-- sells for, so a play always pays for itself (python design/economy_sim.py --levels shows every level)
 	-- the claw machine goes stage 1, 2, 3, then the next rarity: stageCost = price of stages 2 and 3,
 	-- unlockCost = price of this rarity once the one before it is at stage 3
 	-- value = coins for all parts at x1.0, health = base breaking power, voxels = target solid voxel count
-	{ value = 120, health = 75, voxels = 200, rarity = "Common", unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
-	{ value = 420, health = 190, voxels = 300, rarity = "Uncommon", unlockCost = 300, stageCost = { 250, 400 }, playCost = 25 },
-	{ value = 1100, health = 600, voxels = 430, rarity = "Rare", unlockCost = 650, stageCost = { 1300, 2000 }, playCost = 65 },
-	{ value = 3100, health = 1800, voxels = 640, rarity = "Epic", unlockCost = 3500, stageCost = { 4800, 7200 }, playCost = 170 },
-	{ value = 8400, health = 5400, voxels = 850, rarity = "Legendary", unlockCost = 52000, stageCost = { 75000, 110000 }, playCost = 450 },
-	{ value = 22000, health = 16000, voxels = 1100, rarity = "Mythic", unlockCost = 220000, stageCost = { 280000, 420000 }, playCost = 1150 },
-	{ value = 60000, health = 48000, voxels = 1400, rarity = "Divine", unlockCost = 600000, stageCost = { 450000, 670000 }, playCost = 2900 },
+	{ value = 120, health = 75, voxels = 200, rarity = "Common", unlockCost = 0, stageCost = { 60, 100 }, playCost = 20 },
+	{ value = 420, health = 190, voxels = 300, rarity = "Uncommon", unlockCost = 400, stageCost = { 700, 1100 }, playCost = 150 },
+	{ value = 1100, health = 600, voxels = 430, rarity = "Rare", unlockCost = 3000, stageCost = { 5000, 8000 }, playCost = 600 },
+	{ value = 3100, health = 1800, voxels = 640, rarity = "Epic", unlockCost = 18000, stageCost = { 30000, 45000 }, playCost = 2200 },
+	{ value = 8400, health = 5400, voxels = 850, rarity = "Legendary", unlockCost = 140000, stageCost = { 180000, 260000 }, playCost = 9000 },
+	{ value = 22000, health = 16000, voxels = 1100, rarity = "Mythic", unlockCost = 900000, stageCost = { 900000, 1400000 }, playCost = 36000 },
+	{ value = 60000, health = 48000, voxels = 1400, rarity = "Divine", unlockCost = 5000000, stageCost = { 4000000, 7000000 }, playCost = 150000 },
 }
 -- The rarities past Divine (Rarity.Beyond), in order: tiers 8 to 15. No machine is one. A toy of one comes
 -- from a Divine machine, one in `oneIn` toys it puts out, once the player has rebirthed `rebirths` times (0: no rebirth needed).
@@ -78,7 +79,7 @@ Economy.Pool = {
 	-- what every toy from a machine pays on top, by rarity and stage: the best machines give few top toys.
 	-- Never less on a later stage of the same rarity: the UPGRADE card shows it (tests/claw_machines)
 	pay = {
-		{ 1, 1, 1 }, { 1.25, 1.25, 1.25 }, { 1.2, 1.2, 1.2 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.15, 1.15 }, { 1.3, 1.35, 1.45 }, { 2.4, 2.6, 2.9 },
+		{ 1, 1, 1 }, { 1.25, 1.25, 1.25 }, { 1.2, 1.2, 1.2 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.3, 1.5 }, { 1.3, 1.55, 1.85 }, { 2.4, 3.1, 4 },
 	},
 	ease = 1.5, -- each rarity above the machine's own is only this much tougher to break
 	stay = 3, -- plays a toy above the machine's rarity waits in the claw before it leaves
@@ -103,7 +104,7 @@ Economy.Drop = {
 	start = 2,
 	every = 3, -- toys smashed by the player for one capsule
 	max = 99,
-	priceShare = 0.4, -- its stages and rarities cost this share of the claw machine's
+	priceShare = 0.25, -- its stages and rarities cost this share of the claw machine's
 	chute = { 0, 12 }, -- the first and last column the chute can let go over: wall to wall
 	sweep = 1.5, -- seconds from one end to the other
 	-- between the chute and the fall the player's dice roll (Economy.Drift, deck "drop")
@@ -123,7 +124,7 @@ Economy.Drop = {
 Economy.Cannon = {
 	needs = 6, -- the claw machine's rarity before it can be built (Mythic)
 	build = 44000, -- its button, which builds it as Legendary I (Nate, 2026-12-23)
-	priceShare = 1.2, -- later stages and rarities cost this share of the claw machine's
+	priceShare = 0.5, -- later stages and rarities cost this share of the claw machine's
 	start = 3, -- fuses waiting when it is built
 	max = 99,
 	balls = 3, -- for one fuse; the first toy hit ends the round
@@ -203,13 +204,13 @@ Economy.AnnounceOneIn = 400 -- a win at least this rare is told to the whole ser
 -- Coins only, so sets never stack onto the sell bonus above.
 Economy.CodexRewards = {
 	toys = {
-		Common = { 30, 120 },
-		Uncommon = { 90, 330 },
-		Rare = { 400, 1400 },
-		Epic = { 1100, 3800 },
-		Legendary = { 3000, 10000 },
-		Mythic = { 8000, 27000 },
-		Divine = { 20000, 70000 },
+		Common = { 100, 400 },
+		Uncommon = { 300, 1200 },
+		Rare = { 1500, 5000 },
+		Epic = { 4000, 13000 },
+		Legendary = { 10000, 35000 },
+		Mythic = { 30000, 100000 },
+		Divine = { 70000, 250000 },
 		Astral = { 50000, 150000 },
 		Primal = { 120000, 375000 },
 		Abyssal = { 300000, 900000 },
@@ -219,16 +220,16 @@ Economy.CodexRewards = {
 		Cosmic = { 13000000, 40000000 },
 		Singularity = { 33000000, 100000000 },
 	},
-	tools = { 500, 5000 },
-	machines = { 100, 500 },
+	tools = { 1700, 17000 },
+	machines = { 350, 1700 },
 }
 
 -- Charms (Charms.luau): how many Cores hold one, the coins a full row pays once (about 6 minutes of its
 -- rarity's income), and what finding one pays on the spot (about one). Their powers are in Charms.luau.
 Economy.Charms = {
 	chance = 1 / 8,
-	coins = { Common = 850, Uncommon = 2400, Rare = 8700, Epic = 33000, Legendary = 96000, Mythic = 260000, Divine = 1000000 },
-	find = { Common = 140, Uncommon = 400, Rare = 1500, Epic = 5500, Legendary = 16000, Mythic = 44000, Divine = 170000 },
+	coins = { Common = 3000, Uncommon = 9000, Rare = 30000, Epic = 100000, Legendary = 360000, Mythic = 1200000, Divine = 4200000 },
+	find = { Common = 500, Uncommon = 1500, Rare = 5000, Epic = 17000, Legendary = 60000, Mythic = 200000, Divine = 700000 },
 }
 
 -- What a player on each rarity typically earns in a minute by hand, Common to Divine, traits and sizes
@@ -269,9 +270,9 @@ Economy.Builds = {
 } :: { [string]: number }
 
 -- The Arcade's looks (shared/ArcadeStages): what a part costs to reach stage 2, 3, 4 and 5, the same for every
--- part, and what each step adds. All eleven together cost about 180 million: the long goal after the machines.
+-- part, and what each step adds. All eleven together cost about 260 million: the long goal after the machines.
 Economy.Arcade = {
-	cost = { Economy.price(4, 3), Economy.price(5, 6), Economy.price(6, 15), Economy.price(7, 18) } :: { number },
+	cost = { Economy.price(4, 3), Economy.price(5, 6), Economy.price(6, 15), Economy.price(7, 25) } :: { number },
 	gives = { sales = 0.01, damage = 0.025, gear = 0.025, toys = 0.02, crew = 0.025 } :: { [string]: number },
 }
 
@@ -297,7 +298,7 @@ Economy.Weapon = {
 		{ 1, 0.6 }, { 1, 1.8 }, { 1, 4 }, { 2, 3 },
 		{ 3, 2 }, { 3, 4.4 }, { 4, 2.94 }, { 5, 1.67 },
 		{ 5, 3.67 }, { 6, 2.1 }, { 6, 4 }, { 7, 2.14 },
-		{ 7, 3.57 }, { 7, 5.71 }, { 7, 8.57 }, { 7, 12.86 },
+		{ 7, 5 }, { 7, 7.86 }, { 7, 12.14 }, { 7, 17.14 },
 	},
 	damage = { 10, 14, 21, 30, 44, 64, 93, 135, 195, 283, 411, 596, 864, 1253, 1816, 2633, 3818, 4770, 5960, 7450, 9310 },
 	-- levels your best weapon already has cost this share on the others, so trying a new one is cheap
@@ -317,17 +318,17 @@ Economy.Upgrades = {
 		-- times how far off a toy's middle still counts (Economy.Qte)
 		reach = { 1, 1.06, 1.12, 1.18, 1.24, 1.3, 1.36, 1.42, 1.48, 1.53, 1.58, 1.63, 1.69, 1.75, 1.81, 1.87 },
 	},
-	-- 17 bags: each holds about 1.4 times the last and costs about 2 times as much, up to 9 million (Nate: further apart)
+	-- 17 bags: each holds about 1.4 times the last and costs about 2 times as much, up to 14 million (Nate: further apart)
 	bag = {
 		price = { { 1, 0.4 }, { 1, 1 }, { 1, 2.4 }, { 1, 5 }, { 2, 3.33 }, { 3, 2 }, { 3, 4 }, { 4, 2.35 },
-			{ 4, 4.71 }, { 5, 2.5 }, { 5, 5 }, { 6, 3 }, { 7, 1.71 }, { 7, 3.43 }, { 7, 6.86 }, { 7, 12.86 } },
+			{ 4, 4.71 }, { 5, 2.5 }, { 5, 5 }, { 6, 3 }, { 7, 1.71 }, { 7, 4.29 }, { 7, 10 }, { 7, 20 } },
 		-- a whole toy of the rarity you are on fits in the bag you have by then (see ToyTiers voxels). Never lower one:
 		-- a save only knows how many bags were bought
 		capacity = { 450, 650, 900, 1250, 1750, 2400, 3300, 4500, 6200, 8500, 11500, 16000, 22000, 30000, 42000, 58000, 80000 },
 	},
 	buyer = {
 		price = { { 1, 0.5 }, { 1, 1.2 }, { 1, 3 }, { 2, 2 }, { 2, 4 }, { 3, 2.4 }, { 3, 5 }, { 4, 3.53 },
-			{ 5, 2 }, { 5, 4.17 }, { 6, 2.5 }, { 6, 4 }, { 7, 1.71 }, { 7, 2.57 }, { 7, 4 } },
+			{ 5, 2 }, { 5, 4.17 }, { 6, 2.5 }, { 6, 4 }, { 7, 2.14 }, { 7, 3.57 }, { 7, 5.71 } },
 		sellMultiplier = { 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5 },
 	},
 	magnet = {
