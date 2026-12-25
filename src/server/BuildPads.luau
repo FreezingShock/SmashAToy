@@ -32,6 +32,7 @@ function BuildPads.buy(session: Session, id: string): boolean
 	if not Builds.ready(data, id, vip) then
 		return false
 	end
+	local places = Workers.places(data)
 	if id == "cannon" then
 		local step = Cannon.upgradePath(data, Economy)[1]
 		if not step or not Cannon.upgradeTo(data, Economy, step.index) then
@@ -42,7 +43,8 @@ function BuildPads.buy(session: Session, id: string): boolean
 	elseif not Rules.build(data, id, vip) then
 		return false
 	end
-	for _, worker in Workers.fillStations(data) do -- only a station makes a free place
+	-- only a new station takes someone on, and one for the place it adds: the rest stay as the player left them
+	for _, worker in Workers.fillStations(data, Workers.places(data) - places) do
 		Sessions.toast(session.player, `{worker.name} started work at your new station!`, "good", { kind = "crewJoined" })
 	end
 	Room.refresh(session) -- also tells the clients
