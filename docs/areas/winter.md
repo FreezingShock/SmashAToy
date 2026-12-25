@@ -40,7 +40,6 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 | `src/shared/Models/WinterMeshes.luau` | Made by the bake: each mesh's place and size |
 | `src/server/WinterMesh.luau` | A prop as its meshes, once they are imported |
 | `src/server/WinterWear.luau` | Scarves and Santa hats on the cast and the statues |
-| `tools/winter/` | Previews of the kit, props and hall; the mesh bake |
 | `tools/winter/` | Previews of the kit and the hall; `meshes.py` models the snowflake and the icicle bunches |
 
 ## Lessons
