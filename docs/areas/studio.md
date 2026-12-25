@@ -14,6 +14,7 @@ Running and testing the game in real Roblox Studio. One thread at a time, the on
 
 ## Lessons
 
+- `screen_capture` leaves out on-screen particles (`ParticleEmitter2D`). Take a picture of the Studio window.
 - The coin emoji (U+1FA99) draws as blank space in Roblox fonts. Write "coins" or use `Ui.coins`.
 - Fonts loaded by asset id show a plain fallback for about a second.
 - On Nate's Windows PC an npm `rojo` 7.7.1 comes before Rokit's on PATH. `tools/studio/sync.sh` picks the right one. Studio's Creator Store Rojo plugin works with it, so don't also run `rojo plugin install` there.

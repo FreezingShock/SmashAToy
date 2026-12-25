@@ -51,6 +51,7 @@ local React = require(script.React)
 local RainbowClaw = require(script.RainbowClaw)
 local Rebirth = require(script.Rebirth)
 local Panorama = require(script.Panorama)
+local Particles = require(script.Particles)
 local Preload = require(script.Preload)
 local PlayerPlates = require(script.PlayerPlates)
 local PurchaseReveal = require(script.PurchaseReveal)
@@ -138,6 +139,7 @@ Ui.onPress = function()
 	end
 end
 Preload.start(Theme.Fonts)
+Particles.sharpen(Preload.loaded)
 Hud.onShow = Guide.show
 Hud.init(send, Weapons.use)
 Map.init()
