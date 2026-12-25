@@ -89,7 +89,7 @@ local LAYOUT = {
 local AHEAD, A_FRAME, GLIDE = 260, 2, 0.35
 -- Cards out of sight are built after the page is up, this many a frame: all of them at once was the hitch of opening
 -- ODDS and BOOK. One that comes on screen is built there and then.
-local CARDS_A_FRAME = 3
+local CARDS_A_FRAME = 6
 
 -- a card or button's two looks: its own color, or the same in the dark
 function BookPage.shades(color: Color3, lit: boolean): (Color3, Color3)
