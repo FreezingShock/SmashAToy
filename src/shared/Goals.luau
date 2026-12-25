@@ -268,13 +268,4 @@ function Goals.unlock(s: any): Unlock?
 	return best
 end
 
--- The line over the guide card that keeps that in sight: from the first claw win on, except while the
--- card itself is asking to buy it.
-function Goals.saving(s: any, goal: Goal?): Unlock?
-	if unplayed(s) or not goal or goal.target == "clawUp" or goal.action == "home" then
-		return nil
-	end
-	return Goals.unlock(s)
-end
-
 return Goals

@@ -70,7 +70,7 @@ Built from git history: PR titles are what players read. Versions: [changelog](.
 | `src/client/Menu.luau` | Title screen |
 | `src/client/Sight.luau` | PLAY's flight, clear of walls |
 | `src/first/Loading.client.luau` | The loading screen, from ReplicatedFirst |
-| `src/client/TitlePages.luau` | HOW TO PLAY and PROGRESS, the title screen's own pages |
+| `src/client/TitlePages.luau` | HOW TO PLAY, the title screen's own page (PROGRESS is `RoadWindow`, on the play screen's card) |
 | `src/client/Panorama.luau` | The camera tour behind it |
 | `src/shared/Tour.luau` | Pure: the tour's stops |
 | `src/client/Changelog.luau` | The changelog window, from the title screen |
