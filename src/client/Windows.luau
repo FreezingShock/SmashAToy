@@ -12,6 +12,7 @@ local AwayWindow = require(script.Parent.AwayWindow)
 local Book = require(script.Parent.Book)
 local Changelog = require(script.Parent.Changelog)
 local ClawMenu = require(script.Parent.ClawMenu)
+local Controls = require(script.Parent.Controls)
 local ChuteMenu = require(script.Parent.ChuteMenu)
 local ClawPath = require(script.Parent.ClawPath)
 local CannonMenu = require(script.Parent.CannonMenu)
@@ -80,16 +81,16 @@ local BUILD: { [string]: Build } = {
 	changelog = Changelog.panel, -- from the title screen
 }
 
--- the menu tray, in order; a button without `opens` takes the player home
+-- the menu tray, in order; a button without `opens` takes the player home. `key` is its keyboard key.
 Windows.Buttons = {
-	{ text = "SHOP", face = "pink", icon = "shop", opens = "shop" },
-	{ text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
-	{ text = "ODDS", face = "cyan", icon = "claw", opens = "machine" },
-	{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
-	{ text = "WORKERS", face = "blue", icon = "friends", opens = "workers" },
-	{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
-	{ text = "REWARDS", face = "mint", icon = "gift", opens = "rewards" },
-	{ text = "MY ARCADE", face = "lime", icon = "room" },
+	{ text = "SHOP", key = Controls.Menu.shop, face = "pink", icon = "shop", opens = "shop" },
+	{ text = "UPGRADES", key = Controls.Menu.upgrades, face = "yellow", icon = "up", opens = "upgrades" },
+	{ text = "ODDS", key = Controls.Menu.odds, face = "cyan", icon = "claw", opens = "machine" },
+	{ text = "BOOK", key = Controls.Menu.book, face = "violet", icon = "book", opens = "book" },
+	{ text = "WORKERS", key = Controls.Menu.workers, face = "blue", icon = "friends", opens = "workers" },
+	{ text = "ITEMS", key = Controls.Menu.items, pad = "Y", face = "orange", icon = "bag", opens = "items" },
+	{ text = "REWARDS", key = Controls.Menu.rewards, face = "mint", icon = "gift", opens = "rewards" },
+	{ text = "MY ARCADE", key = Controls.Menu.home, face = "lime", icon = "room" },
 }
 
 -- a window that not everybody has (server/OwnerKit)

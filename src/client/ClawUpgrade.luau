@@ -16,6 +16,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local ClawGame = require(script.Parent.ClawGame)
 local CombatCam = require(script.Parent.CombatCam)
+local Controls = require(script.Parent.Controls)
 local CannonGame = require(script.Parent.CannonGame)
 local DropGame = require(script.Parent.DropGame)
 local Fx = require(script.Parent.Fx)
@@ -41,7 +42,7 @@ local KINDS: { [string]: { name: string, find: (string?) -> Model?, models: any,
 }
 
 type Show = { data: any, show: MorphShow.Show, plan: any, started: number, origin: CFrame, listener: RBXScriptConnection, tell: boolean? }
-type Watch = { show: Show, from: CFrame, fov: number, side: number, ending: number?, input: RBXScriptConnection }
+type Watch = { show: Show, from: CFrame, fov: number, side: number, ending: number?, input: RBXScriptConnection, hint: Controls.Hint }
 
 local shows: { [Instance]: Show } = {}
 local watch: Watch? = nil
@@ -71,6 +72,7 @@ local function endWatch()
 		return
 	end
 	watch = nil
+	w.hint.root:Destroy()
 	w.input:Disconnect()
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = w.fov
@@ -118,7 +120,11 @@ local function beginWatch(show: Show, machine: Instance)
 	setFrozen(true)
 	Hud.setBusy(true)
 	Prompts.setHidden("clawUpgrade", true)
+	local page, compact = Hud.stage()
+	local hint = Controls.hint(page, { compact = compact })
+	hint.set({ { "action", "skip" } })
 	watch = {
+		hint = hint,
 		show = show,
 		from = camera.CFrame,
 		fov = camera.FieldOfView,
