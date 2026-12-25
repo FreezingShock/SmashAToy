@@ -42,7 +42,7 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
 | `src/server/Lineup.luau` | Every model in labelled lines, for looking over in Studio |
 | `assets/models/` | Studio-built replacements, `<id>.rbxm` |
-| `art/meshes/` | The first claw machine mesh, unused |
+| `art/meshes/` | Meshes to upload ([how](../guides/uploading.md)): `winter/`; the first claw machine, unused |
 | `art/source/machines.py` | Renders the game's own model specs |
 | `art/source/store.py` | Roblox page icon and thumbnail ([store page](../reference/store-page.md)) |
 | `art/source/storefront.py` | The page set: four icons, ten thumbnails, with and without the title |
