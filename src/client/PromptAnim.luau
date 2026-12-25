@@ -28,8 +28,9 @@ local ENTER: { [string]: (number) -> Pose } = {
 	drop = function(p)
 		return pose(0, -90 * (1 - backOut(p)), math.min(1, p * 3), 14 * (1 - p) * math.sin(p * 9))
 	end,
+	-- a third of a turn: more than that moved its corners 40 pixels a frame, which reads as stutter at 60 fps
 	spin = function(p)
-		return pose(0, 0, backOut(p), 200 * (1 - p) ^ 2)
+		return pose(0, 0, backOut(p), 120 * (1 - p) ^ 2)
 	end,
 }
 
@@ -43,7 +44,7 @@ local EXIT: { [string]: (number) -> Pose } = {
 		return pose(0, -100 * backIn(g), 1 - g * g * g, -10 * g * math.sin(g * 8))
 	end,
 	spin = function(g)
-		return pose(0, 0, 1 - backIn(g), -220 * g * g)
+		return pose(0, 0, 1 - backIn(g), -90 * g * g)
 	end,
 }
 

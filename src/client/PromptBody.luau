@@ -15,13 +15,9 @@ local C = Theme.Colors
 
 local PromptBody = {}
 
-local OPEN_TIME, CLOSE_TIME = 0.42, 0.24
 -- The most one frame moves a card that is arriving or leaving. The frame that builds a card is a long one, and
 -- without this its length was taken out of the animation: the card jumped a third of the way in.
 local MAX_STEP = 1 / 30
--- Growing and shrinking goes through this many sizes. Roblox draws a card's letters again for every new size, so
--- a card that grows smoothly paid for all its words on every frame.
-local SIZES = 16
 local SETTLE = 0.6 -- seconds the waiting sway takes to come in, so a card that lands does not twitch
 local SPARKS = 10
 local TAIL = { 28, 18, 8 } -- the pointer's blocks, from the card out
@@ -29,8 +25,8 @@ local SMALL = 330 -- a card wider than this sways less, so its edges travel as f
 
 -- Every prompt moves the same (Nate): on a computer or console it spins in and bobs; on a phone or tablet, where a
 -- turning card would cover the screen, it drops in and swings.
-type Motion = { enter: string, idle: string }
-local BIG: Motion, TOUCH: Motion = { enter = "spin", idle = "bob" }, { enter = "drop", idle = "swing" }
+type Motion = { enter: string, idle: string, open: number, close: number } -- the last two in seconds
+local BIG: Motion, TOUCH: Motion = { enter = "spin", idle = "bob", open = 0.5, close = 0.3 }, { enter = "drop", idle = "swing", open = 0.42, close = 0.24 }
 
 function PromptBody.motion(): Motion
 	return if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then TOUCH else BIG
@@ -133,19 +129,19 @@ end
 function PromptBody.step(body: Body, dt: number, wantOpen: boolean, x: number?, y: number?, held: boolean?)
 	local before = body.open
 	body.age += dt
+	if before <= 0 then
+		body.motion = PromptBody.motion()
+	end
 	if not (wantOpen and before >= 1) then
 		dt = math.min(dt, MAX_STEP)
 	end
-	body.open = math.clamp(before + if wantOpen then dt / OPEN_TIME else -dt / CLOSE_TIME, 0, 1)
+	body.open = math.clamp(before + if wantOpen then dt / body.motion.open else -dt / body.motion.close, 0, 1)
 	local card = body.card
 	card.Visible = body.open > 0
 	if body.open <= 0 then
 		return
 	end
 
-	if before <= 0 then
-		body.motion = PromptBody.motion()
-	end
 	local target
 	local style = body.motion
 	if wantOpen then
@@ -178,11 +174,11 @@ function PromptBody.step(body: Body, dt: number, wantOpen: boolean, x: number?, 
 	local punch = if since < 0.3 then math.sin(since / 0.3 * math.pi) else 0
 	card.Position = UDim2.new(0.5, pose.x + (x or 0), 0.5, pose.y + (y or 0))
 	card.Rotation = pose.rot
-	local size = math.round(pose.scale * SIZES) / SIZES
+	local size = if math.abs(pose.scale - 1) < 0.002 then 1 else pose.scale -- the glide never quite arrives
 	body.scale.Scale = body.base * size * (1 - 0.12 * punch) * (if held then 0.95 else 1)
 
 	-- a burst when it opens, and another when it is used
-	local burst = math.min(if wantOpen then (body.open * OPEN_TIME) / 0.4 else 1, 1)
+	local burst = math.min(if wantOpen then (body.open * body.motion.open) / 0.4 else 1, 1)
 	if since < 0.4 then
 		burst = since / 0.4
 	end
