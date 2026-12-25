@@ -25,7 +25,7 @@ do
 	player.clawStage = 3
 	check(Rules.playFee(player, Economy, 1) == 0, "at any stage of the first machine")
 	check(not Rules.buy(data, Economy, "claw"), "cannot buy without coins")
-	data.coins = 1e7
+	data.coins = 1e9
 	while Rules.buy(data, Economy, "claw") do
 	end
 	check(data.upgrades.claw == #Economy.Upgrades.claw.cost, "the claw caps at max level")

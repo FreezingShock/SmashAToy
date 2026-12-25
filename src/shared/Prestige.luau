@@ -12,7 +12,7 @@ local Prestige = {}
 
 Prestige.Tier = 7 -- the machine a run has to reach: Divine
 -- coins to earn in one run, for the first rebirth on; after the last, each asks `Growth` times more
-Prestige.Goals = { 100e6, 110e6, 150e6, 210e6, 280e6, 360e6 }
+Prestige.Goals = { 1000e6, 1100e6, 1500e6, 2100e6, 2800e6, 3600e6 }
 Prestige.Growth = 1.2
 Prestige.SaleBonus = 0.25 -- on every sale, for each rebirth; added up, never multiplied together
 

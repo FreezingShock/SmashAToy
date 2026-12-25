@@ -248,7 +248,7 @@ end
 
 -- a tool the buyer already owns turns into this much Double Fizz instead
 local function insteadOf(cost: number): number
-	return if cost >= 5000000 then 240 elseif cost >= 200000 then 120 else 60
+	return if cost >= 50000000 then 240 elseif cost >= 2000000 then 120 else 60
 end
 
 -- What this buyer gets, with owned tools already swapped and equal things added up.

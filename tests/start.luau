@@ -11,7 +11,7 @@ end
 local Rules = Arcade.load("Rules")
 
 local data = Rules.newData()
-check(data.coins == 50 and data.toolLevels.hammer == 4 and data.upgrades.magnet == 3, "a new player starts ahead")
+check(data.coins == 500 and data.toolLevels.hammer == 4 and data.upgrades.magnet == 3, "a new player starts ahead")
 check(Rules.neverPlayed(data), "and still counts as never played")
 check(Rules.spent(data, Economy) == 0, "starting levels were not paid for")
 check(Rules.storeStage(data, { 1 }) == 0, "and do not decorate the store")

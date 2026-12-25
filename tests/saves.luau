@@ -30,7 +30,11 @@ end
 
 function saves.rules(check, Rules, Economy)
 	local part = Rules.load({ version = 1, coins = 50, won = { sir_quackers = 2 } }, Economy)
-	check(part.version == Rules.VERSION and part.coins == 50 and part.won.sir_quackers == 2, "a partial save loads")
+	check(part.version == Rules.VERSION and part.coins == 500 and part.won.sir_quackers == 2, "a partial save loads")
+	-- version 3: every price went up ten times, and so do the coins a save holds
+	local rich = Rules.load({ version = 2, coins = 7, earned = 8, run = 9, paidCoins = 2, bagValue = 3, bestPayout = 4 }, Economy)
+	check(rich.coins == 70 and rich.earned == 80 and rich.run == 90 and rich.paidCoins == 20 and rich.bagValue == 30 and rich.bestPayout == 40, "coins grew with the prices")
+	check(Rules.load(rich, Economy).coins == 70, "once only")
 	check(next(part.seen) == nil and next(part.claimed) == nil, "missing fields get their defaults")
 
 	-- a plain new field needs only newData: it is kept, and a wrong type falls back to the default
