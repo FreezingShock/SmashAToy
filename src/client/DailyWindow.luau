@@ -189,13 +189,17 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 				ticked = 0
 				actions.warn("That took too long. Try it again.", { kind = "info" })
 			end,
-			done = function()
+			leaving = function()
 				scene = nil
+				if window.Parent then
+					page.Visible, foot.Visible, top.Visible, close.root.Visible = true, true, true, true
+					draw(last)
+				end
+			end,
+			done = function()
 				if not window.Parent then
 					return
 				end
-				page.Visible, foot.Visible, top.Visible, close.root.Visible = true, true, true, true
-				draw(last)
 				if last and not last.rewards.daily.ready then
 					task.delay(STAY, function()
 						if window.Parent and not DailyWindow.opening() then

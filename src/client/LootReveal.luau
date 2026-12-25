@@ -71,6 +71,7 @@ export type Show = {
 	failed: (() -> ())?, -- which never answered
 	button: (() -> string?)?, -- the last button's words, asked when it comes
 	use: { text: string, press: () -> () }?, -- a second button, to use what was inside right away
+	leaving: (() -> ())?, -- it starts to fade: what is under it comes back into view
 	done: (() -> ())?,
 }
 export type Scene = {
@@ -278,6 +279,9 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 			return
 		end
 		gone = true
+		if show.leaving then
+			show.leaving()
+		end
 		if before and before:IsDescendantOf(game) then
 			Ui.select(before)
 		end
