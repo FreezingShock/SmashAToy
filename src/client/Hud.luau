@@ -24,6 +24,7 @@ local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
 local CannonMenu = require(script.Parent.CannonMenu)
 local Chat = require(script.Parent.Chat)
+local ChatFeed = require(script.Parent.ChatFeed)
 local ClawMenu = require(script.Parent.ClawMenu)
 local Coop = require(script.Parent.Coop)
 local Dock = require(script.Parent.Dock)
@@ -99,6 +100,7 @@ local toyHud: ToyHud.ToyHud
 local arriveHud: () -> () = function() end
 local quest: Quest.Quest
 local dealing = false -- a small deal card is on screen
+local chatOpen = false
 local layout: HudLayout.Layout
 local resize: () -> ()
 
@@ -130,6 +132,9 @@ local function showHud()
 	purse.Visible = show or (Purse.flying() and not covered)
 	gearRoot.Visible = show
 	Chat.setVisible(show)
+	if show and state then
+		ChatFeed.greet(Stages.of(state).tickets)
+	end
 	-- on a phone, Roblox's thumbstick and jump button would lie over a window's buttons
 	GuiService.TouchControlsEnabled = not (menuOpen or openPanel ~= nil or busy or covered ~= nil)
 	gui.DisplayOrder = if talking then 6 else 0
@@ -480,7 +485,7 @@ local function tuck(s: any): boolean
 end
 
 local function drawHint(s: any)
-	tucked = tuck(s) or (compact and dealing) -- a phone has no room for both
+	tucked = tuck(s) or (compact and (dealing or chatOpen)) -- a phone has no room for both
 	quest.draw(s, away, cart)
 	quest.setVisible(Settings.on("guide") and not tucked)
 end
@@ -562,10 +567,10 @@ local function reveal(s: any)
 	local shown = Stages.of(s, beenOut)
 	Purse.show(shown.money)
 	Hotbar.showBag(shown.money)
-	if shown.menu and not dockRoot.Visible then
+	if shown.menu and not menuShown then
 		Anim.slide(dockRoot, Vector2.new(-320, 0))
 	end
-	menuShown, dockRoot.Visible = shown.menu, shown.menu
+	menuShown, dockRoot.Visible = shown.menu, shown.menu and not (chatOpen and compact)
 	local tickets = Tickets.frame()
 	if tickets then
 		if shown.tickets and not tickets.Visible then
@@ -920,8 +925,14 @@ local function build()
 	Sprint.make(hud, layout)
 	overlay = Ui.clear({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 29, Parent = page })
 	Leaderboard.make(hud, layout, overlay)
+	chatOpen = false
 	Chat.onOpen = function(open: boolean)
-		side.root.Visible = menuShown and not open
+		chatOpen = open
+		side.tuck(open)
+		side.root.Visible = menuShown and not (open and compact)
+		if compact and state then
+			drawHint(state)
+		end
 	end
 	Chat.make(hud, layout)
 

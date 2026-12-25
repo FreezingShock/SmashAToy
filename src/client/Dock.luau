@@ -17,7 +17,7 @@ export type Dock = {
 	root: GuiObject,
 	badges: { [string]: (string?) -> () }, -- by the window it opens: what its badge says, nil for none
 	arrive: () -> (), -- the buttons pop in
-	root: GuiObject,
+	tuck: (under: boolean) -> (), -- slides down under the open chat, and back
 }
 
 function Dock.new(parent: Frame, layout: HudLayout.Layout, compact: boolean, press: (opens: string?) -> ()): Dock
@@ -52,8 +52,19 @@ function Dock.new(parent: Frame, layout: HudLayout.Layout, compact: boolean, pre
 		end
 	end
 
+	-- its place is measured to its middle, which is also what it shrinks around
+	local rest = tray.Position
+	local under = layout.chat.tuck
 	return {
 		root = tray,
+		tuck = function(on: boolean)
+			if not under then
+				return
+			end
+			local scale = if on then under.scale else 1
+			Anim.moveTo(tray, if on then UDim2.fromOffset(dock.left, math.floor(under.top + dock.height * scale / 2)) else rest)
+			Anim.tween(Anim.scale(tray), Anim.Time.open, { Scale = scale })
+		end,
 		badges = badges,
 		arrive = function()
 			Anim.stagger(bodies, { from = 0.4 })
