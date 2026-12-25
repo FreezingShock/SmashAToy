@@ -27,7 +27,7 @@ Ready but not placed yet: `stage` (inside of a prize cabinet), `shelf` (lit boar
 
 **Adding a picture.** Frames are functions in `art/ui/kit.py`, voxel figures in `art/ui/scenes.py`. Run `python3 art/ui/build.py [name]` (needs numpy and Pillow), add the name to `src/shared/ArtIds.luau` as 0, and use it through `Art`.
 
-**Uploading.** Import `art/ui/out/*.png` in Studio's Asset Manager, then put each Image id (not the Decal id) in `ArtIds.luau`. Nothing else changes.
+**Uploading.** [Upload](../guides/uploading.md) the changed files of `art/ui/out/`; `ids.py apply` fills `ArtIds.luau`. Nothing else changes.
 
 See any screen without Studio: [previews](../guides/previews.md#screens).
 

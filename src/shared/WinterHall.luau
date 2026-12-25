@@ -27,7 +27,9 @@ local TREE, SMASH = { x = 46, z = 0 }, { x = 92, z = 0 }
 
 local function keeps(): { Keep }
 	local list: { Keep } = {
-		{ x = 0, z = 0, w = 14, d = 14, round = true }, -- the spawn pad and its snow ring
+		{ x = 0, z = 0, w = 30, d = 24 }, -- the swept middle: the spawn pad, its runners and the two gates
+		{ x = -34, z = 0, w = 5, d = 5.4 }, { x = -42, z = 0, w = 5.2, d = 26 }, -- the path on to the shops,
+		{ x = -63.5, z = 23, w = 17.7, d = 3 }, { x = -63.5, z = -23, w = 17.7, d = 3 }, -- and in at both shop doors
 		{ x = TREE.x, z = TREE.z, w = 11.4, d = 11.4, bank = 1.4 },
 		{ x = SMASH.x, z = SMASH.z, w = 11.6, d = 11.6, round = true, bank = 0.9 },
 		{ x = 132, z = 0, w = 16.5, d = 11.5, round = true, bank = 1.4 }, -- the pond
@@ -54,7 +56,7 @@ local function keeps(): { Keep }
 	for _, room in Layout.rooms do
 		local side = math.sign(room.z)
 		table.insert(list, { x = room.x, z = side * 43, w = 8.5, d = 9.5 }) -- the runner at the door, with its arrow
-		table.insert(list, { x = room.x, z = side * Layout.statuePedestals.z, w = 5.9, d = 5.9, bank = 1.4 })
+		table.insert(list, { x = room.x, z = side * Layout.statuePedestals.z, w = if room.x == 0 then 8.6 else 5.9, d = 5.9, bank = 1.4 }) -- the pedestal, and the middle two's pines
 	end
 	for _, place in DecorLayout.hall() do
 		if string.find(place.id, "^arrows") then
@@ -69,7 +71,7 @@ local function standing(): { { x: number, z: number, r: number, seat: boolean } 
 	local list = {}
 	local wide: { [string]: number } = {}
 	for _, place in DecorLayout.hall() do
-		if place.y > 1 or string.find(place.id, "^rug") or string.find(place.id, "^mosaic") or string.find(place.id, "^arrows") then
+		if place.y > 1 or string.find(place.id, "spawn_step") or string.find(place.id, "^rug") or string.find(place.id, "^mosaic") or string.find(place.id, "^arrows") then
 			continue
 		end
 		if not wide[place.id] then
@@ -241,7 +243,7 @@ local function open(x: number, z: number, reach: number): boolean
 		end
 	end
 	for _, room in Layout.rooms do
-		if math.abs(x - room.x) < 6 + reach and math.abs(z - math.sign(room.z) * Layout.statuePedestals.z) < 6 + reach then
+		if math.abs(x - room.x) < (if room.x == 0 then 9 else 6) + reach and math.abs(z - math.sign(room.z) * Layout.statuePedestals.z) < 6 + reach then
 			return false
 		end
 	end

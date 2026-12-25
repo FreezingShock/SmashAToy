@@ -71,6 +71,46 @@ do
 	check(claw_:FindFirstChild("Claw"), "a claw asset without its moving parts is refused")
 end
 
+-- models uploaded from GitHub land where a Studio-saved one would be
+do
+	local Uploads = Mock.run(server:FindFirstChild("Uploads"))
+	local ModelIds, Winter = Mock.require(shared:FindFirstChild("ModelIds")), Mock.require(shared:FindFirstChild("Winter"))
+	local storage = Mock.game:GetService("ReplicatedStorage")
+	local assets = storage:FindFirstChild("Assets")
+	local kept, asked = table.clone(ModelIds), {}
+	rawget(Mock.game:GetService("InsertService"), "_props").LoadAsset = function(_, id)
+		table.insert(asked, id)
+		if id == 13 then
+			error("Roblox is having a bad day")
+		end
+		local wrapper = Mock.Instance.new("Model")
+		local model = Mock.Instance.new("Model", wrapper)
+		model.Name = "upload"
+		Mock.Instance.new("MeshPart", model).Name = "Ice"
+		return wrapper
+	end
+	for name in ModelIds do
+		ModelIds[name] = 0
+	end
+	local season = Winter.enabled
+	Winter.enabled = false
+	ModelIds.winter_flake, ModelIds.test_crate, ModelIds.test_broken = 11, 12, 13
+	Uploads.load()
+	check(assets:FindFirstChild("test_crate") and assets.test_crate:FindFirstChild("Ice"), "an uploaded model is there under its own name")
+	check(not assets:FindFirstChild("test_broken"), "one that does not load is left out")
+	check(not table.find(asked, 11), "winter models are not fetched while winter is off")
+	Winter.enabled = true
+	Uploads.load()
+	check(assets:FindFirstChild("winter_flake"), "and are once it is on")
+	check(#asked == 4, `each model is fetched once, and a failed one again ({#asked})`)
+	Winter.enabled = season
+	for name in ModelIds do
+		ModelIds[name] = kept[name]
+	end
+	assets.winter_flake:Destroy()
+	assets.test_crate:Destroy()
+end
+
 -- the model line-up built for looking over in Studio -------------------------
 do
 	local Lineup = Mock.run(server:FindFirstChild("Lineup"))
