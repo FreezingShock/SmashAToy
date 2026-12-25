@@ -271,8 +271,8 @@ function ScreenParticles.play(name: string, parent: Instance, at: UDim2, play: P
 end
 
 -- Roblox loads a small, blurred copy of a sheet and keeps it until a particle was large once; preloading
--- does not help (devforum.roblox.com/t/5034773). So each sheet is drawn large and all but invisible, one
--- after another behind everything, once `loaded` says it is there.
+-- does not help (devforum.roblox.com/t/5034773). So each sheet is drawn large once, one after another, when
+-- `loaded` says it is there. All but 2 pixels are cut off, so it costs next to nothing; seen in Studio to work.
 function ScreenParticles.sharpen(phone: boolean, loaded: (image: string) -> boolean)
 	if sharpened or not ready() then
 		return
@@ -284,6 +284,7 @@ function ScreenParticles.sharpen(phone: boolean, loaded: (image: string) -> bool
 		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 		local holder = Instance.new("Frame")
 		holder.AnchorPoint, holder.Position, holder.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(2, 2)
+		holder.ClipsDescendants = true
 		holder.BackgroundTransparency, holder.Interactable, holder.Parent = 1, false, gui
 		for _, name in ScreenLook.sheets() do
 			local image = ParticleIds[name].id

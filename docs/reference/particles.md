@@ -72,7 +72,7 @@ How the class behaves, measured in Studio on 2026-12-24, where the documentation
 - `EmissionAngle` 0 is up and goes clockwise. `SpreadAngle` counts to each side: 180 is all ways.
 - Several `Emit` calls in one frame all use the last values set. A second place or direction needs a second emitter, or a pause of 0.07 seconds.
 - Drag also slows falls. A `UIScale` scales size and speed.
-- A sheet shows a small, blurred copy until a particle was large once ([Roblox bug, December 2026](https://devforum.roblox.com/t/5034773)); preloading does not help. `Particles.sharpen` draws each sheet large and unseen after joining.
+- A sheet shows a small, blurred copy until a particle was large once ([Roblox bug, December 2026](https://devforum.roblox.com/t/5034773)); preloading does not help. `Particles.sharpen` draws each sheet large once after joining, cut off to 2 pixels. Seen in Studio on 2026-12-24: sharp at once and a minute later; without it, soft both times.
 - Studio's `screen_capture` leaves these particles out. Take a picture of the window.
 - Detail, Warp and AlphaErosion only work in Studio so far. Don't use them yet.
 
