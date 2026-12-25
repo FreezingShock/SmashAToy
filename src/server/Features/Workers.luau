@@ -129,22 +129,18 @@ function WorkerDesk.init()
 			local data = session.data
 			return data.bagVoxels / math.max(1, Rules.stat(data, Economy, "bag")), data.bagVoxels > 0
 		end,
-		sell = function(session: Session, name: string)
+		sell = function(session: Session)
 			local earned = Rules.sell(session.data, Economy, Sales.saleBonus(session))
 			if earned > 0 then
-				toast(session.player, `{name} sold your bag`, "good", { kind = "sale", amount = earned, key = "crewSale" })
 				session.dirty = true
 			end
+			return earned
 		end,
 		machineBusy = machineBusy,
-		machine = function(session: Session, id: string, luck: number, name: string)
-			local won = if id == "claw" then ClawGame.auto(session, luck)
+		machine = function(session: Session, id: string, luck: number)
+			return if id == "claw" then ClawGame.auto(session, luck)
 				elseif id == "drop" then DropGame.auto(session)
 				else CannonGame.auto(session)
-			if won then
-				toast(session.player, `{name} won you a {won.name}!`, "good", { kind = "crewWin", toy = won.toy, trait = won.trait, rarity = won.rarity })
-			end
-			return won
 		end,
 	})
 end

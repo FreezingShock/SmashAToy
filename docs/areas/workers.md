@@ -10,7 +10,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 
 - Workers are real Roblox R6 rigs with catalog clothes and Roblox's own animations (Nate, twice). `shared/AvatarRig` is the only builder (`WorkerRig` calls it); never draw one from our own parts, and never show Nate one that is not dressed.
 - Worker tickets are found by playing and never sold for Robux. The odds are in the Chute's menu, and every ride ends with a worker.
-- The server rolls one floor at a time (`WorkerChute`), so no client can look ahead. Leaving or skipping finishes the ride; there is no refund.
+- The server rolls one floor at a time (`WorkerChute`), so no client sees ahead. Leaving or skipping finishes the ride; there is no refund.
 - The tenth ride in a row below Rare is sure to reach it, and the tenth Core without a ticket is sure to have one.
 - Four work at once; the rest wait on the bench. Room for 20, up to 60 for coins.
 - A ride is fast: about 6 seconds, the fan included, and a click, tap or A skips it (Nate). The reveal is quicker the more common the worker (`PACE` in `ChuteGame`). Whatever a door gives floats up to its label in the row at the top middle, and only then counts there. A door has the color of its label.
@@ -24,21 +24,22 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never on coins, and leaves at once, mid-go, when the player sits down at any machine. The ticket is only used when a go ends, so a stopped one costs nothing. Names over workers are off meanwhile.
 - Time away is paid in full, at the rate the crew makes in its zones, for the first 2 hours (Nate chose this over a whole night, which skipped rarities). `WorkerPay` is the one sum for it, `Away` pays it once. Claude's choice: those coins count toward no rebirth and no shop deal.
 - A worker off the screen is moved now and then and its fight is not posed (`Attack.watched`). Weapon pieces and accessories cast no shadow.
-- A worker visibly acts within seconds (Nate: "the workers do nothing").
+- No pop-up for a worker's sale or win (Nate): see `WorkerNews`.
+- Workers visibly act within seconds (Nate).
 
 ## Lessons
 
 - Clothes arrive a moment after the body. Ask for them early (`ChuteGame.onDone` builds the winner once before the dive), and leave room for hats instead of measuring the model.
-- Scaling a dressed body to 1 and back lost its head in Studio: scale the clothes to the body (`WorkerRig` does).
+- Scale the clothes to the body, never the dressed body and back: that lost its head in Studio.
 - In the reveal somebody who spins shows their back half the time: `Reveal` sways an actor and spins a toy.
-- `Reveal` and `RevealCards.present` take any prize: pass an `actor` and `cards`. Do not copy them.
-- The film draws workers undressed and without the pictures on the doors. Judge both in Studio.
+- `Reveal` and `RevealCards.present` take any prize (`actor`, `cards`); do not copy them.
+- The film draws workers undressed, doors bare: judge both in Studio.
 
 - Hair made for R15 (Roblox's own from about 2020 on, ids in the billions) loads without an error and does not show on an R6 head. Use the older items, and look at every new one in Studio.
 - A model that waits in ReplicatedStorage for clients to copy needs `Weld`s with their offset written in. With `WeldConstraint`s the lent weapons stayed under the floor and workers swung empty hands (`ToolView.new(info, tier, true)`).
 - A hat that hides the face makes a worker read as a prop. Cover it only when the mask is the character (robot, knight, ninja).
 - `CreateHumanoidModelFromDescriptionAsync` yields and can fail: show the bare body at once, dress it when the clothes arrive (`Dressed`).
-- A station prop on the back wall must clear x -33.5 to 21.5 at every room level; `tests/decor.luau` finds what does not.
+- Back-wall station props clear x -33.5 to 21.5 at every level (`tests/decor.luau`).
 
 ## Files
 
@@ -69,6 +70,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 | `src/client/WorkerAnim.luau` | Roblox's R6 animations |
 | `src/client/WorkerAura.luau` | What a trait looks like |
 | `src/client/WorkerView.luau` | Workers in the Arcade |
+| `src/client/WorkerNews.luau` | Coins or toy flying to the counter or ITEMS |
 | `src/client/ZoneClaws.luau` | Draws the small zones' claws |
 | `src/client/AwayWindow.luau` | WELCOME BACK: what each worker made |
 | `src/client/Messages/Away.luau` | Opens it once the player stands in the game with nothing open |

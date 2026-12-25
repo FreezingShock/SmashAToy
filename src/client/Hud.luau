@@ -693,6 +693,23 @@ function Hud.banner(data: { [string]: any })
 	Popups.banner(data)
 end
 
+-- Where a worker's news is drawn and what it flies into (client/WorkerNews): the layer, the screen's
+-- UIScale, whether it is the phone layout, and the coin counter or the ITEMS button. Nil while a window,
+-- a machine or a conversation has the screen.
+function Hud.newsSpot(kind: string): (GuiObject?, number, boolean, GuiObject?)
+	if not state or not hud.Visible then
+		return nil, 1, compact, nil
+	end
+	local target: GuiObject? = purse:FindFirstChild("Coins") :: any
+	if kind == "items" then
+		local button = dockRoot:FindFirstChild("Side_items", true) :: GuiObject?
+		if button and button.Visible and dockRoot.Visible then
+			target = button
+		end
+	end
+	return overlay, scaler.Scale, compact, target or purse
+end
+
 -- selling -----------------------------------------------------------------------
 
 -- A sale of `earned` coins, leaving `total`; `size` is how big a show it gets (CoinFlight.size) and
