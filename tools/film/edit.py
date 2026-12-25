@@ -638,7 +638,8 @@ def make(path, args):
         temp = Path(temp)
         codec = encoder()
         if W > H:  # Roblox takes 100 MB and asks for about 15 Mbps
-            codec = ["15M" if x == "28M" else "20M" if x == "40M" else x for x in codec]
+            fits = f"{min(15000, int(94e6 * 8 / seconds / 1000) - 256)}k"  # what a long one may weigh
+            codec = [fits if x == "28M" else "20M" if x == "40M" else x for x in codec]
         each = math.ceil(spec["total"] / args.workers)
         jobs = [(spec, a, min(spec["total"], a + each), str(temp / f"part{i:02}.mp4"), codec)
                 for i, a in enumerate(range(0, spec["total"], each))]
