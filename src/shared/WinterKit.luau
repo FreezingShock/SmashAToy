@@ -271,7 +271,7 @@ function Kit.icicles(out: { Piece }, a: Vector3, b: Vector3, opts_: Opts?)
 		side = -side
 		local spot = line * at(side * dice:NextNumber(0.02, 0.12), 0, -s) * CFrame.Angles(0, dice:NextNumber(-0.5, 0.5), 0)
 		local y = 0
-		local blocks = if full > 1.5 and not opts.plain then { { 0.3, 1 }, { 0.36, 0.62 }, { 0.34, 0.3 } } else { { 0.58, 1 }, { 0.42, 0.5 } }
+		local blocks = if full > 1.5 and not opts.plain then { { 0.3, 1 }, { 0.36, 0.62 }, { 0.34, 0.3 } } elseif full < 0.95 and opts.plain then { { 1, 0.75 } } else { { 0.58, 1 }, { 0.42, 0.5 } }
 		for i, share in blocks do
 			local tall, w = full * share[1], wide * share[2]
 			local last = i == #blocks

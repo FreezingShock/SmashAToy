@@ -1,4 +1,4 @@
--- lune run tools/arcade/export <out folder>     (from the game folder)
+-- lune run tools/arcade/export <out folder> [winter]     (from the game folder)
 -- A whole Arcade at each of its five stages, exactly as shared/ArcadeLooks makes it, for tools/arcade/shoot.mjs.
 -- Writes arcade.json, and sign.json for render.mjs, whose pictures arcade.json names.
 local fs = require("@lune/fs")
@@ -10,6 +10,7 @@ local Mock = require("../../tests/mock")
 local write = require("../ui-preview/write")
 
 local out = process.args[1]
+Mock.require(Arcade.shared:FindFirstChild("Winter")).enabled = process.args[2] == "winter"
 Mock.require(Arcade.shared:FindFirstChild("ArcadeColors")).List[1].color = roblox.Color3.fromHex("#1E96FF")
 local game = Arcade.start()
 game.enter()

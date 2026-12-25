@@ -10,6 +10,8 @@ export type Piece = {
 	move: string?, -- how it moves (shared/ArcadeMotion)
 	pivot: Vector3?, phase: number?, -- what an orbiting piece goes round; where in its cycle it starts
 	fine: boolean?, -- small stuff that a weak phone leaves out
+	kind: string?, -- winter's pieces: what each does when it melts (shared/WinterKit)
+	mesh: string?, -- a model in ReplicatedStorage.Assets, stretched to `size`
 }
 export type Paint = { color: Color3?, material: string?, shine: number?, hide: boolean? }
 export type Source = { name: string, at: CFrame, size: Vector3, color: Color3, material: string }
