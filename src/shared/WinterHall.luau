@@ -150,6 +150,8 @@ function WinterHall.ground(): (x: number, z: number) -> number
 				if out < 1.5 then
 					h = math.min(h, 0.9) -- a bench can still be sat on
 				end
+			elseif out < 1.2 then
+				h = math.min(h, 0.8) -- not up over a planter's rim
 			elseif out < 3 then
 				h = math.max(h, (1.7 - math.max(0, out) * 0.42) * (0.85 + 0.5 * math.noise(x / 4, z / 4, 2.2)))
 			end
