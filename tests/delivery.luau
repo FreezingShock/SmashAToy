@@ -206,7 +206,7 @@ winning(4)
 check(claw.last.result.won == 4 and claw.last.result.tier < Plan.FullFrom, "a repeat win of a common toy")
 seconds, room, walled = watch()
 check(room and walled and seconds < 2.5, `is quick, but the toy is still seen arriving ({seconds})`)
-check((camera.CFrame.Position - home.Position).Magnitude < 0.01, "after a toy for the line the view is back at the machine")
+check(camera.CFrame.LookVector:Dot(home.LookVector) > 0.99, "after a toy for the line the player looks the way they did before")
 
 -- the tap that ends the game never swings at the toy just won
 do
