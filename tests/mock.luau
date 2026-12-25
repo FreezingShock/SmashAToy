@@ -25,6 +25,34 @@ local db = {}
 function db.GetClass(_, name: string): any
 	return NEWER[name] or database:GetClass(name)
 end
+-- What Roblox refuses and Lune lets through. Seen in Studio 2026-12-24: a size of -9e-16 after rounding made an
+-- envelope negative, and half the effects on a screen drew nothing.
+local Strict = {}
+local function sequenceOf(kind: string): any
+	return { new = function(first: any, second: any)
+		if type(first) == "table" then
+			assert(#first >= 2, kind .. ": requires at least 2 keypoints")
+			assert(#first <= 20, kind .. ": max. number of keypoints exceeded")
+			assert(first[1].Time == 0, kind .. ": must start at time=0.0")
+			assert(math.abs(first[#first].Time - 1) < 1e-4, kind .. ": must end at time=1.0")
+			for i, key in first do
+				assert(i == 1 or key.Time >= first[i - 1].Time, kind .. ": all keypoints must be ordered by time")
+				if kind == "NumberSequence" then
+					assert(key.Value == key.Value and key.Envelope == key.Envelope, kind .. ": not a number")
+					assert(key.Envelope >= 0, kind .. ": envelope must be non-negative")
+				end
+			end
+			return (roblox :: any)[kind].new(first)
+		end
+		return if second == nil then (roblox :: any)[kind].new(first) else (roblox :: any)[kind].new(first, second)
+	end }
+end
+Strict.NumberSequence, Strict.ColorSequence = sequenceOf("NumberSequence"), sequenceOf("ColorSequence")
+Strict.NumberRange = { new = function(low: number, high: number?)
+	assert(low == low and high == high and low <= (high or low), "NumberRange: invalid range")
+	return roblox.NumberRange.new(low, high or low)
+end }
+
 local Mock = { tracks = {} :: { any }, dressed = {} :: { any }, now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, onPrint = nil :: any, lastInput = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
@@ -1311,6 +1339,7 @@ local function run(script: any)
 		env[name] = (roblox :: any)[name]
 	end
 	env.Enum = Enum_
+	env.NumberSequence, env.ColorSequence, env.NumberRange = Strict.NumberSequence, Strict.ColorSequence, Strict.NumberRange
 	env.Content = Content_
 	local source = sources[script]
 	assert(source, "no source for " .. script.Name)

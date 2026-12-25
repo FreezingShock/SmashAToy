@@ -68,7 +68,7 @@ local function sizes(layer: any, wild: number): Points
 	local plain = over(layer.size)
 	local out: Points = {}
 	local function add(t: number, times: number)
-		local value = between(plain, t) * times / 2
+		local value = math.max(0, between(plain, t) * times / 2) -- rounding can end just below 0, which Roblox refuses
 		table.insert(out, { t, value, value * wild })
 	end
 	local pops = (layer.sprite == "star" or layer.sprite == "cube" or layer.sprite == "coin" or string.find(layer.sprite, "_spin", 1, true)) and layer.size[1] > 0

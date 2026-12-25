@@ -72,6 +72,12 @@ check(#rays == 8 and near(rays[2].way - rays[1].way, 45), "streaks go all ways, 
 -- playing them --------------------------------------------------------------------------------
 local shots: { any } = {}
 Mock.onEmit2D = function(emitter, count, shot)
+	for _, key in shot.props.Size.Keypoints do
+		check(key.Value >= 0 and key.Envelope <= key.Value, "a size never goes below nothing")
+	end
+	for _, key in shot.props.Transparency.Keypoints do
+		check(key.Value >= 0 and key.Value <= 1, "fades between seen and not seen")
+	end
 	shot.n, shot.life, shot.holder = count, shot.props.Lifetime.Max, emitter.Parent
 	table.insert(shots, shot)
 end
@@ -106,6 +112,18 @@ for _, small in { false, true } do
 			check(holder.ZIndex == 3, "behind the thing it reveals")
 		end
 		local most = run(4)
+		check(#Mock.errors == 0, `{name} plays without an error: {Mock.errors[1]}`)
+		local sent, wanted = {}, {}
+		for _, shot in shots do
+			sent[shot.props.TextureContent.Uri] = true
+		end
+		for _, layer in Effects.Screen[name] do
+			local look = ScreenLook.of(layer)
+			wanted[ParticleIds[look.sheet or layer.sprite].id] = layer.sprite
+		end
+		for id, sprite in wanted do
+			check(sent[id], `{name} shows its {sprite}`)
+		end
 		check(#shots > 0 and most > 0 and most <= limit, `{name} shows {most} at a time at most`)
 		check(#screen:GetChildren() == 0, `{name} leaves nothing behind`)
 	end
@@ -186,6 +204,17 @@ local function emitters(): { any }
 	end
 	return list
 end
+for name, layers in Effects.Screen do
+	if layers[1].rate then
+		for _, scale in { 0.35, 0.6, 1, 1.7 } do
+			local light = Particles.glitter(name, screen, { scale = scale })
+			check(#emitters() == #layers, `{name} goes on with all it has at {scale}`)
+			light.stop()
+			Mock.step(12, 0.1) -- the slowest petals finish
+		end
+	end
+end
+check(#emitters() == 0 and #Mock.errors == 0, "every looping light starts and stops: " .. tostring(Mock.errors[1]))
 local loop = Particles.glitter("glints", screen)
 local full = emitters()[1].Rate
 check(#emitters() == 2 and full > 0 and emitters()[1].Enabled, "glints go on by themselves")
