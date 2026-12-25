@@ -72,6 +72,8 @@ A skill the Skill tool does not list is in `.claude/skills/<name>/SKILL.md`: rea
 - `bash tools/test.sh claw landing`: the suites your card names, side by side. Do not run all of them here: that takes about 25 minutes, and GitHub does it on every pull request in about 7
 - `python3 tools/check_docs.py`: broken paths, files without an owner, oversized docs, economy drift
 - `python3 tools/studio/queue.py [area]`: what still has to be looked at in Studio
+- `python3 tools/upload/ids.py pending`: models and pictures still to upload; [how](docs/guides/uploading.md), without Studio
+- `python3 tools/publish/status.py`: what is live, what goes next, what stops it
 - `docs/guides/previews.md`: draw or film anything without Studio
 - `rojo build -o SmashAToy.rbxlx`: the whole game as one file; `bash tools/studio/sync.sh integration` before a Studio test
 

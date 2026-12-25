@@ -25,6 +25,7 @@ PLACES = [
     (r"art/particles/png/(\w+)\.png", "ParticleIds", "particles"),
     (r"art/sounds/(\w+)\.ogg", "SoundIds", "names"),
     (r"art/music/(\w+)\.ogg", "SongIds", "names"),
+    (r"art/meshes/\w+/(\w+)\.fbx", "ModelIds", "names"),
 ]
 # only the versions Nate picked are uploaded, so an audio file without an id is not waiting for one
 BY_CHOICE = {"SoundIds", "SongIds"}
@@ -142,8 +143,6 @@ def pending(root=upload.ROOT):
             with open(full, "rb") as f:
                 if hashlib.sha256(f.read()).hexdigest() != last[path]:
                     out.append((path, "changed since its upload"))
-        elif path.startswith("art/meshes/winter/") and path.endswith(".fbx"):
-            out.append((path, "never uploaded"))
         elif where and where[0] not in BY_CHOICE:
             with open(os.path.join(root, "src", "shared", f"{where[0]}.luau")) as f:
                 if not read(f.read(), where[1], where[2]):

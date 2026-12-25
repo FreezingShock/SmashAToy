@@ -1,6 +1,6 @@
--- The particle pictures, made by art/particles/build.py. Upload art/particles/png/<name>.png to
--- Roblox and put "rbxassetid://<number>" in `id`. While an `id` is empty the built-in picture shows,
--- so a new effect works before its upload.
+-- The particle pictures, art/particles/png/<name>.png, made by art/particles/build.py. Give a new one a line
+-- with an empty `id`; docs/guides/uploading.md uploads it and fills the `id` in. While an `id` is empty the
+-- built-in picture shows, so a new effect works before its upload.
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 

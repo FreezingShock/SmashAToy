@@ -14,7 +14,7 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 - Neon close to the camera blooms to white in Studio. Keep outlines on small things thin and dim, and leave white out of their colors.
 - Everything here reads the player's settings (sound, shake, particles, reduce flashing). Callers do not check them.
 - Nate's taste in sounds: punchy and wooden, few chip or silly ones.
-- Uploading audio waits for Nate's yes to the exact files. Upload to the group that owns the game: sounds on a personal account stay silent in it.
+- Upload audio and particle pictures with [the upload run](../guides/uploading.md), never from Studio: it uses the group that owns the game, and sounds on a personal account stay silent in it. Nate approves the exact files.
 
 ## Two voxel systems, never mixed
 

@@ -22,13 +22,17 @@ A run sends each file once and stops at the first failure. `apply` also works on
 | `art/particles/png/<name>.png` | `ParticleIds`; a new name needs its line, with a `fallback`, first |
 | `art/shop/sheets/`, by number | `StoreIds.sheets`, never what is sold. Publishing then asks for `robux_ok` |
 | `art/sounds/`, `art/music/` | `SoundIds`, `SongIds` |
-| `art/meshes/` | only `art/uploads.json` so far |
+| `art/meshes/<folder>/<name>.fbx` | `ModelIds` |
 
 A new kind is one line in `PLACES` in `tools/upload/ids.py`. The ids are Image ids, not Decal ids.
 
 ## Models
 
-A model arrives as one asset holding its MeshParts. Check three things on the first one: that the game's servers can load it, its scale, and its moderation state. Then write here how it gets into the game. Upload each mesh once and clone it.
+`src/server/Uploads.luau` fetches every model in `ModelIds` before the world is built and puts it in `ReplicatedStorage.Assets` under its file's name, as if it had been saved from Studio to `assets/models/`. So name the file after the thing it replaces: a catalog id, or the name the code looks for. A model that fails to load, or takes over 10 seconds, is left out and the built-in parts stand there. Names starting with `winter_` are fetched only while winter is on.
+
+Code that uses one sets its size itself and turns off what it does not need: an upload has no settings for scale, anchoring or collision. `RenderFidelity` and `CollisionFidelity` cannot be changed from a script. A copy saved in `assets/models/` wins over an upload.
+
+Tested on the stand-in engine, not seen with a real upload. Look at the first one in Studio for its scale, which way it faces and its colors.
 
 ## The key (Nate, once)
 

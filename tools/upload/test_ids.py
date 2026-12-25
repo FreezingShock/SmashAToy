@@ -38,8 +38,9 @@ class Ids(unittest.TestCase):
 
     def test_fills_each_kind_and_nothing_else(self):
         self.apply("art/icons/sheets/icons_2.png", "art/traits/sheets/cards_1.png", "art/ui/out/badge.png",
-                   "art/particles/png/snowflake.png", "art/sounds/hit_drill_B.ogg", "art/music/token_lounge.ogg")
-        for module, asset in {"IconIds": 777, "CardIds": 778, "ArtIds": 779, "ParticleIds": 780, "SoundIds": 781, "SongIds": 782}.items():
+                   "art/particles/png/snowflake.png", "art/sounds/hit_drill_B.ogg", "art/music/token_lounge.ogg",
+                   "art/meshes/winter/winter_flake.fbx")
+        for module, asset in {"IconIds": 777, "CardIds": 778, "ArtIds": 779, "ParticleIds": 780, "SoundIds": 781, "SongIds": 782, "ModelIds": 783}.items():
             new, old = self.changed(module)
             self.assertEqual((len(new), len(old)), (1, 1), module)
             self.assertIn(str(asset), new[0])
