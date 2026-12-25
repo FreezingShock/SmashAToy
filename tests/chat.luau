@@ -144,7 +144,7 @@ for _, screen in { { 1280, 720, false }, { 844, 390, true } } do
 	check(string.find(newest().Words.Text, "<font", 1, true), `{at}: Roblox's own lines lose their color`)
 	Chat.news("rebirth", "<b>Bob</b> reached rebirth 2!")
 	local shout = newest():FindFirstChild("Band")
-	check(shout and shout:FindFirstChild("Title", true).Text == "REBIRTH", `{at}: news is not a band`)
+	check(shout and shout:FindFirstChild("Heading", true).Text == "REBIRTH", `{at}: news is not a band`)
 	check(string.find(shout:FindFirstChild("Words", true).Text, "&lt;b&gt;Bob", 1, true), `{at}: a name in the news is drawn as rich text`)
 
 	-- fades by itself, and comes back when the chat opens

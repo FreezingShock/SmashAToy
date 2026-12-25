@@ -66,7 +66,7 @@ local function band(parent: Instance, entry: ChatLog.Entry, kind: ChatNews.Kind,
 	local width = look.width - left - block * 2 - 5
 	local top = block * 2 + 2
 	if title then
-		local name = Ui.text({ Name = "Title", Position = UDim2.fromOffset(left, top), Size = UDim2.fromOffset(width, heading), FontFace = Theme.Fonts.heading,
+		local name = Ui.text({ Name = "Heading", Position = UDim2.fromOffset(left, top), Size = UDim2.fromOffset(width, heading), FontFace = Theme.Fonts.heading,
 			TextSize = heading, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Text = title, ZIndex = 4, Parent = panel.root })
 		Theme.gradient(name, { C.text, face[2] })
 		Theme.outline(name)

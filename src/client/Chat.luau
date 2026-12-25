@@ -759,7 +759,7 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 				accent = Theme.Faces[face][3] })
 			cap.bind({ code })
 		end
-		local title = Ui.text({ Name = "Title", Position = UDim2.fromOffset(side + 4, 0), Size = UDim2.new(1, -side - 4, 0, side), FontFace = Theme.Fonts.heading,
+		local title = Ui.text({ Name = "HeadName", Position = UDim2.fromOffset(side + 4, 0), Size = UDim2.new(1, -side - 4, 0, side), FontFace = Theme.Fonts.heading,
 			TextSize = if small then 21 else 26, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Text = text, Visible = false, ZIndex = 3, Parent = body })
 		Theme.gradient(title, { C.text, Theme.Faces[face][2] })
 		Theme.outline(title)
