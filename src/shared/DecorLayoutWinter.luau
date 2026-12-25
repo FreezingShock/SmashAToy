@@ -26,7 +26,7 @@ local function plaza(put: Put)
 		-- between the two shops
 		put("winter_bench_red", -41, s * 22.6, if s > 0 then 180 else 0)
 		put("winter_fern_pot", -52.6, s * 22.4, s * 15)
-		put("winter_fern_pot_blue", -93.4, s * 22.4, s * 40)
+		put("winter_fern_pot_blue", -95.6, s * 22.4, s * 40)
 	end
 	put("winter_lamp_lit", -15.4, -10.4)
 	put("winter_holly", -13.4, -23)
