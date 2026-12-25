@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"))
+local Tour = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Tour"))
 
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
@@ -159,30 +160,74 @@ local function shelf(parent: Instance, compact: boolean, order: number, info: an
 	return card
 end
 
--- the corner sign that says which part of the arcade is on show
+-- the picture and color of each stop of the camera tour (shared/Tour), by its name
+local STOPS = {
+	["ARCADE HALL"] = { "map", "cyan" },
+	["CLAW MACHINE"] = { "claw", "pink" },
+	["THE GREAT TREE"] = { "star", "mint" },
+	["THE BIG SMASH"] = { "hammer", "orange" },
+	["TOOL SHOP"] = { "shop", "violet" },
+	["SMASH PAD"] = { "power", "orange" },
+	["YOUR ARCADE"] = { "room", "lime" },
+}
+
+-- the corner card that says which part of the arcade is on show: its picture, its name on a band in its
+-- color, and a block for each stop, the one showing filling as the camera moves
 local function sign(parent: Instance, compact: boolean): (number, number, string) -> ()
+	local width, height = if compact then 176 else 284, if compact then 42 else 64
+	local tile = height
 	local holder = Ui.clear({ Name = "NowShowing",
 		Position = UDim2.fromOffset(if compact then 16 else 36, if compact then 62 else 76),
-		Size = UDim2.fromOffset(if compact then 170 else 300, if compact then 46 else 72), Parent = parent })
-	Ui.text({ Size = UDim2.new(1, 0, 0, 14), FontFace = Theme.Fonts.hint, TextSize = if compact then 10 else 14, TextColor3 = C.cream,
-		TextXAlignment = Enum.TextXAlignment.Left, Text = "NOW SHOWING", Parent = holder })
-	local name = Ui.text({ Position = UDim2.fromOffset(0, if compact then 13 else 18), Size = UDim2.new(1, 0, 0, if compact then 20 else 34),
-		FontFace = Theme.Fonts.heading, TextSize = if compact then 15 else 28, TextXAlignment = Enum.TextXAlignment.Left,
-		TextWrapped = false, Text = "", Parent = holder })
-	Theme.neon(name, C.blue)
-	local dots = Ui.clear({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 8), Parent = holder })
+		Size = UDim2.fromOffset(width, height), Parent = parent })
+	local card, rim = Ui.card({ Name = "Card", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, Parent = holder }, C.gold)
+	local band = Ui.box({ Name = "Band", Position = UDim2.fromOffset(tile - 8, 4), Size = UDim2.new(1, -tile + 4, 0, height - (if compact then 18 else 26)),
+		BackgroundColor3 = C.text, ZIndex = 2, Parent = card })
+	local shade = Theme.gradient(band, { C.text, C.text })
+	local name = Ui.text({ Name = "Place", Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -18, 1, 0), FontFace = Theme.Fonts.button,
+		TextSize = if compact then 15 else 23, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd, Text = "", ZIndex = 3, Parent = band })
+	Theme.outline(name)
+	local picture = Ui.clear({ Name = "Picture", Position = UDim2.fromOffset(-4, -6), Size = UDim2.fromOffset(tile + 6, tile + 6), ZIndex = 4, Parent = card })
+	local dots = Ui.clear({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, tile + 8, 1, if compact then -4 else -8),
+		Size = UDim2.new(1, -tile - 10, 0, if compact then 6 else 9), ZIndex = 2, Parent = card })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
-		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if compact then 4 else 6), Parent = dots })
+		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if compact then 3 else 5), Parent = dots })
 	local lights: { Frame } = {}
+	local shown: GuiObject? = nil
 	return function(at: number, count: number, title: string)
+		local stop = STOPS[title] or { "map", "cyan" }
+		local face = Theme.Faces[stop[2]]
+		rim(face[1])
+		shade.Color = ColorSequence.new(face[1]:Lerp(face[3], 0.35), face[3])
+		name.Text = title
+		if shown then
+			shown:Destroy()
+		end
+		local icon = Icons.new(stop[1], tile + 4, picture)
+		icon.ZIndex = 4
+		shown = icon
 		while #lights < count do
-			table.insert(lights, Ui.box({ Size = UDim2.fromOffset(6, 6), LayoutOrder = #lights, Parent = dots }))
+			local light = Ui.box({ Size = UDim2.fromOffset(6, 6), LayoutOrder = #lights, BackgroundColor3 = C.edge, Parent = dots })
+			Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, Parent = light })
+			table.insert(lights, light)
 		end
 		for i, light in lights do
-			light.BackgroundColor3 = if i == at then C.gold else C.edge
-			light.Size = if i == at then UDim2.fromOffset(16, 6) else UDim2.fromOffset(6, 6)
+			local here = i == at
+			light.Size = UDim2.fromOffset(if here then (if compact then 24 else 36) else (if compact then 6 else 9), if compact then 6 else 9)
+			local fill = light:FindFirstChild("Fill") :: Frame
+			fill.Visible = here
+			if here then
+				-- the block fills while the camera makes its move, and the name slides in with the new view
+				fill.Size = UDim2.fromScale(if Anim.reduced() then 1 else 0, 1)
+				if not Anim.reduced() then
+					Anim.tween(fill, Tour.Seconds, { Size = UDim2.fromScale(1, 1) })
+					name.Position = UDim2.fromOffset(width, 0)
+					Anim.tween(name, 0.35, { Position = UDim2.fromOffset(14, 0) })
+					Anim.wiggle(icon)
+				end
+			end
 		end
-		name.Text = title
+		band.ClipsDescendants = true
 	end
 end
 

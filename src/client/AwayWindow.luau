@@ -52,6 +52,39 @@ local function chip(parent: Instance, icon: string, text: string, height: number
 	return pill
 end
 
+-- How long they were gone: a clock and the time. With a crew it is a bar as long as that time, gold for
+-- as much of it as they smashed, with their faces at its start and the hours they worked in the gold.
+local function away(parent: Instance, compact: boolean, now: Report)
+	local height = if compact then 24 else 32
+	local holder = Ui.clear({ Name = "Away", Size = UDim2.new(1, 0, 0, height), Parent = parent })
+	local most = Config.Workers.Away.Most
+	if now.coins <= 0 or now.seconds <= most then
+		local pill = chip(holder, "timer", AwayWindow.short(now.seconds), height, C.blue, 1)
+		pill.AnchorPoint, pill.Position = Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0)
+		return
+	end
+	local share = math.max(0.24, most / now.seconds) -- wide enough for its own words
+	local crew = Icons.new("friends", height + 4, holder)
+	crew.Position = UDim2.fromOffset(0, -2)
+	local clockWide = if compact then 78 else 104
+	local track = Ui.box({ Name = "Track", Position = UDim2.fromOffset(height + 8, 2), Size = UDim2.new(1, -height - 14 - clockWide, 1, -4),
+		BackgroundColor3 = C.well, Parent = holder }, 4)
+	Ui.border(track, 2, C.edge)
+	local worked = Ui.box({ Name = "Worked", Size = UDim2.fromScale(share, 1), BackgroundColor3 = C.text, ZIndex = 2, Parent = track }, 4)
+	Theme.gradient(worked, { Theme.Faces.yellow[1], Theme.Faces.yellow[3] })
+	local hours = Ui.text({ Size = UDim2.fromScale(share, 1), FontFace = Theme.Fonts.value, TextSize = if compact then 15 else 20,
+		Text = `{most // 3600}h`, ZIndex = 3, Parent = track })
+	Theme.outline(hours)
+	local clock = Icons.new("timer", height, holder)
+	clock.AnchorPoint, clock.Position = Vector2.new(1, 0), UDim2.new(1, -clockWide + height, 0, 0)
+	Ui.text({ Name = "Span", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(clockWide - height - 4, height),
+		FontFace = Theme.Fonts.value, TextSize = if compact then 15 else 20, Text = AwayWindow.short(now.seconds),
+		TextXAlignment = Enum.TextXAlignment.Left, Parent = holder })
+	Tooltip.attach(holder, function()
+		return { title = "Your crew", icon = "friends", text = `Your crew smashes for the first {most // 3600} hours you are away.` }
+	end, { tap = true })
+end
+
 local function row(parent: Instance, props: { [string]: any }, gap: number, align: Enum.HorizontalAlignment): Frame
 	local holder = Ui.clear(props)
 	holder.Parent = parent
@@ -96,6 +129,16 @@ local function hero(parent: Instance, state: any, size: number)
 	end
 end
 
+-- the same in a few letters, for the card: "1d 1h", "8h 45m"
+function AwayWindow.short(seconds: number): string
+	local minutes = math.max(1, seconds // 60)
+	local days, hours = minutes // 1440, minutes % 1440 // 60
+	if days > 0 then
+		return `{days}d {hours}h`
+	end
+	return if hours > 0 then `{hours}h {minutes % 60}m` else `{minutes}m`
+end
+
 function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
 	local now = report or { seconds = 0, coins = 0, workers = {}, since = nil }
 	local wide, high = if compact then 580 else 720, if compact then 340 else 484
@@ -107,15 +150,24 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 		AwayWindow.onCollect(now)
 	end
 
+	-- the cabinet's corner pieces lie over the band, so its title and the X keep clear of them
+	for _, child in window:GetChildren() do
+		if child.Name == "Art_cap" then
+			(child :: GuiObject).ZIndex = 6
+		end
+	end
+	local corner = if compact then 34 else 50 -- how far a corner piece reaches in
+
 	-- the colored band the title stands on, as on the SHOP's cards
-	local band = if compact then 52 else 72
+	local band = if compact then 56 else 76
 	DealCard.band({ hue = "yellow" }, false, window, 8, 8, wide - 16, band - 8, 3, false)
-	local title = DealCard.title({ hue = "yellow", name = "Welcome back!" }, { Position = UDim2.fromOffset(pad + 4, 12),
-		Size = UDim2.fromOffset(wide - 120, band - 16), Parent = window }, if compact then 32 else 48, true)
+	local size = if compact then 44 else 54
+	local title = DealCard.title({ hue = "yellow", name = "Welcome back!" }, { AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromOffset(corner + 8, (band + 8) // 2), Size = UDim2.fromOffset(wide - corner * 2 - size - 24, band - 18),
+		Parent = window }, if compact then 32 else 48, true)
 	title.Name = "Title"
-	local size = if compact then 46 else 56
-	local close = Ui.button({ parent = window, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0),
-		position = UDim2.new(1, -8, 0, 6), textSize = if compact then 24 else 32 }, collect).root
+	local close = Ui.button({ parent = window, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0.5),
+		position = UDim2.new(1, -corner - 4, 0, (band + 8) // 2), textSize = if compact then 24 else 32 }, collect).root
 	close.Name, close.ZIndex = "Close", 8
 
 	local foot = if compact then 82 else 114
@@ -123,17 +175,7 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 	local left = Ui.clear({ Name = "Left", Position = UDim2.fromOffset(pad, band + 8), Size = UDim2.fromOffset(half, high - band - foot - 8), Parent = window })
 	local right = Ui.clear({ Name = "Right", Position = UDim2.fromOffset(pad * 2 + half, band + 8), Size = left.Size, Parent = window })
 
-	-- how long they were gone, and how much of it the crew is paid for
-	local chips = row(left, { Name = "Chips", Size = UDim2.new(1, 0, 0, if compact then 26 else 34) }, 8, Enum.HorizontalAlignment.Center)
-	local tall = if compact then 24 else 32
-	chip(chips, "timer", AwayWindow.span(now.seconds), tall, C.blue, 1)
-	local most = Config.Workers.Away.Most
-	if now.coins > 0 and now.seconds > most then
-		local cap = chip(chips, "friends", `{most // 3600}h max`, tall, C.gold, 2)
-		Tooltip.attach(cap, function()
-			return { title = "Your crew", icon = "friends", text = `Your crew smashes for the first {most // 3600} hours you are away.` }
-		end, { tap = true })
-	end
+	away(left, compact, now)
 
 	local button = Ui.button({ parent = window, face = "lime", text = if now.coins > 0 then "COLLECT" else "PLAY", icon = if now.coins > 0 then "coins" else "play",
 		together = true, size = UDim2.fromOffset(if compact then 260 else 340, if compact then 48 else 68),
