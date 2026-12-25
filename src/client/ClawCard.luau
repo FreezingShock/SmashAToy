@@ -112,7 +112,7 @@ local function draw(root: Frame, L: any, compact: boolean, info: Info): ((number
 	if limit then
 		limit.MaxTextSize = L.title
 	end
-	local shard = Icons.new("shard_" .. string.lower(info.rarity), L.band, face)
+	local shard = Icons.new(`shard_{string.lower(info.rarity)}`, L.band, face)
 	shard.AnchorPoint, shard.Position, shard.ZIndex = Vector2.new(1, 0.5), UDim2.new(1, -L.pad, 0, L.band / 2), 3
 	local scene = Ui.clear({ Name = "Behind", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = body })
 	RarityDress.new(body, L.width, height, compact, { scene = { band = face, face = scene, top = L.band + 4, middle = Vector2.new(L.pad + L.art / 2, L.band + L.pad + L.art / 2) } })(tier, color)
