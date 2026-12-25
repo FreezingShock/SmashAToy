@@ -238,7 +238,8 @@ function ClawOdds.stars(parent: Instance, compact: boolean, specials: { trait: n
 	if compact then
 		wide, high, pad, gap, block = 132, 27, 6, 4, 1
 	end
-	local root = Ui.clear({ Name = "Stars", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -5 else -12),
+	-- a phone's stands in the middle between the toy's card and GRAB
+	local root = Ui.clear({ Name = "Stars", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, if compact then 34 else 0, 1, if compact then -5 else -12),
 		Size = UDim2.fromOffset(wide * 3 + gap * 2 + pad * 2, high + pad * 2 + (if compact then 3 else 5)), ZIndex = 4, Parent = parent })
 	local face = Ui.card({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = root }, color)
 	Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(C.ink, 0.6), C.window), Parent = face })

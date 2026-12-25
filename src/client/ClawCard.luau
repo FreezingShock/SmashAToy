@@ -26,6 +26,7 @@ export type Info = {
 	key: string, -- another one is another toy
 	id: string,
 	name: string, -- with its trait and size
+	title: string, -- without them
 	rarity: string,
 	trait: string?,
 	size: string?,
@@ -41,10 +42,12 @@ export type Info = {
 	highest: number, -- the rarest rarity this player can find, by its place in Rarity.All
 }
 
-local WIDE = { width = 296, pad = 10, band = 38, title = 24, art = 104, name = 23, hint = 15, value = 32, coin = 30, step = 12, note = 16, tag = 13, tagTall = 28,
-	row = 27, gap = 3, rung = 4 }
-local PHONE = { width = 206, pad = 7, band = 25, title = 16, art = 62, name = 15, hint = 10, value = 21, coin = 19, step = 8, note = 11, tag = 9, tagTall = 19,
-	row = 18, gap = 2, rung = 3 }
+-- `band` holds the rarity, `lead` the trait and size, `name` the toy's own name, each a centered line; `note` is the
+-- framed line of how it ranks, with `air` over and under it
+local WIDE = { width = 296, pad = 10, band = 48, title = 36, lead = 17, name = 30, art = 84, hint = 17, value = 38, coin = 34, step = 12, note = 28, noteText = 17, air = 10,
+	tag = 13, tagTall = 28, row = 26, gap = 3, rung = 4 }
+local PHONE = { width = 206, pad = 7, band = 31, title = 23, lead = 12, name = 20, art = 52, hint = 11, value = 24, coin = 21, step = 8, note = 18, noteText = 12, air = 7,
+	tag = 9, tagTall = 19, row = 18, gap = 2, rung = 3 }
 
 local function trim(name: string): Color3
 	local value = Rarity.Info[name].trim
@@ -94,11 +97,14 @@ local function draw(root: Frame, L: any, compact: boolean, info: Info): ((number
 	if info.left and not compact then
 		table.insert(rows, { icon = "timer", name = "Leaves in", value = `{info.left} {if info.left == 1 then "play" else "plays"}`, color = C.red })
 	end
-	local artY = L.band + L.pad
+	local lead = string.sub(info.name, 1, math.max(#info.name - #info.title - 1, 0)) -- "Huge Golden"
+	local leadY = L.band + L.pad
+	local nameY = leadY + (if lead ~= "" then L.lead + 2 else 0)
+	local artY = nameY + L.name + L.pad
 	local ladderY = artY + L.art + L.pad
-	local noteY = ladderY + L.step + 5
-	local tagsY = noteY + L.note + 11
-	local rowsY = tagsY + (if #extras > 0 then L.tagTall + 8 else 0)
+	local noteY = ladderY + L.step + L.air
+	local tagsY = noteY + L.note + L.air
+	local rowsY = tagsY + (if #extras > 0 then L.tagTall + L.air else 0)
 	local height = rowsY + (#rows + 1) * (L.row + L.gap) + L.pad
 	root.Size = UDim2.fromOffset(L.width, height)
 
@@ -107,15 +113,20 @@ local function draw(root: Frame, L: any, compact: boolean, info: Info): ((number
 	Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(C.ink, 0.62), C.window), Parent = face })
 	local band = CardKit.band(face, L.band)
 	band.paint(color)
-	band.label.Text = string.upper(info.rarity)
-	local limit = band.label:FindFirstChildOfClass("UITextSizeConstraint")
+	-- the rarity in the middle of its band, between two of its shards
+	local label = band.label
+	label.Text, label.TextXAlignment = string.upper(info.rarity), Enum.TextXAlignment.Center
+	label.AnchorPoint, label.Position, label.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 4), UDim2.new(1, -(L.band + L.pad) * 2, 0, L.band - 9)
+	local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
 	if limit then
 		limit.MaxTextSize = L.title
 	end
-	local shard = Icons.new(`shard_{string.lower(info.rarity)}`, L.band, face)
-	shard.AnchorPoint, shard.Position, shard.ZIndex = Vector2.new(1, 0.5), UDim2.new(1, -L.pad, 0, L.band / 2), 3
+	for side = 0, 1 do
+		local shard = Icons.new(`shard_{string.lower(info.rarity)}`, L.band - 8, face)
+		shard.AnchorPoint, shard.Position, shard.ZIndex = Vector2.new(side, 0.5), UDim2.new(side, if side == 0 then L.pad else -L.pad, 0, L.band / 2 - 1), 3
+	end
 	local scene = Ui.clear({ Name = "Behind", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = body })
-	RarityDress.new(body, L.width, height, compact, { scene = { band = face, face = scene, top = L.band + 4, middle = Vector2.new(L.pad + L.art / 2, L.band + L.pad + L.art / 2) } })(tier, color)
+	RarityDress.new(body, L.width, height, compact, { scene = { band = face, face = scene, top = L.band + 4, middle = Vector2.new(L.pad + L.art / 2, artY + L.art / 2) } })(tier, color)
 	local over = Ui.clear({ Name = "Over", Size = UDim2.fromScale(1, 1), ZIndex = 7, Parent = body }) -- above the dress
 
 	-- the toy
@@ -125,34 +136,47 @@ local function draw(root: Frame, L: any, compact: boolean, info: Info): ((number
 	local picture = ToyPreview.new(info.id, art.well, info.trait)
 	picture.Size, picture.ZIndex = UDim2.fromScale(1, 1), 5
 
-	-- its name and what it pays
+	-- its name, on lines of its own over the whole width
+	local function centered(name: string, y: number, tall: number, size: number, color_: Color3, text: string): TextLabel
+		local line = Ui.text({ Name = name, Position = UDim2.fromOffset(L.pad, y), Size = UDim2.new(1, -L.pad * 2, 0, tall), TextScaled = true, TextWrapped = false,
+			TextColor3 = color_, Text = text, Parent = over })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = size, Parent = line })
+		Theme.outline(line, nil, 0.12)
+		return line
+	end
+	if lead ~= "" then
+		centered("Lead", leadY, L.lead, L.lead, C.gold, lead)
+	end
+	centered("ToyName", nameY, L.name, L.name, C.text, info.title)
+
+	-- what it pays, beside its picture
 	local x = L.pad * 2 + L.art
 	local words = Ui.clear({ Position = UDim2.fromOffset(x, artY), Size = UDim2.fromOffset(L.width - x - L.pad, L.art), Parent = over })
-	local name = Ui.text({ Name = "ToyName", Size = UDim2.fromScale(1, 0.5), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top, Text = info.name, Parent = words })
-	Ui.make("UITextSizeConstraint", { MaxTextSize = L.name, Parent = name })
-	Theme.outline(name, nil, 0.12)
-	local hint = Ui.text({ Position = UDim2.fromScale(0, 0.52), Size = UDim2.fromScale(1, 0.14), FontFace = Theme.Fonts.button, TextSize = L.hint, TextWrapped = false,
+	local hint = Ui.text({ Position = UDim2.fromScale(0, 0.14), Size = UDim2.fromScale(1, 0.2), FontFace = Theme.Fonts.button, TextSize = L.hint, TextWrapped = false,
 		TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, Text = "SMASH VALUE", Parent = words })
 	Theme.outline(hint, nil, 0.14)
 	local coin = Icons.new("coin", L.coin, words)
-	coin.AnchorPoint, coin.Position = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.84)
+	coin.AnchorPoint, coin.Position = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.62)
 	local said = if info.worth >= 1e9 then Ui.short(info.worth) else Ui.number(info.worth) -- the whole of a billion is too small to read
 	local room = L.width - x - L.pad - L.coin - 6
-	local worth = Ui.text({ Name = "Worth", Position = UDim2.new(0, L.coin + 6, 0.68, 0), Size = UDim2.new(1, -L.coin - 6, 0.32, 0), FontFace = Theme.Fonts.value,
+	local worth = Ui.text({ Name = "Worth", Position = UDim2.new(0, L.coin + 6, 0.42, 0), Size = UDim2.new(1, -L.coin - 6, 0.4, 0), FontFace = Theme.Fonts.value,
 		TextSize = math.min(L.value, math.floor(room / #said / 0.62)), TextWrapped = false, TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Left, Text = said, Parent = words })
 	Theme.outline(worth, nil, 0.1)
 
 	-- how good it is
 	ladder(over, L, ladderY, tier, color, info.highest)
 	local top = info.place == 1
-	local place = Ui.text({ Name = "Place", Position = UDim2.fromOffset(L.pad, noteY), Size = UDim2.new(1, -L.pad * 2, 0, L.note), FontFace = Theme.Fonts.button, TextSize = L.note,
-		TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if top then C.gold elseif info.place <= 3 then C.green else C.soft,
-		Text = if top then "PAYS THE MOST HERE!" else `#{info.place} OF {info.of} IN THIS MACHINE`, Parent = over })
-	Theme.outline(place, nil, 0.14)
+	local function across(name: string, y: number, tall: number): Frame
+		local line = Ui.clear({ Name = name, Position = UDim2.fromOffset(L.pad, y), Size = UDim2.new(1, -L.pad * 2, 0, tall), Parent = over })
+		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8), Parent = line })
+		return line
+	end
+	Tag.new(across("Place", noteY, L.note), { tag = "boost", icon = if top then "trophy" elseif info.place <= 3 then "star" else "claw",
+		color = if top then Theme.Faces.yellow[3] elseif info.place <= 3 then C.green:Lerp(C.ink, 0.35) else Theme.Faces.violet[1]:Lerp(C.ink, 0.25),
+		text = if top then "Pays the most here!" else `#{info.place} of {info.of} in this machine` }, L.noteText, L.note)
 	if #extras > 0 then
-		local line = Ui.clear({ Name = "Tags", Position = UDim2.fromOffset(L.pad, tagsY), Size = UDim2.new(1, -L.pad * 2, 0, L.tagTall), Parent = over })
-		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8), Parent = line })
+		local line = across("Tags", tagsY, L.tagTall)
 		for i, spec in extras do
 			Tag.new(line, spec, if #extras > 1 then L.tag - 1 else L.tag, L.tagTall).LayoutOrder = i
 		end

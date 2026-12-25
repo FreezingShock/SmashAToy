@@ -379,7 +379,7 @@ local function facts(g: any, index: number): any
 	end
 	local toughness = Breaking.power(toy, tier, prize.trait, prize.size) * Pool.ease(Economy, tier, g.tier)
 	g.facts[index] = {
-		key = `{index}`, id = prize.id, name = Traits.title(toy.name, prize.trait, prize.size), rarity = Economy.toy(tier).rarity,
+		key = `{index}`, id = prize.id, name = Traits.title(toy.name, prize.trait, prize.size), title = toy.name, rarity = Economy.toy(tier).rarity,
 		trait = prize.trait, size = prize.size, worth = math.floor(value + 1e-6), core = math.floor(value * Economy.CoreShare + 1e-6),
 		oneIn = if prize.chance then Pool.oneIn(prize.chance) else nil, new = prize.new == true, left = prize.left,
 		won = if state and state.won then state.won[prize.id] or 0 else 0,
