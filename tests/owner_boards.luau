@@ -92,31 +92,41 @@ check(stage(theirs) == 1 and not open(theirs, "Top"), "far off it is more than t
 check(card(theirs):FindFirstChild("Band") and card(theirs):FindFirstChild("Figure"), "far off the band or the owner is missing")
 check(not board(theirs).Active, "a far card takes taps")
 walk(theirs, 46)
+check(stage(theirs) == 1, "the big card opens before you are nearly at the door")
+walk(theirs, 24)
 check(stage(theirs) == 2 and open(theirs, "Top"), "closer, the back and top bar do not come")
 check(not board(theirs).Active, "a card without a button takes taps")
-walk(theirs, 24)
+walk(theirs, 18)
 check(stage(theirs) == 3 and board(theirs).Active, "close, the rest does not come")
 check(says(theirs, "Mina"), "a name is missing")
+check(board(theirs).AlwaysOnTop, "the Arcade's front can cut the card")
 check(not says(theirs, "★ YOUR ARCADE ★"), "theirs is marked as yours")
-walk(theirs, 46)
+walk(theirs, 29)
 check(stage(theirs) == 2, "walking off, the info stays")
 walk(theirs, 40, 80)
 check(stage(theirs) == 1, "walking off, the back stays")
-walk(mine, 24)
+walk(mine, 18)
 check(says(mine, "Tester") and says(mine, "★ YOUR ARCADE ★"), "yours is not marked")
 local big = board(mine).Size.Y.Scale
-walk(theirs, 24)
+walk(theirs, 18)
 check(big > board(theirs).Size.Y.Scale, "yours is not the bigger")
 
--- the statue across the belt is taller than the arch: the card is drawn past it, looking no different
-local function drawn(room: number): (number, number)
-	local spot, gui = OwnerBoards.spot(room), board(room)
-	local at, eye = spot + gui.StudsOffsetWorldSpace, Camera.CFrame.Position
-	local statue = math.abs(spot.Z) - Layout.statuePedestals.z
-	local from = math.abs(spot.Z - at.Z) -- studs out from the wall
-	check((at - eye).Unit:FuzzyEq((spot - eye).Unit, 1e-4), "drawn elsewhere on the screen than the arch")
-	return from - statue, gui.Size.Y.Scale / (at - eye).Magnitude * (spot - eye).Magnitude
+-- the name fills its band, long ones shrinking only as they must, and never by TextScaled: in a shrunken
+-- card Roblox shrank that twice
+local function name(): any
+	return card(theirs):FindFirstChild("PlayerName", true)
 end
+check(not name().TextScaled and name().TextSize == 64, `a short name is {name().TextSize} tall in a 66 band`)
+for _, long in { "ClawQueen_2041", "WWWWWWWWWWWWWWWWWWWW" } do
+	other.DisplayName = long
+	Mock.step(1)
+	check(says(theirs, long), "a long name is missing")
+	local least = if string.find(long, "WW") then 22 else 40
+	check(name().TextSize >= least and name().TextSize <= 64, `{long} is {name().TextSize} tall`)
+end
+other.DisplayName = "Mina"
+Mock.step(1)
+
 -- its drawing on screen, in pixels: middle and size
 local function onScreen(room: number): (any, number, number)
 	local spot, gui = OwnerBoards.spot(room), board(room)
@@ -124,11 +134,6 @@ local function onScreen(room: number): (any, number, number)
 	local high = gui.Size.Y.Scale / point.Z * Camera.ViewportSize.Y / 2 / math.tan(math.rad(Camera.FieldOfView) / 2)
 	return point, high * 340 / 500, high * (if open(room, "Back") then 500 else 262) / 500
 end
-walk(theirs, 80)
-local past = drawn(theirs)
-check(past > 2 * Layout.statuePedestals.z + 5, "far off the statue across the hall covers it")
-walk(theirs, 46)
-check(drawn(theirs) > 6, "closer, the statue covers it")
 -- smaller the farther it is, and still big enough to read, on a phone too; and always in its own arch
 for _, view in { Vector2.new(1280, 720), Vector2.new(844, 390), Vector2.new(390, 844) } do
 	rawget(Camera, "_props").ViewportSize = view
@@ -139,34 +144,11 @@ for _, view in { Vector2.new(1280, 720), Vector2.new(844, 390), Vector2.new(390,
 		check(stage(theirs) == 1 and high >= 69, `{view}, {along} along: a far card is {high} pixels high`)
 		check(wide >= 90, `{view}, {along} along: a far band is {wide} pixels wide`)
 		check(high < before * 0.95 or high < 85, `{view}, {along} along: farther, it is no smaller ({high}, {before})`)
+		check(board(theirs).StudsOffsetWorldSpace.Magnitude < 0.01, "it has left its arch")
 		before = high
-	end
-	-- down the hall the two line up: neither leaves its arch, and the nearer is drawn in front
-	for _, along in { -300, -150, 150, 300 } do
-		for _, across in { 20, 70 } do
-			walk(theirs, across, along)
-			local eye = Camera.CFrame.Position
-			local seen = {}
-			for _, room in { mine, theirs } do
-				if stage(room) > 0 then
-					drawn(room)
-					local spot = OwnerBoards.spot(room)
-					local at = spot + board(room).StudsOffsetWorldSpace
-					table.insert(seen, { true_ = (spot - eye).Magnitude, drawn = (at - eye).Magnitude })
-				end
-			end
-			if #seen == 2 and math.abs(seen[1].true_ - seen[2].true_) > 1 then
-				check(
-					(seen[1].true_ < seen[2].true_) == (seen[1].drawn < seen[2].drawn),
-					`{view}, {along} along, {across} out: the farther card is in front`
-				)
-			end
-		end
 	end
 end
 rawget(Camera, "_props").ViewportSize = Vector2.new(1280, 720)
-walk(theirs, 16, 0, 8)
-check(board(theirs).StudsOffsetWorldSpace.Magnitude < 0.5, "past the statue it has left the arch")
 
 -- out of the way ------------------------------------------------------------------------
 local Hud = client("Hud")
@@ -175,9 +157,9 @@ Mock.step(0.5)
 check(stage(theirs) == 0 and stage(mine) == 0, "a window does not put them away")
 check(#board(mine):GetChildren() == 0, "a hidden card still costs the screen")
 Hud.closePanel()
-walk(theirs, 24)
+walk(theirs, 18)
 check(stage(theirs) == 3, "it does not come back")
-walk(theirs, 8, 0, 20)
+walk(theirs, 6, 0, 20)
 check(stage(theirs) == 0 and not board(theirs).Active, "it stays up in front of someone walking through")
 walk(theirs, -20)
 check(stage(theirs) == 0, "shown to someone who has walked in")
@@ -186,6 +168,15 @@ check(stage(theirs) == 0, "it stays up in front of a camera in the doorway")
 local lot = Layout.rooms[mine]
 look(V.new(lot.x, 6, lot.z))
 check(stage(mine) == 0 and stage(theirs) == 0, "shown from inside an Arcade")
+-- drawn over everything, so it must be gone wherever a wall stands between
+for _, shop in Layout.hallItems do
+	if shop.kind == "shop" then
+		look(V.new(shop.x, 6, shop.z))
+		check(stage(mine) == 0 and stage(theirs) == 0, `shown through the walls of {shop.id}`)
+	end
+end
+look(V.new(lot.x + Layout.roomSize / 2 + 4, 6, lot.z))
+check(stage(mine) == 0 and stage(theirs) == 0, "shown from behind the hall's walls")
 walk(theirs, 46, 600)
 check(stage(theirs) == 0, "shown from beyond the hall")
 walk(theirs, 46)
