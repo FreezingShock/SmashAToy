@@ -158,9 +158,8 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 		local priceWidth = if compact then 64 else 110
 		local size = if compact then 32 else 46
 		local room = listWidth - left - priceWidth - size - (if compact then 22 else 36)
-		Ui.text({ Position = UDim2.fromOffset(left, if compact then 6 else 10), Size = UDim2.fromOffset(room, if compact then 18 else 28), TextSize = if compact then 14 else 22,
-			TextColor3 = Rich.tone(item.hue), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd,
-			Text = item.name, ZIndex = 3, Parent = panel.root })
+		DealCard.title(item, { Position = UDim2.fromOffset(left, if compact then 4 else 7), Size = UDim2.fromOffset(room, if compact then 21 else 33), Parent = panel.root },
+			if compact then 20 else 32)
 		local note = DealCard.line(item, contents)
 		if state == "asking" then
 			note = Rich.paint("Waiting for Roblox's window", C.gold)

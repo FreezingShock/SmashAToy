@@ -81,7 +81,8 @@ local function press(root: any, name: string)
 	end
 	error("nothing called " .. name)
 end
-local function shop(name: string, section: string?, item: string?, down: number?)
+local Cart = screen("ShopCart")
+local function shop(name: string, section: string?, item: string?, down: number?, cart: boolean?)
 	for _, compact in { false, true } do
 		local root = Mock.Instance.new("Frame")
 		root.BackgroundTransparency = 1
@@ -98,6 +99,15 @@ local function shop(name: string, section: string?, item: string?, down: number?
 		end
 		if item then
 			press(root, "Deal_" .. item)
+			if cart then -- in the cart, with two more things
+				Mock.step(0.5)
+				press(root, "PageCart")
+				Cart.add("vip")
+				Cart.add("mini_nuke")
+				Mock.step(0.5)
+				press(root, "CartButton")
+				Mock.step(1)
+			end
 		end
 		screens[name .. (if compact then "-phone" else "")] = write.gui(root)
 	end
@@ -117,6 +127,7 @@ state.store.passes = {}
 shop("item-pass", "passes", "rainbow_claw")
 shop("item-vip", "passes", "vip")
 shop("item-kit", "first", "first_smash")
+shop("shop-cart", "first", "first_smash", nil, true) -- last: the cart keeps what is in it
 
 local Hud = screen("Hud")
 Hud.init(function() end, function() end)

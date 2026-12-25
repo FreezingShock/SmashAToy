@@ -156,6 +156,38 @@ function DealCard.sign(item: any, view: View): string
 	return table.concat(parts, "/")
 end
 
+-- An item's name, the loudest words wherever it is shown: big capitals from white into the item's color, with a dark
+-- edge. It shrinks to fit its box, never below 10.
+function DealCard.title(item: any, props: { [string]: any }, size: number, banded: boolean?): TextLabel
+	local face = Theme.Faces[item.hue]
+	local label = Ui.text({ Name = "ItemName", FontFace = Theme.Fonts.button, TextScaled = true, TextWrapped = false, TextColor3 = C.text,
+		TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(item.name), ZIndex = 4 })
+	for key, value in props do
+		(label :: any)[key] = value
+	end
+	Ui.make("UITextSizeConstraint", { MaxTextSize = size, MinTextSize = 10, Parent = label })
+	-- on its band the letters stay light; on a dark panel they carry the color themselves
+	Theme.gradient(label, if banded then { C.text, C.text, face[2] } else { C.text, face[2], face[1] })
+	Theme.outline(label, nil, 0.12)
+	return label
+end
+
+-- the bright band in the item's color that a card's name stands on
+local function band(item: any, dim: boolean, parent: Instance, x: number, y: number, width: number, height: number, block: number, noted: boolean)
+	local face = Theme.Faces[item.hue]
+	local back = Ui.box({ Name = "NameBand", Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(width, height), BackgroundColor3 = C.text, ZIndex = 3, Parent = parent })
+	local top, bottom = face[1]:Lerp(face[3], 0.35), face[3]
+	Theme.gradient(back, if dim then { top:Lerp(C.card, 0.6), bottom:Lerp(C.card, 0.6) } else { top, bottom })
+	if noted then -- it darkens toward the price note at its right, whose crossed-out number is red
+		local shade = Ui.box({ Name = "Shade", Position = UDim2.fromScale(0.35, 0), Size = UDim2.fromScale(0.65, 1), BackgroundColor3 = C.ink, ZIndex = 2, Parent = back })
+		Ui.make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.25), NumberSequenceKeypoint.new(1, 0.15) }), Parent = shade })
+	end
+	for _, line in { { 0, face[2] }, { height - block, face[3]:Lerp(C.ink, 0.55) } } do
+		Ui.box({ Position = UDim2.fromOffset(0, line[1] :: number), Size = UDim2.new(1, 0, 0, block), BackgroundColor3 = line[2] :: Color3,
+			BackgroundTransparency = if dim then 0.6 else 0, ZIndex = 3, Parent = back })
+	end
+end
+
 -- one thing inside, for a benefit panel
 function DealCard.benefit(content: any): BookParts.Benefit
 	return DealFacts.panel(content)
@@ -308,8 +340,8 @@ local function grown(item: any, view: View): string?
 	return if view.store.scale > 1 and Store.holdsCoins(item) then `x{view.store.scale}` else nil
 end
 
-local WIDE = { art = 172, name = 34, benefit = 46, lip = 62, button = 46 }
-local WIDE_PHONE = { art = 104, name = 22, benefit = 34, lip = 42, button = 32 }
+local WIDE = { art = 172, name = 46, benefit = 46, lip = 62, button = 46 }
+local WIDE_PHONE = { art = 104, name = 30, benefit = 34, lip = 42, button = 32 }
 
 function DealCard.wideHeight(compact: boolean, rows: number): number
 	local L = if compact then WIDE_PHONE else WIDE
@@ -344,13 +376,12 @@ function DealCard.wide(item: any, view: View, x: number, width: number, height: 
 	end
 	local y = edge + L.art
 	local noteWidth = if note ~= "" then math.floor(width * 0.44) else 0
-	local name = Ui.text({ Name = "ItemName", Position = UDim2.fromOffset(edge + 6, y), Size = UDim2.new(1, -edge * 2 - 12 - noteWidth, 0, L.name),
-		TextScaled = true, TextColor3 = Rich.tone(item.hue), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
-		Text = item.name, ZIndex = 3, Parent = body })
-	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 14 else 22, MinTextSize = 8, Parent = name }) -- three across is tight
+	local plate = L.name - (if compact then 5 else 8)
+	band(item, statusOf(item, view) == "soon" and not view.closed, body, edge, y, width - edge * 2, plate, edge / 2, note ~= "")
+	DealCard.title(item, { Position = UDim2.fromOffset(edge + 7, y + 2), Size = UDim2.new(1, -edge * 2 - 14 - noteWidth, 0, plate - 5), Parent = body }, if compact then 21 else 32, true)
 	if note ~= "" then
-		Struck.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge - 6, 0, y), Size = UDim2.fromOffset(noteWidth, L.name),
-			FontFace = Theme.Fonts.body, TextSize = if compact then 10 else 14, TextColor3 = noteColor, RichText = true, TextWrapped = false,
+		Struck.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge - 6, 0, y), Size = UDim2.fromOffset(noteWidth, plate),
+			FontFace = Theme.Fonts.body, TextSize = if compact then 10 else 14, TextColor3 = C.text, RichText = true, TextWrapped = false,
 			TextXAlignment = Enum.TextXAlignment.Right, Text = note, ZIndex = 3, Parent = body })
 	end
 	local inside = {}
@@ -361,8 +392,8 @@ function DealCard.wide(item: any, view: View, x: number, width: number, height: 
 	buttons(item, view, body, edge + 6, height - edge - L.lip + math.floor((L.lip - L.button) / 2) - 1, width - edge * 2 - 12, L.button, shine, delay)
 end
 
-DealCard.SquareHeight = 326
-DealCard.RowHeight = 106
+DealCard.SquareHeight = 340
+DealCard.RowHeight = 112
 
 -- passes, coins and boosts: picture on top on a computer, picture on the left on a phone
 function DealCard.square(item: any, view: View, x: number, width: number, parent: Instance, shine: Shine.Group, delay: number)
@@ -400,7 +431,8 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 		end
 	end
 
-	local y = if compact then edge + 1 else edge + artHeight + 4
+	local plate = if compact then 24 else 38
+	local y = if compact then edge else edge + artHeight
 	local function words(height_: number, size: number, color: Color3, text: string, more: { [string]: any }?)
 		local props: { [string]: any } = { Position = UDim2.fromOffset(left, y), Size = UDim2.fromOffset(room, height_), TextSize = size, TextColor3 = color,
 			TextXAlignment = align, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Text = text, ZIndex = 3, Parent = body }
@@ -410,7 +442,12 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 		y += height_
 		return Struck.text(props)
 	end
-	words(if compact then 18 else 26, if compact then 14 else 20, Rich.tone(item.hue), item.name).Name = "ItemName"
+	local noted = compact and item.section ~= "coins" and note ~= "" -- a phone's price note stands beside the name
+	local bandLeft = if compact then edge + artWidth else edge
+	band(item, statusOf(item, view) == "soon" and not view.closed, body, bandLeft, y, width - edge - bandLeft, plate, edge / 2, noted)
+	DealCard.title(item, { Position = UDim2.fromOffset(left, y + 2), Size = UDim2.fromOffset(room - (if noted then 92 else 0), plate - 4), TextXAlignment = align, Parent = body },
+		if compact then 21 else 31, true)
+	y += plate + (if compact then 1 else 4)
 	-- amounts in a row: a picture, the number, and a word or two
 	local function amounts(list: { DealFacts.Fact }, high: number, size: number, small: number)
 		local row = Ui.clear({ Name = "Facts", Position = UDim2.fromOffset(left, y), Size = UDim2.fromOffset(room, high), ZIndex = 3, Parent = body })
@@ -472,7 +509,7 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 		Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 13 else 15, MinTextSize = 10, Parent = label })
 		if compact then
 			-- no room above a phone's button: it goes to the right of the name
-			words(0, 10, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true, Position = UDim2.fromOffset(left, edge + 1), Size = UDim2.fromOffset(room, 18),
+			words(0, 10, C.text, note, { FontFace = Theme.Fonts.body, RichText = true, Position = UDim2.fromOffset(left, edge), Size = UDim2.fromOffset(room, plate),
 				TextXAlignment = Enum.TextXAlignment.Right })
 		else
 			y = height - edge - lip - 20

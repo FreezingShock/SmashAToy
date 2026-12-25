@@ -34,8 +34,8 @@ export type Page = {
 	bought: () -> (), -- it went through
 }
 
-local WIDE = { pad = 18, art = Vector2.new(456, 304), name = 38, benefit = 50, button = 62, tile = 74, friend = 66 }
-local PHONE = { pad = 10, art = Vector2.new(234, 156), name = 22, benefit = 34, button = 38, tile = 44, friend = 42 }
+local WIDE = { pad = 18, art = Vector2.new(456, 304), name = 52, benefit = 50, button = 62, tile = 74, friend = 66 }
+local PHONE = { pad = 10, art = Vector2.new(234, 156), name = 30, benefit = 34, button = 38, tile = 44, friend = 42 }
 
 local CANNOT = { owned = "Has it already", cannot = "Can't get this one" }
 
@@ -93,8 +93,7 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 	-- right: the name, then what is inside or who gets it
 	local left = L.pad * 2 + L.art.X
 	local room = width - left - L.pad
-	Ui.text({ Name = "ItemName", Position = UDim2.fromOffset(left, L.pad - 2), Size = UDim2.fromOffset(room, L.name + 4), TextSize = L.name, TextColor3 = Rich.tone(item.hue),
-		TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Text = item.name, ZIndex = 3, Parent = root })
+	DealCard.title(item, { Position = UDim2.fromOffset(left, L.pad - 4), Size = UDim2.fromOffset(room, L.name + 6), Parent = root }, L.name + 4)
 	local top = L.pad + L.name + (if compact then 4 else 8)
 	local middle = Ui.clear({ Name = "Middle", Position = UDim2.fromOffset(left, top), Size = UDim2.fromOffset(room, height - top - lip - block * 2), ZIndex = 3, Parent = root })
 
@@ -175,7 +174,7 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		else
 			local count = #DealFacts.panels(item, contents)
 			y = title(y, if #contents > 0 then "YOU GET" else "WHAT IT DOES")
-			y = inside(y, contents, 2, if compact then (if count > 4 then 32 elseif count > 2 then 44 else 60) elseif count > 4 then 60 else 68)
+			y = inside(y, contents, 2, if compact then (if count > 4 then 32 elseif count > 2 then 42 else 60) elseif count > 4 then 60 else 68)
 		end
 		if #swapped > 0 then
 			y = small(y, DealCard.swapNote(swapped, "You own") .. ".", C.cream)

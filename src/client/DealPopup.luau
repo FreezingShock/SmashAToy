@@ -119,8 +119,8 @@ function DealPopup.new(parent: Instance, compact: boolean, state: any, now: numb
 
 	local left = pad + look.art + pad
 	local room = width - left - pad
-	local name = words(card, "ItemName", UDim2.fromOffset(left, y), UDim2.fromOffset(room, look.name), look.name, C.cream, Theme.Fonts.name, if works then `WORKS ON ALL {#works}` else item.name)
-	name.TextXAlignment = Enum.TextXAlignment.Left
+	DealCard.title(item, { Position = UDim2.fromOffset(left, y - 4), Size = UDim2.fromOffset(room, look.name + 6), Text = if works then `WORKS ON ALL {#works}` else string.upper(item.name),
+		Parent = card }, look.name + 6)
 	-- the rows sit in the middle of what is left beside the picture
 	local top = y + look.name + look.gap + math.max(0, (middle - look.name - look.gap - rows) // 2)
 	if works then
@@ -247,7 +247,7 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 		local room = width - x - buyWide - right - 14
 		also(width - x - room, 4, 11)
 		left("Title", x, 4, room - 72, 13, C.cream, Theme.Fonts.button, offer.title)
-		left("ItemName", x, 19, room, 16, C.text, Theme.Fonts.name, item.name)
+		DealCard.title(item, { Position = UDim2.fromOffset(x, 17), Size = UDim2.fromOffset(room, 21), Parent = body }, 20)
 		left("Gives", x, 37, room, 14, C.text, Theme.Fonts.name, if offer.works then "Press PLAY anywhere. No walking." else what)
 		-- the crossed-out price goes under the button, which gets lower for it
 		local struck = DealCard.struck(item)
@@ -265,7 +265,7 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 		art.Position = UDim2.fromOffset(edge + 8, 40)
 		local x = edge + 8 + 84 + 12
 		local room = width - x - edge - 8
-		left("ItemName", x, 38, room, 25, C.text, Theme.Fonts.name, item.name)
+		DealCard.title(item, { Position = UDim2.fromOffset(x, 34), Size = UDim2.fromOffset(room, 32), Parent = body }, 31)
 		if offer.works then
 			left("Gives", x, 66, room, 18, C.text, Theme.Fonts.name, "Press PLAY anywhere.")
 			local chips, each = {}, (room - 18) // 4
