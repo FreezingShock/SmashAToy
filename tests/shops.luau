@@ -5,6 +5,7 @@ local check, load = Arcade.check, Arcade.load
 
 local ShopBuy = load("ShopBuy")
 local Economy = load("Economy")
+local Tools = load("Tools")
 
 -- pure ---------------------------------------------------------------------------------
 do
@@ -36,6 +37,12 @@ do
 	local some = ShopBuy.station(save(Economy.Upgrades.bag.cost[1] + Economy.Upgrades.bag.cost[2]), "bag")
 	check(some.buy.count == 2, "the station counts the bags the coins pay for")
 	check(ShopBuy.item(save(0), "bag", "vip").status == "VIP PASS", "a pass bag says where it comes from")
+check(ShopBuy.item(save(0), "bag", "vip").buy.act == "shop" and ShopBuy.item(save(0), "bag", "vip").max == nil, "and opens the SHOP, with no max")
+do -- one button when both would do the same
+	local tool = Tools.get("rocket")
+	check(ShopBuy.item(save(tool.cost), "tool", "rocket").max == nil, "coins for the weapon and no level: one button")
+	check(ShopBuy.item(save(0), "tool", "rocket").max == nil, "none: one button")
+end
 end
 
 -- in the game --------------------------------------------------------------------------
@@ -93,6 +100,6 @@ Mock.game:GetService("ReplicatedStorage").ToServer:FireServer("sync")
 Mock.step(1)
 check(tools.Stand_bat.ShopItemPoint.ShopBuy.ActionText == "UPGRADE", "an owned weapon's card offers an upgrade")
 check(tools.Stand_rocket.ShopItemPoint.ShopBuy:GetAttribute("ShopBig") == 5500, "an unowned one shows its price")
-check(bags.Stand_blackhole.ShopItemPoint.ShopBuy.ActionText == "GAME PASS", "the pass bag says so")
+check(bags.Stand_blackhole.ShopItemPoint.ShopBuy.ActionText == "OPEN SHOP", "the pass bag's button shows the pass in the SHOP")
 
 Arcade.done("shop")

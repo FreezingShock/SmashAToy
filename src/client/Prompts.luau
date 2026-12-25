@@ -78,6 +78,7 @@ type View = {
 	band: CardKit.Band,
 	iconSize: number,
 	height: number,
+	full: number, -- the card with every row
 	paintRim: (Color3) -> (),
 	setRarity: (spec: any) -> (),
 	rarity: Frame,
@@ -292,7 +293,7 @@ local function build(prompt: ProximityPrompt): View
 	local gui: BillboardGui = Ui.make("BillboardGui", {
 		Name = "Prompt",
 		Adornee = prompt.Parent,
-		Size = UDim2.fromOffset(500, 270),
+		Size = UDim2.fromOffset(540, 270),
 		StudsOffsetWorldSpace = Vector3.new(0, style.beaconLift, 0),
 		AlwaysOnTop = true,
 		LightInfluence = 0,
@@ -334,22 +335,24 @@ local function build(prompt: ProximityPrompt): View
 
 	local artSize = if shop then SHOP_ART else ART
 	local art = CardKit.art(card, 0, 0, artSize, artSize)
-	art.root.AnchorPoint, art.root.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(if shop then 2 else 8, height / 2)
+	art.root.AnchorPoint, art.root.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(if shop then -2 else 0, height / 2)
 	art.root.Rotation = -6
 	art.paint(CardKit.faces(rimColor))
-	Theme.glow(art.root, rimColor, 16, 0.4)
+	Theme.glow(art.root, rimColor, 8, 0.5)
 	art.well.Size = UDim2.fromScale(1, 1)
 	local iconTile = art.well
+	-- the picture has the card's left edge to itself: tilted and wobbling, it stops short of this
+	local left = if shop then 66 else 56
 
 	-- the name's color band, from behind the picture to the card's far edge
-	local nameBand = CardKit.band(card, 44, 6, cardW - 50, 33)
+	local nameBand = CardKit.band(card, left, 6, cardW - left - 6, 33)
 	nameBand.paint(CardKit.faces(rimColor))
 
 	-- the rarity on its own pixel plate, then the name
 	local heading = Ui.clear({
 		Name = "Heading",
-		Position = UDim2.fromOffset(if shop then 58 else 52, 8),
-		Size = UDim2.fromOffset(cardW - 60, 28),
+		Position = UDim2.fromOffset(left + 8, 8),
+		Size = UDim2.fromOffset(cardW - left - 16, 28),
 		ZIndex = 5,
 		Parent = card,
 	})
@@ -370,7 +373,6 @@ local function build(prompt: ProximityPrompt): View
 	title.Parent = heading
 
 	-- each action button stands on a lip, so it can sink when its key does
-	local left = if shop then 62 else 52
 	local rows = {}
 	local function addRow(member: ProximityPrompt, index: number): Row
 		local y = ROW_Y + band + (index - 1) * ROW_PITCH
@@ -574,6 +576,7 @@ local function build(prompt: ProximityPrompt): View
 		iconSize = artSize - 14,
 		rows = rows,
 		height = height,
+		full = height,
 		paintRim = paintRim,
 		setRarity = setRarity,
 		rarity = rarityPlate,
@@ -693,7 +696,7 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		view.rarity.Visible = rarity ~= nil or label ~= nil
 		view.title.Text = string.upper(prompt.ObjectText)
 		-- a long name beside a plate gets smaller letters, so it stays on its band
-		local room = view.card.Size.X.Offset - 62 - (if view.rarity.Visible then view.rarity.Size.X.Offset + 7 else 0)
+		local room = view.card.Size.X.Offset - view.rows[1].face.Position.X.Offset - 18 - (if view.rarity.Visible then view.rarity.Size.X.Offset + 7 else 0)
 		view.title.TextSize = math.clamp(math.floor(room / (math.max(1, #view.title.Text) * 0.55)), 14, 26)
 		if view.big then
 			view.big(prompt)
@@ -748,10 +751,32 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 				if #view.rows > 1 then Theme.Faces[rowFace][1] else rim
 			)
 		end
+		-- a row with nothing of its own to offer (PromptGone) leaves the card, which closes up
+		local gone = 0
+		for i, row in view.rows do
+			local off = row.prompt:GetAttribute("PromptGone") == true
+			gone += if off then 1 else 0
+			local suffix = if i == 1 then "" else tostring(i)
+			for _, part in { row.face, row.lip, row.action, row.key.root } :: { GuiObject } do
+				part.Visible = not off
+			end
+			for _, name in { "Cost" .. suffix, "RowIcon" .. suffix, "Tap" .. i } do
+				local part = view.card:FindFirstChild(name) :: GuiObject?
+				if part and (off or name ~= "Cost" .. suffix) then
+					part.Visible = not off
+				end
+			end
+		end
+		local tall = view.full - gone * ROW_PITCH
+		if tall ~= view.height then
+			view.height = tall
+			view.card.Size = UDim2.fromOffset(view.card.Size.X.Offset, tall)
+			view.art.root.Position = UDim2.fromOffset(view.art.root.Position.X.Offset, tall / 2)
+		end
 	end
 
 	if view.body.open > 0 then
-		view.art.root.Rotation = -6 + math.sin(view.body.age * 3) * 5 + 360 * PromptBody.jump(body)
+		view.art.root.Rotation = -6 + math.sin(view.body.age * 3) * 3 + 360 * PromptBody.jump(body)
 		view.art.spin(view.body.age)
 
 		local held = if view.holding and prompt.HoldDuration > 0
@@ -1044,7 +1069,7 @@ function Prompts.init(triggered: (() -> ())?)
 		if view and row then
 			view.holding = os.clock()
 			if #view.rows > 1 then
-				view.holdFill.Position = UDim2.fromOffset(52, row.y + 31)
+				view.holdFill.Position = UDim2.fromOffset(row.face.Position.X.Offset, row.y + 31)
 			end
 			row.key.press("hold")
 		end
