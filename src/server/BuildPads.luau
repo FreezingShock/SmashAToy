@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Builds = require(Shared.Builds)
+local Workers = require(Shared.Workers)
 local Cannon = require(Shared.Cannon)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
@@ -40,6 +41,9 @@ function BuildPads.buy(session: Session, id: string): boolean
 		CannonGame.stock(session)
 	elseif not Rules.build(data, id, vip) then
 		return false
+	end
+	for _, worker in Workers.fillStations(data) do -- only a station makes a free place
+		Sessions.toast(session.player, `{worker.name} started work at your new station!`, "good", { kind = "crewJoined" })
 	end
 	Room.refresh(session) -- also tells the clients
 	session.dirty = true

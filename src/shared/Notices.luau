@@ -60,6 +60,7 @@ Notices.Kinds = {
 	keeper = { face = "yellow", icon = "toys", label = "NEW KEEPER", sound = "news_good", effect = "stars", win = true },
 	workerTicket = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "tickets" },
 	ticketFound = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "tickets", later = true, sold = true }, -- the kind above also answers a press
+	crewJoined = { face = "cyan", icon = "friends", label = "NEW ON THE JOB", sound = "news_good" },
 	crewFull = { face = "orange", icon = "friends", label = "CREW FULL", sound = "news_no", no = true },
 	letGo = { face = "yellow", icon = "coins", label = "GOODBYE", sound = "news_coins", effect = "coins", sum = true },
 	trained = { face = "cyan", icon = "level", label = "LEVEL UP", sound = "news_good", effect = "stars" },

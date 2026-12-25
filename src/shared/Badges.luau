@@ -27,7 +27,7 @@ Badges.Kinds = {
 	broke = "coin", bagFull = "bag", bagEmpty = "bag", shelfFull = "crate", claw = "cabinet", capsule = "cabinet", fuse = "cabinet", locked = "warning", save = "disk",
 	prize = "gift", timed = "gift", friendGift = "gift", reward = "book", found = "book", charm = "book", tool = "toolbox", room = "house", hired = "rosette", coop = "impact", coopShut = "warning",
 	trained = "rosette", top = "trophy", bought = "gift", party = "impact", boostOver = "screen", trial = "gift", luckyWin = "rosette",
-	rested = "bag", keeper = "gift", workerTicket = "gift", ticketFound = "gift", stay = "gift", away = "coin", crewFull = "warning", letGo = "coin",
+	rested = "bag", keeper = "gift", workerTicket = "gift", ticketFound = "gift", stay = "gift", away = "coin", crewFull = "warning", crewJoined = "gift", letGo = "coin",
 	arcade = "house", sold = "coin", smashIt = "impact", frenzy = "impact", upgraded = "cabinet",
 } :: { [string]: string }
 
