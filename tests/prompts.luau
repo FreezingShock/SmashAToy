@@ -15,9 +15,6 @@ do
 	local service = Mock.game:GetService("ProximityPromptService")
 	local Styles = load("PromptStyles")
 	local Anim = Mock.run(client:FindFirstChild("PromptAnim"))
-	for name, preset in Styles.Presets do
-		check(table.find(Anim.Names, preset.enter), name .. " uses a known animation")
-	end
 	for _, name in Anim.Names do
 		local inside, gone = Anim.enter(name, 1), Anim.exit(name, 0)
 		check(inside.scale == 1 and inside.x == 0 and inside.y == 0 and inside.rot == 0, name .. " settles")
@@ -104,9 +101,9 @@ do
 	Mock.step(1)
 
 	-- an attribute restyles one object
-	prompt:SetAttribute("PromptEnter", "spin")
-	check(Styles.resolve(prompt).enter == "spin" and Styles.resolve(prompt).icon == "claw", "attributes override the preset")
-	prompt:SetAttribute("PromptEnter", nil)
+	prompt:SetAttribute("PromptFace", "red")
+	check(Styles.resolve(prompt).face == "red" and Styles.resolve(prompt).icon == "claw", "attributes override the preset")
+	prompt:SetAttribute("PromptFace", nil)
 
 	do
 		local input = Mock.game:GetService("UserInputService")
@@ -388,6 +385,45 @@ do
 	for _, d in find("ClawMachine"):GetDescendants() do
 		check(not (d.Name == "GlassFront" or d.Name == "GlassSide") or d.Material ~= roblox.Enum.Material.Glass, "labels and particles show through the machine's panes")
 	end
+end
+
+-- A card's motion, frame by frame: the long frame that builds it must not eat its entrance, growing goes through
+-- few sizes (Roblox draws the letters again for each), and it lands without a twitch.
+do
+	local Body = Mock.run(client:FindFirstChild("PromptBody"))
+	local Ui = Mock.require(client:FindFirstChild("Ui"))
+	local white = roblox.Color3.new(1, 1, 1)
+	local device = rawget(Mock.game:GetService("UserInputService"), "_props")
+	local touch, keys = device.TouchEnabled, device.KeyboardEnabled
+	for _, one in { { true, false, "drop", "swing" }, { false, true, "spin", "bob" }, { false, false, "spin", "bob" } } do
+		device.TouchEnabled, device.KeyboardEnabled = one[1], one[2]
+		local style = Body.motion()
+		check(style.enter == one[3] and style.idle == one[4], "a phone's cards drop in and swing, a computer's and a console's spin and bob")
+		local card = Ui.clear({ Size = roblox.UDim2.fromOffset(300, 140), Parent = gui })
+		local body = Body.new(card, white)
+		Body.step(body, 0.25, true)
+		check(body.open < 0.1, `{style.enter}: a slow first frame does not skip the entrance`)
+		local sizes, count = {}, 0
+		local last, jump = nil, 0
+		for i = 1, 480 do -- two seconds at 240 frames a second
+			Body.step(body, 1 / 240, true)
+			local size = body.scale.Scale
+			if not sizes[size] then
+				sizes[size], count = true, count + 1
+			end
+			if body.open >= 1 then
+				if last then
+					jump = math.max(jump, math.abs(card.Rotation - last))
+				end
+				last = card.Rotation
+			end
+		end
+		check(count <= 22, `{style.enter}: {count} sizes on the way in`)
+		check(jump < 0.6, `{style.enter}: it turns {jump} degrees in one frame after landing`)
+		check(body.scale.Scale == 1, `{style.enter}: it rests at its full size`)
+		card:Destroy()
+	end
+	device.TouchEnabled, device.KeyboardEnabled = touch, keys
 end
 
 Arcade.done("prompt")

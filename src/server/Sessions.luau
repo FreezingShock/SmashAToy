@@ -62,6 +62,8 @@ export type Session = {
 	dirty: boolean,
 	sent: { [string]: any }, -- what the screen has been told so far (shared/StateDelta)
 	hinted: number,
+	resting: { [string]: boolean }?, -- the weapons too weak for the hotbar, as last worked out (Snapshot)
+	strongest: string?, -- what to hold in place of one of them
 	lent: { [number]: boolean }?, -- the bags that come with a pass or a membership, by number (Gear.lendBags)
 	lentAll: boolean?, -- their passes were known when that was last looked at
 	premium: boolean, -- Roblox Plus or Premium when last looked, for the ticket timer

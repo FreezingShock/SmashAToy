@@ -10,6 +10,7 @@ local Daily = require(Shared:WaitForChild("Daily"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Rewards = require(Shared:WaitForChild("Rewards"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local BookParts = require(script.Parent.BookParts)
@@ -134,6 +135,7 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 	local x = if compact then 38 else 54
 	local close = Ui.button({ parent = window, face = "red", text = "X", size = UDim2.fromOffset(x, x), anchor = Vector2.new(1, 0.5),
 		position = UDim2.new(1, if compact then -34 else -50, 0, look.edge + look.band / 2), textSize = if compact then 22 else 30 }, actions.close)
+	Controls.badge(close, "back", { press = actions.close, corner = "bottomLeft", scale = 0.85 })
 	close.root.Name, close.root.ZIndex = "Close", 6
 	Ui.reach(close.root, close.body, 50, 50)
 
@@ -429,6 +431,9 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 				start(at)
 			end)
 			open.root.Name = "OpenDaily"
+			Controls.badge(open, "action", { press = function()
+				start(at)
+			end })
 			Anim.breathe(open.body, 1.04, 1.1)
 			footShine.glint(open.body, { every = 2.2, strength = 0.8 })
 			Ui.button({ parent = foot, face = "grey", text = "LATER", glow = false, size = UDim2.fromOffset(later, look.button - (if compact then 4 else 14)), anchor = Vector2.new(1, 0.5), position = UDim2.fromScale(1, 0.5),
@@ -438,6 +443,7 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 			local play = Ui.button({ parent = foot, face = "lime", text = "PLAY!", icon = "play", size = UDim2.fromOffset(wide, look.button), anchor = Vector2.new(0.5, 0), position = UDim2.fromScale(0.5, 0),
 				textSize = if compact then 27 else 42 }, actions.close)
 			play.root.Name = "BackToGame"
+			Controls.badge(play, "action", { press = actions.close })
 			Ui.select(play.root)
 		end
 		ticked = 0

@@ -456,10 +456,11 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 		local function upgrades()
 			actions.open("upgrades", { tab = "tools", item = tool.id })
 		end
+		local away = owned and not used and state.resting ~= nil and state.resting[tool.id] == true -- off the hotbar
 		table.insert(out, {
 			key = tool.id, name = tool.name, about = tool.about, icon = tool.id, color = if owned then tierColor(tier) else C.edge, light = tier,
-			note = if used then "IN HAND" elseif owned then `LV {level}` else Ui.short(tool.cost), noteUnit = if owned then nil else "coins", mark = if owned then nil else "lock", used = used, owned = owned,
-			status = if used then "IN YOUR HAND" elseif owned then `{Tiers.get(tier).name}  LV {level}/{max}` else "NOT YOURS YET", tags = {}, rows = rows,
+			note = if used then "IN HAND" elseif away then "PUT AWAY" elseif owned then `LV {level}` else Ui.short(tool.cost), noteUnit = if owned then nil else "coins", mark = if owned then nil else "lock", used = used, owned = owned,
+			status = if used then "IN YOUR HAND" elseif away then "TOO WEAK FOR THE HOTBAR" elseif owned then `{Tiers.get(tier).name}  LV {level}/{max}` else "NOT YOURS YET", tags = {}, rows = rows,
 			look = `{tool.id}{tier}`, style = "weapon", word = "IN HAND",
 			parts = function()
 				return UpgradeShow.fit(UpgradeShow.fromSpecs(ToolModels.dressed(tool.id, tier)))
