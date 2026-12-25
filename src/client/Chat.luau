@@ -287,9 +287,15 @@ local function draw()
 	end
 end
 
+-- "NEW", for what came while reading further up. What is not in use leaves the screen: every outline and frame
+-- costs, seen or not, and the SHOP needs them all
+local function showMore(on: boolean)
+	view.more.Visible, view.more.Parent = on, if on then view.page else nil
+end
+
 local function toBottom()
 	view.stick = true
-	view.more.Visible = false
+	showMore(false)
 	local canvas = view.list.AbsoluteCanvasSize
 	if canvas then
 		view.list.CanvasPosition = Vector2.new(0, canvas.Y) -- the engine stops it at the end
@@ -402,6 +408,7 @@ arrange = function()
 	view.page.Visible = open
 	view.page.Size = UDim2.fromOffset(wide, panelHeight())
 	view.input.Visible = not native and not newsTab
+	view.send.Parent = if open and view.input.Visible then view.input else nil
 	view.listWide = (if open then wide - 16 else chat.news.width) - 6
 	local drop = if layout.compact then 0 else place.drop -- a phone's messages show further down anyway
 	if open then
@@ -486,7 +493,7 @@ local function add(id: string, new: any)
 	if entry.from and not mine then
 		unread += 1
 		if awake() and not view.stick then
-			view.more.Visible = true
+			showMore(true)
 		end
 	end
 	if mine then
@@ -682,7 +689,7 @@ function Chat.toggle(page: string)
 		holding = false
 	end
 	view.stick, wanted = true, PAGE
-	view.more.Visible = false
+	showMore(false)
 	arrange()
 end
 
@@ -760,7 +767,7 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 			cap.bind({ code })
 		end
 		local title = Ui.text({ Name = "HeadName", Position = UDim2.fromOffset(side + 4, 0), Size = UDim2.new(1, -side - 4, 0, side), FontFace = Theme.Fonts.heading,
-			TextSize = if small then 21 else 26, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Text = text, Visible = false, ZIndex = 3, Parent = body })
+			TextSize = if small then 21 else 26, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Text = text, ZIndex = 3, Parent = body })
 		Theme.gradient(title, { C.text, Theme.Faces[face][2] })
 		Theme.outline(title)
 		local function press()
@@ -793,13 +800,13 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 			local new = shell(body, "Cover", if spread then "tlr" else "tlrb", if spread then color else C.edge)
 			new.Size, new.ZIndex = UDim2.fromScale(1, 1), 1
 			cover = new
-			title.Visible = spread and wide >= side * 2 + NAME
+			title.Parent = if spread and wide >= side * 2 + NAME then body else nil
 			shut.Visible = spread
 			art.Visible = not spread or wide >= side * 2 -- the X alone where both do not fit
 		end
 		function one.key(on: boolean)
 			if cap then
-				cap.root.Visible = on
+				cap.root.Parent = if on and onScreen then body else nil
 			end
 		end
 		return one
@@ -809,6 +816,12 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 		local bell = Icons.new("bell", size + 4, art)
 		bell.AnchorPoint, bell.Position, bell.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 3
 	end)
+
+	local function keys(state: string)
+		for _, one in { chatOne, newsOne } do
+			one.key(state == "shut" and place.closed > side)
+		end
+	end
 
 	-- puts both buttons and the page's outline where `state` ("shut", "chat" or "news") wants them
 	local edges: Frame? = nil
@@ -837,9 +850,7 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 			newsOne.set(x + closed + gap, top, closed, false, glide)
 		end
 		-- a small button has no room for its key
-		for _, one in { chatOne, newsOne } do
-			one.key(state == "shut" and closed > side)
-		end
+		view.keys(state)
 		if edges then
 			edges:Destroy()
 			edges = nil
@@ -863,8 +874,8 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 		end
 	end
 
-	view = { root = root, page = page, list = list, box = box, input = input, foot = foot, more = more.root, stick = true, state = "", place = place,
-		listWide = chat.news.width - 6, chat = chatOne, news = newsOne, dress = dress }
+	view = { root = root, page = page, list = list, box = box, input = input, foot = foot, more = more.root, send = go.root, stick = true, state = "", place = place,
+		listWide = chat.news.width - 6, chat = chatOne, news = newsOne, dress = dress, keys = keys }
 	mine = view
 	-- Roblox's own buttons came, went or grew: ours glide to their new place, and whatever is open or half typed stays
 	view.move = function(new: Place)
@@ -885,7 +896,7 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 		end
 		mine.stick = list.CanvasPosition.Y + window.Y >= canvas.Y - NEAR
 		if mine.stick then
-			more.root.Visible = false
+			showMore(false)
 		elseif list.CanvasPosition.Y < 80 and not mine.growing and #ChatLog.recent(log, wanted + 1, newsOnly()) > wanted then
 			-- older ones go in on top, so the page moves down by as much as they add
 			mine.growing = canvas.Y
@@ -983,6 +994,9 @@ function Chat.setVisible(on: boolean)
 		end
 		holding = false
 		arrange()
+	end
+	if view then
+		view.keys(view.state)
 	end
 end
 

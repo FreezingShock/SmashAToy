@@ -4,7 +4,7 @@ The CHAT and NEWS buttons, top left: what players say, and what the arcade tells
 
 **Read:** [chat](../reference/chat.md), with Roblox's rules and its 2027 change. [hud](hud.md) owns the rest of the play screen.
 
-**Check:** `bash tools/test.sh chat hud players admin stages`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh chat hud players admin stages shop bags`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -17,6 +17,7 @@ The CHAT and NEWS buttons, top left: what players say, and what the arcade tells
 
 - Two see-through frames that overlap show a darker seam. `shell` builds head and page from pieces that only touch.
 - Roblox's buttons at the top left take 64 to 160 pixels and more with voice chat: preview `-voice`, `-narrow` and `-small-phone`.
+- The SHOP draws 299 of 300 allowed outlines (`tests/shop`), and hidden ones count. Take closed parts of the chat off the screen, not only out of sight. Run `shop` and `bags` after adding a label, and never name one `Title`: `tests/bags` takes the first it finds.
 
 ## Gaps
 
