@@ -114,6 +114,14 @@ function WorkersWindow.panel(parent: Instance, compact: boolean, actions: Panels
 	local roll = Ui.button({ parent = header, face = "lime", text = "ROLL", icon = "worker_ticket", size = UDim2.fromOffset(pickSize(150, 236), pickSize(44, 58)),
 		position = UDim2.fromOffset(pickSize(190, 316), 0), textSize = pickSize(19, 28) }, toChute)
 	rollTip(roll)
+	local supplies = Ui.button({ parent = header, face = "cyan", text = "SUPPLIES", icon = "ticket", size = UDim2.fromOffset(pickSize(150, 236), pickSize(44, 58)),
+		position = UDim2.fromOffset(pickSize(348, 566), 0), textSize = pickSize(17, 26), glow = false }, function()
+		actions.open("supplies")
+	end)
+	supplies.root.Name = "Supplies"
+	Tooltip.attach(supplies.root, function()
+		return { title = "Supply Counter", icon = "ticket", face = "cyan", text = "Buy tickets, capsules and fuses for coins, so your workers never run out." }
+	end)
 	local bigRoll = Ui.button({ parent = window, face = "lime", text = "ROLL", size = UDim2.fromOffset(right, tall),
 		position = UDim2.fromOffset(pad + left + gap, top), textSize = pickSize(46, 76) }, toChute)
 	rollTip(bigRoll)

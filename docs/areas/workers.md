@@ -9,8 +9,8 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 ## Rules
 
 - Workers are real Roblox R6 rigs with catalog clothes and Roblox's own animations (Nate, twice). `shared/AvatarRig` is the only builder (`WorkerRig` calls it); never draw one from our own parts, and never show Nate one that is not dressed.
-- Worker tickets are found by playing and never sold for Robux. The odds are in the Chute's menu, and every ride ends with a worker.
-- The server rolls one floor at a time (`WorkerChute`), so no client sees ahead. Leaving or skipping finishes the ride; there is no refund.
+- Worker tickets are found by playing or bought for coins ([Supply Counter](supplies.md)), never sold for Robux. The odds are in the Chute's menu, and every ride ends with a worker.
+- The server rolls one floor at a time (`WorkerChute`). Leaving or skipping finishes the ride; no refund.
 - The tenth ride in a row below Rare is sure to reach it, and the tenth Core without a ticket is sure to have one.
 - Four work at once, one for each Worker Station. New stations fill. Room 20–60.
 - A ride takes about 6 seconds, fan included; a click, tap or A skips it (Nate). Commoner workers reveal quicker (`PACE` in `ChuteGame`). Whatever a door gives floats up to its label in the row at the top middle, and only then counts there. A door has the color of its label.
@@ -25,9 +25,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never coins, and leaves at once, mid-go, when the player sits down at any machine. The ticket is only used when a go ends, so a stopped one costs nothing. No names over workers meanwhile.
 - Time away is paid in full, at the crew's zone rate, for the first 2 hours (Nate, over a whole night, which skipped rarities). `WorkerPay` sums it, `Away` pays it once. Claude's choice: it counts toward no rebirth or shop deal.
 - A worker off the screen is moved now and then and its fight is not posed (`Attack.watched`). Weapon pieces and accessories cast no shadow.
-- No pop-up for a worker's sale or win (Nate): see `WorkerNews`.
-- Workers visibly act within seconds (Nate).
-- WELCOME BACK pays them on COLLECT.
+- No pop-up for a worker's sale or win (Nate): see `WorkerNews`. Workers visibly act within seconds (Nate). WELCOME BACK pays them on COLLECT.
 
 ## Lessons
 
@@ -36,12 +34,11 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - In the reveal somebody who spins shows their back half the time: `Reveal` sways an actor and spins a toy.
 - `Reveal` and `RevealCards.present` take any prize (`actor`, `cards`); do not copy them.
 - The film draws workers undressed, doors bare: judge both in Studio.
-
 - Hair made for R15 (Roblox's own from about 2020 on, ids in the billions) loads without an error and does not show on an R6 head. Use the older items, and look at every new one in Studio.
 - A model that waits in ReplicatedStorage for clients to copy needs `Weld`s with their offset written in. With `WeldConstraint`s the lent weapons stayed under the floor and workers swung empty hands (`ToolView.new(info, tier, true)`).
 - A face-hiding hat reads as a prop: only for masked characters (robot, knight, ninja).
 - `CreateHumanoidModelFromDescriptionAsync` yields and can fail: show the bare body at once, dress it when the clothes arrive (`Dressed`).
-- Back-wall props clear x -33.5 to 21.5 (`tests/decor.luau`).
+- Back-wall props clear x -33.5 to 21.5 (`tests/decor`).
 
 ## Files
 

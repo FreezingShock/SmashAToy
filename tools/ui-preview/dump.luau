@@ -86,7 +86,7 @@ local onPad = record(0, byRarity.Common[1], 0.6)
 local state = {
 	coins = data.coins, bagValue = 312, toyBonus = 0.12, bagVoxels = 410,
 	clawStage = 2, rebirths = 0, run = 8240000, capsules = 2, capsuleToys = 1, fuses = 4, cannonTier = 0, cannonStage = 0, dropTier = 3, dropStage = 2, drops = 7,
-	tickets = 3, ticketLeft = 134, ticketEvery = 180, bagCores = { Legendary = 1, Rare = 2 }, capacity = Economy.Upgrades.bag.capacity[3], tier = data.tier,
+	paidCoins = 0, supplyWindow = 0, supplyBought = {}, tickets = 3, ticketLeft = 134, ticketEvery = 180, bagCores = { Legendary = 1, Rare = 2 }, capacity = Economy.Upgrades.bag.capacity[3], tier = data.tier,
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
 	special = { vip = { owned = true, room = 1125 }, prism = { owned = false, room = 1035 }, blackhole = { owned = true, room = 1e9 } }, load = 900,
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
@@ -270,6 +270,20 @@ for _, mode in { "", "-one" } do
 		return { draw = function() end }
 	end)
 end
+shoot("supplies", function(root, compact)
+	return screen("SupplyWindow").panel(root, compact, actions)
+end)
+shoot("supplies-states", function(root, compact)
+	-- no Toy Cannon yet, one row sold out, one full and one too dear
+	local some = table.clone(state)
+	some.coins, some.paidCoins, some.cannonTier, some.cannonStage = 40000, 0, 0, 0
+	some.tickets, some.capsules, some.workerTickets = 10, 2, 0
+	some.supplyWindow = load("Supplies").window(Mock.game:GetService("Workspace"):GetServerTimeNow())
+	some.supplyBought = { capsule = 5 }
+	local panel = screen("SupplyWindow").panel(root, compact, actions)
+	panel.draw(some)
+	return { draw = function() end }
+end)
 shoot("chute", function(root, compact)
 	return screen("ChuteMenu").panel(root, compact, actions)
 end)

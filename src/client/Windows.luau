@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Supplies = require(Shared:WaitForChild("Supplies"))
 local ArcadeStages = require(Shared:WaitForChild("ArcadeStages"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Rules"))
@@ -25,6 +26,7 @@ local RebirthWindow = require(script.Parent.RebirthWindow)
 local RewardsWindow = require(script.Parent.RewardsWindow)
 local RoadWindow = require(script.Parent.RoadWindow)
 local Shop = require(script.Parent.Shop)
+local SupplyWindow = require(script.Parent.SupplyWindow)
 local StayWindow = require(script.Parent.StayWindow)
 local TitlePages = require(script.Parent.TitlePages)
 local UpgradeResult = require(script.Parent.UpgradeResult)
@@ -55,7 +57,10 @@ local BUILD: { [string]: Build } = {
 		return UpgradeResult.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
 	end,
 	away = AwayWindow.panel, -- what the crew made while the player was away
-	chute = ChuteMenu.panel, -- the Worker Chute
+	chute = function(parent, compact, actions, focus) -- the Worker Chute
+		return ChuteMenu.panel(parent, compact, actions, focus and focus.tab)
+	end,
+	supplies = SupplyWindow.panel, -- tickets, capsules and fuses for coins
 	workers = function(parent, compact, actions, focus) -- who is at work and on the bench
 		return WorkersWindow.panel(parent, compact, actions, focus and focus.item)
 	end,
@@ -148,6 +153,7 @@ function Windows.shownBy(s: any): string
 	end
 	table.insert(parts, ArcadeStages.write(s))
 	table.insert(parts, Workers.sign(s))
+	table.insert(parts, Supplies.sign(s))
 	for _, tier in s.tiers do
 		for _, toy in tier.toys do
 			table.insert(parts, toy.won)

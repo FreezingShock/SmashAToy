@@ -9,7 +9,7 @@ The second machine that gives toys: a capsule falls through a board of pegs into
 ## Rules
 
 - Nate: faster than the mock-up, every part skippable with a click, the capsule starts well above the first pegs, it can be dropped anywhere from wall to wall, the fall is never cut short, a click only makes the capsule fall faster and faster, and the toy drops out of the bottom with the camera behind it into the claw's reveal. Keep all of these.
-- Paid with capsules only. They come from smashing toys (`Economy.Drop.every`), are never sold, and no coins go in or come out. Every drop wins a toy. Roblox bans or age-limits [simulated gambling](https://create.roblox.com/docs/production/promotion/content-ratings), so keep it that way, never call it Plinko in the game, and ask Roblox before launch.
+- Paid with capsules only. They come from smashing toys (`Economy.Drop.every`) or, for coins, from the Supply Counter (Nate, 2026-12-25). Never sold for Robux, and every drop wins a toy. Roblox bans or age-limits [simulated gambling](https://create.roblox.com/docs/production/promotion/content-ratings), so keep it that way, never call it Plinko in the game, and ask Roblox before launch.
 - Every chance is shown before a capsule is spent (ODDS, from `Odds.luau`), and the live chance of each cup stands under it.
 - The board can never be a better rarity than the claw machine. Its cups draw from the claw's pool at the board's level ([claw](claw.md)), so a cup can hold any rarity.
 - One game at a time: `session.game` is shared with the claw, and so is `ClawGame.award`.

@@ -97,9 +97,23 @@ Economy.Tickets = {
 	chance = { 0.35, 0.4, 0.46, 0.54, 0.62, 0.72, 0.85 },
 }
 
--- Toy Drop, the peg board machine beside the claw (shared/Drop). It is played with capsules, which only
--- smashing toys makes: never sold, never swapped for coins, and every drop wins a toy. Keep it so, or
--- it becomes a game of chance for something of value, which Roblox does not allow.
+-- The Supply Counter (shared/Supplies): plays for the workers, bought with coins (Nate, 2026-12-25). A toy
+-- won with one is random and coins can be bought with Robux, so every row has its machine's odds one press
+-- away, and a player Roblox restricts can only spend coins they earned. Never sold for Robux itself.
+Economy.Supplies = {
+	every = 600, -- seconds until the shelf is full again
+	plays = 3, -- a claw ticket, capsule or fuse costs this many plays of its machine
+	workerMinutes = 5, -- a worker ticket costs this long of the player's income,
+	workerFloor = 2, -- never at less than this rarity's: letting the worker go must not pay it back
+	-- stock: how many the shelf holds. hold: nobody can buy past this many, so cheap ones are not hoarded
+	ticket = { stock = 5, hold = 10 },
+	capsule = { stock = 5, hold = 10 },
+	fuse = { stock = 3, hold = 5 },
+	worker = { stock = 1, hold = 3 },
+}
+
+-- Toy Drop, the peg board machine beside the claw (shared/Drop). It is played with capsules, which
+-- smashing toys makes and the Supply Counter sells for coins, and every drop wins a toy.
 Economy.Drop = {
 	start = 2,
 	every = 3, -- toys smashed by the player for one capsule
@@ -119,8 +133,8 @@ Economy.Drop = {
 }
 
 -- Toy Cannon, the late machine that gives toys fast (shared/Cannon). It is played with fuses, which only
--- the player's own frenzies make: never sold and never swapped for coins, and every round wins a toy.
--- The same rule as the capsules above, for the same reason. Lengths are the field's units.
+-- the player's own frenzies make and the Supply Counter sells for coins, and every round wins a toy.
+-- Lengths are the field's units.
 Economy.Cannon = {
 	needs = 6, -- the claw machine's rarity before it can be built (Mythic)
 	build = 440000, -- its button, which builds it as Legendary I (Nate, 2026-12-23)
@@ -366,8 +380,8 @@ end
 Economy.WorkerPrice = { { 2, 0.7 }, { 3, 0.4 }, { 3, 1 }, { 4, 0.5 }, { 4, 1.1 }, { 5, 1 }, { 6, 1 }, { 7, 0.7 }, { 7, 1.5 } }
 
 -- Rolling for workers at the Worker Chute (shared/WorkerRoll) and keeping them (shared/Workers).
--- Worker tickets only come from playing: never sold and never swapped for coins, and every ride brings
--- a worker. The same rule as Toy Drop's capsules, for the same reason.
+-- Worker tickets come from playing, or from the Supply Counter for coins. Never sold for Robux, and every
+-- ride brings a worker.
 Economy.Workers = {
 	start = 2, -- tickets of a new save
 	max = 99,

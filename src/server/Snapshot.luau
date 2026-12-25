@@ -173,6 +173,9 @@ function Snapshot.send(session: Session)
 		workerDry = data.workerDry,
 		workerRolls = data.workerRolls,
 		workerSince = data.workerSince,
+		supplyWindow = data.supplyWindow,
+		supplyBought = data.supplyBought,
+		paidCoins = data.paidCoins, -- the Supply Counter keeps these from a player Roblox restricts
 		toy = ToyPad.info(session),
 		loose = Loose.count(session.player, session.plot.padPosition),
 		looseVoxels = looseVoxels,
