@@ -30,6 +30,7 @@ export type Opts = {
 	plain: boolean?, -- fewer pieces, for what hangs high up: no bulb sockets, icicles in two blocks, simpler flakes, no lips
 	long: number?, -- icicles: the longest
 	gap: number?, -- icicles, lights: studs from one to the next
+	lip: number?, -- icicles: how thick the snow is that each bunch grows out of; 0 for none
 	bunch: number?, -- icicles: 0 for an even row, 1 for clusters with bare stretches between
 	size: number?, -- lantern: across; lights: a bulb
 	hang: number?, -- lantern: the length of its cord
@@ -209,7 +210,8 @@ function Kit.drift(out: { Piece }, foot: CFrame, length: number, height: number,
 	end, opts)
 end
 
--- Icicles hanging from the edge `a` to `b`, from a thin crust of ice. Each is two or three tapering blocks.
+-- Icicles hanging from the edge `a` to `b`, each bunch out of its own lip of snow, so none hangs from a bare beam.
+-- Each is two or three tapering blocks.
 function Kit.icicles(out: { Piece }, a: Vector3, b: Vector3, opts_: Opts?)
 	local opts: Opts = opts_ or {}
 	local dice = Random.new(opts.seed or 1)
@@ -220,6 +222,19 @@ function Kit.icicles(out: { Piece }, a: Vector3, b: Vector3, opts_: Opts?)
 		return
 	end
 	local line = CFrame.lookAt(a, b, Vector3.yAxis) -- along -Z
+	local lip = opts.lip or 0.42
+	local lips = 0
+	-- the snow over the icicles between two points of the edge; every other one is a little thicker, so where two
+	-- meet their faces are never level
+	local function snow(from: number, to: number)
+		if lip <= 0 then
+			return
+		end
+		lips += 1
+		local more = lips % 3 * 0.05
+		from, to = math.max(-0.05, from), math.min(length + 0.05, to)
+		add(out, opts, "snow", "Snow", SNOW[lips % 2 + 1], V(0.86 + more, lip + more, to - from), line * at(0, lip / 2 - 0.16, -(from + to) / 2))
+	end
 	if Kit.imported.winter_icicles_1 and Kit.imported.winter_icicles_2 and Kit.imported.winter_icicles_3 then
 		-- whole bunches, a little apart, turned and stretched so no two look alike
 		local s = 0
@@ -231,6 +246,7 @@ function Kit.icicles(out: { Piece }, a: Vector3, b: Vector3, opts_: Opts?)
 			local flip = if dice:NextNumber() < 0.5 then math.pi / 2 else -math.pi / 2
 			local piece = add(out, opts, "ice", "Ice", MESH_ICE, V(wide, spec.size.Y * down, spec.size.Z), line * at(0, spec.middle.Y * down, -s - wide / 2) * CFrame.Angles(0, flip, 0))
 			piece.mesh = id
+			snow(s - 0.15, s + wide + 0.15)
 			s += across * spec.size.X + dice:NextNumber(0.4, 1.6) * (0.5 + bunch * 2)
 		end
 		return
@@ -238,12 +254,18 @@ function Kit.icicles(out: { Piece }, a: Vector3, b: Vector3, opts_: Opts?)
 	local swing, start = dice:NextNumber(5, 8), dice:NextNumber(0, 6)
 	local s = dice:NextNumber(0.2, 0.6) * gap
 	local side = 1
+	local first: number?, last = nil, 0 -- the bunch being hung
 	while s < length - 0.15 do
 		local crest = 0.5 + 0.5 * math.sin(s / swing * 2 * math.pi + start)
 		if crest < bunch * 0.42 then
 			s += gap
 			continue
 		end
+		if first and s - last > gap * 1.6 then
+			snow(first - 0.5, last + 0.5)
+			first = nil
+		end
+		first, last = first or s, s
 		local full = math.max(0.45, long * (0.3 + 0.7 * crest) * dice:NextNumber(0.5, 1))
 		local wide = math.clamp(0.22 + full * 0.15, 0.28, 0.75)
 		side = -side
@@ -258,6 +280,9 @@ function Kit.icicles(out: { Piece }, a: Vector3, b: Vector3, opts_: Opts?)
 			y -= tall
 		end
 		s += gap * dice:NextNumber(0.65, 1.45)
+	end
+	if first then
+		snow(first - 0.5, last + 0.5)
 	end
 end
 
