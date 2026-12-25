@@ -64,9 +64,9 @@ local COLOSSAL = { id = "dozer_dino", trait = "golden", size = "colossal" }
 
 -- Four workers with four weapons, trained just enough that a toy takes them several hits (a full crew bursts
 -- it in one). The save's own limits apply, so it is a crew a player can have.
-local function crewOf(job: string?, level: number): { [string]: any }
+local function crewOf(level: number): { [string]: any }
 	local function one(kind: string, name: string, weapon: string, look: number): any
-		return { kind = kind, name = name, weapon = weapon, look = look, level = 5, stars = 3, job = job }
+		return { kind = kind, name = name, weapon = weapon, look = look, level = 5, stars = 3 }
 	end
 	return {
 		workers = { w1 = one("robot", "Bolt", "nunchucks", 6), w2 = one("ninja", "Pixel", "bat", 5), w3 = one("knight", "Biscuit", "hammer", 3), w4 = one("dragon", "Ember", "saw", 7) },
@@ -166,11 +166,8 @@ FilmShots.List = {
 	W3 = { about = "workers smashing in their own zones at the back wall", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 12,
 		path = { fov = 60, keys = { { t = 0, eye = { -4, 9, -20 }, look = { -6, 4, -42 } }, { t = 12, eye = { 6, 9, -20 }, look = { 2, 4, -42 } } } } },
 	W4 = { about = "two workers up close, each smashing a toy in its own zone", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 16,
-		set = crewOf(nil, 12),
+		set = crewOf(12),
 		path = { fov = 56, keys = { { t = 0, eye = { -1, 8, -24 }, look = { 8, 3, -43 } }, { t = 16, eye = { 4, 7.5, -25 }, look = { 9, 3, -43 } } } } },
-	W5 = { about = "the whole crew smashing one Colossal toy on the pad, the player only watching", state = "late", crew = true, anchor = "pad", stand = { -13, 15 }, seconds = 18,
-		set = crewOf("pad", 12), does = { { 0.1, "toy", { id = "sundial_golem", size = "colossal" } } },
-		path = { fov = 60, keys = { { t = 0, eye = { 15, 8, 22 }, look = { 0, 6, 0 } }, { t = 18, eye = { 9, 7, 24 }, look = { 0, 5, 0 } } } } },
 	U1 = { about = "the claw machine rebuilds itself into the next rarity", state = "rising", anchor = "claw", stand = { 0, 11 }, seconds = 14,
 		does = { { 0.5, "upgrade" } } },
 
@@ -213,7 +210,7 @@ FilmShots.Sets = {
 	-- every shot that tools/film/videos/ uses: one night of filming
 	videos = { "S1", "P1", "S2", "S3", "S8", "P2", "S4", "S5", "S6", "S7", "W2", "P3", "M1", "$2", "$3", "C1", "C5", "C6", "R2", "C2", "S9", "C3", "S10" },
 	-- the game page's 16:9 video, filmed with record.py --landscape
-	page = { "B1", "U1", "C7", "C8", "C9", "S12", "$2", "C5", "C6", "T1", "T2", "T3", "T4", "T5", "S3", "S4", "S5", "S11", "W1", "W4", "W5", "R2" },
+	page = { "B1", "U1", "C7", "C8", "C9", "S12", "$2", "C5", "C6", "T1", "T2", "T3", "T4", "T5", "S3", "S4", "S5", "S11", "W1", "W4", "R2" },
 	test = { "S1" },
 }
 

@@ -190,7 +190,7 @@ if args.toy or args.size or args.trait then
 		end
 		list[spot].rarity, list[spot].new = rarity, nil
 		list[spot].left = if rarity > tier then Economy.Pool.stay else nil
-		list[spot].chance = Pool.chance(Pool.odds(Economy, tier, 3)[rarity], of, args.trait, args.size)
+		list[spot].chance = Pool.chance(Pool.odds(Economy, tier, 3)[rarity] or 1e-4, of, args.trait, args.size)
 		return list
 	end
 end

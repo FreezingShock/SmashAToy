@@ -1,5 +1,6 @@
 -- lune run tools/ui-preview/owner_boards <out folder> [phone] [film] [pictures=<folder of name.png>]     (from the game folder)
--- The cards beside the Arcade doors (client/OwnerBoards) with six players, seen from the hall. Writes
+-- The cards in the Arcades' archways (client/OwnerBoards) with six players, seen from the hall, one picture
+-- per stage. With `film`: a walk up to your door. Writes
 -- world.json for world.mjs, then ui.json for render.mjs (laid over each picture, same names), or with
 -- `film` screen.json for popups.mjs: the cards arriving. Only Roblox can draw an avatar, so a stand-in
 -- shows unless `pictures` has one for each name in lower case.
@@ -12,7 +13,7 @@ local Mock = require("../../tests/mock")
 local write = require("./write")
 local V, CF, V2, UDim2 = roblox.Vector3, roblox.CFrame, roblox.Vector2, roblox.UDim2
 
-local out = process.args[1]
+local out_ = process.args[1]
 local phone, film = false, false
 local pictures: string? = nil
 for i = 2, #process.args do
@@ -95,19 +96,41 @@ end
 
 local OwnerBoards, Anim = client("OwnerBoards"), client("Anim")
 local gui = game.player:FindFirstChildOfClass("PlayerGui")
-local root = game.gui.FactoryHud.Root
-local factor = root:FindFirstChildOfClass("UIScale").Scale
+local root_ = game.gui.FactoryHud.Root
+local factor = root_:FindFirstChildOfClass("UIScale").Scale
 local mine = game.player:GetAttribute("Room")
 local lot = Layout.rooms[mine]
 local side = math.sign(lot.z) -- which row yours is in
-local door = side * (math.abs(lot.z) - Layout.roomSize / 2 - Layout.wall.thickness)
+local door = side * (math.abs(lot.z) - Layout.roomSize / 2 - Layout.wall.thickness / 2)
 
--- where you stand in the hall for each picture
+-- you stand `across` studs out from your door and `along` the hall from it, the camera 14 behind you
+local out = -side -- from your door into the hall
+local function at(across: number, along: number): any
+	return V.new(lot.x + along, 3, door + out * (across - 0.5))
+end
+local root = game.player.Character:FindFirstChild("HumanoidRootPart")
+local function behind(body: any, heading: any): any
+	local eye = body - heading * 14 + V.new(0, 9, 0)
+	return CF.lookAt(eye, eye + heading * 14 - V.new(0, 3.5, 0))
+end
+-- one picture for each stage
 local views = {
-	mine = CF.lookAt(V.new(lot.x + 2, 12, door - side * 34), V.new(lot.x + 2, 12, door)),
-	hall = CF.lookAt(V.new(lot.x - 74, 15, door - side * 27), V.new(lot.x + 40, 11, door + side * 4)),
-	close = CF.lookAt(V.new(lot.x + 22, 9, door - side * 24), V.new(lot.x + 10, 13, door)),
+	far = { at(38, -62), V.new(1, 0, out * -0.42).Unit },
+	mid = { at(46, -8), V.new(0.14, 0, -out).Unit },
+	near = { at(24, 0), V.new(0, 0, -out) },
 }
+
+-- the new player's tapping hand points at a toy this walk has left behind
+local function tidy(node: any): any
+	for i = #node.children, 1, -1 do
+		if node.children[i].Name == "Hand" then
+			table.remove(node.children, i)
+		else
+			tidy(node.children[i])
+		end
+	end
+	return node
+end
 
 local seen = {} -- every card's page, by player
 
@@ -157,39 +180,48 @@ local function overlay(eye: any): any
 	return layer
 end
 
-fs.writeDir(out)
+fs.writeDir(out_)
 local spots = {}
 local function spot(name: string, eye: any)
 	local at = write.round({ eye:GetComponents() })
 	table.insert(spots, { name = name, from = at, to = at, fov = 70, view = { size.X, size.Y } })
 end
 if film then
-	-- look away until everything has settled, then turn to them: they arrive
-	local eye = views.mine
-	Camera.CFrame = CF.new(lot.x, 8, lot.z) -- inside your Arcade: all put away
-	Mock.step(1)
+	-- walking up from along the hall, through every stage and in at the door
+	local from, to = at(64, -46), at(9, 0)
+	local heading = (to - from).Unit
 	local frames = {}
 	local stepTweens = require("./tweens")(Mock)
-	local still = write.gui(root)
+	local still = tidy(write.gui(root_))
 	still.children = { { class = "UIScale", Scale = factor, children = {} } }
-	for i = 1, 75 do
+	local COUNT = 165
+	local function stand(t: number): any
+		local body = from:Lerp(to, t)
+		root.CFrame = CF.new(body)
+		return behind(body, heading)
+	end
+	Camera.CFrame = CF.new(lot.x, 8, lot.z) -- inside your Arcade: all put away
+	stand(0)
+	Mock.step(1)
+	for i = 1, COUNT do
+		local eye = stand(math.clamp((i - 1) / (COUNT - 30), 0, 1)) -- the last second stands still
 		Camera.CFrame = eye
 		Mock.step(1 / 30)
 		stepTweens()
 		table.insert(frames, overlay(eye))
 	end
-	spot("mine", eye)
-	fs.writeFile(
-		out .. "/screen.json",
-		serde.encode("json", { images = images, size = { size.X, size.Y }, fps = 30, still = still, frames = frames })
-	)
+	local a, b = write.round({ stand(0):GetComponents() }), write.round({ stand(1):GetComponents() })
+	table.insert(spots, { name = "walk", from = a, to = b })
+	fs.writeFile(out_ .. "/screen.json", serde.encode("json", { images = images, size = { size.X, size.Y }, fps = 30, still = still, frames = frames }))
 else
 	local screens = {}
-	for name, eye in views do
+	for name, view in views do
+		root.CFrame = CF.new(view[1])
+		local eye = behind(view[1], view[2])
 		local key = if phone then name .. "-phone" else name
 		Camera.CFrame = eye
 		Mock.step(1.5)
-		local screen = write.gui(root)
+		local screen = tidy(write.gui(root_))
 		table.insert(screen.children, 1, overlay(eye))
 		screens[key] = screen
 		spot(key, eye)
@@ -220,7 +252,7 @@ else
 	if #names > 0 then
 		screens.cards = row
 	end
-	fs.writeFile(out .. "/ui.json", serde.encode("json", { images = images, screens = screens }))
+	fs.writeFile(out_ .. "/ui.json", serde.encode("json", { images = images, screens = screens }))
 end
-fs.writeFile(out .. "/world.json", serde.encode("json", { parts = write.world(Mock.workspace), spots = spots }))
+fs.writeFile(out_ .. "/world.json", serde.encode("json", { parts = write.world(Mock.workspace), spots = spots }))
 print(#spots, "pictures")

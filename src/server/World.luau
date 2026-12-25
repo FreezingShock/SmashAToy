@@ -504,9 +504,6 @@ function World.setStage(plot: Plot, stage: number, trim: boolean?, arch: boolean
 			piece(Vector3.new(0.3, 0.5, depth - 2), x, 1, (back + HALF) / 2, accent, NEON).Name = "WallTrim"
 		end
 		piece(Vector3.new(width - 2, 0.5, 0.3), 0, 1, back + 0.2, accent, NEON).Name = "WallTrim"
-		for _, x in { -7, 7 } do
-			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, HALF - 11, accent, NEON).Name = "WallTrim"
-		end
 	end
 	if arch then -- golden, round the door on both sides (server/Gold)
 		Gold.arch(plot.decor, plot.origin)

@@ -20,13 +20,14 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 ## Lessons
 
-- Before skipping an unseen part's move, test where it is and where it is going (`tests/belts`).
+- Skip an unseen part's move only by where it is and is going (`tests/belts`).
 - Before touching a door front, the hall, its middle or a teleport, read [the hall](../reference/hall.md).
 - A thing on the door wall (yaw 180) at x = ±28.5 drops the pilaster there (`Surfaces.room`).
+- Keep a door's carpet (`Surfaces.runner`) clear (Nate).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
-- Re-pressable animations: one reversible number (`Warp`).
+- Re-pressable animation: one reversible number (`Warp`).
 - Turn cameras with `Map.face`: a phone's camera undoes a plain turn.
-- Keep folder names unique for tests.
+- Unique folder names for tests.
 - Low overhead things catch the camera: `Ceiling.low`.
 - Keep animated avatars out of `Factories`: `Flush.separate` would pull joints apart.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
@@ -35,7 +36,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 ## Draw cost
 
-`ablate`, Nate's PC, 2026-12-23: 9.4 ms a frame, 7.4 with the world hidden; no real phone yet. Within noise: signs facing away, small and character shadows, humanoids, lamps, particles, beams, neon, decor. Sun shadows .75 ms. A sign is about a draw call.
+`ablate`, Nate's PC, 2026-12-23: 9.4 ms a frame, 7.4 with the world hidden; no real phone yet. Within noise: hidden signs, small shadows, humanoids, lamps, particles, beams, neon, decor. Sun shadows .75 ms. A sign is about a draw call.
 
 ## Gaps
 

@@ -25,14 +25,14 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
 - Cameras: give back with `Sight.giveBack`, guard with `Lens` (raycasts miss stage looks).
 - Fade only what is on screen: tweening all of SHOP froze the closing frame.
-- `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
+- `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; on a page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
 - A mock player is a newcomer (0 coins): the title stays slim until a suite sells something.
 - Tests press title buttons by name (`Title_book`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
-- Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it, as drawn rims do: Roblox grows it for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`). The previews do not show this either.
+- Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it, as drawn rims do: Roblox grows it for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`).
 - A label over a drawn frame needs room: rims reach 3 px past a card, a cabinet 12 px (8 on phones).
 - An `Anim.tile` body is white until you set its transparency.
-- Grey art times yellow turns olive. Leave the face see-through in the picture and put a gradient from `Theme.Faces` behind it.
+- Grey art times yellow turns olive: leave the face see-through and put a gradient from `Theme.Faces` behind it.
 - New icons never go on an uploaded sheet: they would count as ready and draw blank.
 - Draw a long list's 3D pictures as they near, two a frame (`BookPage`).
 
@@ -63,6 +63,7 @@ From git history: players read PR titles. [Versions](../reference/changelog.md).
 | `src/client/OddsPlate.luau` | The "1 in N" plate: [Odds](../reference/ui.md#odds) |
 | `src/shared/OddsRoll.luau` | Pure: how it counts up |
 | `src/client/RarityDress.luau` | What a plate wears for its rarity |
+| `src/client/RarityScene.luau` | A tall card's scene for it |
 | `src/client/Anim.luau` | All UI motion, and reduced motion |
 | `src/client/Art.luau` | The drawn pictures |
 | `src/client/Icons.luau` | Icons by name |
@@ -84,6 +85,7 @@ From git history: players read PR titles. [Versions](../reference/changelog.md).
 | `src/shared/Settings.luau` | What the settings menu offers |
 | `src/client/Preload.luau` | Loads and keeps every picture |
 | `src/shared/Pictures.luau` | Every picture, in the order players need it |
+| `src/shared/MemorySwitches.luau` | Memory switches |
 | `src/shared/ArtIds.luau` | Uploaded frame art |
 | `src/shared/ArtSheet.luau` | Generated: slices of the frame art |
 | `src/shared/IconIds.luau` | Uploaded icon sheets |

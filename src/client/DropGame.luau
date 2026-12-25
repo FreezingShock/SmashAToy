@@ -830,7 +830,7 @@ local function open(data: any, machine: Model)
 	Hud.setBusy(true)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
-	ClawHud.open(page, compact, scale, rarity, g.color, press, press)
+	ClawHud.open(page, compact, scale, press, press)
 	ClawHud.setAiming(false)
 	ContextActionService:BindActionAtPriority("ToyDrop", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then

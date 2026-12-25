@@ -19,7 +19,7 @@ Once: `python -m venv <film>/env`, then `<film>/env/Scripts/python -m pip instal
 
 Roblox shows one 16:9 video first on the game's page: mp4, 60 seconds and 100 MB at most, 3 uploads a month, and a refused one counts. No voice, no ads or claims ("free", "best", "out now"), few words, only what the live game has. The user uploads it, once the build it shows is live.
 
-1. Record with `record.py --takes <folder> --landscape` (no screen is turned) and `Kit.run({{"film", "page"}})`: 22 shots, in one Play session because S12 smashes the toy C7 won.
+1. Record with `record.py --takes <folder> --landscape` (no screen is turned) and `Kit.run({{"film", "page"}})`: 21 shots, in one Play session because S12 smashes the toy C7 won.
 2. `python tools/film/edit.py tools/film/videos/game-page.json --takes <folder> --out <page folder>`. It uses wide takes only; `"draft": true` lets it use tall ones, for a rough cut.
 
 Its captions are blocks like the logo (`tools/film/blocks.py`), capitals only: `*words*` take the colors of the cut's `look` (`roll`, `smash`, `sell`, `build`, `green`, `star`), the rest are white; `block` is a block's size in pixels (15; 22 for the opening lines), `|` breaks the line.

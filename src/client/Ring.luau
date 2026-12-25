@@ -11,7 +11,7 @@ local Ring = {}
 
 export type Ring = {
 	root: Frame, -- `size` square, with the middle free for an icon or a number
-	set: (share: number) -> (), -- 0 to 1
+	set: (share: number, tint: Color3?) -> (), -- 0 to 1, and another color for the lit part from now on
 }
 
 -- cells across the ring, how thick it is, and the dark edge around it
@@ -56,8 +56,11 @@ function Ring.new(parent: Instance, size: number, color: Color3): Ring
 
 	local empty = color:Lerp(C.ink, 0.78)
 	local lit = -1
-	local function set(share: number)
+	local function set(share: number, tint: Color3?)
 		share = math.clamp(share, 0, 1)
+		if tint and tint ~= color then
+			color, empty, lit = tint, tint:Lerp(C.ink, 0.78), -1
+		end
 		local count = 0
 		for _, block in blocks do
 			if block.at < share then

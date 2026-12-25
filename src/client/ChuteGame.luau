@@ -531,7 +531,7 @@ local function open(data: any, machine: Model): any
 	Hud.setBusy(true)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
-	ClawHud.open(page, compact, scale, Economy.ToyTiers[1].rarity, C.green, press, press)
+	ClawHud.open(page, compact, scale, press, press)
 	ClawHud.setAiming(false)
 	ChuteHud.open({ fan = fan, skip = function()
 		skip(g)
