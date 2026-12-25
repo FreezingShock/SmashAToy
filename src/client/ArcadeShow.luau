@@ -207,6 +207,9 @@ local function make(room: Room, piece: Looks.Piece, scale: number): BasePart
 	part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = "Look", true, false, false, false, false
 	part.Color, part.Material, part.Transparency, part.Reflectance = piece.color, material(piece.material), piece.clear or 0, piece.shine or 0
 	part.Size, part.CFrame = piece.size * scale, room.frame * piece.at
+	if piece.kind == "flake" then
+		part:AddTag("WinterFlake") -- client/WinterFx fades it before a camera that passes close by
+	end
 	part.Parent = folderOf(room)
 	return part
 end

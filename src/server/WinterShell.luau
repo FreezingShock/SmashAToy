@@ -38,6 +38,9 @@ function WinterShell.place(parent: Instance, pieces: { any }, origin: CFrame?)
 			part:SetAttribute("Phase", piece.phase or 0)
 			part:AddTag("WinterTwinkle")
 		end
+		if piece.kind == "flake" then
+			part:AddTag("WinterFlake")
+		end
 		if piece.roof then
 			part:AddTag("Roof")
 		end
