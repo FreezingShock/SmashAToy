@@ -14,6 +14,10 @@ local KeeperShow = require(Client.KeeperShow)
 local Rebirth = require(Client.Rebirth)
 local Settings = require(Client.Settings)
 local ShopStands = require(Client.ShopStands)
+-- a pass bag's stand shows the pass in the Robux SHOP, where Roblox's own window sells it
+ShopStands.openShop = function(item: string)
+	Hud.open("shop", { tab = "passes", item = item })
+end
 local SoundLab = require(Client.SoundLab)
 local Voxels = require(Client.Voxels)
 

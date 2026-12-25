@@ -11,7 +11,8 @@ local ShopBuy = {}
 
 export type Press = {
 	text: string,
-	act: string?, -- "buy", "wear", "up", "max" or nil for a button that only says something
+	act: string?, -- "buy", "wear", "up", "max", "shop" (opens the Robux SHOP) or nil for a button that only says something
+	item: string?, -- what "shop" opens, an id in shared/Store
 	price: number?, -- what pressing it costs
 	count: number?, -- how many things or levels
 }
@@ -144,10 +145,11 @@ local function bag(s: any, id: string): View?
 		if special.id == id then
 			local mine = s.special ~= nil and s.special[id] ~= nil and s.special[id].owned
 			local from = if special.from == "vip" then "VIP PASS" elseif special.from == "member" then "ROBLOX PLUS" else "GAME PASS"
+		local get: Press = if special.pass then { text = "OPEN SHOP", act = "shop", item = special.pass } else { text = "MEMBERS ONLY" }
 			return {
 				status = if mine then "OWNED" else from,
-				note = if mine then "YOURS" else "FROM THE ROBUX SHOP",
-				buy = if not mine then { text = from } elseif worn(s) == special.index then { text = "ON YOUR BACK" } else { text = "WEAR", act = "wear", count = special.index },
+				note = if mine then "YOURS" elseif special.pass then "SOLD FOR ROBUX" else "A MEMBERS' PERK",
+				buy = if not mine then get elseif worn(s) == special.index then { text = "ON YOUR BACK" } else { text = "WEAR", act = "wear", count = special.index },
 			}
 		end
 	end
@@ -167,11 +169,16 @@ local function bag(s: any, id: string): View?
 		end
 		local total = bagCost(owned, n)
 		local skip = n - owned
+		local most = maxBags(s)
+		-- short of this one, what the coins do reach is other bags: say which is the last of them
+		if (most.count or 0) > 0 and (most.count :: number) < skip then
+			most.text = `UP TO {string.upper(Bags.List[owned + (most.count :: number)].name)}`
+		end
 		return {
 			price = total,
 			note = if not built then "BUILD THE BAGS STAND FIRST" elseif skip == 1 then `HOLDS {one.capacity} PARTS` else `INCLUDES THE {plural(skip - 1, "BAG")} BEFORE IT`,
 			buy = if not built then { text = "LOCKED" } else { text = if skip == 1 then "BUY" else `BUY {skip} BAGS`, act = "buy", price = total, count = skip },
-			max = if built then maxBags(s) else { text = "BUILD BAGS FIRST" },
+			max = if built then most else { text = "BUILD BAGS FIRST" },
 		}
 	end
 	return nil
@@ -179,10 +186,12 @@ end
 
 -- what the stand of `id` shows, in the "tool" or "bag" shop
 function ShopBuy.item(s: any, kind: string, id: string): View?
-	if kind == "tool" then
-		return weapon(s, id)
+	local view = if kind == "tool" then weapon(s, id) else bag(s, id)
+	-- two buttons that would do the same thing for the same coins are one
+	if view and view.max and view.max.price == view.buy.price then
+		view.max = nil
 	end
-	return bag(s, id)
+	return view
 end
 
 -- the weapons BUY MAX takes, cheapest first, and what they cost
