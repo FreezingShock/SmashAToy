@@ -94,7 +94,7 @@ local state = {
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, finds = data.finds, seen = { claw = true }, claimed = {},
 	diceKind = 4, diceWorn = 3, diceCount = 5, grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 	keepers = { pinata_pal = true, bop_bear = true }, keeperOut = "pinata_pal", keeperClock = 0,
-	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
+	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, tier = 2 },
 }
 
 state.tiers[state.tier].ticket, state.tiers[state.tier].playCost = true, 0 -- the newest machine takes a ticket
@@ -315,16 +315,16 @@ shop("live-pack", nil, { "Deal_coins_4" })
 local function friends(id: string, list: { any }): () -> ()
 	return function()
 		for _, one in list do
-			one.contents, one.swapped = Store.contents(Store.get(id), one.tools, {}, one.scale, true)
+			one.contents, one.swapped = Store.contents(Store.get(id), one.tools, {}, one.tier, true)
 		end
 		screen("Shop").friends({ id = id, list = list })
 	end
 end
 local crowd = {
-	{ id = 11, name = "blockbeater", display = "Blockbeater", can = "ok", tools = {}, scale = 3 },
-	{ id = 12, name = "mina_smash", display = "Mina", can = "ok", tools = { rocket = true }, scale = 1 },
-	{ id = 13, name = "robo_tim", display = "Robo Tim", can = "cannot", tools = {}, scale = 1 },
-	{ id = 14, name = "clawqueen", display = "Claw Queen", can = "ok", tools = {}, scale = 5 },
+	{ id = 11, name = "blockbeater", display = "Blockbeater", can = "ok", tools = {}, tier = 3 },
+	{ id = 12, name = "mina_smash", display = "Mina", can = "ok", tools = { rocket = true }, tier = 1 },
+	{ id = 13, name = "robo_tim", display = "Robo Tim", can = "cannot", tools = {}, tier = 1 },
+	{ id = 14, name = "clawqueen", display = "Claw Queen", can = "ok", tools = {}, tier = 5 },
 }
 shop("live-friend", nil, { "Deal_boom_box", "ForFriend" }, function()
 	friends("boom_box", crowd)()

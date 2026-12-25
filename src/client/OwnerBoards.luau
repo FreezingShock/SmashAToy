@@ -3,9 +3,10 @@
 -- and a button to their player card. Walking up to the door puts it away. Yours is bigger, gold and bobs.
 -- A free Arcade has none (its marquee already says OPEN ARCADE).
 --
--- It is a BillboardGui sized in studs and drawn over everything in the world, so its own Arcade's front
--- never cuts it. That would also show it through walls, so it is up only while you and your camera are
--- out in the hall, and put away under a window or a machine's camera (prompts stay above it anyway).
+-- It is a BillboardGui sized in studs and depth-tested, but drawn just past your own character: you are
+-- always in front of it, and its Arcade's pillars and sign and the statues are behind it. It looks the
+-- same size in the same place. Drawn so far forward it would show through walls, so it is up only while
+-- you and your camera are out in the hall, and put away under a window or a machine's camera.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -52,6 +53,11 @@ local REF, ALONE_PY = 60, 262
 local NEAR_SHARE, NEAR_LEAST = 0.24, 128
 local FAR_SHARE, FAR_LEAST = 0.11, 70
 local TALLEST = 0.5 -- the whole card is never taller on screen than this share of it
+-- under the health bar it shrinks to no less than this share of its size, GAP pixels clear
+local SMALLEST, GAP = 0.6, 4
+-- How far it is drawn: BEHIND studs past your character (so held things stay in front too), never
+-- nearer the camera than KEEP, and at least CLEAR in front of the arch, past what stands out from the wall.
+local BEHIND, KEEP, CLEAR = 3, 8, 6
 -- head and shoulders: the whole figure ("Avatar") left the face too small to make out from the hall
 local FIGURE = "AvatarBust"
 
@@ -387,7 +393,6 @@ local function build(player: Player, room: number)
 	local gui = Ui.make("BillboardGui", {
 		Name = "OwnerBoard" .. room,
 		Adornee = spot,
-		AlwaysOnTop = true,
 		LightInfluence = 0,
 		ResetOnSpawn = false,
 		ClipsDescendants = false,
@@ -589,6 +594,15 @@ local function stageAt(distance: number, now: number): number
 	return if distance < OPEN + (if now >= 2 then SPARE else 0) then 2 else 1
 end
 
+type Place = {
+	board: Board,
+	spot: Vector3,
+	distance: number,
+	depth: number, -- studs ahead of the camera the arch is
+	tall: number, -- studs high, were it drawn in the arch
+	lift: number, -- studs up (the bob, or down from the health bar), likewise
+}
+
 -- whether a point has a wall or a roof between it and the hall: in an Arcade, a shop, or behind either row
 local function walled(point: Vector3): boolean
 	for room, lot in Layout.rooms do
@@ -609,8 +623,9 @@ end
 
 local last = 0
 
--- `clear` puts them all away: a window, the title screen, a machine's or the fight camera has the view
-function OwnerBoards.update(clear: boolean)
+-- `clear` puts them all away: a window, the title screen, a machine's or the fight camera has the view.
+-- `ceiling` is how far down the screen the health bar reaches, which a card stays under
+function OwnerBoards.update(clear: boolean, ceiling: number?)
 	local camera = Workspace.CurrentCamera
 	local eye = camera.CFrame.Position
 	local view = camera.ViewportSize
@@ -629,6 +644,9 @@ function OwnerBoards.update(clear: boolean)
 	local step = math.clamp(now - last, 0, 0.1)
 	last = now
 	local calm = Settings.on("calm") or Anim.reduced()
+	local ahead = camera.CFrame.LookVector
+	local own = body and (body - eye):Dot(ahead)
+	local places: { Place } = {}
 	for _, board in boards do
 		local spot = board.spot.Position
 		local distance = (spot - eye).Magnitude
@@ -653,18 +671,54 @@ function OwnerBoards.update(clear: boolean)
 		if board.shown then
 			local target = if board.stage == 1 then ALONE else 1
 			board.grow += (target - board.grow) * math.min(1, step * 10)
-			local per = focal / math.max(camera:WorldToViewportPoint(spot).Z, 1) -- pixels to a stud at the arch
+			local point = camera:WorldToViewportPoint(spot)
+			local per = focal / math.max(point.Z, 1) -- pixels to a stud at the arch
 			local drawn = math.max(least, near * math.sqrt(REF / math.max(distance, 1)))
 			drawn = math.min(drawn, TALLEST * view.Y / PY)
 			-- close up, its true size in the arch can be the bigger
 			local tall = math.max(TALL * board.grow, drawn * PY / per) * (if board.mine then YOURS else 1)
 			local bob = if board.mine and not calm then math.sin(now * 1.8) * 0.2 else 0
-			board.gui.Size = UDim2.fromScale(tall * PX / PY, tall)
-			board.gui.StudsOffsetWorldSpace = Vector3.new(0, bob, 0)
+			-- under the health bar: smaller first, staying in its arch, then lower if it must
+			local lower = 0
+			if (ceiling or 0) > 0 and point.Z > 0 then
+				local half = tall * per * (if board.stage == 1 then ALONE_PY / PY else 1) / 2
+				local room = point.Y - (ceiling or 0) - GAP
+				if half > room then
+					local fit = math.max(SMALLEST, room / half)
+					tall *= fit
+					lower = math.max(0, half * fit - room)
+				end
+			end
+			table.insert(places, {
+				board = board,
+				spot = spot,
+				distance = distance,
+				depth = point.Z,
+				tall = tall,
+				lift = bob - lower / per,
+			})
 			if not calm and board.stage >= 2 then
 				board.spin(now)
 			end
 		end
+	end
+	-- where two meet, the nearer covers the farther
+	table.sort(places, function(a, b)
+		return a.distance < b.distance
+	end)
+	for rank, place in places do
+		local forward = 0
+		if place.depth > KEEP then
+			local drawnAt = place.depth - CLEAR
+			if own then
+				drawnAt = math.min(drawnAt, math.max(KEEP, own + BEHIND) + (rank - 1) * 0.2)
+			end
+			forward = 1 - math.clamp(drawnAt, KEEP, place.depth) / place.depth
+		end
+		local tall = place.tall * (1 - forward)
+		place.board.gui.Size = UDim2.fromScale(tall * PX / PY, tall)
+		place.board.gui.StudsOffsetWorldSpace = (eye - place.spot) * forward
+			+ camera.CFrame.UpVector * (place.lift * (1 - forward))
 	end
 end
 

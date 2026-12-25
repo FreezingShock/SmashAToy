@@ -772,7 +772,8 @@ def main():
         for k, name in enumerate(names[n:n + 9]):
             if name:
                 sheet.paste(images[name].resize((340, 340), Image.LANCZOS), (k % 3 * 340, k // 3 * 340))
-        sheet.save(HERE / 'sheets' / f'cards_{n // 9 + 1}.png')
+        right, bottom = sheet.getchannel('A').getbbox()[2:]  # down to the last used card: empty space costs memory
+        sheet.crop((0, 0, -(-right // 340) * 340, -(-bottom // 340) * 340)).save(HERE / 'sheets' / f'cards_{n // 9 + 1}.png')
     # labelled preview for people
     cell, cols = 320, 6
     out = Image.new('RGB', (cols * (cell + 20) + 20, 5 * (cell + 52) + 20), (24, 17, 50))

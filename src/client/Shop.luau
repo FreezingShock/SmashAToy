@@ -89,7 +89,7 @@ end
 -- what this shop shows, so it is only drawn again when that changes
 function Shop.shownBy(state: any): string
 	local store = state.store
-	local parts = { tostring(store.member), tostring(store.restricted), tostring(store.earned) }
+	local parts = { tostring(store.member), tostring(store.restricted), tostring(store.tier) }
 	for _, item in Store.All do
 		table.insert(parts, if store.passes[item.id] then (if store.trials and store.trials[item.id] then "t" else "p") else tostring(store.purchases[item.id] or 0))
 	end

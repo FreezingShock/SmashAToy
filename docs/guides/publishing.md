@@ -33,7 +33,9 @@ The run rebuilds the in-game list from the commit's history, so publish a merge 
 
 - The whole place file is replaced by what `rojo build` makes from the commit. Anything that lives only in Studio is lost.
 - Game settings on the Creator Hub (name, icon, passes, max players, security, questionnaire) are not in the file and stay.
-- Running servers keep the old build until they empty. New servers get the new one.
+- Running servers keep the old build until they empty. New servers get the new one. The workflow does not restart them.
+- To move players off old servers now: the Creator Hub, the game, Configure, Server Management, restart outdated servers ([Roblox docs](https://create.roblox.com/docs/projects/update-experiences)). Do this after a change of `Rules.VERSION`: an old server cannot open a newer save, so it turns that player away with "please join again" and leaves the save untouched.
+- Open Cloud can do the same (`restartServers`), but needs `universe:write` on the key, which it does not have.
 - The API does not update places holding unions, `SurfaceAppearance`, `EditableMesh`, `EditableImage` or `BaseWrap`. Publish those from Studio.
 - A Studio window left open on the place still holds its old copy. Alt+P there would put it back over the new version, so sync or reopen Studio first.
 - After publishing by hand, tag the commit so the run knows what is live:

@@ -583,7 +583,7 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 		local tier = tierOf(now, now.level)
 		local can = now.price ~= nil and not now.locked and coins >= now.price
 		local key = `{tier}{on}{now.owned}{can}`
-		setTag(if keeper and now.owned then keeper.tag elseif now.owned and not now.locked then (if now.level >= now.max then "MAX" elseif now.stages then `STAGE {now.level + 1}` else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0),
+		setTag(if keeper and now.owned then keeper.tag elseif now.owned and not now.locked then (if now.level >= now.max then "MAX" elseif now.stages then `STAGE {now.level + 1}` else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.short(now.price or 0),
 			if now.owned or now.locked then "" else "coins")
 		if key == shown then
 			return

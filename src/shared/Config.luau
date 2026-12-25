@@ -76,7 +76,7 @@ Config.Workers = {
 	Tell = 95, -- studs within which players are told what a worker does
 	Ring = 9, -- studs from the middle of a zone's toy that a strike comes from
 	-- its own smash zone. A toy pays this share of a minute's Economy.Income at the player's rarity
-	Pay = 0.015,
+	Pay = 0.006,
 	Longest = 14, -- seconds a zone's toy lasts at most, however weak the crew is
 	Gold = 0.04, -- chance of a golden toy, times the worker's luck
 	GoldPay = 4,

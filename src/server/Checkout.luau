@@ -104,8 +104,7 @@ function Checkout.state(session: any): any
 		restricted = session.restricted,
 		testing = TESTING and not LIVE_SHOP,
 		member = Checkout.isMember(session.player),
-		earned = session.data.earned,
-		scale = (Store.scale(session.data.earned)),
+		tier = Store.dealTier(session.data),
 	}
 end
 
@@ -169,7 +168,7 @@ end
 
 local function giveProduct(session: any, item: Store.Item)
 	local data = session.data
-	local contents, swapped = Store.contents(item, data.tools, data.purchases, (Store.scale(data.earned)))
+	local contents, swapped = Store.contents(item, data.tools, data.purchases, Store.dealTier(data))
 	for _, content in contents do
 		if content.party then
 			for player, other in host.sessions do
@@ -203,7 +202,7 @@ local function receiveGift(session: any, item: Store.Item, from: string?)
 			session.passes[item.id] = true
 		end
 	else
-		local inside, replaced = Store.contents(item, data.tools, data.purchases, (Store.scale(data.earned)), true)
+		local inside, replaced = Store.contents(item, data.tools, data.purchases, Store.dealTier(data), true)
 		for _, content in inside do
 			Rules.give(data, content)
 		end
@@ -326,7 +325,7 @@ function Checkout.friends(session: any, id: any)
 	local list = {}
 	for player, other in host.sessions do
 		if other ~= session then
-			local contents, swapped = Store.contents(item, other.data.tools, other.data.purchases, (Store.scale(other.data.earned)), true)
+			local contents, swapped = Store.contents(item, other.data.tools, other.data.purchases, Store.dealTier(other.data), true)
 			table.insert(list, {
 				id = player.UserId,
 				name = player.Name,

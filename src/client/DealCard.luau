@@ -111,7 +111,7 @@ end
 local robux = DealCard.robux
 
 function DealCard.contents(item: any, view: View): ({ any }, { string })
-	return Store.contents(item, view.tools, view.store.purchases, view.store.scale)
+	return Store.contents(item, view.tools, view.store.purchases, view.store.tier)
 end
 
 -- the color a card's edge has
@@ -355,7 +355,7 @@ end
 
 -- how many times bigger the coins inside are for this player
 local function grown(item: any, view: View): string?
-	return if view.store.scale > 1 and Store.holdsCoins(item) then `x{view.store.scale}` else nil
+	return if view.store.tier > 1 and Store.holdsCoins(item) then `x{Store.growth(view.store.tier)}` else nil
 end
 
 local WIDE = { art = 172, name = 46, benefit = 46, lip = 62, button = 46 }

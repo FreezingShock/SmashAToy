@@ -6,7 +6,7 @@ What it sells, the rules it follows, and how to put something on sale. Catalog: 
 
 ## The page
 
-One page that scrolls (Nate, 2026-12-22). The drawers on the left jump to a section and follow the scrolling.
+One page that scrolls (Nate, 2026-12-22). The left drawers jump to a section and follow scrolling.
 
 | Section | What | Rule |
 |---|---|---|
@@ -21,7 +21,7 @@ One page that scrolls (Nate, 2026-12-22). The drawers on the left jump to a sect
 
 A card's green price goes straight to Roblox's own window (Nate, 2026-12-22). The rest of the card, little cart included, opens the item's page: contents, price, FOR ME or FOR A FRIEND, ADD TO CART and BUY NOW. The little cart shows a check once the item is in it.
 
-**Deals grow.** `Store.scale(earned)` multiplies the coins in packs, bundles and deals, x1 to x1,000, by the coins the player ever earned (`data.earned`: sales, workers, book rewards; never bought coins). The Robux price stays the same. The server works it out when it gives the goods, and it can only go up. Steps: `Store.Scales`, `Store.earnedFor`. x2 is at 1,400 earned, x10 at 14,000, x100 at 360,000, x1,000 at 9.7 million, so 25 Robux buys about 1 to 3 minutes of play on every machine (`design/pack_minutes.py`).
+**Deals grow.** The coins in packs, bundles and deals are written as minutes of income on the player's newest claw machine (`income` in `Store.luau`, paid as `Economy.price(tier, minutes)`), like the free rewards. The Robux price stays the same, and the server works it out when it gives the goods. 25 Robux is 5 minutes of play, the Coin Truck 550. After a rebirth they stay at the Divine machine's size (`Store.dealTier`): bought coins count toward no goal. `python3 design/pack_minutes.py` prints every deal's coins on every machine. Nate chose generous packs over early caps (2026-12-25).
 
 What coins buy is a separate menu: [upgrades window](upgrades-window.md).
 
@@ -42,7 +42,7 @@ What coins buy is a separate menu: [upgrades window](upgrades-window.md).
 2. writes who it is for in the buyer's save (`data.gifting`) and opens Roblox's window,
 3. when the receipt comes, leaves a message in the friend's save (`Save.mail`). It arrives at once or on their next join, once only (it carries the receipt id).
 
-Contents fit the friend: their tools and growth, no doubled first pack. A gifted pass is kept in `data.gifted`. A pass they came to own meanwhile turns into Double Fizz worth its price. A receipt with nobody written down goes to the buyer. Gifts cost the normal price, also for members.
+Contents fit the friend: their tools and growth, no doubled first pack. A gifted pass is in `data.gifted`. A pass they came to own meanwhile turns into Double Fizz worth its price. A receipt with nobody written down goes to the buyer. 
 
 ### The reveal
 
@@ -55,8 +55,8 @@ A press opens, the next lands everything, the next ends (one less with one thing
 **Charges** are used once, when the player likes: Mini Nuke, Frenzy Now, Confetti Pop (`Store.Charges`). A purchase adds to `data.charges`; the button by the boost rings (`Boosts.luau`) sends `useCharge` to `src/server/Features/Charges.luau`.
 
 - A Mini Nuke takes the whole toy on your pad for the usual parts and Core. Not the very first toy. It is spent only when it lands.
-- One Mini Nuke purchase is three uses (Nate).
-- A bought Frenzy runs `Store.FrenzySeconds`: two minutes (Nate; an earned one starts at 6 seconds), and its parts pay `Store.FrenzyValue` more. Buying it gives no Toy Cannon fuse, because a fuse wins a random toy. Leaving the game ends it.
+- One Mini Nuke purchase is five uses.
+- A bought Frenzy runs `Store.FrenzySeconds`: three minutes (an earned one starts at 6 seconds), and its parts pay `Store.FrenzyValue` more. Buying it gives no Toy Cannon fuse, because a fuse wins a random toy. Leaving the game ends it.
 - Charges can't be gifts, and a rebirth keeps them.
 
 Deals also pop up while playing: [pop-deals](pop-deals.md).
