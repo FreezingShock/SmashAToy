@@ -167,7 +167,7 @@ for _, one in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
 	Hud.setState(state)
 	Hud.meter(0.3)
 	Mock.step(0.5)
-	Hud.banner({ kind = "smashed", toy = toy.id, rarity = toy.rarity, sub = `{toy.name}: grab the Core` })
+	Hud.smashed({ sub = `{toy.name}: grab the Core`, core = true })
 	Mock.step(1)
 	snap("act-boom" .. one[1])
 	Mock.step(6)
