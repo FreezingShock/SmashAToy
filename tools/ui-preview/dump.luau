@@ -928,11 +928,11 @@ do
 		camera.ViewportSize = Vector2.new(view[2], view[3])
 		Hud.resize()
 		local rich = table.clone(busy)
-		rich.coins, rich.capacity, rich.bagVoxels, rich.bagValue = 98765432, 45000, 38250, 4200000
+		rich.coins, rich.capacity, rich.bagVoxels, rich.bagValue = 901494701, 3300, 3300, 540500
 		Hud.setState(rich)
 		Mock.step(2)
 		local after = table.clone(rich)
-		after.coins, after.bagVoxels = rich.coins + 1250000, 45000
+		after.coins, after.bagVoxels = rich.coins + 1250000, 3300
 		Hud.setState(after)
 		Mock.step(0.8)
 		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
