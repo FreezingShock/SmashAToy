@@ -19,8 +19,8 @@ Studio plays files from its `content/sounds` folder (seen 2026-12-23 with the mu
 ## Making the choices final
 
 1. Put them in `Sounds.Picks`.
-2. With Nate's yes, upload only the picked files. Roblox allows 100 audio uploads per 30 days, 2,000 with a verified ID ([docs](https://create.roblox.com/docs/audio/assets)). Check the experience has permission to use them.
-3. Put the ids in `src/shared/SoundIds.luau` as `["hit_hammer_C"] = id`.
+2. [Upload](../guides/uploading.md) only the versions Nate picked. Roblox allows 100 audio uploads per 30 days, 2,000 with a verified ID ([docs](https://create.roblox.com/docs/audio/assets)). Check the experience has permission to use them.
+3. `python3 tools/upload/ids.py apply <run id>` fills `src/shared/SoundIds.luau`.
 4. Take the picker out: `src/client/SoundLab.luau` and its lines in `init.client.luau` and `Messages/Windows.luau`, `handlers.soundPicks` in `src/server/Features/Choices.luau`, its block in `tools/ui-preview/dump.luau`, and the picker part of `tests/sounds.luau`.
 
 ## Adding a sound
