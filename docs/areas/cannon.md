@@ -15,7 +15,7 @@ The third machine that gives toys, late in the game: toys slide past on five she
 
 ## How a round goes
 
-0. The fuse goes from its stand into the socket on the breech and stays there for the round (`Insert`, see the claw card).
+0. The fuse goes from where it floats into the socket on the breech and stays there for the round (`Insert`, see the claw card).
 1. The player's [dice](dice.md) roll. Bad: a stronger wind, a faster power bar. Good: a bigger ball, slower toys, one more ball. The rare rolls change every toy on the shelves.
 1. Three balls, 20 seconds each, then it fires by itself. Each ball has its own wind.
 2. Power goes from none to full in 1.2 seconds and back. The marks on the bar are where each row starts to be in reach.

@@ -24,7 +24,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 - Studio bloom stacks glows: they bleach.
 - Play at the machine, upgrade at the small stand beside it (Nate), all three alike. A stand keeps `ToyMachines.Gap` from its machine; the space to the next machine takes 4.4 studs at most.
 - The guide's arrow hangs before the machine for a play (`PLAY_ARROW` in `Guide`; machines reach the ceiling), over the stand for an upgrade.
-- What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after payment, within the server's clock. Keep the opening free (`tests/insert`).
+- What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after payment, within the server's clock. Keep the opening free (`tests/insert`). A press on PLAY makes the floating one hop at once (`Plays.press`), since the server takes a moment; that same model then goes in, with the camera on it.
 - Players pick the best visible roll: balance for that, not the average.
 - A full pit slowed the game 20%: two plain toys swap after a win.
 - A test sets the dice (`Economy.Drift.dice`) or `claw.cards`; in code a face is a "card".

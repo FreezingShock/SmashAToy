@@ -126,7 +126,7 @@ function Insert.start(g: any, kind: string, done: (Model?) -> ())
 	end
 	run.trail = Particles.attach("carry", run.pieces[1].part, { color = GOLD, scale = 0.4 })
 	Fx.play("arrow_fly", 1.3)
-	PlayStage.view(g, way.eye, way.look, way.fov, 10)
+	PlayStage.view(g, way.eye, g.origin:PointToObjectSpace(run.from.Position):Lerp(way.look, 0.4), way.fov, 14)
 end
 
 function Insert.step(g: any)
@@ -137,6 +137,8 @@ function Insert.step(g: any)
 	if t < T.Fly then
 		local s = Motion.smooth(t / T.Fly)
 		local at = run.from:Lerp(before, s)
+		-- the camera looks after it on the way, so it is in the picture until it is in
+		g.want.look = g.origin:PointToObjectSpace(at.Position):Lerp(way.look, 0.4 + 0.6 * s)
 		place(run, CFrame.new(0, math.sin(s * math.pi) * ARC, 0) * at * CFrame.Angles(s * math.pi * 2, 0, 0), Motion.lerp(1, way.size, s))
 	elseif t < INTAKE + T.Push then
 		if not run.lined then

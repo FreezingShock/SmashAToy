@@ -9,7 +9,7 @@
 --   chute, cards, fall, land, reveal, shown. pad: with a gamepad's hints. skip: clicks through every part
 -- [chute] a ride down the Worker Chute, the fan used on its second floor; its marks are floor1.., dive, reveal, shown.
 --   Workers show without their clothes here, which come from Roblox: judge those in Studio
--- insert: from before PLAY is pressed: the ticket (coin: a coin), capsule or fuse going into the machine; its mark is insert.
+-- insert: at the machine, a second before PLAY is pressed: the ticket (coin: a coin), capsule or fuse going into the machine; its mark is insert.
 --   only: stop a second into the game
 -- leave: also the claw taking the toy to the pad; line: to the ceiling line instead; again: not a first win
 -- Then: node tools/claw/render.mjs <out.json> <folder> (see that file)
@@ -426,10 +426,14 @@ if not args.insert then
 	start()
 end
 local step, tick = Mock.step, 0
+local eye: any = nil -- where the player looks from before the game takes the camera
 Mock.step = function(seconds: number)
 	local finish = Mock.now + seconds
 	while Mock.now < finish - 1e-9 do
 		step(1 / 60)
+		if eye then
+			Mock.workspace.CurrentCamera.CFrame = eye
+		end
 		tick += 1
 		if tick % 2 == 0 then
 			loops(1 / 30)
@@ -437,12 +441,43 @@ Mock.step = function(seconds: number)
 		end
 	end
 end
+-- every word on a button
+local function wordsOn(button: any): string
+	local out = button.Text or ""
+	for _, d in button:GetDescendants() do
+		out ..= if d.ClassName == "TextLabel" then " " .. (d.Text or "") else ""
+	end
+	return out
+end
 if args.insert then
-	-- the player stands at the machine, seen from behind
+	-- past the title screen, to the machine, seen from behind: its card opens, PLAY is pressed, and the server
+	-- answers a quarter of a second later, as in a real game
+	for _, d in player:FindFirstChild("PlayerGui"):GetDescendants() do
+		if d.ClassName == "TextButton" and d.Interactable ~= false and string.find(wordsOn(d), "^%s*PLAY%s*$") then
+			d.Activated:Fire()
+			break
+		end
+	end
 	local at = machine:GetAttribute("Origin")
-	Mock.workspace.CurrentCamera.CFrame = roblox.CFrame.lookAt(at * roblox.Vector3.new(-1, 8.5, 24), at * roblox.Vector3.new(1.5, 5, 0))
+	local point = machine:FindFirstChild("PromptPoint", true)
+	player.Character:FindFirstChild("HumanoidRootPart").CFrame = roblox.CFrame.new(point.Position + roblox.Vector3.new(0, 1, 0))
+	Mock.step(1)
+	eye = roblox.CFrame.lookAt(at * roblox.Vector3.new(-1, 8.5, 21), at * roblox.Vector3.new(1.5, 5, 0))
+	local prompts = game_:GetService("ProximityPromptService")
+	local base = string.sub(machine.Name, 1, -8)
+	local play = point:FindFirstChild(base)
+	for _, name in { base, base .. "Odds" } do
+		prompts.PromptShown:Fire(point:FindFirstChild(name), roblox.Enum.ProximityPromptInputType.Keyboard)
+	end
+	table.clear(frames)
+	table.clear(known)
+	lastGui = ""
+	Mock.step(1)
 	mark("insert")
-	start()
+	prompts.PromptTriggered:Fire(play, player)
+	Mock.step(0.25)
+	eye = nil
+	play.Triggered:Fire(player)
 end
 local function filmClaw()
 	mark("aim")
@@ -591,7 +626,7 @@ local function filmChute()
 	mark("shown")
 end
 if args.only then
-	Mock.step(1.8)
+	Mock.step(2)
 elseif args.chute then
 	filmChute()
 elseif args.cannon then
