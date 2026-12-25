@@ -1169,13 +1169,25 @@ Mock.task = taskLib
 local loaded: { [any]: any } = {}
 
 local random = {
-	new = function()
+	-- with a seed it repeats itself, as the real one does
+	new = function(seed: number?)
+		local state = if seed then (math.floor(seed) * 48271 + 11) % 2147483647 else 0
+		local function roll(): number
+			if not seed then
+				return math.random()
+			end
+			state = (state * 48271 + 1) % 2147483647
+			return state / 2147483647
+		end
+		for _ = 1, 3 do
+			roll()
+		end
 		return {
 			NextNumber = function(_, a, b)
-				return if a then a + math.random() * (b - a) else math.random()
+				return if a then a + roll() * (b - a) else roll()
 			end,
 			NextInteger = function(_, a, b)
-				return math.random(a, b)
+				return if seed then math.min(b, a + math.floor(roll() * (b - a + 1))) else math.random(a, b)
 			end,
 			NextUnitVector = function()
 				return roblox.Vector3.new(math.random() - 0.5, 1, math.random() - 0.5).Unit
