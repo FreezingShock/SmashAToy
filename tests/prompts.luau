@@ -192,7 +192,7 @@ do
 	local rest = card.Face.Position.Y.Offset
 	input.InputBegan:Fire({ KeyCode = talk.KeyboardKeyCode })
 	Mock.step(0.3)
-	check(card.Face.Position.Y.Offset > rest and card.Face2.Position.Y.Offset == rest + 44, "F sinks only the top row")
+	check(card.Face.Position.Y.Offset > rest and card.Face2.Position.Y.Offset == rest + 50, "F sinks only the top row")
 	input.InputEnded:Fire({ KeyCode = talk.KeyboardKeyCode })
 	Mock.step(0.3)
 	service.PromptHidden:Fire(talk)

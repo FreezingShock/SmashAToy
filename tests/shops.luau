@@ -102,4 +102,34 @@ check(tools.Stand_bat.ShopItemPoint.ShopBuy.ActionText == "UPGRADE", "an owned w
 check(tools.Stand_rocket.ShopItemPoint.ShopBuy:GetAttribute("ShopBig") == 5500, "an unowned one shows its price")
 check(bags.Stand_blackhole.ShopItemPoint.ShopBuy.ActionText == "OPEN SHOP", "the pass bag's button shows the pass in the SHOP")
 
+-- nothing of a side wall comes through the backs of the stands against it
+for _, shop in { tools, bags } do
+	local middle = shop.ShopFloor.Position.X
+	-- how far a part reaches from the shop's middle, nearest and farthest
+	local function span(part: any): (number, number)
+		local frame = part.CFrame
+		local half = (math.abs(frame.XVector.X) * part.Size.X + math.abs(frame.YVector.X) * part.Size.Y + math.abs(frame.ZVector.X) * part.Size.Z) / 2
+		local off = math.abs(part.Position.X - middle)
+		return off - half, off + half
+	end
+	local back = 0
+	for _, stand in shop:GetChildren() do
+		local panel = stand:FindFirstChild("BayBack")
+		if panel and math.abs(panel.CFrame.ZVector.X) > 0.9 then
+			local _, far = span(panel)
+			back = math.max(back, far)
+		end
+	end
+	check(back > 0, "stands stand against the side walls")
+	for _, part in shop:GetDescendants() do
+		if part.Name == "LowWall" or part.Name == "LowWallCap" or string.find(part.Name, "^Rail[BT]") then
+			local near, far = span(part)
+			-- the rails on the back wall run across the shop, and the ones outside are past the wall
+			if far - near < 2 then
+				check(near >= back - 0.001, `{part.Name} stays behind the stands`)
+			end
+		end
+	end
+end
+
 Arcade.done("shop")

@@ -99,7 +99,7 @@ local function weapon(s: any, id: string): View?
 	return {
 		price = price,
 		board = if level > 0 then `LV {level}` else "OWNED",
-		note = `LEVEL {level}, NEXT UPGRADE`,
+		note = `YOU HAVE LEVEL {level}`,
 		buy = { text = "UPGRADE", act = "up", price = price, count = 1 },
 		max = { text = if count > 1 then `MAX + {plural(count, "LEVEL")}` else "MAX", act = "max", price = if count > 0 then total else price, count = count },
 	}
@@ -137,7 +137,7 @@ local function maxBags(s: any): Press
 	if count == 0 then
 		return { text = `NEXT: {string.upper(Bags.List[owned + 1].name)}`, act = "max", price = Economy.Upgrades.bag.cost[owned], count = 0 }
 	end
-	return { text = `BUY {plural(count, "NEW BAG")}`, act = "max", price = total, count = count }
+	return { text = `MAX: {plural(count, "BAG")}`, act = "max", price = total, count = count }
 end
 
 local function bag(s: any, id: string): View?
@@ -176,7 +176,7 @@ local function bag(s: any, id: string): View?
 		end
 		return {
 			price = total,
-			note = if not built then "BUILD THE BAGS STAND FIRST" elseif skip == 1 then `HOLDS {one.capacity} PARTS` else `INCLUDES THE {plural(skip - 1, "BAG")} BEFORE IT`,
+			note = if not built then "BUILD BAGS FIRST" elseif skip == 1 then `HOLDS {one.capacity} PARTS` else `COMES WITH {plural(skip - 1, "MORE BAG")}`,
 			buy = if not built then { text = "LOCKED" } else { text = if skip == 1 then "BUY" else `BUY {skip} BAGS`, act = "buy", price = total, count = skip },
 			max = if built then most else { text = "BUILD BAGS FIRST" },
 		}
@@ -230,7 +230,7 @@ function ShopBuy.station(s: any, kind: string): View
 	if not press.act then
 		return { status = "ALL OWNED", note = "EVERY BAG IS YOURS", buy = press }
 	elseif not Builds.has(s, Builds.Gear.bag) then
-		return { status = "LOCKED", note = "BUILD THE BAGS STAND FIRST", buy = { text = "LOCKED" } }
+		return { status = "LOCKED", note = "BUILD BAGS FIRST", buy = { text = "LOCKED" } }
 	end
 	local count = press.count or 0
 	return {
