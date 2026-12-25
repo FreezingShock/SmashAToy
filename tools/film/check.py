@@ -8,7 +8,7 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import draw, edit, make, obs, record, takes, voice
+import blocks, draw, edit, make, obs, record, takes, voice
 
 done = 0
 
@@ -108,6 +108,18 @@ def session(folder):
     check("magenta" in bad[0][1], "a take without its slate is refused")
 
 
+def letters():
+    for path in (HERE / "videos").glob("*.json"):
+        spec = json.loads(path.read_text(encoding="utf-8"))
+        for cut in spec["cuts"] if spec.get("format") == "wide" else []:
+            check(cut.get("look", "smash") in blocks.LOOKS, f"{path.name}: a look the blocks have")
+            for word, _, x, _ in blocks.layout(cut["say"], cut.get("block", 15), 1780)[0] if cut.get("say") else []:
+                check(abs(x) < 890 and blocks.word(word, "smash", 8), f"{path.name}: {word} is drawn inside the picture")
+    for letter, rows in blocks.GLYPHS.items():
+        rows = rows.split()
+        check(len(rows) == blocks.TALL and len({len(r) for r in rows}) == 1, f"the block letter {letter} is a full box")
+
+
 def video(folder):
     spec = {"id": "t", "title": "T", "music": "loose_change", "hook": "a *hook*", "outro": {"line": "soon", "search": "Smash a Toy", "len": 0.6},
             "cuts": [{"shot": "S2", "from": "hit-0.4", "len": 0.9, "in": "whip", "say": "one *two* {nuke}", "title": True},
@@ -125,7 +137,7 @@ def video(folder):
         check((out / "t" / name).stat().st_size > 1, name)
     check(Image.open(out / "t/cover.jpg").size == (1080, 1920), "the cover's size")
     page = {"id": "w", "title": "W", "format": "wide", "voice": "none", "outro": None, "captions": None, "badge": False, "music": "loose_change", "draft": True,
-            "cuts": [{"shot": "S2", "from": "hit-0.4", "len": 0.9, "say": "Smash toys", "title": True}]}
+            "cuts": [{"shot": "S2", "from": "hit-0.4", "len": 0.9, "say": "*Smash* | toys!", "look": "smash", "block": 22, "title": True}]}
     (folder / "w.json").write_text(json.dumps(page))
     told = subprocess.run([sys.executable, HERE / "edit.py", folder / "w.json", "--takes", folder / "takes", "--out", folder / "page", "--workers", "2"], capture_output=True, text=True)
     check(told.returncode == 0, told.stdout + told.stderr)
@@ -223,6 +235,7 @@ check(waiting.find(20) == ((10, 150, 1080, 1920), (1100, 2100)) and not seen, "t
 check(record.crop(1920, 1080, 16 / 9) == (0, 0, 1920, 1080) and record.crop(1920, 1040, 16 / 9) == (36, 0, 1848, 1040), "the wide middle")
 check(record.tall(1080, 1920) == (0, 0, 1080, 1920) and record.tall(1920, 1080) == (656, 0, 608, 1080), "the tall middle")
 plans()
+letters()
 making()
 with tempfile.TemporaryDirectory() as temp:
     session(Path(temp))
