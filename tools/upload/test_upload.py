@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Tests for upload.py. Nothing here talks to Roblox."""
+"""Tests for upload.py, and runs those of ids.py. Nothing here talks to Roblox."""
 import os
 import tempfile
 import unittest
 
 import upload
+from test_ids import Ids  # noqa: F401
 
 
 class Upload(unittest.TestCase):
