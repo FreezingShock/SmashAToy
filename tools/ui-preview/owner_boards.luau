@@ -1,0 +1,226 @@
+-- lune run tools/ui-preview/owner_boards <out folder> [phone] [film] [pictures=<folder of name.png>]     (from the game folder)
+-- The cards beside the Arcade doors (client/OwnerBoards) with six players, seen from the hall. Writes
+-- world.json for world.mjs, then ui.json for render.mjs (laid over each picture, same names), or with
+-- `film` screen.json for popups.mjs: the cards arriving. Only Roblox can draw an avatar, so a stand-in
+-- shows unless `pictures` has one for each name in lower case.
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+local Arcade = require("../../tests/arcade")
+local Mock = require("../../tests/mock")
+local write = require("./write")
+local V, CF, V2, UDim2 = roblox.Vector3, roblox.CFrame, roblox.Vector2, roblox.UDim2
+
+local out = process.args[1]
+local phone, film = false, false
+local pictures: string? = nil
+for i = 2, #process.args do
+	pictures = string.match(process.args[i], "^pictures=(.+)") or pictures
+	phone = phone or process.args[i] == "phone"
+	film = film or process.args[i] == "film"
+end
+local function client(name: string): any
+	return Mock.require(Arcade.client:FindFirstChild(name))
+end
+local function shared(name: string): any
+	return Mock.require(Arcade.shared:FindFirstChild(name))
+end
+local images = write.images(shared, true)
+
+Arcade.tickets = true
+local game = Arcade.start()
+game.enter()
+game.player.DisplayName, game.player.Name = "Nathan", "nathan"
+local Sessions = Mock.require(Arcade.server:FindFirstChild("Sessions"))
+local Layout = shared("MapLayout")
+
+local folk = { [game.player] = { rebirths = 3, coins = 48210, found = 37, tier = 4 } }
+for i, one in
+	{
+		{ "Blockbeater", 12, 912000, 61, 6 },
+		{ "Mina", 4, 15300, 22, 3 },
+		{ "Robo_Tim", 0, 640, 5, 1 },
+		{ "ClawQueen_2041", 27, 4800000, 88, 7 },
+		{ "Pixel", 1, 2210, 11, 2 },
+	}
+do
+	local player = Mock.Instance.new("Player")
+	rawget(player, "_props").UserId = 100 + i
+	player.Name, player.DisplayName = string.lower(one[1] :: string), one[1]
+	Mock.Instance.new("PlayerGui", player)
+	Mock.Instance.new("Backpack", player)
+	player.Parent = game.players
+	game.players.PlayerAdded:Fire(player)
+	folk[player] = { rebirths = one[2], coins = one[3], found = one[4], tier = one[5] }
+end
+Mock.step(3)
+for player, info in folk do
+	local session = Sessions.all[player]
+	session.data.coins, session.data.tier = info.coins, info.tier;
+	(session.data :: any).rebirths = info.rebirths
+end
+Mock.step(0.7)
+Mock.require(Arcade.server:FindFirstChild("Room")).paintSign(Sessions.all[game.player])
+table.clear(Sessions.all) -- so the server leaves what follows alone
+for player, info in folk do
+	player:SetAttribute("Found", info.found)
+	player:SetAttribute("Premium", info.rebirths == 27 or info.rebirths == 4)
+end
+game.player:SetAttribute("GameOwner", true)
+Mock.step(0.5)
+
+local size = if phone then V2.new(844, 390) else V2.new(1280, 720)
+local Camera, Hud = Mock.workspace.CurrentCamera, client("Hud")
+rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = phone
+Camera.ViewportSize = V2.new(844, 390)
+Hud.resize()
+Camera.ViewportSize = size
+Hud.resize()
+Mock.step(1)
+
+-- a picture from the folder in place of the one Roblox would draw; without one, the card's stand-in shows
+local function figure(player: any, page: any)
+	local picture = page:FindFirstChild("Figure", true)
+	local file = pictures and `{pictures}/{string.lower(player.Name)}.png`
+	if picture and file and fs.isFile(file) then
+		picture.Image = "figure:" .. player.Name
+		images[picture.Image] = file
+		local stand = page:FindFirstChild("StandIn", true)
+		if stand then
+			stand.Visible = false
+		end
+	end
+end
+
+local OwnerBoards, Anim = client("OwnerBoards"), client("Anim")
+local gui = game.player:FindFirstChildOfClass("PlayerGui")
+local root = game.gui.FactoryHud.Root
+local factor = root:FindFirstChildOfClass("UIScale").Scale
+local mine = game.player:GetAttribute("Room")
+local lot = Layout.rooms[mine]
+local side = math.sign(lot.z) -- which row yours is in
+local door = side * (math.abs(lot.z) - Layout.roomSize / 2 - Layout.wall.thickness)
+
+-- where you stand in the hall for each picture
+local views = {
+	mine = CF.lookAt(V.new(lot.x + 2, 12, door - side * 34), V.new(lot.x + 2, 12, door)),
+	hall = CF.lookAt(V.new(lot.x - 74, 15, door - side * 27), V.new(lot.x + 40, 11, door + side * 4)),
+	close = CF.lookAt(V.new(lot.x + 22, 9, door - side * 24), V.new(lot.x + 10, 13, door)),
+}
+
+local seen = {} -- every card's page, by player
+
+-- the boards where the camera sees them, at the size Roblox would draw them, far ones first
+local function overlay(eye: any): any
+	local tall = 2 * math.tan(math.rad(35))
+	local layer = {
+		class = "Frame",
+		Name = "Boards",
+		BackgroundTransparency = 1,
+		Size = { 1, 0, 1, 0 },
+		ZIndex = -5,
+		children = {},
+	}
+	local players = {}
+	for player in folk do
+		local room = player:GetAttribute("Room")
+		local board = gui:FindFirstChild("OwnerBoard" .. room)
+		if board and board.Enabled then
+			local spot = board.Adornee.Position + board.StudsOffsetWorldSpace
+			local at = eye:PointToObjectSpace(spot)
+			if at.Z < -1 then
+				table.insert(players, { player = player, board = board, at = at, spot = spot, room = room })
+			end
+		end
+	end
+	table.sort(players, function(a, b)
+		return a.at.Z < b.at.Z
+	end)
+	for i, one in players do
+		local at = one.at
+		local studs = one.board.Size.Y.Scale * size.Y / (tall * -at.Z)
+		local x, y = size.X / 2 + at.X / -at.Z * size.Y / tall, size.Y / 2 - at.Y / -at.Z * size.Y / tall
+		local page = one.board.Page
+		seen[one.player] = page
+		figure(one.player, page)
+		page:FindFirstChildOfClass("UIScale").Scale = studs / factor / page.Size.Y.Offset
+		local spot = Mock.Instance.new("Frame")
+		spot.BackgroundTransparency, spot.AnchorPoint = 1, V2.new(0.5, 0.5)
+		spot.Position = UDim2.fromOffset(x / factor, y / factor)
+		spot.Size = UDim2.fromOffset(studs / factor * page.Size.X.Offset / page.Size.Y.Offset, studs / factor)
+		spot.ZIndex = i
+		local node = write.gui(spot)
+		node.children = { write.gui(page) }
+		table.insert(layer.children, node)
+	end
+	return layer
+end
+
+fs.writeDir(out)
+local spots = {}
+local function spot(name: string, eye: any)
+	local at = write.round({ eye:GetComponents() })
+	table.insert(spots, { name = name, from = at, to = at, fov = 70, view = { size.X, size.Y } })
+end
+if film then
+	-- look away until everything has settled, then turn to them: they arrive
+	local eye = views.mine
+	Camera.CFrame = CF.new(lot.x, 8, lot.z) -- inside your Arcade: all put away
+	Mock.step(1)
+	local frames = {}
+	local stepTweens = require("./tweens")(Mock)
+	local still = write.gui(root)
+	still.children = { { class = "UIScale", Scale = factor, children = {} } }
+	for i = 1, 75 do
+		Camera.CFrame = eye
+		Mock.step(1 / 30)
+		stepTweens()
+		table.insert(frames, overlay(eye))
+	end
+	spot("mine", eye)
+	fs.writeFile(
+		out .. "/screen.json",
+		serde.encode("json", { images = images, size = { size.X, size.Y }, fps = 30, still = still, frames = frames })
+	)
+else
+	local screens = {}
+	for name, eye in views do
+		local key = if phone then name .. "-phone" else name
+		Camera.CFrame = eye
+		Mock.step(1.5)
+		local screen = write.gui(root)
+		table.insert(screen.children, 1, overlay(eye))
+		screens[key] = screen
+		spot(key, eye)
+	end
+	-- yours beside two others, close up, at their sizes to each other
+	local row =
+		{ class = "Frame", Name = "Cards", BackgroundColor3 = { 24, 20, 52 }, Size = { 1, 0, 1, 0 }, children = {} }
+	local names = if phone then {} else { "clawqueen_2041", "nathan", "mina" }
+	for i, name in names do
+		for player in folk do
+			if string.lower(player.Name) == name and seen[player] then
+				-- a card has its page only while it is shown: keep the one seen in the pictures above
+				local page = seen[player]
+				figure(player, page)
+				Anim.scale(page.Card).Scale = 1
+				local tall = if player == game.player then 640 else 547 -- 1.17 apart, as in the world
+				page:FindFirstChildOfClass("UIScale").Scale = tall / page.Size.Y.Offset
+				local spot = Mock.Instance.new("Frame")
+				spot.BackgroundTransparency, spot.AnchorPoint = 1, V2.new(0.5, 0.5)
+				spot.Position, spot.Size =
+					UDim2.fromScale(0.2 + (i - 1) * 0.3, 0.5), UDim2.fromOffset(tall * 0.68, tall)
+				local node = write.gui(spot)
+				node.children = { write.gui(page) }
+				table.insert(row.children, node)
+			end
+		end
+	end
+	if #names > 0 then
+		screens.cards = row
+	end
+	fs.writeFile(out .. "/ui.json", serde.encode("json", { images = images, screens = screens }))
+end
+fs.writeFile(out .. "/world.json", serde.encode("json", { parts = write.world(Mock.workspace), spots = spots }))
+print(#spots, "pictures")

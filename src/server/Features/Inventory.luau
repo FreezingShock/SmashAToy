@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
+local Tools = require(Shared.Tools)
 
 local Server = script.Parent.Parent
 local Buying = require(Server.Buying)
@@ -60,6 +61,15 @@ handlers.placeToy = function(session, number)
 	ToyPad.set(session, toys[record.id], record.mult, record.removed, record.trait, record.size, number)
 	ToyPad.deliver(session, 0.2)
 	session.dirty = true
+end
+
+-- a weapon that was put away as too weak, taken back out in ITEMS: it stays on the hotbar from now on
+handlers.keepTool = function(session, id)
+	local tool = Tools.get(id)
+	if tool and Rules.ownsTool(session.data, tool) then
+		session.data.pinned[tool.id] = true
+		session.dirty = true
+	end
 end
 
 Inventory.handlers = handlers

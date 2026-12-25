@@ -21,6 +21,7 @@ local Builds = require(script.Builds)
 local Book = require(script.Book)
 local RewardsWindow = require(script.RewardsWindow)
 local Chat = require(script.Chat)
+local ChatFeed = require(script.ChatFeed)
 local ClawGame = require(script.ClawGame)
 local CannonGame = require(script.CannonGame)
 local ChuteGame = require(script.ChuteGame)
@@ -45,11 +46,13 @@ local Map = require(script.Map)
 local Meter = require(script.Meter)
 local Music = require(script.Music)
 local NameTags = require(script.NameTags)
+local OwnerBoards = require(script.OwnerBoards)
 local Pace = require(script.Pace)
 local React = require(script.React)
 local RainbowClaw = require(script.RainbowClaw)
 local Rebirth = require(script.Rebirth)
 local Panorama = require(script.Panorama)
+local Particles = require(script.Particles)
 local Preload = require(script.Preload)
 local PlayerPlates = require(script.PlayerPlates)
 local PurchaseReveal = require(script.PurchaseReveal)
@@ -137,6 +140,7 @@ Ui.onPress = function()
 	end
 end
 Preload.start(Theme.Fonts)
+Particles.sharpen(Preload.loaded)
 Hud.onShow = Guide.show
 Hud.init(send, Weapons.use)
 Map.init()
@@ -147,6 +151,7 @@ RewardsWindow.warm()
 Actors.init()
 PlayerPlates.onTall = Chat.raise
 PlayerPlates.init()
+OwnerBoards.init()
 Talk.init(send, function(busy: boolean)
 	Hud.setTalking(busy)
 end)
@@ -173,6 +178,7 @@ Voxels.init()
 AutoAim.init()
 Sprint.init()
 Chat.init()
+ChatFeed.start()
 
 -- claw machine --------------------------------------------------------------
 
@@ -285,6 +291,9 @@ local frame = {
 		local floor = own and own:GetAttribute("Floor")
 		local atPad = floor ~= nil and root ~= nil and ((root :: BasePart).Position - floor.Position).Magnitude < 20
 		PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
+	end),
+	timed("ownerBoards", function()
+		OwnerBoards.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
 	end),
 	timed("nameTags", NameTags.update),
 	timed("auras", Auras.update),

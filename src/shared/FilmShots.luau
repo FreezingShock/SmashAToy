@@ -62,6 +62,19 @@ FilmShots.States = {
 
 local COLOSSAL = { id = "dozer_dino", trait = "golden", size = "colossal" }
 
+-- Four workers with four weapons, trained just enough that a toy takes them several hits (a full crew bursts
+-- it in one). The save's own limits apply, so it is a crew a player can have.
+local function crewOf(job: string?, level: number): { [string]: any }
+	local function one(kind: string, name: string, weapon: string, look: number): any
+		return { kind = kind, name = name, weapon = weapon, look = look, level = 5, stars = 3, job = job }
+	end
+	return {
+		workers = { w1 = one("robot", "Bolt", "nunchucks", 6), w2 = one("ninja", "Pixel", "bat", 5), w3 = one("knight", "Biscuit", "hammer", 3), w4 = one("dragon", "Ember", "saw", 7) },
+		crew = { "w3", "w4", "w1", "w2" },
+		toolLevels = { hammer = level, bat = level, saw = level, nunchucks = level },
+	}
+end
+
 -- a push from the player's shoulder toward the toy
 local function shoulder(near: number, far: number, seconds: number): any
 	return { fov = 58, keys = {
@@ -130,6 +143,10 @@ FilmShots.List = {
 	-- roll the dice for a toy, then smash that same toy: how the game page's video opens
 	C7 = { about = "the claw's dice thrown, then the reveal, without the machine's panels", state = "late", anchor = "claw", stand = { 0, 9 }, seconds = 60, clean = true,
 		untilMark = "shown", does = { { 0.5, "play", "claw" } }, set = { diceKind = 8, diceCount = 5 } },
+	C8 = { about = "a push toward the whole claw machine, standing in the Arcade", state = "late", anchor = "room", stand = { 20, 10 }, seconds = 5,
+		path = { fov = 60, keys = { { t = 0, eye = { -22, 7, 27 }, look = { -41, 8, 22.5 } }, { t = 5, eye = { -26, 7, 23 }, look = { -41, 8, 22.5 } } } } },
+	C9 = { about = "all three toy machines side by side", state = "late", anchor = "room", stand = { 20, 10 }, seconds = 5,
+		path = { fov = 80, keys = { { t = 0, eye = { -18.5, 9, -5 }, look = { -41, 8, -1 } }, { t = 5, eye = { -20, 8.5, 2 }, look = { -41, 8, 1 } } } } },
 	S12 = { about = "the toy C7 won bursts", state = "late", prize = "C7", smashed = 0.6, tool = "bat",
 		anchor = "pad", stand = { 0, 8 }, keep = { "popups" }, seconds = 25, untilMark = "finish",
 		path = { fov = 60, keys = { { t = 0, eye = { -9, 2.2, 15 }, look = { 0, 4.5, 0 } }, { t = 6, eye = { -6, 2, 12 }, look = { 0, 4, 0 } } } },
@@ -148,6 +165,12 @@ FilmShots.List = {
 		untilMark = "shown", does = { { 0.5, "play", "chute" } }, set = { workerTickets = 5 } },
 	W3 = { about = "workers smashing in their own zones at the back wall", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 12,
 		path = { fov = 60, keys = { { t = 0, eye = { -4, 9, -20 }, look = { -6, 4, -42 } }, { t = 12, eye = { 6, 9, -20 }, look = { 2, 4, -42 } } } } },
+	W4 = { about = "two workers up close, each smashing a toy in its own zone", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 16,
+		set = crewOf(nil, 12),
+		path = { fov = 56, keys = { { t = 0, eye = { -1, 8, -24 }, look = { 8, 3, -43 } }, { t = 16, eye = { 4, 7.5, -25 }, look = { 9, 3, -43 } } } } },
+	W5 = { about = "the whole crew smashing one Colossal toy on the pad, the player only watching", state = "late", crew = true, anchor = "pad", stand = { -13, 15 }, seconds = 18,
+		set = crewOf("pad", 12), does = { { 0.1, "toy", { id = "sundial_golem", size = "colossal" } } },
+		path = { fov = 60, keys = { { t = 0, eye = { 15, 8, 22 }, look = { 0, 6, 0 } }, { t = 18, eye = { 9, 7, 24 }, look = { 0, 5, 0 } } } } },
 	U1 = { about = "the claw machine rebuilds itself into the next rarity", state = "rising", anchor = "claw", stand = { 0, 11 }, seconds = 14,
 		does = { { 0.5, "upgrade" } } },
 
@@ -190,7 +213,7 @@ FilmShots.Sets = {
 	-- every shot that tools/film/videos/ uses: one night of filming
 	videos = { "S1", "P1", "S2", "S3", "S8", "P2", "S4", "S5", "S6", "S7", "W2", "P3", "M1", "$2", "$3", "C1", "C5", "C6", "R2", "C2", "S9", "C3", "S10" },
 	-- the game page's 16:9 video, filmed with record.py --landscape
-	page = { "B1", "U1", "C7", "S12", "$2", "C5", "C6", "T1", "T2", "T3", "T4", "T5", "S3", "S4", "S5", "S11", "W1", "W3", "R2" },
+	page = { "B1", "U1", "C7", "C8", "C9", "S12", "$2", "C5", "C6", "T1", "T2", "T3", "T4", "T5", "S3", "S4", "S5", "S11", "W1", "W4", "W5", "R2" },
 	test = { "S1" },
 }
 

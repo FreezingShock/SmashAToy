@@ -92,7 +92,23 @@ Settings.List = {
 		choices = ON_OFF,
 	},
 	{ id = "glow", name = "Neon glow", about = "Glow around menus and text", default = 1, choices = ON_OFF },
+	{
+		id = "chatsize",
+		name = "Chat text size",
+		about = "How big the words in the chat are",
+		default = 1,
+		choices = { { label = "SMALL", value = 0.85 }, { label = "NORMAL", value = 1 }, { label = "BIG", value = 1.25 } },
+	},
+	{
+		id = "chatback",
+		name = "Chat background",
+		about = "How much of the game shows through the chat",
+		default = 0.5,
+		choices = { { label = "CLEAR", value = 0.25 }, { label = "SHADED", value = 0.5 }, { label = "DARK", value = 0.85 } },
+	},
 	{ id = "guide", name = "Goal trail and card", about = "Shows what to do next", default = 1, choices = ON_OFF },
+	-- also the button beside the guide card
+	{ id = "road", name = "Road to rebirth", about = "The progress bar over the guide card", default = 1, choices = ON_OFF },
 } :: { Setting }
 
 local byId: { [string]: Setting } = {}

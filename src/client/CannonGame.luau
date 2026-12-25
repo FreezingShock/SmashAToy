@@ -36,6 +36,7 @@ local Pace = require(script.Parent.Pace)
 local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
+local Sight = require(script.Parent.Sight)
 local Theme = require(script.Parent.Theme)
 local Throw = require(script.Parent.Drift)
 local ToyModel = require(script.Parent.ToyModel)
@@ -323,9 +324,11 @@ local function deliver(g: any)
 	end
 	phase(g, "deliver")
 	scene(g, function()
-		Delivery.run(g.result, function()
+		if Delivery.run(g.result, function()
 			putBack(g)
-		end, g.oldView)
+		end, g.oldView) then
+			g.oldView = Workspace.CurrentCamera.CFrame -- it ended facing the toy on the pad: keep that
+		end
 		task.defer(CannonGame.leave)
 	end)
 end
@@ -912,7 +915,7 @@ function CannonGame.leave()
 	clearToys() -- they were moved about; the server's new toys come in one by one
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = g.oldFov
-	camera.CameraType = Enum.CameraType.Custom
+	Sight.giveBack(g.oldView)
 	ProximityPromptService.Enabled = true
 	setFrozen(false)
 end

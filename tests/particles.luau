@@ -1,6 +1,7 @@
 -- lune run tests/particles
--- What goes off for each rarity: seven effects that differ in how they move, grow with the rarity, stay
--- within a phone's limits, look the same in the world and on a screen, and are the ones reveals play.
+-- What goes off for each rarity: effects that differ in how they move, grow with the rarity, stay within a
+-- phone's limits, look the same in the world and on a screen, and are the ones reveals play. How a screen
+-- draws them is tests/screen_particles.luau.
 local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")
@@ -30,7 +31,7 @@ local shapes, last = {}, 0
 for _, rarity in Rarity.All do
 	local name = Effects.reveal(rarity)
 	local world, screen = Effects.List[name], Effects.Screen[name]
-	check(world and screen and #world == #screen, `{rarity} has its own, in the world and on a screen`)
+	check(world and screen and #screen >= #world, `{rarity} has its own, in the world and on a screen`)
 	local shape, total, ends = {}, 0, 0
 	for i, layer in world do
 		local spots = Effects.spots(layer)
@@ -95,36 +96,6 @@ Settings.set("particles", 1)
 Settings.set("calm", 1)
 check(played("Divine") < full.Divine, "no flashes with Reduce flashing")
 Settings.set("calm", 0)
-
--- on a screen --------------------------------------------------------------------------------
-local screen = Mock.Instance.new("Frame", game.gui)
-local function seen(): number
-	return #screen:GetChildren()
-end
-for _, rarity in Rarity.All do
-	Particles.screen(Effects.reveal(rarity), screen, roblox.UDim2.fromOffset(400, 200), { rarity = rarity, z = 3 })
-	local early = seen()
-	local most = early
-	for _ = 1, 90 do
-		Mock.step(0.05, 0.05)
-		most = math.max(most, seen())
-		for _, child in screen:GetChildren() do
-			check(child.ZIndex == 3, "behind the thing it reveals")
-		end
-	end
-	check(most > 0 and (most > early or rarity == "Common"), `{rarity} does not all go off at once`)
-	check(most <= 120, `{rarity} shows {most} at a time at most`)
-	check(seen() == 0, `{rarity} leaves nothing behind`)
-end
-for _ = 1, 5 do
-	Particles.screen(Effects.reveal("Divine"), screen, roblox.UDim2.fromOffset(400, 200))
-end
-for _ = 1, 40 do
-	Mock.step(0.05, 0.05)
-	check(seen() <= 120, "several at once stay within the limit")
-end
-Mock.step(4, 0.05)
-check(seen() == 0, "and all go")
 
 -- and reveals play them ----------------------------------------------------------------------
 local names = {}
