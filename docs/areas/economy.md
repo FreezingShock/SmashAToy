@@ -13,10 +13,10 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 - The first two toys have their own pacing (`shared/Starter`), whatever Commons are tuned to: the free one about 7 hits (`Economy.Start.first`), the first Common won from the claw about 5 (`Economy.Start.prize`; it died in 2). "First won" is read from `data.won` (one win ever), not saved.
 - `Economy.Start` is what a new player gets. `tests/mock.luau` zeroes it for every suite; `tests/start.luau` covers it.
 - New payments go through `saleBonus(session)`, so boosts and passes count.
-- `Economy.Income` is what a player on each rarity earns a minute by hand. Every upgrade price, reward and workers' pay is written against it, so change it only on purpose.
-- A play costs about a tenth of a typical sale of that machine. A machine stage costs about what the level before earns in 1 to 20 minutes, more the higher you are.
-- Judge pacing with walking and every coin sink counted. A simulation without sinks looked far kinder than play.
-- Scale per-item bonuses to the number of items: a sell bonus sized for 8 toys stacked to +344% with 50.
+- `Economy.Income` is a minute's hand earnings by rarity; prices, rewards and workers' pay follow it, so change it only on purpose.
+- A play costs about a tenth of a typical sale; a machine step 1 to 20 minutes of the level before.
+- Judge pacing with walking and every coin sink counted.
+- Scale per-item bonuses to the item count: one sized for 8 toys stacked to +344% with 50.
 - After adding a toy, price, weapon or unlock, check the player can get it and that nothing advertises what does not exist.
 
 ## Saves
@@ -40,7 +40,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 ## Gaps
 
-- The simulation leaves out double hits, rare workers and worker levels, and guesses how often frenzies come. Its walking times are guesses: time a fresh save and correct `WALK` and `HUMAN`.
+- The simulation leaves out double hits and worker levels, and guesses frenzies. Walking times are guesses: time a fresh save and correct `WALK` and `HUMAN`.
 - Not built: the Prize Drum spin (earned tokens only), pets, player levels and skills.
 - Saving across two real servers has not been tried.
 - Past Divine (`Economy.Beyond`) are toys, not machine levels: take a won toy's numbers from `Economy.toy(tier)`, never `Economy.ToyTiers[tier]`.
