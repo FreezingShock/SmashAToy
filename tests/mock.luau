@@ -1173,21 +1173,27 @@ local random = {
 	new = function(seed: number?)
 		local state = if seed then (math.floor(seed) * 48271 + 11) % 2147483647 else 0
 		local function roll(): number
+			local loose = math.random() -- drawn either way, so tests that seed math.random keep their numbers
 			if not seed then
-				return math.random()
+				return loose
 			end
 			state = (state * 48271 + 1) % 2147483647
 			return state / 2147483647
 		end
-		for _ = 1, 3 do
-			roll()
+		for _ = 1, if seed then 3 else 0 do
+			state = (state * 48271 + 1) % 2147483647
 		end
 		return {
 			NextNumber = function(_, a, b)
 				return if a then a + roll() * (b - a) else roll()
 			end,
 			NextInteger = function(_, a, b)
-				return if seed then math.min(b, a + math.floor(roll() * (b - a + 1))) else math.random(a, b)
+				local loose = math.random(a, b)
+				if not seed then
+					return loose
+				end
+				state = (state * 48271 + 1) % 2147483647
+				return math.min(b, a + math.floor(state / 2147483647 * (b - a + 1)))
 			end,
 			NextUnitVector = function()
 				return roblox.Vector3.new(math.random() - 0.5, 1, math.random() - 0.5).Unit
