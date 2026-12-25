@@ -36,7 +36,7 @@ export type Flight = {
 }
 
 -- everything that would be seen, but the players themselves
-function Sight.solids(): { Solid }
+function Sight.solids(under: Instance?): { Solid }
 	local bodies = {}
 	for _, player in Players:GetPlayers() do
 		if player.Character then
@@ -44,7 +44,7 @@ function Sight.solids(): { Solid }
 		end
 	end
 	local solids: { Solid } = {}
-	for _, part in Workspace:GetDescendants() do
+	for _, part in (under or Workspace):GetDescendants() do
 		-- Terrain is a BasePart the size of the whole place, and the game has no voxels in it
 		if part:IsA("BasePart") and not part:IsA("Terrain") and part.Transparency < CLEAR then
 			local body = false

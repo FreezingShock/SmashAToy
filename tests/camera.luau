@@ -65,6 +65,20 @@ check(subject.LocalTransparencyModifier ~= 1, "what is being filmed stays")
 check(far.LocalTransparencyModifier ~= 1, "as does everything further off")
 lens.restore()
 check(sign.LocalTransparencyModifier == 0, "and it is all back afterwards")
+-- a fight's guard watches one folder, and leaves floor tiles
+local looks = Mock.Instance.new("Folder", Mock.workspace)
+looks.Name = "TestLooks"
+local post = block("Post", eye + V.new(0, 0, -3), V.new(6, 6, 1))
+post.Parent = looks
+local tile = block("Tile", eye + V.new(0, 0, -3), V.new(6, 0.4, 6))
+tile.Parent = looks
+local fight = Lens.new({}, "TestLooks")
+fight.look(view)
+check(post.LocalTransparencyModifier == 1 and sign.LocalTransparencyModifier == 0, "only that folder is taken out")
+check(tile.LocalTransparencyModifier ~= 1, "a floor tile stays")
+fight.restore()
+check(post.LocalTransparencyModifier == 0, "and it comes back")
+looks:Destroy()
 for _, part in { sign, thread, subject, far } do
 	part:Destroy()
 end
