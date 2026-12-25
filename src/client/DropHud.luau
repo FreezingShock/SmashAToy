@@ -2,7 +2,6 @@
 -- help, the hit words and the full-screen cover. The machine stands in the middle, so everything here
 -- keeps to the sides, apart from the chance under each cup and the hoop round the capsule.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -33,7 +32,6 @@ export type Setup = {
 }
 
 local live: any = nil
-local onPad: boolean? = nil -- whether the last press came from a gamepad; nil before the first
 
 local function onPage(at: Vector3): Vector2
 	local seen = Workspace.CurrentCamera:WorldToViewportPoint(at)
@@ -155,20 +153,6 @@ local function hint()
 		end
 		return { "Nudge as the ring closes:", { "left", "" }, { "right", "" }, { "action", "speed up" } }
 	end)
-end
-
--- a press by key, button, click or tap; moving the mouse or a stick is none, so it cannot flip the hint
-function DropHud.pressed(input: Enum.UserInputType?)
-	if not input then
-		return
-	end
-	local pad = string.find(input.Name, "Gamepad") ~= nil
-	if pad ~= onPad then
-		onPad = pad
-		if live and live.phase and live.phase ~= "land" then
-			hint()
-		end
-	end
 end
 
 function DropHud.phase(name: string)
