@@ -40,6 +40,18 @@ local function build(toy: any, traitId: string?): Model
 	return model
 end
 
+-- Returns a function that drops the blocks made from now on; they are made again when next needed
+function ToyPreview.hold(): () -> ()
+	local had = table.clone(templates)
+	return function()
+		for key in templates do
+			if not had[key] then
+				templates[key] = nil
+			end
+		end
+	end
+end
+
 -- the toy's blocks, made once and kept; nil for an id there is no toy for
 function ToyPreview.template(toyId: string, traitId: string?): Model?
 	local key = `{toyId}:{traitId or ""}`
