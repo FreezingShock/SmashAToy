@@ -172,3 +172,4 @@ Toys: `art/source/sheet.py`, or `python art/source/sheet_high.py toys_high2 <ren
 - Judge brightness only from a Studio photo.
 - `claw/render.mjs` lacks the newer fonts and stops with "Cannot read properties of undefined"; until it is fixed, check the claw's screens by drawing each film frame's `gui` with `ui-preview/render.mjs`.
 - `render.mjs` ignores `UIAspectRatioConstraint`: give a picture `ScaleType = Fit`, or it shows stretched.
+- A `ViewportFrame` inside a scaled billboard or card is drawn at its unscaled size: give the preview a picture there instead (`owner_boards pictures=`).
