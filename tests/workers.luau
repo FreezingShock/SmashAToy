@@ -177,6 +177,29 @@ do
 		end
 	end
 	check(rolled, "a rare roll says so over the toy")
+	do
+		local gui = player:FindFirstChildOfClass("PlayerGui")
+		local function find(name: string): any
+			for _, d in gui:GetDescendants() do
+				if d.Name == name then
+					return d
+				end
+			end
+			error("no " .. name)
+		end
+		local tile = find("WorkerNews")
+		check(tile.Parent.ZIndex < find("Side").ZIndex and tile.Parent.ZIndex < find("Chat").ZIndex and tile.Parent.Parent == find("Side").Parent,
+			"the news is drawn under the menu tray and the chat")
+		-- a tray over the whole left half: the news rests beside it
+		find("Side").Visible = true
+		rawget(find("Side"), "_props").AbsoluteSize = roblox.Vector2.new(600, 2000)
+		Mock.step(0.1)
+		for _, d in tile.Parent:GetChildren() do
+			check(d.Name ~= "WorkerNews" or d.Position.X.Offset - d.Size.X.Offset / 2 >= 600, "news under the open tray")
+		end
+		rawget(find("Side"), "_props").AbsoluteSize = roblox.Vector2.zero
+	end
+
 	Mock.step(4)
 	check(not anchor:FindFirstChildOfClass("Model"), "and go again")
 	check(news() == 0, "and fly away into the HUD")
