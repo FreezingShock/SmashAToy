@@ -90,6 +90,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 | `src/client/PromptAnim.luau` | Its curves |
 | `src/shared/PromptStyles.luau` | Their look per object |
 | `src/client/KeyCap.luau` | The key that clicks down |
+| `src/client/Controls.luau` | Which key or pad button does what, everywhere; key caps on buttons and the plate of help along the bottom |
 | `src/shared/Sprint.luau` | Sprint speed, bar and refill numbers |
 | `src/client/Sprint.luau` | Sprinting and its bar |
 | `src/shared/PlayerTag.luau` | Who a player is: name, OWNER, rebirth, where they stand. Anything that shows a player reads it |
