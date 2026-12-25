@@ -2,12 +2,9 @@
 
 The snow, ice, lights and Christmas set pieces of the winter season, in the hall and the base Arcades.
 
-**Read:** the [hall plan](https://claude.ai/artifact/3oJx7c8xYnjrKpnF6WTXtz) and the [Arcade plan](https://claude.ai/artifact/C1vu6Ev7MuR7KfwMUMRQz3); [the Arcade's looks](arcade_looks.md) for an Arcade; [style and light](../reference/map-style.md).
+**Read:** the [hall plan](https://claude.ai/artifact/3oJx7c8xYnjrKpnF6WTXtz) and the [Arcade plan](https://claude.ai/artifact/C1vu6Ev7MuR7KfwMUMRQz3); [the Arcade's looks](arcade_looks.md) for an Arcade; [style and light](../reference/map-style.md); for the tree, plants and furniture [winter props](../reference/winter-props.md).
 
-**Check:** `bash tools/test.sh winter_kit winter_shell winter_arcade arcade_stages flicker map` (`winter_shell all` and `winter_arcade all` list every flickering face); look at it with `lune run tools/winter/hall /tmp/h.json` (or `tools/winter/kit`), then `node tools/ui-preview/world.mjs /tmp/h.json /tmp/h`; an Arcade with `lune run tools/arcade/export <folder> winter` and `node tools/arcade/shoot.mjs <folder> <out> room:1,door:1`.
-**Read:** the [hall plan](https://claude.ai/artifact/3oJx7c8xYnjrKpnF6WTXtz); [style and light](../reference/map-style.md); for the tree, plants and furniture [winter props](../reference/winter-props.md).
-
-**Check:** `bash tools/test.sh winter_kit winter_decor decor flicker map`; look at it with `lune run tools/winter/kit /tmp/k.json`, then `node tools/ui-preview/world.mjs /tmp/k.json /tmp/k`.
+**Check:** `bash tools/test.sh winter_kit winter_shell winter_arcade winter_decor decor arcade_stages flicker map` (`winter_shell all` and `winter_arcade all` list every flickering face); look at it with `lune run tools/winter/hall /tmp/h.json` (or `tools/winter/kit`), then `node tools/ui-preview/world.mjs /tmp/h.json /tmp/h`; an Arcade with `lune run tools/arcade/export <folder> winter` and `node tools/arcade/shoot.mjs <folder> <out> room:1,door:1`.
 
 ## Rules
 
@@ -33,6 +30,12 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 
 - A bough or leaf drawn as one flat slab looks like a plank. Taper it in two or three lengths, and let snow lie broken along the top.
 - Turning `Winter.enabled` on by hand and running the other suites finds tests that expect the usual hall; `tests/winter_decor` and both halves of `tests/decor` cover the rest.
+- Snow round an Arcade's things: print a map of the floor from `tools/arcade/export` first. Rectangles guessed from the layout file missed a third of what stands there.
+- For icicles that look dense at the same count, use a small `gap` and a high `bunch`: tight clusters with bare stretches between.
+- A layer that ends exactly at the wall plane flickers with every skirting and pilaster along it (924 faces once). Stop a few hundredths inside the wall instead.
+- Taller layers cost nothing: the part count follows the outline, not the height. For thicker snow raise `WinterHall.Levels`.
+- Mock players have "Reduce flashing" on, so a test of moving lights must set `calm` to 0 first.
+- To see both halves of a job, merge the other branch in a throwaway `git worktree` and render there.
 
 ## Files
 
@@ -46,19 +49,9 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 | `src/shared/WinterMesh.luau` | Which winter meshes are imported, and copies of them |
 | `src/server/WinterEntrance.luau` | Snow, icicles, lights and fir trees on the way into each Arcade |
 | `src/server/WinterShell.luau` | Lays winter over the hall; makes parts of kit pieces |
-| `tools/winter/` | Previews of the kit and the hall; `meshes.py` models the snowflake and the icicle bunches |
-
-## Lessons
-
-- Snow round an Arcade's things: print a map of the floor from `tools/arcade/export` first. Rectangles guessed from the layout file missed a third of what stands there.
-- For icicles that look dense at the same count, use a small `gap` and a high `bunch`: tight clusters with bare stretches between.
-- A layer that ends exactly at the wall plane flickers with every skirting and pilaster along it (924 faces once). Stop a few hundredths inside the wall instead.
-- Taller layers cost nothing: the part count follows the outline, not the height. For thicker snow raise `WinterHall.Levels`.
-- Mock players have "Reduce flashing" on, so a test of moving lights must set `calm` to 0 first.
-- To see both halves of a job, merge the other branch in a throwaway `git worktree` and render there.
 | `src/shared/DecorLayoutWinter.luau` | Pure: where every winter prop stands |
 | `src/shared/Models/WinterProps.luau` | The winter props, from `Props/Winter*`, `Props/Frost` and `Props/Santa` |
 | `src/shared/Models/WinterMeshes.luau` | Made by the bake: each mesh's place and size |
 | `src/server/WinterMesh.luau` | A prop as its meshes, once they are imported |
 | `src/server/WinterWear.luau` | Scarves and Santa hats on the cast and the statues |
-| `tools/winter/` | Previews of the kit, props and hall; the mesh bake |
+| `tools/winter/` | Previews of the kit, props and hall; the mesh bake; `meshes.py` models the snowflake and icicle bunches |
