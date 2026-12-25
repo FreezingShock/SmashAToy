@@ -38,7 +38,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - A new player's Arcade is empty now. A state that needs a machine says so in `built`.
 - Studio records only its own sound, but low (about -33 dB): the page video lifts each cut with `"sound": 2.2`. Silence at the start of a take proves that no music of the user's got in.
 - What the claw rolls is luck. Look at the prize before cutting a story on it: the page video's roll was a Common toy, so its reveal comes from the Toy Cannon's take.
-- A full crew bursts any ordinary toy in one hit, so nobody sees them work. `crewOf` in `FilmShots` hires four at level 5 with middling weapons; the pad gets a tough toy.
+- A full crew bursts any ordinary toy in one hit, so nobody sees them work. `crewOf` in `FilmShots` hires four at level 5 with middling weapons. Film them in their own zones: round the pad they are too small, and the parts bury them.
 - The user wants everything shown to be named: each rarity in its own color (`legendary` to `singularity` in `blocks.py`), each weapon by its name in the game, each machine.
 - Plan cuts from the half-size copies (`takes.py`); the finals come from the PC and fall on the same moments.
 - The magenta slate gives each take its exact zero. Log times only find the right slate.
