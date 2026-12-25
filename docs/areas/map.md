@@ -4,7 +4,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 **Read:** [style and light](../reference/map-style.md) first; `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
-**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map belts collection decor gear_stands conveyor queue_line rise sell_stand sunlight`.
+**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map belts collection decor gear_stands conveyor queue_line rise sell_stand sunlight roofs`.
 
 ## Rooms
 
@@ -27,6 +27,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - Re-pressable animations: one reversible number (`Warp`).
 - Turn cameras with `Map.face`: a phone's follow camera undoes a plain turn.
 - Keep folder names unique: tests find them by name.
+- Low overhead things catch the camera: `Ceiling.low`.
 - Keep animated avatars out of `Factories`: `Flush.separate` would pull joints apart.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
 - Keep the mock from walking the map each frame.
@@ -94,7 +95,8 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/client/BeltQueue.luau` | Moves its toys and arm |
 | `src/client/ChutePod.luau` | A chute trip's effects |
 | `src/client/LineClaw.luau` | Its claw |
-| `src/client/Roofs.luau` | Hides ceilings |
+| `src/client/Roofs.luau` | Ceilings, low roofs |
+| `tests/roofs.luau` | Its checks |
 | `src/shared/Sunlight.luau` | Pure: leaves, gaps, rays, looks |
 | `src/client/GodRays.luau` | Sun rays |
 | `src/client/Atmosphere.luau` | Haze, colour and dust by area |

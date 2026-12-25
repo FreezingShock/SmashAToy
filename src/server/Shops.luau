@@ -18,6 +18,7 @@ local ToolModels = require(Shared.Models.ToolModels)
 local Tools = require(Shared.Tools)
 local Winter = require(Shared.Winter)
 local Build = require(script.Parent.Build)
+local Ceiling = require(script.Parent.Ceiling)
 local PixelSign = require(script.Parent.PixelSign)
 local ShopWinter = require(script.Parent.ShopWinter)
 local Surfaces = require(script.Parent.Surfaces)
@@ -497,6 +498,8 @@ function Shops.build(hall: Instance, spec: any, frame: CFrame): (Folder, { Offer
 	if Winter.enabled then
 		ShopWinter.build(shop, frame, spec)
 	end
+	-- the roof and all on and under it, up to the top of the emblem
+	Ceiling.low(shop, frame * CFrame.new(0, spec.h + 3, 0.2), Vector3.new(spec.w + 2, 10, spec.d + 1.4), 16)
 	return shop, offers
 end
 
