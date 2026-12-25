@@ -134,14 +134,14 @@ window.frame = ({ i, parts, camera: from, view, fov, space, glow = 0, black = 0 
   for (const [m, seen] of signs) m.visible = seen.includes(i);
   if (!moving) {
     const kinds = [new THREE.BoxGeometry(1, 1, 1), new THREE.CylinderGeometry(0.5, 0.5, 1, 20).rotateZ(Math.PI / 2), new THREE.SphereGeometry(0.5, 14, 10)];
-    moving = kinds.flatMap((shape) => [new THREE.MeshStandardMaterial({ roughness: 0.6 }), new THREE.MeshBasicMaterial()].map((mat) => new THREE.InstancedMesh(shape, mat, 4000)));
+    moving = kinds.flatMap((shape) => [new THREE.MeshStandardMaterial({ roughness: 0.6 }), new THREE.MeshBasicMaterial()].map((mat) => new THREE.InstancedMesh(shape, mat, 16000)));
     moving.push(new THREE.InstancedMesh(kinds[0], new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 40)); // see-through light
     for (const mesh of moving) { mesh.frustumCulled = false; stage.add(mesh); }
   }
   moving.forEach((mesh, kind) => {
     const neon = kind % 2, shape = ['Box', 'Cylinder', 'Ball'][kind >> 1];
     const glass = kind === 6, of = (p) => (p.s === 'Cylinder' || p.s === 'Ball' ? p.s : 'Box'), clear = (p) => (p.t || 0) > 0.05;
-    const list = glass ? parts.filter(clear).slice(0, 40) : parts.filter((p) => !clear(p) && (p.m === 'Neon') === !!neon && of(p) === shape).slice(0, 4000);
+    const list = glass ? parts.filter(clear).slice(0, 40) : parts.filter((p) => !clear(p) && (p.m === 'Neon') === !!neon && of(p) === shape).slice(0, 16000);
     if (glass && list.length) mesh.material.opacity = 1 - list[0].t;
     mesh.count = list.length;
     list.forEach((p, i) => { mesh.setMatrixAt(i, matrix(p.cf, p.size)); mesh.setColorAt(i, new THREE.Color(`rgb(${p.color.map(Math.round)})`).multiplyScalar(neon ? 1.25 : 1)); });
