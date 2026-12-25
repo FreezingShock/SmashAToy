@@ -345,7 +345,8 @@ do
 	end
 	check(old == 0, "no old vending machine stands anywhere")
 	check(shown == 0 and not hall:FindFirstChild("Gallery"), "no machine is on display in the hall")
-	for _, id in { "fizz-bar", "toy-showcase", "Decor" } do
+	local built = if Mock.require(shared:FindFirstChild("Winter")).enabled then { "Decor" } else { "fizz-bar", "toy-showcase", "Decor" } -- winter puts the stalls away
+	for _, id in built do
 		local piece = hall:FindFirstChild(id)
 		check(piece and #piece:GetChildren() > 10, id .. " is built")
 	end
