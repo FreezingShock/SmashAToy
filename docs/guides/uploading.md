@@ -5,9 +5,9 @@ The `upload` workflow on GitHub sends files from `art/` to Roblox's [Assets API]
 ## Upload
 
 1. `python3 tools/upload/ids.py pending` lists what has no id yet or changed since its upload. Sounds are not listed: only versions Nate picked go up.
-2. Merge the files into `integration`: `.fbx`, `.glb`, `.png`, `.jpg`, `.ogg` or `.mp3`, up to 20 MB each and 20 at a time. Put everything that waits in one run, so Nate clicks once.
+2. Merge the files into `integration`: `.fbx`, `.glb`, `.png`, `.jpg`, `.ogg` or `.mp3`, up to 20 MB each and 20 at a time.
 3. `gh api -X POST repos/FreezingShock/SmashAToy/actions/workflows/upload.yml/dispatches -f ref=integration -f "inputs[files]=art/meshes/a.fbx,art/ui/out/b.png"`
-4. The run lists the files, then waits. Nate approves every upload: send one picture of everything in it, each name, and the run's link (Review deployments, `assets`, Approve and deploy).
+4. The run lists the files, then sends them. Nobody has to approve it (Nate, 2026-12-24), so look at every file yourself first: what goes up belongs to Nate's group, and a file Roblox rejects can count against the account. Only our own finished art, and of sounds only versions Nate picked. Afterwards tell Nate what went up, with a picture. A run that says `waiting` means Required reviewers is still on in the `assets` environment, which only Nate changes.
 5. `python3 tools/upload/ids.py apply <run id>` puts each id where the game reads it and records it in `art/uploads.json`. Commit that; nobody copies an id by hand.
 
 Pictures come back as `Reviewing`: Roblox still checks them, so one may stay blank for a while. The first batch (nine pictures, one model) went up on 2026-12-24 in about a minute; the model was approved at once.
@@ -38,4 +38,4 @@ The first one, `winter_flake`, is uploaded but not yet seen in Studio. Look ther
 
 ## The key (Nate, once)
 
-A personal key named `smash-a-toy-assets` with `assets` Read and Write and nothing else ([group-owned keys are being phased out](https://devforum.roblox.com/t/deferred-api-key-consolidation-deprecating-group-owned-api-keys/4068530)). It is the secret `ROBLOX_ASSETS_KEY` in the `assets` environment, which allows only `integration` and has Nate as required reviewer. The run also stops by itself if nobody approved it. If it leaked, someone could upload as Nate or their groups: delete it on Roblox at once.
+A personal key named `smash-a-toy-assets` with `assets` Read and Write and nothing else ([group-owned keys are being phased out](https://devforum.roblox.com/t/deferred-api-key-consolidation-deprecating-group-owned-api-keys/4068530)). It is the secret `ROBLOX_ASSETS_KEY` in the `assets` environment, which allows only `integration`. The run starts only by hand, only for FreezingShock, and sends only files under `art/`, 20 at most; only its last job sees the key. If it leaked, someone could upload as Nate or their groups: delete it on Roblox at once.

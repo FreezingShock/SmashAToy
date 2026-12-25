@@ -84,7 +84,7 @@ A skill the Skill tool does not list is in `.claude/skills/<name>/SKILL.md`: rea
 - The server decides wins, cash and breaks. Loose parts have a per-player cap.
 - Publish only through `docs/guides/publishing.md`, and only a commit that passed tests and its Studio check. Never insert Toolbox assets that contain scripts. This repo is public: no secrets, nothing personal about anyone.
 - Studio MCP: call `list_roblox_studios` and confirm the dev place before changing anything.
-- `Store.Open` turns Robux sales on. Nate approves every id, price and upload; `docs/reference/shop.md` has the rules to recheck first.
+- `Store.Open` turns Robux sales on. Nate approves every price and everything sold; [uploads](docs/guides/uploading.md) from `art/` need no approval (Nate, 2026-12-24); `docs/reference/shop.md` has the rules to recheck first.
 
 ## Finishing a task
 

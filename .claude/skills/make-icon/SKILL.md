@@ -8,7 +8,7 @@ Read `docs/reference/icons.md`.
 
 1. Check the name is not already there, and that no other thread is drawing it. The icon set thread owns the look.
 2. Add it to `art/icons/icons.py` (`traits.py` for traits and sizes), run `python3 art/icons/build.py`, look at it at 28 px.
-3. A new or changed sheet has to be uploaded: merge it, then follow `docs/guides/uploading.md`. It runs on GitHub and needs one approval click from Nate, no computer.
+3. A new or changed sheet has to be uploaded: merge it, then follow `docs/guides/uploading.md`. It runs on GitHub, with no computer and no approval.
 4. `python3 tools/upload/ids.py apply <run id>` puts the ids where the game reads them. Commit that. Until then the sheet's row stays 0.
 
 ## Lessons

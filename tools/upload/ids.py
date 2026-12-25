@@ -179,7 +179,7 @@ def main(args):
         jobs = json.loads(gh(f"{repo}/runs/{args[1]}/jobs"))["jobs"]
         send = next((job for job in jobs if job["name"] == "send"), None)
         if not send or send["status"] != "completed":
-            sys.exit("That run has not finished uploading; is it still waiting for approval?")
+            sys.exit("That run has not finished uploading yet.")
         # a run that failed half way still made the ones it names
         made = made_in(gh(f"{repo}/jobs/{send['id']}/logs"))
         if not made:
