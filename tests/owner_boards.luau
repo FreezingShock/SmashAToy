@@ -129,25 +129,36 @@ local past = drawn(theirs)
 check(past > 2 * Layout.statuePedestals.z + 5, "far off the statue across the hall covers it")
 walk(theirs, 46)
 check(drawn(theirs) > 6, "closer, the statue covers it")
--- big enough to read from anywhere, on a phone too
+-- smaller the farther it is, and still big enough to read, on a phone too; and always in its own arch
 for _, view in { Vector2.new(1280, 720), Vector2.new(844, 390), Vector2.new(390, 844) } do
 	rawget(Camera, "_props").ViewportSize = view
-	for _, along in { 0, 120, 300 } do
+	local before = math.huge
+	for _, along in { 0, 120, 220, 400 } do
 		walk(theirs, 70, along)
 		local _, wide, high = onScreen(theirs)
-		check(stage(theirs) == 1 and high >= 95, `{view}, {along} along: a far card is {high} pixels high`)
-		check(wide >= 120, `{view}, {along} along: a far band is {wide} pixels wide`)
+		check(stage(theirs) == 1 and high >= 69, `{view}, {along} along: a far card is {high} pixels high`)
+		check(wide >= 90, `{view}, {along} along: a far band is {wide} pixels wide`)
+		check(high < before * 0.95 or high < 85, `{view}, {along} along: farther, it is no smaller ({high}, {before})`)
+		before = high
 	end
-	-- down the hall the two line up, and neither covers the other
+	-- down the hall the two line up: neither leaves its arch, and the nearer is drawn in front
 	for _, along in { -300, -150, 150, 300 } do
 		for _, across in { 20, 70 } do
 			walk(theirs, across, along)
-			if stage(theirs) > 0 and stage(mine) > 0 then
-				local a, aw, ah = onScreen(theirs)
-				local b, bw, bh = onScreen(mine)
+			local eye = Camera.CFrame.Position
+			local seen = {}
+			for _, room in { mine, theirs } do
+				if stage(room) > 0 then
+					drawn(room)
+					local spot = OwnerBoards.spot(room)
+					local at = spot + board(room).StudsOffsetWorldSpace
+					table.insert(seen, { true_ = (spot - eye).Magnitude, drawn = (at - eye).Magnitude })
+				end
+			end
+			if #seen == 2 and math.abs(seen[1].true_ - seen[2].true_) > 1 then
 				check(
-					math.abs(a.X - b.X) >= (aw + bw) / 2 or math.abs(a.Y - b.Y) >= (ah + bh) / 2,
-					`{view}, {along} along, {across} out: the two cards overlap`
+					(seen[1].true_ < seen[2].true_) == (seen[1].drawn < seen[2].drawn),
+					`{view}, {along} along, {across} out: the farther card is in front`
 				)
 			end
 		end

@@ -46,13 +46,15 @@ local SHORT, LONG = UDim2.fromOffset(PX - 28, 306), UDim2.fromOffset(PX - 28, PY
 -- you, past its front, and smaller to match: it looks to be in the arch still, and the statue is behind it.
 -- FRONT is how far a statue reaches from its pedestal's middle; KEEP, the nearest it comes to the camera.
 local FRONT, KEEP = 7, 16
--- However far it is, it is never drawn smaller than this on screen, so the name can be read: the owner and
--- band (ALONE_PY of the drawing) take SHARE of the screen's height, on a narrow screen of 0.6 of its
--- width, and at least LEAST pixels.
-local SHARE, LEAST, ALONE_PY = 0.2, 96, 262
--- pixels left between two cards that would have overlapped (the farther one moves aside), and kept clear
--- at the top of the screen, where Roblox's buttons are
-local GAP, TOP = 6, 48
+-- On screen it shrinks with distance, but far more gently than the hall does, so a farther Arcade's card
+-- is plainly smaller and its name still reads. Sizes are the height of the owner and band (ALONE_PY of the
+-- drawing): `near` pixels REF studs from the camera, falling with the square root of the distance, and
+-- never under `least`. Each is a share of the screen's height (on a narrow screen of 0.6 of its width),
+-- or a set number of pixels if that is more.
+local REF, ALONE_PY = 60, 262
+local NEAR_SHARE, NEAR_LEAST = 0.24, 128
+local FAR_SHARE, FAR_LEAST = 0.11, 70
+local TALLEST = 0.6 -- the whole card is never taller on screen than this share of it
 -- head and shoulders: the whole figure ("Avatar") left the face too small to make out from the hall
 local FIGURE = "AvatarBust"
 
@@ -72,7 +74,6 @@ type Board = {
 	spin: (number) -> (),
 	stage: number,
 	grow: number, -- how much bigger it is drawn now, between ALONE and 1
-	shift: Vector2, -- pixels it is moved now, to clear a nearer card
 	ticket: { [Frame]: number }, -- so a late close does not undo a newer open
 	shown: boolean,
 	turn: number, -- so a late hide does not undo a newer show
@@ -422,7 +423,6 @@ local function build(player: Player, room: number)
 		spin = function() end,
 		stage = 1,
 		grow = ALONE,
-		shift = Vector2.zero,
 		ticket = {},
 		shown = false,
 		turn = 0,
@@ -537,7 +537,7 @@ end
 local function show(board: Board, stage: number)
 	board.shown, board.turn = true, board.turn + 1
 	board.page.Parent, board.gui.Enabled = board.gui, true
-	board.stage, board.grow, board.shift = 1, if stage == 1 then ALONE else 1, Vector2.zero
+	board.stage, board.grow = 1, if stage == 1 then ALONE else 1
 	board.back.Visible, board.top.Visible, board.info.Visible = false, false, false
 	board.body.Size = SHORT
 	board.card.Position = UDim2.new(0.5, 0, 0.5, DROP)
@@ -605,64 +605,20 @@ end
 type Place = {
 	board: Board,
 	spot: Vector3,
-	eye: Vector3,
 	distance: number,
 	tall: number, -- studs high, were it drawn in the arch
-	forward: number, -- see `pull`
-	x: number, -- where its middle lands on screen, and how much of it is showing there, in pixels
-	y: number,
-	wide: number,
-	high: number,
-	per: number, -- pixels to a stud at the arch
+	drawn: number, -- studs from the camera it is drawn at, see `pull`
 }
 
--- how far each card must move on screen so that none covers a nearer one: to the closest spot beside,
--- above or below the others that is free and still on screen
-local function shifts(places: { Place }, view: Vector2): { [Board]: Vector2 }
+-- A card never leaves its arch: where two meet on screen, the nearer covers the farther. Drawing past the
+-- statues must not put them out of order, so none is drawn behind a farther one.
+local function order(places: { Place })
 	table.sort(places, function(a, b)
 		return a.distance < b.distance
 	end)
-	local taken: { Place } = {}
-	local moved = {}
-	for _, place in places do
-		local function free(x: number, y: number): boolean
-			for _, other in taken do
-				if
-					math.abs(x - other.x) < (place.wide + other.wide) / 2 + GAP - 0.5
-					and math.abs(y - other.y) < (place.high + other.high) / 2 + GAP - 0.5
-				then
-					return false
-				end
-			end
-			return true
-		end
-		local best, x, y = math.huge, place.x, place.y
-		if not free(x, y) then
-			local across, down = { place.x }, { place.y }
-			for _, other in taken do
-				local wide, high = (place.wide + other.wide) / 2 + GAP, (place.high + other.high) / 2 + GAP
-				table.insert(across, other.x - wide)
-				table.insert(across, other.x + wide)
-				table.insert(down, other.y - high)
-				table.insert(down, other.y + high)
-			end
-			for _, tryX in across do
-				for _, tryY in down do
-					local off = (tryX - place.x) ^ 2 + (tryY - place.y) ^ 2
-					-- moved, it stays wholly on screen
-					local kept = (tryX == place.x or (tryX >= place.wide / 2 and tryX <= view.X - place.wide / 2))
-						and (tryY == place.y or (tryY >= TOP + place.high / 2 and tryY <= view.Y - place.high / 2))
-					if off < best and kept and free(tryX, tryY) then
-						best, x, y = off, tryX, tryY
-					end
-				end
-			end
-		end
-		moved[place.board] = Vector2.new(x - place.x, y - place.y)
-		place.x, place.y = x, y
-		table.insert(taken, place)
+	for i = #places - 1, 1, -1 do
+		places[i].drawn = math.max(1, math.min(places[i].drawn, places[i + 1].drawn - 0.3))
 	end
-	return moved
 end
 
 local last = 0
@@ -674,8 +630,10 @@ function OwnerBoards.update(clear: boolean)
 	local view = camera.ViewportSize
 	-- pixels to a stud, a stud away
 	local focal = view.Y / 2 / math.tan(math.rad(camera.FieldOfView) / 2)
-	-- pixels to a pixel of the drawing, at the least
-	local least = math.max(LEAST, SHARE * math.min(view.Y, view.X * 0.6)) / ALONE_PY
+	-- the card's size on screen at REF studs and at the least, in pixels to a pixel of the drawing
+	local height = math.min(view.Y, view.X * 0.6)
+	local near = math.max(NEAR_LEAST, NEAR_SHARE * height) / ALONE_PY
+	local least = math.max(FAR_LEAST, FAR_SHARE * height) / ALONE_PY
 	local places: { Place } = {}
 	local away = clear or inside(eye) ~= nil
 	local character = Players.LocalPlayer.Character
@@ -710,40 +668,30 @@ function OwnerBoards.update(clear: boolean)
 		if board.shown then
 			local target = if board.stage == 1 then ALONE else 1
 			board.grow += (target - board.grow) * math.min(1, step * 10)
-			local point = camera:WorldToViewportPoint(spot)
-			local per = focal / math.max(point.Z, 1)
-			local mine = if board.mine then YOURS else 1
-			local tall = math.max(TALL * board.grow, least * PY / per) * mine
-			local drawn = tall * per / PY -- pixels to a pixel of the drawing
+			local per = focal / math.max(camera:WorldToViewportPoint(spot).Z, 1) -- pixels to a stud at the arch
+			local drawn = math.max(least, near * math.sqrt(REF / math.max(distance, 1)))
+			drawn = math.min(drawn, TALLEST * view.Y / PY)
+			-- close up, its true size in the arch can be the bigger
+			local tall = math.max(TALL * board.grow, drawn * PY / per) * (if board.mine then YOURS else 1)
 			table.insert(places, {
 				board = board,
 				spot = spot,
-				eye = eye,
 				distance = distance,
 				tall = tall,
-				forward = pull(spot, eye, distance),
-				x = point.X,
-				y = point.Y,
-				wide = PX * drawn,
-				high = (if board.stage == 1 then ALONE_PY else PY) * drawn,
-				per = per,
+				drawn = distance * (1 - pull(spot, eye, distance)),
 			})
 			if not calm and board.stage >= 2 then
 				board.spin(now)
 			end
 		end
 	end
-	local moved = shifts(places, view)
+	order(places)
 	for _, place in places do
-		local board, forward = place.board, place.forward
-		board.shift += (moved[board] - board.shift) * math.min(1, step * 10)
-		local aside = camera.CFrame.RightVector * (board.shift.X / place.per)
-			- camera.CFrame.UpVector * (board.shift.Y / place.per)
+		local board, forward = place.board, 1 - place.drawn / place.distance
 		local bob = if board.mine and not calm then math.sin(now * 1.8) * 0.2 else 0
 		local tall = place.tall * (1 - forward)
 		board.gui.Size = UDim2.fromScale(tall * PX / PY, tall)
-		board.gui.StudsOffsetWorldSpace = (place.eye - place.spot) * forward
-			+ (aside + Vector3.new(0, bob, 0)) * (1 - forward)
+		board.gui.StudsOffsetWorldSpace = (eye - place.spot) * forward + Vector3.new(0, bob * (1 - forward), 0)
 	end
 end
 

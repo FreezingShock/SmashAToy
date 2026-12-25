@@ -118,6 +118,10 @@ local views = {
 	far = { at(38, -62), V.new(1, 0, out * -0.42).Unit },
 	mid = { at(46, -8), V.new(0.14, 0, -out).Unit },
 	near = { at(24, 0), V.new(0, 0, -out) },
+	-- the other places to see the whole hall's cards from: an end, its middle, the far side
+	["end"] = { V.new(-185, 3, 0), V.new(1, 0, 0.04).Unit },
+	middle = { V.new(0, 3, side * 14), V.new(0.55, 0, -side).Unit },
+	across = { V.new(70, 3, -side * 40), V.new(-0.75, 0, side * 0.66).Unit },
 }
 
 -- the new player's tapping hand points at a toy this walk has left behind
