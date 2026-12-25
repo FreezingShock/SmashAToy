@@ -55,9 +55,9 @@ for _, screen in { { 1280, 720, false }, { 1920, 1080, false }, { 2560, 1080, fa
 	local bottom = news.top + news.height
 	if l.compact then
 		check(news.left >= l.dock.left + l.dock.width, `{at}: messages over the menu tray`)
-		local pops = l.toy.top + l.toy.height + l.toy.meter + l.toy.tag + 8 + l.pop.bannerHeight
-		check(news.top >= pops, `{at}: messages under the banner`)
-		check(bottom <= h - l.hint.bottom - l.hint.height, `{at}: messages over the guide card`)
+		-- a pop-up may pass over the older line for its few seconds: the road leaves no room for both
+		check(news.top >= l.toy.top + l.toy.height + l.toy.meter + l.toy.tag, `{at}: messages over the toy's labels`)
+		check(bottom <= h - l.hint.bottom - l.hint.height - l.hint.saving, `{at}: messages over the road`)
 	else
 		check(news.top >= chat.bar and bottom <= l.dock.top, `{at}: messages over the menu tray`)
 	end

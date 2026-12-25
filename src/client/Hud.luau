@@ -968,6 +968,9 @@ local function build()
 		if compact and state then
 			drawHint(state)
 		end
+		if quest then -- the chat settles once before the card is built
+			quest.aside(open and layout.compact)
+		end
 	end
 	Chat.make(hud, layout)
 
@@ -1130,7 +1133,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			if not busy then
 				build()
 			end
-		elseif id == "guide" and state then
+		elseif (id == "guide" or id == "road") and state then
 			paint(state)
 		end
 		if openPanel and openPanel.name == "settings" then

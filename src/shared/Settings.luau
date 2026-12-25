@@ -107,6 +107,8 @@ Settings.List = {
 		choices = { { label = "CLEAR", value = 0.25 }, { label = "SHADED", value = 0.5 }, { label = "DARK", value = 0.85 } },
 	},
 	{ id = "guide", name = "Goal trail and card", about = "Shows what to do next", default = 1, choices = ON_OFF },
+	-- also the button beside the guide card
+	{ id = "road", name = "Road to rebirth", about = "The progress bar over the guide card", default = 1, choices = ON_OFF },
 } :: { Setting }
 
 local byId: { [string]: Setting } = {}
