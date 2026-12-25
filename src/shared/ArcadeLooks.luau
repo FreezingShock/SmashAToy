@@ -126,13 +126,19 @@ end
 function Looks.pieces(area: string, stage: number, find: (name: string) -> { Source }, has: (id: string) -> boolean): { Piece }
 	local pen = Kit.pen(#area * 97 + stage * 1013)
 	if area == "decor" then
+		if not has("plants") then -- they come with the plants and rugs, but snow on the machines does not
+			if stage == 1 and Winter.enabled then
+				Snow.draw(pen, area, find, has)
+			end
+			return pen.out
+		end
 		Decor.decor(pen, stage, has)
 	elseif stage > 1 then
 		local draw = (Shell :: any)[area] or (Fixtures :: any)[area]
 		draw(pen, stage, find)
 	end
 	if stage == 1 and Winter.enabled then
-		Snow.draw(pen, area, find)
+		Snow.draw(pen, area, find, has)
 	end
 	return pen.out
 end

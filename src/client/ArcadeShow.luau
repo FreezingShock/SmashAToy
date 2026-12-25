@@ -245,8 +245,6 @@ local function piecesOf(room: Room, area: string, stage: number): { [string]: Lo
 		list = if top then Looks.small(top, function(id)
 			return room.stage[id] or 1
 		end) else {}
-	elseif area == "decor" and not Unbuilt.stands(plot, "plants") then
-		list = {}
 	else
 		list = Looks.pieces(area, stage, find, function(id)
 			return Unbuilt.stands(plot, id)
@@ -272,6 +270,11 @@ local function keyOf(room: Room, area: string): string
 		for name in MACHINES do -- another machine has another top
 			local machine = room.plot:FindFirstChild(name)
 			key ..= if machine then `{machine:GetAttribute("Look")}{#machine:GetChildren()}` else "?"
+		end
+	end
+	if Winter.enabled and (area == "floor" or area == "walls") then -- snow lies where nothing stands yet
+		for _, thing in Builds.List do
+			key ..= if Unbuilt.stands(room.plot, thing.id) then "+" else "-"
 		end
 	end
 	for _, id in MINDS[area] or {} do

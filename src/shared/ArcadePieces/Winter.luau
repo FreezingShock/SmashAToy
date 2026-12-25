@@ -29,34 +29,41 @@ local HALF = 29 -- cells from the middle to the walls
 local LEVELS = { 0.4, 0.8, 1.3, 1.8, 2.4, 3, 3.6 }
 local LINE, WALL = 37, CELL * HALF
 
--- { from x, from z, to x, to z, how high snow is swept up against it }: what stands there, and what must stay bare
-local KEEP: { { number } } = {
+-- { from x, from z, to x, to z, how high snow is swept up against it, the thing it is (shared/Builds) }: what stands
+-- there, and what must stay bare for it. Until the thing is built, the spot is floor like the rest.
+local KEEP: { { any } } = {
 	{ -8, 17, 8, 48, 0 }, -- the way in
-	{ -18.7, -18.7, 18.7, 18.7, 0.5 }, -- the smash zone
-	{ -47.5, 14, -24.6, 30, 0.9 }, { -46, -8.4, -24.2, 8.6, 0.9 }, { -47.5, -30.5, -19.8, -14, 0.9 }, -- the toy machines and their rugs
-	{ -39.5, 11, -33.5, 16, 0 }, { -42, -13.5, -35, -8, 0.9 },
-	{ -34, -48, 22, -37.7, 0 }, { -30, -38, 18, -33.5, 0 }, -- the worker stations, and where you stand before them
-	{ 24.5, -48, 37.5, -38, 1.3 }, { 28, -39, 34, -29.5, 0 }, -- the Worker Chute
-	{ 43.6, -45, 48, -28.5, 1.3 }, { 36.5, -33.5, 44, -26.5, 0 }, -- the charms
-	{ 42.8, -29.5, 48, -24, 0 }, -- the cactus
-	{ 34.9, -24.8, 48, 25, 0.9 }, { 33, 0, 36, 6, 0 }, -- the collection and its rug
-	{ 18.5, -20, 29, -8, 0.9 }, { 20.5, -8.5, 27.5, 0, 0 }, -- the rebirth gate
-	{ 26.4, 10.6, 33.8, 16.4, 0.7 }, { 28, 5.5, 32, 11, 0 }, -- the Blueprint Table
+	{ -18.7, -18.7, 18.7, 18.7, 0 }, -- the smash zone
+	{ -47.5, 14, -24.6, 30, 0.9, "claw" }, { -39.5, 11, -33.5, 16, 0, "claw" }, -- the toy machines, their stands and rugs
+	{ -46, -8.4, -24.2, 8.6, 0.9, "drop" }, { -42, -13.5, -35, -8, 0.9, "drop" }, { -47.5, -30.5, -19.8, -14, 0.9, "cannon" },
+	{ -35.5, -35.5, -29.5, -30, 0.7, "cannon" },
+	{ -34, -48, -20, -37.7, 0, "zone1" }, { -20, -48, -6, -37.7, 0, "zone2" }, { -6, -48, 8, -37.7, 0, "zone3" }, { 8, -48, 22, -37.7, 0, "zone4" },
+	{ -30, -38, -20, -33.5, 0, "zone1" }, { -20, -38, -6, -33.5, 0, "zone2" }, { -6, -38, 8, -33.5, 0, "zone3" }, { 8, -38, 18, -33.5, 0, "zone4" },
+	{ 24.5, -48, 37.5, -38, 1.3, "chute" }, { 28, -39, 34, -29.5, 0, "chute" },
+	{ 43.6, -45, 48, -28.5, 1.3, "charms" }, { 36.5, -33.5, 44, -26.5, 0, "charms" },
+	{ 42.8, -29.5, 48, -24, 0, "plants" }, -- the cactus
+	{ 34.9, -24.8, 48, 25, 0.9, "shelves" }, { 33, 0, 36, 6, 0, "shelves" },
+	{ 18.5, -20, 29, -8, 0.9, "rebirth" }, { 20.5, -8.5, 27.5, 0, 0, "rebirth" },
+	{ 26.4, 10.6, 33.8, 16.4, 0.7, "blueprint" }, { 28, 5.5, 32, 11, 0, "blueprint" },
 	{ 23.5, 23.5, 48, 48, 0 }, -- the sell stand
-	{ -40.4, 41, -9, 48, 0 }, { -38, 37.4, -10, 42, 0 }, { 8, 40.5, 27, 48, 0 }, { 9.5, 37.4, 24, 42, 0 }, -- the workbench and the gear
-	{ -47, 33.4, -41.4, 45.4, 0.9 }, -- the keepers' corner
+	{ -40.4, 41, -9, 48, 0, "bench" }, { -38, 37.4, -10, 42, 0, "bench" }, { 8, 40.5, 27, 48, 0, "bags" }, { 9.5, 37.4, 24, 42, 0, "bags" },
+	{ -47, 33.4, -41.4, 45.4, 0.9, "keepers" },
 }
+type Has = (id: string) -> boolean
 -- buttons and prompts: { x, z }, bare for this far
-local SPOTS, BARE = { { 0, 26 }, { 26, 26 }, { -21.5, 12 }, { 37, 3 }, { 20, 27.5 }, { -20, 27 }, { 31, -31.5 }, { 19.8, 38.5 }, { 10, 27.5 }, { -34, 37 }, { -24.5, 36.5 }, { 13.2, 37 }, { -10, 27.5 }, { -9.5, 37 }, { -27, -15 }, { 24, -3.5 } }, 2.3
+local SPOTS, BARE = { { -30.5, 22.5 }, { -33, 0 }, { -27, -34 }, { -13, -34 }, { 1, -34 }, { 15, -34 }, { 39.5, -30 }, { 30, 7 }, { 0, 26 }, { 26, 26 }, { -21.5, 12 }, { 37, 3 }, { 20, 27.5 }, { -20, 27 }, { 31, -31.5 }, { 19.8, 38.5 }, { 10, 27.5 }, { -34, 37 }, { -24.5, 36.5 }, { 13.2, 37 }, { -10, 27.5 }, { -9.5, 37 }, { -27, -15 }, { 24, -3.5 } }, 2.3
 
 -- The snow's depth in studs at a spot of the floor; 0 is bare floor.
-function Look.ground(x: number, z: number): number
+function Look.ground(x: number, z: number, has: Has): number
 	local edge = math.max(math.abs(x), math.abs(z))
 	if math.abs(edge - LINE) < 0.7 then
 		return 0 -- the lit line
 	end
 	local near, bank = math.huge, 0
 	for _, keep in KEEP do
+		if keep[6] and not has(keep[6]) then
+			continue
+		end
 		local dx = math.max(keep[1] - x, x - keep[3])
 		local dz = math.max(keep[2] - z, z - keep[4])
 		local out = math.max(dx, dz)
@@ -81,22 +88,31 @@ function Look.ground(x: number, z: number): number
 		-- against the walls it is blown up high, higher still in the corners
 		local out = WALL - edge
 		local corner = math.clamp(1 - (WALL - math.min(math.abs(x), math.abs(z))) / 12, 0, 1)
-		deep = (4.3 + corner) * (1 - (out / 10) ^ 0.8) * (0.95 + 0.6 * rough) + 0.45
+		local reach = 5 + 3 * corner + 2.5 * rough
+		deep = if out < reach then (3.6 + corner) * (1 - (out / reach) ^ 0.8) * (0.95 + 0.4 * rough) + 0.4 else 0
 	else
-		local drifted = math.noise(x / 13, z / 11, 3.7) + 0.4 * math.noise(x / 5, z / 5, 1.3)
-		deep = if drifted > -0.62 then 0.5 + math.max(0, drifted + 0.1) * 1.6 + 0.3 * rough else 0
+		local drifted = math.noise(x / 13, z / 11, 3.7) + 0.2 * math.noise(x / 5, z / 5, 1.3)
+		deep = if drifted > 0.24 then 0.45 + (drifted - 0.24) * 1.6 else 0 -- small loose patches; most of the floor shows
+	end
+	if bank < 0.45 then
+		bank = 0 -- a thin even strip would only outline the thing
 	end
 	return math.max(0, math.min(math.max(deep, bank), 0.2 + near * 0.8)) -- it never ends in a wall of snow at a path
 end
 
 -- the cells of the band by the walls, or the ones inside the lit lines
-local function field(pen: Pen, band: boolean)
+local function field(pen: Pen, band: boolean, has: Has)
 	WinterKit.field(pen.out :: any, at(0, 0.02, 0), HALF * 2, HALF * 2, CELL, function(i, j)
 		local x, z = (i - 0.5 - HALF) * CELL, (j - 0.5 - HALF) * CELL
 		if (math.max(math.abs(x), math.abs(z)) > LINE) ~= band then
 			return 0
 		end
-		return Look.ground(x, z)
+		local deep = Look.ground(x, z, has)
+		-- a block with no other beside it looks dropped, not snowed
+		if deep > 0 and math.max(Look.ground(x + CELL, z, has), Look.ground(x - CELL, z, has)) <= 0 and math.max(Look.ground(x, z + CELL, has), Look.ground(x, z - CELL, has)) <= 0 then
+			return 0
+		end
+		return deep
 	end, { levels = LEVELS })
 end
 
@@ -205,8 +221,8 @@ end
 
 -- the parts ---------------------------------------------------------------------------------------------------
 
-function Look.floor(pen: Pen)
-	field(pen, false)
+function Look.floor(pen: Pen, _: Find, has: Has)
+	field(pen, false, has)
 end
 
 -- { from, to, how far the wall is from it }: along each wall at the rails, leaving out the collection's sign
@@ -216,8 +232,11 @@ local SIDES = {
 	{ V(-46, 0, 47.4), V(-9.6, 0, 47.4), 2 }, { V(9.6, 0, 47.4), V(46, 0, 47.4), 2 },
 } :: { { any } }
 
-function Look.walls(pen: Pen)
-	field(pen, true)
+function Look.walls(pen: Pen, _: Find, has: Has)
+	field(pen, true, has)
+	if not has("shelves") then -- the collection is as high as the wall
+		lights(pen, V(47.4, 21, -13), V(47.4, 21, 13), 1.4, 2)
+	end
 	local dice = Random.new(77)
 	for s, side in SIDES do
 		local from, to, swags = side[1], side[2], side[3]
@@ -429,7 +448,7 @@ end
 -- the toy machines: their snow follows whichever rarity and stage stands there
 Look.Machines = { "ClawMachine", "DropMachine", "CannonMachine" }
 
-function Look.decor(pen: Pen, find: Find)
+function Look.decor(pen: Pen, find: Find, has: Has)
 	for _, name in Look.Machines do
 		local first = #pen.out + 1
 		Look.tops(pen, find(name), find("Conveyor"), 10)
@@ -437,19 +456,21 @@ function Look.decor(pen: Pen, find: Find)
 			pen.out[i].on = name
 		end
 	end
-	Look.fir(pen, 40.6, -36.2 - 9, 11, 3)
-	Look.fir(pen, -43.6, 11.2, 8.4, 5)
-	Look.fir(pen, -44, -43.6, 9.6, 8)
+	if has("plants") then
+		Look.fir(pen, 40.6, -36.2 - 9, 11, 3)
+		Look.fir(pen, -43.6, 11.2, 8.4, 5)
+		Look.fir(pen, -44, -43.6, 9.6, 8)
+	end
 end
 
 -- Draws the winter of one part of the Arcade. The hall's bulbs fade by themselves; here they run like the other
 -- looks' lights (shared/ArcadeMotion).
-function Look.draw(pen: Pen, area: string, find: Find)
+function Look.draw(pen: Pen, area: string, find: Find, has: Has)
 	local draw = (Look :: any)[area]
 	if not draw then
 		return
 	end
-	draw(pen, find)
+	draw(pen, find, has)
 	for _, piece in pen.out :: { any } do
 		if piece.kind == "bulb" and piece.move == "twinkle" then
 			piece.move = "chase"

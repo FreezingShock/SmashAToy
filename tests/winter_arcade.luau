@@ -53,19 +53,92 @@ check(puddle.Y < 5, "snow sinks to what it lies on")
 -- in the game --------------------------------------------------------------------------------------------------
 local game = Arcade.start()
 game.enter()
+local Settings = Mock.require(Arcade.client:FindFirstChild("Settings"))
+Settings.set("particles", 1) -- off, as the suites have it, leaves out the small pieces
 local session = Mock.require(Arcade.server.Sessions).all[game.player]
 local plot, saved = session.plot.model, session.data
 local origin = session.plot.origin
 local back = origin:Inverse()
+local function stand()
+	Mock.workspace.CurrentCamera.CFrame = origin * roblox.CFrame.new(0, 14, 30)
+end
+
+-- the snow by every button leaves it free
+local function buttonsClear(folder: any)
+	for _, part in folder:GetChildren() do
+		local at = back * part.CFrame
+		if part.Material.Name == "Snow" and at.Y - part.Size.Y / 2 < 3.1 and at.UpVector.Y > 0.99 then
+			for _, build in Builds.List do
+				local gx, gz = math.max(math.abs(at.X - build.at[1]) - part.Size.X / 2, 0), math.max(math.abs(at.Z - build.at[2]) - part.Size.Z / 2, 0)
+				check(gx * gx + gz * gz > 1.2, `snow over the {build.id} button`)
+			end
+		end
+	end
+end
+-- A new player's room: every piece of winter lies on, hangs from or stands by something that is there.
+do
+	table.clear(saved.built)
+	saved.built.pad, saved.built.sell = true, true
+	session.dirty = true
+	Mock.require(Arcade.server.Room).refresh(session)
+	Mock.step(10)
+	stand()
+	Mock.step(3)
+	local folder = Mock.workspace.ArcadeLooks:FindFirstChild(plot.Name)
+	local there = {}
+	for _, d in plot:GetDescendants() do
+		if d:IsA("BasePart") and (d.Transparency or 0) < 0.98 and (d.LocalTransparencyModifier or 0) < 0.5 then
+			table.insert(there, d)
+		end
+	end
+	for _, d in folder:GetChildren() do
+		table.insert(there, d)
+	end
+	local loose = 0
+	for _, part in folder:GetChildren() do
+		local held = false
+		local p, r = part.Position, part.Size.Magnitude / 2
+		for _, other in there do
+			if other ~= part then
+				-- the nearest point of the other box to this piece's middle
+				local at, half = other.CFrame:PointToObjectSpace(p), other.Size / 2
+				local near = roblox.Vector3.new(math.clamp(at.X, -half.X, half.X), math.clamp(at.Y, -half.Y, half.Y), math.clamp(at.Z, -half.Z, half.Z))
+				if (near - at).Magnitude < r + 0.1 and (other.Parent ~= folder or other.Material.Name ~= "Snow" or part.Material.Name ~= "Snow" or other.Position.Y < p.Y - 0.05) then
+					held = true
+					break
+				end
+			end
+		end
+		if not held then
+			loose += 1
+			local at = back * p
+			print(string.format("  %s in the air at %.1f %.1f %.1f", part.Material.Name, at.X, at.Y, at.Z))
+		end
+	end
+	print("winter pieces in a new player's room", #folder:GetChildren())
+	check(loose == 0, `{loose} pieces hang on something that is not built yet`)
+	buttonsClear(folder)
+	local function new(id)
+		return id == "pad" or id == "sell"
+	end
+	local lies, spots = 0, 0
+	for x = -47, 47 do
+		for z = -47, 47 do
+			spots += 1
+			lies += if Snow.ground(x, z, new) > 0.2 then 1 else 0
+		end
+	end
+	print("snow on", math.round(lies / spots * 100), "% of a new player's floor")
+	check(lies / spots > 0.15 and lies / spots < 0.35, "banks by the walls and loose patches; most of the floor shows")
+	check(Snow.ground(-45, 4, new) > 0 and Snow.ground(-45, 4, all) == 0, "snow lies by the wall until the machine is built")
+end
 for _, build in Builds.List do
 	saved.built[build.id] = true
 end
 session.dirty = true
 local Room = Mock.require(Arcade.server.Room)
 Room.refresh(session)
-local function stand()
-	Mock.workspace.CurrentCamera.CFrame = origin * roblox.CFrame.new(0, 14, 30)
-end
+Mock.step(20) -- the shows of everything being built
 stand()
 Mock.step(3)
 local folder = Mock.workspace.ArcadeLooks:FindFirstChild(plot.Name)
@@ -107,11 +180,11 @@ local snowy, open = 0, 0
 for x = -47, 47, 2 do
 	for z = -47, 47, 2 do
 		open += 1
-		snowy += if Snow.ground(x, z) > 0.2 then 1 else 0
+		snowy += if Snow.ground(x, z, all) > 0.2 then 1 else 0
 	end
 end
 print("snow on", math.round(snowy / open * 100), "% of the whole floor")
-check(snowy / open > 0.2, "wide snow; most of the rest stands full or is walked on")
+check(snowy / open > 0.08 and snowy / open < 0.3, "some snow; most of the floor shows")
 
 -- nothing flickers, with the room and with itself
 do
