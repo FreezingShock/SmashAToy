@@ -21,7 +21,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 ## Lessons
 
-- Square pieces hide stepped corners: `BookParts.panel` redraws them over its insides; `BookParts.corners` for outsiders.
+- Square pieces hide stepped corners: `BookParts.panel` redraws over insides, `BookParts.corners` outsiders.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
 - Cameras: give back with `Sight.giveBack`, guard with `Lens` (raycasts miss stage looks).
 - Fade only what is on screen: tweening all of SHOP froze the closing frame.
