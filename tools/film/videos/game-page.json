@@ -7,6 +7,7 @@
  "music_from": 122.553,
  "badge": false,
  "outro": null,
+ "wanted": ["PLAY NOW"],
  "captions": null,
  "cover": {"at": 0.8},
  "cuts": [
@@ -29,10 +30,11 @@
   {"shot": "S3", "from": "hit3", "sound": 2.2, "len": 1.6, "in": "whip", "say": "15 WEAPONS | *BUZZ SAW*", "look": "smash"},
   {"shot": "S4", "from": "launch+0.6", "sound": 2.2, "len": 1.6, "in": "punch", "say": "*JUMBO ANVIL*", "look": "smash"},
   {"shot": "S12", "from": "finish-0.5", "sound": 2.2, "len": 1.6, "in": "punch", "say": "*SLUGGER BAT*", "look": "smash"},
+  {"shot": "S5", "from": "finish-0.6", "sound": 2.2, "len": 1.6, "in": "punch", "say": "*POCKET BLACK HOLE*", "look": "star"},
   {"shot": "W1", "from": "phase=dive-1.9", "sound": 2.2, "len": 2.23, "in": "whip", "zoom": 1.1, "y": 0, "say": "ROLL FOR *WORKERS*", "look": "roll"},
   {"shot": "W1", "from": "shown-1.35", "sound": 2.2, "len": 1.28, "in": "flash", "push": 0},
   {"shot": "W4", "from": 9.5, "sound": 2.2, "len": 3.83, "in": "whip", "say": "THEY SMASH *FOR YOU*", "look": "green"},
   {"shot": "R2", "from": "rebirth+0.3", "sound": 2.2, "len": 2.23, "in": "flash", "say": "*REBIRTH.* | COME BACK *STRONGER*", "look": "star", "push": 0, "block": 14},
-  {"shot": "S5", "from": "finish-0.6", "len": 3.2, "in": "flash", "speed": 0.6, "title": true, "say": "*POCKET BLACK HOLE*", "look": "star", "hush": true}
+  {"shot": "E1", "from": 1.2, "sound": 1.2, "len": 5.1, "in": "flash", "speed": 1.15, "title": true, "push": 0, "say": "*PLAY NOW!*", "look": "smash", "block": 22}
  ]
 }

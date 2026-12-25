@@ -24,6 +24,11 @@ check(Switches.on("MemBook") and not Switches.on("MemPictures"), "the defaults")
 Mock.game:GetService("ReplicatedStorage"):SetAttribute("MemPictures", true)
 check(Switches.on("MemPictures"), "Studio can turn one on")
 
+check(not Switches.skip("decor"), "nothing is skipped by itself")
+Mock.game:GetService("ReplicatedStorage"):SetAttribute("MemSkip", "pictures decor")
+check(Switches.skip("decor") and Switches.skip("pictures") and not Switches.skip("sounds"), "Studio can leave parts out")
+Mock.game:GetService("ReplicatedStorage"):SetAttribute("MemSkip", nil)
+
 local player = Mock.Instance.new("Player")
 rawget(player, "_props").UserId = 1
 rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
