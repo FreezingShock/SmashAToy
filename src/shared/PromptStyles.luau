@@ -29,8 +29,8 @@ PromptStyles.Default = { face = "violet", icon = "gear", enter = "pop", idle = "
 PromptStyles.Presets = {
 	-- playing a machine, upgrading it and the gear: all lowered like the claw, all swinging (Nate wants them alike)
 	-- a play's card floats over what a play costs at the machine's opening, its beacon at the desk
-	claw = { face = "cyan", icon = "claw", enter = "drop", idle = "swing", notice = 26, lift = 7.4, beaconLift = 0 },
-	capsule = { face = "pink", icon = "capsule", enter = "drop", idle = "swing", notice = 26, lift = 7.6, beaconLift = 0 },
+	claw = { face = "cyan", icon = "claw", enter = "drop", idle = "swing", notice = 26, lift = 6.8, beaconLift = 0 },
+	capsule = { face = "pink", icon = "capsule", enter = "drop", idle = "swing", notice = 26, lift = 7, beaconLift = 0 },
 	fuse = { face = "orange", icon = "fuse", enter = "drop", idle = "swing", notice = 26, lift = 6.6, beaconLift = 0 },
 	chute = { face = "lime", icon = "worker_ticket", enter = "drop", idle = "swing", notice = 26, beaconLift = 0 },
 	-- no beacon: the stand has its own arrow, and a beacon would cover the stage

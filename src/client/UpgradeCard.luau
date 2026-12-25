@@ -298,7 +298,7 @@ local function row(parent: Instance, name: string, x: number, y: number, width: 
 	return made
 end
 
-type Sizes = { w: number, pad: number, art: number, step: number, title: number, tag: number, word: number, plate: number, small: number, value: number,
+type Sizes = { w: number, pad: number, art: number, hang: number, title: number, tag: number, word: number, plate: number, small: number, value: number,
 	button: number, action: number, gap: number }
 
 -- a row of blocks getting shorter, pointing right
@@ -387,7 +387,7 @@ local function button(body: Instance, name: string, face: string, press: Press, 
 	local plate = Ui.box({ Name = "Cost", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 7), Size = UDim2.new(0, cost, 1, -19),
 		BackgroundColor3 = C.well, ZIndex = 2, Parent = made.body }, 6)
 	-- a price in the millions is written smaller, so it stays on its plate
-	local price = Ui.number(press.price)
+	local price = Ui.short(press.price)
 	local letters = math.min(math.floor(size.button * 0.44), math.floor((cost - 36) / (#price * 0.46)))
 	local amount, _, value = Amount.new(plate, { unit = "coins", text = price, size = letters, icon = letters + 3,
 		color = if press.ready then C.green else C.text, align = Enum.HorizontalAlignment.Center, outline = 0.1 })
@@ -402,9 +402,9 @@ local function button(body: Instance, name: string, face: string, press: Press, 
 	return act
 end
 
-local FULL: Sizes = { w = 440, pad = 18, art = 104, step = 124, title = 28, tag = 36, word = 18, plate = 48, small = 26, value = 28, button = 54, action = 27, gap = 13 }
-local LONG: Sizes = { w = 440, pad = 18, art = 104, step = 124, title = 28, tag = 36, word = 18, plate = 40, small = 25, value = 26, button = 47, action = 26, gap = 9 } -- three lines or more still fit between the coins and the player list
-local SMALL: Sizes = { w = 600, pad = 12, art = 74, step = 86, title = 24, tag = 34, word = 16, plate = 40, small = 23, value = 24, button = 48, action = 24, gap = 9 }
+local FULL: Sizes = { w = 440, pad = 18, art = 92, hang = 38, title = 28, tag = 36, word = 18, plate = 48, small = 26, value = 28, button = 54, action = 27, gap = 13 }
+local LONG: Sizes = { w = 440, pad = 18, art = 92, hang = 38, title = 28, tag = 36, word = 18, plate = 40, small = 25, value = 26, button = 47, action = 26, gap = 9 } -- three lines or more still fit between the coins and the player list
+local SMALL: Sizes = { w = 600, pad = 12, art = 70, hang = 28, title = 24, tag = 34, word = 16, plate = 40, small = 23, value = 24, button = 48, action = 24, gap = 9 }
 local SAVING = 44 -- the bar under a price out of reach, and the gap over it
 local LEFT = 350 -- a phone's card: the words' width, with the buttons right of them
 
@@ -413,7 +413,7 @@ local function saving()
 	local bar, price = open and open.saving, open and open.price
 	if bar and price then
 		bar.set(state.coins / price)
-		bar.label.Text = `NEED {Ui.number(math.max(0, math.ceil(price - state.coins)))} MORE`
+		bar.label.Text = `NEED {Ui.short(math.max(0, math.ceil(price - state.coins)))} MORE`
 	end
 end
 
@@ -463,14 +463,15 @@ local function draw()
 	local band = CardKit.band(body, high)
 	band.paint(said.rim)
 	local side = size.title * 2 + 10
-	band.label.Position = UDim2.fromOffset(size.step, 4)
-	band.label.Size = UDim2.fromOffset(size.w - size.step - side - 22, high - 9)
+	band.label.Position = UDim2.fromOffset(side + 18, 4)
+	band.label.Size = UDim2.fromOffset(size.w - side * 2 - 36, high - 9)
+	band.label.TextXAlignment = Enum.TextXAlignment.Center
 	band.label.Text = said.title
 	local count = Ui.box({ Name = "Count", Position = UDim2.fromOffset(size.w - side - 12, 9), Size = UDim2.fromOffset(side, high - 16),
 		BackgroundColor3 = C.well, ZIndex = 4, Parent = body }, 6)
 	text(count, "Steps", `{said.at}/{said.steps}`, UDim2.fromOffset(5, 0), UDim2.new(1, -10, 1, 0), math.floor(size.title * 0.8), C.cream, Theme.Fonts.value,
 		0.1).ZIndex = 5
-	local art = CardKit.art(body, -10, -12, size.art, size.art)
+	local art = CardKit.art(body, -size.hang, -12, size.art, size.art)
 	art.root.Rotation = -6
 	art.well.Size = UDim2.fromScale(1, 1)
 	art.paint(CardKit.faces(said.rim))
@@ -479,7 +480,7 @@ local function draw()
 	card.art = art
 
 	local start = high + 13
-	local y = hero(body, said, size.step - 10, start, pad + width - size.step + 10, size)
+	local y = hero(body, said, pad, start, width, size)
 	y = math.max(y, size.art)
 	if #said.rows > 0 then
 		y = gets(body, said, pad, y + size.gap, width, size)
@@ -626,7 +627,7 @@ local function place(card: Card, dt: number)
 	if math.abs(card.side - card.turned) < 0.01 then
 		card.turned = card.side
 	end
-	point(card, if card.turned > 0 then "left" else "right", -tall * 0.2) -- level with the stage, over the player's shoulder
+	point(card, if card.turned > 0 then "left" else "right", -tall * 0.12) -- level with the stage, over the player's shoulder
 
 	-- the push that keeps it on the screen, on top of where the billboard puts it
 	local x, y = card.turned * (half + TAIL), 0
