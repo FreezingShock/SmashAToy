@@ -15,9 +15,11 @@ Merging thread branches, the docs, the checks and repo tooling.
 ## Lessons
 
 - The suites run in six shares (`SHARD=2/6 bash tools/test.sh`). Shares go out in the order of the `slow` list in `tools/test.sh`, so keep that list slowest first.
+- A suite that stops half way, waiting, exits clean and looked passed: PR 480 was green on GitHub that way. The mock now fails when the suite itself waits. A suite that is suddenly fast is a warning sign.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy.
 - The mock calls its own instance methods before a service stand-in, so `CollectionService:AddTag` and `instance:AddTag` share one function there.
 - Before the cards were split, one UI card owned over 40 files and was edited in 38 commits, and its conflicts held up at least three pull requests in one night.
+- A script that can start a publish or an upload must not be tried "to see it refuse". Test the refusal in `test_publish.py`; `status.py` only reads for this reason.
 - Cloud sessions can't write commit statuses or read a repo's environments and secrets (the proxy refuses), but can start a `workflow_dispatch` workflow.
 
 ## Gaps
@@ -33,7 +35,7 @@ Merging thread branches, the docs, the checks and repo tooling.
 | `rokit.toml` | Pinned tool versions |
 | `tests/` | One suite per file; `mock.luau` is the stand-in engine |
 | `tools/test.sh` | Runs the suites at once and prints only failures |
-| `tools/publish/` | Publishes a tested commit to Roblox ([guide](../guides/publishing.md)) |
+| `tools/publish/` | Publishes a tested commit to Roblox; `status.py` says what is next ([guide](../guides/publishing.md)) |
 | `tools/upload/` | Uploads models, pictures and sounds from `art/` ([guide](../guides/uploading.md)) |
 | `tools/check_docs.py` | Fails when the docs drift from the code |
 | `tools/dump_models.luau`, `tools/dump_props.luau` | Model, weapon and trait-painted toy specs as JSON, for the renderers |

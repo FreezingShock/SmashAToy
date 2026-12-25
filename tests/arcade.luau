@@ -57,6 +57,11 @@ function Arcade.start()
 	if not Arcade.tickets then
 		tickets.start, tickets.every, tickets.premium, tickets.chance = 0, 1e9, 1e9, { 0, 0, 0, 0, 0, 0, 0 }
 	end
+	-- nothing is fetched from Roblox here, so the built-in parts stand; tests/models.luau covers uploaded models
+	local models = Mock.require(shared:FindFirstChild("ModelIds"))
+	for name in models do
+		models[name] = 0
+	end
 	Mock.run(server)
 	local players = Mock.game:GetService("Players")
 	local player = Mock.Instance.new("Player")
