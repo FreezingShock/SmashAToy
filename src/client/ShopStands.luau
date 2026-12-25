@@ -18,6 +18,24 @@ local OWNED = Color3.fromRGB(95, 240, 210)
 
 local ShopStands = {}
 
+-- a price for a button's small plate: millions and hundreds of thousands are cut short, rounded up so
+-- the plate never says less than it costs (the big price above has every figure)
+local function short(price: number): string
+	for _, step in { { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
+		local size = step[1] :: number
+		if price >= size and price >= 1e5 then
+			local tenths = math.ceil(price / size * 10)
+			local text = if tenths >= 1000 or tenths % 10 == 0 then tostring(math.ceil(tenths / 10)) else `{tenths // 10}.{tenths % 10}`
+			return text .. (step[2] :: string)
+		end
+	end
+	return Ui.number(price)
+end
+
+-- set by the screen side: shows an item's page in the Robux SHOP
+ShopStands.openShop = nil :: ((string) -> ())?
+local opens: { [ProximityPrompt]: string } = {} -- a pass bag's button, and the item it shows
+
 local prompts: { [ProximityPrompt]: boolean } = {}
 local state: any = nil
 
@@ -37,9 +55,10 @@ local function press(prompt: ProximityPrompt, one: ShopBuy.Press, withPrice: boo
 	prompt.ActionText = one.text
 	local price = one.price
 	local can = one.act ~= nil and (price == nil or price <= state.coins)
-	prompt:SetAttribute("PromptFace", if not can then "grey" elseif one.act == "max" then "yellow" elseif one.act == "wear" then "cyan" else "lime")
+	prompt:SetAttribute("PromptFace", if not can then "grey" elseif one.act == "max" then "yellow" elseif one.act == "wear" then "cyan" elseif one.act == "shop" then "pink" else "lime")
+	opens[prompt] = if one.act == "shop" then one.item else nil
 	if withPrice then
-		prompt:SetAttribute("PromptPrice", if price then Ui.number(price) else nil)
+		prompt:SetAttribute("PromptPrice", if price then short(price) else nil)
 		prompt:SetAttribute("PromptAfford", price == nil or price <= state.coins)
 	end
 end
@@ -93,7 +112,13 @@ local function write(prompt: ProximityPrompt)
 		press(prompt, view.buy :: ShopBuy.Press, false)
 		board(point.Parent, view)
 	else
-		press(prompt, view.max :: ShopBuy.Press, true)
+		-- nothing more to offer than the first button: the row and its key go
+		local most = view.max
+		prompt:SetAttribute("PromptGone", most == nil)
+		prompt.Enabled = most ~= nil
+		if most then
+			press(prompt, most, true)
+		end
 	end
 end
 
@@ -104,9 +129,10 @@ local function picture(prompt: ProximityPrompt)
 	if not id then
 		return
 	end
-	for index, bag in Bags.List do
+	-- a weapon and a bag may share an id (blackhole)
+	for _, bag in if (point :: Instance):GetAttribute("ShopKind") == "bag" then Bags.All else {} do
 		if bag.id == id then
-			prompt:SetAttribute("PromptIcon", Icons.bag(index))
+			prompt:SetAttribute("PromptIcon", Icons.bag(bag.index))
 			return
 		end
 	end
@@ -120,6 +146,12 @@ local function track(prompt: Instance)
 	if prompt:IsA("ProximityPrompt") and prompt:GetAttribute("PromptShop") then
 		picture(prompt)
 		prompts[prompt] = true
+		prompt.Triggered:Connect(function()
+			local item = opens[prompt]
+			if item and ShopStands.openShop then
+				ShopStands.openShop(item)
+			end
+		end)
 		write(prompt)
 	end
 end

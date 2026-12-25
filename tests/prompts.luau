@@ -52,7 +52,7 @@ do
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
 	Mock.step(0.8)
 	check(card().Card.Visible and not card().Beacon.Visible, "in reach opens the card")
-	check(card().Card.Heading.Title.Text == "Claw Machine" and card().Card.Action.Text == "PLAY FREE", "card says what it does, and that the first play is free")
+	check(card().Card.Heading.Title.Text == "CLAW MACHINE" and card().Card.Action.Text == "PLAY FREE", "card says what it does, and that the first play is free")
 	check(card().StudsOffsetWorldSpace.Y > 1, "the card floats over its part")
 	prompt:SetAttribute("PromptRarity", "Divine")
 	Mock.step(0.1)
@@ -182,7 +182,7 @@ do
 	Mock.step(0.8)
 	check(#cards() == 1, "one card for the two")
 	local card = cards()[1].Card
-	check(card.Heading.Title.Text == "Penny" and card.Heading.Plate.Visible, "named Penny, wearing her label")
+	check(card.Heading.Title.Text == "PENNY" and card.Heading.Plate.Visible, "named Penny, wearing her label")
 	check(card.Action.Text == "TALK" and card.Action2.Text == "SELL BAG", "talk on top, sell under it")
 	check(card.Face.Position.X.Offset == card.Face2.Position.X.Offset and card.Face.Size.X.Offset == card.Face2.Size.X.Offset, "buttons line up")
 	check(card.KeyCap.Position.X.Offset == card.KeyCap2.Position.X.Offset, "keys line up")
@@ -192,7 +192,7 @@ do
 	local rest = card.Face.Position.Y.Offset
 	input.InputBegan:Fire({ KeyCode = talk.KeyboardKeyCode })
 	Mock.step(0.3)
-	check(card.Face.Position.Y.Offset > rest and card.Face2.Position.Y.Offset == rest + 44, "F sinks only the top row")
+	check(card.Face.Position.Y.Offset > rest and card.Face2.Position.Y.Offset == rest + 50, "F sinks only the top row")
 	input.InputEnded:Fire({ KeyCode = talk.KeyboardKeyCode })
 	Mock.step(0.3)
 	service.PromptHidden:Fire(talk)
