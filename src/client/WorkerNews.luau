@@ -114,13 +114,14 @@ local function make(layer: GuiObject, compact: boolean, news: News): Courier
 end
 
 -- where the worker is on the layer; out of sight, a spot near the edge and the way to them
-local function source(state: Instance, layer: GuiObject, scale: number): (Vector2, Vector2?)
+local function source(state: Instance, layer: GuiObject, scale: number, compact: boolean): (Vector2, Vector2?)
 	local camera = Workspace.CurrentCamera
 	local at = (state:GetAttribute("To") or Vector3.zero) + Vector3.new(0, 4, 0)
 	local size = if layer.AbsoluteSize.X > 0 then layer.AbsoluteSize / scale else camera.ViewportSize / scale
 	local point = camera:WorldToScreenPoint(at)
 	local spot = (Vector2.new(point.X, point.Y) - layer.AbsolutePosition) / scale
-	local low, high = Vector2.new(120, 130), size - Vector2.new(120, 170)
+	-- a phone's dice bar and guide card reach higher up its short screen
+	local low, high = Vector2.new(120, 130), size - Vector2.new(120, if compact then 200 else 170)
 	if point.Z > 0 and spot.X > 0 and spot.X < size.X and spot.Y > 0 and spot.Y < size.Y then
 		return Vector2.new(math.clamp(spot.X, low.X, high.X), math.clamp(spot.Y, low.Y, high.Y)), nil
 	end
@@ -143,11 +144,11 @@ end
 
 -- false once it is done with
 local function move(courier: Courier): boolean
-	local layer, scale, _, target = Hud.newsSpot(if courier.news.toy then "items" else "coins")
+	local layer, scale, compact, target = Hud.newsSpot(if courier.news.toy then "items" else "coins")
 	if not layer or not target or courier.root.Parent ~= layer then
 		return false
 	end
-	local from, way = source(courier.news.state, layer, scale)
+	local from, way = source(courier.news.state, layer, scale, compact)
 	local age = os.clock() - courier.born
 	courier.hold = courier.hold or (if way then FAR_SHOW else SHOW)
 	local goal = (target.AbsolutePosition + target.AbsoluteSize / 2 - layer.AbsolutePosition) / scale
