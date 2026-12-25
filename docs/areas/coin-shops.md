@@ -4,7 +4,7 @@ The WEAPONS and BACKPACKS shops in the central hall, where coins buy on the spot
 
 **Read:** [hall](../reference/hall.md); [prompts](../reference/prompts.md) for the card.
 
-**Check:** `bash tools/test.sh shops map winter_shell`; look with `lune run tools/shops/world /tmp/s [winter] [coins=500]` and `lune run tools/shops/cards /tmp/c.json` (each header says how to draw it).
+**Check:** `bash tools/test.sh shops map winter_shell roofs`; look with `lune run tools/shops/world /tmp/s [winter] [coins=500]` and `lune run tools/shops/cards /tmp/c.json` (each header says how to draw it).
 
 ## Rules
 

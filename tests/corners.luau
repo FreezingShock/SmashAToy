@@ -17,6 +17,7 @@ local APART: { [string]: string } = {
 	["SignBoard|SignPost"] = "a board held by posts set in from its ends",
 	["CartPost|CartSignBoard"] = "the same, on Rusty's cart",
 	["NameTagBoard|NameTagBoard"] = "two shop stands' own tags, which don't touch",
+	["Winter_snow|Winter_snow"] = "steps in the snow, uneven on purpose",
 	["Moon|Moon"] = "pixel scenery on the claw machines, stepped on purpose",
 	["Hills|Hills"] = "pixel scenery",
 	["Heaven|Heaven"] = "pixel scenery",
