@@ -10,10 +10,13 @@
   ],
   "rename": {
     "a4d769a": "The first Smash a Toy",
-    "f131158": "The first playable version is finished"
+    "f131158": "The first playable version is finished",
+    "a6fbc1e": "Fix the blank coin symbol",
+    "d69b05d": "Weapons remade, and neater row corners"
   },
   "hide": [
     "^Merge ", "^Studio ", "^Record ", "^Split ", "^Point ", "^Drop a row", "^Add the uploaded", "^Use the uploaded",
-    "^Fill in the uploaded", "^Name every sound", "^Apply lessons", "^Label test-save", "^Docs: ", "^studio-status: ", "^Faster checks and clearer", "^Add a throwaway save"
+    "^Fill in the uploaded", "^Name every sound", "^Apply lessons", "^Label test-save", "^Docs: ", "^studio-status: ", "^Faster checks and clearer", "^Add a throwaway save",
+    "^Internal: ", "^Film kit", "^Add a one-call Studio check", "^Give Studio its own save", "^Stop redrawing outlines", "^Ten analytics funnels"
   ]
 }
