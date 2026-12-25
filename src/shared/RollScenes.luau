@@ -290,10 +290,10 @@ Scenes.vault = {
 	end,
 }
 
--- The dark. A line of light, then pillars; a halo comes down, wings of voxels open, gold rains.
+-- The dark. A line of light, then pillars; a halo comes down, wings of voxels open, light rains. In the aqua of Divine (Nate).
 Scenes.divine = {
 	burst = 2.5, dim = 1, voxels = 90, die = 0.62, shake = 1.2, rays = 20, rings = 5, pillars = 7, reveal = "Divine",
-	colors = { { 255, 226, 120 }, { 255, 255, 255 }, { 150, 236, 255 }, { 255, 246, 206 } },
+	colors = { { 85, 255, 255 }, { 168, 255, 255 }, { 0, 196, 236 }, { 226, 255, 255 } },
 	place = function(i, n, t, burst)
 		local wings = floor(n * 0.62)
 		if i > wings then

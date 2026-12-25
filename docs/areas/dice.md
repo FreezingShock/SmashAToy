@@ -13,6 +13,7 @@ The dice of all three toy machines and the workers: kinds, odds, bad to DIVINE r
 - A press skips the dice from the second play on, never a huge roll (`big` in `DiceKinds`): its scene always plays.
 - The dice sit in a row at the bottom (Nate). Keep the top middle clear: the claw hangs there.
 - One set of dice for every machine and the workers, with ordinary rolls that fit the machine (Nate): `Economy.Drift.decks`. The rare rolls and the STAR are the same everywhere. At Toy Drop and the Toy Cannon a rare roll changes every toy on show, because which one is won is not known yet.
+- A DIVINE ROLL is the aqua of Divine everywhere (Nate): `color` in `DiceKinds`, `Scenes.divine`. Its plate glows (`lit`), so it is not taken for the Magnet's teal.
 - Every kind has its own shape, edges and movement, not a recolor. The names are Claude's.
 
 - What a die rolled is on its front, facing the player, with a tag under it: red for bad, grey for nothing (Nate). Nothing circles or bursts in front of a landed die.
