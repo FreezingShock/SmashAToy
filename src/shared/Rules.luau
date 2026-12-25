@@ -81,6 +81,7 @@ export type Data = {
 	workerRolls: number, -- rides taken
 	workerSince: number, -- rides since one ended Rare or better
 	lastSeen: number, -- when the player was last here, in os.time seconds; 0 before the first time
+	seenVersion: string, -- the newest changelog version this player was told about (Welcome.luau)
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
 	purchases: { [string]: number }, -- Robux products bought, by item id (Store.luau)
 	boosts: { [string]: number }, -- seconds left of each boost, by boost id
@@ -177,6 +178,7 @@ function Rules.newData(): Data
 		workerRolls = 0,
 		workerSince = 0,
 		lastSeen = 0,
+		seenVersion = "",
 		settings = {},
 		purchases = {},
 		boosts = {},

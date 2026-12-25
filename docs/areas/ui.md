@@ -68,6 +68,7 @@ Built from git history: PR titles are what players read. Versions: [changelog](.
 | `src/client/Pixel.luau` | Stepped boxes built from frames |
 | `src/client/Panels.luau` | Window pieces every window is built from; the settings window |
 | `src/client/Menu.luau` | Title screen |
+| `src/client/Arrivals.luau` | What opens by itself on joining, one after another |
 | `src/client/Sight.luau` | PLAY's flight, clear of walls |
 | `src/first/Loading.client.luau` | The loading screen, from ReplicatedFirst |
 | `src/client/TitlePages.luau` | HOW TO PLAY, the title screen's own page (PROGRESS is `RoadWindow`, on the play screen's card) |

@@ -72,6 +72,7 @@ export type Session = {
 	focus: BasePart?, -- the far machine whose room is streamed in for them (Reach)
 	focusUntil: number?,
 	awayIn: number?, -- seconds the pay for the time away still waits at most (server/Away)
+	owed: { coins: number, left: number }?, -- coins behind the WELCOME BACK card's COLLECT (server/Away)
 	restricted: boolean, -- Roblox does not allow this player paid random items
 }
 

@@ -244,7 +244,15 @@ end)
 shoot("away", function(root, compact)
 	local AwayWindow = screen("AwayWindow")
 	local shares, total = load("WorkerPay").away(data, 31500, 300, 1.3)
-	AwayWindow.set({ seconds = 31500, coins = total, workers = shares })
+	AwayWindow.set({ seconds = 31500, coins = total, workers = shares, since = "0.6.0" })
+	local panel = AwayWindow.panel(root, compact, actions)
+	panel.draw(state)
+	Mock.step(1.5)
+	return panel
+end)
+shoot("away-nocrew", function(root, compact)
+	local AwayWindow = screen("AwayWindow")
+	AwayWindow.set({ seconds = 90000, coins = 0, workers = {}, since = "0.7.4" })
 	local panel = AwayWindow.panel(root, compact, actions)
 	panel.draw(state)
 	Mock.step(1.5)
@@ -648,7 +656,9 @@ shoot("loading", function(root, compact)
 end)
 shoot("menu", function(root, compact)
 	local _, controls = screen("Menu").build(root, compact, nothing)
-	controls.update(state, 3, 1)
+	local back = table.clone(state)
+	back.news = true
+	controls.update(back, 3, 1)
 	local view = controls.screen
 	if view then
 		view.fade.BackgroundTransparency = 1
