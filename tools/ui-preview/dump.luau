@@ -85,7 +85,7 @@ end
 local onPad = record(0, byRarity.Common[1], 0.6)
 local state = {
 	coins = data.coins, bagValue = 312, toyBonus = 0.12, bagVoxels = 410,
-	capsules = 2, capsuleToys = 1, fuses = 4, cannonTier = 0, cannonStage = 0, dropTier = 3, dropStage = 2, drops = 7,
+	clawStage = 2, rebirths = 0, run = 8240000, capsules = 2, capsuleToys = 1, fuses = 4, cannonTier = 0, cannonStage = 0, dropTier = 3, dropStage = 2, drops = 7,
 	tickets = 3, ticketLeft = 134, ticketEvery = 180, bagCores = { Legendary = 1, Rare = 2 }, capacity = Economy.Upgrades.bag.capacity[3], tier = data.tier,
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
 	special = { vip = { owned = true, room = 1125 }, prism = { owned = false, room = 1035 }, blackhole = { owned = true, room = 1e9 } }, load = 900,
@@ -454,11 +454,12 @@ end)
 shoot("changelog", function(root, compact)
 	return screen("Changelog").panel(root, compact, actions)
 end)
-for _, page in { "howto", "progress" } do
-	shoot(page, function(root, compact)
-		return screen("TitlePages")[page](root, compact, actions)
-	end)
-end
+shoot("howto", function(root, compact)
+	return screen("TitlePages").howto(root, compact, actions)
+end)
+shoot("progress", function(root, compact)
+	return screen("RoadWindow").panel(root, compact, actions)
+end)
 -- the server pays the toys' set rewards by itself
 load("Codex").payToys(state, load("Codex").build(Economy, toys, load("Tools").List, {}))
 shoot("book", function(root, compact)

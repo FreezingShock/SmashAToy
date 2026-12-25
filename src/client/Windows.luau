@@ -21,6 +21,7 @@ local Panels = require(script.Parent.Panels)
 local PlayerCard = require(script.Parent.PlayerCard)
 local RebirthWindow = require(script.Parent.RebirthWindow)
 local RewardsWindow = require(script.Parent.RewardsWindow)
+local RoadWindow = require(script.Parent.RoadWindow)
 local Shop = require(script.Parent.Shop)
 local StayWindow = require(script.Parent.StayWindow)
 local TitlePages = require(script.Parent.TitlePages)
@@ -73,7 +74,7 @@ local BUILD: { [string]: Build } = {
 	settings = Panels.settings,
 	player = PlayerCard.panel, -- another player's card, by their id
 	howto = TitlePages.howto, -- from the title screen
-	progress = TitlePages.progress,
+	progress = RoadWindow.panel, -- the road through the game, from the title screen and the guide card
 	changelog = Changelog.panel, -- from the title screen
 }
 
