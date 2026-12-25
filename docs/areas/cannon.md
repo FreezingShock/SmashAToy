@@ -34,7 +34,7 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 - 23 toys are drawn, up to 3,300 parts: they only slide during a round, everything that moves goes in one `BulkMoveTo` (`moveAll`), and a slow device moves half of them each frame. Shelf toys are built lighter (`VoxelGrid.display`).
 - Sliding toys wear no trait outline (`ToyModel.restless`): it was traced again all the time and trailed behind.
 - The camera stands far back with a narrow view: big toys and no row over another. Lower than about 12 studs, the front rows hide the back ones. The row plates match the power bar.
-- Played from the stand beside it (`src/server/PlayStand.luau`, claw card): PLAY (E) starts at once, ODDS (F, D-pad down) opens the window. A later "how many" picker goes in the menu's Plays card (`src/client/OddsWindow.luau`).
+- Played at the machine (`src/server/PlayPrompts.luau`, claw card), upgraded at the stand beside it: PLAY (E) starts at once, ODDS (F, D-pad down) opens the window. A later "how many" picker goes in the menu's Plays card (`src/client/OddsWindow.luau`).
 
 ## Gaps
 

@@ -65,7 +65,8 @@ local player, plot, last = game.player, game.plot, game.last
 local claw = ClawPlayer.new(player, plot)
 local session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
 local data = session.data
-local PlayStand = Mock.require(client:FindFirstChild("PlayStand"))
+local Plays = Mock.require(client:FindFirstChild("Plays"))
+local ToyMachines = Mock.require(Arcade.shared:FindFirstChild("ToyMachines"))
 local games = {}
 for _, name in { "ClawGame", "DropGame", "CannonGame" } do
 	games[name] = Mock.require(client:FindFirstChild(name))
@@ -79,10 +80,10 @@ Mock.step(0.5)
 local function flying(): any
 	return Mock.workspace:FindFirstChild("Inserting")
 end
--- asks the server for a play, standing at `stand`, and stops as soon as the thing is on its way
-local function begin(stand: string, message: string, payload: any?)
+-- asks the server for a play, standing at the machine `id`, and stops as soon as the thing is on its way
+local function begin(id: string, message: string, payload: any?)
 	table.clear(last)
-	game.goTo(plot:FindFirstChild(stand):FindFirstChild("PromptPoint").Position)
+	game.goTo(plot:FindFirstChild(ToyMachines.get(id).machine):FindFirstChild("PromptPoint", true).Position)
 	Mock.step(0.2)
 	game.toServer:FireServer(message, payload)
 	for _ = 1, 30 do
@@ -104,13 +105,13 @@ end
 local machineOf = { ClawGame = "ClawMachine", DropGame = "DropMachine", CannonGame = "CannonMachine" }
 local begins = { ticket = "aim", coin = "aim", capsule = "chute", fuse = "aim" }
 
-local function watch(kind: string, stand: string, name: string, message: string, payload: any?)
+local function watch(kind: string, id: string, name: string, message: string, payload: any?)
 	local way, played = Intake.Ways[kind], games[name]
 	local origin = plot:FindFirstChild(machineOf[name]):GetAttribute("Origin")
-	begin(stand, message, payload)
+	begin(id, message, payload)
 	check(played.phase() == "insert" and flying(), `the {kind} is on its way`)
 	local from = middle(flying())
-	check(near(from, plot:FindFirstChild(stand):GetAttribute("Origin").Position, 6), `the {kind} leaves its stand`)
+	check(near(from, origin * Intake.Floats[id], 3) and Plays.shown(id) == nil, `the {kind} that floated there leaves`)
 	check(player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed == 0, "the player stands still")
 	Mock.step(T.Fly)
 	check(near(middle(flying()), origin * way.at.Position, 0.6), `the {kind} comes to its opening`)
@@ -127,7 +128,7 @@ local function callOff(name: string)
 end
 
 local tickets = data.tickets
-watch("ticket", "TicketStand", "ClawGame", "play", 6)
+watch("ticket", "claw", "ClawGame", "play", 6)
 check(data.tickets == tickets and last.aim.item == "ticket", "the ticket goes in, and is not spent before the grab")
 check(claw.last.aim.deadline - Mock.now > Economy.Qte.aimTime - 0.2, "the insert takes nothing off the clock")
 callOff("ClawGame")
@@ -135,13 +136,13 @@ check(data.tickets == tickets, "and comes back when the game is called off")
 cleared("a ticket")
 
 -- called off on the way
-begin("TicketStand", "play", 6)
+begin("claw", "play", 6)
 callOff("ClawGame")
-check(data.tickets == tickets and plot:FindFirstChild("TicketStand"):FindFirstChild("Ticket"), "called off on the way: the ticket is on the stand again")
+check(data.tickets == tickets and Plays.shown("claw") == "ticket", "called off on the way: the ticket floats at the machine again")
 cleared("called off")
 
 -- a press skips it, and does nothing else
-begin("TicketStand", "play", 6)
+begin("claw", "play", 6)
 Mock.step(T.Skip)
 claw:press()
 check(games.ClawGame.phase() == "aim" and not flying(), "a press goes straight to the game")
@@ -151,7 +152,7 @@ callOff("ClawGame")
 cleared("skipped")
 
 -- the server let go by itself while the screen stood still
-begin("TicketStand", "play", 6)
+begin("claw", "play", 6)
 Mock.require(Arcade.server:FindFirstChild("ClawGame")).drop(session, { toy = 6, time = Mock.now })
 Mock.step(0.1)
 check(games.ClawGame.phase() == "drift" and not flying(), "the game goes along with a server that did not wait")
@@ -162,20 +163,20 @@ Mock.step(20)
 -- the last ticket, then coins
 data.tickets, session.dirty = 1, true
 Mock.step(0.3)
-begin("TicketStand", "play", 6)
+begin("claw", "play", 6)
 check(flying() and data.tickets == 1, "the last ticket goes in too")
 Mock.step(1)
 callOff("ClawGame")
 data.tickets, session.dirty = 0, true
 Mock.step(0.5)
-check(PlayStand.shown("tickets") == 0, "a bare stand")
-watch("coin", "TicketStand", "ClawGame", "play", 6)
+check(Plays.shown("claw") == "coin", "without tickets a coin floats there")
+watch("coin", "claw", "ClawGame", "play", 6)
 check(last.aim.item == "coin" and last.aim.fee > 0, "a play without tickets costs coins")
 callOff("ClawGame")
 cleared("a coin")
 
 local capsules = data.capsules
-watch("capsule", "CapsuleStand", "DropGame", "dropPlay")
+watch("capsule", "drop", "DropGame", "dropPlay")
 check(data.capsules == capsules - 1, "one capsule is paid")
 check(not flying(), "the capsule is in the machine")
 callOff("DropGame")
@@ -183,7 +184,7 @@ cleared("a capsule")
 
 ToyPad.finish(session)
 Mock.step(1)
-watch("fuse", "FuseStand", "CannonGame", "cannonPlay")
+watch("fuse", "cannon", "CannonGame", "cannonPlay")
 check(data.fuses == 4, "one fuse is paid")
 check(flying(), "the fuse stays in the breech")
 callOff("CannonGame")
@@ -191,7 +192,7 @@ cleared("a fuse")
 
 -- less motion: no flight at all
 Mock.require(client:FindFirstChild("Anim")).setReducedMotion(true)
-begin("CapsuleStand", "dropPlay")
+begin("drop", "dropPlay")
 check(games.DropGame.phase() == "chute" and not flying(), "with less motion the game starts right away")
 callOff("DropGame")
 

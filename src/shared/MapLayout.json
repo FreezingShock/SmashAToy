@@ -21,9 +21,9 @@
   ],
   "items": [
     { "id": "claw", "label": "Claw", "kind": "claw", "x": -41, "z": 22.5, "w": 12, "d": 8, "h": 17, "yaw": 90, "wall": "left" },
-    { "id": "capsules", "label": "Capsule stand", "kind": "tickets", "x": -38.4, "z": -9.66, "w": 3.6, "d": 3.6, "h": 8, "yaw": 90, "wall": "left" },
-    { "id": "fuses", "label": "Fuse stand", "kind": "tickets", "x": -32.4, "z": -32.11, "w": 3.6, "d": 3.6, "h": 8, "yaw": 90, "wall": "left" },
-    { "id": "tickets", "label": "Ticket stand", "kind": "tickets", "x": -36.1, "z": 13.52, "w": 3.6, "d": 3.6, "h": 8, "yaw": 90, "wall": "left" },
+    { "id": "claw-stand", "label": "Claw upgrade stand", "kind": "upgrade", "x": -35.6, "z": 13.4, "w": 4.2, "d": 2.6, "h": 9.4, "yaw": 90, "wall": "left" },
+    { "id": "drop-stand", "label": "Toy Drop upgrade stand", "kind": "upgrade", "x": -37.9, "z": -9.9, "w": 4.2, "d": 2.6, "h": 9.4, "yaw": 90, "wall": "left" },
+    { "id": "cannon-stand", "label": "Toy Cannon upgrade stand", "kind": "upgrade", "x": -31.9, "z": -32.35, "w": 4.2, "d": 2.6, "h": 9.4, "yaw": 90, "wall": "left" },
     { "id": "drop", "label": "Toy Drop", "kind": "drop", "x": -41, "z": 0, "w": 15, "d": 8, "h": 23, "yaw": 90, "wall": "left" },
     { "id": "keepers", "label": "Keepers", "kind": "keepers", "x": -44, "z": 39.5, "w": 10.4, "d": 5, "h": 15.5, "yaw": 90, "wall": "left" },
     { "id": "cannon", "label": "Toy Cannon", "kind": "cannon", "x": -38, "z": -22.5, "w": 14, "d": 14, "h": 20, "yaw": 90, "wall": "left" },

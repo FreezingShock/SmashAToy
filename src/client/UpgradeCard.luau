@@ -1,5 +1,5 @@
--- The card that upgrades whatever the player walks up to: the claw machine, Toy Drop, the Toy Cannon
--- and every gear stand by the workbench. The thing's own prompts (attribute UpgradeCard) say it is in
+-- The card that upgrades whatever the player walks up to: the stands beside the claw machine, Toy Drop and
+-- the Toy Cannon, and every gear stand by the workbench. The thing's own prompts (attribute UpgradeCard) say it is in
 -- reach, and Prompts leaves them to this. One layout for all of them, beside the thing on a computer
 -- and along the bottom on a phone, moving as every prompt does (PromptBody): what it is and what the next step makes it, what you get for it,
 -- how many of its steps are done, and two buttons, one step and as many as the coins reach.

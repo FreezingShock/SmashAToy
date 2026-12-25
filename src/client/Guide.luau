@@ -6,9 +6,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("MapLayout"))
-local PlayStandModels = require(Shared:WaitForChild("Models"):WaitForChild("PlayStandModels"))
-local PlayStands = require(Shared:WaitForChild("PlayStands"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
+local ToyMachines = require(Shared:WaitForChild("ToyMachines"))
 local TrailLooks = require(Shared:WaitForChild("TrailLooks"))
 local Walkways = require(Shared:WaitForChild("Walkways"))
 
@@ -160,7 +159,7 @@ local function toyOf(plot: Instance?): Model?
 	return toy and toy:FindFirstChild("Body") :: Model?
 end
 
--- What to light up at the goal: the claw machine, the counter with Penny, Rusty, or the way into the
+-- What to light up at the goal: the claw machine, its upgrade stand, the counter with Penny, Rusty, or the way into the
 -- Arcade. The smash pad's deck shows the way to it, and its toy takes over once the player is there. Loose parts glow stronger as a pile instead.
 local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
 	if to.kind == "grab" then
@@ -180,7 +179,9 @@ local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
 	local plot = map and map:FindFirstChild(`Plot{to.room}`)
 	if to.build then
 		return BuildButtons.model(to.build)
-	elseif to.target == "claw" or to.target == "clawUp" then
+	elseif to.target == "clawUp" then
+		return plot and plot:FindFirstChild(ToyMachines.get("claw").stand)
+	elseif to.target == "claw" then
 		return Machine.find(`Plot{to.room}`)
 	elseif to.target == "drop" then
 		return Machine.drop(`Plot{to.room}`)
@@ -198,8 +199,10 @@ local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
 	return bay and bay:FindFirstChild("Deck")
 end
 
-local STANDS = { claw = "tickets", drop = "capsules", cannon = "fuses" } -- shared/PlayStands, by the machine's prompt
-
+-- A toy machine reaches the ceiling, so the arrow for playing it hangs before its front: over what floats at
+-- its opening and over the play card
+local PLAYED = { claw = true, drop = true, cannon = true }
+local PLAY_ARROW = Vector3.new(0, 9, 8)
 local TAG_ROOM = 3.5 -- studs over a character's head for the name tag
 
 -- `to` nil puts everything out. Returns the top of what is lit, for the big arrow.
@@ -225,15 +228,10 @@ local function light(to: Goal?): Vector3?
 	if to and to.target == "door" then
 		return nil -- the arrow stays in the doorway, clear of the sign with the player's name
 	end
-	local played = if to then STANDS[to.target] else nil
-	if to and played then
-		-- the machine is lit, but the arrow hangs over the stand it is played from
-		local map = Workspace:FindFirstChild("Factories")
-		local plot = map and map:FindFirstChild(`Plot{to.room}`)
-		local stand = plot and plot:FindFirstChild(PlayStands.get(played).name)
-		local origin = stand and stand:GetAttribute("Origin")
+	if to and PLAYED[to.target] and model then
+		local origin = model:GetAttribute("Origin")
 		if origin then
-			return origin * Vector3.new(0, PlayStandModels.High, 0)
+			return origin * PLAY_ARROW
 		end
 	end
 	return top and top + Vector3.new(0, if to and to.target == "cart" then TAG_ROOM else 0, 0)

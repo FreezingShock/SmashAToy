@@ -348,8 +348,8 @@ local function actions(): Panels.Actions
 	}
 end
 
--- PLAY at a play stand: the same as the PLAY button of that machine's ODDS window
-function Hud.playStand(play: string)
+-- PLAY at a toy machine: the same as the PLAY button of that machine's ODDS window
+function Hud.playMachine(play: string)
 	if not state or state.playing then
 		return
 	end

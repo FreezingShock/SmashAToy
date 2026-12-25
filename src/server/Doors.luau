@@ -38,18 +38,18 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				Sales.sell(session, (plot.prompts.sell.Parent :: BasePart).Position)
 			end
 		end)
-		-- a play stand: its first button plays at once, its second opens the machine's ODDS window
+		-- a toy machine: its first button plays at once, its second opens its ODDS window
 		for play, message in { claw = "openMachine", drop = "openDrop", cannon = "openCannon" } do
 			plot.prompts[play].Triggered:Connect(function(player)
 				local session = owner(player)
 				if session and not session.game then
-					send(player, "playStand", { play = play })
+					send(player, "playMachine", { play = play })
 				end
 			end)
 			plot.prompts[play .. "Odds"].Triggered:Connect(function(player)
 				local session = owner(player)
 				if session and not session.game then
-					send(player, message) -- the cannon's stand is only there once it is built
+					send(player, message) -- the cannon can only be reached once it is built
 				end
 			end)
 		end

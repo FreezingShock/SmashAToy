@@ -114,7 +114,7 @@ end
 -- walks up, opens the ODDS window from the stand and plays from it
 function ClawPlayer.start(self, _tier: number?)
 	self.last, self.picked = {}, nil
-	local point = self:find("TicketStand"):FindFirstChild("PromptPoint")
+	local point = self:find("ClawMachine"):FindFirstChild("PromptPoint", true)
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("ClawOdds").Triggered:Fire(self.player)
 	Mock.step(0.3)
@@ -137,7 +137,7 @@ end
 -- walks up to Toy Drop and drops a capsule; the chute sweeps after it
 function ClawPlayer.startDrop(self)
 	self.last = {}
-	local point = self:find("CapsuleStand"):FindFirstChild("PromptPoint")
+	local point = self:find("DropMachine"):FindFirstChild("PromptPoint", true)
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("DropOdds").Triggered:Fire(self.player)
 	Mock.step(0.3)
@@ -149,7 +149,7 @@ end
 
 function ClawPlayer.startCannon(self)
 	self.last = {}
-	local point = self:find("FuseStand"):FindFirstChild("PromptPoint")
+	local point = self:find("CannonMachine"):FindFirstChild("PromptPoint", true)
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("CannonOdds").Triggered:Fire(self.player)
 	Mock.step(0.3)

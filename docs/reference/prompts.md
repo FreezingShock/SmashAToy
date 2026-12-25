@@ -51,7 +51,7 @@ Give the rows different `KeyboardKeyCode` and `GamepadKeyCode` (Roblox offers on
 
 The card wears the game's drawn pixel border (the `card` picture). Set `PromptRarity` to a rarity
 name on a prompt and it shows that rarity on its own pixel plate, with the border, pointer and key
-skirt in the same color. The claw machine's prompt gets it from `World.skinClaw`, so it always
+skirt in the same color. The prompts at the claw machine and its stand get it from `World.skinClaw`, so it always
 matches the machine.
 
 ## Keycap

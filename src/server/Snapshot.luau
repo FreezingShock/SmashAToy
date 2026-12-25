@@ -19,7 +19,7 @@ local Conveyor = require(Server.Conveyor)
 local Rewards = require(Server.Features.Rewards)
 local KeeperShelf = require(Server.KeeperShelf)
 local Loose = require(Server.Loose)
-local PlayStand = require(Server.PlayStand)
+local PlayPrompts = require(Server.PlayPrompts)
 local Npcs = require(Server.Npcs)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
@@ -27,6 +27,7 @@ local Tickets = require(Server.Tickets)
 local ToyList = require(Server.ToyList)
 local ToyPad = require(Server.ToyPad)
 local World = require(Server.World)
+local UpgradeStand = require(Server.UpgradeStand)
 
 type Session = Sessions.Session
 
@@ -99,7 +100,8 @@ function Snapshot.send(session: Session)
 		end
 	end
 	Conveyor.show(session.plot, data.stash, toys, session.from, session.fromRecord)
-	PlayStand.price(session.plot.prompts, data)
+	PlayPrompts.price(session.plot.prompts, data)
+	UpgradeStand.price(session.plot.model, data)
 	-- the bags that are not bought with coins, by id: what each holds for this player, and whether it is theirs
 	local special = {}
 	for _, bag in Bags.Special do
