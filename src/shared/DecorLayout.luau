@@ -85,11 +85,6 @@ local function middle(put)
 	put("plant_topiary", 17, 22.5, 0)
 	put("plant_leafy", 16, -22.5, 70)
 	-- between the two shops
-	put("rug_long", -41, 0)
-	put("bench_cushion_berry", -37, 22.5, 180)
-	put("bench_cushion_sea", -37, -22.5, 0)
-	put("plant_leafy", -50, 22.5, 15)
-	put("plant_cactus", -50, -22.5, -20)
 
 	-- west lounge: the benches themselves are hallItems in MapLayout.json
 	put("rug_round_pink", -167, 0)

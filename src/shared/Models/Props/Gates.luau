@@ -83,21 +83,39 @@ local function pix(rows: { string }, color: { number }, x: number, pixel: number
 end
 
 -- the step under the spawn pad (server/SpawnPad, whose plate tops out at 0.2) and a runner to each
--- gate, `west` and `east` studs from the pad's middle
-local function step(winter: boolean, west: number, east: number): { any }
+-- gate. East it stops `east` studs from the pad's middle. West it goes on past the gate, splits left
+-- and right between the shops and the pad, and turns along the belt to each shop's open front.
+local function step(winter: boolean, east: number): { any }
 	local s = Kit.new()
 	if winter then
 		s.cyl("StepSnow", "y", 0, 0.07, 0, 0.04, 25, Winter.SNOW[1], Kit.SOFT)
 	end
 	s.cyl("StepGlow", "y", 0, 0.095, 0, 0.03, 23, Kit.PINK, Kit.NEON)
 	s.cyl("Step", "y", 0, 0.115, 0, 0.03, 22.2, { 34, 30, 92 }, Kit.SOFT)
-	for _, run in { { -1, west }, { 1, east } } do
-		local side, to = run[1], run[2]
-		local from = 12.6
-		s.box("Runner", side * (from + to) / 2, 0.09, 0, to - from, 0.04, 9, if winter then { 150, 24, 52 } else { 74, 40, 130 }, Kit.CLOTH)
-		for _, edge in { -1, 1 } do
-			s.box("RunnerEdge", side * (from + to) / 2, 0.11, edge * 4.7, to - from, 0.04, 0.4, Kit.GOLD, Kit.NEON)
+	local cloth = if winter then { 150, 24, 52 } else { 74, 40, 130 }
+	-- both by their corners: x0 to x1, z0 to z1
+	local function runner(x0: number, x1: number, z0: number, z1: number)
+		s.box("Runner", (x0 + x1) / 2, 0.09, (z0 + z1) / 2, x1 - x0, 0.04, z1 - z0, cloth, Kit.CLOTH)
+	end
+	local function edge(x0: number, x1: number, z0: number, z1: number)
+		s.box("RunnerEdge", (x0 + x1) / 2, 0.11, (z0 + z1) / 2, x1 - x0, 0.04, z1 - z0, Kit.GOLD, Kit.NEON)
+	end
+	runner(12.6, east, -4.5, 4.5)
+	edge(12.6, east, -4.9, -4.5)
+	edge(12.6, east, 4.5, 4.9)
+	runner(-37.5, -12.6, -4.5, 4.5)
+	runner(-46.5, -37.5, -25.4, 25.4) -- the crossbar
+	edge(-46.9, -46.5, -20.2, 20.2)
+	for _, side in { -1, 1 } do
+		local function mirrored(draw: (number, number, number, number) -> (), x0: number, x1: number, z0: number, z1: number)
+			draw(x0, x1, math.min(side * z0, side * z1), math.max(side * z0, side * z1))
 		end
+		mirrored(runner, -76, -46.5, 20.6, 25.4) -- along the belt, to the shop's way in
+		mirrored(edge, -37.1, -12.6, 4.5, 4.9)
+		mirrored(edge, -37.5, -37.1, 4.5, 25.4)
+		mirrored(edge, -76, -37.1, 25.4, 25.8)
+		mirrored(edge, -76, -46.5, 20.2, 20.6)
+		mirrored(edge, -76.4, -76, 20.2, 25.8)
 	end
 	return s.parts
 end
@@ -111,8 +129,8 @@ function Gates.props(add: (string, string, { any }) -> ())
 	end
 	add("gate_smash", "Big Smash sign", sign(false, "BIG SMASH", Kit.GREEN, { { rows = Art.star, colors = Art.colors, x = -5.2, pixel = 0.34 } }))
 	add("winter_gate_tree", "Tree sign", sign(true, "THE TREE", Kit.GREEN, { pix(PIXEL.tree, Kit.GREEN, -5.2, 0.5) }))
-	add("spawn_step", "Spawn step", step(false, 27, 23.5)) -- east, the Big Smash's rug begins
-	add("winter_spawn_step", "Spawn step", step(true, 27, 27))
+	add("spawn_step", "Spawn step", step(false, 23.5)) -- east, the Big Smash's rug begins
+	add("winter_spawn_step", "Spawn step", step(true, 27))
 end
 
 return Gates

@@ -18,7 +18,7 @@ Area card: [map](../areas/map.md).
 
 ## The middle
 
-Nate picked "two big gates" (2026-12-25): the spawn pad on a low step, a runner each way, a gate west to SHOPS and east to BIG SMASH (winter: THE TREE), no floor arrows. A gate's posts and its sign are separate props (`Models/Props/Gates`), so the goal trail walks under the sign. Winter's version has candy canes, snow and icicles. The two pedestals facing the pad have little pines; every empty pedestal shows the outline of a player.
+Nate picked "two big gates" (2026-12-25): the spawn pad on a low step, a runner each way (west it splits past the gate and runs along the belt to both shop fronts, Nate), a gate west to SHOPS and east to BIG SMASH (winter: THE TREE), no floor arrows. A gate's posts and its sign are separate props (`Models/Props/Gates`), so the goal trail walks under the sign. Winter's version has candy canes, snow and icicles. The two pedestals facing the pad have little pines; every empty pedestal shows the outline of a player.
 
 ## Teleport
 

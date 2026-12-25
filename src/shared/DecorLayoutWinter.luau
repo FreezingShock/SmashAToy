@@ -25,9 +25,7 @@ local function plaza(put: Put)
 		put("winter_gate_post", x, -Gates.POSTS)
 	end
 	for _, s in { -1, 1 } do
-		-- between the two shops
-		put("winter_bench_red", -41, s * 22.6, if s > 0 then 180 else 0)
-		put("winter_fern_pot", -52.6, s * 22.4, s * 15)
+		-- past the shops (the path to their fronts runs between the gate and here)
 		put("winter_fern_pot_blue", -95.6, s * 22.4, s * 40)
 	end
 	-- the Great Tree, benches facing it from both sides
