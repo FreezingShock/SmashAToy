@@ -28,6 +28,9 @@ local function place(parent: Instance, id: string, at: CFrame): Model
 		if part:IsA("BasePart") then
 			if winter then
 				part.CastShadow = false
+				if not part.CanCollide then -- nothing to walk into, so nothing for a ray to look at either
+					part.CanTouch, part.CanQuery = false, false
+				end
 			end
 			if part:GetAttribute("Role") == "bulb" then -- client/WinterFx fades these in turn
 				bulbs += 1
