@@ -103,14 +103,21 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		position = UDim2.fromOffset(L.pad, barTop), textSize = if compact then 17 else 27 }, actions.back)
 	back.root.Name, back.root.ZIndex = "PageBack", 4
 	local buyWidth, cartWidth = if compact then 190 else 300, if compact then 136 else 220
-	local priceLine: GuiObject? = nil
-	local function showPrice(text: string)
-		if priceLine then
-			priceLine:Destroy()
+	local priceLines: { GuiObject } = {}
+	-- up to two lines, one over the other: side by side they would run under the buttons
+	local function showPrice(lines: { string })
+		for _, line in priceLines do
+			line:Destroy()
 		end
-		priceLine = Struck.text({ Name = "Price", Position = UDim2.fromOffset(L.pad + (if compact then 96 else 172), barTop), FontFace = Theme.Fonts.body,
-			Size = UDim2.fromOffset(width - buyWidth - cartWidth - L.pad * 2 - (if compact then 116 else 204), L.button), Text = text,
-			TextSize = if compact then 11 else 17, TextColor3 = C.soft, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = root })
+		table.clear(priceLines)
+		local size = if compact then 11 else 17
+		local high = if #lines > 1 then size + 5 else L.button
+		for i, text in lines do
+			table.insert(priceLines, Struck.text({ Name = "Price" .. i, FontFace = Theme.Fonts.body,
+				Position = UDim2.fromOffset(L.pad + (if compact then 96 else 172), barTop + (L.button - high * #lines) // 2 + (i - 1) * high),
+				Size = UDim2.fromOffset(width - buyWidth - cartWidth - L.pad * 2 - (if compact then 116 else 204), high), Text = text,
+				TextSize = size, TextColor3 = C.soft, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = root }))
+		end
 	end
 	local cart = Ui.button({ parent = root, face = "cyan", text = "ADD TO CART", icon = "cart", together = true, glow = false, size = UDim2.fromOffset(cartWidth, L.button),
 		position = UDim2.fromOffset(width - L.pad - buyWidth - cartWidth - (if compact then 8 else 14), barTop), textSize = if compact then 14 else 23 }, function()
@@ -356,14 +363,15 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		local open = status == "ok" or forFriend
 		if open then
 			local line = if forFriend then "Gifts cost the normal price." elseif saving > 0 then `{note}. {Rich.paint(`You save {saving}%`, C.green)}` else note
-			-- a saving takes the card's one line, so the page is where Roblox Plus shows beside it
+			local lines = { line }
+			-- a saving takes the card's one line, so the page is where Roblox Plus shows under it
 			local before = Prices.before(item)
 			if before and saving > 0 and not forFriend then
-				line ..= `. {Rich.paint(`{DealCard.robux(before)} without Roblox Plus`, C.blue)}`
+				table.insert(lines, Rich.paint(`{DealCard.robux(before)} without Roblox Plus`, C.blue))
 			end
-			showPrice(line)
+			showPrice(lines)
 		else
-			showPrice("")
+			showPrice({})
 		end
 		cart.root.Visible = open and not forFriend
 		buy.root.Visible = open

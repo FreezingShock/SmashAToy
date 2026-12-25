@@ -59,8 +59,12 @@ local function prop(place: DecorLayout.Place): Box?
 	for _, part in Catalog.get(place.id).parts do
 		local size, pos = part.size, part.pos
 		if part.collide ~= false and pos[2] + size[2] / 2 > 0.8 and pos[2] - size[2] / 2 < 5 then
-			x0, x1 = math.min(x0, pos[1] - size[1] / 2), math.max(x1, pos[1] + size[1] / 2)
-			z0, z1 = math.min(z0, pos[3] - size[3] / 2), math.max(z1, pos[3] + size[3] / 2)
+			-- a turned part reaches farther than its own width: the Big Smash's steps are four crossed slabs
+			local turn = math.rad(if part.rot then part.rot[2] else 0)
+			local c, s = math.abs(math.cos(turn)), math.abs(math.sin(turn))
+			local w, d = (size[1] * c + size[3] * s) / 2, (size[1] * s + size[3] * c) / 2
+			x0, x1 = math.min(x0, pos[1] - w), math.max(x1, pos[1] + w)
+			z0, z1 = math.min(z0, pos[3] - d), math.max(z1, pos[3] + d)
 		end
 	end
 	if x0 > x1 then
@@ -82,7 +86,7 @@ local function hall(): { Box }
 			table.insert(out, b)
 		end
 	end
-	for _, spec in Layout.hallItems do
+	for _, spec in DecorLayout.hallItems() do
 		if spec.kind == "shop" then
 			-- open at the front, with an aisle between the stands up to the counter
 			local out_ = if spec.yaw == 0 then 1 else -1

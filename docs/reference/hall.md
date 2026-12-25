@@ -13,7 +13,7 @@ Area card: [map](../areas/map.md).
 - Ceilings are non-colliding, tagged `Roof`. Fittings stay above y 22. Hung decoration comes down to y 13, never over a shop (they reach into the truss at x -66).
 - Decoration is scenery: nothing in it sells or opens, and no machine is on display (Nate). Props are catalog models (`Models/Props`), placed by `DecorLayout`; the centrepiece is at x 44. `tests/decor` keeps the belt, Arcade doors, spawn, cast and shop walks clear.
 - Walls and floors get their look from `Surfaces`: thin non-colliding layers on plain parts, built-in materials only. Art goes between pilasters, y 3.5 to 12.
-- The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
+- The shops are 40×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`. Items go in price order down the left wall, across the back dais and up the right; what has no coin price stands on the round stages. A stand buys on the spot (sums in `shared/ShopBuy`), the counter still opens the buy screen.
 - Waiting toys: [the ceiling line](ceiling-line.md).
 
 ## Teleport

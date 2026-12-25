@@ -12,7 +12,7 @@
 --   LookAt                  the point it turns to while standing
 --   Status                  a line over its head: what it is doing, or why it cannot
 --   Pay, PayAt, PaySeq      the last coins it earned; PaySeq counts them
---   Prize, PrizeRarity, PrizeSeq   the last toy it won at a machine
+--   Prize, PrizeRarity, PrizeSeq   the last toy it won at a machine, and PrizeRoll, the rare roll of that go or ""
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -528,6 +528,7 @@ local function machine(id: string): (Turn) -> ()
 			if prize then
 				bot.state:SetAttribute("Prize", prize.name)
 				bot.state:SetAttribute("PrizeRarity", prize.rarity)
+				bot.state:SetAttribute("PrizeRoll", prize.roll or "")
 				count(bot, "PrizeSeq")
 				work(bot, "cheer", 2.5, nil, Workspace:GetServerTimeNow())
 			end

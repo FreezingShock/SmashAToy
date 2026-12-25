@@ -6,6 +6,7 @@ local Drop = require(Shared:WaitForChild("Drop"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
 
+local DiceOdds = require(script.Parent.DiceOdds)
 local OddsWindow = require(script.Parent.OddsWindow)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
@@ -52,23 +53,19 @@ local KIND: OddsWindow.Kind = {
 			{ title = "In the two star cups, at the ends", color = C.gold, note = "A star cup's toy always has a trait.", lines = Odds.starTraits() },
 		}
 	end,
-	cards = function()
-		local list = {}
-		for i, line in Odds.dropCards() do
-			local card = Economy.Drop.deck[i]
-			list[i] = { id = `card_{card.id}`, name = card.name, icon = if card.id == "none" then "drift_none" elseif card.id == "gold" then "drop_gold" else `drop_{card.id}`, line = line }
-		end
-		return list, {
-			{ note = `{Economy.Drop.cards} cards change the board. Without wind a bounce goes left or right as often; each wind card moves that by {math.round(Economy.Drop.gust * 100)} points. A perfect nudge always works, a good one {math.round(Economy.Drop.goodChance * 100)}% of the time.` },
-		}
+	-- the faces of this player's own dice, which better dice change
+	cards = function(state)
+		local rules = Economy.Drop
+		return DiceOdds.cards(state, "drop", "before the capsule falls",
+			`Without wind a bounce goes left or right as often, and each gust moves that by {math.round(rules.gust * 100)} points. A shuffle moves all toys one cup over, Gold Pegs lights {rules.dicePegs} more, and an Extra Push is one more nudge. A perfect nudge always works, a good one {math.round(rules.goodChance * 100)}% of the time.`)
 	end,
 	parts = function()
 		return {
 			{ id = "how", title = "How it goes", color = C.blue, icon = "play", blocks = { { rows = {
 				{ "drop_cups_right", "Seven toys wait in the cups. You win the one you land on." },
-				{ "drop_wind_right", `{Economy.Drop.cards} cards change the board: wind, toys moving, gold pegs.` },
+				{ "luck", "Your dice change the board: wind, toys moving, gold pegs, more pushes, and rare rolls." },
 				{ "drop_gold", `Every gold peg you hit adds {math.round(Economy.Drop.pegValue * 100)}% value.` },
-				{ "play", `Nudge {Economy.Drop.nudges} times as the ring closes to steer the bounce.` },
+				{ "play", `Nudge {Economy.Drop.nudges} times, or more with Extra Push, as the ring closes to steer the bounce.` },
 				{ "capsule", `A capsule comes from every {Economy.Drop.every} toys you smash. Capsules are never sold.` },
 			} } } },
 		}

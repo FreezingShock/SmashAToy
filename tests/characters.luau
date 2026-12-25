@@ -260,10 +260,10 @@ do
 
 	-- an answer that opens a screen; the display by the camera steps out of the shot meanwhile
 	local max = hall:FindFirstChild("Character_keeper_tools")
-	local rocket = Mock.workspace:FindFirstChild("Stand_rocket", true)
+	local station = Mock.workspace:FindFirstChild("MaxStation", true) -- the BUY MAX pad, by the camera
 	local function faded(): (number, number)
 		local out, all = 0, 0
-		for _, d in rocket:GetDescendants() do
+		for _, d in station:GetDescendants() do
 			if d:IsA("BasePart") then
 				all += 1
 				out += if d.LocalTransparencyModifier == 1 then 1 else 0
@@ -291,7 +291,7 @@ do
 	talkTo(max)
 	Mock.step(1)
 	local out, all = faded()
-	check(out == all, `the rocket stand is out of Max's shot, hid {out} of {all}`)
+	check(all > 0 and out == all, `the BUY MAX station is out of Max's shot, hid {out} of {all}`)
 	buttonNamed("Leave").Activated:Fire()
 	Mock.step(0.5)
 	check(faded() == 0, "and is back afterwards")

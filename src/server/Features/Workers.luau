@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local DiceKinds = require(Shared.DiceKinds)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
@@ -142,7 +143,7 @@ function WorkerDesk.init()
 				elseif id == "drop" then DropGame.auto(session)
 				else CannonGame.auto(session)
 			if won then
-				toast(session.player, `{name} won you a {won.name}!`, "good", { kind = "crewWin", toy = won.toy, trait = won.trait, rarity = won.rarity })
+				toast(session.player, if won.roll then `{name} rolled a {(DiceKinds.roll(won.roll) :: DiceKinds.Roll).name} and won you a {won.name}!` else `{name} won you a {won.name}!`, "good", { kind = "crewWin", toy = won.toy, trait = won.trait, rarity = won.rarity })
 			end
 			return won
 		end,
