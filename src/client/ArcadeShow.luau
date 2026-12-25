@@ -53,6 +53,8 @@ local MINDS: { [string]: { string } } = {
 	walls = { "trim", "art" }, signs = { "chute", "bench", "bags", "claw", "shelves" }, smash = { "pad" }, bench = { "bench", "bags", "buyer" }, sell = { "sell" },
 	collection = { "shelves" }, workers = { "zone1", "zone2", "zone3", "zone4" }, decor = { "plants", "claw", "drop", "cannon", "shelves" }, table = { "blueprint" },
 }
+-- the machines that winter lays snow on, and the things they are
+local MACHINES = { ClawMachine = "claw", DropMachine = "drop", CannonMachine = "cannon" }
 local AREAS = { "table" }
 for _, part in Stages.List do
 	table.insert(AREAS, part.id)
@@ -222,6 +224,10 @@ local function piecesOf(room: Room, area: string, stage: number): { [string]: Lo
 	local plot = room.plot
 	local light = Pace.light()
 	local function find(name: string): { Looks.Source }
+		if area == "decor" then -- the toy machines and what runs over them (ArcadePieces/Winter)
+			local id = MACHINES[name]
+			return if id and not Unbuilt.stands(plot, id) then {} else Looks.whole(plot:FindFirstChild(name), room.frame:Inverse())
+		end
 		local found = {}
 		for _, entry in live(collect(room)[area]) do
 			if entry.source.name == name then
@@ -260,6 +266,12 @@ local function keyOf(room: Room, area: string): string
 	if area == "table" then
 		for _, part in Stages.List do
 			key ..= room.stage[part.id] or 1
+		end
+	end
+	if area == "decor" and Winter.enabled then
+		for name in MACHINES do -- another machine has another top
+			local machine = room.plot:FindFirstChild(name)
+			key ..= if machine then `{machine:GetAttribute("Look")}{#machine:GetChildren()}` else "?"
 		end
 	end
 	for _, id in MINDS[area] or {} do
@@ -694,6 +706,28 @@ local function release(room: Room)
 	end
 end
 
+-- A claw machine's roof is hidden while you play it from above, and a whole machine while it turns into its next one;
+-- the snow on it goes with it.
+local function hideTops(room: Room)
+	local gone: { [string]: boolean } = {}
+	for name in MACHINES do
+		local machine = room.plot:FindFirstChild(name)
+		local top = machine and (machine:FindFirstChild("Top") or machine)
+		for _, part in if top then top:GetChildren() else {} do
+			if part:IsA("BasePart") and part.Name ~= "PromptPoint" then
+				gone[name] = part.LocalTransparencyModifier > 0.5
+				break
+			end
+		end
+	end
+	for _, placed in room.placed.decor or {} do
+		local on = placed.piece.on
+		if on then
+			placed.part.LocalTransparencyModifier = if gone[on] then 1 else 0
+		end
+	end
+end
+
 -- a light snowfall in your own Arcade, until its roof has been upgraded
 local snowing: Room? = nil
 local function snowfall()
@@ -749,6 +783,9 @@ local function check()
 		end
 		release(room)
 		if room.near then
+			if Winter.enabled then
+				hideTops(room)
+			end
 			for _, area in AREAS do
 				local key = keyOf(room, area)
 				if not room.busy[area] and room.keys[area] ~= key then

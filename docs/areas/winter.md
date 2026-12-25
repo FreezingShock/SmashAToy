@@ -18,7 +18,8 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 - The hall's snow, ice and lights are about 6,200 parts, 4,100 with the four meshes in.
 - In an Arcade winter is the look of the Classic stage, drawn on each screen: buying a stage for a part melts that part's winter and no other's. The entrance is the hall's and stays snowy.
 - An Arcade's snow keeps off the way in, the smash pad, rugs, buttons and places to stand (`KEEP`, `SPOTS` in `ArcadePieces/Winter`). Something new on the floor there needs a line in it.
-- At most 1,800 pieces in an Arcade, about 900 with the meshes; phones and slow devices skip the `fine` ones. An entrance has at most 200.
+- The toy machines' snow is measured from the machine that stands there (`tops`): only free, flat cells, so a new look needs nothing. It hides with a claw machine's roof while you play. The Mythic cannon has almost none, because clouds fill its top.
+- At most 1,850 pieces in an Arcade, about 950 with the meshes; phones and slow devices skip the `fine` ones. An entrance has at most 200.
 - No two faces in one plane: `tests/winter_kit` tries every shape with 12 seeds.
 
 ## Files

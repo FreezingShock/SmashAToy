@@ -57,6 +57,20 @@ function Looks.areaOf(room: Instance, object: Instance): string?
 	return if top == object then nil else sort(top.Name, (object.Parent :: Instance).Name, object.Name)
 end
 
+-- Every part of a thing that stands in the room and is no area of its own, such as a toy machine; `still` are the
+-- solid ones that keep their place (a claw machine's roof is a model of its own, Top). `back` is the room's frame, inverted.
+function Looks.whole(thing: Instance?, back: CFrame): { Source }
+	local list: { Source } = {}
+	for _, part in if thing then thing:GetDescendants() else {} do
+		if part:IsA("BasePart") and part.Transparency < 0.98 then
+			local plain = (part.Parent == thing or (part.Parent :: Instance).Name == "Top") and part:IsA("Part") and part.Shape == Enum.PartType.Block
+			table.insert(list, { name = part.Name, at = back * part.CFrame, size = part.Size, color = part.Color, material = part.Material.Name,
+				still = plain and part.Transparency < 0.1 and part:GetAttribute("Anim") == nil })
+		end
+	end
+	return list
+end
+
 -- repainting ----------------------------------------------------------------------------------------------
 
 local PAINT = {} :: { [string]: { [number]: { [string]: any } } }

@@ -11,10 +11,11 @@ export type Piece = {
 	pivot: Vector3?, phase: number?, -- what an orbiting piece goes round; where in its cycle it starts
 	fine: boolean?, -- small stuff that a weak phone leaves out
 	kind: string?, -- winter's pieces: what each does when it melts (shared/WinterKit)
+	on: string?, -- the machine it lies on: it hides when that does
 	mesh: string?, -- a model in ReplicatedStorage.Assets, stretched to `size`
 }
 export type Paint = { color: Color3?, material: string?, shine: number?, hide: boolean? }
-export type Source = { name: string, at: CFrame, size: Vector3, color: Color3, material: string }
+export type Source = { name: string, at: CFrame, size: Vector3, color: Color3, material: string, still: boolean? }
 
 local colors: { [string]: Color3 } = {}
 function Kit.hex(code: string): Color3

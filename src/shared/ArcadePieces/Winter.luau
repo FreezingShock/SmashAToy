@@ -43,11 +43,11 @@ local KEEP: { { number } } = {
 	{ 18.5, -20, 29, -8, 0.9 }, { 20.5, -8.5, 27.5, 0, 0 }, -- the rebirth gate
 	{ 26.4, 10.6, 33.8, 16.4, 0.7 }, { 28, 5.5, 32, 11, 0 }, -- the Blueprint Table
 	{ 23.5, 23.5, 48, 48, 0 }, -- the sell stand
-	{ -40.4, 41, -9, 48, 0 }, { -38, 33.5, -10, 42, 0 }, { 8, 40.5, 27, 48, 0 }, { 9.5, 33.5, 24, 42, 0 }, -- the workbench and the gear
+	{ -40.4, 41, -9, 48, 0 }, { -38, 37.4, -10, 42, 0 }, { 8, 40.5, 27, 48, 0 }, { 9.5, 37.4, 24, 42, 0 }, -- the workbench and the gear
 	{ -47, 33.4, -41.4, 45.4, 0.9 }, -- the keepers' corner
 }
 -- buttons and prompts: { x, z }, bare for this far
-local SPOTS, BARE = { { 0, 26 }, { 26, 26 }, { -21.5, 12 }, { 37, 3 }, { 20, 27.5 }, { -20, 27 }, { 31, -31.5 }, { 19.8, 38.5 }, { 10, 27.5 }, { -34, 37 }, { -10, 27.5 }, { -9.5, 37 }, { -27, -15 }, { 24, -3.5 } }, 2.3
+local SPOTS, BARE = { { 0, 26 }, { 26, 26 }, { -21.5, 12 }, { 37, 3 }, { 20, 27.5 }, { -20, 27 }, { 31, -31.5 }, { 19.8, 38.5 }, { 10, 27.5 }, { -34, 37 }, { -24.5, 36.5 }, { 13.2, 37 }, { -10, 27.5 }, { -9.5, 37 }, { -27, -15 }, { 24, -3.5 } }, 2.3
 
 -- The snow's depth in studs at a spot of the floor; 0 is bare floor.
 function Look.ground(x: number, z: number): number
@@ -367,7 +367,76 @@ function Look.workers(pen: Pen, find: Find)
 	signs(pen, find("SignBoard"), 300, 0)
 end
 
-function Look.decor(pen: Pen)
+-- Snow on a thing's own flat tops, whatever shape it has: only cells with nothing standing on them, right to where
+-- the next part begins. `over` is what runs above it.
+local ROOM, MOVES, LIP = 1.15, 0.5, 0.17 -- studs that must be free over a cell, how far a moving part may swing, and how far snow hangs over
+function Look.tops(pen: Pen, list: { Kit.Source }, over: { Kit.Source }, from: number)
+	local boxes: { { Vector3 | boolean } } = {}
+	local sizes: { [Kit.Source]: Vector3 } = {}
+	for k, group in { list, over } do
+		for _, source in group do
+			local f, s = source.at, source.size
+			local x, y, z = f.XVector * s.X, f.YVector * s.Y, f.ZVector * s.Z
+			local half = V(math.abs(x.X) + math.abs(y.X) + math.abs(z.X), math.abs(x.Y) + math.abs(y.Y) + math.abs(z.Y), math.abs(x.Z) + math.abs(y.Z) + math.abs(z.Z)) / 2
+			sizes[source] = half * 2
+			local more = if k == 2 or source.still then 0.03 else MOVES
+			table.insert(boxes, { source.at.Position - half - V(more, 0, more), source.at.Position + half + V(more, 0, more) })
+		end
+	end
+	for _, source in list do
+		local size, pos = sizes[source], source.at.Position
+		local top = pos.Y + size.Y / 2
+		local square = math.max(math.abs(source.at.XVector.X), math.abs(source.at.XVector.Z)) > 0.999 and math.abs(source.at.YVector.Y) > 0.999
+		if not source.still or not square or top < from or size.X < 1.1 or size.Z < 1.1 or size.X * size.Z < 3 then
+			continue
+		end
+		local wide, deep = size.X + LIP * 2, size.Z + LIP * 2
+		local nx, nz = math.floor(wide / (if wide < 3.5 then 0.42 else 0.7) + 0.5), math.floor(deep / (if deep < 3.5 then 0.42 else 0.7) + 0.5)
+		local cx, cz = wide / nx, deep / nz
+		local near = {}
+		for _, box in boxes :: { any } do
+			if box[2].Y > top + 0.02 and box[1].Y < top + ROOM and box[1].X < pos.X + wide / 2 and box[2].X > pos.X - wide / 2 and box[1].Z < pos.Z + deep / 2 and box[2].Z > pos.Z - deep / 2 then
+				table.insert(near, box)
+			end
+		end
+		local free = {}
+		for i = 1, nx do
+			for j = 1, nz do
+				local x0, z0 = pos.X - wide / 2 + (i - 1) * cx, pos.Z - deep / 2 + (j - 1) * cz
+				local open = true
+				for _, box in near do
+					open = open and (box[1].X >= x0 + cx or box[2].X <= x0 or box[1].Z >= z0 + cz or box[2].Z <= z0)
+				end
+				free[i * 100 + j] = open
+			end
+		end
+		for layer = 1, 2 do
+			for n, r in WinterKit.cover(nx, nz, function(i, j)
+				if layer == 1 then
+					return free[i * 100 + j]
+				end
+				-- heaped up away from the edges, and not everywhere
+				return free[i * 100 + j] and free[(i - 1) * 100 + j] and free[(i + 1) * 100 + j] and (nz < 4 or free[i * 100 + j - 1] and free[i * 100 + j + 1]) and math.noise((pos.X + i * cx) / 3, top, (pos.Z + j * cz) / 3) > -0.15
+			end) do
+				local low, tall = if layer == 1 then -0.03 else 0.58, if layer == 1 then 0.61 else 0.45
+				table.insert(pen.out, { at = at(pos.X - wide / 2 + (r[1] + r[3] - 1) / 2 * cx, top + low + tall / 2, pos.Z - deep / 2 + (r[2] + r[4] - 1) / 2 * cz), size = V((r[3] - r[1] + 1) * cx, tall, (r[4] - r[2] + 1) * cz),
+					color = Winter.color(Winter.SNOW[(layer + n) % 2 + 1]), material = "Snow", kind = "snow" } :: any)
+			end
+		end
+	end
+end
+
+-- the toy machines: their snow follows whichever rarity and stage stands there
+Look.Machines = { "ClawMachine", "DropMachine", "CannonMachine" }
+
+function Look.decor(pen: Pen, find: Find)
+	for _, name in Look.Machines do
+		local first = #pen.out + 1
+		Look.tops(pen, find(name), find("Conveyor"), 10)
+		for i = first, #pen.out do
+			pen.out[i].on = name
+		end
+	end
 	Look.fir(pen, 40.6, -36.2 - 9, 11, 3)
 	Look.fir(pen, -43.6, 11.2, 8.4, 5)
 	Look.fir(pen, -44, -43.6, 9.6, 8)

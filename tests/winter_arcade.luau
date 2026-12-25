@@ -78,7 +78,7 @@ local function count(): (number, { [string]: number })
 end
 local total, by = count()
 print("winter pieces in a room", total, "of them snow", by.Snow)
-check(total > 900 and total <= 1800, "about as many pieces as a Cosmic room at most")
+check(total > 900 and total <= 1850, "about as many pieces as a Cosmic room at most")
 check(plot.Shell:FindFirstChild("Floor").Color:ToHex() == "57539a", "a cold floor")
 
 -- what must stay bare: the way in, the pad, every button
@@ -137,6 +137,66 @@ do
 	check(found == 0, `{found} faces flicker`)
 end
 
+-- every machine at every rarity and stage: snow lies on it, nothing sticks through and it keeps under the ceiling
+do
+	local World, V = Mock.require(Arcade.server.World), roblox.Vector3
+	local pipes = Looks.whole(plot.Conveyor, back)
+	local function box(source: any): (any, any)
+		local r, s = source.at, source.size
+		local x, y, z = r.XVector * s.X, r.YVector * s.Y, r.ZVector * s.Z
+		local half = V.new(math.abs(x.X) + math.abs(y.X) + math.abs(z.X), math.abs(x.Y) + math.abs(y.Y) + math.abs(z.Y), math.abs(x.Z) + math.abs(y.Z) + math.abs(z.Z)) / 2
+		return r.Position - half, r.Position + half
+	end
+	local was = {}
+	for name, kind in { ClawMachine = { "ClawMachines", World.skinClaw }, DropMachine = { "DropMachines", World.skinDrop }, CannonMachine = { "CannonMachines", World.skinCannon } } :: any do
+		was[name] = { plot[name]:GetAttribute("Rarity"), plot[name]:GetAttribute("Stage"), kind[2] }
+		local least, most, looks = math.huge, 0, 0
+		for _, rarity in Mock.require(Arcade.shared.Models:FindFirstChild(kind[1])).Order or load("Rarity").Order do
+			for stage = 1, 3 do
+				kind[2](session.plot, rarity, stage)
+				looks += 1
+				local solid = {}
+				for _, group in { Looks.whole(plot[name], back), pipes } do
+					for _, source in group do
+						local a, b = box(source)
+						table.insert(solid, { a, b, source.name })
+					end
+				end
+				local pen = Mock.require(Arcade.shared.ArcadePieces.Kit).pen(1)
+				Snow.tops(pen, Looks.whole(plot[name], back), pipes, 10)
+				local area = 0
+				for _, piece in pen.out do
+					local low, high = piece.at.Position - piece.size / 2, piece.at.Position + piece.size / 2
+					check(high.Y < 23.9, `{rarity} {stage} {name}: snow in the ceiling`)
+					local held = false
+					for _, one in solid do
+						local a, b = one[1], one[2]
+						if a.X < high.X - 0.01 and b.X > low.X + 0.01 and a.Z < high.Z - 0.01 and b.Z > low.Z + 0.01 then
+							held = held or b.Y > low.Y and b.Y < low.Y + 0.05
+							check(not (b.Y > low.Y + 0.06 and a.Y < high.Y - 0.01), `{rarity} {stage} {name}: {one[3]} sticks through its snow`)
+						end
+					end
+					for _, other in pen.out do -- the second layer lies on the first
+						held = held or math.abs(other.at.Position.Y + other.size.Y / 2 - low.Y) < 0.02
+					end
+					check(held, `{rarity} {stage} {name}: snow in the air`)
+					area += if piece.size.Y > 0.5 then piece.size.X * piece.size.Z else 0
+				end
+				least, most = math.min(least, area), math.max(most, #pen.out)
+				if area < 6 then
+					print("  little snow:", name, rarity, stage, area)
+				end
+			end
+		end
+		print(name, looks, "looks, at least", math.round(least), "square studs of snow, at most", most, "pieces")
+		check(least > 1, `{name} has snow at every look`) -- the Mythic cannon keeps the least: clouds stand on its top
+	end
+	for _, one in was do
+		one[3](session.plot, one[1], one[2])
+	end
+	Mock.step(1)
+end
+
 -- the way in, with the hall round it
 do
 	local WinterEntrance = Mock.require(Arcade.server.WinterEntrance)
@@ -169,6 +229,32 @@ do
 		end
 	end
 	check(#found == 0, `{#found} faces flicker at the entrance`)
+end
+
+-- the snow on the claw machine hides with its roof
+do
+	local function hidden(): number
+		local n = 0
+		for _, part in folder:GetChildren() do
+			n += if (part.LocalTransparencyModifier or 0) > 0.5 then 1 else 0
+		end
+		return n
+	end
+	check(hidden() == 0, "the machines' snow shows")
+	for _, part in plot.ClawMachine.Top:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = 1
+		end
+	end
+	Mock.step(0.5)
+	check(hidden() > 0, "and hides with the roof while you play")
+	for _, part in plot.ClawMachine.Top:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = 0
+		end
+	end
+	Mock.step(0.5)
+	check(hidden() == 0, "and is back after")
 end
 
 -- an upgrade melts that part's winter and no other's

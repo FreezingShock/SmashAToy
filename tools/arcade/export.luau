@@ -1,4 +1,4 @@
--- lune run tools/arcade/export <out folder> [winter]     (from the game folder)
+-- lune run tools/arcade/export <out folder> [winter] [the toy machines' rarity and stage, like Mythic 3]     (from the game folder)
 -- A whole Arcade at each of its five stages, exactly as shared/ArcadeLooks makes it, for tools/arcade/shoot.mjs.
 -- Writes arcade.json, and sign.json for render.mjs, whose pictures arcade.json names.
 local fs = require("@lune/fs")
@@ -16,7 +16,12 @@ local game = Arcade.start()
 game.enter()
 local plot = Mock.require(Arcade.server.Sessions).all[game.player].plot
 local World = Mock.require(Arcade.server.World)
-World.skinCannon(plot, "Legendary", 1)
+local rarity, stage = process.args[3], tonumber(process.args[4]) or 1
+World.skinCannon(plot, if rarity == "Mythic" or rarity == "Divine" then rarity else "Legendary", stage)
+if rarity then
+	World.skinClaw(plot, rarity, stage)
+	World.skinDrop(plot, rarity, stage)
+end
 World.setStage(plot, 4, true, false)
 Mock.workspace.CurrentCamera.CFrame = plot.origin * roblox.CFrame.new(0, 14, 30)
 Mock.step(2)
@@ -87,6 +92,9 @@ end
 for _, area in AREAS do
 	local list, stages = sources[area], {}
 	local function find(name: string): { any }
+		if area == "decor" then
+			return Looks.whole(room:FindFirstChild(name), back)
+		end
 		local found = {}
 		for _, source in list do
 			if source.name == name then
