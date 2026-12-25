@@ -37,6 +37,9 @@ local spots = {
 	look("door", V.new(0, 8, 18), V.new(0, 7, 50)),
 	look("above", V.new(-10, 21, 24), V.new(60, 0, -4), 80),
 	look("east", V.new(152, 9, -6), V.new(196, 7, 2)),
+	look("wall", V.new(54, 6, 34), V.new(48, 9, 51)),
+	look("west", V.new(-150, 8, -14), V.new(-212, 10, 2)),
+	look("ceiling", V.new(88, 8, 40), V.new(60, 18, 10)),
 	look("back", V.new(64, 8, 6), V.new(0, 6, 0)),
 }
 local count = 0
@@ -44,6 +47,11 @@ for _, d in Mock.workspace.Factories.Hall:GetDescendants() do
 	count += if d:IsA("BasePart") then 1 else 0
 end
 print("hall parts", count)
+if Mock.workspace.Factories.Hall:FindFirstChild("Winter") then
+	for _, group in Mock.workspace.Factories.Hall.Winter:GetChildren() do
+		print("snow and lights:", group.Name, #group:GetChildren())
+	end
+end
 local own = {}
 for _, m in Mock.workspace.Factories.Hall.Decor:GetChildren() do
 	local n = 0

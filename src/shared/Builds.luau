@@ -18,7 +18,7 @@ export type Build = {
 local Builds = {}
 
 Builds.Shown = 3 -- buttons on the floor at once, at most; a VIP one comes on top
-Builds.Reach = 2 -- studs from the middle of a button that count as standing on it
+Builds.Reach = 3 -- studs from the middle of a button that count as standing on it: all of its plate
 
 Builds.List = {
 	{ id = "pad", name = "Smash Zone", about = "Where toys get smashed", cap = "hammer", after = {}, at = { 0, 26 }, free = true },
@@ -42,6 +42,7 @@ Builds.List = {
 	{ id = "blueprint", name = "Blueprint Table", about = "Restyle your Arcade", cap = "blueprint", after = { "trim" }, at = { 30, 7 } },
 	{ id = "zone4", name = "Worker Station 4", about = "The full crew", cap = "worker", after = { "zone3" }, at = { 15, -34 } },
 	{ id = "arch", name = "Golden Arch", about = "The grandest way in", cap = "arch", after = { "trim" }, at = { -9.5, 37 }, vip = true },
+	{ id = "stand", name = "Golden Stand", about = "Your statue, in gold", cap = "stand", after = { "arch" }, at = { 7.5, 34 }, vip = true },
 	{ id = "cannon", name = "Toy Cannon", about = "Fires at rows of rare toys", cap = "cannon", after = { "zone4" }, at = { -27, -15 } },
 	{ id = "rebirth", name = "Rebirth Gate", about = "Start over, stronger", cap = "star", after = { "cannon" }, at = { 24, -3.5 } },
 } :: { Build }
@@ -190,7 +191,7 @@ local SECOND: { [string]: { [string]: string } } = {
 	Gear = { ["gear-bench"] = "bench", ["gear-bag"] = "bags", ["gear-buyer"] = "buyer" },
 	WallSigns = { workers = "chute", workbench = "bench", bags = "bags" },
 	Stations = { Station1 = "zone1", Station2 = "zone2", Station3 = "zone3", Station4 = "zone4" },
-	Decor = { WallTrim = "trim", Arch = "arch" },
+	Decor = { WallTrim = "trim", Arch = "arch", GoldStand = "stand" },
 	Dressing = { plant_cactus = "plants" },
 	Bay = { RebirthStand = "rebirth" },
 	Conveyor = { DropChute = "drop", CannonChute = "cannon" },

@@ -103,6 +103,14 @@ Effects.List = {
 		layer(GLINT, { rate = 14, life = { 0.4, 0.7 }, pull = -6 }),
 		layer(GLINT, { sprite = "glow", rate = 8, size = { 0.9, 0.5, 0 }, fade = { 0.5, 0.7, 1 }, speed = { 0, 0.3 }, tint = "main" }),
 	},
+	snowfall = { -- winter: flakes drifting down from a flat box over the player (client/WinterFx)
+		{ sprite = "snowflake", rate = 12, life = { 7, 9 }, speed = { 0.2, 0.9 }, spread = 180, size = { 0.5, 0.62, 0.5 }, fade = { 0.05, 0.05, 1 }, pull = -3, drag = 1.5, spin = 35, tint = "white", light = 0.45, box = { 70, 1, 70 } },
+		{ sprite = "snowcrystal", rate = 28, life = { 7, 10 }, speed = { 0.2, 1.2 }, spread = 180, size = { 0.24, 0.32, 0.24 }, fade = { 0.1, 0.1, 1 }, pull = -2.6, drag = 1.5, spin = 60, tint = "white", light = 0.45, box = { 80, 1, 80 } },
+	},
+	snowfall_room = { -- lighter, over one Arcade
+		{ sprite = "snowflake", rate = 3, life = { 7, 9 }, speed = { 0.2, 0.9 }, spread = 180, size = { 0.45, 0.55, 0.45 }, fade = { 0.05, 0.05, 1 }, pull = -3, drag = 1.5, spin = 35, tint = "white", light = 0.45, box = { 84, 1, 84 } },
+		{ sprite = "snowcrystal", rate = 7, life = { 7, 10 }, speed = { 0.2, 1.2 }, spread = 180, size = { 0.24, 0.32, 0.24 }, fade = { 0.1, 0.1, 1 }, pull = -2.6, drag = 1.5, spin = 60, tint = "white", light = 0.45, box = { 84, 1, 84 } },
+	},
 	sunmotes = { -- dust drifting in the sun under a skylight
 		layer(GLINT, { sprite = "glow", rate = 7, box = { 26, 18, 20 }, drop = -10, life = { 4, 7 }, speed = { 0.1, 0.4 }, size = { 0, 0.2, 0 }, fade = { 0.6, 0.3, 1 }, pull = 0, drag = 0, spin = 0, tint = "main" }),
 	},
@@ -210,6 +218,12 @@ Effects.List = {
 	rush = { -- neon streaks flying up past a falling toy
 		layer(GLINT, { sprite = "streak", rate = 70, box = { 9, 1, 9 }, drop = 7, spread = 0, speed = { 45, 65 }, life = { 0.3, 0.4 }, size = { 2.8, 4.2, 1.05 }, fade = { 0.2, 0.2, 1 }, pull = 0, drag = 0, spin = 0, tint = "main", along = true }),
 		layer(GLINT, { sprite = "streak", rate = 30, box = { 9, 1, 9 }, drop = 7, spread = 0, speed = { 30, 50 }, life = { 0.35, 0.45 }, size = { 1.75, 2.45, 0.7 }, pull = 0, drag = 0, spin = 0, along = true }),
+	},
+	gold_dust = { -- motes of gold rising round a VIP's arch and stand (client/GoldGlow)
+		layer(GLINT, { sprite = "glow", rate = 9, spread = 10, speed = { 0.8, 2.2 }, life = { 1.6, 2.8 }, size = { 0, 0.45, 0 }, fade = { 0.3, 0.2, 1 }, pull = 0.6, drag = 0.4, spin = 0, tint = { 255, 208, 80 } }),
+	},
+	gold_glint = { -- stars twinkling on it
+		layer(GLINT, { rate = 3, speed = { 0, 0.2 }, life = { 0.45, 0.8 }, size = { 0, 1.3, 0 }, pull = 0, drag = 0, tint = { 255, 240, 180 } }),
 	},
 	shine = {
 		layer(GLINT, { radius = 2.5, speed = { 0.01, 0.01 }, rate = 9 }),

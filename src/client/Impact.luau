@@ -27,8 +27,8 @@ local Voxels = require(script.Parent.Voxels)
 
 local Impact = {}
 
-local NUMBERS, PHONE_NUMBERS = 5, 3 -- on screen at once; the oldest makes room
-local CREW_NUMBERS, PHONE_CREW = 4, 2 -- the same for workers' hits, which never push a player's aside
+local NUMBERS, PHONE_NUMBERS = 3, 2 -- on screen at once; the oldest makes room
+local CREW_NUMBERS, PHONE_CREW = 2, 1 -- the same for workers' hits, which never push a player's aside
 local CREW_SIZE = 0.6 -- and are this big
 local LIT, PHONE_LIT = 12, 6 -- struck blocks that light up in one hit
 local RING, PHONE_RING = 14, 8 -- blocks in the ring

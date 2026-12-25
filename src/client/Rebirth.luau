@@ -63,6 +63,7 @@ local SLOW = 0.05 -- seconds: a frame of the trip that takes longer is written t
 local RUSH = 95 -- studs a second the rings go by
 local DOWN, UP = math.rad(-88), math.rad(88)
 local STAR_SEEN = 90 -- studs: the star over a console further away than this stands still
+local STAR_BEHIND = 8 -- studs past the camera's own plane before the star is out of sight
 
 type Trip = {
 	phase: string, since: number, at: CFrame, plot: Instance?,
@@ -675,13 +676,15 @@ end
 -- the star over each console near the camera
 local function turnStars(now: number)
 	local factories = Workspace:FindFirstChild("Factories")
-	local eye = Workspace.CurrentCamera.CFrame.Position
+	local camera = Workspace.CurrentCamera.CFrame
+	local eye, look = camera.Position, camera.LookVector
 	for _, plot in if factories then factories:GetChildren() else {} do
 		local bay = plot:FindFirstChild("Bay")
 		local stand = bay and bay:FindFirstChild("RebirthStand")
 		local star = stand and stand:FindFirstChild("Star") :: Model?
 		local origin = star and star:GetAttribute("Origin")
-		if star and origin and star.PrimaryPart and (origin.Position - eye).Magnitude < STAR_SEEN then
+		if star and origin and star.PrimaryPart and (origin.Position - eye).Magnitude < STAR_SEEN
+			and (origin.Position - eye):Dot(look) > -STAR_BEHIND then
 			star:PivotTo(origin * CFrame.new(0, math.sin(now * 1.6) * 0.18, 0) * CFrame.Angles(0, now * 0.9, 0))
 		end
 	end

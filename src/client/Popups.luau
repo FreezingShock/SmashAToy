@@ -126,7 +126,7 @@ local function rays(parent: Instance, at: UDim2, size: number, color: Color3, se
 		return
 	end
 	local art = Art.new("burst", { Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(size, size),
-		ImageColor3 = color, ImageTransparency = 0.25, ZIndex = 0, Parent = parent })
+		ImageColor3 = color, ImageTransparency = 0.6, ZIndex = 0, Parent = parent })
 	Anim.drift(art, seconds, { Rotation = 28 * seconds })
 end
 
@@ -225,7 +225,7 @@ end
 -- the end of the ticket past the tear line: coins, or how many times it happened
 local function setWorth(notice: Notice, text: string, coin: boolean)
 	local compact, pop = layout.compact, layout.pop
-	local size = if compact then 19 else 29
+	local size = if compact then 16 else 21
 	local art = if coin then size + 2 else 0
 	local width = math.ceil(#text * size * 0.6) + art + (if compact then 14 else 22)
 	local full = notice.words.Size.X.Offset
@@ -279,10 +279,6 @@ local function open(data: Message)
 	local face = faceFor(data, kind)
 	local width, height = pop.width, pop.height
 	local holder = Ui.clear({ Name = "Notice", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(width, height), Parent = parent })
-	if kind.win then
-		rays(holder, UDim2.new(0, height / 2, 0.5, 0), pop.medal * 2.1, face[2], 4)
-	end
-
 	local ticket = Ui.clear({ Name = "Ticket", Size = UDim2.fromOffset(width, height), ZIndex = 2, Parent = holder })
 	local edge = math.ceil(height * 0.15)
 	local shine = Ticket.body(ticket, width, height, face)
@@ -292,16 +288,16 @@ local function open(data: Message)
 	local clip = Ui.clear({ Name = "Clip", Size = UDim2.new(1, -edge, 1, 0), ClipsDescendants = true, ZIndex = 3, Parent = ticket })
 	local words = Ui.clear({ Name = "Words", Position = UDim2.fromOffset(left, 0), Size = UDim2.fromOffset(width - left - edge * 2, height),
 		Parent = clip })
-	local small, big = if compact then 10 else 14, if compact then 14 else 20
+	local small, big = if compact then 9 else 11, if compact then 12 else 15
 	local top = math.floor(height * 0.17)
 	local label = Ui.text({ Name = "Kind", Position = UDim2.fromOffset(0, top), Size = UDim2.fromOffset(words.Size.X.Offset, small + 2),
 		FontFace = Theme.Fonts.button, TextSize = small, TextColor3 = face[2], TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
 		Text = kind.label, Parent = words })
 	Theme.outline(label, nil, 0.16)
-	-- Long sentences shrink into two lines. A phone's ticket is too low for those and a heading, so there the
+	-- Long sentences shrink into two lines. A ticket is too low for those and a heading, so then the
 	-- heading goes: the seal and the color already say it.
 	local space = words.Size.X.Offset - (if data.amount then 80 else 0) -- the coins' end of the ticket
-	local long = compact and (utf8.len(data.text) or 0) * big * 0.52 > space
+	local long = (utf8.len(data.text) or 0) * big * 0.52 > space
 	label.Visible = not long
 	local from = if long then math.floor(height * 0.1) else top + small + 1
 	local text = Ui.text({ Name = "Message", Position = UDim2.fromOffset(0, from),
@@ -469,7 +465,7 @@ end
 
 -- the banner ------------------------------------------------------------------------------
 
-local SCALES = { 0.86, 1, 1.1 } -- how large the sign is at each level
+local SCALES = { 0.9, 1, 1.05 } -- how large the sign is at each level
 local COUNTS = { 0.45, 0.7, 1.05 } -- seconds the number runs
 
 local function endBanner(now: boolean?)
@@ -509,12 +505,12 @@ local function burst(one: Banner, kind: Notices.Kind, face: { Color3 })
 	local scale = (if compact then 0.65 else 1) * SCALES[one.level]
 	-- from the seal and the sign's two ends, so nothing hides the number
 	if kind.effect then
-		Particles.screen(kind.effect, one.root, one.medal.Position, { color = face[1], accent = face[2], scale = scale * 1.2, amount = 0.6 + one.level * 0.5 })
+		Particles.screen(kind.effect, one.root, one.medal.Position, { color = face[1], accent = face[2], scale = scale * 1.2, amount = 0.3 + one.level * 0.25 })
 	end
-	if one.level >= 2 then
+	if one.level == 3 then
 		for _, x in { 0.04, 0.96 } do
 			Particles.screen("confetti", one.root, UDim2.fromScale(x, 0.5), { color = face[1], accent = C.pink, scale = scale,
-				amount = if one.level == 3 then 0.6 else 0.35 })
+				amount = 0.35 })
 		end
 	end
 end
@@ -565,7 +561,7 @@ function Popups.banner(data: Message)
 		Size = UDim2.fromOffset(width, height), ZIndex = 2, Parent = parent })
 	local medalSize = math.floor(height * 1.16)
 	local medalAt = UDim2.new(0, math.floor(height * 0.42), 0.5, 0)
-	rays(root, medalAt, medalSize * (1.5 + level * 0.25), face[2], seconds + 1)
+	rays(root, medalAt, medalSize * (1.1 + level * 0.1), face[2], seconds + 1)
 
 	local sign = Ui.clear({ Name = "Sign", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
 		ZIndex = 2, Parent = root })
@@ -602,7 +598,7 @@ function Popups.banner(data: Message)
 	local words = Ui.clear({ Name = "Words", Position = UDim2.fromOffset(left, inset), Size = UDim2.new(1, -left - inset, 1, -inset * 2), ZIndex = 4,
 		Parent = root })
 	local room = height - inset * 2
-	local subSize = math.floor(room * (if compact then 0.34 else 0.27))
+	local subSize = math.floor(room * (if compact then 0.4 else 0.34))
 	local mainHeight = room - subSize
 	local format = plus(kind)
 	local main = Ui.text({ Name = "Main", AnchorPoint = Vector2.new(0.5, 0.5), 

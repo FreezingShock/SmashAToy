@@ -73,13 +73,13 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local phone = layout.compact
 	local width, tall = size.width, size.height
 	local edge = math.ceil(tall * 0.15)
-	local stub = if phone then 66 else 96
+	local stub = if phone then 52 else 72
 	local stubLeft = width - edge - stub
 	-- the same margin on both sides, so the name, the bar, the smash meter and the labels share one middle
 	local left = math.max(math.floor(tall / 2 + size.medal / 2) + (if phone then 3 else 6), edge + stub + (if phone then 6 else 8))
 	local column = width - left * 2
-	local small, nameSize = if phone then 11 else 17, if phone then 18 else 29
-	local barHeight = if phone then 17 else 27
+	local small, nameSize = if phone then 10 else 13, if phone then 14 else 21
+	local barHeight = if phone then 14 else 19
 	local barTop = tall - edge - barHeight - (if phone then 2 else 3)
 	local face = Theme.Faces.cyan
 
@@ -187,7 +187,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	end
 	frame(back)
 	local percent = Ui.text({ Name = "Percent", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value, TextSize = if phone then 15 else 23, TextWrapped = false, Text = "",
+		Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value, TextSize = if phone then 13 else 17, TextWrapped = false, Text = "",
 		ZIndex = 4, Parent = back })
 	Theme.outline(percent, nil, 0.16)
 
@@ -198,7 +198,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		FontFace = Theme.Fonts.button, TextSize = small, TextWrapped = false, Text = "HITS LEFT", Parent = hits })
 	Theme.outline(hitsLabel, nil, 0.16)
 	local hitsTop = top + small + 2
-	local hitsSize = if phone then 31 else 48
+	local hitsSize = if phone then 23 else 34
 	local hitsValue = Ui.text({ Name = "HitsLeft", AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 2, 0, (hitsTop + tall - edge) / 2 ), Size = UDim2.new(1, -14, 0, math.ceil(Ui.valueSize(hitsSize) * 1.12)),
 		FontFace = Theme.Fonts.value, TextScaled = true, TextWrapped = false, Text = "?", Parent = hits })
@@ -250,7 +250,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if phone then 4 else 6), Parent = frame })
 		return frame
 	end
-	local tagSize, tagTall = if phone then 14 else 23, size.tag - (if phone then 6 else 7)
+	local tagSize, tagTall = if phone then 12 else 17, size.tag - (if phone then 6 else 7)
 	local queue = group("Waiting", 1)
 	local _, setQueue = Tag.new(queue, nil, tagSize, tagTall)
 	local crew = group("Team", 0)

@@ -16,17 +16,16 @@ local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
 local UpgradeBoard = require(Shared.Models.UpgradeBoard)
-local Sunlight = require(Shared.Sunlight)
 local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
 local Cabinet = require(script.Parent.Cabinet)
 local BlueprintTable = require(script.Parent.BlueprintTable)
 local CharmCabinet = require(script.Parent.CharmCabinet)
-local Canopy = require(script.Parent.Canopy)
 local Ceiling = require(script.Parent.Ceiling)
 local Conveyor = require(script.Parent.Conveyor)
 local Decor = require(script.Parent.Decor)
 local Entrance = require(script.Parent.Entrance)
+local Gold = require(script.Parent.Gold)
 local GearStands = require(script.Parent.GearStands)
 local Lights = require(script.Parent.Lights)
 local Flush = require(Shared.Flush)
@@ -186,7 +185,7 @@ end
 -- rooms ---------------------------------------------------------------------
 
 -- floor, back and side walls and the roof, rebuilt whenever the room grows
-local function buildShell(shell: Folder, index: number, origin: CFrame, accent: Color3, level: number)
+local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: number)
 	local function part(name, size, offset, color, extra)
 		return block(shell, origin, name, size, offset, color, extra)
 	end
@@ -205,7 +204,6 @@ local function buildShell(shell: Folder, index: number, origin: CFrame, accent: 
 	Surfaces.room(shell, origin, width, depth, accent, level)
 
 	Ceiling.room(shell, origin, width, depth, HEIGHT, accent)
-	Canopy.build(shell:FindFirstChild("Roof") :: Folder, Sunlight.room(index, level))
 	Showcase.room(shell, origin, level, accent)
 end
 
@@ -247,7 +245,7 @@ local function buildPlot(root: Folder, index: number): Plot
 
 	local sign = Entrance.build(folder(model, "Front"), origin, accent)
 	local shell = folder(model, "Shell")
-	buildShell(shell, index, origin, accent, 0)
+	buildShell(shell, origin, accent, 0)
 
 	-- the claw machine: its owner's client moves the claw and shows the toys in it
 	local clawItem = item(Layout.items, "claw")
@@ -424,7 +422,7 @@ function World.setSize(plot: Plot, level: number)
 	local accent = ArcadeColors.of(plot.index)
 	local shell = plot.model:FindFirstChild("Shell") :: Folder
 	shell:ClearAllChildren()
-	buildShell(shell, plot.index, plot.origin, accent, level)
+	buildShell(shell, plot.origin, accent, level)
 	local shelves = plot.model:FindFirstChild("Shelves") :: Folder
 	shelves:ClearAllChildren()
 	buildShelves(shelves, plot.origin, level)
@@ -478,9 +476,9 @@ function World.movePad(plot: Plot): Vector3
 	return delta
 end
 
--- decorations added as the Arcade grows (stage 0 to 4), and the two that have a button of their own
-function World.setStage(plot: Plot, stage: number, trim: boolean?, arch: boolean?)
-	local look = `{stage}{if trim then " trim" else ""}{if arch then " arch" else ""}`
+-- decorations added as the Arcade grows (stage 0 to 4), and those that have a button of their own
+function World.setStage(plot: Plot, stage: number, trim: boolean?, arch: boolean?, stand: boolean?)
+	local look = `{stage}{if trim then " trim" else ""}{if arch then " arch" else ""}{if stand then " stand" else ""}`
 	if plot.decor:GetAttribute("Stage") == look then
 		return
 	end
@@ -513,16 +511,11 @@ function World.setStage(plot: Plot, stage: number, trim: boolean?, arch: boolean
 			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, HALF - 11, accent, NEON).Name = "WallTrim"
 		end
 	end
-	if arch then -- golden, inside the door
-		local gold = { Material = Enum.Material.Foil }
-		-- its posts stand in the gap between the door and what is beside it (tests/gear_stands)
-		for _, x in { -9.1, 9.1 } do
-			piece(Vector3.new(1.8, 16, 2), x, 8, HALF - 3, Color3.fromRGB(255, 200, 60), gold).Name = "Arch"
-		end
-		local top = piece(Vector3.new(21, 3, 2), 0, 17.5, HALF - 3, Color3.fromRGB(255, 200, 60), gold)
-		top.Name = "Arch"
-		top.CFrame *= CFrame.Angles(0, math.pi, 0)
-		Build.label(top, "SMASH A TOY", DARK)
+	if arch then -- golden, round the door on both sides (server/Gold)
+		Gold.arch(plot.decor, plot.origin)
+	end
+	if stand then -- golden, round the owner's statue across the belt
+		Gold.stand(plot.decor, Statues.frame(plot.index))
 	end
 	settle(plot)
 end

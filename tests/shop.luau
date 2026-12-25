@@ -427,7 +427,7 @@ Mock.step(2)
 Mock.account.passes[503] = true
 market.PromptGamePassPurchaseFinished:Fire(player, 503, true)
 Mock.step(6)
-check(state().store.passes.quick_fuse and not state().store.trials.quick_fuse and shows("Quick Fuse"), "bought during the trial, it is theirs")
+check(state().store.passes.quick_fuse and not state().store.trials.quick_fuse and string.find(texts(named("Deal_quick_fuse")), "YOURS"), "bought during the trial, it is theirs")
 for _ = 1, 6 do -- put the reveal away
 	if named("Opening") then
 		named("Opening"):FindFirstChild("Dark").Activated:Fire()

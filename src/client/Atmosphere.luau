@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MapLayout"))
 local ArcadeColors = require(ReplicatedStorage.Shared.ArcadeColors)
+local Winter = require(ReplicatedStorage.Shared.Winter)
 local Settings = require(script.Parent.Settings)
 
 local Atmosphere = {}
@@ -19,6 +20,7 @@ local WHITE = Color3.new(1, 1, 1)
 
 -- Tints stay close to white, so toys, rarity colours and text keep their own colours.
 local HALL: Mood = { tint = Color3.fromRGB(240, 238, 255), haze = Color3.fromRGB(112, 92, 170), density = 0.2, saturation = 0.16, contrast = 0.12 }
+local SNOWY: Mood = { tint = Color3.fromRGB(232, 244, 255), haze = Color3.fromRGB(120, 160, 210), density = 0.22, saturation = 0.18, contrast = 0.1 } -- the hall in winter
 local SHOP: Mood = { tint = Color3.fromRGB(255, 244, 230), haze = Color3.fromRGB(170, 120, 110), density = 0.16, saturation = 0.1, contrast = 0.05 }
 
 local function roomMood(accent: Color3): Mood
@@ -53,7 +55,7 @@ local function moodAt(position: Vector3): Mood
 			return SHOP
 		end
 	end
-	return HALL
+	return if Winter.enabled then SNOWY else HALL
 end
 
 local haze: any, grade: any, dust: any, emitter: any
@@ -80,7 +82,7 @@ local function apply()
 	end
 	grade.Enabled = on
 	haze.Parent = if on and not held then Lighting else nil
-	emitter.Rate = if on then 14 * Settings.get("particles") else 0
+	emitter.Rate = if on then (if Winter.enabled then 4 else 14) * Settings.get("particles") else 0 -- snow falls in winter
 	lights(on)
 end
 

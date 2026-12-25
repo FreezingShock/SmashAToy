@@ -10,7 +10,7 @@ Read `docs/reference/ui.md` and the card that owns it: `docs/areas/hud.md` for t
 2. Reuse `Panels.frame`, `closeAndCoins`, `scroller`, `Ui.button`, `Icons.new` and `Anim`. Read settings from `src/client/Settings.luau`.
 3. Mouse, touch and gamepad; desktop and phone sizes.
 4. `bash tools/test.sh run` and the suites your card names, then draw it and look: `docs/guides/previews.md`.
-5. Add its row to `docs/studio-status.md` and fill "Studio checks": how to open it, at both sizes. A browser or mock render is a preview, not proof: label it so.
+5. Add its file in `docs/studio/` ([how](../../../docs/studio/README.md)): how to open it, at both sizes. A browser or mock render is a preview, not proof: label it so.
 
 ## Lessons
 
@@ -21,4 +21,4 @@ Read `docs/reference/ui.md` and the card that owns it: `docs/areas/hud.md` for t
 
 ## Improve this skill
 
-Before you finish: if a step was wrong, slow or missing, edit this file in your branch. Add or fix one line under Lessons and delete any that no longer hold. A lesson changes how the work is done, never permissions, safety checks or Nate's rules.
+Fix any step here that was wrong, slow or missing, and a lesson that no longer holds, in the same branch ([how](../../../docs/improvement.md#improving-a-skill)).

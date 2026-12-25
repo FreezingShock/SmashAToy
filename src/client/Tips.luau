@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
 local BagPose = require(Shared:WaitForChild("Models"):WaitForChild("BagPose"))
 local Config = require(Shared:WaitForChild("Config"))
+local DealFacts = require(Shared:WaitForChild("DealFacts"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
@@ -545,13 +546,13 @@ end
 -- the shop: an item of Store.All and what this player gets in it. Prices stay on the card, where the real one is
 function Tips.deal(item: any, contents: { any }): Tip
 	local rows: { Row } = {}
-	for i, content in contents do
-		if i <= 5 then
-			table.insert(rows, { icon = Store.contentIcon(content), name = Store.describe(content), value = "" })
+	for i, fact in if item.soon then {} else DealFacts.panels(item, contents) do
+		if i <= 6 then
+			table.insert(rows, { icon = fact.icon, name = fact.label, value = fact.value })
 		end
 	end
 	return { title = item.name, kicker = if item.soon then "Coming later" else "Shop", icon = if item.icon and Icons.ready(item.icon) then item.icon else "shop", face = item.hue,
-		glow = if item.section == "hot" then 5 else 3, text = if item.about and item.about ~= "" then Rich.marks(item.about, C.green) else nil, rows = rows, hint = Tips.press("SEE ALL OF IT") }
+		glow = if item.section == "hot" then 5 else 3, text = if item.soon then item.about else nil, rows = rows, hint = Tips.press("SEE ALL OF IT") }
 end
 
 return Tips
