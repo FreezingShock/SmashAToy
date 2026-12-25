@@ -183,6 +183,31 @@ do
 	check(beacons() > 1, "and they are back when it closes")
 	rootPart.CFrame = CF.new(stand.Position + V.new(0, 500, 0))
 	Mock.step(0.8)
+
+	-- on a phone the card stays over the guide card and the hotbar
+	local HudLayout = load("HudLayout")
+	local wide = camera.ViewportSize
+	camera.ViewportSize = roblox.Vector2.new(844, 390)
+	local layout = HudLayout.get(844, 390, false)
+	local floor = 390 - (layout.hint.bottom + layout.hint.height + layout.hint.saving) * layout.factor
+	camera.CFrame = CF.lookAt(stand.Position + V.new(0, 12, 14), stand.Position + V.new(0, 9, 0))
+	rootPart.CFrame = CF.new(stand.Position + V.new(0, 0, 3))
+	Mock.step(0.5)
+	service.PromptShown:Fire(stand.ShopBuy, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(1)
+	local view
+	for _, child in gui:GetChildren() do
+		if child.Name == "Prompt" and child.Card.Visible then
+			view = child
+		end
+	end
+	local point = camera:WorldToViewportPoint(stand.Position + view.StudsOffsetWorldSpace)
+	local bottom = point.Y + view.Card.Position.Y.Offset + view.Card.Size.Y.Offset / 2 * view.Card.UIScale.Scale
+	check(bottom <= floor, `the card ends at {bottom}, the guide card starts at {floor}`)
+	service.PromptHidden:Fire(stand.ShopBuy)
+	rootPart.CFrame = CF.new(stand.Position + V.new(0, 500, 0))
+	Mock.step(0.8)
+	camera.ViewportSize = wide
 	camera.CFrame = home
 end
 

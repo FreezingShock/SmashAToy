@@ -162,7 +162,7 @@ function RollShow.start(setup: Setup): Show
 		return label
 	end
 	local grand = (roll.rank or 1) >= 6
-	local title = line("Title", 0.14, (if compact then 46 else 84) * (if grand then 1.25 else 1), colors[1]:Lerp(WHITE, 0.35), roll.title or string.upper(roll.name), Theme.Fonts.hit)
+	local title = line("Title", 0.14, (if compact then 46 else 84) * (if grand then 1.25 else 1), colors[1]:Lerp(WHITE, if card.id == "divine" then 0.1 else 0.35), roll.title or string.upper(roll.name), Theme.Fonts.hit)
 	-- how rare it was: the plate and the count-up of a won toy. It runs while the die charges and lands with the burst
 	local odds = OddsPlate.new(group, compact, { chance = setup.chance, tier = roll.rank or 1, low = if compact then 8 else 16, ladder = ladder(), unit = "DICE" })
 	local plate = Anim.scale(Ui.clear({ Name = "Odds", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = group }))

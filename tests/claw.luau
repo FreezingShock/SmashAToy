@@ -166,7 +166,7 @@ Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 local humanoid = Mock.Instance.new("Humanoid", character)
 player.Character = character
 -- the starter toy is long gone, so the pad is free
-saves.put(9, { Data = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, won = {}, upgrades = {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
+saves.put(9, { Data = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, grabs = 1, won = {}, upgrades = {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
 players.PlayerAdded:Fire(player)
 Mock.run(client)
@@ -315,6 +315,12 @@ rejoin(function(save)
 end)
 claw:start()
 Mock.step(1)
+do
+	local text = claw:texts()
+	check(string.find(text, "GRAB!", 1, true) and not string.find(text, "BACK", 1, true) and not string.find(text, "Where this grab", 1, true),
+		"and shows only GRAB!: no odds and no way back")
+	check(player:FindFirstChild("PlayerGui"):FindFirstChild("TapHand", true), "with a hand tapping it")
+end
 claw:press()
 Mock.step(2.5)
 check(string.find(claw:texts(), "The dice push the claw", 1, true) and not string.find(claw:texts(), "SKIP", 1, true),
@@ -383,7 +389,7 @@ local arcade = { lighting.Brightness, lighting.Ambient, lighting:FindFirstChild(
 Mock.step(12)
 check(lighting.Brightness == 0 and lighting:FindFirstChild("ArcadeBloom").Enabled == false and lighting:FindFirstChild("SceneBloomEffect"), "the reveal is lit by its own lamps alone")
 check(claw.last.result and claw:playing(), "the reveal waits to be read")
-check(string.find(claw:texts(), "CLICK", 1, true) and string.find(claw:texts(), "TO CONTINUE", 1, true), "and says how to go on")
+check(string.find(claw:texts(), "SPACE", 1, true) and string.find(claw:texts(), "TO CONTINUE", 1, true), "and says how to go on")
 do
 	-- the panel follows the controls in use
 	local input = Mock.game:GetService("UserInputService")
@@ -394,7 +400,7 @@ do
 	input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType.Touch)
 	check(key.Text == "TAP", "a finger to tap")
 	input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType.MouseMovement)
-	check(key.Text == "CLICK", "and a mouse to click")
+	check(key.Text == "SPACE", "and a keyboard its space bar")
 end
 Mock.step(Config.Claw.AutoClose + 4)
 check(not claw:playing() and humanoid.WalkSpeed == 16, "and closes by itself")

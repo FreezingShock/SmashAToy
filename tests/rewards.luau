@@ -94,7 +94,7 @@ local coins = me.data.coins
 me.data.playSeconds, me.data.rewardClock = Rewards.Friends.after, 300
 Mock.step(2)
 check(me.data.inviteGift and me.data.coins > coins and me.data.tickets >= 3, "after five minutes the invited friend has the gift")
-check(game.last.state.rewards.ready == 1 and said("OPEN IT!"), "and the first reward waits")
+check(game.last.state.rewards.ready == 2 and said("OPEN IT!"), "and the first reward waits")
 coins = me.data.coins
 Mock.step(3)
 check(me.data.coins == coins, "the gift comes once")

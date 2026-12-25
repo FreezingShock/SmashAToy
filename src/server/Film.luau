@@ -19,6 +19,7 @@ local Rules = require(Shared.Rules)
 local Tools = require(Shared.Tools)
 
 local Server = script.Parent
+local BuildPads = require(Server.BuildPads)
 local Sessions = require(Server.Sessions)
 
 local Film = {}
@@ -126,7 +127,7 @@ local function prepare(kit: Kit, id: string, shot: FilmShots.Shot)
 	end
 	if shot.prize then
 		local prize = assert(won[shot.prize], `film {shot.prize} first: {id} smashes the toy it wins`)
-		kit.act("toy", { id = prize.id, trait = prize.trait, size = prize.size })
+		kit.act("toy", { id = prize.id, trait = prize.trait, size = prize.size, smashed = shot.smashed })
 	elseif shot.toy then
 		kit.act("toy", shot.toy)
 	end
@@ -159,6 +160,12 @@ local act: { [string]: (Kit, any, any) -> () } = {
 				kit.press(s, "clawUp", stop.index)
 				return
 			end
+		end
+	end,
+	-- things of the Arcade build themselves, bought as if the player stood on their buttons
+	build = function(_, s, ids)
+		for _, id in ids do
+			assert(BuildPads.buy(s, id), `{id} cannot be built yet`)
 		end
 	end,
 	sell = function(kit)

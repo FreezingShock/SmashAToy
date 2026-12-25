@@ -57,6 +57,11 @@ function Arcade.start()
 	if not Arcade.tickets then
 		tickets.start, tickets.every, tickets.premium, tickets.chance = 0, 1e9, 1e9, { 0, 0, 0, 0, 0, 0, 0 }
 	end
+	-- nothing is fetched from Roblox here, so the built-in parts stand; tests/models.luau covers uploaded models
+	local models = Mock.require(shared:FindFirstChild("ModelIds"))
+	for name in models do
+		models[name] = 0
+	end
 	Mock.run(server)
 	local players = Mock.game:GetService("Players")
 	local player = Mock.Instance.new("Player")
@@ -131,7 +136,9 @@ function Arcade.start()
 	function game.words(button): string
 		local out = { button.Text }
 		for _, d in button:GetDescendants() do
-			if d.ClassName == "TextLabel" then
+			local parent = d.Parent and d.Parent.Parent and d.Parent.Parent.Parent
+			-- a key cap on a button's corner (Controls.badge) is not one of its words
+			if d.ClassName == "TextLabel" and not (d.Name == "Key" and parent and parent.Name == "Badge_Key") then
 				table.insert(out, d.Text)
 			end
 		end

@@ -7,9 +7,11 @@ local TweenService = game:GetService("TweenService")
 local DiceKinds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DiceKinds"))
 local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
 local Rarity = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rarity"))
+local Controls = require(script.Parent.Controls)
 local Icons = require(script.Parent.Icons)
 local Settings = require(script.Parent.Settings)
 local Tag = require(script.Parent.Tag)
+local TapHand = require(script.Parent.TapHand)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -24,16 +26,17 @@ local aimLayer: Frame, clock: TextLabel, prize: Frame, prizeName: TextLabel, pri
 local tags: Frame
 local tagged = ""
 local clockRim: (Color3) -> ()
-local word: TextLabel, tip: TextLabel, flash: Frame
+local word: TextLabel, tip: Controls.Hint, flash: Frame
 local finger: InputObject? = nil -- held down
 local pointed: Vector2? = nil -- where on the page that is
 local links: { RBXScriptConnection } = {}
 local wordToken = 0
 local scaler: UIScale
 
--- `rarity` and `color` name the shelf; onDrop is the button, onTap any press outside it and where
+-- `rarity` and `color` name the shelf; onDrop is the button, onTap any press outside it and where. A `first`
+-- play, a new player's very first, is one green button with a hand tapping it and nothing else to read.
 function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: string, color: Color3, onDrop: () -> (),
-	onTap: (Vector2) -> ())
+	onTap: (Vector2) -> (), first: boolean?)
 	ClawHud.close()
 	compact, scaler = small, scale
 	local root = Ui.clear({ Name = "ClawHud", Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = parent })
@@ -98,12 +101,18 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 		TextSize = if compact then 21 else 34, TextColor3 = C.gold, Text = "", ZIndex = 2, Parent = clockBox })
 
 	local dropSize = if compact then UDim2.fromOffset(136, 78) else UDim2.fromOffset(220, 108)
-	local grab = Ui.button({ parent = aimLayer, face = "red", text = "GRAB!", size = dropSize, anchor = Vector2.new(1, 1),
+	local grab = Ui.button({ parent = aimLayer, face = if first then "lime" else "red", text = "GRAB!", size = dropSize, anchor = Vector2.new(1, 1),
 		position = UDim2.new(1, if compact then -26 else -44, 1, if compact then -22 else -44),
 		textSize = if compact then 28 else 42 }, onDrop)
 	grabWords = grab.label
+	if first then
+		prize.Visible, clockBox.Visible = false, false
+		local hand = TapHand.new(aimLayer, if compact then 4 else 6)
+		-- beside the button's word, its whole hand on the screen
+		hand.Position = UDim2.new(1, if compact then -148 else -254, 1, if compact then -72 else -116)
+	end
 
-	if not UserInputService.TouchEnabled then
+	if not UserInputService.TouchEnabled and not first then
 		local hint = Ui.card({ Name = "Keys", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 36, 1, -40),
 			Size = UDim2.fromOffset(276, 84), BackgroundColor3 = C.window, Parent = aimLayer }, C.pink)
 		for i, line in { { "CLICK", "a toy to grab it" }, { "WASD", "then SPACE" } } do
@@ -120,9 +129,7 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 		Size = UDim2.fromOffset(700, 110), FontFace = Theme.Fonts.hit, TextSize = if compact then 44 else 76, Text = "",
 		Visible = false, ZIndex = 4, Parent = root })
 	Theme.outline(word, nil, 0.1)
-	tip = Ui.text({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -14 else -30),
-		Size = UDim2.fromOffset(640, 34), FontFace = Theme.Fonts.body, TextSize = if compact then 16 else 24, Text = "", ZIndex = 4, Parent = root })
-	Theme.outline(tip, nil, 0.14)
+	tip = Controls.hint(root, { compact = compact })
 	flash = Ui.cover({ Name = "Flash", BackgroundColor3 = C.text, BackgroundTransparency = 1,
 		ZIndex = 9, Parent = root })
 end
@@ -152,7 +159,7 @@ end
 function ClawHud.setAiming(on: boolean)
 	aimLayer.Visible = on
 	if on then
-		tip.Text = ""
+		tip.set(nil)
 	end
 end
 
@@ -191,13 +198,14 @@ function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, odds: s
 	end
 end
 
-function ClawHud.tip(text: string)
-	tip.Text = text
+-- the plate of help along the bottom (Controls.hint): words, or keys and what they do
+function ClawHud.tip(parts: any)
+	tip.set(parts)
 end
 
 -- hides the line of help while a scene has the screen
 function ClawHud.quiet(on: boolean)
-	tip.Visible = not on
+	tip.root.Visible = not on
 end
 
 -- While picking: what the player's dice can show. `lines` are Odds.cards, for one die; `rolls` are Odds.rolls,

@@ -152,6 +152,7 @@ OwnerBoards.init()
 Talk.init(send, function(busy: boolean)
 	Hud.setTalking(busy)
 end)
+Plays.init()
 Prompts.init(function()
 	Fx.play("prompt")
 end)
@@ -301,6 +302,7 @@ local frame = {
 	end),
 	timed("upgradeCard", UpgradeCard.update),
 	timed("guide", Guide.update),
+	timed("firstHand", FirstView.update),
 	timed("teleport", Teleport.update), -- after everything that moves the camera
 	timed("highlighter", Highlighter.update), -- last, so outlines sit on where things are now
 }

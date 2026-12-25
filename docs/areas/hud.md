@@ -1,47 +1,54 @@
 # Play screen
 
-Everything on screen while playing: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and proximity prompts.
+The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and prompts.
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [chat](../reference/chat.md) for the chat, [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
 **Check:** `bash tools/test.sh owner_boards players hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh road hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
-- Coins and the bag count are top right (Nate), both built on `CounterPlate`. Ten slots on keys 1 to 9 and 0, paging past ten (Nate).
+- Coins and bag count: top right (Nate), on `CounterPlate`. Ten slots on keys 1 to 9 and 0, paging past ten (Nate).
 - Pop-ups never cover the claw, prize or player.
 - Keep the play screen small and calm (Nate).
 - `Ui.text` raises sentences to TextSize 13: phones cannot read smaller.
 - Write a number something else animates with `Anim.set`, so `Ui.setCoins` rolls from what is shown.
 - Count timers down client-side, every frame.
+- Write a number something else animates with `Anim.set`, so `Ui.setCoins` rolls from it.
+- Count timers down in the client.
 
 ## Lessons
 
+- Keys come from `Controls.Actions` (SPACE go, F skip, X back, E use); never write "Click to skip" loose.
 - Roblox changes chat in 2027: read [chat](../reference/chat.md) before touching it.
-- New particles shift the mock's dice (`tests/run`).
 - An entrance moves a cell around a thing (`Anim.cell`), never the thing, which may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
-- Preview floats mid-flight.
-- Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
+- After touching `Ticket.luau`, preview all seven rarities.
 - Text placed by drawn width: wait for scale 1, or every hit restarts it.
 - A badge reads by outline alone: judge at 42 px with its icon.
 - `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
 - Phones page slots: shrunk ones are too small to tap.
+- Phones keep slots thumb-wide and page.
 - Phone pop-ups stack under the toy bar with no spare room: 28 more units push the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
-- A phone window with buttons along its foot returns `notices = kit.notices(compact, x)`, so pop-ups use its header.
+- A phone window with foot buttons returns `notices = kit.notices(compact, x)`.
 - Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so turning back mid-way reverses.
-- The goal trail knows walls only from data. Something solid placed in code, not data, needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
-- Move a voxel shape as one: arrowheads whose cubes hopped alone fell into loose dots (Nate).
+- Something solid placed in code needs a box in `Walkways.luau`, for the goal trail (`tests/guide_trail`).
+- Move a voxel shape as one, or it falls into loose dots (Nate).
 - A goal is reached where its prompt acts.
-- To `CoinFly` a 30 fps film is a slow device: step the mock at 1/60, twice a frame.
 - Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
 - Park unused parts apart: stacked, they fail `tests/flicker`.
 - A touch follow camera undoes a script's turn: go Scriptable and hand back (`Guide.luau`), or lay the view on after it (`CombatCam.luau`).
 - Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. Dims cover the notch; words never go there.
 
+- Park unused parts apart, or `tests/flicker` fails.
+- Step `CoinFly` films at 1/60: it reads 30 fps as a slow device.
+- Judge a busy smash with `dump smash*`.
+- Touch follow cameras undo a script's turn: go Scriptable (`Guide.luau`) or apply after (`CombatCam.luau`).
+- Phone top left is Roblox's: start corner cards at `HudLayout.underBar`. No words in the notch.
 
 ## Gaps
 
-- No tutorial beyond the guide card.
+- No tutorial but the guide card.
 
 ## Files
 
@@ -72,8 +79,12 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/Inventory.luau` | The ITEMS window: toys, bags, tools, tickets on a podium |
 | `src/client/Quest.luau` | The guide card |
 | `src/shared/Goals.luau` | Its words and rules |
+| `src/shared/Road.luau` | Pure: the road, rarity by rarity to rebirth |
+| `src/client/RoadBar.luau` | The road as one bar |
+| `src/client/RoadWindow.luau` | PROGRESS, from the title or the bar |
 | `src/shared/Stages.luau` | Pure: what a new player sees yet |
-| `src/client/FirstView.luau` | A new player's toy dropping in, and the phone view of it |
+| `src/client/FirstView.luau` | A new player's toy dropping in, its phone view and tapping hand |
+| `src/client/TapHand.luau` | The new player's tapping hand |
 | `src/client/Popups.luau` | The ticket and the marquee |
 | `src/shared/Notices.luau` | Every kind of pop-up, as data |
 | `src/shared/Badges.luau` | Which badge shape goes behind an icon |
@@ -88,6 +99,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/PromptAnim.luau` | Its curves |
 | `src/shared/PromptStyles.luau` | Their look per object |
 | `src/client/KeyCap.luau` | The key that clicks down |
+| `src/client/Controls.luau` | Which key does what; caps on buttons, the help plate |
 | `src/shared/Sprint.luau` | Sprint speed, bar and refill numbers |
 | `src/client/Sprint.luau` | Sprinting and its bar |
 | `src/shared/PlayerTag.luau` | Who a player is: name, OWNER, rebirth, where they stand. Anything that shows a player reads it |

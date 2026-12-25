@@ -4,6 +4,8 @@
 -- What each kind is for: lit pines mark the plaza's corners, lantern posts the ways between them,
 -- candy canes the crossing to each Arcade, benches face something worth looking at, and holly and
 -- ferns fill the foot of the walls and the corners of the shops.
+local Gates = require(script.Parent.Models.Props.Gates)
+
 local DecorLayoutWinter = {}
 
 type Put = (id: string, x: number, z: number, yaw: number?, y: number?) -> ()
@@ -14,23 +16,18 @@ DecorLayoutWinter.Center = { x = 92, z = 0, yaw = 90, toy = "cupcake_pug", toyYa
 DecorLayoutWinter.Pond = { x = 132, z = 0 }
 
 local function plaza(put: Put)
-	put("winter_spawn_ring", 0, 0)
-	put("arrows_aqua", 15, 0, 90)
-	put("arrows_gold", -20, 5, -71)
-	put("arrows_gold", -20, -5, -109)
+	-- the pad's step, and a gate each way: the shops and the tree
+	put("winter_spawn_step", 0, 0)
+	for _, gate in { { -27, "winter_gate_shops", 90 }, { 27, "winter_gate_tree", -90 } } do
+		local x, sign, yaw = gate[1] :: number, gate[2] :: string, gate[3] :: number
+		put(sign, x, 0, yaw, Gates.SIGN_Y)
+		put("winter_gate_post", x, Gates.POSTS)
+		put("winter_gate_post", x, -Gates.POSTS)
+	end
 	for _, s in { -1, 1 } do
-		put("winter_lamp_lit", 15.4, s * 10.4)
-		put("winter_pine_planter", 24, s * 20.4, s * 20)
-		put("winter_pine_planter", -30, s * 20.4, s * 50)
-		put("winter_holly", 13.4, s * 23, if s > 0 then 180 else 0)
-		-- between the two shops
-		put("winter_bench_red", -41, s * 22.6, if s > 0 then 180 else 0)
-		put("winter_fern_pot", -52.6, s * 22.4, s * 15)
+		-- past the shops (the path to their fronts runs between the gate and here)
 		put("winter_fern_pot_blue", -95.6, s * 22.4, s * 40)
 	end
-	put("winter_lamp_lit", -15.4, -10.4)
-	put("winter_holly", -13.4, -23)
-
 	-- the Great Tree, benches facing it from both sides
 	local tree = DecorLayoutWinter.Tree
 	put("winter_great_tree", tree.x, tree.z, -90)

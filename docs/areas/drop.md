@@ -16,7 +16,7 @@ The second machine that gives toys: a capsule falls through a board of pegs into
 
 ## How a drop works
 
-0. The capsule goes from its stand into the glass tube (`Insert`, see the claw card).
+0. The capsule goes from where it floats into the glass tube (`Insert`, see the claw card).
 1. The chute sweeps from wall to wall. A click, or 14 seconds, lets go right there; the first bounce is on the nearest peg or wall.
 2. The player's [dice](dice.md) roll. Bad: a gust left or right, or all toys one cup over. Good: two more gold pegs, one more push. The rare rolls change every toy in the cups, and a twin opens the cup beside the winning one too.
 3. Eight bounces, three seconds. A push left or right as the ring closes decides that bounce; three pushes a drop, more from the dice.

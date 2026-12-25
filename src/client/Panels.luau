@@ -11,6 +11,7 @@ local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
@@ -126,8 +127,9 @@ end
 
 local function closeAndCoins(header: Frame, compact: boolean, close: () -> ()): (TextLabel, Frame)
 	local size = if compact then 50 else 58 -- a thumb's width, even on the smallest phones
-	Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0),
+	local shut = Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, close)
+	Controls.badge(shut, "back", { press = close, corner = "bottomLeft", scale = 0.85 })
 	local wallet = Ui.clear({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -size - 18, 0, 4),
 		Size = UDim2.fromOffset(200, size), Parent = header })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = wallet })
@@ -170,7 +172,7 @@ local function clear(parent: Instance)
 end
 
 -- for other windows, so they look like these
-Panels.kit = { notices = notices, frame = frame, closeAndCoins = closeAndCoins, scroller = scroller, clear = clear }
+Panels.kit = { dip = dip, notices = notices, frame = frame, closeAndCoins = closeAndCoins, scroller = scroller, clear = clear }
 
 -- settings ----------------------------------------------------------------------
 
@@ -181,8 +183,9 @@ function Panels.settings(parent: Instance, compact: boolean, actions: Actions, f
 	local violet = Theme.Faces.violet[1]
 	local window, header = frame(parent, compact, violet, "SETTINGS", if compact then 200 else 350)
 	local close = if compact then 50 else 58
-	Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
+	local shut = Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, actions.close)
+	Controls.badge(shut, "back", { press = actions.close, corner = "bottomLeft", scale = 0.85 })
 	-- opened from the title screen, this is the way back to it
 	local back = focus ~= nil and focus.tab == "title"
 	Ui.button({ parent = header, face = "violet", text = if back then "BACK" else "TITLE SCREEN", glow = false,

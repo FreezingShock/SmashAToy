@@ -34,7 +34,7 @@ function DiceOdds.cards(state: any, machine: string, when: string, what: string)
 		{ title = "Rare rolls in a play", color = C.gold, note = `The chance that at least one of your {set.count} dice shows it.{every} {table.concat(lines, " ")}`, lines = Odds.rolls(set) },
 		{ title = "Enchantment: which trait", color = C.pink, note = `{kind} dice favor their own. A toy whose own trait is worth more keeps it.`, lines = Odds.rollTraits(set, "enchant") },
 		{ title = "Big Bang: which trait", color = C.violet, lines = Odds.rollTraits(set, "bigbang") },
-		{ title = "Divine Roll: which trait", color = C.gold, lines = Odds.rollTraits(set, "divine") },
+		{ title = "Divine Roll: which trait", color = Color3.fromRGB(table.unpack((DiceKinds.roll("divine") :: DiceKinds.Roll).color)), lines = Odds.rollTraits(set, "divine") },
 		{ title = "Trait for all: which trait every toy gets", color = C.pink, note = "A toy whose own trait is worth more keeps it.", lines = Odds.starTraits() },
 	}
 end

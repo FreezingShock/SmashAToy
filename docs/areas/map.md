@@ -21,26 +21,25 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 ## Lessons
 
 - Before skipping an unseen part's move, test where it is and where it is going (`tests/belts`).
-- Before touching a door front, the hall or a teleport, read [the hall](../reference/hall.md).
+- Before touching a door front, the hall, its middle or a teleport, read [the hall](../reference/hall.md).
 - A thing on the door wall (yaw 180) at x = ±28.5 drops the pilaster there (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
 - Re-pressable animations: one reversible number (`Warp`).
-- Turn cameras with `Map.face`: a phone's follow camera undoes a plain turn.
-- Keep folder names unique: tests find them by name.
+- Turn cameras with `Map.face`: a phone's camera undoes a plain turn.
+- Keep folder names unique for tests.
 - Low overhead things catch the camera: `Ceiling.low`.
 - Keep animated avatars out of `Factories`: `Flush.separate` would pull joints apart.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
-- Keep the mock from walking the map each frame.
-- Animate each part from its true place, not `PivotTo` nudges.
+- Animate parts from their true place, not `PivotTo` nudges.
 - A swinging model needs a `PrimaryPart` at its hinge.
 
 ## Draw cost
 
-`ablate`, Nate's PC, 2026-12-23: 9.4 ms a frame, 7.4 with the world hidden; no real phone yet. Within noise: back-facing signs, small-part and character shadows, humanoid states, lamps, particles, beams, neon, decor. Sun shadows .75 ms. A sign is about a draw call.
+`ablate`, Nate's PC, 2026-12-23: 9.4 ms a frame, 7.4 with the world hidden; no real phone yet. Within noise: signs facing away, small and character shadows, humanoids, lamps, particles, beams, neon, decor. Sun shadows .75 ms. A sign is about a draw call.
 
 ## Gaps
 
-- Before publishing: max 6 players, not 30.
+- Publish with max 6 players, not 30.
 - Teleport skips clothes.
 
 ## Files
@@ -57,6 +56,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/shared/Collection.luau` | Pure: places, prices |
 | `src/server/HallShow.luau` | Statue and leaderboard |
 | `src/server/Statues.luau` | Each owner's statue across the belt |
+| `src/shared/Models/Props/Gates.luau` | Gates, pad step |
 | `src/server/Features/Travel.luau` | Messages: my room, title tour |
 | `src/shared/MapLayout.json` | Every position and size, in studs |
 | `src/shared/Rooms.luau` | Pure: a room's size and where its fixtures stand |
