@@ -82,9 +82,19 @@ local function pix(rows: { string }, color: { number }, x: number, pixel: number
 	return { rows = rows, colors = { ["#"] = color }, x = x, pixel = pixel }
 end
 
+-- The two shops' floors (server/Shops STYLES, held to them by tests/shops), for the end of the path at
+-- each door: weapons on the +z side of the hall, backpacks on the -z side.
+Gates.SHOP_X = -73 -- the middle of both doorways
+Gates.SHOP_Z = 20 -- where both floors end, studs from the middle of the hall
+Gates.FLOORS = {
+	[1] = { accent = { 255, 122, 61 }, tile = { 128, 62, 62 }, check = { 158, 84, 66 } },
+	[-1] = { accent = { 75, 225, 225 }, tile = { 40, 84, 112 }, check = { 58, 114, 138 } },
+}
+
 -- the step under the spawn pad (server/SpawnPad, whose plate tops out at 0.2) and a runner to each
 -- gate. East it stops `east` studs from the pad's middle. West it goes on past the gate, splits left
--- and right between the shops and the pad, and turns along the belt to each shop's open front.
+-- and right between the shops and the pad, and turns along the belt. Each arm takes its shop's colour,
+-- crosses a piece of that shop's checked floor and turns in at the door as wide as the runner inside.
 local function step(winter: boolean, east: number): { any }
 	local s = Kit.new()
 	if winter then
@@ -94,8 +104,8 @@ local function step(winter: boolean, east: number): { any }
 	s.cyl("Step", "y", 0, 0.115, 0, 0.03, 22.2, { 34, 30, 92 }, Kit.SOFT)
 	local cloth = if winter then { 150, 24, 52 } else { 74, 40, 130 }
 	-- both by their corners: x0 to x1, z0 to z1
-	local function runner(x0: number, x1: number, z0: number, z1: number)
-		s.box("Runner", (x0 + x1) / 2, 0.09, (z0 + z1) / 2, x1 - x0, 0.04, z1 - z0, cloth, Kit.CLOTH)
+	local function runner(x0: number, x1: number, z0: number, z1: number, color: { number }?)
+		s.box("Runner", (x0 + x1) / 2, 0.09, (z0 + z1) / 2, x1 - x0, 0.04, z1 - z0, color or cloth, Kit.CLOTH)
 	end
 	local function edge(x0: number, x1: number, z0: number, z1: number)
 		s.box("RunnerEdge", (x0 + x1) / 2, 0.11, (z0 + z1) / 2, x1 - x0, 0.04, z1 - z0, Kit.GOLD, Kit.NEON)
@@ -105,17 +115,59 @@ local function step(winter: boolean, east: number): { any }
 	edge(12.6, east, 4.5, 4.9)
 	runner(-37.5, -12.6, -4.5, 4.5)
 	runner(-46.5, -37.5, -25.4, 25.4) -- the crossbar
-	edge(-46.9, -46.5, -20.2, 20.2)
+	edge(-46.9, -46.5, -21.1, 21.1)
 	for _, side in { -1, 1 } do
 		local function mirrored(draw: (number, number, number, number) -> (), x0: number, x1: number, z0: number, z1: number)
 			draw(x0, x1, math.min(side * z0, side * z1), math.max(side * z0, side * z1))
 		end
-		mirrored(runner, -76, -46.5, 20.6, 25.4) -- along the belt, to the shop's way in
 		mirrored(edge, -37.1, -12.6, 4.5, 4.9)
 		mirrored(edge, -37.5, -37.1, 4.5, 25.4)
-		mirrored(edge, -76, -37.1, 25.4, 25.8)
-		mirrored(edge, -76, -46.5, 20.2, 20.6)
-		mirrored(edge, -76.4, -76, 20.2, 25.8)
+		mirrored(edge, -46.5, -37.1, 25.4, 25.7)
+
+		local floor = Gates.FLOORS[side]
+		local door, front = Gates.SHOP_X, Gates.SHOP_Z
+		-- the colour comes over in three bands on the way there
+		for i = 1, 3 do
+			local x1 = -46.5 - (i - 1) * 6.5 / 3
+			local mix = {}
+			for c = 1, 3 do
+				mix[c] = math.round(cloth[c] + (floor.accent[c] - cloth[c]) * i / 4)
+			end
+			mirrored(function(a, b, c, d)
+				runner(a, b, c, d, mix)
+			end, x1 - 6.5 / 3, x1, 21.4, 25.4)
+		end
+		mirrored(edge, -53, -46.5, 21.1, 21.4)
+		mirrored(edge, -53, -46.5, 25.4, 25.7)
+
+		-- the shop's own floor carried out to the belt, its checks in step with the ones indoors
+		mirrored(function(a, b, c, d)
+			s.box("ShopApron", (a + b) / 2, 0.06, (c + d) / 2, b - a, 0.12, d - c, floor.tile, { material = "CeramicTiles" })
+		end, door - 8, -53, front, 25.8)
+		for i = 0, 9 do
+			local x = door + side * (i - 4.5) * 4
+			if x > door - 8 and x < -53 then
+				-- the row indoors by the door is the fifth; these carry on as the sixth and seventh
+				local row = if (i + 5) % 2 == 0 then { front, front + 4 } else { front + 4, 25.8 }
+				mirrored(function(a, b, c, d)
+					s.box("ShopCheck", (a + b) / 2, 0.13, (c + d) / 2, b - a, 0.02, d - c, floor.check,
+						{ material = "CeramicTiles", collide = false })
+				end, x - 2, x + 2, row[1], row[2])
+			end
+		end
+		-- the path, at the height and colour of the runner indoors: along the belt, then in at the door
+		local function carpet(a: number, b: number, c: number, d: number)
+			s.box("ShopRunner", (a + b) / 2, 0.17, (c + d) / 2, b - a, 0.04, d - c, floor.accent, { material = "Carpet", collide = false })
+		end
+		local function trim(a: number, b: number, c: number, d: number)
+			s.box("ShopRunnerEdge", (a + b) / 2, 0.18, (c + d) / 2, b - a, 0.06, d - c, Kit.GOLD, Kit.NEON)
+		end
+		mirrored(carpet, door - 3, -53, 21.4, 25.4)
+		mirrored(carpet, door - 3, door + 3, front, 21.4)
+		mirrored(trim, door + 3, -53, 21.1, 21.4)
+		mirrored(trim, door + 3, door + 3.3, front, 21.1)
+		mirrored(trim, door - 3.3, door - 3, front, 25.7)
+		mirrored(trim, door - 3, -53, 25.4, 25.7)
 	end
 	return s.parts
 end

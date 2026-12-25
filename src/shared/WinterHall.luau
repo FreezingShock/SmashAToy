@@ -29,7 +29,7 @@ local function keeps(): { Keep }
 	local list: { Keep } = {
 		{ x = 0, z = 0, w = 30, d = 24 }, -- the swept middle: the spawn pad, its runners and the two gates
 		{ x = -34, z = 0, w = 5, d = 5.4 }, { x = -42, z = 0, w = 5.2, d = 26 }, -- the path on to the shops,
-		{ x = -61.5, z = 23, w = 15.4, d = 3 }, { x = -61.5, z = -23, w = 15.4, d = 3 }, -- and along the belt
+		{ x = -63.5, z = 23, w = 17.7, d = 3 }, { x = -63.5, z = -23, w = 17.7, d = 3 }, -- and in at both shop doors
 		{ x = TREE.x, z = TREE.z, w = 11.4, d = 11.4, bank = 1.4 },
 		{ x = SMASH.x, z = SMASH.z, w = 11.6, d = 11.6, round = true, bank = 0.9 },
 		{ x = 132, z = 0, w = 16.5, d = 11.5, round = true, bank = 1.4 }, -- the pond
