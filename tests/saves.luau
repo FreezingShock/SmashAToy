@@ -28,6 +28,75 @@ function saves.edit(userId: number, change: (any) -> ())
 	saves.put(userId, record)
 end
 
+-- Saves as the live build (version 2) wrote them. Version 3 cannot be rolled back, so each has to come
+-- through the step once, be kept, and read back the same.
+local VERSION_2 = {
+	new = { version = 2, coins = 50, tier = 1, clawStage = 1, tickets = 3, toolLevels = { hammer = 4 },
+		upgrades = { claw = 0, bag = 0, buyer = 0, magnet = 3, core = 0, frenzy = 0 }, won = {}, finds = {}, receipts = {},
+		paidCoins = 0, earned = 0, run = 0, rebirths = 0 },
+	middle = { version = 2, coins = 41230, earned = 188400, run = 188400, rebirths = 0, tier = 4, clawStage = 2,
+		bagValue = 5120.5, bagVoxels = 380, bestPayout = 9300, bestOdds = 4200, grabs = 210, starter = true, sold = true,
+		toolLevels = { hammer = 9, bat = 4, drill = 2 }, tools = { bat = true, drill = true },
+		upgrades = { claw = 6, bag = 3, buyer = 2, magnet = 5, core = 1, frenzy = 2 },
+		won = { sir_quackers = 40 }, finds = { sir_quackers = { ["gold:big"] = 1 } }, pad = { id = "sir_quackers", mult = 1.5, removed = 12 },
+		stash = { { id = "sir_quackers", mult = 2, removed = 0 } }, built = { claw = true }, paidCoins = 0 },
+	reborn = { version = 2, coins = 2750000, earned = 141000000, run = 8400000, rebirths = 4, stars = 17, tier = 2, clawStage = 3,
+		tree = { root = true }, kept = { nuke = true }, tools = { nuke = true }, bestPayout = 1900000, keepers = {}, charms = {},
+		vault = { { id = "sir_quackers", mult = 3, removed = 0 } }, gifted = { vip = true }, purchases = { coins_2 = 2 }, paidCoins = 0 },
+	paid = { version = 2, coins = 66000, earned = 20000, run = 20000, rebirths = 0, tier = 3, clawStage = 1, paidCoins = 60000,
+		purchases = { coins_2 = 1 }, receipts = { "bought-1" }, charges = { nuke = 2 }, boosts = { double = 900 }, boostFull = { double = 1800 } },
+	-- a gift paid for and not yet sent, and a receipt Roblox will bring again
+	owed = { version = 2, coins = 900, earned = 2400, run = 2400, rebirths = 0, tier = 2, clawStage = 1, paidCoins = 750,
+		receipts = { "bought-1" }, gifting = { coins_1 = { to = 7, name = "Ana", paid = true } } },
+}
+-- what each holds in coins once loaded: coins, paid ones
+local VERSION_2_COINS = { new = { 500, 0 }, middle = { 412300, 0 }, reborn = { 27500000, 0 },
+	paid = { 66000 * 10 + 60000 * 25, 60000 * 35 }, owed = { 900 * 10 + 750 * 28, 750 * 38 } }
+
+local function same(a: any, b: any): boolean
+	if type(a) ~= "table" or type(b) ~= "table" then
+		return a == b
+	end
+	for key, value in a do
+		if not same(value, b[key]) then
+			return false
+		end
+	end
+	for key in b do
+		if a[key] == nil then
+			return false
+		end
+	end
+	return true
+end
+
+function saves.fromVersion2(check, Rules, Economy)
+	-- through the text a data store keeps, as a save and the next join do
+	local function keep(data: any): any
+		return serde.decode("json", serde.encode("json", data))
+	end
+	for name, old in VERSION_2 do
+		local first = Rules.load(keep(old), Economy)
+		check(first and first.version == 3, `version 2, {name}: loads`)
+		local want = VERSION_2_COINS[name]
+		check(first.coins == want[1] and first.paidCoins == want[2], `version 2, {name}: {first.coins} coins, {first.paidCoins} bought`)
+		local second = Rules.load(keep(first), Economy)
+		check(second and same(keep(first), keep(second)), `version 2, {name}: the same after saving and loading again`)
+		check(second.tier == old.tier and second.rebirths == old.rebirths, `version 2, {name}: keeps its machine and rebirths`)
+		for id in old.tools or {} do
+			check(second.tools[id], `version 2, {name}: keeps the {id}`)
+		end
+	end
+
+	-- the receipt that was paid before is still known, and a new one is granted once
+	local owed = Rules.load(keep(VERSION_2.owed), Economy)
+	check(table.find(owed.receipts, "bought-1") and owed.gifting.coins_1.paid, "what was granted and what is owed are both kept")
+	Rules.give(owed, { coins = 1000 })
+	Rules.recordReceipt(owed, "bought-2")
+	local after = Rules.load(keep(owed), Economy)
+	check(after.coins == owed.coins and after.paidCoins == owed.paidCoins and table.find(after.receipts, "bought-2"), "and is not multiplied again")
+end
+
 function saves.rules(check, Rules, Economy)
 	local part = Rules.load({ version = 1, coins = 50, won = { sir_quackers = 2 } }, Economy)
 	check(part.version == Rules.VERSION and part.coins == 500 and part.won.sir_quackers == 2, "a partial save loads")
@@ -40,6 +109,7 @@ function saves.rules(check, Rules, Economy)
 	check(again.coins == 4200 and again.paidCoins == 4200, "and only once")
 	check(Rules.load(rich, Economy).coins == 122, "once only")
 	check(next(part.seen) == nil and next(part.claimed) == nil, "missing fields get their defaults")
+	saves.fromVersion2(check, Rules, Economy)
 
 	-- a plain new field needs only newData: it is kept, and a wrong type falls back to the default
 	local newData = Rules.newData

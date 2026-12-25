@@ -93,7 +93,7 @@ Store.Passes = {
 }
 
 -- Coins are written as minutes of income on the buyer's newest claw machine (Economy.price), so a pack is
--- worth the same play on every machine, and a rebirth brings it back down with everything else.
+-- worth the same play on every machine. A rebirth does not shrink it (Store.dealTier).
 local function coins(minutes: number): { Content }
 	return { { income = minutes } }
 end
@@ -242,6 +242,12 @@ end
 -- how many times the coins of the first machine this one's deals hold
 function Store.growth(tier: number): number
 	return math.floor(Economy.Income[tier] / Economy.Income[1] + 0.5)
+end
+
+-- The machine a player's coins are counted on. After a rebirth it stays the last one: the player has been
+-- there, and a pack stays about the same share of the next goal as before. Bought coins count toward no goal.
+function Store.dealTier(data: { tier: number, rebirths: number }): number
+	return if data.rebirths > 0 then #Economy.ToyTiers else data.tier
 end
 
 -- what is inside ------------------------------------------------------------------

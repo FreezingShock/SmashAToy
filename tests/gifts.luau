@@ -22,6 +22,10 @@ end
 local Store, StoreIds, Rules, Economy = load("Store"), load("StoreIds"), load("Rules"), load("Economy")
 Store.Gifting = true -- parked in the game for now; tests/shop.luau covers that
 
+-- after a rebirth the coins stay at the last machine's size
+check(Store.dealTier({ tier = 3, rebirths = 0 }) == 3, "before a rebirth, the player's own machine")
+check(Store.dealTier({ tier = 1, rebirths = 2 }) == #Economy.ToyTiers, "after one, the last")
+
 -- deals grow with the claw machine -------------------------------------------------------
 do
 	local before = 0
