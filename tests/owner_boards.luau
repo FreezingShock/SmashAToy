@@ -4,7 +4,7 @@ local Arcade = require("./arcade")
 local check = Arcade.check
 local Mock = require("./mock")
 local roblox = require("@lune/roblox")
-local CF, V = roblox.CFrame, roblox.Vector3
+local CF, V, Vector2 = roblox.CFrame, roblox.Vector3, roblox.Vector2
 local function client(name: string): any
 	return Mock.require(Arcade.client:FindFirstChild(name))
 end
@@ -47,9 +47,10 @@ for room = 1, #Layout.rooms do
 	check(not Rooms.contains(room, 0, spot), `Arcade {room}: its card hangs inside it`)
 	local lot = Layout.rooms[room]
 	check(
-		math.abs(spot.Z) < math.abs(lot.z) and math.abs(spot.X - lot.x) < Layout.roomSize / 2,
-		`Arcade {room}: its card is not on its front`
+		math.abs(spot.X - lot.x) < 0.01 and math.abs(math.abs(lot.z - spot.Z) - (Layout.roomSize / 2 + Layout.wall.thickness / 2)) < 0.01,
+		`Arcade {room}: its card is not in the middle of its archway`
 	)
+	check(spot.Y == Layout.door.height / 2, `Arcade {room}: its card is not mid-height`)
 end
 
 -- when it shows -------------------------------------------------------------------------
@@ -60,34 +61,123 @@ local function look(from: any)
 end
 local function hall(room: number, away: number): any
 	local spot = OwnerBoards.spot(room)
-	return V.new(spot.X, 8, spot.Z - math.sign(spot.Z) * away)
+	return V.new(spot.X, 6, spot.Z - math.sign(spot.Z) * away)
 end
-look(hall(mine, 40))
-check(board(mine).Enabled, "yours is not shown from the hall")
-check(says(mine, "Tester") and says(theirs, "Mina"), "a name is missing")
-check(says(mine, "★ YOUR ARCADE ★") and not says(theirs, "★ YOUR ARCADE ★"), "yours is not marked, or both are")
+local function card(room: number): any
+	return board(room):FindFirstChild("Card", true)
+end
+local function open(room: number, part: string): boolean
+	return card(room):FindFirstChild(part).Visible
+end
+local function stage(room: number): number
+	if not board(room).Enabled then
+		return 0
+	end
+	return if open(room, "Info") then 3 elseif open(room, "Back") then 2 else 1
+end
+-- you stand `across` studs out from the door and `along` the hall from it, the camera behind you
+local root = game.player.Character.HumanoidRootPart
+local function walk(room: number, across: number, along: number?, behind: number?)
+	local spot = OwnerBoards.spot(room)
+	local side = -math.sign(spot.Z)
+	local at = V.new(spot.X + (along or 0), 4, spot.Z + side * across)
+	root.CFrame = CF.new(at)
+	local away = (at - V.new(spot.X, 4, spot.Z)).Unit
+	look(at + away * (behind or 12) + V.new(0, 4, 0))
+end
+
+-- far off: the name band and the owner, on nothing
+walk(theirs, 40, 80)
+check(stage(theirs) == 1 and not open(theirs, "Top"), "far off it is more than the name and the owner")
+check(card(theirs):FindFirstChild("Band") and card(theirs):FindFirstChild("Figure"), "far off the band or the owner is missing")
+check(not board(theirs).Active, "a far card takes taps")
+walk(theirs, 46)
+check(stage(theirs) == 2 and open(theirs, "Top"), "closer, the back and top bar do not come")
+check(not board(theirs).Active, "a card without a button takes taps")
+walk(theirs, 24)
+check(stage(theirs) == 3 and board(theirs).Active, "close, the rest does not come")
+check(says(theirs, "Mina"), "a name is missing")
+check(not says(theirs, "★ YOUR ARCADE ★"), "theirs is marked as yours")
+walk(theirs, 46)
+check(stage(theirs) == 2, "walking off, the info stays")
+walk(theirs, 40, 80)
+check(stage(theirs) == 1, "walking off, the back stays")
+walk(mine, 24)
+check(says(mine, "Tester") and says(mine, "★ YOUR ARCADE ★"), "yours is not marked")
 local big = board(mine).Size.Y.Scale
-look(hall(theirs, 40))
-check(board(theirs).Enabled and big > board(theirs).Size.Y.Scale, "yours is not the bigger")
+walk(theirs, 24)
+check(big > board(theirs).Size.Y.Scale, "yours is not the bigger")
+
+-- the statue across the belt is taller than the arch: the card is drawn past it, looking no different
+local function drawn(room: number): (number, number)
+	local spot, gui = OwnerBoards.spot(room), board(room)
+	local at, eye = spot + gui.StudsOffsetWorldSpace, Camera.CFrame.Position
+	local statue = math.abs(spot.Z) - Layout.statuePedestals.z
+	local from = math.abs(spot.Z - at.Z) -- studs out from the wall
+	check((at - eye).Unit:FuzzyEq((spot - eye).Unit, 1e-4), "drawn elsewhere on the screen than the arch")
+	return from - statue, gui.Size.Y.Scale / (at - eye).Magnitude * (spot - eye).Magnitude
+end
+-- its drawing on screen, in pixels: middle and size
+local function onScreen(room: number): (any, number, number)
+	local spot, gui = OwnerBoards.spot(room), board(room)
+	local point = Camera:WorldToViewportPoint(spot + gui.StudsOffsetWorldSpace)
+	local high = gui.Size.Y.Scale / point.Z * Camera.ViewportSize.Y / 2 / math.tan(math.rad(Camera.FieldOfView) / 2)
+	return point, high * 340 / 500, high * (if open(room, "Back") then 500 else 262) / 500
+end
+walk(theirs, 80)
+local past = drawn(theirs)
+check(past > 2 * Layout.statuePedestals.z + 5, "far off the statue across the hall covers it")
+walk(theirs, 46)
+check(drawn(theirs) > 6, "closer, the statue covers it")
+-- big enough to read from anywhere, on a phone too
+for _, view in { Vector2.new(1280, 720), Vector2.new(844, 390), Vector2.new(390, 844) } do
+	rawget(Camera, "_props").ViewportSize = view
+	for _, along in { 0, 120, 300 } do
+		walk(theirs, 70, along)
+		local _, wide, high = onScreen(theirs)
+		check(stage(theirs) == 1 and high >= 95, `{view}, {along} along: a far card is {high} pixels high`)
+		check(wide >= 120, `{view}, {along} along: a far band is {wide} pixels wide`)
+	end
+	-- down the hall the two line up, and neither covers the other
+	for _, along in { -300, -150, 150, 300 } do
+		for _, across in { 20, 70 } do
+			walk(theirs, across, along)
+			if stage(theirs) > 0 and stage(mine) > 0 then
+				local a, aw, ah = onScreen(theirs)
+				local b, bw, bh = onScreen(mine)
+				check(
+					math.abs(a.X - b.X) >= (aw + bw) / 2 or math.abs(a.Y - b.Y) >= (ah + bh) / 2,
+					`{view}, {along} along, {across} out: the two cards overlap`
+				)
+			end
+		end
+	end
+end
+rawget(Camera, "_props").ViewportSize = Vector2.new(1280, 720)
+walk(theirs, 16, 0, 8)
+check(board(theirs).StudsOffsetWorldSpace.Magnitude < 0.5, "past the statue it has left the arch")
+
+-- out of the way ------------------------------------------------------------------------
 local Hud = client("Hud")
 Hud.open("settings")
 Mock.step(0.5)
-check(not board(theirs).Enabled and not board(mine).Enabled, "a window does not put them away")
+check(stage(theirs) == 0 and stage(mine) == 0, "a window does not put them away")
 check(#board(mine):GetChildren() == 0, "a hidden card still costs the screen")
 Hud.closePanel()
-look(hall(theirs, 40))
-check(board(theirs).Enabled, "it does not come back")
+walk(theirs, 24)
+check(stage(theirs) == 3, "it does not come back")
+walk(theirs, 8, 0, 20)
+check(stage(theirs) == 0 and not board(theirs).Active, "it stays up in front of someone walking through")
+walk(theirs, -20)
+check(stage(theirs) == 0, "shown to someone who has walked in")
+walk(theirs, 24, 0, -18)
+check(stage(theirs) == 0, "it stays up in front of a camera in the doorway")
 local lot = Layout.rooms[mine]
-look(V.new(lot.x, 8, lot.z))
-check(not board(mine).Enabled and not board(theirs).Enabled, "shown from inside an Arcade")
-look(hall(theirs, 4))
-check(not board(theirs).Enabled, "shown right under the nose")
-look(hall(theirs, 400))
-check(not board(theirs).Enabled, "shown across the whole map")
-look(hall(theirs, 24))
-local near = board(theirs).Size.Y.Scale
-look(hall(theirs, 60))
-check(near < board(theirs).Size.Y.Scale, "it does not shrink as you come close")
+look(V.new(lot.x, 6, lot.z))
+check(stage(mine) == 0 and stage(theirs) == 0, "shown from inside an Arcade")
+walk(theirs, 46, 600)
+check(stage(theirs) == 0, "shown from beyond the hall")
+walk(theirs, 46)
 
 -- it follows the player -----------------------------------------------------------------
 local Sessions = Mock.require(Arcade.server:FindFirstChild("Sessions"))
