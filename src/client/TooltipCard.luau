@@ -63,7 +63,7 @@ local function colorOf(tip: Tip): Color3
 end
 
 local function glowOf(tip: Tip): number
-	return tip.glow or (if tip.rarity then table.find(Rarity.Order, tip.rarity) or 1 else 1)
+	return tip.glow or (if tip.rarity then table.find(Rarity.All, tip.rarity) or 1 else 1)
 end
 
 -- changes when the card has to be built again; everything else is updated in place

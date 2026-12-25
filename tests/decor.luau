@@ -95,7 +95,7 @@ do
 
 	local loop = Layout.beltLoop
 	local r = loop.width / 2 + 0.5
-	local spawn = Layout.atrium.spawnSize / 2
+	local spawn = 9 -- shared/SpawnPad.Radius
 	-- people who stand in the hall, and the parts cart (server/Npcs)
 	local people = { { -23.5, -14.5, 13.5, 22.5 }, { -14, -10, 10, 14 }, { 170, 174, 7, 11 }, { -166, -162, 1, 5 } }
 	for _, b in all do
@@ -180,7 +180,7 @@ for level = 0, Rooms.MAX do
 	local bayX, bayZ = Rooms.padPosition(level)
 	local bay, line = Layout.smashBay, Layout.queueLine
 	table.insert(things, { id = "the pad", x = bayX, z = bayZ, yaw = 0, w = bay.size, d = bay.size })
-	table.insert(things, { id = "the hatch", x = bayX + line.dockX, z = bayZ + line.dockZ, yaw = 0, w = line.dockSize, d = line.dockSize })
+	table.insert(things, { id = "the TOY LINE sign", x = bayX + line.screenX, z = bayZ + line.screenZ, yaw = 0, w = 1, d = 1 })
 	for _, b in all do
 		check(b.x0 >= -edge - 0.05 and b.x1 <= edge + 0.05 and b.z0 >= back - 0.05 and b.z1 <= front + 0.05, `{b.id} stays inside the room (level {level})`)
 		if b.y0 >= 8 or b.y1 <= 0.3 then

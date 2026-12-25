@@ -2,7 +2,7 @@
 
 How a build reaches players without Alt+P: the `publish` workflow on GitHub builds one commit with Rojo and sends it to Roblox ([place publishing API](https://create.roblox.com/docs/cloud/guides/usage-place-publishing)).
 
-**Not switched on yet.** It refuses everything until `placeChecked` in `tools/publish/target.json` is true (see [What must be true first](#what-must-be-true-first)) and the key is set.
+The key is in the `publish` environment (Nate, 2026-12-24); no run has used it yet.
 
 ## The rule (Nate, 2026-12-24)
 
@@ -19,7 +19,7 @@ A build may go live without asking once GitHub's tests and its Studio check have
 
 Give `live_version` from Version History when you can; without it the summary shows the last version this workflow knows of.
 
-The run refuses a commit that is not on `integration`, lacks a passed `checks` run or `studio-check`, is older than the live one (tick `rollback`), has an older save format, or changes `src/shared/StoreIds.luau` (tick `robux_ok` only after Nate approves).
+The run refuses a commit that is not on `integration`, lacks a passed `checks` run or `studio-check`, is older than the live one (tick `rollback`), has no place settings in `default.project.json` (anything from before 2026-12-24), has an older save format, or changes `src/shared/StoreIds.luau` (tick `robux_ok` only after Nate approves).
 
 If it says the outcome is unknown, look at Version History before running it again.
 
@@ -33,13 +33,17 @@ If it says the outcome is unknown, look at Version History before running it aga
 - After publishing by hand, tag the commit so the run knows what is live:
   `gh api repos/FreezingShock/SmashAToy/git/refs -f ref=refs/tags/published/v<number> -f sha=<full commit id>`
 
+## Place settings
+
+A build from GitHub has only what the repo says, so lighting, sky, streaming, respawn time, camera zoom and chat version are set in `default.project.json`. Change them there, not in Studio. `src/server/Lights.luau` still owns the lighting numbers it sets. Max players stays on the Creator Hub.
+
 ## Roll back
 
 Note the earlier version number first: the run summary has it, and Version History shows which versions were published.
 
 **Never go back past a change of `Rules.VERSION`** (`src/shared/Rules.luau`). Players who saved on the newer build could not join. Fix forward instead.
 
-- **From GitHub:** run the workflow with the earlier commit (its `published/v<number>` tag) and tick `rollback`. It needs a `studio-check` on that commit.
+- **From GitHub:** run the workflow with the earlier commit (its `published/v<number>` tag) and tick `rollback`. It needs a `studio-check` on that commit. Version 18 and earlier were published by hand and can only be restored from Roblox.
 - **From Roblox** ([docs](https://create.roblox.com/docs/projects/version-history)): Studio, Window, Version History, the three dots on the earlier version, Open Local Copy, then File, Save to Roblox As over the game's place, then File, Publish. Restoring alone does not publish.
 
 Then restart servers from the game's page on the Creator Hub if the bad build must go at once.
@@ -70,7 +74,10 @@ Roblox switches off a key unused for 60 days; turn Enable Key off and on again. 
 
 Only the `publish` job reads it, only from the `publish` environment on `integration`, and that job runs no code from the commit being published. The workflow runs only for FreezingShock, and pull requests and forks cannot start it. Anyone who can merge into `integration` can change the workflow, so keep write access to yourself.
 
-## What must be true first
+## The live place was compared
 
-- A copy of the live place has been compared with the `rojo build` output, everything found only in Studio is in the repo, and `placeChecked` is true.
-- The key is in the `publish` environment.
+On 2026-12-24 a saved copy of version 17 was compared with the `rojo build` output, instance by instance and property by property. What differed and matters is now in `default.project.json`. Left out on purpose: the template's spawn pad (`World.luau` removes it), the Bloom, color correction, sun rays and haze that `Lights.luau` switches off, empty Terrain, and Studio's own bookkeeping.
+
+A sync into Studio cannot set some of these settings, so a normal Studio check does not test them. To check what a publish ships, `rojo build -o SmashAToy.rbxlx`, open that file and press Play.
+
+Repeat the comparison after changing place settings in Studio.

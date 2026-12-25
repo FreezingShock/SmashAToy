@@ -832,7 +832,7 @@ end
 
 -- whether this Core drops a ticket; `roll` is 0 to 1
 function Rules.rollTicket(data: Data, economy: any, tier: number, roll: number): boolean
-	return roll < economy.Tickets.chance[tier] and addTicket(data, economy, 1) == 1
+	return roll < economy.Tickets.chance[math.min(tier, #economy.Tickets.chance)] and addTicket(data, economy, 1) == 1
 end
 
 -- Whether a worker ticket turns up. `from` is the rarity of a Core the player broke, or "worker" for a toy
@@ -845,7 +845,7 @@ function Rules.rollWorkerTicket(data: Data, economy: any, from: number | string,
 	local found
 	if type(from) == "number" then
 		data.workerDry += 1
-		found = roll < (W.core[from] or 0) or data.workerDry >= W.dry
+		found = roll < (W.core[math.min(from, #economy.ToyTiers)] or 0) or data.workerDry >= W.dry
 		if found then
 			data.workerDry = 0
 		end
@@ -876,7 +876,7 @@ end
 
 -- value of one ordinary voxel, and of the whole hidden core
 function Rules.toyValues(economy: any, tier: number, mult: number, total: number, coreTotal: number): (number, number)
-	local value = economy.ToyTiers[tier].value * mult
+	local value = economy.toy(tier).value * mult
 	local ordinary = math.max(1, total - coreTotal)
 	return value * (1 - economy.CoreShare) / ordinary, value * economy.CoreShare * economy.CoreBonus
 end

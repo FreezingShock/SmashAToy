@@ -13,6 +13,7 @@ local Marquee = require(script.Parent.Marquee)
 local NeonFlow = require(script.Parent.NeonFlow)
 local Roofs = require(script.Parent.Roofs)
 local Sight = require(script.Parent.Sight)
+local SpawnPad = require(script.Parent.SpawnPad)
 
 local Map = {}
 
@@ -22,6 +23,7 @@ function Map.init()
 	NeonFlow.init()
 	Atmosphere.init()
 	GodRays.init()
+	SpawnPad.init()
 end
 
 local turn = 0
@@ -71,6 +73,7 @@ local marquee = FrameCost.wrap("map.marquee", Marquee.update)
 local roofs = FrameCost.wrap("map.roofs", Roofs.update)
 local atmosphere = FrameCost.wrap("map.atmosphere", Atmosphere.update)
 local godRays = FrameCost.wrap("map.godRays", GodRays.update)
+local spawnPad = FrameCost.wrap("map.spawnPad", SpawnPad.update)
 
 function Map.update(dt: number)
 	belts(Workspace:GetServerTimeNow())
@@ -78,6 +81,7 @@ function Map.update(dt: number)
 	roofs()
 	atmosphere()
 	godRays(dt)
+	spawnPad(Workspace:GetServerTimeNow())
 end
 
 return Map

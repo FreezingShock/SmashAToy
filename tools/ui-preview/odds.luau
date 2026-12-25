@@ -58,7 +58,7 @@ end
 local frames, marks, blank = {}, {}, { class = "Frame", BackgroundTransparency = 1, Size = { 1, 0, 1, 0 }, children = {} }
 for _, one in shows do
 	local rarity = ToyModel.data(one.id).rarity
-	local tier = table.find(Rarity.Order, rarity) :: number
+	local tier = table.find(Rarity.All, rarity) :: number
 	local color = Dress.color(tier)
 	local s: any = { color = color, accent = color, tier = tier, pace = 1, done = false }
 	marks[string.lower(rarity)] = #frames
