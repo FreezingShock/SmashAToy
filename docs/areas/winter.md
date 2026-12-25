@@ -55,3 +55,11 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 | `src/server/WinterMesh.luau` | A prop as its meshes, once they are imported |
 | `src/server/WinterWear.luau` | Scarves and Santa hats on the cast and the statues |
 | `tools/winter/` | Previews of the kit, props and hall; the mesh bake; `meshes.py` models the snowflake and icicle bunches |
+| `tools/winter/` | Previews of the kit and the hall; `meshes.py` models the snowflake and the icicle bunches |
+
+## Lessons
+
+- A layer that ends exactly at the wall plane flickers with every skirting and pilaster along it (924 faces once). Stop a few hundredths inside the wall instead.
+- Taller layers cost nothing: the part count follows the outline, not the height. For thicker snow raise `WinterHall.Levels`.
+- Mock players have "Reduce flashing" on, so a test of moving lights must set `calm` to 0 first.
+- To see both halves of a job, merge the other branch in a throwaway `git worktree` and render there.
