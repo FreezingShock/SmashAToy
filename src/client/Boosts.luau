@@ -1,11 +1,12 @@
 --!strict
--- The running boosts on the play screen: a badge each, with a ring for the time left out of the
--- boost's whole (Ring.luau), and a tooltip with the details. Left of them, a button for each thing bought
--- to be used once (Store.Charges), with how many are left.
+-- What a buy is giving the player, as cards left of the top-right counts, on the counters' plate
+-- (CounterPlate.luau). First a button for each thing bought to be used once (Store.Charges), with how many
+-- are left, then each running boost with its name, its time left and a bar of that time out of the boost's
+-- whole. A column holds `per` of them; more start a second column.
 local Store = require(game:GetService("ReplicatedStorage").Shared.Store)
 local Anim = require(script.Parent.Anim)
+local CounterPlate = require(script.Parent.CounterPlate)
 local Icons = require(script.Parent.Icons)
-local Ring = require(script.Parent.Ring)
 local Theme = require(script.Parent.Theme)
 local Tips = require(script.Parent.Tips)
 local Tooltip = require(script.Parent.Tooltip)
@@ -20,12 +21,20 @@ export type Boosts = {
 	update: () -> (), -- every frame: counts down between states
 }
 
--- the ring of a boost with no saved whole (an old save) is measured against one bought dose
+export type Spot = { width: number, height: number, gap: number, per: number }
+
+-- the bar of a boost with no saved whole (an old save) is measured against one bought dose
 local DOSE = 30 * 60
 -- the last minute pulses
 local ENDING = 60
 
--- the badge has room for one unit, or two when the hours are few
+-- what a card calls each thing: what it does, in the fewest words
+local NAMES: { [string]: string } = {
+	nuke = "MINI NUKE", frenzy = "FRENZY", confetti = "CONFETTI",
+	double = "2x COINS", power = "2x POWER", luck = "2x LUCK",
+}
+
+-- the card has room for one unit, or two when the hours are few
 function Boosts.short(seconds: number): string
 	seconds = math.ceil(seconds)
 	if seconds < 60 then
@@ -42,102 +51,114 @@ function Boosts.short(seconds: number): string
 	return `{hours}h {minutes % 60}m`
 end
 
--- `touch` is the smallest a thumb can hit: a badge drawn smaller answers around itself
-function Boosts.new(parent: Instance, size: number, compact: boolean, touch: number?, use: ((string) -> ())?): Boosts
-	local tag = if compact then 14 else 18
-	local drawn = size + tag - 4
-	local reach = touch or 0
-	local wide, tall = math.max(size, reach), math.max(drawn, reach)
-	local row = Ui.clear({ Name = "Row", Position = UDim2.fromOffset(0, drawn - tall), Size = UDim2.new(1, 0, 0, tall), Parent = parent })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, if wide > size then 0 elseif compact then 6 else 10), Parent = row })
-
+function Boosts.new(parent: Instance, spot: Spot, compact: boolean, use: ((string) -> ())?): Boosts
+	local width, height = spot.width, spot.height
+	local medal = if compact then 26 else height
+	local cards: { GuiObject } = {} -- in the order they stack
 	local badges = {}
 	local store: any, boosts, wholes, since = nil, {}, {}, 0
 
-	local function leftOf(id: string): number
-		return (boosts[id] or 0) - (os.clock() - since)
-	end
-	local function wholeOf(id: string): number
-		return math.max(wholes[id] or DOSE, boosts[id] or 0)
+	-- a plate with the thing's picture, its name on top and room under it
+	local function card(name: string, id: string, icon: string, face: { Color3 })
+		local button, body = Anim.tile({ Name = name, Visible = false, Size = UDim2.fromOffset(width, height), Parent = parent },
+			{ hover = 1.06, press = 0.94 })
+		body.BackgroundTransparency = 1
+		local plate = CounterPlate.new(body, width, height, medal, face)
+		local art = math.floor(medal * 0.8)
+		local picture = Icons.new(icon, art, plate.medal) :: any
+		picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 4
+		local left = plate.left + (if compact then 1 else 2)
+		local room = width - left - (if compact then 5 else 9)
+		local top, line = if compact then 4 else 5, if compact then 14 else 15
+		local title = Ui.text({ Name = "Title", Position = UDim2.fromOffset(left, top), Size = UDim2.fromOffset(room, line),
+			FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 15, TextScaled = true, TextWrapped = false,
+			TextXAlignment = Enum.TextXAlignment.Left, Text = NAMES[id] or string.upper(id), Parent = plate.body })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 11 else 15, Parent = title })
+		table.insert(cards, button)
+		return button, body, plate, { left = left, room = room, top = top + line, height = height - top - line - (if compact then 5 else 6) }
 	end
 
-	local function update()
-		for id, badge in badges do
-			local left = leftOf(id)
-			local running = left > 0
-			badge.button.Visible = running
-			if not running then
-				Anim.stop(badge.time.Parent :: any)
-				continue
-			end
-			badge.ring.set(left / wholeOf(id))
-			local short = Boosts.short(left)
-			if badge.time.Text ~= short then
-				badge.time.Text = short
-			end
-			if left < ENDING then
-				Anim.breathe(badge.time.Parent :: any, 1.16, 0.8)
-			else
-				Anim.stop(badge.time.Parent :: any)
+	-- the cards that show, one under another, then a second column to the left
+	local function place()
+		local n = 0
+		for _, button in cards do
+			if button.Visible then
+				button.Position = UDim2.fromOffset(-(n // spot.per) * (width + spot.gap), (n % spot.per) * (height + spot.gap))
+				n += 1
 			end
 		end
 	end
 
-	for i, id in Store.BoostOrder do
-		local item = Store.get(Store.Boosts[id].item) :: any
-		local button, body = Anim.tile({ Name = "Boost_" .. id, LayoutOrder = i, Visible = false,
-			Size = UDim2.fromOffset(wide, tall), Parent = row }, { hover = 1.08 })
-		body.BackgroundTransparency = 1
-		local ring = Ring.new(body, size, Theme.Faces[item.hue][1])
-		ring.root.AnchorPoint = Vector2.new(0.5, 0)
-		ring.root.Position = UDim2.new(0.5, 0, 0, tall - drawn)
-		local icon = Icons.new(item.icon, math.floor(size * 0.58), ring.root) :: any
-		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromScale(0.5, 0.48)
-		icon.ZIndex = 4
-		local plate = Ui.box({ Name = "Time", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -tag / 2),
-			Size = UDim2.fromOffset(size, tag), BackgroundColor3 = C.ink, ZIndex = 2, Parent = body }, 4)
-		local label = Ui.text({ Name = "Left", Size = UDim2.fromScale(1, 1), TextSize = if compact then 11 else 14, TextWrapped = false,
-			Text = "", Parent = plate })
-		badges[id] = { button = button, ring = ring, time = label }
-
-		Tooltip.attach(button, function()
-			return Tips.boost(id, leftOf(id), wholeOf(id))
-		end, { side = "left", tap = true })
-	end
-
 	local charges = {}
-	for i, id in Store.ChargeOrder do
+	for _, id in Store.ChargeOrder do
 		local item = Store.get(Store.Charges[id].item) :: any
-		-- the slot is as tall as a badge, so the buttons line up with the rings
-		local slot = Ui.clear({ Name = "Charge_" .. id, LayoutOrder = i - #Store.ChargeOrder - 1, Visible = false, Size = UDim2.fromOffset(wide, tall), Parent = row })
-		local button = Ui.button({ parent = slot, face = item.hue, size = UDim2.fromOffset(size, size), anchor = Vector2.new(0.5, 0),
-			position = UDim2.new(0.5, 0, 0, tall - drawn) }, function()
+		local button, body, plate, under = card("Use_" .. id, id, item.icon, Theme.Faces[item.hue])
+		button.Activated:Connect(function()
 			if use then
 				use(id)
 			end
 		end)
-		button.root.Name = "Use_" .. id
-		Ui.reach(button.root, button.body, reach, reach)
-		local icon = Icons.new(item.icon, math.floor(size * 0.72), button.body) :: any
-		icon.AnchorPoint, icon.Position, icon.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.48), 4
-		local plate = Ui.box({ Name = "Use", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, tall - tag / 2),
-			Size = UDim2.fromOffset(size, tag), BackgroundColor3 = C.ink, ZIndex = 5, Parent = slot }, 4)
-		Ui.text({ Size = UDim2.fromScale(1, 1), TextSize = if compact then 11 else 14, TextWrapped = false, TextColor3 = C.lime, Text = "USE", Parent = plate })
-		local count = Ui.badge(button.body, if compact then 16 else 24)
-		charges[id] = { slot = slot, count = count, body = button.body, left = 0 }
-		Tooltip.attach(button.root, function()
+		-- a green key that says what pressing does, and how many are left
+		local key = Ui.box({ Name = "Key", Position = UDim2.fromOffset(under.left, under.top), Size = UDim2.fromOffset(under.room, under.height),
+			BackgroundColor3 = Theme.Faces.lime[1], ZIndex = 4, Parent = plate.body }, 4)
+		local words = Ui.text({ Name = "Left", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 15,
+			TextColor3 = C.ink, TextWrapped = false, ZIndex = 5, Text = "USE", Parent = key })
+		charges[id] = { button = button, body = body, words = words, left = 0 }
+		Tooltip.attach(button, function()
 			return Tips.charge(id, charges[id].left)
 		end, { side = "left" })
+	end
+
+	for _, id in Store.BoostOrder do
+		local item = Store.get(Store.Boosts[id].item) :: any
+		local button, _, plate, under = card("Boost_" .. id, id, item.icon, Theme.Faces[item.hue])
+		local thick = if compact then 4 else 5
+		local time = Ui.text({ Name = "Left", Position = UDim2.fromOffset(under.left, under.top - 1), Size = UDim2.fromOffset(under.room, under.height - thick),
+			FontFace = Theme.Fonts.value, TextSize = if compact then 11 else 16, TextColor3 = Theme.Faces[item.hue][1], TextWrapped = false,
+			TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = plate.body })
+		local well = Ui.box({ Name = "Well", Position = UDim2.fromOffset(under.left, under.top + under.height - thick),
+			Size = UDim2.fromOffset(under.room, thick), BackgroundColor3 = C.well, Parent = plate.body }, 0)
+		local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Faces[item.hue][1], ZIndex = 2, Parent = well }, 0)
+		badges[id] = { button = button, time = time, fill = fill }
+
+		Tooltip.attach(button, function()
+			return Tips.boost(id, (boosts[id] or 0) - (os.clock() - since), math.max(wholes[id] or DOSE, boosts[id] or 0))
+		end, { side = "left", tap = true })
+	end
+
+	local function update()
+		local moved = false
+		for id, badge in badges do
+			local left = (boosts[id] or 0) - (os.clock() - since)
+			local running = left > 0
+			moved = moved or badge.button.Visible ~= running
+			badge.button.Visible = running
+			if not running then
+				Anim.stop(badge.time)
+				continue
+			end
+			badge.fill.Size = UDim2.fromScale(math.clamp(left / math.max(wholes[id] or DOSE, boosts[id] or 0), 0, 1), 1)
+			local words = `{Boosts.short(left)} left`
+			if badge.time.Text ~= words then
+				badge.time.Text = words
+			end
+			if left < ENDING then
+				Anim.breathe(badge.time, 1.12, 0.8)
+			else
+				Anim.stop(badge.time)
+			end
+		end
+		if moved then
+			place()
+		end
 	end
 
 	return {
 		sync = function(state: any)
 			for id, charge in charges do
 				local left = state.store.charges and state.store.charges[id] or 0
-				charge.slot.Visible = left > 0
-				charge.count(if left > 1 then tostring(left) else nil)
+				charge.button.Visible = left > 0
+				charge.words.Text = if left > 1 then `USE x{left}` else "USE"
 				if left > charge.left then
 					Anim.punch(charge.body)
 				end
@@ -149,6 +170,7 @@ function Boosts.new(parent: Instance, size: number, compact: boolean, touch: num
 				boosts, wholes, since = store.boosts, store.full or {}, os.clock()
 			end
 			update()
+			place()
 		end,
 		update = update,
 	}

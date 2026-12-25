@@ -1,4 +1,4 @@
--- A counter of plays, left of the claw tickets: Toy Drop's capsules (Capsules) and the Toy Cannon's fuses
+-- A counter of plays, a row under the claw tickets: Toy Drop's capsules (Capsules) and the Toy Cannon's fuses
 -- (Fuses). It can have dots for how far the next one is, and a new one flies there from where it was made.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
 local Anim = require(script.Parent.Anim)
+local CountRow = require(script.Parent.CountRow)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
@@ -21,10 +22,12 @@ local PlayCounter = {}
 export type Kind = {
 	name: string, -- of the frame
 	icon: string,
-	color: Color3,
+	title: string,
+	face: string, -- of Theme.Faces
+	color: Color3, -- of its lit dots
 	tip: () -> any,
 	dots: number, -- how many make the next one; 0 for no dots
-	place: number, -- 1 is right beside the tickets
+	place: number, -- 1 is right under the tickets
 	read: (any) -> (number, number, boolean), -- from the state: how many, dots lit, whether it shows
 }
 
@@ -57,24 +60,19 @@ function PlayCounter.new(kind: Kind)
 			return
 		end
 		layout, layer, flying = newLayout, over, 0
-		local spot, high, phone = newLayout.capsule, newLayout.ticket.height, newLayout.compact
-		local frame = Ui.box({ Name = kind.name, Visible = shown, Position = UDim2.fromOffset((-spot.gap - spot.width) * kind.place, 0), Size = UDim2.fromOffset(spot.width, high),
-			BackgroundColor3 = C.window, Parent = beside }, 9)
-		Ui.rim(frame, kind.color)
+		local spot, phone = newLayout.ticket, newLayout.compact
+		local one = CountRow.new(beside, kind.name, kind.title, kind.icon, (Theme.Faces :: any)[kind.face], spot.width, spot.height)
+		local frame = one.root
+		frame.Visible = shown
+		frame.Position = UDim2.fromOffset(0, (spot.height + spot.gap) * kind.place)
 		box = frame
-		local art = high - 8
-		Icons.new(kind.icon, art, frame).Position = UDim2.fromOffset(5, 4)
-		local number = Ui.text({ Name = "Count", Position = UDim2.fromOffset(art + 10, 0), Size = UDim2.new(1, -art - (if phone then 20 else 28), 1, 0),
-			FontFace = Theme.Fonts.value, TextSize = if phone then 16 else 24, TextColor3 = C.text, TextWrapped = false,
-			TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
-		Theme.outline(number, nil, 0.14)
-		count = number
+		count = one.count
 		dots = {}
-		local dot, every = if phone then 5 else 8, kind.dots
-		local gap = (high - 8 - every * dot) / every
+		local dot, gap, every = if phone then 6 else 10, if phone then 3 else 5, kind.dots
+		local from = -(every * dot + (every - 1) * gap) / 2
 		for i = 1, every do
-			dots[i] = Ui.box({ Name = "Smashed" .. i, AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(dot, dot),
-				Position = UDim2.new(1, if phone then -6 else -10, 1, -4 - gap / 2 - (i - 1) * (dot + gap)), Parent = frame }, 999)
+			dots[i] = Ui.box({ Name = "Smashed" .. i, AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(dot, dot),
+				Position = UDim2.new(0.5, from + (i - 1) * (dot + gap), 0.5, 0), ZIndex = 4, Parent = one.side }, 999)
 		end
 		Tooltip.attach(frame, kind.tip, { side = "left", tap = true })
 		paint()

@@ -97,7 +97,7 @@ for _, view in { { 1280, 720, false }, { 1920, 1080, false }, { 1024, 768, true 
 	local l = HudLayout.get(view[1], view[2], view[3])
 	local top = l.screen.h - l.deal.bottom - l.deal.height
 	if l.deal.right then
-		check(top >= l.boost.top + l.boost.size, `the card is under the boosts at {view[1]}`)
+		check(top >= l.cores.top + l.cores.height, `the card is under the counts at {view[1]}`)
 		check(l.deal.bottom >= l.hint.bottom + l.hint.height, "over the guide card")
 	else
 		local chip = l.players.chip :: any

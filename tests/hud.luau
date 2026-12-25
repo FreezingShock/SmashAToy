@@ -32,18 +32,27 @@ for _, view in {
 	check(HudLayout.underBar(l.factor) * l.factor >= 58, `{at}: corner cards still under Roblox's buttons`)
 	check(left >= dock.left + dock.width + 8, `{at}: health bar over the menu tray`)
 	check(right <= w - corner.right - corner.width - corner.gap - corner.gear - 8, `{at}: health bar over the coins`)
-	-- four badges in a row, with their gaps, stay under the coins and above the bottom group
-	local badges = #{ 1, 2, 3, 4 } * (l.boost.size + 10)
-	check(badges <= corner.width + corner.gap + corner.gear, `{at}: boost rings wider than the coins`)
-	check(l.boost.top >= corner.top + corner.height + corner.bag, `{at}: boost rings over the bag count`)
-	-- under the bag: the "+N" gains, the Core chips, the ticket counter, the boosts, then the sprint bar
-	check(l.ticket.top >= corner.top + corner.height + corner.bag, `{at}: tickets over the bag count`)
-	check(not l.compact or l.cores.top >= l.gain.top + l.gain.height, `{at}: Core chips over the +N`)
-	check(l.boost.top >= l.ticket.top + l.cores.height + l.ticket.height, `{at}: boosts over the tickets`)
+	-- under the bag, one column: the Core chips, then tickets, capsules and fuses
+	local ticket, boost = l.ticket, l.boost
+	check(ticket.width == corner.width, `{at}: the counts are not as wide as the coins and the bag`)
+	check(ticket.top >= corner.top + corner.height + 8 + corner.bag, `{at}: counts over the bag count`)
+	check(l.cores.top >= ticket.top + 3 * (ticket.height + ticket.gap), `{at}: the Cores over the counts`)
+	local column = l.cores.top + l.cores.height
+	-- the one-use buys and boosts stand left of it, under everything along the top, `per` in a column
+	local tall = boost.per * (boost.height + boost.gap) - boost.gap
+	local reach = boost.right + 2 * boost.width + boost.gap
+	check(boost.right >= corner.right + ticket.width, `{at}: boost cards over the counts`)
+	check(boost.top >= l.toy.top + l.toy.height + l.toy.meter or w - boost.right - boost.width >= right, `{at}: boost cards over the health bar`)
+	check(w - reach >= dock.left + dock.width, `{at}: boost cards reach the menu tray`)
+	check(not l.compact or w - l.gain.right - l.gain.width >= right, `{at}: the +N over the health bar`)
+	-- the road, which shows while playing, keeps its price: the counts and the cards end above it or beside it
+	local road, over = (w + l.hint.road) / 2, h - l.hint.bottom - l.hint.height - l.hint.saving
+	check(w - corner.right - ticket.width >= road or ticket.top + 3 * (ticket.height + ticket.gap) <= over, `{at}: the counts cover the road`)
+	check(w - boost.right - boost.width >= road or boost.top + tall <= over, `{at}: the boost cards cover the road`)
 	-- the sprint bar's touch area may reach a little above its picture
 	local over = math.max(0, HudLayout.reach(l) - l.sprint.height) / 2
-	check(not view[3] or h - l.sprint.bottom - l.sprint.height - over >= l.boost.top + l.boost.size + 14, `{at}: boost times under the sprint bar`)
-	check(l.boost.top + l.boost.size + 18 <= h - l.bar.bottom - l.bar.height - 40, `{at}: boost rings reach the bottom`)
+	check(not view[3] or h - l.sprint.bottom - l.sprint.height - over >= column, `{at}: counts under the sprint bar`)
+	check(boost.top + tall <= h - l.bar.bottom - l.bar.height - 8, `{at}: boost cards reach the bottom`)
 	check(dock.top * l.factor >= 56, `{at}: menu tray under Roblox's buttons`)
 	check(dock.top + dock.height <= h - l.toolName.bottom - l.toolName.height - 8, `{at}: menu tray reaches the bottom`)
 	check(dock.button * l.factor >= 44 or l.kind ~= "phone", `{at}: menu buttons are too small for a thumb: {dock.button * l.factor}`)
@@ -60,7 +69,8 @@ for _, view in {
 	check(l.hint.road >= 500 and (w - l.hint.road) / 2 >= l.dock.left + l.dock.width, `{at}: the road is too narrow for its names, or over the menu tray`)
 	local s = l.sprint
 	local from, top = w - s.right - s.width, h - s.bottom - s.height
-	check(from >= 0 and top >= l.boost.top + l.boost.size, `{at}: sprint bar off screen or over the boosts`)
+	check(from >= 0 and top >= column, `{at}: sprint bar off screen or over the counts`)
+	check(from >= w - boost.right or top >= boost.top + tall, `{at}: sprint bar over the boosts`)
 	-- beside the hotbar, or above it, the tool name and the guide card
 	check(from >= (w + l.bar.maxWidth) / 2 or s.bottom >= l.bar.bottom + l.bar.height, `{at}: sprint bar over the hotbar`)
 	check(from >= (w + l.hint.width) / 2 or s.bottom >= l.hint.bottom + l.hint.height + l.hint.saving, `{at}: sprint bar over the guide card`)
