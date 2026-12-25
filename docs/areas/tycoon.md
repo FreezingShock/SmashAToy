@@ -14,6 +14,7 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 - `server/Gold` builds both as one model each in the room's `Decor` (`Arch`, `GoldStand`), though parts of them stand in the hall. The statue's own pedestal is recolored (`Statues.gild`), not rebuilt.
 - The server has every thing standing in every room and says what is built in the room's `Built` attribute. Each screen hides the rest (`Unbuilt`). A room nobody owns has no attribute and shows everything.
 - Messages about a thing that is not built are turned away by `BuildPads.allows`. Add a line there for a new thing with a message of its own.
+- Buying is instant (Nate): the server looks at the buttons every frame, the whole plate counts (`Builds.Reach`), the click is the player's own screen's, and the lead-in before the tiles fly stays short (`BuildShow.Times`).
 - `data.built` is a map of ids. Never rename an id. A save from before the buttons keeps its whole Arcade (`BEFORE` in `Builds`, frozen); it gets the arch only if its Arcade had grown enough to have one.
 - What is built stays through a rebirth, except the Toy Cannon, whose button comes back.
 - The claw machine never costs more than the player has, so nobody is stuck.
