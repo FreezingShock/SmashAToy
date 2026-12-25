@@ -296,6 +296,7 @@ local frame = {
 	end),
 	timed("upgradeCard", UpgradeCard.update),
 	timed("guide", Guide.update),
+	timed("firstHand", FirstView.update),
 	timed("teleport", Teleport.update), -- after everything that moves the camera
 	timed("highlighter", Highlighter.update), -- last, so outlines sit on where things are now
 }

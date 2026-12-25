@@ -5,7 +5,7 @@ local Stages = {}
 
 export type Shown = {
 	money: boolean, -- coins and the bag meter: from the first break
-	menu: boolean, -- the menu buttons: from the first sale
+	menu: boolean, -- the menu buttons: from the first claw win
 	tickets: boolean, -- from the first sale, when the guide card first points at the claw
 	sprint: boolean, -- from the first sale, or the first time out of their Arcade
 }
@@ -15,12 +15,12 @@ function Stages.of(s: any, out: boolean?): Shown
 	local played = (s.grabs or 0) > 0 or next(s.won or {}) ~= nil
 	local sold = played or s.sold == true
 	local broke = sold or (s.bagVoxels or 0) > 0 or (s.loose or 0) > 0
-	return { money = broke, menu = sold, tickets = sold, sprint = sold or out == true }
+	return { money = broke, menu = played, tickets = sold, sprint = sold or out == true }
 end
 
 -- until the first sale: the guide counts nothing and only a few parts wear a price
 function Stages.firstRound(s: any): boolean
-	return not Stages.of(s).menu
+	return not Stages.of(s).tickets
 end
 
 return Stages

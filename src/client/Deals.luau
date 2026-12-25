@@ -206,7 +206,7 @@ end
 
 local function moment(): PopupDeals.Now
 	local charges = state.store.charges
-	return { now = os.clock(), clock = Workspace:GetServerTimeNow(), tier = state.tier, hits = Hud.hitsLeft(),
+	return { now = os.clock(), clock = Workspace:GetServerTimeNow(), tier = state.tier, won = next(state.won or {}) ~= nil, hits = Hud.hitsLeft(),
 		nukes = charges.nuke or 0, frenzies = charges.frenzy or 0, doubled = (state.store.boosts.double or 0) > 0, sells = sells }
 end
 

@@ -14,8 +14,9 @@ check(Stages.of(s).money and not Stages.of(s).menu, "the first break brings the 
 check(Stages.of(s, true).sprint, "walking out brings sprint")
 s.loose, s.sold = 0, true
 shown = Stages.of(s)
-check(shown.money and shown.menu and shown.sprint and shown.tickets, "the first sale brings the menu and the tickets")
+check(shown.money and shown.sprint and shown.tickets and not shown.menu, "the first sale brings the tickets, not the menu yet")
 s.grabs = 1
+check(Stages.of(s).menu, "the first claw win brings the menu")
 check(table.concat(Goals.order(s), "") == "1234", "after the first claw play the claw leads the round")
 check(Stages.of({ won = { biscuit_bot = 1 } }).menu, "a returning player sees everything")
 
@@ -68,7 +69,8 @@ end
 check(tags <= load("Config").Debris.FirstLabels, `the first break wears only a few prices, got {tags}`)
 check(tags >= 1, "the parts show no price at all")
 game.collectAll()
-check(seen("Side") and seen("Coins"), "the menu and coins are there after the first round's sale")
+check(seen("Coins"), "the coins are there after the first round's sale")
+check(not seen("Side"), "the menu waits for the first claw win")
 
 -- the phone view: raised by just enough to draw the top of the toy under the health bar
 local roblox = require("@lune/roblox")
