@@ -27,6 +27,7 @@ local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
 local Snapshot = require(Server.Snapshot)
 local ToyPad = require(Server.ToyPad)
+local Uploads = require(Server.Uploads)
 local World = require(Server.World)
 local Book = require(Server.Features.Book)
 local Talk = require(Server.Features.Talk)
@@ -44,6 +45,7 @@ if lineup then
 end
 
 Loose.init(Sessions.send)
+Uploads.load()
 local plots, hall = World.build()
 Room.init(plots)
 

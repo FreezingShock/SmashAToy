@@ -57,6 +57,7 @@ local Mock = { tracks = {} :: { any }, dressed = {} :: { any }, now = 1000, erro
 
 -- scheduler ----------------------------------------------------------------
 local timers: { { at: number, thread: thread, args: { any } } } = {}
+local started = setmetatable({}, { __mode = "k" }) :: { [thread]: boolean } -- threads the scheduler can bring back
 local function resume(thread: thread, ...)
 	local ok, err = coroutine.resume(thread, ...)
 	if not ok then
@@ -65,12 +66,14 @@ local function resume(thread: thread, ...)
 end
 local function schedule(delay: number, fn: any, ...)
 	local thread = if type(fn) == "thread" then fn else coroutine.create(fn)
+	started[thread] = true
 	table.insert(timers, { at = Mock.now + delay, thread = thread, args = { ... } })
 	return thread
 end
 local taskLib = {
 	spawn = function(fn, ...)
 		local thread = if type(fn) == "thread" then fn else coroutine.create(fn)
+		started[thread] = true
 		resume(thread, ...)
 		return thread
 	end,
@@ -90,6 +93,10 @@ local taskLib = {
 		end
 	end,
 	wait = function(seconds: number?)
+		-- a suite that waits stops for good, and Lune then calls it a pass
+		if not started[coroutine.running()] then
+			error("the suite itself would wait here and never go on: call it inside Mock.task.spawn, then Mock.step", 2)
+		end
 		schedule(seconds or 0, coroutine.running())
 		return coroutine.yield()
 	end,
@@ -1235,6 +1242,12 @@ service("HttpService", {
 	GenerateGUID = function()
 		guids += 1
 		return `guid-{guids}`
+	end,
+})
+-- no test reaches Roblox; tests/models.luau puts its own answer here
+service("InsertService", {
+	LoadAsset = function()
+		error("no uploaded models in a test")
 	end,
 })
 service("StarterPlayer", { CharacterWalkSpeed = 16, CharacterJumpPower = 50, CharacterJumpHeight = 7.2 })

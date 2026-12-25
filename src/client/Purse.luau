@@ -29,6 +29,7 @@ local compact = false
 local landed: () -> () = function() end
 local known = 0 -- the coins the server last told us about
 local pending = 0 -- of those, the coins still in the air, not on the counter yet
+local held: number? = nil -- the number stays at this until the coins it waits for are thrown
 local thrown = 0 -- what the running show started with, to know how far it is
 local show = 0 -- how big it is, 0 to 1
 local lastTick, lastSpark = 0, 0
@@ -150,9 +151,24 @@ function Purse.draw(total: number)
 	seen = true
 	known = total
 	if CoinFly.flying() > 0 then
-		Anim.set(coins, math.max(0, known - pending), Ui.number)
+		Anim.set(coins, math.min(held or math.huge, math.max(0, known - pending)), Ui.number)
 	else
-		Ui.setCoins(coins, known)
+		Ui.setCoins(coins, math.min(held or math.huge, known))
+	end
+end
+
+-- Coins are on their way that the server may count before they are thrown: the number does not pass `most`
+-- until Purse.throw or Purse.release.
+function Purse.hold(most: number)
+	held = most
+end
+
+function Purse.release()
+	if held then
+		held = nil
+		if seen then
+			Purse.draw(known)
+		end
 	end
 end
 
@@ -160,6 +176,7 @@ end
 function Purse.reset()
 	CoinFly.cancel()
 	pending, thrown = 0, 0
+	held = nil
 end
 
 -- the counter is about to be covered, so flying coins count at once
@@ -195,6 +212,7 @@ function Purse.throw(earned: number, total: number?, sale: Sale): boolean
 		note(earned)
 	end
 	known = total or known + earned
+	held = nil
 	pending += worth
 	thrown, show = pending, sale.size
 	Anim.set(coins, math.max(0, known - pending), Ui.number)
