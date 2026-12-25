@@ -23,6 +23,10 @@ The run refuses a commit that is not on `integration`, lacks a passed `checks` r
 
 If it says the outcome is unknown, look at Version History before running it again.
 
+## The changelog
+
+The run rebuilds the in-game list from the commit's history, so publish a merge commit on `integration`. Each merged pull request that touched the game is one line, its title. Title one `Internal: ...` to keep it from players, or add it to `hide` in `tools/changelog/releases.json`.
+
 ## What it changes, and what it doesn't
 
 - The whole place file is replaced by what `rojo build` makes from the commit. Anything that lives only in Studio is lost.
