@@ -67,7 +67,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 | `src/server/ClawGame.luau` | Server side: stock, fee, grab, grade, win |
 | `src/server/ClawUpgrade.luau` | The claw's steps: one, a skip, or all you can pay for |
 | `src/client/UpgradeCard.luau` | The card beside a machine or a gear stand that upgrades it |
-| `src/client/UpgradeResult.luau` | The window after a new rarity |
+| `src/client/UpgradeResult.luau` | The window after a new rarity: before, arrow, after, and the numbers that changed |
 | `src/shared/Claw.luau` | Pure: what is in the pit, stepping between toys, the trip, the grade |
 | `src/shared/Odds.luau` | Pure: exact percentages for every toy, trait and size |
 | `src/shared/Pool.luau` | Pure: rarity odds, a toy's chance, price, pay, Lucky Play |

@@ -94,7 +94,7 @@ python3 tools/tycoon/site.py /tmp/ty/data.json /tmp/ty/films /tmp/ty/cards /tmp/
 
 ## Claw
 
-The upgrade card and the result card are `upgradecard` and `upgraded` of `tools/ui-preview/dump`, with `-phone` for a phone.
+The upgrade card and the result card are `upgradecard` and `upgraded` of `tools/ui-preview/dump`, with `-phone` for a phone. The result card moving, for all three machines: `lune run tools/ui-preview/upgraded /tmp/up.json [phone]`, then `popups.mjs` (marks `claw`, `drop`, `cannon`, `divine`).
 
 ```
 lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [kind=1..9] [dice=3..7] [skip] [cards=push_left,hold,gold,pull,star]
