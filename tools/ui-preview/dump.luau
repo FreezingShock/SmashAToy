@@ -33,7 +33,7 @@ end
 local Economy, Rules, Tools = load("Economy"), load("Rules"), load("Tools")
 local data = Rules.newData()
 data.coins, data.tier = 4250, 3
-data.upgrades = { claw = 4, bag = 5, buyer = 6, magnet = 2, core = 4, frenzy = 0 }
+data.upgrades = { bag = 5, buyer = 6, magnet = 2, core = 4, frenzy = 0 }
 data.toolLevels = { hammer = 13, nunchucks = 6, bat = 9, saw = 4 }
 for i, kind in { "sweeper", "basher", "boxer", "ninja", "wizard", "cashier", "king" } do
 	Mock.require(shared:FindFirstChild("Workers")).add(data, { kind = kind, name = ({ "Dot", "Bo", "Jinx", "Echo", "Juno", "Sol", "Rex" })[i], level = i, stars = (i - 1) % 5 + 1, look = i,
@@ -809,6 +809,7 @@ do
 	upgradeCard("upgradecard-short", nil, { tier = 5, clawStage = 2, coins = 68852 })
 	upgradeCard("upgradecard-top", nil, { tier = 7, clawStage = 3 })
 	upgradeCard("upgradecard-gear", "gear:magnet", { coins = 3000 })
+	upgradeCard("upgradecard-dice", "gear:dice", { coins = 3000 })
 	upgradeCard("upgradecard-bag", "gear:bag", { coins = 10 })
 	Mock.lastInput = require("@lune/roblox").Enum.UserInputType.Gamepad1
 	upgradeCard("upgradecard-gamepad", "gear:magnet", { coins = 3000 })
@@ -899,6 +900,7 @@ do
 	upgradeCard("upgradecard-short-phone", nil, { tier = 5, clawStage = 2, coins = 68852 })
 	upgradeCard("upgradecard-top-phone", nil, { tier = 7, clawStage = 3 })
 	upgradeCard("upgradecard-gear-phone", "gear:magnet", { coins = 3000 })
+	upgradeCard("upgradecard-dice-phone", "gear:dice", { coins = 3000 })
 	upgradeCard("upgradecard-bag-phone", "gear:bag", { coins = 10 })
 	Hud.open("upgraded", { tab = "claw", item = "3 3 4" })
 	Mock.step(0.8)
@@ -1005,9 +1007,6 @@ do
 			local s = table.clone(state)
 			s.toy = table.clone(state.toy)
 			s.toy.rarity, s.toy.power, s.toy.left = "Divine", 1300000, 670
-			-- something else to save for than the claw gear, which is being cut
-			s.upgrades = table.clone(state.upgrades)
-			s.upgrades.claw = nil
 			Hud.closePanel()
 			Hud.setState(s)
 			Hud.setTool(Tools.List[1])

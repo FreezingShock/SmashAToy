@@ -37,8 +37,8 @@ local function near(a: number, b: number, slack: number): boolean
 end
 
 -- throws the dice `times` times from a picked toy and counts where it ends
-local function set(kind: number, count: number, polish: number): any
-	return { kind = kind, worn = kind, count = count, polish = polish }
+local function set(kind: number, count: number): any
+	return { kind = kind, worn = kind, count = count }
 end
 local function play(picked: number, dice: any, times: number): { number }
 	local out = table.create(#pit, 0)
@@ -59,7 +59,7 @@ local function play(picked: number, dice: any, times: number): { number }
 end
 
 local kept = {}
-for _, case in { { 8, set(1, 3, 0) }, { 8, set(4, 3, 0.4) }, { 8, set(9, 3, 1) }, { 1, set(5, 5, 0.5) }, { 8, set(9, 7, 1) } } do
+for _, case in { { 8, set(1, 3) }, { 8, set(4, 3) }, { 8, set(9, 3) }, { 1, set(5, 5) }, { 8, set(9, 7) } } do
 	local picked, dice = case[1] :: number, case[2]
 	local started = os.clock()
 	local odds = Landing.odds(K, Economy, pit, shapes, dice, picked)
@@ -79,7 +79,7 @@ end
 check(kept[1] < kept[2] and kept[2] < kept[3], "better dice keep the pick more often")
 
 -- the specials come as often as said
-local five = set(1, 5, 0)
+local five = set(1, 5)
 local specials = Landing.specials(Economy, five)
 local seen, rounds = { trait = 0, twin = 0, scramble = 0 }, 200000
 for _ = 1, rounds do

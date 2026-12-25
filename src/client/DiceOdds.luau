@@ -18,7 +18,7 @@ local STARS = "Three stars put a trait on every toy or grab a second one, four s
 -- `machine` is "claw", "drop" or "cannon", `when` the moment they roll and `what` what its own faces do
 function DiceOdds.cards(state: any, machine: string, when: string, what: string): ({ any }, { any })
 	local list, lines = {}, {}
-	local set = Rules.diceSet(state, Economy)
+	local set = Rules.diceSet(state)
 	local kind = DiceKinds.get(set.worn).name
 	for i, line in Odds.cards(set, machine) do
 		list[i] = { id = `face_{line.id}`, name = line.name, icon = (DiceKinds.roll(line.id :: string) :: DiceKinds.Roll).icon, line = line }

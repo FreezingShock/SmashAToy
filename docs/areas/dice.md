@@ -8,7 +8,8 @@ The dice of all three toy machines and the workers: kinds, odds, bad to DIVINE r
 
 ## Rules
 
-- Then 3 dice roll, up to 7 (Nate), all of one kind (Nate): nothing to time. Kinds and more dice are bought in UPGRADES > DICE; the best kind owned sets the luck, any owned kind can be worn. The claw gear polishes them.
+- Then 3 dice roll, up to 7 (Nate), all of one kind (Nate): nothing to time. Kinds and more dice are bought in UPGRADES > DICE; the best kind owned sets all the luck, any owned kind can be worn. The claw gear ("Dice polish") is gone (Nate): `MIGRATIONS[3]` in `Rules` pays its coins back once, at prices frozen there, and centering a grab grows with the claw machine's steps (`Claw.reachOf`).
+- The player's dice lie on the Workbench in every Arcade; its card sells the next kind (E) and one more die (R). `GearInfo.diceLevel` packs kind and count into the stand's level.
 - Bad, good and rare rolls up to a DIVINE ROLL (Nate): it always makes the toy Divine, x3, enchanted and a size bigger. A rebirth resets the dice; saves from before the overhaul keep five and a matching kind.
 - A press skips the dice from the second play on, never a huge roll (`big` in `DiceKinds`): its scene always plays.
 - The dice sit in a row at the bottom (Nate). Keep the top middle clear: the claw hangs there.
@@ -33,6 +34,7 @@ The dice of all three toy machines and the workers: kinds, odds, bad to DIVINE r
 - `ClawGame.throw` rolls and `ClawGame.turn` applies the rare ones, for every machine. The client is told the toys as they end up, and redraws them as each die lands.
 - A scramble moves every toy: the client uses `Drift.scramble`.
 - The server times the cards from the pick plus `Claw.travel`. Tests and films wait `SkipAfter` before pressing.
+- Seven dice are over 500 parts: from across a room the stand asks for `DiceModels.heap(..., far)`, under 170.
 - `down` is not a face: the front row would only ever hit the shaft.
 - Seven dice only fit beside the SKIP button when the row moves left and its title goes above.
 - Preview bloom bleaches big white Neon parts: use a cream SmoothPlastic, as on Celestial's wings.

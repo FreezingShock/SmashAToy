@@ -27,10 +27,10 @@ local realRoll = Drift.roll
 local K, D = Config.Claw, Economy.Drift
 local MOST = D.start + #D.slots
 
-local function set(kind: number, count: number, polish: number): any
-	return { kind = kind, worn = kind, count = count, polish = polish }
+local function set(kind: number, count: number): any
+	return { kind = kind, worn = kind, count = count }
 end
-local new, best = set(1, D.start, 0), set(#DiceKinds.List, MOST, 1)
+local new, best = set(1, D.start), set(#DiceKinds.List, MOST)
 
 -- the chances --------------------------------------------------------------------
 check(D.start == 3 and MOST == 7, "three dice to start with, seven at the most")
@@ -39,18 +39,16 @@ for i = 2, #D.cost do
 	check(D.cost[i] > D.cost[i - 1], "each kind costs more than the one before")
 end
 for kind = 1, #DiceKinds.List do
-	for _, polish in { 0, 0.5, 1 } do
-		local total = 0
-		for _, machine in { "claw", "drop", "cannon" } do
-			total = 0
-			for _, line in Odds.cards(set(kind, 5, polish), machine) do
-				check(line.percent > 0, `{line.name} can come up on kind {kind}`)
-				total += line.percent
-			end
-			check(math.abs(total - 100) < 1e-6, `the faces of kind {kind} add up to 100% at the {machine}`)
-			for _, rare in D.rare do
-				check(Drift.often(Economy, set(kind, 5, polish), rare.id, machine) == Drift.often(Economy, set(kind, 5, polish), rare.id), "a rare roll is as likely at every machine")
-			end
+	local total = 0
+	for _, machine in { "claw", "drop", "cannon" } do
+		total = 0
+		for _, line in Odds.cards(set(kind, 5), machine) do
+			check(line.percent > 0, `{line.name} can come up on kind {kind}`)
+			total += line.percent
+		end
+		check(math.abs(total - 100) < 1e-6, `the faces of kind {kind} add up to 100% at the {machine}`)
+		for _, rare in D.rare do
+			check(Drift.often(Economy, set(kind, 5), rare.id, machine) == Drift.often(Economy, set(kind, 5), rare.id), "a rare roll is as likely at every machine")
 		end
 	end
 end
@@ -62,8 +60,8 @@ local function group(dice: any, name: string): number
 	return sum
 end
 for kind = 2, #DiceKinds.List do
-	check(group(set(kind, 3, 0), "bad") < group(set(kind - 1, 3, 0), "bad"), "a better kind rolls less that is bad")
-	check(group(set(kind, 3, 0), "rare") > group(set(kind - 1, 3, 0), "rare"), "and more that is rare")
+	check(group(set(kind, 3), "bad") < group(set(kind - 1, 3), "bad"), "a better kind rolls less that is bad")
+	check(group(set(kind, 3), "rare") > group(set(kind - 1, 3), "rare"), "and more that is rare")
 end
 check(Drift.often(Economy, new, "divine") < 1 / 900000, "a DIVINE ROLL is one in about a million plays at first")
 check(Drift.often(Economy, best, "divine") > 1 / 1100, "and one in about a thousand at the end")
@@ -83,12 +81,12 @@ end
 for i, kind in DiceKinds.List do
 	check(Traits.get(kind.trait), kind.id .. " favors a real trait")
 	check(Effects.List["dice_" .. kind.id], kind.id .. " has particles of its own")
-	local mine = set(i, 3, 0)
+	local mine = set(i, 3)
 	local own, usual = 0, 0
 	for _, line in Drift.traits(Economy, mine, "enchant") do
 		own = if line.trait.id == kind.trait then line.share else own
 	end
-	for _, line in Drift.traits(Economy, set(if i == 1 then 2 else 1, 3, 0), "enchant") do
+	for _, line in Drift.traits(Economy, set(if i == 1 then 2 else 1, 3), "enchant") do
 		usual = if line.trait.id == kind.trait then line.share else usual
 	end
 	check(own > usual * 2, `{kind.name} dice enchant with their own trait far more often`)
@@ -96,7 +94,7 @@ end
 
 -- many real throws come out as often as said
 math.randomseed(11)
-local lucky = set(9, 7, 1)
+local lucky = set(9, 7)
 for machine, toys in { claw = #K.Cells, drop = 7, cannon = 23 } do
 	local counts, throws = {}, 30000
 	for _ = 1, throws do
@@ -164,8 +162,31 @@ end
 -- the saves -------------------------------------------------------------------------
 local fresh = Rules.newData()
 check(fresh.diceKind == 1 and fresh.diceCount == 3, "a new player starts with three Lucky Oak dice")
-local old = Rules.sanitize({ version = Rules.VERSION, grabs = 40, upgrades = { claw = 11 } }, Economy)
+local old = Rules.load({ version = 2, grabs = 40, upgrades = { claw = 11 } }, Economy)
 check(old.diceCount == 5 and old.diceKind == 5, "a player from before keeps five dice, as good as they were")
+-- the claw gear ("Dice polish") is gone, and what it cost comes back once
+do
+	local costs = { 1000, 1500, 3000, 6000, 10000, 20000, 50000, 100000, 250000, 600000, 1200000, 2500000, 5000000, 9000000, 16000000 }
+	for level = 0, #costs do
+		local sum = 0
+		for i = 1, level do
+			sum += costs[i]
+		end
+		local saved = { version = 3, grabs = 40, coins = 500, paidCoins = 900, earned = 7000, run = 6000, diceKind = 4, diceCount = 6, upgrades = { claw = level, bag = 2 } }
+		local data: any = Rules.load(saved, Economy)
+		check(data.coins == 500 + sum and data.gearBack == sum, `level {level} pays back {sum}`)
+		check(data.earned == 7000 and data.run == 6000 and data.paidCoins == 500, "and counts as no earnings and no bought coins")
+		check(data.upgrades.claw == nil and data.upgrades.bag == 2 and data.diceKind == 4 and data.diceCount == 6, "the rest stays")
+		local again: any = Rules.load(data, Economy)
+		check(again.coins == data.coins and again.version == Rules.VERSION, "a second visit pays nothing")
+		check(saved.upgrades.claw == level, "the save it came from is left alone")
+	end
+	local most: any = Rules.load({ version = 3, grabs = 1, upgrades = { claw = 99 } }, Economy)
+	check(most.gearBack == 34741500 and most.oldClaw == nil, "never more than its top level, and nothing is left behind")
+	local older: any = Rules.load({ version = 2, grabs = 1, coins = 100, earned = 100, upgrades = { claw = 2 } }, Economy)
+	check(older.coins == 1000 + 2500 and older.earned == 1000, "a save from before the rebalance grows its coins tenfold, and what comes back is not grown again")
+	check(Rules.newData().gearBack == 0, "a new player is owed nothing")
+end
 check(Rules.sanitize({ version = Rules.VERSION, grabs = 40, diceKind = 99, diceCount = -4, diceWorn = 50 }, Economy).diceKind == #DiceKinds.List, "nonsense is cut to what exists")
 fresh.coins = 0
 check(not Rules.buyDice(fresh, Economy, "kind") and not Rules.buyDice(fresh, Economy, "slot"), "dice cost coins")

@@ -20,11 +20,11 @@ A new player has 500 coins, 3 claw tickets, a Steel hammer (level 4, so a plain 
   - Bad: a slip moves the claw one toy (up, left or right), a chipped die takes 10% off. Steady does nothing.
   - Good: Pocket Gold adds 15%, a Magnet pulls the claw back, three Stars put a trait on every toy or grab a second one, four scramble the toys.
   - Rare, each with its own scene: Sweet Deal (+50%), Growth Spurt (a size up), Enchantment (a trait, most likely the dice's own), Rank Up (a rarity up), Jackpot (x10), Mythic Roll, Big Bang (Colossal and a top trait), Vault Buster (x100) and DIVINE ROLL (Divine, x3, a trait, a size up). One for a rarity the toy already has pays x3.
-  - Luck comes 65% from the best of nine kinds (Oak, Frost, Inferno, Thunder, Midas, Brilliant, Prism, Galaxy, Celestial) and 35% from the claw gear, "Dice polish". A DIVINE ROLL goes from about 1 in 1,000,000 plays to 1 in 1,000. At most x1,000 a play.
+  - Luck comes from the best kind bought of nine (Oak, Frost, Inferno, Thunder, Midas, Brilliant, Prism, Galaxy, Celestial). A DIVINE ROLL goes from about 1 in 1,000,000 plays to 1 in 1,000. At most x1,000 a play.
   - Toy Drop, Toy Cannon and workers roll them, each with its own ordinary rolls.
   - SKIP (F, or B on a gamepad), or a press once the dice have shown, jumps to the drop. Every die still counts.
 - The ODDS window shows the chance of every toy, trait and size before paying. Selling coins for Robux depends on that, so keep it.
-- How near the middle of the toy the claw comes down is the grade, and it sets the sale multiplier: Mint 1.25, Clean 1.1, Win 1.0 (`Economy.Qte`; claw upgrades widen both). What the claw touches is always won; it never drops a toy.
+- How near the middle of the toy the claw comes down is the grade, and it sets the sale multiplier: Mint 1.25, Clean 1.1, Win 1.0 (`Economy.Qte`; each step of the claw machine widens both, to x1.87). What the claw touches is always won; it never drops a toy.
 - After a win the empty spot and two plain toys get new ones, and all thirteen swap spots. A toy with a trait or size stays until it is won. Every toy of a rarity is in the machine at once if it has 13 or fewer.
 - The reveal is inside the machine: down the shaft, a dark landing, lights climbing the rarity ladder, then the toy spinning under its name, a count-up through every rarity to "1 in N", the chance of that exact toy, trait and size. Its worth and grade slide in during the count, a row at a time (Nate). The rarer, the richer the plates. A press skips.
 
