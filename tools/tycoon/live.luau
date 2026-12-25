@@ -153,7 +153,21 @@ eye, stand = view("shelves", 16, 3, 8)
 go(stand)
 Mock.step(1)
 shoot("green", eye, stand)
+for _, one in { { "far", 44 }, { "closer", 24 }, { "right by it", 9 } } do
+	local at, by = view("shelves", one[2] + 6, 1, 9, one[2])
+	go(by)
+	Mock.step(1.5)
+	shoot(`green, {one[1]}`, at, by)
+end
 coins(24)
+for _, one in { { "far", 44 }, { "closer", 24 }, { "right by it", 9 } } do
+	local at, by = view("shelves", one[2] + 6, 1, 9, one[2])
+	go(by)
+	Mock.step(1.5)
+	shoot(`red, {one[1]}`, at, by)
+end
+go(stand)
+Mock.step(1)
 shoot("red", eye, stand)
 have("shelves", "drop", "plants", "chute", "charms", "art", "trim", "zone1")
 coins(2000)
@@ -164,6 +178,13 @@ go(stand)
 Mock.step(1)
 eye = eye * CF.new(0, 1.5, 0)
 shoot("gold", eye, stand)
+-- one billboard at its three sizes
+for _, one in { { "far", 44 }, { "closer", 24 }, { "right by it", 10 } } do
+	eye, stand = view("arch", one[2] + 6, -1, 9, one[2])
+	go(stand)
+	Mock.step(1.5)
+	shoot(`arch, {one[1]}`, eye, stand)
+end
 local overview = origin * CF.lookAt(V.new(26, 22, -34), V.new(-6, 0, 14))
 shoot("everything on the floor", overview, stand)
 
