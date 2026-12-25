@@ -4,15 +4,17 @@ Merging thread branches, the docs, the checks and repo tooling.
 
 **Read:** [threads](../guides/threads.md), [improvement](../improvement.md)
 
-**Check:** `python3 tools/check_docs.py`, `bash tools/test.sh`, `rojo build -o /tmp/SmashAToy.rbxlx`.
+**Check:** `python3 tools/check_docs.py`, `rojo build -o /tmp/SmashAToy.rbxlx`, and the suites of whatever you merged. GitHub runs all of them on every pull request and after every merge.
 
 ## Rules
 
+- The ruleset on GitHub needs a run named exactly `checks`, and `tools/publish/publish.py` looks for the same name. In `.github/workflows/checks.yml` it is the last job, which passes only when all others did. Keep the name.
 - Any thread may edit its own area card, add its own `tests/<feature>.luau`, and add a stand-in to `tests/mock.luau`.
 - `.gitattributes` keeps both sides when branches add lines to a card, the decisions or the Studio status. That works in a local merge, not on GitHub's page, so merge `integration` locally.
 
 ## Lessons
 
+- The suites run in six shares (`SHARD=2/6 bash tools/test.sh`). Shares go out in the order of the `slow` list in `tools/test.sh`, so keep that list slowest first.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy.
 - The mock calls its own instance methods before a service stand-in, so `CollectionService:AddTag` and `instance:AddTag` share one function there.
 - Before the cards were split, one UI card owned over 40 files and was edited in 38 commits, and its conflicts held up at least three pull requests in one night.

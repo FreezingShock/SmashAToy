@@ -9,7 +9,7 @@ trap 'rm -rf "$out"' EXIT
 if [ $# -eq 0 ]; then
 	# slowest first: each share gets its part of them, and none runs on alone at the end.
 	# Add a suite here when "slowest" keeps naming it.
-	slow="combat_cam claw arsenal_1 arsenal_2 crew_yield dice bags delivery claw_machines away crew devkit run gear_stands free_shots guide_trail shop admin combos builds"
+	slow="claw combat_cam arsenal_1 arsenal_2 crew_yield dice bags delivery claw_machines away crew devkit run gear_stands free_shots guide_trail shop admin combos builds"
 	# helpers the suites share are not suites themselves
 	set -- $slow $(ls tests/*.luau | xargs -n1 basename | sed 's/\.luau$//' | grep -vxE "mock|still|arcade|arsenal|saves|claw_player|trip|${slow// /|}")
 	if [ -n "$SHARD" ]; then
