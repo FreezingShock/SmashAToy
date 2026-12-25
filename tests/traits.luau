@@ -64,7 +64,9 @@ do
 	for _, size in Traits.Sizes do
 		check(math.abs(sizes[size.id] - steps / size.oneIn) <= 1.01, size.id .. " comes up as often as shown")
 	end
-	check(traits[""] > steps * 0.9 and sizes[""] > steps * 0.8, "most toys stay plain")
+	-- a season's trait is one more way not to be plain
+	local plain = if Mock.require(shared:FindFirstChild("Winter")).enabled then 0.85 else 0.9
+	check(traits[""] > steps * plain and sizes[""] > steps * 0.8, "most toys stay plain")
 end
 
 -- winter's own trait ----------------------------------------------------------------
