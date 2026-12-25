@@ -71,7 +71,9 @@ local function buttonsClear(folder: any)
 		if part.Material.Name == "Snow" and at.Y - part.Size.Y / 2 < 3.1 and at.UpVector.Y > 0.99 then
 			for _, build in Builds.List do
 				local gx, gz = math.max(math.abs(at.X - build.at[1]) - part.Size.X / 2, 0), math.max(math.abs(at.Z - build.at[2]) - part.Size.Z / 2, 0)
-				check(gx * gx + gz * gz > 1.2, `snow over the {build.id} button`)
+				for _, half in { { 2.85, 1.85 }, { 2.55, 2.35 }, { 2.35, 2.55 }, { 1.85, 2.85 } } do -- the four boxes of a button's edge
+					check(gx >= half[1] or gz >= half[2], `snow over the {build.id} button`)
+				end
 			end
 		end
 	end
@@ -168,7 +170,9 @@ for _, part in folder:GetChildren() do
 		for _, build in Builds.List do
 			local bx, bz = build.at[1], build.at[2]
 			local gx, gz = math.max(math.abs(x - bx) - w, 0), math.max(math.abs(z - bz) - d, 0)
-			check(gx * gx + gz * gz > 1.2, `snow over the {build.id} button`)
+			for _, half in { { 2.85, 1.85 }, { 2.55, 2.35 }, { 2.35, 2.55 }, { 1.85, 2.85 } } do -- the four boxes of a button's edge
+					check(gx >= half[1] or gz >= half[2], `snow over the {build.id} button`)
+				end
 		end
 	end
 	check(math.abs(x) < 48 and math.abs(z) < 48, `a piece goes through a wall at {at.Position}`)
