@@ -3,7 +3,7 @@
 -- of a file, so a test or a preview can turn it on first.
 local Winter = {}
 
-Winter.enabled = false
+Winter.enabled = true
 
 export type RGB = { number }
 

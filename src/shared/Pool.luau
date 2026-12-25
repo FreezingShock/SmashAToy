@@ -140,7 +140,7 @@ end
 
 -- how often a toy has exactly this trait, or none, 0 to 1
 function Pool.traitShare(trait: string?, luck: Traits.Luck?): number
-	return extra(Traits.List, trait, if luck then luck.trait else 1)
+	return extra(Traits.live(), trait, if luck then luck.trait else 1)
 end
 
 function Pool.sizeShare(size: string?, luck: Traits.Luck?): number

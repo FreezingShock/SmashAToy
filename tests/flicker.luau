@@ -132,7 +132,8 @@ do
 			local entry = { part = d, lo = lo, hi = hi }
 			if string.match(d.Name, "^Pilaster") or string.match(d.Name, "^Column") or d.Name == "RailBack" then
 				table.insert(pillars, entry)
-			elseif hi.Y > 0.3 and d.Name ~= "WallTrim" then -- floor and wall layers may run behind a pillar
+			elseif hi.Y > 0.3 and d.Name ~= "WallTrim" and d.Name ~= "Look" and not string.match(d.Name, "^Winter_") then
+				-- floor and wall layers may run behind a pillar, and snow, firs and wires lie against it
 				table.insert(things, entry)
 			end
 		end

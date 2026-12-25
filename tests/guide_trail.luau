@@ -237,19 +237,15 @@ end
 Mock.step(0.3)
 check(asked and asked.model == Mock.workspace.Factories.Plot1:FindFirstChild("ClawMachine") and asked.colors == Highlighter.rarity(asked.model) and asked.colors, "the claw machine is lit, in its rarity")
 do
-	local stand, camera = Mock.workspace.Factories.Plot1:FindFirstChild("TicketStand"), Mock.workspace.CurrentCamera
+	local stand, camera = Mock.workspace.Factories.Plot1:FindFirstChild("ClawMachine"), Mock.workspace.CurrentCamera
 	local at, was = stand:GetAttribute("Origin"), camera.CFrame
-	local tall = 0
-	for _, d in stand:GetDescendants() do
-		tall = if d:IsA("BasePart") then math.max(tall, d.Position.Y + d.Size.Y / 2) else tall
-	end
 	for _, away in { 10, 40, 90 } do
 		camera.CFrame = roblox.CFrame.lookAt((at * roblox.CFrame.new(0, 7, away)).Position, at.Position)
 		Mock.step(1.5)
 		for _, d in trail().GoalArrow:GetChildren() do
 			if d.Position.Y < 1000 then
-				check(d.Position.Y - d.Size.Y / 2 > tall, `from {away} studs the arrow hangs over the ticket stand, not in front of it`)
-				check(((d.Position - at.Position) * V.new(1, 0, 1)).Magnitude < 7, "and right above it")
+				check(d.Position.Y - d.Size.Y / 2 > 9, `from {away} studs the arrow hangs clear of the claw machine's play and its card`)
+				check(((d.Position - at.Position) * V.new(1, 0, 1)).Magnitude < 13, "and right before it")
 			end
 		end
 		local beam = trail():FindFirstChild("GoalGlow"):FindFirstChildOfClass("Beam")
@@ -286,7 +282,7 @@ for _, d in trail():GetChildren() do
 	end
 end
 local solid = 0
-for _ = 1, 8 do
+for _ = 1, 12 do -- the way to the machine is short, so few arrows at a time
 	Mock.step(0.13)
 	for first = 1, math.floor(Looks.Trail.length / Looks.Trail.gap) * #Looks.Chevron, #Looks.Chevron do
 		local nose = cubes[first]

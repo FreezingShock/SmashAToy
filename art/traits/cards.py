@@ -91,6 +91,8 @@ def paint(look, color, kind, x, y, z, volume):
     """Port of Traits.paint; returns (rgb, neon)."""
     if kind == 'Gem':
         return look['core'], True
+    if 'snow' in look:  # no recoloring; the scene puts the snow on
+        return color, kind == 'Neon'
     light = (.299 * color[0] + .587 * color[1] + .114 * color[2]) / 255
     spark = look.get('spark')
     if spark and volume <= 2 and light > .2:
@@ -461,8 +463,20 @@ def celestial(i, rng):
         behind(i, (abs(a) < 1) & (b > 18) & (b < (23 if k % 2 else 26)) & (Z > -15) & (Z < -12), [255, 236, 160], True)
 
 
+def snowcapped(i, rng):
+    tops(i, .2, [236, 244, 255], rng)
+    platform(i, [246, 250, 255], 22, [170, 220, 255])
+    for x, z, r in ((-19, -6, 8), (19, -8, 9)):
+        for n, (y, w) in enumerate(((0, 1), (6, .75), (11, .48))):
+            i.ell(x, FLOOR + 5 + y, z, r * w, 4.2 * w + 1, r * w, col([38, 128, 96]))
+            i.ell(x, FLOOR + 8 + y, z, r * w * .7, 1.6, r * w * .7, col([246, 250, 255]))
+    for x, y in ((-22, 18), (22, 23), (-13, 25), (25, 6), (10, 27), (-26, 2)):
+        star(i, x, y, 2.6, [255, 255, 255])
+
+
 # trait: (scene, toy that stars in it, backdrop pattern)
 CAST = {
+    'snowcapped': (snowcapped, 'snowglobe_yeti', 'flakes'),
     'poisonous': (poisonous, 'burger_frog', 'bubbles'), 'zombified': (zombified, 'toaster_pup', 'fog'),
     'frozen': (frozen, 'sir_quackers', 'flakes'), 'candied': (candied, 'cupcake_pug', 'sprinkles'),
     'fiery': (fiery, 'dozer_dino', 'embers'), 'electric': (electric, 'biscuit_bot', 'bolts'),

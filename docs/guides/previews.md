@@ -37,6 +37,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Sun rays:** `lune run tools/ui-preview/rays /tmp/r.json [soft|golden|bold]`, then `world.mjs` the same way.
 - **UPGRADES moving:** `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`; `tiers` draws everything at every tier.
 - **Gear in the Arcade:** `lune run tools/ui-preview/gear /tmp/gear`, then `world.mjs /tmp/gear/world.json /tmp/gear/s`; add `magnet 4 6` for a film of it going from level 4 to 6, then `trail.mjs /tmp/gear`.
+- **Upgrade stands:** `lune run tools/ui-preview/stands /tmp/st [old|film claw]`, `render.mjs /tmp/st/sign.json /tmp/st/signs`, then `trail.mjs /tmp/st` (0 to 2 whole machines with a player, 3 to 11 the stages). The cards at them, in place: `stands /tmp/pc prompts [phone|film]`, the same two steps, then `bash tools/ui-preview/over.sh /tmp/pc`.
 - **Keepers:** `lune run tools/ui-preview/keepers /tmp/kf`, `render.mjs /tmp/kf/sign.json /tmp/kf/signs`, then `trail.mjs /tmp/kf` (0 and 1 are the shelf, 75 on the rebuild). The window: `ONLY=upgrades-keepers` with `dump`.
 - **ITEMS moving:** `lune run tools/ui-preview/items <out.json> [phone]`, then `popups.mjs`. `upgrades <out.json> bags` draws every bag.
 - **Tooltips:** `lune run tools/ui-preview/tooltips <out.json>`, then `render.mjs`; add `film` and use `popups.mjs` to see them open and close. The `tip-` screens of `dump` show them on the play screen.
@@ -108,7 +109,7 @@ Other cards: `twin`, `scramble`, `trait_golden` (any trait), `chip`, `sweet`, `g
 ## Toy Drop
 
 ```
-lune run tools/claw/film /tmp/drop.json drop [phone] [tier=N] [stage=N] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip] [leave]
+lune run tools/claw/film /tmp/drop.json drop [phone] [tier=N] [stage=N] [kind=1..9] [cards=gust_left,shift,pegs,nudge] [nudge=2:A,5:D] [skip] [leave]
 node tools/claw/render.mjs /tmp/drop.json /tmp/drop [chute+30,fall+20,land+12,shown+0]
 lune run tools/machines/drops /tmp/drops.json && node tools/machines/drops.mjs /tmp/drops.json /tmp/drops    # the machines
 ```
@@ -118,7 +119,7 @@ Its windows are `drop`, `drop-odds` and `droppath` of `dump`, with `-phone` for 
 ## Toy Cannon
 
 ```
-lune run tools/claw/film /tmp/can.json cannon tier=6 [phone] [stage=N] [show=8] [leave]    # a few minutes; a miss, then a hit
+lune run tools/claw/film /tmp/can.json cannon tier=6 [phone] [stage=N] [kind=1..9] [cards=gust_right,fuse,bigball,slow,extra] [show=8] [leave]    # a few minutes; a miss, then a hit
 node tools/claw/render.mjs /tmp/can.json /tmp/can [aim+40,fly+8,fly2+14,result+30]
 lune run tools/machines/cannons /tmp/c.json && node tools/machines/cannons.mjs /tmp/c.json /tmp/c    # the machines
 ```

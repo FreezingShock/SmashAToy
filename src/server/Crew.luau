@@ -13,7 +13,8 @@
 --   Status                  a line over its head: what it is doing, or why it cannot
 --   Pay, PayAt, PaySeq      the last coins it earned; PaySeq counts them
 --   Sold, SaleSeq           the coins for the last bag it sold
---   Prize, PrizeToy, PrizeTrait, PrizeRarity, PrizeSeq   the last toy it won at a machine
+--   Prize, PrizeToy, PrizeTrait, PrizeRarity, PrizeSeq   the last toy it won at a machine, and PrizeRoll,
+--                           the rare roll of that go or ""
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -533,6 +534,7 @@ local function machine(id: string): (Turn) -> ()
 			if prize then
 				bot.state:SetAttribute("Prize", prize.name)
 				bot.state:SetAttribute("PrizeRarity", prize.rarity)
+				bot.state:SetAttribute("PrizeRoll", prize.roll or "")
 				bot.state:SetAttribute("PrizeToy", prize.toy)
 				bot.state:SetAttribute("PrizeTrait", prize.trait)
 				count(bot, "PrizeSeq")

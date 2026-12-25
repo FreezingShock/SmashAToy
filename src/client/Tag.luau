@@ -138,6 +138,9 @@ local THEMES: { [string]: Theme_ } = {
 		{ rows = BEAD, at = { 0.46, 0.9 }, color = "B45CFF" } } },
 	trait_zombified = { colors = { "90AE6C", "55663E" }, stamps = {
 		{ rows = { "X.X", ".X.", "X.X" }, at = { 0.22, 0.5, 0.78 }, color = "D8E8B0" } } },
+	trait_snowcapped = { colors = { "7FC4F2", "3F86C8" }, stamps = {
+		{ rows = { "..XXX...", "XXXXXXXX" }, at = { 0.16, 0.5, 0.84 }, color = "FFFFFF", top = true },
+		{ rows = BEAD, at = { 0.28, 0.6, 0.92 }, color = "FFFFFF" } } },
 	trait_frozen = { colors = { "96E4FF", "2E9AD8" }, stamps = {
 		{ rows = SPIKE, at = { 0.16, 0.5, 0.84 }, color = "FFFFFF" },
 		{ rows = BEAD, at = { 0.33, 0.67 }, color = "9CE8FF" } } },

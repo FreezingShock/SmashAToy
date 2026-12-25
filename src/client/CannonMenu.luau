@@ -6,6 +6,7 @@ local Cannon = require(Shared:WaitForChild("Cannon"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
 
+local DiceOdds = require(script.Parent.DiceOdds)
 local OddsWindow = require(script.Parent.OddsWindow)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
@@ -33,7 +34,7 @@ local KIND: OddsWindow.Kind = {
 		local other = if state.luck then state.luck.other else 1
 		return { trait = other, size = 1, rarity = other > 1 }
 	end,
-	intro = `You win the first toy a ball touches, and one place holds a toy you have not won yet, while the machine has one to give. Without a hit in {rules.balls} balls you win a front row toy without a trait.`,
+	intro = `You win the first toy a ball touches, and one place holds a toy you have not won yet, while the machine has one to give. Without a hit in {rules.balls} balls you win a front row toy without a trait of its own.`,
 	offer = function(state, actions)
 		local have = state.fuses
 		local ready = have > 0
@@ -63,14 +64,20 @@ local KIND: OddsWindow.Kind = {
 		end
 		return blocks
 	end,
+	-- the faces of this player's own dice, which better dice change
+	cards = function(state)
+		return DiceOdds.cards(state, "cannon", "before the first ball",
+			`Each gust adds {rules.gust} to the wind of every ball, up to {rules.wind}. A Short Fuse makes the power swing {math.round((1 / rules.fuse - 1) * 100)}% faster, a Big Ball reaches {math.round(rules.bigger / rules.reach * 100)}% further beside a toy, Slow Shelves take {math.round((1 - rules.slower) * 100)}% off the toys' speed, and an Extra Ball is one more shot, up to {rules.most.balls}.`)
+	end,
 	parts = function()
 		return {
 			{ id = "how", title = "How it goes", color = C.blue, icon = "play", blocks = { { rows = {
+				{ "luck", "Your dice roll first: wind, a faster fuse, bigger or more balls, slower toys, and rare rolls." },
 				{ "cannon", "Hold where you want to shoot. The power swings up and down." },
 				{ "play", "Let go to fire. You win the first toy you hit." },
 				{ "star", "Rows at the back have more traits. The gold one always does." },
 				{ "fuse", `One fuse is {rules.balls} balls, and you always win a toy. Fuses are never sold.` },
-				{ "drop_wind_right", `{math.round(rules.calm * 100)}% of balls have no wind, the others any strength up to full, left or right as often. It is shown before you fire.` },
+				{ "drop_wind_right", `{math.round(rules.calm * 100)}% of balls have no wind, the others any strength up to full, left or right as often, and the gusts you rolled on top. It is shown before you fire.` },
 			} } } },
 		}
 	end,

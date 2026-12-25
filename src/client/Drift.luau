@@ -2,6 +2,7 @@
 -- their faces say; a rare roll gets a scene of its own (client/RollShow) first. The rules are in Shared/Drift
 -- and the dice's looks in client/Dice; ClawGame owns the claw and the toys and hears of each hit through `onHit`.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -35,6 +36,17 @@ local TILT = CFrame.Angles(math.rad(7), math.rad(-8), 0) -- a resting die looks 
 -- `word` under the die instead of the roll's own.
 local LOOKS: { [string]: { word: string?, shout: string?, rare: string? } } = {
 	push = { shout = "SLIPPED!" },
+	-- Toy Drop
+	gust_left = { shout = "GUST LEFT!" },
+	gust_right = { shout = "GUST RIGHT!" },
+	shift = { shout = "TOYS MOVED!" },
+	pegs = { shout = "GOLD PEGS!" },
+	nudge = { shout = "+1 PUSH!" },
+	-- the Toy Cannon
+	fuse = { shout = "FAST FUSE!" },
+	bigball = { shout = "BIG BALL!" },
+	slow = { shout = "SLOW TOYS!" },
+	extra = { shout = "+1 BALL!" },
 	none = {},
 	star = {},
 	chip = { shout = `-{math.round(Economy.Drift.chipValue * 100)}% VALUE` },
@@ -56,9 +68,12 @@ export type Setup = {
 	z: number,
 	claw: () -> Vector3, -- where it hangs now, in the world
 	toys: { Claw.Prize },
-	-- what the machine is like now that this card has hit
-	onHit: (state: Rules.State, card: Rules.Card, color: Color3) -> (),
+	-- what the machine is like now that the first `count` cards have hit
+	onHit: (state: Rules.State, card: Rules.Card, color: Color3, count: number) -> (),
 	onSkip: () -> (),
+	-- Toy Drop and the Toy Cannon, which have a SKIP button and a line of help of their own:
+	hud: GuiObject?, -- their screen, out of sight during a huge roll. `x`, `z` and `toys` are not used then
+	words: Vector2?, -- where on the screen the dice shout, clear of the toys
 	first: boolean?, -- the player's first claw play: the dice are explained and cannot be skipped
 }
 
@@ -95,7 +110,7 @@ end
 -- what a die did, over the claw. The dice hit faster than words can be read, so a new one lifts those before it
 local function floater(text: string, color: Color3, at: Vector2)
 	local line = if live.compact then 26 else 42
-	for _, old in live.words do
+	for _, old in live.said do
 		old.up += line -- the claw has moved since: they stay one column
 		old.label.Position = UDim2.fromOffset(at.X, at.Y - old.up)
 	end
@@ -105,7 +120,7 @@ local function floater(text: string, color: Color3, at: Vector2)
 	Theme.outline(label, nil, 0.12)
 	Anim.punch(label, 1.3)
 	local one = { label = label, up = 0 }
-	local words = live.words
+	local words = live.said
 	table.insert(words, one)
 	if #words > 3 then
 		table.remove(words, 1).label:Destroy()
@@ -131,11 +146,12 @@ function Drift.open(setup: Setup)
 	live = setup :: any
 	live.compact, live.scale, live.size = compact, scale, size
 	live.landed, live.since, live.show = 0, os.clock(), nil
+	live.shoutAt = if setup.words then setup.words * Workspace.CurrentCamera.ViewportSize / scale else nil
 	live.layer = Ui.clear({ Name = "Drift", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = page })
 	live.folder = Instance.new("Folder")
 	live.folder.Name = "ClawDice"
 	live.folder.Parent = Workspace
-	live.slots, live.words = {}, {}
+	live.slots, live.said = {}, {}
 	-- one row along the bottom, above the line of help, centred unless the SKIP button is in the way.
 	-- The title stands to its left, or above it when many dice leave no room
 	local view = Workspace.CurrentCamera.ViewportSize / scale
@@ -146,7 +162,7 @@ function Drift.open(setup: Setup)
 	local title = Ui.clear({ Name = "Title", AnchorPoint = if above then Vector2.new(0, 1) else Vector2.new(1, 0.5), Size = UDim2.fromOffset(if compact then 120 else 210, if compact then 34 else 56),
 		Position = if above then UDim2.fromOffset(math.max(12, left - gap), row.Y - size * 0.85) else UDim2.fromOffset(left - gap, row.Y), Parent = live.layer })
 	live.title = title
-	local mark = Icons.new("claw", if compact then 34 else 60, title)
+	local mark = Icons.new(if setup.hud then "luck" else "claw", if compact then 34 else 60, title)
 	mark.AnchorPoint, mark.Position = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5)
 	local words = Ui.text({ Position = UDim2.fromScale(0.34, 0), Size = UDim2.fromScale(0.66, 1), FontFace = Theme.Fonts.button, TextWrapped = false,
 		TextSize = if compact then 22 else 38, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, Text = `{count} DICE!`, Parent = title })
@@ -172,7 +188,9 @@ function Drift.open(setup: Setup)
 	end
 	local last = UserInputService:GetLastInputType()
 	local pad = last ~= nil and string.find(last.Name, "Gamepad") ~= nil
-	if setup.first then
+	if setup.hud then
+		live.skip = { root = setup.hud }
+	elseif setup.first then
 		ClawHud.tip("The dice push the claw. You win the toy it ends on.")
 	else
 		ClawHud.tip(if pad then "B skips to the grab" elseif UserInputService.TouchEnabled then "Tap to skip to the grab" else "Click or press F to skip to the grab")
@@ -245,6 +263,9 @@ local function spend(slot: any)
 end
 
 local function state(count: number): Rules.State
+	if live.hud then
+		return { x = 0, z = 0, toys = {}, twin = false } -- these machines keep their own
+	end
 	return Rules.play(K, Economy, live.cards, count, live.x, live.z, live.toys)
 end
 
@@ -272,10 +293,10 @@ local function startShow(i: number)
 	local alone = (DiceKinds.roll(card.id) :: DiceKinds.Roll).big == true
 	slot.holder.Visible, slot.shown = false, true
 	live.title.Visible = false -- the scene has the screen
-	for _, old in live.words do
+	for _, old in live.said do
 		old.label:Destroy()
 	end
-	table.clear(live.words)
+	table.clear(live.said)
 	if slot.aura then
 		slot.aura.rate(2)
 	end
@@ -301,7 +322,7 @@ local function endShow()
 	spend(show.slot)
 	local color, at = colorOf(show.card), clawAt()
 	screen("tierup", at, { color = color, scale = 1.2 })
-	live.onHit(state(show.index), show.card, color)
+	live.onHit(state(show.index), show.card, color, show.index)
 end
 
 local function hit(i: number)
@@ -327,10 +348,10 @@ local function hit(i: number)
 	if look.rare then
 		ClawHud.pop(string.format(look.rare, nameOf(card)), color:Lerp(C.text, 0.25), math.max(0.9, Rules.show(K, card)))
 	elseif look.shout then
-		floater(look.shout, color, at + Vector2.new(0, if live.compact then 44 else 84))
+		floater(look.shout, color, if live.shoutAt then live.shoutAt else at + Vector2.new(0, if live.compact then 44 else 84))
 	end
 	if card.id ~= "star" then
-		live.onHit(state(i), card, color)
+		live.onHit(state(i), card, color, i)
 	end
 end
 
@@ -472,7 +493,7 @@ function Drift.skip(): boolean
 				s.hits[k] -= sooner
 			end
 			if i > 1 then
-				s.onHit(state(i - 1), s.cards[i - 1], colorOf(s.cards[i - 1]))
+				s.onHit(state(i - 1), s.cards[i - 1], colorOf(s.cards[i - 1]), i - 1)
 			end
 			return false
 		end
@@ -487,6 +508,19 @@ end
 -- the machine once every card has hit
 function Drift.finish(): Rules.State
 	return state(#live.cards)
+end
+
+-- the whole throw, for a machine whose scene waits for it. False when the server's word never came
+function Drift.run(lost: number): boolean
+	local waited = os.clock()
+	while live and not Drift.done() do
+		if not live.cards and os.clock() - waited > lost then
+			return false
+		end
+		Drift.step()
+		RunService.RenderStepped:Wait()
+	end
+	return true
 end
 
 function Drift.close()

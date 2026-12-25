@@ -165,7 +165,7 @@ if BUILDS: AT['kind']=AT['dice']='bench'
 def dice(claw,kind): # the chance of each face of one die, as shared/Drift.chances works it out
   luck=dnum('kinds')*kind/len(UP['kind'])+(1-dnum('kinds'))*claw/len(UP['claw'])
   mix=lambda n:dpair(n)[0]+(dpair(n)[1]-dpair(n)[0])*luck
-  bad,chips=mix('bad'),dnum('chips'); out={w:bad*(1-chips)/3 for w in ('up','left','right')}
+  bad,chips=mix('bad'),float(re.search(r'"chip", ([\d.]+)',_d).group(1)); out={w:bad*(1-chips)/3 for w in ('up','left','right')}
   out.update(chip=bad*chips,gold=mix('gold'),pull=mix('pull'),star=dnum('star'))
   out.update({i:1/(f*(t/f)**luck) for i,f,t in RARE})
   out['none']=1-sum(out.values()); return out

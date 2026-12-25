@@ -45,10 +45,20 @@ function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, siz
 	for i, group in GROUPS do
 		local items = {}
 		-- the last group takes what is left over
-		for at = (i - 1) * EACH + 1, if i == #GROUPS then #Traits.List else math.min(i * EACH, #Traits.List) do
-			table.insert(items, item("trait", Traits.List[at]))
+		for at = (i - 1) * EACH + 1, if i == #GROUPS then #Traits.Always else math.min(i * EACH, #Traits.Always) do
+			table.insert(items, item("trait", Traits.Always[at]))
 		end
 		sections[i] = { id = string.lower(group[1]), title = group[1], color = Theme.Faces[group[2]][1], icon = group[3], items = items }
+	end
+	-- the season's own, while it is on
+	local seasonal = {}
+	for _, info in Traits.List do
+		if info.season and Traits.inSeason(info) then
+			table.insert(seasonal, item("trait", info))
+		end
+	end
+	if #seasonal > 0 then
+		table.insert(sections, 1, { id = "winter", title = "Winter", color = Theme.Faces.cyan[1], icon = "trait_snowcapped", items = seasonal })
 	end
 	local sizes = {}
 	for i, info in Traits.Sizes do

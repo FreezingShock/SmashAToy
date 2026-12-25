@@ -155,18 +155,21 @@ Mock.require(shared:FindFirstChild("Traits")).roll = function()
 	return roll[1], roll[2]
 end
 -- and the asked cards come up
-if args.cards and args.drop then
-	local Drop = Mock.require(shared:FindFirstChild("Drop"))
-	local real = Drop.roll
-	Drop.roll = function(economy, lit, random)
-		local rolls = real(economy, lit, random)
-		local i = 0
-		for id in string.gmatch(args.cards, "[%w_]+") do
-			i += 1
-			rolls.cards[i] = { id = id, pegs = if id == "gold" then Drop.light(economy.Drop.cardPegs, lit, math.random) else nil }
-		end
-		return rolls
+local TOYS = if args.drop then 7 elseif args.cannon then 23 else nil -- on show there; the claw deals its own way
+local function cardOf(word: string): any
+	local Drift, K = Mock.require(shared:FindFirstChild("Drift")), Mock.require(shared:FindFirstChild("Config")).Claw
+	local id, what = string.match(word, "^(%a+)_?(.*)$")
+	-- a face of a die (push_left, hold, gold, pull, star; gust_left, pegs, bigball and the like at the other
+	-- machines) or a star special (trait_golden, twin, scramble)
+	local face = if id == "gust" then word elseif id == "push" then what elseif id == "trait" or id == "twin" or id == "scramble" then "star" else id
+	local stars = if id == "trait" or id == "twin" then 3 elseif id == "scramble" then 4 else 1
+	local at = K.Cells[spot]
+	local card = Drift.card(K, face, TOYS or #K.Cells, math.random, stars, id, { x = at[1], z = at[2] })
+	card.trait = if what ~= "" and id ~= "push" and id ~= "gust" then what else card.trait
+	if not card.trait and (id == "enchant" or id == "bigbang" or id == "divine") then
+		card.trait = "galaxy"
 	end
+	return card
 end
 -- the asked toy stands on the asked spot from the start, as the server sees it
 if args.toy or args.size or args.trait then
@@ -220,21 +223,10 @@ for _, model in Mock.workspace.Factories:GetChildren() do
 	plot = if model:GetAttribute("Owner") == 9 then model else plot
 end
 local claw = ClawPlayer.new(player, plot)
-if args.cards and not args.drop then
-	local Drift, K = Mock.require(shared:FindFirstChild("Drift")), Mock.require(shared:FindFirstChild("Config")).Claw
+if args.cards then
 	claw.cards = {}
 	for word in string.gmatch(args.cards, "[%w_]+") do
-		local id, what = string.match(word, "^(%a+)_?(.*)$")
-		-- a face of a die (push_left, hold, gold, pull, star) or a star special (trait_golden, twin, scramble)
-		local face = if id == "push" then what elseif id == "trait" or id == "twin" or id == "scramble" then "star" else id
-		local stars = if id == "trait" or id == "twin" then 3 elseif id == "scramble" then 4 else 1
-		local at = K.Cells[spot]
-		local card = Drift.card(K, face, #K.Cells, math.random, stars, id, { x = at[1], z = at[2] })
-		card.trait = if what ~= "" and id ~= "push" then what else card.trait
-		if not card.trait and (id == "enchant" or id == "bigbang" or id == "divine") then
-			card.trait = "galaxy"
-		end
-		table.insert(claw.cards, card)
+		table.insert(claw.cards, cardOf(word))
 	end
 end
 
@@ -279,9 +271,11 @@ local function collect(): { any }
 	take(Mock.workspace:FindFirstChild(if args.chute then "ChuteRide" elseif args.cannon then "CannonToys" elseif args.drop then "DropToys" else "ClawToys"))
 	take(Mock.workspace:FindFirstChild("PrizeChamber"))
 	take(Mock.workspace:FindFirstChild("ClawDice"))
-	-- what goes into the machine, and the stands it comes from
-	for _, name in { "TicketStand", "CapsuleStand", "FuseStand" } do
-		take(plot:FindFirstChild(name))
+	-- what goes into the machine
+	for _, child in Mock.workspace:GetChildren() do
+		if child.Name == "Play" then
+			take(child)
+		end
 	end
 	take(Mock.workspace:FindFirstChild("Inserting"))
 	local glow = Mock.workspace:FindFirstChild("IntakeGlow")
@@ -297,7 +291,7 @@ local function collect(): { any }
 end
 local room = {}
 local ownParts = {}
-for _, moving in { machine, plot:FindFirstChild("TicketStand"), plot:FindFirstChild("CapsuleStand") or machine, plot:FindFirstChild("FuseStand") or machine, if args.leave then plot:FindFirstChild("Conveyor") else machine, if args.leave then plot:FindFirstChild("Toy") else machine } do
+for _, moving in { machine, if args.leave then plot:FindFirstChild("Conveyor") else machine, if args.leave then plot:FindFirstChild("Toy") else machine } do
 	for _, d in moving:GetDescendants() do
 		ownParts[d] = true
 	end
@@ -444,11 +438,9 @@ Mock.step = function(seconds: number)
 	end
 end
 if args.insert then
-	-- the player stands at the stand, seen from behind
-	local stand = plot:FindFirstChild(if args.cannon then "FuseStand" elseif args.drop then "CapsuleStand" else "TicketStand")
-	local top = Mock.require(shared:FindFirstChild("Models"):FindFirstChild("PlayStandModels")).Top
-	local at = stand:GetAttribute("Origin") * roblox.CFrame.new(0, top, 0)
-	Mock.workspace.CurrentCamera.CFrame = roblox.CFrame.lookAt(at * roblox.Vector3.new(-1, 5.5, 14), at * roblox.Vector3.new(-3, 1.5, 0))
+	-- the player stands at the machine, seen from behind
+	local at = machine:GetAttribute("Origin")
+	Mock.workspace.CurrentCamera.CFrame = roblox.CFrame.lookAt(at * roblox.Vector3.new(-1, 8.5, 24), at * roblox.Vector3.new(1.5, 5, 0))
 	mark("insert")
 	start()
 end
@@ -477,6 +469,13 @@ local function filmCannon()
 		bound.ToyCannon("ToyCannon", if down then Enum.UserInputState.Begin else Enum.UserInputState.End, { KeyCode = Enum.KeyCode[name] })
 	end
 	local aim = claw.last.cannonAim
+	mark("cards")
+	local CannonGame = Mock.require(client:FindFirstChild("CannonGame"))
+	while CannonGame.phase() == "dice" do
+		Mock.step(1 / 30)
+	end
+	local rolled = claw.last.cannonRolls
+	local rules = Cannon.rules(Economy, rolled.cards, rolled.hits[#rolled.hits] - aim.start)
 	-- turns for a moment, then holds until letting go would hit, or miss
 	local ball = 0
 	local yaw = 0
@@ -498,8 +497,8 @@ local function filmCannon()
 		for _ = 1, 300 do
 			Mock.step(1 / 30)
 			local held = Mock.now - began
-			local flight = real(Economy, aim.toys, { yaw = yaw, power = Cannon.power(Economy, held), at = Mock.now - aim.start }, aim.winds[ball])
-			if held > 0.9 and wantRow(flight.hit and aim.toys[flight.hit].row) then
+			local flight = real(rules, rolled.toys, { yaw = yaw, power = Cannon.power(rules, held), at = Mock.now - aim.start }, rolled.winds[ball])
+			if held > 0.9 and wantRow(flight.hit and rolled.toys[flight.hit].row) then
 				break
 			end
 		end
@@ -548,10 +547,9 @@ local function filmDrop()
 		return
 	end
 	Mock.step(1 / 20)
-	local rolls = claw.last.dropRolls.rolls
-	Mock.step(K.CardIn + K.Ready)
-	for _, card in rolls.cards do
-		Mock.step(if card.id == "none" then K.Card * 0.6 else K.Card)
+	local DropGame = Mock.require(client:FindFirstChild("DropGame"))
+	while DropGame.phase() == "cards" do
+		Mock.step(1 / 30)
 	end
 	mark("fall")
 	local begins = Mock.now

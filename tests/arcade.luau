@@ -194,10 +194,6 @@ function Arcade.start()
 	function game.play(tier: number): { [string]: any }
 		table.clear(last)
 		last.result = clawPlayer:play(tier)
-		-- with the Toy Line built a win comes onto the rail first; an empty pad takes it from there
-		if #game.find("Toy"):GetChildren() == 0 then
-			Mock.step(4)
-		end
 		return table.clone(last)
 	end
 

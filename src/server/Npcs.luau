@@ -11,6 +11,7 @@ local Layout = require(Shared.MapLayout)
 local Build = require(script.Parent.Build)
 local PixelSign = require(script.Parent.PixelSign)
 local SellStand = require(script.Parent.SellStand)
+local WinterWear = require(script.Parent.WinterWear)
 
 local Npcs = {}
 
@@ -150,6 +151,7 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 		floor *= CFrame.new(0, step, 0)
 	end
 	local model = Cast.build(id, parent, floor, { solid = true })
+	WinterWear.cast(model, id)
 	local head = model:FindFirstChild("Head") :: BasePart
 	model:SetAttribute("Job", info.job)
 

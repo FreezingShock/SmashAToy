@@ -159,7 +159,14 @@ do
 	state:SetAttribute("PrizeSeq", (state:GetAttribute("PrizeSeq") or 0) + 1)
 	Mock.step(0.2)
 	check(news() == 2, "a worker's coins and toy are shown: " .. news())
+	local anchor = Mock.workspace:FindFirstChild("WorkerPops")
+	local toy = anchor:FindFirstChildOfClass("Model")
+	check(toy and #toy:GetChildren() > 0, "the toy is over the worker in real blocks, which always draw")
+	for _, block in toy:GetChildren() do
+		check(block.Anchored and not block.CanCollide and not block.CanQuery, "that stay out of the way")
+	end
 	Mock.step(4)
+	check(not anchor:FindFirstChildOfClass("Model"), "and go again")
 	check(news() == 0, "and fly away into the HUD")
 
 	-- every piece is held by offsets of its own, never by a WeldConstraint, which would leave it behind

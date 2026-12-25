@@ -122,6 +122,6 @@ return {
 			elseif data.twin then `{data.name}: a Twin Core, worth double`
 			elseif data.helpers then `Grab the Core! With {data.helpers}`
 			else `{data.name}: grab the Core`
-		Hud.banner({ kind = "smashed", toy = data.toy, trait = data.trait, size = data.size, rarity = data.rarity, sub = sub })
+		Hud.smashed({ sub = sub, core = not data.keeper, toy = data.toy, name = data.name, trait = data.trait, size = data.size, rarity = data.rarity })
 	end,
 } :: { [string]: (any) -> () }

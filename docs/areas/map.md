@@ -4,16 +4,16 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 **Read:** [style and light](../reference/map-style.md) first; `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
-**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map belts collection decor gear_stands conveyor queue_line rise sell_stand sunlight`.
+**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map belts collection decor gear_stands conveyor queue_line rise sell_stand sunlight roofs`.
 
 ## Rooms
 
 - One server, 6 rooms, 3 a side, every one 96×96. Bigger rooms are switched off (Nate, "for now"): `Economy.RoomExpansions.open = true` brings them back. Keep the code, JSON `roomLevels` and saved `data.expansion`. Read a size through `Rules.roomLevel`, never the save.
 - Each lot is reserved at full size. The door wall never moves; items marked `"wall"` or `"front-right"` in the JSON move with their wall.
 - Ask `World.itemCFrame(plot, id)` where something is now. Never cache it.
-- The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Walls (Nate): left (Nate), from the door end: Keepers, claw, Toy Drop dead centre, Cannon, each stand beside its machine, 3 studs behind for chutes; back, workers (x -34 to 38, 11 deep, is theirs); right, collection; door wall, the Workbench and UPGRADES left of the door, Bags and the buyer deal right of it. Order unconfirmed (voice call). `MapLayout.wallSigns` are the big picture signs.
+- The pad (28 studs) is in the middle and fits a Colossal toy, ~ 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Walls (Nate): left, from the door end: Keepers, claw, Toy Drop dead centre, Cannon, each stand beside its machine, 3 studs behind for chutes; back, workers (x -34 to 38, 11 deep, is theirs); right, collection; door wall, the Workbench and UPGRADES left of the door, Bags and the buyer deal right of it. Order unconfirmed (voice call). `MapLayout.wallSigns`: the big picture signs.
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The waiting toys hang left of the pad.
-- One claw per room, upgraded at the sign. Gear stands (JSON kind `gear`): [gear](../reference/upgrades-window.md).
+- One claw per room; each toy machine is upgraded at the small stand beside it. Gear stands (JSON kind `gear`): [gear](../reference/upgrades-window.md).
 - Toy collection (right wall): [the cabinet](../reference/collection.md).
 - Everyone starts, respawns and teleports into a room centred, facing straight in from the door (Nate; `Layout.spawn`). The first ever arrival stands a step from the pad, facing the free toy (`Plot.starterCFrame`), also centred.
 - Across the belt from each door: a giant idling statue of the owner (Nate). Its spot (`statuePedestals`) stays clear.
@@ -27,6 +27,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - Re-pressable animations: one reversible number (`Warp`).
 - Turn cameras with `Map.face`: a phone's follow camera undoes a plain turn.
 - Keep folder names unique: tests find them by name.
+- Low overhead things catch the camera: `Ceiling.low`.
 - Keep animated avatars out of `Factories`: `Flush.separate` would pull joints apart.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
 - Keep the mock from walking the map each frame.
@@ -66,7 +67,6 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/client/SpawnPad.luau` | It moving |
 | `src/shared/SpawnPad.luau` | Pure: its voxels |
 | `src/server/Build.luau` | Part, sign and prompt helpers |
-| `src/server/Shops.luau` | The walk-in tool and bag shops |
 | `src/server/SmashPad.luau` | The main smash pad |
 | `src/server/SellStand.luau` | The bank where parts are sold |
 | `src/server/WallSigns.luau` | The big signs over places |
@@ -95,7 +95,8 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/client/BeltQueue.luau` | Moves its toys and arm |
 | `src/client/ChutePod.luau` | A chute trip's effects |
 | `src/client/LineClaw.luau` | Its claw |
-| `src/client/Roofs.luau` | Hides ceilings |
+| `src/client/Roofs.luau` | Ceilings, low roofs |
+| `tests/roofs.luau` | Its checks |
 | `src/shared/Sunlight.luau` | Pure: leaves, gaps, rays, looks |
 | `src/client/GodRays.luau` | Sun rays |
 | `src/client/Atmosphere.luau` | Haze, colour and dust by area |

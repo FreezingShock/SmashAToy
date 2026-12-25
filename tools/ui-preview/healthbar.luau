@@ -48,7 +48,7 @@ for key, upgrade in Economy.Upgrades do
 	costs[key] = { level = 0, max = #upgrade.cost, cost = upgrade.cost[1] }
 end
 local state = { coins = 6200, bagValue = 312, toyBonus = 0, bagVoxels = 60, capacity = stats.bag, tier = 1, upgrades = costs, stats = stats, tiers = {},
-	bag = 3, bags = 3, stash = {}, stashMax = 9, tools = { nunchucks = true, bat = true }, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3,
+	bag = 3, bags = 3, stash = {}, stashMax = 9, tools = { nunchucks = true, bat = true }, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3, keepers = {}, expansion = 0, plot = 1,
 	workers = {}, crew = {}, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, loose = 0, playing = false, toy = { id = "biscuit_bot", name = "Biscuit Bot", rarity = "Common", left = 600, total = 1000 },
 	store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false } }
 for i, info in Economy.ToyTiers do
@@ -93,8 +93,24 @@ mark("hit")
 toy.left = 380
 show(true)
 film(0.9)
+-- broken, with the next toy landing right after
+local function breaks(name: string)
+	Hud.smashed({ sub = `{name}: grab the Core`, core = true, toy = toy.id, name = name, rarity = toy.rarity, trait = toy.trait, size = toy.size })
+end
+mark("smash")
+breaks(toy.name)
+film(0.3)
+mark("next")
+toy = table.clone(toy)
+toy.id, toy.name, toy.rarity, toy.trait, toy.size, toy.left = "burger_frog", "Burger Frog", "Rare", nil, nil, 1000
+show(true)
+film(1.6)
+-- broken again, with nothing waiting
+mark("last")
+breaks(toy.name)
+state.toy, state.stash = nil, {}
+Hud.setState(state)
+film(3.6)
 mark("out")
-show(false)
-film(1.2)
 fs.writeFile(out, serde.encode("json", { images = images, still = still, frames = frames, marks = marks, size = size, fps = FPS }))
 print(`{#frames} frames`)

@@ -630,7 +630,7 @@ local function become(g: any)
 	slot.toy:destroy()
 	shown[g.index] = { prize = prize, toy = ToyModel.new(folder :: Folder, prize.id, shape(prize).scale, standing(prize), prize.trait, prize.size, "label", 2.1, true) }
 	shown[g.index].toy:label(false)
-	local rarity = Economy.ToyTiers[into.tier].rarity
+	local rarity = Economy.toy(into.tier).rarity
 	g.shake = 0.5
 	Fx.play("up_built")
 	Particles.play("reveal", standing(prize).Position + Vector3.new(0, 1, 0), { rarity = rarity, trait = into.trait, tier = into.tier, scale = 0.45 })

@@ -348,8 +348,8 @@ local function actions(): Panels.Actions
 	}
 end
 
--- PLAY at a play stand: the same as the PLAY button of that machine's ODDS window
-function Hud.playStand(play: string)
+-- PLAY at a toy machine: the same as the PLAY button of that machine's ODDS window
+function Hud.playMachine(play: string)
 	if not state or state.playing then
 		return
 	end
@@ -691,6 +691,11 @@ function Hud.banner(data: { [string]: any })
 		data.level = Notices.saleLevel(data.amount, if state then state.coins else 0, Config.Popups.SaleShares)
 	end
 	Popups.banner(data)
+end
+
+-- The toy on the pad has broken: its health bar says so (ToyHud), in place of a pop-up. See ToyHud.Break.
+function Hud.smashed(info: ToyHud.Break)
+	toyHud.smashed(info)
 end
 
 -- Where a worker's news is drawn and what it flies into (client/WorkerNews): the layer, the screen's
