@@ -2,9 +2,9 @@
 
 The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and prompts.
 
-**Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [chat](../reference/chat.md) for the chat, [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
+**Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `bash tools/test.sh road hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh road hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run stages`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -17,7 +17,6 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 
 ## Lessons
 
-- Roblox changes chat in 2027: read [chat](../reference/chat.md) before touching it.
 - An entrance moves a cell around a thing (`Anim.cell`), never the thing, which may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
 - Text placed by drawn width: wait for scale 1, or every hit restarts it.
@@ -47,8 +46,6 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 |---|---|
 | `src/client/Walk.luau` | Stops and frees the player's feet |
 | `src/client/Windows.luau` | Every window: its builder and its side button. A new window is a row here |
-| `src/client/Chat.luau` | The chat: its bar, text box and messages |
-| `src/shared/ChatLog.luau` | Pure: what was said, grouping, tidying, refusals |
 | `src/client/Dock.luau` | The menu tray on the left |
 | `src/client/Purse.luau` | The coin counter, its landing coins and "+500" tag |
 | `src/client/CounterPlate.luau` | The plate and medallion the two counters share |

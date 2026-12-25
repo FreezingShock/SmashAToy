@@ -4,17 +4,18 @@
 -- These lines are ours and stay after Roblox takes over drawing players' messages (docs/reference/chat.md).
 local ChatNews = {}
 
-export type Kind = { icon: string, color: string }
+-- `title` makes it a tall band with that heading; without one it is a slim band. `face` is a color of Theme.Faces
+export type Kind = { icon: string, face: string, title: string? }
 
 ChatNews.Kinds = {
-	welcome = { icon = "star", color = "FFE866" },
-	join = { icon = "friends", color = "9FF2C8" },
-	leave = { icon = "friends", color = "B9B0E0" },
-	lucky = { icon = "luck", color = "FFD92E" },
-	rebirth = { icon = "level", color = "D3C4FF" },
-	owner = { icon = "bell", color = "FF9AA4" },
-	tip = { icon = "info", color = "9BE9FF" },
-	problem = { icon = "timer", color = "FFC183" }, -- why a message was not sent
+	welcome = { icon = "star", face = "yellow", title = "WELCOME" },
+	lucky = { icon = "luck", face = "lime", title = "LUCKY WIN" },
+	rebirth = { icon = "level", face = "violet", title = "REBIRTH" },
+	owner = { icon = "bell", face = "red", title = "FROM THE OWNER" },
+	join = { icon = "friends", face = "mint" },
+	leave = { icon = "friends", face = "grey" },
+	tip = { icon = "info", face = "cyan" },
+	problem = { icon = "timer", face = "orange" }, -- why a message was not sent
 } :: { [string]: Kind }
 
 -- pop-ups that everybody gets are kept as a line too: Notices kind -> kind here
@@ -27,7 +28,7 @@ ChatNews.QuietSeconds = 60
 function ChatNews.tips(touch: boolean): { string }
 	return {
 		if touch then "Tap the chat button to talk to everyone here." else "Press / to talk to everyone here.",
-		"Press a name in the chat to see that player.",
+		"Open the chat and press a name to see that player.",
 		"Write @ and a name to call somebody.",
 		"You can visit other players' Arcades. Open their card and press VISIT.",
 	}
