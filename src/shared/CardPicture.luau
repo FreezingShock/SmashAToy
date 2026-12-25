@@ -12,6 +12,8 @@ CardPicture.Names = {
 	"size_tiny", "size_small", "size_large", "size_huge", "size_colossal",
 	"", -- the last cell of sheet 2, uploaded empty
 	"trait_wooden", "trait_rusty", "trait_inked", "trait_chrome", "trait_ruby", "trait_glitched", "trait_aurora", "trait_celestial",
+	"", -- the last cell of sheet 3, uploaded empty
+	"trait_snowcapped",
 }
 
 local function where(name: string): (number?, number?)

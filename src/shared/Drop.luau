@@ -31,23 +31,27 @@ function Drop.star(cup: number): boolean
 end
 
 local shares = 0
-for _, trait in Traits.List do
+for _, trait in Traits.Always do
 	shares += 1 / trait.oneIn
 end
 
--- the chance of a trait in a star cup: the usual ones, scaled up until they fill 100%
+-- the chance of a trait in a star cup: the usual ones, scaled up until they fill 100%. A season's trait
+-- is never one of them
 function Drop.starChance(trait: Traits.Trait): number
+	if trait.season then
+		return 0
+	end
 	return 1 / trait.oneIn / shares
 end
 
 local function starTrait(roll: number): string
-	for _, trait in Traits.List do
+	for _, trait in Traits.Always do
 		roll -= Drop.starChance(trait)
 		if roll < 0 then
 			return trait.id
 		end
 	end
-	return Traits.List[1].id
+	return Traits.Always[1].id
 end
 
 -- a toy for every cup, from the picks of the pool (Pool.picks). `random` returns 0 to 1, never 1.

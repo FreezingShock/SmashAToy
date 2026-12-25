@@ -164,6 +164,8 @@ Economy.Materials = { Plastic = 1, Trim = 1, Metal = 1.8, Rubber = 1.4, Neon = 0
 -- What a prize can roll on top of its rarity: at most one trait and one size, two separate rolls.
 -- oneIn = one toy in this many has it, value = multiplier on the toy's parts. Looks are in Traits.luau.
 Economy.Traits = {
+	-- winter only (Winter.enabled), on top of the usual traits and never from a sure trait
+	snowcapped = { oneIn = 30, value = 1.3, health = 1.05 },
 	wooden = { oneIn = 65, value = 1.4, health = 1.05 },
 	poisonous = { oneIn = 80, value = 1.5, health = 1.1 },
 	zombified = { oneIn = 95, value = 1.6, health = 1.15 },

@@ -8,6 +8,7 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 
 ## Rules
 
+- The Snowcapped toy trait is part of the season: [traits](../reference/traits.md#season-traits).
 - `Winter.enabled` is the one switch. Off must be exactly the usual hall, so delete nothing old: choose with `if Winter.enabled`, read when something is built, never at the top of a file.
 - Shapes come from `WinterKit`: pure lists of pieces in the caller's space. The hall makes parts of them with `WinterShell.place`; the Arcade looks draw them on the client.
 - Icicles always grow out of snow (Nate, 2026-12-24): `WinterKit.icicles` lays a lip over each bunch. Leave it on.
