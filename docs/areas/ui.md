@@ -34,7 +34,6 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - An `Anim.tile` body is white until you set its transparency.
 - Grey art times yellow turns olive. Leave the face see-through in the picture and put a gradient from `Theme.Faces` behind it.
 - New icons never go on an uploaded sheet: they would count as ready and draw blank.
-- 2026-12-24: make a long list's 3D pictures as they scroll near, two in a frame (`BookPage`).
 
 ## Changelog
 
@@ -83,6 +82,7 @@ From git history: players read PR titles. [Versions](../reference/changelog.md).
 | `src/shared/Settings.luau` | What the settings menu offers |
 | `src/client/Preload.luau` | Loads and keeps every picture |
 | `src/shared/Pictures.luau` | Every picture, in the order players need it |
+| `src/shared/MemorySwitches.luau` | Memory switches |
 | `src/shared/ArtIds.luau` | Uploaded frame art |
 | `src/shared/ArtSheet.luau` | Generated: slices of the frame art |
 | `src/shared/IconIds.luau` | Uploaded icon sheets |

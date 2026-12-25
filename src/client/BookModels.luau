@@ -61,6 +61,18 @@ function BookModels.tool(id: string, tier: number): Model
 	return templates[key]
 end
 
+-- Returns a function that drops the blocks made from now on; they are made again when next needed
+function BookModels.hold(): () -> ()
+	local had = table.clone(templates)
+	return function()
+		for key in templates do
+			if not had[key] then
+				templates[key] = nil
+			end
+		end
+	end
+end
+
 -- the plain weapons ahead of time, in the background; the rest are made when they are looked at
 function BookModels.warm()
 	for _, tool in Tools.List do

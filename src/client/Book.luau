@@ -8,6 +8,7 @@ local CardPicture = require(Shared:WaitForChild("CardPicture"))
 local Catalog = require(Shared:WaitForChild("Models"):WaitForChild("Catalog"))
 local Codex = require(Shared:WaitForChild("Codex"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local MemorySwitches = require(Shared:WaitForChild("MemorySwitches"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Traits = require(Shared:WaitForChild("Traits"))
@@ -81,7 +82,11 @@ end
 
 -- Makes the 3D previews ahead of time: toys from the first machine up, the charms, then the tools. A machine
 -- is hundreds of blocks, so those are made when their page scrolls to them.
+-- With MemorySwitches.MemBook on, none are made ahead.
 function Book.warm()
+	if MemorySwitches.on("MemBook") then
+		return -- each is made as its card scrolls near, and dropped with the window
+	end
 	for _, toy in toyList do
 		ToyPreview.warm(toy.id)
 	end
@@ -121,6 +126,15 @@ end
 function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?, show: string?): Panels.Panel
 	local L = if compact then LAYOUT.phone else LAYOUT.desktop
 	local window, header = Panels.frame(parent, compact, Theme.Faces.violet[1], "BOOK")
+	if MemorySwitches.on("MemBook") then
+		-- what the book makes for its cards goes when the window does
+		local drops = { ToyPreview.hold(), CharmArt.hold(), BookModels.hold() }
+		window.Destroying:Connect(function()
+			for _, drop in drops do
+				drop()
+			end
+		end)
+	end
 	local coins = Panels.closeAndCoins(header, compact, actions.close)
 	-- over the flying coins (ZIndex 30), so they slip in behind the balance and never cover it
 	header.ZIndex = 31
