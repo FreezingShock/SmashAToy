@@ -102,7 +102,7 @@ breaks(toy.name)
 film(0.3)
 mark("next")
 toy = table.clone(toy)
-toy.id, toy.name, toy.rarity, toy.trait, toy.size, toy.left = "duck", "Rubber Duck", "Rare", nil, nil, 1000
+toy.id, toy.name, toy.rarity, toy.trait, toy.size, toy.left = "burger_frog", "Burger Frog", "Rare", nil, nil, 1000
 show(true)
 film(1.6)
 -- broken again, with nothing waiting
