@@ -16,7 +16,7 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 - Snow never hides the belt, a floor arrow or a door's runner. Nothing collides.
 - The hall's winter parts have a limit for each group, in `tests/winter_shell`. Raise one only by lowering another.
 - The two walk-in shops dress themselves (`server/ShopWinter`, map card); `WinterHall` leaves them alone.
-- Meshes: import `winter_flake.fbx` and `winter_icicles_1` to `_3.fbx` (from `tools/winter/meshes.py`), save each as `assets/models/<name>.rbxm`. One mesh then replaces a whole flake or bunch; until all three bunches are there, icicles stay parts. `WinterKit.imported` is what is there.
+- Meshes: `winter_flake` and `winter_icicles_1` to `_3` (`tools/winter/meshes.py`) are [uploaded](../guides/uploading.md#models). One mesh then replaces a whole flake or bunch; until all three bunches are there, icicles stay parts. `WinterKit.imported` is what is there.
 - The hall's snow, ice and lights are about 6,200 parts, 4,100 with the four meshes in.
 - In an Arcade winter is the look of the Classic stage, drawn on each screen: buying a stage for a part melts that part's winter and no other's. The entrance is the hall's and stays snowy.
 - An Arcade's snow keeps off the way in, the smash pad, rugs, buttons and places to stand (`KEEP`, `SPOTS` in `ArcadePieces/Winter`). Something new on the floor there needs a line in it, with its id from `shared/Builds`: until its outline is on the floor, the spot is plain floor and only its button is kept clear.

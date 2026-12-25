@@ -190,13 +190,26 @@ for _, late in { 0, 1.5 } do
 	AwayWindow.onCollect(report)
 	Mock.step(late)
 	Hud.setState(met(5100))
-	Mock.step(1.5)
+	Mock.step(0.05)
+	check(amount() == Ui.number(100), `the pay waits for its coins ({late}s late): {amount()}`)
+	Mock.step(0.3)
+	check(amount() == Ui.number(100), `and does not roll in first: {amount()}`)
+	Mock.step(1.15)
 	check(CoinFly.flying() > 0, "the away pay's coins fly")
 	Mock.step(5)
 	check(amount() == Ui.number(5100), `the away pay is counted once ({late}s late): {amount()}`)
 	check(find("Delta").Text == "+5,000", `and nothing is taken back: {find("Delta").Text}`)
 	Hud.setState(met(5100))
 	check(amount() == Ui.number(5100), "the next state changes nothing")
+end
+-- already paid before the card shut (it waited too long): nothing is thrown and the number never moves
+do
+	local report = { card = true, coins = 5000, seconds = 36000, workers = {}, since = "" }
+	AwayMessage.away(report)
+	Arrivals.drop("welcome")
+	AwayWindow.onCollect(report)
+	Mock.step(6)
+	check(CoinFly.flying() == 0 and amount() == Ui.number(5100), `paid already: {amount()}`)
 end
 Hud.setState(state(100))
 Mock.step(5)
