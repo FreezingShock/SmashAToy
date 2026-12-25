@@ -78,11 +78,11 @@ local function middle(put)
 	put("tree_blossom", -112, 0, 24)
 	put("bench_cushion_sea", -112, 11, 180)
 	put("bench_cushion_berry", -112, -11, 0)
-	put("plant_topiary", -99, 6)
-	put("plant_blades", -99, -7, 90)
-	put("die_red", -99, 19, 28)
+	put("plant_topiary", -95, 6) -- against the shop's end, leaving the walk past it open
+	put("plant_blades", -95, -7, 90)
+	put("die_red", -96, 19, 28)
 	put("die_blue", -103, -19, -17)
-	put("tokens", -97, 15)
+	put("tokens", -95.5, 15)
 
 	-- round the fizz bar and the toy showcase
 	put("plant_palm", 72, 20, 80)
