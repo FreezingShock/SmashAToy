@@ -332,6 +332,9 @@ end
 
 -- a chance over every toy, and the price on GRAB!. Nothing that costs can be grabbed before they show.
 local function show(g: any)
+	if g.first then
+		return -- a new player's first play shows no odds: the lit toy and GRAB! are the whole screen
+	end
 	ClawHud.price(g.price)
 	panel(g)
 	local page = ClawHud.page()
@@ -630,7 +633,7 @@ local function become(g: any)
 	slot.toy:destroy()
 	shown[g.index] = { prize = prize, toy = ToyModel.new(folder :: Folder, prize.id, shape(prize).scale, standing(prize), prize.trait, prize.size, "label", 2.1, true) }
 	shown[g.index].toy:label(false)
-	local rarity = Economy.ToyTiers[into.tier].rarity
+	local rarity = Economy.toy(into.tier).rarity
 	g.shake = 0.5
 	Fx.play("up_built")
 	Particles.play("reveal", standing(prize).Position + Vector3.new(0, 1, 0), { rarity = rarity, trait = into.trait, tier = into.tier, scale = 0.45 })
@@ -965,12 +968,12 @@ grab = function(g: any, index: number?)
 	end
 	-- when the play costs something, the first tap on a toy only picks it, so its odds are seen before
 	-- anything is paid; a second tap on it, GRAB! or SPACE pays
-	if g.price and index and (index ~= g.picked or index ~= g.tapped) then
+	if g.price and not g.first and index and (index ~= g.picked or index ~= g.tapped) then
 		g.picked, g.tapped = index, index
 		Fx.play("claw_over")
 		return
 	end
-	if g.price and not g.odds[g.picked] then
+	if g.price and not g.first and not g.odds[g.picked] then
 		return
 	end
 	g.picked = index or g.picked
@@ -1141,8 +1144,11 @@ local function open(data: any, machine: Model)
 	Hud.setBusy(true)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
-	ClawHud.open(page, compact, scale, Economy.ToyTiers[data.tier].rarity, g.color, press, tap)
-	ClawHud.price(g.price)
+	ClawHud.open(page, compact, scale, Economy.ToyTiers[data.tier].rarity, g.color, press, tap, g.first)
+	-- the first play is a ticket every new save holds, so its button just says GRAB!
+	if not (g.first and data.ticket) then
+		ClawHud.price(g.price)
+	end
 	ContextActionService:BindActionAtPriority("Claw", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
 			local key = if input then input.KeyCode else Enum.KeyCode.Space
@@ -1165,7 +1171,7 @@ local function open(data: any, machine: Model)
 		hide(hidden, true)
 		Fx.play("claw_start")
 		startAiming(g)
-		if g.price then
+		if g.price and not g.first then
 			ClawHud.back(function()
 				if g.phase == "aim" then
 					send("back")

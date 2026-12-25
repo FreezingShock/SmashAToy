@@ -159,7 +159,14 @@ check(list.Position.X.Offset + list.Size.X.Offset <= view.Position.X.Offset + 8,
 local wide = list.Size.X.Offset
 check(view:FindFirstChild("Turning", true), "with a 3D model")
 check(words(find("Find_1")):find("GALAXY") and words(find("Find_2")):find("HUGE WOODEN"), "its best versions come first")
-check(words(view):find("3/25", 1, true), "two traits and a size of 25")
+local Traits = Mock.require(Arcade.shared:FindFirstChild("Traits"))
+local listed = #Traits.Sizes
+for _, info in Traits.List do
+	if Traits.inSeason(info) then
+		listed += 1
+	end
+end
+check(words(view):find(`3/{listed}`, 1, true), "two traits and a size of every one listed")
 check(words(find("Tags")):upper():find("GALAXY"), "it wears its best trait")
 press("Find_2")
 check(words(find("Tags")):upper():find("WOODEN"), "and another when that is pressed")

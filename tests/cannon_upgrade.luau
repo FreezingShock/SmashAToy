@@ -20,7 +20,7 @@ local session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[playe
 local data = session.data
 
 local prompts = Mock.game:GetService("ProximityPromptService")
-local prompt = machine:FindFirstChild("CannonUpgrade", true)
+local prompt = plot:FindFirstChild("CannonStand"):FindFirstChild("CannonUpgrade", true)
 local function words(): string
 	local out = {}
 	local card = game.gui:FindFirstChild("UpgradeCard", true)
@@ -65,7 +65,7 @@ end
 -- parts of the cannon and its stand this screen shows
 local function shown(): number
 	local n = 0
-	for _, name in { "CannonMachine", "FuseStand" } do
+	for _, name in { "CannonMachine", "CannonStand" } do
 		for _, d in plot[name]:GetDescendants() do
 			n += if d:IsA("BasePart") and d.Transparency < 1 and (d.LocalTransparencyModifier or 0) < 1 then 1 else 0
 		end
@@ -116,7 +116,7 @@ check(data.tier == RULES.needs and data.dropTier < RULES.needs, "for this machin
 game.toServer:FireServer("cannonUp")
 Mock.step(Morph.times(3).total + 0.5)
 check(machine:GetAttribute("Look") == "cannon_mythic_1", "the next rarity")
-use(plot:FindFirstChild("FuseStand"), "CannonOdds")
+use(machine, "CannonOdds")
 check(last.openCannon, "the machine opens its menu")
 game.click("Play")
 Mock.step(0.3)

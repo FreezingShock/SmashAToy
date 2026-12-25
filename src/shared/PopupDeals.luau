@@ -49,6 +49,7 @@ export type Now = {
 	now: number, -- a clock in seconds
 	clock: number, -- the server's time, for the weekly deals
 	tier: number, -- of their claw machine, 1 to 7
+	won: boolean, -- they have won a toy from a claw machine
 	hits: number?, -- the toy on their own pad still needs
 	nukes: number, -- Mini Nukes and Frenzies they already hold
 	frenzies: number,
@@ -81,8 +82,9 @@ end
 
 -- the moments, the most fitting first
 local MOMENTS: { (Memory, Now) -> Offer? } = {
-	function(memory)
-		return if memory.first then { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." } else nil
+	-- after the first claw win, not at the sale itself, when a new player is looking for what to do next (Nate)
+	function(memory, s)
+		return if memory.first and s.won then { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." } else nil
 	end,
 	function(_, s)
 		return if s.tier >= 2 and s.nukes == 0 and (s.hits or 0) >= HITS

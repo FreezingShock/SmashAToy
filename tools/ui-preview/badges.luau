@@ -69,7 +69,7 @@ end
 heading("NEWS AND STEPS", 362)
 local kinds = { { "sold", "Coins" }, { "broke", "Not enough" }, { "bagFull", "Bag full" }, { "warn", "Hold on" }, { "tool", "New tool" }, { "claw", "Claw machine" },
 	{ "good", "Nice" }, { "info", "Heads up" }, { "prize", "Reward" }, { "found", "Toy book" }, { "room", "Bigger Arcade" }, { "save", "Your save" },
-	{ "smashed", "Smashed" }, { "frenzy", "Frenzy" }, { "top", "Maxed out" }, { "shelfFull", "Shelf full" } }
+	{ "frenzy", "Frenzy" }, { "top", "Maxed out" }, { "shelfFull", "Shelf full" } }
 for i, one in kinds do
 	local kind = Notices.Kinds[one[1]]
 	show(90 + (i - 1) % 8 * 152, 452 + math.floor((i - 1) / 8) * 136, Theme.Faces[kind.face], Badges.of({ kind = one[1] }), one[2], icon(kind.icon))

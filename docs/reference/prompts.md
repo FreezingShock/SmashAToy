@@ -30,6 +30,10 @@ A prompt made any other way needs `Style = Custom` and the `SmashPrompt` tag (wi
 | shopItem | orange | deal | pop | bob |
 | soon | grey | lock | slide | still |
 
+## The card's looks
+
+The SHOP's cards, in the shape of a small card: the picture on a starburst tile hanging off the left edge, the name in capitals (`DealCard.title`) on a header that runs from one side of the card to the other, under the border and behind the picture (`CardKit.band(window, height)`), a face tinted with the rim color, a pointer under it. The pieces are in `src/client/CardKit.luau` for any other card at a stand or machine; `PromptBody.tail` also points left or right. A screen under 500 tall gets the card at 0.78. A play button shows what is left of what a press spends when its prompt has a number `PromptHave` (and no price).
+
 ## Several prompts, one card
 
 A buyer who talks and sells has one card with a row for each: the buttons in one column, the keys in another. It is still two `ProximityPrompt`s on the server, on the **same part**, and each row works like its own prompt (key, tap, click-down).
@@ -40,8 +44,12 @@ A buyer who talks and sells has one card with a row for each: the buttons in one
 | `PromptRow` | every row | 1, 2, ... from the top |
 | `PromptCard` | one | it names the card (`ObjectText`) and gives its icon and rim |
 | `PromptRowIcon` | rows, optional | the small picture in the button |
+| `PromptPriced`, `PromptPrice`, `PromptAfford` | rows, optional | room for a price, the price, and whether it can be paid |
+| `PromptHave` | a play's row | how many tickets, capsules or fuses are left |
 | `PromptLabel` | the card's, optional | a job label beside the name (skill `make-label`) |
 | `PromptCovers` | the card's, optional | the character model whose overhead name hides while the card is open |
+
+A walk-in shop's stand (`PromptShop` on the prompts) has a big price band between the name and the buttons: `ShopBig` (coins) or `ShopStatus` (words), `ShopNote`, `ShopAfford`, all on the card's lead prompt and written per player by `src/client/ShopStands.luau`. E buys and F buys as much as the coins allow.
 
 Shared today: the buyers and shopkeepers (`shareCard` in `src/server/Npcs.luau`). A prompt with `UpgradeCard` gets [the upgrade card](upgrades-window.md#the-card-you-walk-up-to) instead of one of these; it keeps its beacon and outline, and moves the same. A row with a `PromptRowIcon` shrinks a long price to fit.
 
@@ -51,7 +59,7 @@ Give the rows different `KeyboardKeyCode` and `GamepadKeyCode` (Roblox offers on
 
 The card wears the game's drawn pixel border (the `card` picture). Set `PromptRarity` to a rarity
 name on a prompt and it shows that rarity on its own pixel plate, with the border, pointer and key
-skirt in the same color. The claw machine's prompt gets it from `World.skinClaw`, so it always
+skirt in the same color. The prompts at the claw machine and its stand get it from `World.skinClaw`, so it always
 matches the machine.
 
 ## Keycap
@@ -78,3 +86,5 @@ without the animation.
 - A `Tier` attribute above the player's unlocked tier shows the grey lock and `UNLOCK`.
 - Other players' rooms and unclaimed rooms show nothing.
 - At most four beacons, the nearest first.
+- No beacons at all while any card is up: a nearer beacon would draw over it.
+- On a phone a card is moved up in screen pixels so the guide card and hotbar (`HudLayout`) never cover it.

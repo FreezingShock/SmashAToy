@@ -98,6 +98,18 @@ function Unbuilt.stands(plot: Instance?, id: string): boolean
 	return not room or room.hidden[id] == nil
 end
 
+-- A thing on offer has its outline drawn on the floor (client/Builds), and winter's snow keeps off it from then on.
+local marked: { [Instance]: { [string]: boolean } } = {}
+function Unbuilt.mark(plot: Instance, id: string, on: boolean)
+	marked[plot] = marked[plot] or {}
+	marked[plot][id] = on or nil
+end
+
+-- it stands, or its place is marked out
+function Unbuilt.taken(plot: Instance, id: string): boolean
+	return Unbuilt.stands(plot, id) or (marked[plot] and marked[plot][id]) == true
+end
+
 -- the same by a room's name, "Plot3"
 function Unbuilt.inRoom(name: string, id: string): boolean
 	local factories = Workspace:FindFirstChild("Factories")

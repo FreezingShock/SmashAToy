@@ -34,6 +34,7 @@ Merging thread branches, the docs, the checks and repo tooling.
 | `tests/` | One suite per file; `mock.luau` is the stand-in engine |
 | `tools/test.sh` | Runs the suites at once and prints only failures |
 | `tools/publish/` | Publishes a tested commit to Roblox ([guide](../guides/publishing.md)) |
+| `tools/upload/` | Uploads models, pictures and sounds from `art/` ([guide](../guides/uploading.md)) |
 | `tools/check_docs.py` | Fails when the docs drift from the code |
 | `tools/dump_models.luau`, `tools/dump_props.luau` | Model, weapon and trait-painted toy specs as JSON, for the renderers |
 | `.github/` | CI and the pull request template |

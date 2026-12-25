@@ -23,6 +23,7 @@ local Pickup = require(Server.Pickup)
 local RebirthStand = require(Server.RebirthStand)
 local Reach = require(Server.Reach)
 local Room = require(Server.Room)
+local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
 local Snapshot = require(Server.Snapshot)
 local ToyPad = require(Server.ToyPad)
@@ -61,7 +62,7 @@ end
 
 -- these come in close together and are limited by the state of the game itself
 local UNGUARDED = { press = true, drop = true, settle = true, swing = true, noshow = true, dropStop = true, dropLand = true, dropNoshow = true, dropReady = true,
-	cannonFire = true, cannonNoshow = true, cannonReady = true, rideOn = true, rideSkip = true }
+	cannonFire = true, cannonRoll = true, cannonNoshow = true, cannonReady = true, rideOn = true, rideSkip = true }
 
 Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 	local session = sessions[player]
@@ -127,6 +128,7 @@ RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 		Away.step(session, step)
 		Funnels.step(session, step)
 		local full = Pickup.step(session, if session.below then nil else root)
+		Sales.walkUp(session, if session.below then nil else root)
 		Crew.step(session)
 		Gear.step(session)
 		Coop.step(session)

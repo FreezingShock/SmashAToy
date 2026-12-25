@@ -244,7 +244,15 @@ end)
 shoot("away", function(root, compact)
 	local AwayWindow = screen("AwayWindow")
 	local shares, total = load("WorkerPay").away(data, 31500, 300, 1.3)
-	AwayWindow.set({ seconds = 31500, coins = total, workers = shares })
+	AwayWindow.set({ seconds = 31500, coins = total, workers = shares, since = "0.6.0" })
+	local panel = AwayWindow.panel(root, compact, actions)
+	panel.draw(state)
+	Mock.step(1.5)
+	return panel
+end)
+shoot("away-nocrew", function(root, compact)
+	local AwayWindow = screen("AwayWindow")
+	AwayWindow.set({ seconds = 90000, coins = 0, workers = {}, since = "0.7.4" })
 	local panel = AwayWindow.panel(root, compact, actions)
 	panel.draw(state)
 	Mock.step(1.5)
@@ -648,7 +656,9 @@ shoot("loading", function(root, compact)
 end)
 shoot("menu", function(root, compact)
 	local _, controls = screen("Menu").build(root, compact, nothing)
-	controls.update(state, 3, 1)
+	local back = table.clone(state)
+	back.news = true
+	controls.update(back, 3, 1)
 	local view = controls.screen
 	if view then
 		view.fade.BackgroundTransparency = 1
@@ -779,6 +789,13 @@ do
 			Card.update(1 / 60)
 		end
 		screens[name] = write.gui(gui:FindFirstChild("Root"))
+		-- on a computer it hangs in the world: laid in the middle of the screen here
+		local hung = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("UpgradeCardGui")
+		if hung then
+			local node = write.gui(hung.UpgradeCard)
+			node.children[#node.children].Position = { 0.5, 0, 0.5, 0 }
+			table.insert(screens[name].children, node)
+		end
 		Mock.game:GetService("ProximityPromptService").PromptHidden:Fire(prompt)
 		-- and shut again, or a half closed card stays on every later screen
 		for _ = 1, 30 do
@@ -929,11 +946,11 @@ do
 		camera.ViewportSize = Vector2.new(view[2], view[3])
 		Hud.resize()
 		local rich = table.clone(busy)
-		rich.coins, rich.capacity, rich.bagVoxels, rich.bagValue = 98765432, 45000, 38250, 4200000
+		rich.coins, rich.capacity, rich.bagVoxels, rich.bagValue = 901494701, 3300, 3300, 540500
 		Hud.setState(rich)
 		Mock.step(2)
 		local after = table.clone(rich)
-		after.coins, after.bagVoxels = rich.coins + 1250000, 45000
+		after.coins, after.bagVoxels = rich.coins + 1250000, 3300
 		Hud.setState(after)
 		Mock.step(0.8)
 		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
@@ -954,7 +971,7 @@ do
 		Mock.step(1)
 		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
 		Mock.step(5)
-		Hud.banner({ kind = "smashed", toy = state.toy.id, rarity = state.toy.rarity, sub = "Grab the Core! With MiaBuilds 38%, LeoTheGreat 12% and 2 more" })
+		Hud.smashed({ sub = "Grab the Core! With MiaBuilds 38%, LeoTheGreat 12% and 2 more", core = true })
 		Mock.step(1)
 		screens[view[1] .. "-end"] = write.gui(gui:FindFirstChild("Root"))
 		Mock.step(5)
@@ -1002,13 +1019,6 @@ do
 			Hud.dealing(true)
 			DealPopup.small(parent, compact, slot, s, 1700000000, { id = "first_warmup", title = "WARMED UP?", line = "Double sales, once per player." },
 				{ buy = function() end, no = function() end, more = function() end })
-			local deal = gui:FindFirstChild("SmallDeal", true)
-			if deal and slot.scale then
-				Mock.Instance.new("UIScale", deal).Scale = slot.scale
-				if not slot.right then
-					deal.Position = require("@lune/roblox").UDim2.new(0.5, slot.width * slot.scale / 2, 1, -slot.bottom)
-				end
-			end
 			Hud.toast("New in your book: Boba Axolotl", "good")
 			Mock.step(0.9)
 			Impact.hit(Tools.List[2], { position = require("@lune/roblox").Vector3.new(0, 3, 0.5), color = require("@lune/roblox").Color3.new(1, 0, 0), count = 40, share = 0.087, worth = 17900000, big = true })

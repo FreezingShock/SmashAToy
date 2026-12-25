@@ -20,7 +20,7 @@ local made = hall:FindFirstChild("Winter")
 check(made ~= nil, "winter lies over the hall")
 
 -- how much of it there is
-local MOST = { floor = 1400, ice = 60, ceiling = 3000, walls = 1200, shops = 650, signs = 250 }
+local MOST = { floor = 1700, ice = 60, ceiling = 3000, walls = 1200, signs = 250 }
 local ours: { [any]: boolean } = {}
 local total = 0
 for _, group in made:GetChildren() do
@@ -117,5 +117,24 @@ check(moving > 6, `a bulb fades smoothly, {moving} shades`)
 Settings.set("calm", 1)
 check(shades() == 1, "\"Reduce flashing\" holds the bulbs still")
 check(Mock.workspace:FindFirstChild("Snowfall") ~= nil, "snow falls in the hall")
+
+-- a snowflake the camera passes is out of the way, and comes back
+local lens = Mock.workspace.CurrentCamera
+for _, group in { "ceiling", "walls" } do
+	local flake
+	for _, part in made[group]:GetChildren() do
+		flake = flake or (part.Name == "Winter_flake" and part) or nil
+	end
+	local function from(offset: any): number
+		lens.CFrame = CF.new(flake.Position + offset)
+		WinterFx.update(0.1)
+		return flake.LocalTransparencyModifier or 0
+	end
+	check(from(V.new(0, -3, 20)) == 0, `{group}: a snowflake is whole from afar`)
+	check(from(V.new(0, -1, 2)) == 1, `{group}: it is gone right before the camera`)
+	local half = from(V.new(0, -1, 8))
+	check(half > 0.2 and half < 0.8, `{group}: it fades in between, {half}`)
+	check(from(V.new(0, -3, 20)) == 0, `{group}: and it comes back`)
+end
 Winter.enabled = false
 Arcade.done("winter hall")

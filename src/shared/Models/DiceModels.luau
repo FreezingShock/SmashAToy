@@ -31,6 +31,15 @@ DiceModels.Pictures = {
 	left = { ".......", "..#....", ".##....", "#####oo", ".##....", "..#....", "......." },
 	right = { ".......", "....#..", "....##.", "oo#####", "....##.", "....#..", "......." },
 	chip = { "....#..", "...#...", "..##...", ".o###..", "...##..", "...#...", "..#...." },
+	gust_left = { ".......", "..#.###", ".##....", "#######", ".##....", "..#.oo.", "......." },
+	gust_right = { ".......", "###.#..", "....##.", "#######", "....##.", ".oo.#..", "......." },
+	shift = { ".......", "..#.#..", ".##.##.", "###.###", ".##.##.", "..#.#..", "......." },
+	pegs = { "..###..", "..#o#..", "..###..", ".......", "###.###", "#o#.#o#", "###.###" },
+	nudge = { "#.....#", "##...##", "#######", "#######", "##...##", "#.....#", ".ooooo." },
+	fuse = { "....o..", "...o.o.", "...#...", "..###..", ".#####.", ".#####.", "..###.." },
+	bigball = { "..###..", ".#oo##.", "#oo####", "#o#####", "#######", ".#####.", "..###.." },
+	slow = { "#######", ".#ooo#.", "..#o#..", "...#...", "..#o#..", ".#ooo#.", "#######" },
+	extra = { "..###..", "..#o#..", "..###..", "...#...", ".......", "ooo.ooo", "ooo.ooo" },
 	hold = { "##...##", "##...##", ".......", "..###..", ".......", "##...##", "##...##" },
 	gold = { "..###..", ".#ooo#.", "#oo#oo#", "#oo#oo#", "#oo#oo#", ".#ooo#.", "..###.." },
 	pull = { "ooo.ooo", "ooo.ooo", "###.###", "###.###", "###.###", "#######", ".#####." },
@@ -393,7 +402,7 @@ function DiceModels.side(index: number, face: string): { Part }
 		end
 		return part(size, pos, color, material)
 	end
-	local parts = { box(0, 0, DiceModels.PlateAt, DiceModels.Plate, DiceModels.Plate, roll.color, "SmoothPlastic") }
+	local parts = { box(0, 0, DiceModels.PlateAt, DiceModels.Plate, DiceModels.Plate, roll.color, if roll.lit then "Neon" else "SmoothPlastic") }
 	local cell = DiceModels.Cell
 	for _, rect in DiceModels.Boxes[face] do
 		table.insert(parts, box(rect.x * cell, rect.y * cell, DiceModels.InkAt, rect.w * cell, rect.h * cell, DiceModels.ink(roll, rect.bright), "Neon"))
@@ -405,6 +414,8 @@ function DiceModels.ink(roll: DiceKinds.Roll, bright: boolean): C3
 	local ink = roll.ink
 	if not bright then
 		return ink
+	elseif roll.lit then
+		return { 255, 255, 255 } -- grey on a plate that glows
 	end
 	-- the second color: halfway to white on a dark ink, to the plate on a light one
 	local light = (ink[1] + ink[2] + ink[3]) / 3 > 215

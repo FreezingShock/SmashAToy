@@ -62,6 +62,10 @@ id, goal = step({ bagValue = 40, bagVoxels = 110 })
 check(id == "sell" and goal.target == "sell" and goal.count == "BAG 50%", "selling")
 id, goal = step({ bagValue = 195, bagVoxels = 1200, endless = true, capacity = 1e9, load = 450 })
 check(id == "sell" and goal.count == "1,200 PARTS" and not goal.progress, "a bag that never fills shows its parts, not a share")
+for held, said in { [399.9999999999991] = "400 PARTS", [1200.4] = "1,200 PARTS", [1.0000000001] = "1 PART" } do
+	id, goal = step({ bagValue = 195, bagVoxels = held, endless = true, capacity = 1e9, load = 450 })
+	check(goal.count == said, `{held} in the bag reads {goal.count}, not {said}`)
+end
 id, goal = step({ bagValue = 90, bagVoxels = 220, toy = { name = "x", left = 1, total = 2 } })
 check(id == "sell" and goal.count == "BAG FULL", "a full bag does not come first")
 id, goal = step({ stash = { {} } })

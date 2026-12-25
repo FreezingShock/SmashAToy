@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Workers = require(Shared:WaitForChild("Workers"))
@@ -18,6 +19,7 @@ local Icons = require(script.Parent.Icons)
 local NameTags = require(script.Parent.NameTags)
 local Particles = require(script.Parent.Particles)
 local Theme = require(script.Parent.Theme)
+local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local WorkerAnim = require(script.Parent.WorkerAnim)
 local WorkerNews = require(script.Parent.WorkerNews)
@@ -27,6 +29,7 @@ local K = Config.Workers
 local LEAVE = 15 -- studs past See before one is put away, so it does not flicker at the edge
 local TURN = 12 -- how fast it turns round
 local POP, PRIZE = 1.2, 3 -- seconds a pay or a prize floats up over it
+local TOY, LIFT = 3.2, 2.4 -- studs a won toy is across, and how far its middle sits over its name
 local INK = Color3.fromRGB(23, 16, 46)
 
 local WorkerView = {}
@@ -44,7 +47,10 @@ type View = {
 	unseen: boolean, -- off the screen: it moves in steps and its fighting is not posed
 	paid: number, sold: number, won: number, -- the last PaySeq, SaleSeq and PrizeSeq shown
 }
-type Pop = { on: Attachment, gui: BillboardGui, label: TextLabel?, from: Vector3, born: number, life: number }
+type Pop = {
+	on: Attachment, gui: BillboardGui, label: TextLabel?, from: Vector3, born: number, life: number,
+	toy: Model?, scale: number?, fit: number?, -- a won toy in blocks over the words, its size now and at full
+}
 
 local views: { [Instance]: View } = {}
 local pops: { Pop } = {}
@@ -116,20 +122,41 @@ local function coins(amount: number, at: Vector3, big: number)
 	Particles.play("coins", at, { scale = 0.7 * big })
 end
 
+-- the toy itself, in blocks: a ViewportFrame on a billboard out here draws nothing in Studio
 local function prize(state: Instance, at: Vector3)
 	local rarity = WorkerNews.rarityColor(state:GetAttribute("PrizeRarity"))
-	local gui, one = pop(at, 4.2, 5.2, PRIZE)
-	local square = Instance.new("Frame")
-	square.Size = UDim2.fromScale(1, 0.8)
-	square.BackgroundColor3 = INK
-	square.BackgroundTransparency = 0.25
-	square.Parent = gui
-	local edge = Instance.new("UIStroke")
-	edge.Color, edge.Thickness = rarity, 3
-	edge.Parent = square
-	WorkerNews.picture(square, state:GetAttribute("PrizeToy"), state:GetAttribute("PrizeTrait"))
-	one.label = label(gui, state:GetAttribute("Prize"), rarity, 0.81, 0.19)
+	local gui, one = pop(at, 7, 1.2, PRIZE)
+	one.label = label(gui, state:GetAttribute("Prize"), rarity, 0, 1)
+	local id = state:GetAttribute("PrizeToy")
+	local template = id and ToyPreview.template(id, state:GetAttribute("PrizeTrait"))
+	if template then
+		local toy = template:Clone()
+		for _, d in toy:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = false, false, false, false
+			end
+		end
+		local _, size = toy:GetBoundingBox()
+		one.toy, one.fit, one.scale = toy, TOY / math.max(size.X, size.Y, size.Z, 1), 1
+		toy.Parent = anchor
+	end
 	Particles.play("coins", at, { scale = 0.5 })
+end
+
+-- grows in, turns a little from side to side facing the camera, and shrinks away
+local function turn(one: Pop, age: number, t: number)
+	local toy = one.toy :: Model
+	local grow = math.min(1, age / 0.25, (1 - t) / 0.2)
+	local scale = (one.fit :: number) * math.max(0.05, grow)
+	if math.abs(scale - (one.scale :: number)) > 0.001 then
+		one.scale = scale
+		toy:ScaleTo(scale)
+	end
+	local middle = one.on.WorldPosition + Vector3.new(0, LIFT, 0)
+	local eye = Workspace.CurrentCamera.CFrame.Position
+	local flat = Vector3.new(eye.X, middle.Y, eye.Z)
+	local face = if (flat - middle).Magnitude > 0.1 then CFrame.lookAt(middle, flat) else CFrame.new(middle)
+	toy:PivotTo(face * CFrame.Angles(0, math.sin(age * 3) * 0.6, 0))
 end
 
 local function float()
@@ -139,6 +166,9 @@ local function float()
 		local t = (now - one.born) / one.life
 		if t >= 1 then
 			one.on:Destroy()
+			if one.toy then
+				one.toy:Destroy()
+			end
 			table.remove(pops, i)
 		else
 			one.on.WorldPosition = one.from + Vector3.new(0, 3.2 * (1 - (1 - t) ^ 3), 0)
@@ -149,9 +179,10 @@ local function float()
 			for _, child in one.gui:GetChildren() do
 				if child:IsA("ImageLabel") then
 					child.ImageTransparency = clear
-				elseif child:IsA("Frame") then
-					child.Visible = clear < 0.6
 				end
+			end
+			if one.toy then
+				turn(one, now - one.born, t)
 			end
 		end
 	end
@@ -262,6 +293,15 @@ local function dress(view: View, state: Instance)
 	if won ~= view.won then
 		view.won = won
 		prize(state, view.root.Position + Vector3.new(0, 5.5, 0))
+		local roll = DiceKinds.roll(state:GetAttribute("PrizeRoll") or "")
+		if roll then
+			-- the player's dice came up rare: a small word of it over the toy's picture, and no scene
+			local ink = Color3.fromRGB(table.unpack(DiceKinds.bright(roll)))
+			local above = view.root.Position + Vector3.new(0, 8.8, 0)
+			local gui, one = pop(above, 9, 1.2, PRIZE)
+			one.label = label(gui, `{roll.title}!`, ink, 0, 1)
+			Particles.play("dice_good", above, { color = Color3.fromRGB(roll.color[1], roll.color[2], roll.color[3]), accent = ink, scale = 1.6 })
+		end
 	end
 end
 

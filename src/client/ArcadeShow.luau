@@ -15,6 +15,8 @@ local Layout = require(Shared:WaitForChild("MapLayout"))
 local Looks = require(Shared:WaitForChild("ArcadeLooks"))
 local Motion = require(Shared:WaitForChild("ArcadeMotion"))
 local Stages = require(Shared:WaitForChild("ArcadeStages"))
+local Winter = require(Shared:WaitForChild("Winter"))
+local WinterMesh = require(Shared:WaitForChild("WinterMesh"))
 
 local Fx = require(script.Parent.Fx)
 local NeonFlow = require(script.Parent.NeonFlow)
@@ -22,6 +24,7 @@ local Pace = require(script.Parent.Pace)
 local Particles = require(script.Parent.Particles)
 local Settings = require(script.Parent.Settings)
 local Unbuilt = require(script.Parent.Unbuilt)
+local WinterFx = require(script.Parent.WinterFx)
 
 local ArcadeShow = {}
 
@@ -41,6 +44,8 @@ local APART = 0.45 -- seconds between several steps that waited behind a window
 local RING_WIDE = 0.45 -- the square of light on the floor
 local SKIN = 0.012 -- how far a sheet lies over the slab it covers
 local TICK = 0.07
+local MELT_STEPS = 6
+local CRYSTAL = 4 -- the stage of crystals
 local BIG = 24 -- studs: a part this long fades over instead of flashing white
 local WHITE = Color3.new(1, 1, 1)
 
@@ -49,6 +54,8 @@ local MINDS: { [string]: { string } } = {
 	walls = { "trim", "art" }, signs = { "chute", "bench", "bags", "claw", "shelves" }, smash = { "pad" }, bench = { "bench", "bags", "buyer" }, sell = { "sell" },
 	collection = { "shelves" }, workers = { "zone1", "zone2", "zone3", "zone4" }, decor = { "plants", "claw", "drop", "cannon", "shelves" }, table = { "blueprint" },
 }
+-- the machines that winter lays snow on, and the things they are
+local MACHINES = { ClawMachine = "claw", DropMachine = "drop", CannonMachine = "cannon" }
 local AREAS = { "table" }
 for _, part in Stages.List do
 	table.insert(AREAS, part.id)
@@ -118,7 +125,7 @@ local function add(room: Room, object: Instance)
 	local key = area .. "/" .. object.Name
 	room.counts[key] = (room.counts[key] or 0) + 1
 	local entry: Entry = {
-		part = object, index = room.counts[key], clear = object.Transparency, shine = object.Reflectance, stage = 1,
+		part = object, index = room.counts[key], clear = object.Transparency, shine = object.Reflectance, stage = if Winter.enabled then 0 else 1, -- in winter the first stage has a paint of its own
 		source = { name = object.Name, at = room.frame:ToObjectSpace(object.CFrame), size = object.Size, color = NeonFlow.color(object) or WHITE, material = object.Material.Name },
 	}
 	room.byPart[object] = entry
@@ -183,7 +190,10 @@ end
 
 local function make(room: Room, piece: Looks.Piece, scale: number): BasePart
 	local part: BasePart
-	if piece.shape == "Wedge" then
+	local mesh = if piece.mesh then WinterMesh.copy(piece.mesh) else nil
+	if mesh then
+		part = mesh
+	elseif piece.shape == "Wedge" then
 		part = Instance.new("WedgePart")
 	elseif piece.shape == "CornerWedge" then
 		part = Instance.new("CornerWedgePart")
@@ -198,6 +208,9 @@ local function make(room: Room, piece: Looks.Piece, scale: number): BasePart
 	part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = "Look", true, false, false, false, false
 	part.Color, part.Material, part.Transparency, part.Reflectance = piece.color, material(piece.material), piece.clear or 0, piece.shine or 0
 	part.Size, part.CFrame = piece.size * scale, room.frame * piece.at
+	if piece.kind == "flake" then
+		part:AddTag("WinterFlake") -- client/WinterFx fades it before a camera that passes close by
+	end
 	part.Parent = folderOf(room)
 	return part
 end
@@ -215,6 +228,10 @@ local function piecesOf(room: Room, area: string, stage: number): { [string]: Lo
 	local plot = room.plot
 	local light = Pace.light()
 	local function find(name: string): { Looks.Source }
+		if area == "decor" then -- the toy machines and what runs over them (ArcadePieces/Winter)
+			local id = MACHINES[name]
+			return if id and not Unbuilt.stands(plot, id) then {} else Looks.whole(plot:FindFirstChild(name), room.frame:Inverse())
+		end
 		local found = {}
 		for _, entry in live(collect(room)[area]) do
 			if entry.source.name == name then
@@ -232,16 +249,17 @@ local function piecesOf(room: Room, area: string, stage: number): { [string]: Lo
 		list = if top then Looks.small(top, function(id)
 			return room.stage[id] or 1
 		end) else {}
-	elseif area == "decor" and not Unbuilt.stands(plot, "plants") then
-		list = {}
 	else
-		list = Looks.pieces(area, stage, find, function(id)
-			return Unbuilt.stands(plot, id)
+		list = Looks.pieces(area, stage, find, function(id, place)
+			if id == "crystals" then
+				return room.stage.beams == CRYSTAL -- in the corners, where winter's snow and firs would be
+			end
+			return if place then Unbuilt.taken(plot, id) else Unbuilt.stands(plot, id)
 		end)
 	end
 	for _, piece in list do
 		local id = idOf(piece, seen)
-		if not (light and piece.fine) then
+		if not (piece.fine and (light or piece.kind and UserInputService.TouchEnabled)) then
 			out[id] = piece
 		end
 	end
@@ -253,6 +271,20 @@ local function keyOf(room: Room, area: string): string
 	if area == "table" then
 		for _, part in Stages.List do
 			key ..= room.stage[part.id] or 1
+		end
+	end
+	if area == "decor" and Winter.enabled then
+		for name in MACHINES do -- another machine has another top
+			local machine = room.plot:FindFirstChild(name)
+			key ..= if machine then `{machine:GetAttribute("Look")}{#machine:GetChildren()}` else "?"
+		end
+	end
+	if Winter.enabled and (area == "floor" or area == "walls" or area == "decor") and room.stage.beams == CRYSTAL then
+		key ..= "*"
+	end
+	if Winter.enabled and (area == "floor" or area == "walls") then -- snow lies where nothing stands yet
+		for _, thing in Builds.List do
+			key ..= if Unbuilt.stands(room.plot, thing.id) then "+" elseif Unbuilt.taken(room.plot, thing.id) then "o" else "-"
 		end
 	end
 	for _, id in MINDS[area] or {} do
@@ -429,6 +461,22 @@ local function begin(show: Show)
 			continue
 		end
 		local step = 0
+		if one.piece.kind and not light then
+			local piece, part = one.piece, one.part
+			table.insert(show.items, { at = when(piece.at.Position, piece.size), go = function(t)
+				local now = math.floor(t / Motion.Melt * MELT_STEPS)
+				if now >= MELT_STEPS then
+					part:Destroy()
+					return true
+				elseif now ~= step then
+					step = now
+					local size, at_, color, clear = Motion.melt(piece, now / MELT_STEPS)
+					part.Size, part.CFrame, part.Color, part.Transparency = size, room.frame * at_, color, clear
+				end
+				return false
+			end })
+			continue
+		end
 		table.insert(show.items, { at = when(one.piece.at.Position, one.piece.size), go = function(t)
 			local now = if light then 5 else math.floor(t / 0.18 * 5)
 			if now >= 5 then
@@ -615,6 +663,12 @@ local function read(plot: Instance)
 		}
 		rooms[plot] = made
 		room = made
+		if Winter.enabled then
+			WinterMesh.ready()
+			for _, area in { "floor", "walls", "roof" } do -- the ones winter paints (shared/ArcadePieces/Winter)
+				repaint(made, area, 1)
+			end
+		end
 	end
 	local mineNow = room :: Room
 	if mineNow.word == word and mineNow.owner == owner then
@@ -665,6 +719,45 @@ local function release(room: Room)
 	end
 end
 
+-- A claw machine's roof is hidden while you play it from above, and a whole machine while it turns into its next one;
+-- the snow on it goes with it.
+local function hideTops(room: Room)
+	local gone: { [string]: boolean } = {}
+	for name in MACHINES do
+		local machine = room.plot:FindFirstChild(name)
+		local top = machine and (machine:FindFirstChild("Top") or machine)
+		for _, part in if top then top:GetChildren() else {} do
+			if part:IsA("BasePart") and part.Name ~= "PromptPoint" then
+				gone[name] = part.LocalTransparencyModifier > 0.5
+				break
+			end
+		end
+	end
+	for _, placed in room.placed.decor or {} do
+		local on = placed.piece.on
+		if on then
+			placed.part.LocalTransparencyModifier = if gone[on] then 1 else 0
+		end
+	end
+end
+
+-- a light snowfall in your own Arcade, until its roof has been upgraded
+local snowing: Room? = nil
+local function snowfall()
+	local home_: Room? = nil
+	if Winter.enabled and not UserInputService.TouchEnabled and not Pace.light() and not Settings.on("calm") then
+		for _, room in rooms do
+			if room.near and mine(room) and (room.stage.roof or 1) == 1 then
+				home_ = room
+			end
+		end
+	end
+	if home_ ~= snowing then
+		snowing = home_
+		WinterFx.roomSnow(if home_ then { cframe = home_.frame * CFrame.new(0, Layout.wall.height - 1, 0), size = Vector3.one } else nil)
+	end
+end
+
 local function check()
 	local eye = Workspace.CurrentCamera.CFrame.Position
 	local factories = Workspace:FindFirstChild("Factories")
@@ -703,6 +796,9 @@ local function check()
 		end
 		release(room)
 		if room.near then
+			if Winter.enabled then
+				hideTops(room)
+			end
 			for _, area in AREAS do
 				local key = keyOf(room, area)
 				if not room.busy[area] and room.keys[area] ~= key then
@@ -715,6 +811,7 @@ local function check()
 			end
 		end
 	end
+	snowfall()
 end
 
 -- moving --------------------------------------------------------------------------------------------------------
@@ -784,7 +881,7 @@ function ArcadeShow.update()
 					local entry = room.byPart[object]
 					local area = entry and Looks.areaOf(room.plot, object)
 					local stage = if area == "table" then average(room, room.stage) elseif area then room.stage[area] or 1 else 1
-					if entry and area and stage > 1 then
+					if entry and area and (stage > 1 or Winter.enabled) then
 						paint(room, entry, area, stage)
 					end
 				end
@@ -868,7 +965,9 @@ function ArcadeShow.bits(area: string, stage: number?, low: Vector3, high: Vecto
 	for _, piece in Looks.pieces(area, at, find, function()
 		return true
 	end) do
-		put(piece.at, piece.size, piece.color, piece.material, piece.shape, piece.clear or 0, piece.shine or 0)
+		if not piece.mesh then -- it would be drawn as a plain block
+			put(piece.at, piece.size, piece.color, piece.material, piece.shape, piece.clear or 0, piece.shine or 0)
+		end
 	end
 	return out
 end

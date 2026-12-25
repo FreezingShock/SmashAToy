@@ -1,38 +1,62 @@
--- What the crew made while the player was away (server/Away). It arrives during the title screen, so it
--- waits until the player stands in the game with nothing open. A short time away is only a line.
+-- A returning player (server/Away): the WELCOME BACK card, or a line for a crew's short absence. It arrives
+-- during the title screen, so it takes its turn with what else opens on joining (Arrivals). However the card
+-- is shut, the server is told once, and only then does it pay.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local toServer = ReplicatedStorage:WaitForChild("ToServer") :: RemoteEvent
 
 local Client = script.Parent.Parent
+local Arrivals = require(Client.Arrivals)
 local AwayWindow = require(Client.AwayWindow)
 local Hud = require(Client.Hud)
-local Panorama = require(Client.Panorama)
-local Teleport = require(Client.Teleport)
 
-local CALM, TICK = 0.8, 0.2 -- seconds the screen has to be clear first, and between two looks
+local TICK = 0.2 -- seconds between two looks at whether the card is still up
+local PAY = 3 -- seconds the coins are thrown after at the latest, if the counter's number never moved
+
+local waiting = false
 
 AwayWindow.onCollect = function(report)
-	Hud.sale(report.coins)
+	if not waiting then
+		return
+	end
+	waiting = false
+	local before = Hud.coins()
+	toServer:FireServer("welcomeDone")
+	if report.coins > 0 then
+		-- into the counter once whatever else opens on joining is done too
+		Arrivals.after(function()
+			task.spawn(function()
+				-- the sale needs the total that already holds the pay: without it the counter adds the pay again
+				local left = PAY
+				while Hud.coins() == before and left > 0 do
+					task.wait(TICK)
+					left -= TICK
+				end
+				Hud.sale(report.coins, Hud.coins())
+			end)
+		end)
+	end
 end
 
 return {
 	away = function(data)
-		task.spawn(function()
-			local clear = 0
-			while clear < CALM do
-				task.wait(TICK)
-				clear += TICK
-				if Panorama.active() or Teleport.active() or Hud.isPanelOpen() or not Hud.free() then
-					clear = 0
-				end
-			end
-			if data.seconds < Config.Workers.Away.Show then
+		if not data.card then
+			-- a crew's short absence is only a line
+			Arrivals.after(function()
 				Hud.toast("Your crew kept smashing while you were away", "good", { kind = "away", amount = data.coins })
-			else
-				AwayWindow.set(data)
-				Hud.open("away")
-			end
+			end)
+			return
+		end
+		waiting = true
+		Arrivals.put("welcome", 1, function()
+			AwayWindow.set(data)
+			Hud.open("away")
+			task.spawn(function()
+				while waiting and Hud.isPanelOpen() do -- a gamepad's B shuts it too
+					task.wait(TICK)
+				end
+				AwayWindow.onCollect(data)
+			end)
 		end)
 	end,
 } :: { [string]: (any) -> () }

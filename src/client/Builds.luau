@@ -566,6 +566,8 @@ local function add(thing: Builds.Build, plot: Instance, frame: CFrame, wait: num
 		MaxDistance = FAR, ResetOnSpawn = false, Active = false, ClipsDescendants = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false,
 		SizeOffset = Vector2.new(0, 0.5) })
 	local button = BuildButton.new(home(), thing.cap)
+	local marks = outline(plot, thing.id, frame)
+	Unbuilt.mark(plot, thing.id, #marks > 0)
 	gui.Adornee = button.model:FindFirstChild("Collar") :: any
 	playerGui = playerGui or Players.LocalPlayer:WaitForChild("PlayerGui")
 	gui.Parent = playerGui :: Instance
@@ -573,7 +575,7 @@ local function add(thing: Builds.Build, plot: Instance, frame: CFrame, wait: num
 	local scale = Ui.make("UIScale", { Scale = 1, Parent = inner })
 	button.pose(at, 0, 0.01)
 	pads[thing.id] = { thing = thing, button = button, at = at, gui = gui, scale = scale, sign = nil, key = "", view = nil :: any, due = os.clock() + wait, bought = nil,
-		stood = false, sunk = 0, lift = 0, outline = outline(plot, thing.id, frame), far = 0, up = 0, crowded = false }
+		stood = false, sunk = 0, lift = 0, plot = plot, outline = marks, far = 0, up = 0, crowded = false }
 end
 
 local function remove(id: string)
@@ -581,6 +583,9 @@ local function remove(id: string)
 	pads[id] = nil
 	pad.button.destroy()
 	pad.gui:Destroy()
+	if not pad.bought then
+		Unbuilt.mark(pad.plot, id, false) -- a bought one is about to stand there
+	end
 	for _, part in pad.outline do
 		putBack(part)
 	end

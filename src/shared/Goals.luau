@@ -108,10 +108,11 @@ local function loop(s: any): Goal
 			target = "pad", count = if Stages.firstRound(s) then nil else `{s.loose} LEFT` }
 	end
 	if s.bagValue >= 1 and not onward then
-		return { step = 4, words = "Sell your parts at your counter.", short = "Sell your parts",
+		local held = math.floor(s.bagVoxels + 1e-6) -- a part's space is rarely a whole number
+		return { step = 4, words = if s.sold then "Sell your parts at your counter." else "Walk to your counter to sell.", short = "Sell your parts",
 			-- a bag that never fills has no share to show: it says how many parts are in it, as the one on their back does
 			target = "sell", progress = if s.endless then nil else bag,
-			count = if s.endless then `{coins(s.bagVoxels)} {if s.bagVoxels == 1 then "PART" else "PARTS"}` else `BAG {percent(bag)}` }
+			count = if s.endless then `{coins(held)} {if held == 1 then "PART" else "PARTS"}` else `BAG {percent(bag)}` }
 	end
 	if s.stash and #s.stash > 0 then
 		return { step = 2, words = "A toy is waiting for your smash pad.", short = "A toy is waiting",

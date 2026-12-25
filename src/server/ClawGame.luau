@@ -15,6 +15,7 @@ local Drop = require(Shared.Drop)
 local Pool = require(Shared.Pool)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
+local Rarity = require(Shared.Rarity)
 local Traits = require(Shared.Traits)
 local WinFacts = require(Shared.WinFacts)
 local Checkout = require(script.Parent.Checkout)
@@ -233,6 +234,19 @@ function ClawGame.keep(session: any, prize: Won): { name: string, rarity: string
 	return { name = Traits.title(prize.toy.name, prize.trait, prize.size), rarity = prize.toy.rarity, toy = prize.toy.id, trait = prize.trait }
 end
 
+-- the same with what the player's dice did: `second` came along. Adds the rarest roll of the go, for all to see.
+function ClawGame.crewWin(session: any, prize: Won, set: Drift.Set, cards: { Drift.Card }, second: any): any
+	local won = ClawGame.keep(session, prize) :: any
+	if second and #session.data.stash < Rules.StashMax then
+		ClawGame.keep(session, { toy = host.toys[second.id], trait = second.trait, size = second.size, tier = second.rarity or 1,
+			gradeMult = 1, gold = 1, bonus = prize.bonus, chance = second.chance or 1 })
+	end
+	ClawGame.shout(session, set, cards, prize.toy, prize.trait)
+	local best = cards[#cards]
+	won.roll = if best and Drift.rank(best) > 0 then best.id else nil
+	return won
+end
+
 -- Gives a won toy to the player and sends the "result" their screen reveals. Toy Drop and the Toy Cannon win this way too.
 -- `more` adds to the message: the claw's grade, the drop's gold pegs, the cannon's ring.
 function ClawGame.award(session: any, prize: Won, more: { [string]: any })
@@ -274,6 +288,8 @@ function ClawGame.award(session: any, prize: Won, more: { [string]: any })
 	host.send(session.player, "result", result)
 end
 
+local FIRST_AIM = 120 -- seconds to press GRAB! the first time ever
+
 function ClawGame.play(session: any, tier: any)
 	if type(tier) ~= "number" or (tier ~= 1 and tier ~= session.data.tier) then
 		return
@@ -306,13 +322,15 @@ function ClawGame.play(session: any, tier: any)
 		sendPit(session)
 	end
 	local now = Workspace:GetServerTimeNow()
+	-- a new player's first play shows no clock, so it waits for them
+	local first = session.data.grabs == 0
 	local round: Round = {
 		tier = tier,
 		free = free,
 		golden = golden,
 		phase = "aim",
 		start = now,
-		deadline = now + Config.Insert.Time + Economy.Qte.aimTime,
+		deadline = now + Config.Insert.Time + (if first then FIRST_AIM else Economy.Qte.aimTime),
 		fee = fee,
 		ticket = ticket,
 		paid = false, -- nothing is taken until a toy is grabbed, with its odds on screen
@@ -327,7 +345,7 @@ function ClawGame.play(session: any, tier: any)
 		deadline = round.deadline,
 		tier = if free then 1 else session.data.tier,
 		golden = golden,
-		first = session.data.grabs == 0, -- the cards are explained, and not skipped
+		first = first, -- the cards are explained and not skipped, and picking shows only GRAB!
 		fee = fee,
 		ticket = ticket,
 		item = if ticket then "ticket" else "coin", -- what the screen puts into the machine
@@ -353,7 +371,7 @@ function ClawGame.play(session: any, tier: any)
 end
 
 -- a second toy that came up with the first, if there is a place for it
-local function alongside(session: any, prize: { id: string, trait: string?, size: string? }, mult: number, why: string)
+function ClawGame.alongside(session: any, prize: { id: string, trait: string?, size: string? }, mult: number, why: string)
 	local data, toy = session.data, host.toys[prize.id]
 	if #data.stash >= Rules.StashMax then
 		host.toast(session.player, "A second toy came along, but there was no room for it.", "warn", { kind = "shelfFull" })
@@ -371,17 +389,16 @@ local function withTrait(prize: Claw.Prize, trait: string, often: number): numbe
 end
 
 -- the chance of a toy the rare rolls changed: what it was before, and each roll that shaped it
-local function reshaped(round: Round, into: any, chance: number): number
-	local set = round.dice :: Drift.Set
+local function reshaped(set: Drift.Set, cards: { Drift.Card }, into: any, chance: number): number
 	local seen: { [string]: boolean } = {}
-	for _, card in round.cards do
+	for _, card in cards do
 		local id = card.id
 		if Drift.rank(card) == 0 or seen[id] or id == "sweet" or id == "jackpot" or id == "vault" then
 			continue -- those change the worth, not the toy
 		end
 		seen[id] = true
 		if (id == "mythic" or id == "divine") and into.lifted > 0 then
-			-- whatever was under the claw, it becomes one of these
+			-- whatever it was, it becomes one of these
 			chance = 1 / #pools[into.tier]
 		end
 		chance *= Drift.often(Economy, set, id)
@@ -394,57 +411,92 @@ local function reshaped(round: Round, into: any, chance: number): number
 	return chance
 end
 
--- `prize` is the toy as the cards left it: a trait for all is on it, though not on the one in the pit
-local function finish(session: any, round: Round, index: number, prize: Claw.Prize, aim: string, second: number?, toys: { Claw.Prize })
-	local data = session.data
-	local toy, trait, size = host.toys[prize.id], prize.trait, prize.size
-	local spot = session.pit[index]
-	local chance, rarity = spot.chance, spot.rarity or 1
-	local into = round.into
+-- the whole server hears of the rarest rolls
+function ClawGame.shout(session: any, set: Drift.Set, cards: { Drift.Card }, toy: any, trait: string?)
+	local best = cards[#cards]
+	local roll = best and DiceKinds.roll(best.id)
+	if roll and (roll.rank or 0) >= 6 then
+		host.tellOthers(session.player, `{session.player.DisplayName} rolled a {string.upper(roll.name)}! {Pool.oneIn(Drift.often(Economy, set, roll.id))} plays.`,
+			{ kind = "luckyWin", toy = toy.id, trait = trait, rarity = toy.rarity })
+	end
+end
+
+local function anyOf(rarity: number): string
+	local pool = pools[rarity]
+	return pool[math.random(#pool)]
+end
+
+-- the player's dice, thrown at "drop" or "cannon" with so many toys on show
+function ClawGame.throw(session: any, machine: string, toys: number): (Drift.Set, { Drift.Card })
+	local set: Drift.Set = Rules.diceSet(session.data, Economy)
+	return set, Drift.roll(K, Economy, toys, math.random, set, nil, machine)
+end
+
+-- What rare rolls make of the toys of such a machine, and the true chance of each once the dice have changed
+-- it. `share` is how likely the place of a toy has that trait, or none.
+function ClawGame.turn(set: Drift.Set, cards: { Drift.Card }, toys: { any }, share: (toy: any, trait: string?) -> number): { any }
+	local often = Landing.specials(Economy, set).trait
+	local turned = if Drift.turnsAt(cards) then Drift.turn(cards, toys, anyOf) else toys
+	for i, toy in turned do
+		local was = toys[i]
+		if was.gift then
+			toy.chance = (was.chance or 1) / math.max(share(was, was.had), 1e-12) * Drop.starChance(Traits.get(was.trait) :: Traits.Trait) * often
+		end
+		if toy.was then
+			toy.chance = reshaped(set, cards, { tier = toy.rarity, lifted = toy.lifted, trait = toy.trait }, toy.chance or 1)
+		end
+	end
+	return turned
+end
+
+-- what the toy turns into when a rare roll says so
+local function intoOf(cards: { Drift.Card }, prize: Claw.Prize): any
+	return if Drift.top(cards) > 0 then Drift.become(cards, prize, prize.rarity or 1, anyOf) else nil
+end
+
+-- The toy that is won, and how likely it was, once `data.wins` counts it. `spot` is the one in the pit, `prize`
+-- the same as the cards left it: a trait for all is on it. The grade and the machine's pay are still to come.
+local function settled(session: any, round: Round, spot: Claw.Prize, prize: Claw.Prize): Won
+	local data, into = session.data, round.into
+	local id, trait, size, chance, rarity = prize.id, prize.trait, prize.size, spot.chance, spot.rarity or 1
 	if into then
-		toy, trait, size, rarity = host.toys[into.id], into.trait, into.size, into.tier
-		chance = reshaped(round, into, chance or 1)
+		id, trait, size, rarity = into.id, into.trait, into.size, into.tier
+		chance = reshaped(round.dice :: Drift.Set, round.cards, into, chance or 1)
 	elseif trait and trait ~= spot.trait then
 		-- the stars' "trait for all": as likely as that special, then its trait
 		chance = withTrait(spot, trait, Landing.specials(Economy, round.dice :: Drift.Set).trait)
 	end
-	data.wins += 1
 	local wish = Prestige.perk(data, "wish")
 	if wish > 0 and data.wins % wish == 0 and not trait then
 		trait = Traits.sure(math.random)
-		chance = withTrait(spot, trait, 1)
+		chance = withTrait(spot, trait :: string, 1)
 	end
+	return { toy = host.toys[id], trait = trait, size = size, tier = rarity, chance = chance, gradeMult = 1, bonus = 1,
+		gold = Drift.value(Economy, round.cards, Prestige.perk(data, "gold"), spot.rarity) } :: any
+end
+
+local function finish(session: any, round: Round, index: number, prize: Claw.Prize, aim: string, second: number?, toys: { Claw.Prize })
+	local data = session.data
+	local spot = session.pit[index]
+	data.wins += 1
+	local won = settled(session, round, spot, prize)
 	local grade, gradeMult = Rules.grade(Economy, { aim })
-	local gold = Drift.value(Economy, round.cards, Prestige.perk(data, "gold"), spot.rarity)
+	won.gradeMult, won.bonus = gradeMult, machinePay(session, round.free)
 	data.grabs += 1
 	session.game = nil
 	countDry(session, spot.rarity or 1, round.golden)
-	ClawGame.award(session, {
-		toy = toy,
-		trait = trait,
-		size = size,
-		tier = rarity,
-		gradeMult = gradeMult,
-		gold = gold, -- what the gold arrows multiplied it by
-		bonus = machinePay(session, round.free),
-		chance = chance,
-	}, { grade = grade, golden = round.golden })
-	local best = round.cards[#round.cards]
-	local shout = best and DiceKinds.roll(best.id)
-	if shout and (shout.rank or 0) >= 6 then -- the whole server hears of these
-		host.tellOthers(session.player, `{session.player.DisplayName} rolled a {string.upper(shout.name)}! {Pool.oneIn(Drift.often(Economy, round.dice :: Drift.Set, shout.id))} plays.`,
-			{ kind = "luckyWin", toy = toy.id, trait = trait, rarity = toy.rarity })
-	end
+	ClawGame.award(session, won, { grade = grade, golden = round.golden })
+	ClawGame.shout(session, round.dice :: Drift.Set, round.cards, won.toy, won.trait)
 	if round.lucky then
 		host.toast(session.player, "Lucky Ticket! That one is still yours.", "good")
 	end
 	local tier, stage = levelOf(session, round.free)
 	local draw, luck = draws(session, tier, stage, false)
 	if math.random() < Prestige.perk(data, "secondToy") and #data.stash < Rules.StashMax then
-		alongside(session, draw(1), machinePay(session, round.free), "Double Grab!")
+		ClawGame.alongside(session, draw(1), machinePay(session, round.free), "Double Grab!")
 	end
 	if second then
-		alongside(session, toys[second], machinePay(session, round.free), "Twin Grab!")
+		ClawGame.alongside(session, toys[second], machinePay(session, round.free), "Twin Grab!")
 	end
 	if round.golden then
 		-- the golden pit is played once; the machine's own comes back
@@ -461,8 +513,8 @@ local function finish(session: any, round: Round, index: number, prize: Claw.Pri
 	sendPit(session)
 end
 
--- A worker's go with one of the player's claw tickets, on their newest rarity. It counts as a "Good" grab,
--- without cards. `luck` over 1 is the chance to look at a second toy and take the better one.
+-- A worker's go with one of the player's claw tickets, on their newest rarity. It counts as a "Good" grab and
+-- rolls the player's dice. `luck` over 1 is the chance to look at a second toy and take the better one.
 function ClawGame.auto(session: any, luck: number): any
 	local data = session.data
 	local tier, stage = data.tier, data.clawStage
@@ -482,16 +534,16 @@ function ClawGame.auto(session: any, luck: number): any
 			index = other
 		end
 	end
-	local prize = pit[index]
+	local set: Drift.Set = Rules.diceSet(data, Economy)
+	local cards = Drift.roll(K, Economy, #pit, math.random, set, pit[index])
+	local state = Drift.play(K, Economy, cards, #cards, pit[index].x, pit[index].z, pit)
+	index = Claw.settle(K, state.toys, shapesOf(state.toys), state.x, state.z)
 	data.wins += 1
 	data.grabs += 1
-	local trait = prize.trait
-	local wish = Prestige.perk(data, "wish")
-	if wish > 0 and data.wins % wish == 0 and not trait then
-		trait = Traits.sure(math.random)
-	end
-	local won = ClawGame.keep(session, { toy = host.toys[prize.id], trait = trait, size = prize.size, tier = prize.rarity or 1,
-		gradeMult = select(2, Rules.grade(Economy, { "Good" })), gold = 1, bonus = machinePay(session), chance = prize.chance })
+	local won = settled(session, { cards = cards, dice = set, into = intoOf(cards, state.toys[index]) } :: any, pit[index], state.toys[index])
+	won.gradeMult = select(2, Rules.grade(Economy, { "Good" }))
+	won.bonus = machinePay(session)
+	won = ClawGame.crewWin(session, won, set, cards, if state.twin then state.toys[Drift.beside(state.toys, index)] else nil)
 	local draw, traitLuck = draws(session, tier, stage, false)
 	Claw.refill(K, pit, index, draw, math.random, Economy.Qte.freshToys, tier)
 	dress(session, pit, tier, traitLuck)
@@ -514,6 +566,16 @@ function ClawGame.free(session: any): any
 		gradeMult = 1, gold = 1, bonus = machinePay(session), chance = prize.chance }) :: any
 	won.size = prize.size
 	return won
+end
+
+-- A certain toy as a gift (the daily chests, server/Features/Rewards), the same way.
+function ClawGame.gift(session: any, id: string, trait: string?): any
+	local toy = host.toys[id]
+	if not toy or #session.data.stash >= Rules.StashMax then
+		return nil
+	end
+	return ClawGame.keep(session, { toy = toy, trait = if Traits.get(trait) then trait else nil, tier = table.find(Rarity.Order, toy.rarity) or 1,
+		gradeMult = 1, gold = 1, bonus = machinePay(session) })
 end
 
 -- where the claw ends once the cards are through, and on which toy
@@ -592,10 +654,7 @@ function ClawGame.drop(session: any, payload: any)
 	if Drift.top(round.cards) > 0 then
 		-- settled now, so that the show can say what the toy turns into
 		local state, index = ending(session, round)
-		round.into = Drift.become(round.cards, state.toys[index], state.toys[index].rarity or 1, function(rarity)
-			local pool = pools[rarity]
-			return pool[math.random(#pool)]
-		end)
+		round.into = intoOf(round.cards, state.toys[index])
 	end
 	round.hits = Drift.hits(K, round.cards, at + Claw.travel(K, x, z))
 	host.send(session.player, "drift", { toy = toy, x = x, z = z, cards = round.cards, hits = round.hits })

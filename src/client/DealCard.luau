@@ -172,8 +172,8 @@ function DealCard.title(item: any, props: { [string]: any }, size: number, bande
 	return label
 end
 
--- the bright band in the item's color that a card's name stands on
-local function band(item: any, dim: boolean, parent: Instance, x: number, y: number, width: number, height: number, block: number, noted: boolean)
+-- the bright band in the item's color that its name stands on, on a card and on a pop-up
+function DealCard.band(item: any, dim: boolean, parent: Instance, x: number, y: number, width: number, height: number, block: number, noted: boolean)
 	local face = Theme.Faces[item.hue]
 	local back = Ui.box({ Name = "NameBand", Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(width, height), BackgroundColor3 = C.text, ZIndex = 3, Parent = parent })
 	local top, bottom = face[1]:Lerp(face[3], 0.35), face[3]
@@ -395,7 +395,7 @@ function DealCard.wide(item: any, view: View, x: number, width: number, height: 
 	local y = edge + L.art
 	local noteWidth = if note ~= "" then math.floor(width * 0.44) else 0
 	local plate = L.name - (if compact then 5 else 8)
-	band(item, statusOf(item, view) == "soon" and not view.closed, body, edge, y, width - edge * 2, plate, edge / 2, note ~= "")
+	DealCard.band(item, statusOf(item, view) == "soon" and not view.closed, body, edge, y, width - edge * 2, plate, edge / 2, note ~= "")
 	DealCard.title(item, { Position = UDim2.fromOffset(edge + 7, y + 2), Size = UDim2.new(1, -edge * 2 - 14 - noteWidth, 0, plate - 5), Parent = body }, if compact then 21 else 32, true)
 	if note ~= "" then
 		Struck.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge - 6, 0, y), Size = UDim2.fromOffset(noteWidth, plate),
@@ -465,7 +465,7 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 	end
 	local noted = compact and item.section ~= "coins" and note ~= "" -- a phone's price note stands beside the name
 	local bandLeft = if compact then edge + artWidth else edge
-	band(item, statusOf(item, view) == "soon" and not view.closed, body, bandLeft, y, width - edge - bandLeft, plate, edge / 2, noted)
+	DealCard.band(item, statusOf(item, view) == "soon" and not view.closed, body, bandLeft, y, width - edge - bandLeft, plate, edge / 2, noted)
 	DealCard.title(item, { Position = UDim2.fromOffset(left, y + 2), Size = UDim2.fromOffset(room - (if noted then 92 else 0), plate - 4), TextXAlignment = align, Parent = body },
 		if compact then 21 else 31, true)
 	y += plate + (if compact then 1 else 4)

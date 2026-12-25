@@ -1,4 +1,4 @@
--- Toy Drop as the player sees it: toys in the cups, the chute, the cards, the fall through the pegs with
+-- Toy Drop as the player sees it: toys in the cups, the chute, the dice, the fall through the pegs with
 -- its nudges, then the toy dropping through its trapdoor with the camera behind it, into the claw
 -- machine's own reveal. A click hurries whatever is going on; the fall is never cut short, the capsule
 -- only gets heavier and heavier until it is down.
@@ -18,6 +18,7 @@ local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawTheme
 local Config = require(Shared:WaitForChild("Config"))
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
 local Drop = require(Shared:WaitForChild("Drop"))
+local Drift = require(Shared:WaitForChild("Drift"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
@@ -36,6 +37,7 @@ local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
+local Throw = require(script.Parent.Drift)
 local ToyModel = require(script.Parent.ToyModel)
 local Unbuilt = require(script.Parent.Unbuilt)
 
@@ -45,6 +47,7 @@ local GOLD = Color3.fromRGB(255, 205, 50)
 local BIGGER = 1.4 -- a gold peg against a plain one
 local OPEN_WAIT = 2 -- seconds a paid drop waits for the machine before the capsule goes back
 local HOP = 0.34 -- how high the capsule jumps off a peg
+local SHOUT = Vector2.new(0.5, 0.44) -- where the dice say what they did, over the pegs
 local WIND = { wide = 5, low = 7.2, high = 12.8, z = -0.5 } -- where its lines blow, from the middle
 
 local DropGame = {}
@@ -365,49 +368,94 @@ local function settle(g: any)
 	end
 end
 
--- every card's work at once, for the ones not played yet
-local function playCard(g: any, i: number, quick: boolean)
-	local card = g.rolls.cards[i]
-	local info = Drop.card(Economy, card.id)
-	DropHud.lock(i, card.id, quick)
-	g.played = i
-	g.lean += (info.wind or 0) * Economy.Drop.gust
-	if info.wind and not quick then
-		Fx.play("arrow_push", 1.2)
-		g.shake = 0.15
+-- a cup's toy is another one now, or has another trait
+local function remake(g: any, cup: number, quick: boolean)
+	local slot, held = g.slots[cup], g.cups[cup]
+	slot.toy:destroy()
+	slot.toy = makeToy(held, g.origin * CFrame.new(cupX(cup), K.Floor, K.Deep))
+	if not quick then
+		Particles.play("reveal", g.origin * Vector3.new(cupX(cup), K.Floor + 0.6, K.Deep),
+			{ rarity = Economy.toy(held.rarity or g.tier).rarity, trait = held.trait, tier = held.rarity, scale = 0.16 })
 	end
-	local fresh = {}
-	for _, peg in card.pegs or {} do
-		g.lit[peg], fresh[peg] = true, true
+end
+
+local stepSlide: (any, number) -> ()
+
+-- the toys that are still on their way to another cup are there now
+local function finishSlide(g: any)
+	if g.sliding then
+		g.sliding = 1
+		stepSlide(g, 0)
 	end
-	if next(fresh) then
+end
+
+-- Every die up to number `count` has hit: what each does to the board. `quick` for those the player skipped.
+local function playCards(g: any, count: number, quick: boolean)
+	local cards = g.rolls.cards
+	for i = g.played + 1, count do
+		local card = cards[i]
+		local still = quick or i < count
+		g.played = i
+		local wind, fresh = Drop.wind(card), {}
+		g.lean += wind * Economy.Drop.gust
+		if wind ~= 0 and not still then
+			Fx.play("arrow_push", 1.2)
+			g.shake = 0.15
+		end
+		for _, peg in card.pegs or {} do
+			g.lit[peg], fresh[peg] = true, true
+		end
 		gild(g.machine, fresh)
-		for peg in if quick then {} else fresh do
+		for peg in if still then {} else fresh do
 			local part = g.rig.pegs[peg]
 			if part then
 				Particles.play("push_gold", part.Position, { scale = 0.5 })
 			end
 		end
-	end
-	if info.slide then
-		local old = g.slots
-		g.slots = {}
-		for cup, slot in old do
-			local to = (cup - 1 + info.slide) % Drop.Cups + 1
-			g.slots[to] = slot
-			slot.cup = to
-			slot.wraps = math.abs(to - cup) > 1
+		local moves = Drop.moves(card)
+		if moves then
+			finishSlide(g)
+			local slots, cups = {}, {}
+			for cup, to in moves do
+				local slot = g.slots[cup]
+				slots[to], cups[to] = slot, g.cups[cup]
+				slot.cup = to
+				slot.wraps = card.id == "shift" and math.abs(to - cup) > 1
+			end
+			g.slots, g.cups = slots, cups
+			g.sliding = if still then 1 else 0
+			if still then
+				finishSlide(g)
+			else
+				Fx.play("claw_motor", 0.8)
+			end
+		elseif card.id == "trait" then
+			finishSlide(g)
+			local before = g.cups
+			g.cups = Drift.gift(before, card.trait :: string)
+			for cup, held in g.cups do
+				if held ~= before[cup] then
+					remake(g, cup, still)
+				end
+			end
 		end
-		g.cups = Drop.slide(g.cups, info.slide)
-		g.sliding = if quick then 1 else 0
-		if not quick then
-			Fx.play("claw_motor", 0.8)
+		if i == g.turnsAt then
+			-- the last rare roll that changes what is in the cups: the server has said what they hold now
+			finishSlide(g)
+			local before = g.cups
+			g.cups = g.final
+			for cup, held in g.cups do
+				local was = before[cup]
+				if held.id ~= was.id or held.trait ~= was.trait or held.size ~= was.size then
+					remake(g, cup, still)
+				end
+			end
 		end
 	end
 end
 
 -- the toys and the boards behind them, on their way to the next cup
-local function stepSlide(g: any, dt: number)
+function stepSlide(g: any, dt: number)
 	if not g.sliding then
 		return
 	end
@@ -431,20 +479,14 @@ local function stepSlide(g: any, dt: number)
 	end
 end
 
-local function finishSlide(g: any)
-	if g.sliding then
-		g.sliding = 1
-		stepSlide(g, 0)
-	end
-end
-
 local function startFall(g: any)
 	finishSlide(g)
 	phase(g, "fall")
 	DropHud.phase("fall")
-	DropHud.nudged(Economy.Drop.nudges)
+	local pushes = Drop.pushes(Economy, g.rolls.cards)
+	DropHud.pushes(pushes)
 	g.row, g.columns, g.touched = 1, { g.column }, 0
-	g.nudges, g.left = table.create(Drop.Rows, 0), Economy.Drop.nudges
+	g.nudges, g.left = table.create(Drop.Rows, 0), pushes
 	g.fell, g.rush = 0, 1
 	g.ball.trail.Enabled = true
 	Fx.play("claw_open", 1.2)
@@ -462,25 +504,36 @@ local function hurry(g: any, toPrize: boolean)
 	end
 end
 
+-- the dice are done with, whether they were watched or not
+local function dealOut(g: any)
+	Throw.close()
+	playCards(g, #g.rolls.cards, true)
+	startFall(g)
+end
+
+-- the chute has stopped: the player's dice tumble until the server says what they show, then hit the board
 local function deal(g: any)
 	phase(g, "cards")
 	DropHud.phase("cards")
-	DropHud.cards()
+	Throw.open({
+		dice = g.dice, tier = g.tier, x = 0, z = 0, toys = {}, hud = DropHud.layer(), words = SHOUT,
+		claw = function()
+			return g.origin * Vector3.new(g.chuteX or 0, K.Mouth - 0.4, K.Deep)
+		end,
+		onHit = function(_, _, _, count)
+			playCards(g, count, false)
+		end,
+		onSkip = function() end,
+	})
+	if g.rolls then
+		Throw.deal(g.rolls.cards, g.hits)
+	end
 	scene(g, function()
-		while not g.rolls do
-			if os.clock() - g.since > K.Lost then
-				task.defer(DropGame.leave) -- the stop never arrived; the server finishes the drop by itself
-				return
-			end
-			RunService.RenderStepped:Wait()
+		if Throw.run(K.Lost) then
+			dealOut(g)
+		else
+			task.defer(DropGame.leave) -- the stop never arrived; the server finishes the drop by itself
 		end
-		wait(K.CardIn)
-		for i = 1, #g.rolls.cards do
-			playCard(g, i, false)
-			wait(if g.rolls.cards[i].id == "none" then K.Card * 0.6 else K.Card)
-		end
-		wait(K.Ready)
-		startFall(g)
 	end)
 end
 
@@ -510,6 +563,10 @@ local function dive(g: any)
 	DropHud.phase("land")
 	local cup, x = g.cup, cupX(g.cup)
 	local slot = g.slots[cup]
+	-- a Twin Grab: the floor next door opens as well
+	local beside = if Drift.twin(g.rolls.cards) then Drop.beside(cup) else nil
+	local twin = beside and g.slots[beside].toy
+	local twinAt = twin and twin.cframe
 	scene(g, function()
 		ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
 		-- the capsule bursts over the toy
@@ -530,6 +587,9 @@ local function dive(g: any)
 		Motion.over(K.Open, function(t)
 			slot.toy:move(start * CFrame.new(0, 0.45 * math.sin(t * math.pi), 0))
 			moveDoors(g, cup, Motion.into(math.max(0, t * 1.6 - 0.6)))
+			if beside then
+				moveDoors(g, beside, Motion.into(math.max(0, t * 1.6 - 0.6)))
+			end
 		end)
 		Fx.play("claw_open")
 		local eye, look = g.eye, g.look
@@ -537,6 +597,9 @@ local function dive(g: any)
 		Motion.over(K.Dive, function()
 			local t = os.clock() - began
 			slot.toy:move(start * CFrame.new(0, -32 * t * t, 0) * CFrame.Angles(t * 0.8, t * 2, 0))
+			if twin then
+				twin:move(twinAt * CFrame.new(0, -32 * t * t, 0) * CFrame.Angles(t * 0.6, -t * 2, 0))
+			end
 			-- in over the front of the cup, then straight down its shaft behind the toy
 			local f = Motion.smooth(math.min(1, t / (K.Dive - 0.06)))
 			local over = Vector3.new(x, 6.9, K.Deep - 0.3)
@@ -555,24 +618,18 @@ local function dive(g: any)
 	end)
 end
 
--- the cards that are left all at once, then the fall
-local function dealOut(g: any)
-	for i = (g.played or 0) + 1, #g.rolls.cards do
-		playCard(g, i, true)
-	end
-	startFall(g)
-end
-
 -- To the finished reveal, from anywhere after the chute. The capsule still falls all the way first.
 function skipToPrize(g: any)
 	if not g.rolls then
 		return -- the server has not said what happens yet
 	end
 	if g.phase == "cards" then
-		scene(g, function()
-			dealOut(g)
-			hurry(g, true)
-		end)
+		if Throw.skip() then -- not while a huge roll is still to be seen
+			scene(g, function()
+				dealOut(g)
+				hurry(g, true)
+			end)
+		end
 		return
 	elseif g.phase == "fall" and g.fell < LANDS then
 		hurry(g, true)
@@ -681,7 +738,7 @@ local function stepOdds(g: any)
 	elseif g.phase == "fall" then
 		column, row = g.columns[g.row], g.row
 	end
-	DropHud.odds(Drop.odds(column, row, g.lean), g.cups, g.places, g.below, Drop.gold(Economy, g.touched or 0), Pool.pay(Economy, g.tier, g.stage),
+	DropHud.odds(Drop.odds(column, row, g.lean), g.cups, g.places, g.below, Drop.gold(Economy, g.touched or 0) * (if g.rolls then Drift.value(Economy, table.move(g.rolls.cards, 1, g.played, 1, {})) else 1), Pool.pay(Economy, g.tier, g.stage),
 		function(id)
 			return ToyModel.data(id).name
 		end, g.tier)
@@ -700,9 +757,11 @@ local function press()
 	elseif g.phase == "chute" then
 		stop(g)
 	elseif g.phase == "cards" and g.rolls then
-		scene(g, function()
-			dealOut(g)
-		end)
+		if Throw.skip() then
+			scene(g, function()
+				dealOut(g)
+			end)
+		end
 	elseif g.phase == "fall" then
 		hurry(g, g.hurried) -- a second click also skips the toy's fall
 	elseif g.phase == "land" or g.phase == "reveal" then
@@ -745,9 +804,9 @@ local function open(data: any, machine: Model)
 	end
 	local g: any = {
 		origin = origin, machine = machine, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
-		tier = data.tier, stage = data.stage, start = data.start, deadline = data.deadline,
+		dice = data.dice, tier = data.tier, stage = data.stage, start = data.start, deadline = data.deadline,
 		color = Color3.fromRGB(trim[1], trim[2], trim[3]), theme = theme, pegColor = Color3.fromRGB(theme.glow[1], theme.glow[2], theme.glow[3]),
-		cups = data.cups, lit = table.clone(data.lit), lean = 0, chuteParts = {}, chuteFrames = {}, slots = {}, places = {}, below = origin:VectorToWorldSpace(Vector3.new(0, -0.55, 0)),
+		cups = data.cups, lit = table.clone(data.lit), lean = 0, played = 0, chuteParts = {}, chuteFrames = {}, slots = {}, places = {}, below = origin:VectorToWorldSpace(Vector3.new(0, -0.55, 0)),
 		shake = 0, eye = origin:PointToObjectSpace(camera.CFrame.Position),
 		look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12), fov = camera.FieldOfView or 70,
 		oldFov = camera.FieldOfView or 70, oldView = camera.CFrame,
@@ -857,6 +916,7 @@ function DropGame.leave()
 	Delivery.stop()
 	Reveal.close()
 	DropHud.close()
+	Throw.close()
 	ClawHud.close()
 	Hud.setBusy(false)
 	g.ball.model:Destroy()
@@ -876,7 +936,8 @@ function DropGame.onRolls(data: any)
 	local g = game_
 	if g then
 		Insert.now(g)
-		g.column, g.rolls = data.column, data.rolls
+		g.column, g.rolls, g.hits, g.final, g.turnsAt = data.column, data.rolls, data.hits, data.cups, Drift.turnsAt(data.rolls.cards)
+		Throw.deal(data.rolls.cards, data.hits)
 		if g.phase == "chute" then
 			-- the server let go by itself while this screen stood still: from the hole it chose
 			moveChute(g, g.column)
@@ -947,7 +1008,6 @@ function DropGame.update(dt: number)
 		end
 	elseif g.phase == "cards" then
 		moveBall(g, g.chuteX, K.Mouth, 0) -- the chute stays right where it was stopped
-		DropHud.spin()
 	elseif g.phase == "fall" then
 		stepFall(g, dt)
 	end

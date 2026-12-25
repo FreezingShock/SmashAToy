@@ -15,6 +15,7 @@ local PromptBody = {}
 
 local OPEN_TIME, CLOSE_TIME = 0.42, 0.24
 local SPARKS = 10
+local TAIL = { 28, 18, 8 } -- the pointer's blocks, from the card out
 local SMALL = 330 -- a card wider than this sways less, so its edges travel as far as a small one's
 
 export type Body = {
@@ -22,7 +23,9 @@ export type Body = {
 	scale: UIScale,
 	sparks: { { part: Frame, dx: number, dy: number } },
 	open: number, -- 0 to 1
+	base: number, -- the size it opens to: under 1 for a smaller screen
 	pose: PromptAnim.Pose,
+	bursting: boolean, -- its sparks are out
 	punched: number, -- the age at the last use
 	age: number,
 }
@@ -42,17 +45,45 @@ function PromptBody.init()
 	end
 end
 
--- the little pointer under a card, three blocks getting narrower; returns the colored ones
+-- the little pointer of a card, three blocks getting narrower; returns the colored ones. It is under the
+-- card until `point` says otherwise.
 function PromptBody.tail(card: Instance, color: Color3): { Frame }
 	local tail = {}
-	for i, width in { 28, 18, 8 } do
-		local y = (i - 1) * 5
-		Ui.box({ Name = "TailEdge", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, y), Size = UDim2.fromOffset(width + 8, 8),
-			BackgroundColor3 = C.ink, Parent = card })
-		tail[i] = Ui.box({ Name = "Tail", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, y), Size = UDim2.fromOffset(width, 5),
-			BackgroundColor3 = color, ZIndex = 2, Parent = card })
+	for i = 1, #TAIL do
+		Ui.box({ Name = "TailEdge", BackgroundColor3 = C.ink, Parent = card })
+		tail[i] = Ui.box({ Name = "Tail", BackgroundColor3 = color, ZIndex = 2, Parent = card })
 	end
+	PromptBody.point(card, "down")
 	return tail
+end
+
+-- turns the pointer to a side of its card, "down", "up", "left" or "right"; `along` is how far from the middle
+-- of that side it sits, in pixels
+function PromptBody.point(card: Instance, side: string, along: number?)
+	local off = along or 0
+	local edges, blocks = 0, 0
+	for _, part in card:GetChildren() do
+		local edge = part.Name == "TailEdge"
+		if edge then
+			edges += 1
+		elseif part.Name == "Tail" then
+			blocks += 1
+		else
+			continue
+		end
+		local block = part :: Frame
+		local i = if edge then edges else blocks
+		local out, wide, deep = (i - 1) * 5, TAIL[i] + (if edge then 8 else 0), if edge then 8 else 5
+		if side == "left" or side == "right" then
+			local x = if side == "left" then 0 else 1
+			block.AnchorPoint, block.Size = Vector2.new(1 - x, 0.5), UDim2.fromOffset(deep, wide)
+			block.Position = UDim2.new(x, if x == 0 then -out else out, 0.5, off)
+		else
+			local y = if side == "up" then 0 else 1
+			block.AnchorPoint, block.Size = Vector2.new(0.5, 1 - y), UDim2.fromOffset(wide, deep)
+			block.Position = UDim2.new(0.5, off, y, if y == 0 then -out else out)
+		end
+	end
 end
 
 function PromptBody.new(card: Frame, color: Color3, enter: string): Body
@@ -65,7 +96,7 @@ function PromptBody.new(card: Frame, color: Color3, enter: string): Body
 		sparks[i] = { part = part, dx = math.cos(angle), dy = math.sin(angle) }
 	end
 	card.Visible = false
-	return { card = card, scale = Ui.make("UIScale", { Parent = card }), sparks = sparks, open = 0, pose = PromptAnim.enter(enter, 0), punched = -10, age = 0 }
+	return { card = card, scale = Ui.make("UIScale", { Parent = card }), sparks = sparks, open = 0, base = 1, pose = PromptAnim.enter(enter, 0), bursting = false, punched = -10, age = 0 }
 end
 
 function PromptBody.punch(body: Body)
@@ -115,16 +146,21 @@ function PromptBody.step(body: Body, dt: number, wantOpen: boolean, style: { ent
 	local punch = if since < 0.3 then math.sin(since / 0.3 * math.pi) else 0
 	card.Position = UDim2.new(0.5, pose.x + (x or 0), 0.5, pose.y + (y or 0))
 	card.Rotation = pose.rot
-	body.scale.Scale = pose.scale * (1 - 0.12 * punch) * (if held then 0.95 else 1)
+	body.scale.Scale = body.base * pose.scale * (1 - 0.12 * punch) * (if held then 0.95 else 1)
 
 	-- a burst when it opens, and another when it is used
 	local burst = math.min(if wantOpen then (body.open * OPEN_TIME) / 0.4 else 1, 1)
 	if since < 0.4 then
 		burst = since / 0.4
 	end
+	local out = burst < 1 and not still and not calm()
+	if not out and not body.bursting then
+		return -- a card that only waits moves one frame, not eleven
+	end
+	body.bursting = out
 	local wide, tall = card.Size.X.Offset / 2 + 5, card.Size.Y.Offset / 2 + 43
 	for _, spark in body.sparks do
-		spark.part.Visible = burst < 1 and not still and not calm()
+		spark.part.Visible = out
 		spark.part.Position = UDim2.new(0.5, spark.dx * wide * (0.35 + 0.65 * burst), 0.5, spark.dy * tall * (0.22 + 0.78 * burst))
 		spark.part.Size = UDim2.fromOffset(12 * (1 - burst), 12 * (1 - burst))
 		spark.part.Rotation = burst * 180

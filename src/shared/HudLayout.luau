@@ -61,7 +61,7 @@ export type Layout = {
 		chip: { right: number, bottom: number, width: number, height: number }? },
 	hint: { bottom: number, width: number, height: number, saving: number, strip: number },
 	-- the small deal card. On the right, over the folded player list and the guide card, or on a phone in the guide card's place
-	deal: { bottom: number, right: number?, width: number, height: number, scale: number },
+	deal: { bottom: number, right: number?, width: number, height: number },
 	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
 }
 
@@ -219,8 +219,8 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			strip = hintStrip,
 		},
 		deal = if compact
-			then { bottom = toolName.bottom + 2, width = math.min(400, w - 24), height = 60, scale = 0.86 }
-			else { bottom = math.max(players.bottom + players.pad * 2 + players.head + 8, hintBottom + hintHeight + 4), right = players.right, width = 344, height = 196, scale = pick(0.8, 0.86, 1) },
+			then { bottom = toolName.bottom + 2, width = math.min(380, w - 24), height = 62 }
+			else { bottom = math.max(players.bottom + players.pad * 2 + players.head + 8, hintBottom + hintHeight + 4), right = players.right, width = 296, height = 158 },
 		-- under the toy's health bar: the big banner, then the notices. `medal` is the icon's seal, which
 		-- is taller than its notice; `max` notices at once, or one while the banner is up
 		pop = {

@@ -46,9 +46,18 @@ local function untilTrue(what: string, seconds: number, test: () -> any)
 		Mock.step(1 / 60)
 	end
 end
-local function open()
+-- on to the first ball
+local function dice()
+	check(CannonGame.phase() == "dice" and last.cannonRolls, "the dice roll before the first ball")
+	Mock.step(K.Skip + 0.05)
+	Mock.bound.ToyCannon("ToyCannon", Enum.UserInputState.Begin, { KeyCode = Enum.KeyCode.Space })
+	Mock.bound.ToyCannon("ToyCannon", Enum.UserInputState.End, { KeyCode = Enum.KeyCode.Space })
+	Mock.step(0.05)
+	check(CannonGame.phase() == "aim", "a press skips them")
+end
+local function open(watch: boolean?)
 	table.clear(last)
-	local point = game.plot:FindFirstChild("FuseStand"):FindFirstChild("PromptPoint")
+	local point = game.plot:FindFirstChild("CannonMachine"):FindFirstChild("PromptPoint", true)
 	game.goTo(point.Position)
 	camera.CFrame = CF.new(origin * V.new(0, 8, 14))
 	point:FindFirstChild("CannonOdds").Triggered:Fire(player)
@@ -56,10 +65,19 @@ local function open()
 	check(last.openCannon, "the machine opens its menu")
 	game.click("Play")
 	Mock.step(0.3 + Config.Insert.Time)
+	if not watch then
+		dice()
+	end
 end
 -- no wind, so the shots below can be worked out for straight ahead
-Cannon.winds = function()
-	return { 0, 0, 0 }
+Cannon.winds = function(rules)
+	return table.create(rules.Cannon.balls, 0)
+end
+-- and dice that do nothing, unless a test asks for some
+local Drift = load("Drift")
+local asked: { any } = { { id = "none" }, { id = "none" }, { id = "none" } }
+Drift.roll = function()
+	return table.clone(asked)
 end
 -- holds until letting go now, straight ahead, would do what `test` wants
 local function shoot(what: string, test: (Cannon.Flight) -> boolean)
@@ -71,8 +89,9 @@ local function shoot(what: string, test: (Cannon.Flight) -> boolean)
 		if held < K.Tap + 0.02 then
 			return false
 		end
-		local shot = { yaw = 0, power = Cannon.power(Economy, held), at = Mock.now - aim.start }
-		return test(Cannon.fly(Economy, aim.toys, shot, aim.winds[session.game.ball]))
+		local rolled = session.game.rolled
+		local shot = { yaw = 0, power = Cannon.power(rolled.rules, held), at = Mock.now - aim.start }
+		return test(Cannon.fly(rolled.rules, rolled.toys, shot, rolled.winds[session.game.ball]))
 	end)
 	letGo()
 end
@@ -252,7 +271,7 @@ end)
 CannonGame.leave()
 Mock.step(0.5)
 open()
-untilTrue("the ball to go by itself", K.Aim + 1, function()
+untilTrue("the ball to go by itself", K.Aim + 5, function()
 	return last.result or (session.game and session.game.ball == 2)
 end)
 player.Character:FindFirstChildOfClass("Humanoid").Died:Fire()
@@ -266,11 +285,26 @@ end)
 data.fuses = 1
 session.dirty = true
 Mock.step(0.3)
-open()
-check(data.fuses == 0, "the last fuse")
+game.toServer:FireServer("cannonPlay")
+Mock.step(0.1)
+check(data.fuses == 0 and session.game.phase == "load", "the last fuse")
+game.toServer:FireServer("cannonFire", { time = Mock.now, yaw = 0, held = 1 })
+Mock.step(0.05)
+check(session.game.ball == 1, "no shot before the dice")
 player.Character:FindFirstChildOfClass("Humanoid").Died:Fire()
 Mock.step(0.3)
-check(data.fuses == 1 and not session.game and restored(), "a round called off before a shot gives the fuse back")
+check(data.fuses == 1 and not session.game and restored(), "a round called off before the dice gives the fuse back")
+do
+	local cannons = data.cannons
+	open(true)
+	game.toServer:FireServer("cannonNoshow")
+	Mock.step(0.1)
+	check(session.game and data.fuses == 0, "once the dice are out there is no way back to a new throw")
+	player.Character:FindFirstChildOfClass("Humanoid").Died:Fire()
+	Mock.step(0.3)
+	check(data.fuses == 0 and not session.game and data.cannons == cannons + 1 and restored(), "dying then wins a plain toy")
+end
+
 data.fuses = 0
 table.clear(last)
 game.toServer:FireServer("cannonPlay")

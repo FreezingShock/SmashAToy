@@ -1,6 +1,6 @@
 # Play screen
 
-Everything on screen while playing: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and proximity prompts.
+The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and prompts.
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [chat](../reference/chat.md) for the chat, [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
@@ -12,32 +12,30 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - Pop-ups never cover the claw, prize or player.
 - Keep the play screen small and calm (Nate).
 - `Ui.text` raises sentences to TextSize 13: phones cannot read smaller.
-- A number that something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
+- A number something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
 - Count a timer down in the client every frame.
 
 ## Lessons
 
-- Roblox changes chat in 2027: [chat](../reference/chat.md).
+- Roblox changes chat in 2027: read [chat](../reference/chat.md) before touching it.
 - An entrance moves a cell around a thing (`Anim.cell`), never the thing, which may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
-- Preview floating numbers mid-flight, longest name.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
-- Place text by drawn width only at scale 1.
-- Judge a badge by its outline, at 42 px with an icon on top.
+- Text placed by drawn width: wait for scale 1, or every hit restarts it.
+- A badge reads by outline alone: judge at 42 px with its icon.
 - `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
-- Phones page rather than shrink slots.
-- On phones the pop-ups stack under the toy bar with no spare room: 28 units of tag height already pushes the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
-- A phone window with buttons along its foot returns `notices = kit.notices(compact, x)`, so pop-ups use its header.
-- Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
-- The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
+- Phones keep slots thumb-wide and page.
+- Phone pop-ups stack under the toy bar with no spare room: 28 more units push the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
+- A phone window with foot buttons returns `notices = kit.notices(compact, x)`.
+- Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so turning back mid-way reverses.
+- The goal trail knows walls from data: something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).
 - Move a voxel shape as one: arrowheads whose cubes hopped alone fell into loose dots (Nate).
-- A goal is reached where its prompt works.
-- Step `CoinFly` films at 1/60: it reads 30 fps as a slow device.
+- A goal is reached where its prompt acts.
 - Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
-- Judge a busy smash on `dump`'s `smash*`.
-- Park unused parts apart, or `tests/flicker` fails.
-- A touch screen's follow camera undoes a script's turn: go Scriptable and hand back (`Guide.luau`), or lay the view on after it (`CombatCam.luau`).
-- Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. Dims cover the notch; words never go there.
-
+- Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
+- Step `CoinFly` films at 1/60: it reads 30 fps as a slow device.
+- Judge a busy smash with `dump smash*`.
+- Touch follow cameras undo a script's turn: go Scriptable (`Guide.luau`) or apply after (`CombatCam.luau`).
+- Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. No words in the notch.
 
 ## Gaps
 
@@ -76,7 +74,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/RoadBar.luau` | The road as one bar |
 | `src/client/RoadWindow.luau` | PROGRESS, from the title or the bar |
 | `src/shared/Stages.luau` | Pure: what a new player sees yet |
-| `src/client/FirstView.luau` | A new player's toy dropping in, and the phone view of it |
+| `src/client/FirstView.luau` | A new player's toy dropping in, its phone view and tapping hand |
+| `src/client/TapHand.luau` | The new player's tapping hand |
 | `src/client/Popups.luau` | The ticket and the marquee |
 | `src/shared/Notices.luau` | Every kind of pop-up, as data |
 | `src/shared/Badges.luau` | Which badge shape goes behind an icon |
@@ -87,6 +86,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/shared/CoinFlight.luau` | Pure: their paths and counts |
 | `src/client/Prompts.luau` | Custom proximity prompts |
 | `src/client/PromptBody.luau` | Its motion |
+| `src/client/CardKit.luau` | A card's looks, from the SHOP's cards: starburst picture tile, full-width header, colors |
 | `src/client/PromptAnim.luau` | Its curves |
 | `src/shared/PromptStyles.luau` | Their look per object |
 | `src/client/KeyCap.luau` | The key that clicks down |

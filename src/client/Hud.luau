@@ -348,8 +348,8 @@ local function actions(): Panels.Actions
 	}
 end
 
--- PLAY at a play stand: the same as the PLAY button of that machine's ODDS window
-function Hud.playStand(play: string)
+-- PLAY at a toy machine: the same as the PLAY button of that machine's ODDS window
+function Hud.playMachine(play: string)
 	if not state or state.playing then
 		return
 	end
@@ -424,6 +424,9 @@ function Hud.openMenu()
 			send("titlePlay") -- for the funnels
 			closeMenu(true)
 		else
+			if choice == "changelog" then
+				send("seenNews")
+			end
 			Hud.open(if choice == "prizes" then "machine" else choice)
 		end
 	end)
@@ -693,6 +696,11 @@ function Hud.banner(data: { [string]: any })
 	Popups.banner(data)
 end
 
+-- The toy on the pad has broken: its health bar says so (ToyHud), in place of a pop-up. See ToyHud.Break.
+function Hud.smashed(info: ToyHud.Break)
+	toyHud.smashed(info)
+end
+
 -- Where a worker's news is drawn and what it flies into (client/WorkerNews): the layer, the screen's
 -- UIScale, whether it is the phone layout, and the coin counter or the ITEMS button. Nil while a window,
 -- a machine or a conversation has the screen.
@@ -711,6 +719,11 @@ function Hud.newsSpot(kind: string): (GuiObject?, number, boolean, GuiObject?)
 end
 
 -- selling -----------------------------------------------------------------------
+
+-- the coins in the last state from the server
+function Hud.coins(): number
+	return if state then state.coins else 0
+end
 
 -- A sale of `earned` coins, leaving `total`; `size` is how big a show it gets (CoinFlight.size) and
 -- `wait` the seconds before the first coin. With Reduce Motion or particles off, or the counter

@@ -182,8 +182,8 @@ Builds.Gear = { claw = "bench", magnet = "bench", core = "bench", frenzy = "benc
 
 -- which thing an object right under the room, or one level further down, belongs to -------------------
 local TOP = {
-	Sell = "sell", ClawMachine = "claw", TicketStand = "claw", MachineSign = "claw", DropMachine = "drop", CapsuleStand = "drop",
-	CannonMachine = "cannon", FuseStand = "cannon", WorkerChute = "chute", Conveyor = "rail", Upgrades = "bench", Shelves = "shelves",
+	Sell = "sell", ClawMachine = "claw", ClawStand = "claw", MachineSign = "claw", DropMachine = "drop", DropStand = "drop",
+	CannonMachine = "cannon", CannonStand = "cannon", WorkerChute = "chute", Conveyor = "rail", Upgrades = "bench", Shelves = "shelves",
 	Charms = "charms", KeeperShelf = "keepers", BlueprintTable = "blueprint",
 	Toy = "toy", -- what is on the pad: only ever held back, never bought
 }
