@@ -32,7 +32,7 @@ local images = write.images(shared, true)
 Arcade.tickets = true
 local game = Arcade.start()
 game.enter()
-game.player.DisplayName, game.player.Name = "Nathan", "nathan"
+game.player.DisplayName, game.player.Name = "nate", "nate"
 local Sessions = Mock.require(Arcade.server:FindFirstChild("Sessions"))
 local Layout = shared("MapLayout")
 
@@ -116,8 +116,14 @@ end
 -- one picture for each stage
 local views = {
 	far = { at(38, -62), V.new(1, 0, out * -0.42).Unit },
-	mid = { at(46, -8), V.new(0.14, 0, -out).Unit },
-	near = { at(24, 0), V.new(0, 0, -out) },
+	mid = { at(25, -2), V.new(0.14, 0, -out).Unit },
+	near = { at(18, 0), V.new(0, 0, -out) },
+	-- along your own front, where its pillars and sign stand between you and the arch
+	side = { at(14, -34), V.new(1, 0, out * -0.3).Unit },
+	-- the other places to see the whole hall's cards from: an end, its middle, the far side
+	["end"] = { V.new(-185, 3, 0), V.new(1, 0, 0.04).Unit },
+	middle = { V.new(0, 3, side * 14), V.new(0.55, 0, -side).Unit },
+	across = { V.new(70, 3, -side * 40), V.new(-0.75, 0, side * 0.66).Unit },
 }
 
 -- the new player's tapping hand points at a toy this walk has left behind

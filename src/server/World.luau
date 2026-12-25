@@ -49,6 +49,7 @@ local Statues = require(script.Parent.Statues)
 local Surfaces = require(script.Parent.Surfaces)
 local WallSigns = require(script.Parent.WallSigns)
 local WinterShell = require(script.Parent.WinterShell)
+local MemorySwitches = require(game:GetService("ReplicatedStorage").Shared.MemorySwitches)
 
 local World = {}
 
@@ -717,7 +718,9 @@ function World.build(empty: boolean?): ({ Plot }, Hall)
 			World.furnish(plots[i])
 		end
 	end
-	WinterShell.build(hall.model) -- last: it lies round everything else
+	if not MemorySwitches.skip("winter") then
+		WinterShell.build(hall.model) -- last: it lies round everything else
+	end
 	return plots, hall
 end
 

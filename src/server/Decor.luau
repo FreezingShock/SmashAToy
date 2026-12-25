@@ -9,6 +9,7 @@ local Winter = require(Shared.Winter)
 local Center = require(Shared.Models.Props.Center)
 local ModelLoader = require(script.Parent.ModelLoader)
 local ToyView = require(script.Parent.ToyView)
+local MemorySwitches = require(game:GetService("ReplicatedStorage").Shared.MemorySwitches)
 
 local Decor = {}
 
@@ -84,6 +85,9 @@ local function centerpiece(parent: Instance)
 end
 
 function Decor.hall(hall: Instance)
+	if MemorySwitches.skip("decor") then
+		return
+	end
 	local parent = folder(hall, "Decor")
 	for _, at in DecorLayout.hall() do
 		place(parent, at.id, frameOf(at.x, at.y, at.z, at.yaw))
@@ -102,6 +106,9 @@ end
 -- Call again after the room changes size: the walls move and the dressing with them.
 function Decor.room(parent: Instance, origin: CFrame, level: number)
 	parent:ClearAllChildren()
+	if MemorySwitches.skip("decor") then
+		return
+	end
 	for _, at in DecorLayout.room(level) do
 		place(parent, at.id, origin * frameOf(at.x, at.y, at.z, at.yaw))
 	end

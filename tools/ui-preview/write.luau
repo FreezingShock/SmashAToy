@@ -115,7 +115,9 @@ function Write.gui(object: any): any
 		return node
 	end
 	for _, child in object:GetChildren() do
-		table.insert(node.children, Write.gui(child))
+		if child.ClassName ~= "ParticleEmitter2D" then -- the previewer draws none
+			table.insert(node.children, Write.gui(child))
+		end
 	end
 	return node
 end

@@ -87,6 +87,7 @@ local root: Frame
 local layer: Frame? = nil -- everything that is rebuilt when the layout changes
 local hud: Frame, windows: Frame
 local overlay: Frame -- what opens over the coins too: a phone's player list
+local under: Frame -- under the chat and the menu tray, over the rest of the play screen: what flies about
 local purse: Frame -- the top right corner, which also shows while coins fly to it
 local gearRoot: GuiObject
 local menuRoot: Frame?
@@ -722,11 +723,11 @@ function Hud.smashed(info: ToyHud.Break)
 end
 
 -- Where a worker's news is drawn and what it flies into (client/WorkerNews): the layer, the screen's
--- UIScale, whether it is the phone layout, and the coin counter or the ITEMS button. Nil while a window,
--- a machine or a conversation has the screen.
-function Hud.newsSpot(kind: string): (GuiObject?, number, boolean, GuiObject?)
+-- UIScale, whether it is the phone layout, the coin counter or the ITEMS button, and what is open over
+-- the layer, to rest beside. Nil while a window, a machine or a conversation has the screen.
+function Hud.newsSpot(kind: string): (GuiObject?, number, boolean, GuiObject?, { GuiObject })
 	if not state or not hud.Visible then
-		return nil, 1, compact, nil
+		return nil, 1, compact, nil, {}
 	end
 	local target: GuiObject? = purse:FindFirstChild("Coins") :: any
 	if kind == "items" then
@@ -735,7 +736,15 @@ function Hud.newsSpot(kind: string): (GuiObject?, number, boolean, GuiObject?)
 			target = button
 		end
 	end
-	return overlay, scaler.Scale, compact, target or purse
+	local over: { GuiObject } = {}
+	if dockRoot.Visible then
+		table.insert(over, dockRoot)
+	end
+	local chat = Chat.panel()
+	if chat then
+		table.insert(over, chat)
+	end
+	return under, scaler.Scale, compact, target or purse, over
 end
 
 -- selling -----------------------------------------------------------------------
@@ -964,6 +973,8 @@ local function build()
 
 	Sprint.make(hud, layout)
 	overlay = Ui.clear({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 29, Parent = page })
+	under = Ui.clear({ Name = "Under", Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = hud })
+	side.root.ZIndex = 5 -- with the chat, over what flies about
 	Leaderboard.make(hud, layout, overlay)
 	chatOpen = false
 	Chat.onOpen = function(open: boolean)

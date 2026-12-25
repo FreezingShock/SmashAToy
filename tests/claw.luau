@@ -203,9 +203,22 @@ local cost = claw.last.aim.fee
 check(coins() == 100, "nothing is taken before a toy is grabbed")
 Mock.step(1)
 do
-	local at = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin"):PointToObjectSpace(claw:find("Trolley").Position)
-	local start = Config.Claw.Start
-	check(math.abs(at.X - start.x) < 0.15 and math.abs(at.Z - start.z) < 0.15, "the claw glides in over the toys by itself")
+	-- the real claw hangs over whichever toy is lit, and is still by the time it can be judged
+	local origin = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin")
+	local toys = claw.pit.toys
+	local function over(toy: any): boolean
+		local at = origin:PointToObjectSpace(claw:find("Trolley").Position)
+		return math.abs(at.X - toy.x) < 0.1 and math.abs(at.Z - toy.z) < 0.1
+	end
+	local lit = load("Claw").favorite(toys)
+	check(over(toys[lit]), "the claw glides over the lit toy by itself")
+	for _, index in { 1, 13, 6 } do
+		claw:steer(toys[index].x, toys[index].z)
+		Mock.step(1)
+		check(over(toys[index]), "and goes along to another")
+	end
+	claw:steer(toys[lit].x, toys[lit].z)
+	Mock.step(1)
 end
 -- nothing can be picked that is not a toy of the machine
 for _, bad in { 0, 99, 1.5, "1" } do
