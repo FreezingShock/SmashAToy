@@ -781,8 +781,10 @@ do
 	local gui = playerGui:FindFirstChild("FactoryHud")
 	-- one long boost and two short ones, part way down their rings
 	state.store = table.clone(state.store)
-	state.store.boosts = { double = 14 * 3600 + 13 * 60, power = 23 * 60, quick = 41 }
-	state.store.full = { double = 16 * 3600, power = 30 * 60, quick = 30 * 60 }
+	state.store.boosts = { double = 14 * 3600 + 13 * 60, power = 23 * 60, luck = 41 }
+	state.store.full = { double = 16 * 3600, power = 30 * 60, luck = 30 * 60 }
+	state.store.charges = { nuke = 2, frenzy = 1 }
+	state.cannonTier = 1
 	Hud.setState(state)
 	Mock.step(0.5)
 	Hud.toast("Your progress is saved.", "good")
@@ -819,7 +821,7 @@ do
 	tip("tip-menu", "Side_book", { 118, 315, 92, 92 })
 	tip("tip-coins", "Coins", { 1032, 16, 230, 60 })
 	tip("tip-core", "CoreLegendary", { 1100, 151, 91, 26 })
-	tip("tip-boost", "Boost_power", { 1142, 230, 56, 72 })
+	tip("tip-boost", "Boost_power", { 858, 250, 150, 42 })
 	tip("tip-weapon", "Slot_saw", { 570, 636, 66, 66 })
 	tip("tip-toy", "Ticket", { 330, 14, 625, 96 }, "ToyHealth")
 	-- the guide card with its drawer open

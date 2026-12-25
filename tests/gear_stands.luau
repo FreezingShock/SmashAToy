@@ -182,9 +182,8 @@ do
 		local x, y = hung.X + face.Position.X.Offset, hung.Y + face.Position.Y.Offset
 		local edge = x - size.X.Offset / 2 + 4 -- it sways
 		check(edge > Mock.require(Arcade.client:FindFirstChild("Hud")).menuEdge(), `turned {degrees}: the card's left edge is at {edge}`)
-		local across, down = Mock.require(Arcade.client:FindFirstChild("Hud")).purseEdge()
-		local top = y - size.Y.Offset / 2
-		check(edge + size.X.Offset - 8 <= 1280 - across or top >= down - 1, `turned {degrees}: the card's top is at {top}`)
+		local across = Mock.require(Arcade.client:FindFirstChild("Hud")).purseEdge()
+		check(edge + size.X.Offset - 8 <= 1280 - across + 1, `turned {degrees}: the card is under the counts, its right edge at {edge + size.X.Offset - 8}`)
 		local wide, high = Mock.require(Arcade.client:FindFirstChild("Leaderboard")).reach()
 		check(edge + size.X.Offset - 8 <= 1280 - wide or y + size.Y.Offset / 2 <= 720 - high + 1, `turned {degrees}: it stands over the player list`)
 		-- its pointer is on the side its thing is on
