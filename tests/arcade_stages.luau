@@ -98,7 +98,7 @@ end
 for _, bad in { 7, "nope", {}, 0 / 0 } :: { any } do
 	game.toServer:FireServer("upgradeArcade", bad)
 end
-saved.coins = 1e6
+saved.coins = 1e8
 saved.built.shelves = nil
 game.toServer:FireServer("upgradeArcade", "collection")
 Mock.step(0.3)

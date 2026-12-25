@@ -382,7 +382,7 @@ do
 	check(not Economy.RoomExpansions.open, "room expansions are switched off for now")
 	Economy.RoomExpansions.open = true -- the rest keeps the switched-off code working
 	rejoin(function(data)
-		data.coins = 100000
+		data.coins = 1e7
 	end)
 	local function toyOffset()
 		local toy = plot:FindFirstChild("Toy")

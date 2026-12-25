@@ -58,6 +58,6 @@ check(short("mini_nuke") == "5 bombs" and short("nuke_three") == "15 bombs", "bo
 -- Roblox: a luck item says in numbers what it changes, before it can be bought from its card
 local odds = `{Traits.share(2)}%, not {Traits.share(1)}%`
 check(string.find(Store.get("boost_luck").about, odds, 1, true) and string.find(whole("boost_luck"), odds, 1, true), "luck shows both chances")
-check(whole("first_smash") == "New weapon: Pogo Driller | Coins: 4,000 | For 1 hour: x2 coins", "a kit names each thing and how long")
+check(whole("first_smash") == "New weapon: Pogo Driller | Coins: 40,000 | For 1 hour: x2 coins", "a kit names each thing and how long")
 
 print(`OK: {count} checks`)

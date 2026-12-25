@@ -465,14 +465,14 @@ check(not named("ForFriend") and Store.giftStatus(Store.get("coins_1"), { passes
 local before = state().coins
 buyNow("first_smash")
 local after = state()
-check(after.coins == before + 4000 and after.tools.drill, "a test purchase gives coins and the tool")
+check(after.coins == before + 40000 and after.tools.drill, "a test purchase gives coins and the tool")
 local topped = after.store.boosts.double -- a number, since the mock hands over the server's own table
 check(topped > double, "boost time adds up")
 toServer:FireServer("buyRobux", "first_smash")
 toServer:FireServer("buyRobux", "unlimited_bag")
 toServer:FireServer("buyRobux", { "coins_6" })
 toServer:FireServer("buyRobux", "nonsense")
-check(state().coins == before + 4000, "made-up and used-up requests do nothing")
+check(state().coins == before + 40000, "made-up and used-up requests do nothing")
 
 -- the coin menu: every card can be described
 menu("upgrades")
