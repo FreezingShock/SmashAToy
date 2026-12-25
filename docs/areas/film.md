@@ -36,6 +36,8 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - The room changes under the cameras: winter put candy canes at the pad's corners and snowflakes over it. Run `tools/film/preview` on the shots before a night of filming.
 - `Prompts.update` turns the prompts back on every frame; only `Prompts.setHidden` keeps them away.
 - A new player's Arcade is empty now. A state that needs a machine says so in `built`.
+- Studio records only its own sound, but low (about -33 dB): the page video lifts each cut with `"sound": 2.2`. Silence at the start of a take proves that no music of the user's got in.
+- What the claw rolls is luck. Look at the prize before cutting a story on it: the page video's roll was a Common toy, so its reveal comes from the Toy Cannon's take.
 - Plan cuts from the half-size copies (`takes.py`); the finals come from the PC and fall on the same moments.
 - The magenta slate gives each take its exact zero. Log times only find the right slate.
 - Hugging Face's normal download makes symbolic links, which Windows refuses without Developer Mode. Download with `local_dir` and load from that folder.
