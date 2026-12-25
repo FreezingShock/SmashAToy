@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local GlowLooks = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GlowLooks"))
 local Rarity = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rarity"))
 local Store = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Store"))
+local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
 local Styles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PromptStyles"))
 local Anim = require(script.Parent.PromptAnim)
 local Art = require(script.Parent.Art)
@@ -299,7 +300,7 @@ local function build(prompt: ProximityPrompt): View
 	local gui: BillboardGui = Ui.make("BillboardGui", {
 		Name = "Prompt",
 		Adornee = prompt.Parent,
-		Size = UDim2.fromOffset(620, 320),
+		Size = UDim2.fromOffset(620, 620), -- room to move a card up on a phone
 		StudsOffsetWorldSpace = Vector3.new(0, style.beaconLift, 0),
 		AlwaysOnTop = true,
 		LightInfluence = 0,
@@ -664,11 +665,30 @@ local function stackIndex(prompt: ProximityPrompt): number
 	return index
 end
 
+-- On a phone the guide card, the tool's name and the hotbar fill the bottom of the screen and draw over
+-- a card in the world, so the card is moved up clear of them. `lift` is where it hangs, in studs.
+local function clearOfHud(view: View, lift: number): number
+	local camera, at = Workspace.CurrentCamera, positionOf(view.prompt)
+	if not camera or not at or camera.ViewportSize.Y >= PHONE_HEIGHT then
+		return 0
+	end
+	local point = camera:WorldToViewportPoint(at + Vector3.new(0, lift, 0))
+	if point.Z <= 0 then
+		return 0
+	end
+	local screen = camera.ViewportSize
+	local layout = HudLayout.get(screen.X, screen.Y, UserInputService.TouchEnabled)
+	local floor = screen.Y - (layout.hint.bottom + layout.hint.height + layout.hint.saving) * layout.factor
+	local half = (view.height / 2 + 18) * view.body.base -- and the pointer under it
+	local up = math.min(0, floor - (point.Y + half))
+	return math.max(up, math.min(0, half + 4 - point.Y)) -- never off the top instead
+end
+
 local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean)
 	local prompt, style = view.prompt, view.style
 	local body = view.body
 	local before = body.open
-	PromptBody.step(body, dt, wantOpen, style, 0, -100 * stackIndex(prompt), view.holding ~= nil)
+	PromptBody.step(body, dt, wantOpen, style, 0, -100 * stackIndex(prompt) + clearOfHud(view, style.lift), view.holding ~= nil)
 	view.near = math.clamp(view.near + if wantNear then dt / 0.35 else -dt / 0.22, 0, 1)
 
 	-- A rarity machine can be reskinned while its prompt is on screen. Looking a few times a second is
