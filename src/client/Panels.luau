@@ -170,7 +170,7 @@ local function clear(parent: Instance)
 end
 
 -- for other windows, so they look like these
-Panels.kit = { notices = notices, frame = frame, closeAndCoins = closeAndCoins, scroller = scroller, clear = clear }
+Panels.kit = { dip = dip, notices = notices, frame = frame, closeAndCoins = closeAndCoins, scroller = scroller, clear = clear }
 
 -- settings ----------------------------------------------------------------------
 

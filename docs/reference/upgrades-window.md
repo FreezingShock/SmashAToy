@@ -2,7 +2,7 @@
 
 What coins buy: the UPGRADES menu, and the same gear standing in every Arcade. The Robux side is [shop](shop.md).
 
-What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): weapons, gear and workers in `src/client/Upgrades.luau`. Tiles on the left, the chosen thing on a podium (`UpgradeStage.luau`), its next level and price on the right. A level sends a wave of voxels over it; a tier takes it apart, spells the tier and rebuilds it. Both are the shared `Morph` animation (the effects card). The screen compares each state from the server with the last one to know what to play. Add a section to `Upgrades.Sections`; a new weapon needs nothing here, a new bag needs a shape in `src/shared/Models/BagModels.luau`, new gear needs a model in `src/shared/Models/GearModels.luau` and a line in `GearInfo.List` and `GEAR_ROWS`, a style in `MorphStyles` and a place in the Arcade (`gear` in `MapLayout.json`). Neither menu links to the other. The counters, the upgrades sign, the characters and the book all open UPGRADES.
+What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): weapons, gear and workers in `src/client/Upgrades.luau`. Tiles on the left, the chosen thing on a podium (`UpgradeStage.luau`), its next level and price on the right. On the weapon in the hand, the whole-tier button is a yellow MAX that buys every level the coins cover (Nate). A level sends a wave of voxels over it; a tier takes it apart, spells the tier and rebuilds it. Both are the shared `Morph` animation (the effects card). The screen compares each state from the server with the last one to know what to play. Add a section to `Upgrades.Sections`; a new weapon needs nothing here, a new bag needs a shape in `src/shared/Models/BagModels.luau`, new gear needs a model in `src/shared/Models/GearModels.luau` and a line in `GearInfo.List` and `GEAR_ROWS`, a style in `MorphStyles` and a place in the Arcade (`gear` in `MapLayout.json`). Neither menu links to the other. The counters, the upgrades sign, the characters and the book all open UPGRADES.
 
 ## Gear in the Arcade
 
@@ -16,7 +16,7 @@ The six gear upgrades also stand in every Arcade (Nate): on the door wall: a Wor
 
 ## The card you walk up to
 
-`src/client/UpgradeCard.luau` draws one card for the stands beside the claw machine, Toy Drop and the Toy Cannon, and for all six gear stands. A prompt with the attribute `UpgradeCard` (`claw`, `drop`, `cannon` or `gear:<id>`) opens it. Its picture, color band and face come from `CardKit`, shared with the PLAY cards and the shops' cards.
+`src/client/UpgradeCard.luau` draws one card for the stands beside the claw machine, Toy Drop and the Toy Cannon, and for all six gear stands. A prompt with the attribute `UpgradeCard` (`claw`, `drop`, `cannon` or `gear:<id>`) opens it. Its picture, color band and face come from `CardKit`, shared with the PLAY cards and the shops' cards. Its billboard grows with the screen's scale: Roblox leaves out any piece wholly outside a billboard, which no preview shows. While it is up the guide card steps aside (`Hud.guideAside`).
 
 - Nate's order (2026-12-23): the prompts' format without the icon, whole rarity labels, centered, and no hole where a part is missing.
 - Top to bottom: name with the steps done in the corner ("14/21"), label now and next (`Tag`), a bordered line for each number it changes, UPGRADE and MAX with their keys. No progress bar and no link at the bottom (Nate).

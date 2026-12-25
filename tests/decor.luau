@@ -127,7 +127,7 @@ for _, season in { "plain", "winter" } do
 		end
 		for _, room in Layout.rooms do
 			local pedestal = Layout.statuePedestals
-			local x0, x1, z0, z1 = footprint({ x = room.x, z = math.sign(room.z) * pedestal.z, w = pedestal.size, d = pedestal.size })
+			local x0, x1, z0, z1 = footprint({ x = room.x, z = math.sign(room.z) * pedestal.z, w = if room.x == 0 then pedestal.wide else pedestal.size, d = pedestal.size })
 			if not flat then
 				check(not over(b, x0, x1, z0, z1), `{b.id} {where} is clear of the pedestal at x {room.x}`)
 			end

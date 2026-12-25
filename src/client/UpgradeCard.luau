@@ -50,6 +50,7 @@ local STAND, GEAR = UpgradeStandModels.Wide / 2 + 0.2, 1.8 -- studs from the mid
 local RISE = 1.5 -- studs over the prompt that it points at
 local BODY = 60 -- pixels at each side of the player's middle it would rather not cover
 local STAY = 120 -- pixels better the other side must be before it changes sides, so it never hops back and forth
+local SPARE = 90 -- pixels of the billboard kept round the card: its picture, sway and burst
 local EDGE = 16
 local MAX_KEY, MAX_PAD = Enum.KeyCode.R, Enum.KeyCode.ButtonY
 
@@ -127,20 +128,11 @@ local function bonus(tier: number, stage: number): string
 	return `+{math.round((Pool.pay(Economy, tier, stage) - 1) * 100)}%`
 end
 
--- the chance of `rarity` or better from a machine of a level, 0 to 1
-local function atLeast(tier: number, stage: number, rarity: number): number
-	local sum = 0
-	for i, percent in Pool.odds(Economy, tier, stage, { luck = state ~= nil and state.luck ~= nil and state.luck.other > 1 }) do
-		sum += if i >= rarity then percent else 0
-	end
-	return sum / 100
-end
-
 -- the better odds: a new machine is about its own rarity, a stage about the one above
 local function odds(stop: any, tier: number, stage: number): Row
 	local rarity = math.min(if stop.tier > tier then stop.tier else stop.tier + 1, #Rarity.Order)
 	-- both sides of the arrow read the same way: percents, or counts when either is rarer than 1 in 100
-	local now, after = atLeast(tier, stage, rarity), atLeast(stop.tier, stop.stage, rarity)
+	local now, after = ClawPath.atLeast(state, tier, stage, rarity), ClawPath.atLeast(state, stop.tier, stop.stage, rarity)
 	local say = if math.min(now, after) < 0.01 then Pool.oneIn else Pool.said
 	local name = Rarity.Order[rarity] .. (if rarity < #Rarity.Order then "+" else "")
 	return { name = name, now = say(now), next = say(after) }
@@ -154,10 +146,7 @@ local function gains(id: string, stop: any, tier: number, stage: number): { Row 
 	local rows: { Row } = { odds(stop, tier, stage) }
 	if stop.tier > tier then
 		if id == "claw" then
-			local function worth(at: number, level: number): string
-				return Ui.number(math.floor(Economy.ToyTiers[at].value * Pool.pay(Economy, at, level) + 0.5))
-			end
-			table.insert(rows, { name = "Toy value", now = worth(tier, stage), next = worth(stop.tier, stop.stage), unit = "coins" })
+			table.insert(rows, { name = "Toy value", now = Ui.number(ClawPath.worth(tier, stage)), next = Ui.number(ClawPath.worth(stop.tier, stop.stage)), unit = "coins" })
 			table.insert(rows, { name = "Play cost", now = Ui.number(Pool.price(Economy, tier, stage)),
 				next = Ui.number(Pool.price(Economy, stop.tier, stop.stage)), unit = "coins", cost = true })
 		end
@@ -655,6 +644,14 @@ local function place(card: Card, dt: number)
 	card.y += (y - card.y) * follow
 	gui.StudsOffset = Vector3.new(card.reach * card.turned, 0, 0)
 	scale.Scale = zoom
+	-- Roblox leaves out every piece that lies wholly outside the billboard, even when it does not clip. The card is
+	-- drawn at the screen's scale and pushed sideways, so on a big screen its right end was out: no keys, no count
+	local across = (math.abs(card.x) + half + SPARE) * 2 * zoom
+	local down = (math.abs(card.y) + tall / 2 + SPARE) * 2 * zoom
+	local held = gui.Size
+	if held.X.Offset < across or held.Y.Offset < down then
+		gui.Size = UDim2.fromOffset(math.max(held.X.Offset, math.ceil(across / 200) * 200), math.max(held.Y.Offset, math.ceil(down / 200) * 200))
+	end
 end
 
 local function make(id: string, prompt: ProximityPrompt): Card
@@ -722,6 +719,7 @@ function UpgradeCard.update(dt: number)
 			card.art.spin(card.body.age)
 		end
 	end
+	Hud.guideAside(open ~= nil)
 	Prompts.setCarded(if open then open.prompt else nil)
 end
 

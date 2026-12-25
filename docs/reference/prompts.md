@@ -87,3 +87,4 @@ without the animation.
 - Other players' rooms and unclaimed rooms show nothing.
 - At most four beacons, the nearest first.
 - No beacons at all while any card is up: a nearer beacon would draw over it.
+- On a phone a card is moved up in screen pixels so the guide card and hotbar (`HudLayout`) never cover it.

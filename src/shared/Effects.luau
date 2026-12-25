@@ -591,6 +591,27 @@ Effects.Screen = {
 	},
 } :: { [string]: { Layer } }
 
+-- The Prismatic Chest (client/PrismShow): every layer comes in the seven colors at once, so none is ever picked
+Effects.Prism = { { 255, 78, 98 }, { 255, 152, 52 }, { 255, 226, 70 }, { 96, 255, 120 }, { 70, 232, 255 }, { 92, 130, 255 }, { 214, 104, 255 } }
+do
+	local burst: { Layer }, rain: { Layer } = {
+		{ sprite = "glow", n = 1, life = 0.5, speed = { 0, 0 }, size = { 200, 620 }, tint = "white", flash = true },
+	}, {}
+	for i, color in Effects.Prism do
+		local way = (i - 0.5) / 7 * 360
+		-- a jet of shards out of the chest for each color, with its own direction, going round
+		table.insert(burst, { sprite = "cube", n = 7, life = 1.5, speed = { 420, 1250 }, size = { 30, 8 }, tint = color, spin = 420, pull = 420, delay = i * 0.045,
+			spots = { n = 1, out = 20, start = way }, spread = 24 })
+		table.insert(burst, { sprite = "streak", n = 3, life = 0.6, speed = { 700, 1500 }, size = { 64, 10 }, tint = color, along = true, delay = i * 0.045,
+			spots = { n = 1, out = 30, start = way }, spread = 16 })
+		table.insert(burst, { sprite = "star", n = 3, life = 1.7, speed = { 160, 620 }, size = { 0, 44, 0 }, fade = { 0, 0, 1 }, tint = color, spin = 200, delay = 0.2 })
+		-- and splinters of it falling past the whole screen
+		table.insert(rain, { sprite = if i % 2 == 0 then "cube" else "star", n = 1, life = 2.6, speed = { 20, 90 }, size = { 22, 12 }, tint = color, spin = 260, pull = 230,
+			spots = { n = 2, line = { -620, 380, 620, 380 } } })
+	end
+	Effects.Screen.prism_burst, Effects.Screen.prism_rain = burst, rain
+end
+
 -- the name of a rarity's own effect, in both lists
 function Effects.reveal(rarity: string): string
 	return "reveal_" .. string.lower(rarity)

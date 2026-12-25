@@ -1,5 +1,5 @@
 -- The eleven timed rewards (shared/Rewards) as models: loose coins, stacks, a crate, a truck, then a chest for
--- every rarity. In the pieces of ToolModels, with the front towards -Z and the feet at y 0.
+-- every rarity and the Prismatic Chest of the seventh day (shared/Daily). In the pieces of ToolModels, with the front towards -Z and the feet at y 0.
 --   RewardModels.get("royal") -> { parts, hinge }
 -- Pieces with `lid` turn about the hinge when it opens; the rest stands still. `heap` marks the coins and
 -- gems that are only seen once it is open.
@@ -14,6 +14,8 @@ type Color = { number }
 
 local GOLD, AMBER, PALE = { 255, 200, 52 }, { 226, 146, 24 }, { 255, 234, 140 }
 local INK, WHITE = { 38, 32, 60 }, { 250, 250, 255 }
+-- the seven colors of the Prismatic Chest, in the order of a rainbow
+local PRISM = { { 255, 78, 98 }, { 255, 152, 52 }, { 255, 226, 70 }, { 96, 255, 120 }, { 70, 232, 255 }, { 92, 130, 255 }, { 214, 104, 255 } }
 local GEMS = { { 255, 72, 110 }, { 64, 214, 255 }, { 120, 255, 120 }, { 206, 110, 255 } }
 
 local function mix(a: Color, b: Color, share: number): Color
@@ -509,9 +511,45 @@ local LOOKS: { [string]: Look } = {
 	},
 }
 
+-- the seventh day's: midnight glass and pearl, with the rainbow breaking out of it
+LOOKS.prism = {
+	body = { 46, 34, 98 }, plank = { 62, 46, 126 }, metal = { 196, 206, 238 }, shine = { 238, 242, 252 }, inside = { 120, 90, 220 },
+	gem = { 236, 250, 255 }, neon = true, gems = 10,
+	extras = function(kit, w, d, h, top)
+		for i, color in PRISM do
+			local x = (i - 4) * 0.62
+			if math.abs(i - 4) > 0 then -- a band of light down the front for each color, the lock in the middle
+				kit.box(0.4, h - 0.5, 0.12, x, FOOT + h / 2 + 0.05, -d / 2 - 0.06, color, { neon = true })
+				kit.box(0.4, 0.16, 0.14, x, FOOT + h - 0.32, -d / 2 - 0.07, mix(color, WHITE, 0.6), { neon = true })
+			end
+			-- and a crystal of it growing out of the ground, tallest at the sides
+			local side = if i % 2 == 0 then 1 else -1
+			local out = w / 2 + 0.25 + (i // 2) * 0.28
+			local tall = 1.9 - (i // 2) * 0.36
+			kit.box(0.46, tall, 0.46, side * out, tall * 0.42, -0.9 + (i % 3) * 0.55, color, { rot = { 0, 45, -side * (14 + i * 4) }, neon = i % 3 == 0 })
+			kit.box(0.2, tall * 1.05, 0.2, side * out, tall * 0.44, -1.12 + (i % 3) * 0.55, mix(color, WHITE, 0.7), { rot = { 0, 45, -side * (14 + i * 4) }, neon = true })
+			-- splinters hanging in the air round it
+			local a = i / 7 * math.pi * 2
+			kit.box(0.22, 0.42, 0.22, math.cos(a) * (w / 2 + 1), top + 0.5 + math.sin(a) * 1.5, 0.5, color, { rot = { 20, 45, i * 31 }, neon = true })
+		end
+		kit.box(w + 1.2, 0.12, d + 0.9, 0, 0.02, 0, { 88, 66, 170 })
+	end,
+	crest = function(kit, w, _, top)
+		-- a fan of seven crystals, the middle one a great clear diamond
+		for i, color in PRISM do
+			local off = i - 4
+			local tall = 1.75 - math.abs(off) * 0.28
+			kit.box(0.42, tall, 0.42, off * 0.44, top + tall * 0.36 - math.abs(off) * 0.05, 0.15, color, { rot = { 0, 45, -off * 14 }, neon = i % 2 == 0 })
+			kit.box(0.17, tall * 1.04, 0.17, off * 0.44, top + tall * 0.38 - math.abs(off) * 0.05, -0.1, mix(color, WHITE, 0.65), { rot = { 0, 45, -off * 14 }, neon = true })
+			kit.box(w / 7 - 0.1, 0.12, 0.5, off * (w / 7), top - 0.12, -0.35, color, { neon = true })
+		end
+		kit.gem(0, top + 0.5, -0.5, 0.86, { 232, 250, 255 })
+	end,
+}
+
 local BUILD: { [string]: () -> Model } = { change = change, stacks = stacks, crate = crate, truck = truck }
 
--- `id` is a stage's of shared/Rewards
+-- `id` is a stage's of shared/Rewards, or a day's `model` of shared/Daily
 function RewardModels.get(id: string): Model
 	local build = BUILD[id]
 	return if build then build() else chest(assert(LOOKS[id], `no reward model "{id}"`))

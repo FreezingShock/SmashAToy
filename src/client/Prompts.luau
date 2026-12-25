@@ -11,6 +11,8 @@ local Workspace = game:GetService("Workspace")
 
 local GlowLooks = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GlowLooks"))
 local Rarity = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rarity"))
+local Store = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Store"))
+local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
 local Styles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PromptStyles"))
 local Anim = require(script.Parent.PromptAnim)
 local Art = require(script.Parent.Art)
@@ -39,13 +41,14 @@ local KEY, GAP = 44, 8 -- the keycap right of its button
 local FACE_H = 38
 local PRICE_W = 96 -- a card with a price on its buttons is wider
 local PRICE_MAX = 112 -- how far a plate grows for a long price
-local BAND = 60 -- a shop card (PromptShop) has a big price this tall between the name and the buttons
+local BAND = 66 -- a shop card (PromptShop) has a big price this tall between the name and the buttons
 local HEADER = 40 -- the name's band across the top of the card
 local ART, SHOP_ART = 80, 92 -- the picture's starburst tile, hanging off the card's left edge
 local ART_REACH = 0.57 -- of its size: how far the tilted, wobbling tile gets from its middle
 local PHONE_HEIGHT, PHONE_SIZE = 500, 0.82 -- a screen lower than this gets the card this much smaller
 -- what a press at a machine spends, by the card's style, for the count on its button (PromptHave)
 local SPENDS = { claw = "ticket", capsule = "capsule", fuse = "fuse" }
+local ROBUX_SIZE = 26 -- the Robux sign fills its font box, so it is set smaller than the figures beside it
 local BUTTON_TRAVEL = 6 -- how far the action button sinks with its key
 -- several prompts as rows of one card (PromptGroup): one column of buttons, one of keys
 local ROW_Y, ROW_PITCH = 48, 50
@@ -297,7 +300,7 @@ local function build(prompt: ProximityPrompt): View
 	local gui: BillboardGui = Ui.make("BillboardGui", {
 		Name = "Prompt",
 		Adornee = prompt.Parent,
-		Size = UDim2.fromOffset(620, 320),
+		Size = UDim2.fromOffset(620, 620), -- room to move a card up on a phone
 		StudsOffsetWorldSpace = Vector3.new(0, style.beaconLift, 0),
 		AlwaysOnTop = true,
 		LightInfluence = 0,
@@ -510,19 +513,23 @@ local function build(prompt: ProximityPrompt): View
 	-- a shop card's price, big enough to read across the aisle, and what it means under it
 	local big: ((ProximityPrompt) -> ())? = nil
 	if shop then
-		local well = Ui.clear({ Name = "BigPrice", Position = UDim2.fromOffset(MARGIN, 43), Size = UDim2.fromOffset(cardW - MARGIN * 2, BAND),
+		local well = Ui.clear({ Name = "BigPrice", Position = UDim2.fromOffset(MARGIN, 49), Size = UDim2.fromOffset(cardW - MARGIN * 2, BAND),
 			ZIndex = 3, Parent = card })
 		local amount, set, value = Amount.new(well, { unit = "coins", size = 38, icon = 36, align = Enum.HorizontalAlignment.Center,
 			props = { Name = "Value", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 32), ZIndex = 4 } })
 		value.ZIndex = 4
 		Theme.outline(value, nil, 0.1)
-		local note = Ui.text({ Name = "Note", Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 20),
+		local note = Ui.text({ Name = "Note", Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 20),
 			FontFace = Theme.Fonts.button, TextSize = 19, TextColor3 = C.text, TextWrapped = false, ZIndex = 4, Parent = well })
 		Theme.outline(note, nil, 0.1)
 		big = function(lead: ProximityPrompt)
 			local price, status = lead:GetAttribute("ShopBig"), lead:GetAttribute("ShopStatus")
-			set(if price then Ui.number(price) else status or "", if price then "coins" else "")
-			value.TextColor3 = if lead:GetAttribute("ShopRobux") then C.text elseif not price then C.neon elseif lead:GetAttribute("ShopAfford") ~= false then C.green else C.red
+			local words = status or ""
+			if lead:GetAttribute("ShopRobux") then
+				words = string.gsub(words, Store.Robux, `<font size="{ROBUX_SIZE}">{Store.Robux}</font> `)
+			end
+			set(if price then Ui.number(price) else words, if price then "coins" else "")
+			value.TextColor3 = if lead:GetAttribute("ShopRobux") then C.green elseif not price then C.neon elseif lead:GetAttribute("ShopAfford") ~= false then C.green else C.red
 			note.Text = lead:GetAttribute("ShopNote") or ""
 			amount.Visible = true
 		end
@@ -658,11 +665,30 @@ local function stackIndex(prompt: ProximityPrompt): number
 	return index
 end
 
+-- On a phone the guide card, the tool's name and the hotbar fill the bottom of the screen and draw over
+-- a card in the world, so the card is moved up clear of them. `lift` is where it hangs, in studs.
+local function clearOfHud(view: View, lift: number): number
+	local camera, at = Workspace.CurrentCamera, positionOf(view.prompt)
+	if not camera or not at or camera.ViewportSize.Y >= PHONE_HEIGHT then
+		return 0
+	end
+	local point = camera:WorldToViewportPoint(at + Vector3.new(0, lift, 0))
+	if point.Z <= 0 then
+		return 0
+	end
+	local screen = camera.ViewportSize
+	local layout = HudLayout.get(screen.X, screen.Y, UserInputService.TouchEnabled)
+	local floor = screen.Y - (layout.hint.bottom + layout.hint.height + layout.hint.saving) * layout.factor
+	local half = (view.height / 2 + 18) * view.body.base -- and the pointer under it
+	local up = math.min(0, floor - (point.Y + half))
+	return math.max(up, math.min(0, half + 4 - point.Y)) -- never off the top instead
+end
+
 local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean)
 	local prompt, style = view.prompt, view.style
 	local body = view.body
 	local before = body.open
-	PromptBody.step(body, dt, wantOpen, style, 0, -100 * stackIndex(prompt), view.holding ~= nil)
+	PromptBody.step(body, dt, wantOpen, style, 0, -100 * stackIndex(prompt) + clearOfHud(view, style.lift), view.holding ~= nil)
 	view.near = math.clamp(view.near + if wantNear then dt / 0.35 else -dt / 0.22, 0, 1)
 
 	-- A rarity machine can be reskinned while its prompt is on screen. Looking a few times a second is
