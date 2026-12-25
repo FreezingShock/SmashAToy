@@ -1,5 +1,5 @@
-# The rebalanced machines
+# The rebalanced economy: bigger coins, dearer machines
 - Area: economy
 - Needs: desktop, phone
-- Do: a fresh save; play the claw, upgrade it twice, then look at the UPGRADE cards of Toy Drop and the Toy Cannon
-- Look for: play prices and stage prices fit their buttons, a new player is never stuck short of a play, and the first Uncommon machine comes within a few minutes
+- Do: a fresh save: smash the free toy, sell, play the claw and upgrade it twice; then a save from before the change: note its coins first
+- Look for: toys sell for thousands early on; machine, stage and play prices and coin counts in the millions fit their buttons, tags and the coin counter; the old save's coins are ten times what they were, once; a new player reaches the Uncommon machine in a few minutes

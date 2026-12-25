@@ -8,7 +8,7 @@ Pay, pick the toy you want, watch the claw go to it, see what the dice do to it,
 
 ## Start
 
-A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain Common takes about two hits), parts magnet level 3 and a paper sack that holds 450 parts, two Common toys (`Economy.Start`, `Economy.Upgrades.bag`). The free first toy is Sir Quackers, which takes about 7 hits, and the first Common won from the claw about 5 (`shared/Starter`). A save below that is raised to the hammer and magnet levels and gets no coins. Starting levels never count toward the store's decorations.
+A new player has 500 coins, 3 claw tickets, a Steel hammer (level 4, so a plain Common takes about two hits), parts magnet level 3 and a paper sack that holds 450 parts, two Common toys (`Economy.Start`, `Economy.Upgrades.bag`). The free first toy is Sir Quackers, which takes about 7 hits, and the first Common won from the claw about 5 (`shared/Starter`). A save below that is raised to the hammer and magnet levels and gets no coins. Starting levels never count toward the store's decorations.
 
 ## Claw
 
@@ -35,7 +35,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 - A hidden Core holds 20% of the toy's value and pays 2.5 times that (`Economy.CoreBonus`), so finishing pays. A bagged Core can drop a claw ticket: 35% Common, then 40, 46, 54, 62, 72 and 85% Divine.
 - Claw tickets: one is a free play on the newest machine, used automatically. A save starts with 3 and gets one every 3 minutes in the game, every minute with Roblox Plus or the older Premium. Never sold.
 - Capsules: one is a drop at Toy Drop ([card](../areas/drop.md)). A save starts with 2 and gets one for every third toy the player smashes, up to 99. Never sold.
-- Fuses: one is a round at the Toy Cannon ([card](../areas/cannon.md)), built for 44,000 coins once the claw machine is Mythic. Three come with it, then one for every frenzy started, up to 99. Never sold.
+- Fuses: one is a round at the Toy Cannon ([card](../areas/cannon.md)), built for 440,000 coins once the claw machine is Mythic. Three come with it, then one for every frenzy started, up to 99. Never sold.
 - Keepers ([card](../areas/toys.md#keepers)): four toys bought for 50,000 to 1.5 million coins that rebuild 60 seconds after each smash and pay 25% of a plain toy. `python design/economy_sim.py --keepers`.
 - The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. The 17 bags hold 450 to 80,000 parts, each about 1.4 times the last and about 2 times its price, 200 coins to 14 million (Nate). VIP's holds 25% and the members' 15% more than the best bag bought; the Infinite Black Hole pass never fills. Selling happens at the counter in your own plot.
 
@@ -57,7 +57,7 @@ Arcade parts have five looks ([card](../areas/arcade_looks.md)), all Cosmic at a
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py --quick`, 2026-12-25 rebalance, simulated, not played): an average player buys the first upgrade at once, reaches the Uncommon machine in about 3 minutes, Rare in about 12, Epic 26, Legendary 50, Mythic 80, Divine in about 2.5 hours and has everything after about 6. A first rebirth takes about 4 hours, the next ones about 2.5 (`--rebirths`). `--levels` prints every level of all three machines: odds, average rarity, typical and average sale, play cost and profit. The script counts walking, frenzies, workers, Toy Drop, Toy Cannon and the collection book, but not double hits; walking times are assumed.
+Pacing (`design/economy_sim.py --quick`, 2026-12-25 rebalance, simulated, not played): an average player buys the first upgrade at once, reaches the Uncommon machine in about 3 to 5 minutes, Rare in about 10, Epic 25, Legendary 60, Mythic 100, Divine in about 3 hours and has everything after about 5. A first rebirth takes about 4 hours, the next ones about 2.5 (`--rebirths`). `--levels` prints every level of all three machines: odds, average rarity, typical and average sale, play cost and profit. The script counts walking, frenzies, workers, Toy Drop, Toy Cannon and the collection book, but not double hits; walking times are assumed.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 1%, Mythic 1.25%, Divine 1.5% (about +59% for all 63 toys; adding toys to a rarity lowers its share, so the whole set stays worth the same). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 
