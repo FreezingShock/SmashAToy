@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DealFacts = require(Shared:WaitForChild("DealFacts"))
 local DealSheet = require(Shared:WaitForChild("DealSheet"))
 local Store = require(Shared:WaitForChild("Store"))
 
@@ -21,7 +22,6 @@ local Meter = require(script.Parent.Meter)
 local Panorama = require(script.Parent.Panorama)
 local RewardsWindow = require(script.Parent.RewardsWindow)
 local ShopCart = require(script.Parent.ShopCart)
-local ShopItem = require(script.Parent.ShopItem)
 local Teleport = require(script.Parent.Teleport)
 local Theme = require(script.Parent.Theme)
 local Tooltip = require(script.Parent.Tooltip)
@@ -66,7 +66,7 @@ function PurchaseReveal.prizes(item: Store.Item, news: News): { LootReveal.Prize
 		table.insert(list, one)
 	end
 	if #list == 0 then
-		for i, perk in ShopItem.perks(item) do
+		for i, perk in DealFacts.panels(item, {}) do
 			table.insert(list, prize(perk, "perk_" .. i))
 		end
 	end

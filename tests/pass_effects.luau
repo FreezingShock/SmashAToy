@@ -18,21 +18,30 @@ local Tools, Rules, Store, Prestige = shared("Tools"), shared("Rules"), shared("
 
 -- Whoever changes the words of a pass has to look at what is measured below.
 local PROMISES = {
-	double_coins = "Every sale pays double, forever",
-	vip = "+25% on every sale, +25% on every hit, the Velvet Vault bag and a golden Arcade sign and arch",
-	titan_arms = "Every hit breaks 50% more",
-	quick_fuse = "Big tools recharge 50% faster",
-	mega_magnet = "Pick up parts from three times as far",
-	confetti_smash = "Every toy you finish bursts into confetti",
-	unlimited_bag = "A black hole on your back: a bag that never fills up",
-	rainbow_claw = "Your claw changes color as it moves",
-	roll_anywhere = "Play your machines from wherever you stand", -- measured in tests/roll_anywhere
+	double_coins = "x2 coins on every sale",
+	vip = "+25% coins, +25% power. Bigger bag, gold sign and arch",
+	titan_arms = "+50% power on every hit",
+	quick_fuse = "50% faster recharge for big tools",
+	mega_magnet = "x3 reach for picking up parts",
+	confetti_smash = "Confetti on every toy you finish",
+	unlimited_bag = "No limit. A bag that never fills up",
+	rainbow_claw = "Rainbow claw that changes color as it moves",
+	roll_anywhere = "Play anywhere on all your machines", -- measured in tests/roll_anywhere
 }
+-- as the shop writes it: the amounts, then the words after them
+local DealFacts = shared("DealFacts")
+local function promise(pass: any): string
+	local parts = {}
+	for _, fact in DealFacts.short(pass, {}) do
+		table.insert(parts, DealFacts.say(fact))
+	end
+	return table.concat(parts, ", ") .. (if string.match(pass.about, "^%l") then " " else ". ") .. pass.about
+end
 local sold = 0
 for _, pass in Store.Passes do
 	if not pass.soon then
 		sold += 1
-		check(PROMISES[pass.id] == pass.about, `{pass.id} now says "{pass.about}": measure that here, then write it down`)
+		check(PROMISES[pass.id] == promise(pass), `{pass.id} now says "{promise(pass)}": measure that here, then write it down`)
 	end
 end
 check(sold == 9, "nine passes promise something")
@@ -137,14 +146,16 @@ check(sign.TextColor3 ~= color and sign.TextColor3.R > 0.9 and sign.TextColor3.B
 -- the golden arch: a button in the Arcade that costs a VIP nothing and gives anybody else nothing ------
 do
 	local BuildPads = game_("BuildPads")
-	local function arches(): number
-		local n = 0
-		for _, part in me.plot.decor:GetDescendants() do
-			if part.Name == "Arch" and part:IsA("BasePart") then
+	local function arches(name: string?): number
+		local n, gold = 0, 0
+		local model = me.plot.decor:FindFirstChild(name or "Arch")
+		for _, part in if model then model:GetDescendants() else {} do
+			if part:IsA("BasePart") and part.Transparency < 0.98 then
 				n += 1
-				check(part.Color.R > 0.9 and part.Color.B < 0.4, "the arch is gold")
+				gold += if part.Color.R > 0.6 and part.Color.B < 0.4 then 1 else 0
 			end
 		end
+		check(n == 0 or gold > n * 0.6, `the {name or "arch"} is gold`)
 		return n
 	end
 	data.built.trim, data.built.arch = true, nil
@@ -155,6 +166,17 @@ do
 	own("vip")
 	check(BuildPads.buy(me, "arch") and arches() > 0 and data.coins == 1e9, "vip: the golden arch, for nothing")
 	Mock.step(8, 0.1) -- it builds itself, with confetti that is not counted below
+
+	-- and after it the golden stand, round their own statue across the belt
+	local pedestal = Mock.workspace.Factories.Hall.Pedestals["Pedestal" .. me.plot.index]
+	local plain = pedestal.Column.Color
+	check(arches("GoldStand") == 0, "no stand yet")
+	check(BuildPads.buy(me, "stand") and arches("GoldStand") > 0 and data.coins == 1e9, "vip: the golden stand, for nothing")
+	check(pedestal.Column.Color ~= plain and pedestal.Column.Color.R > 0.6 and pedestal.Column.Color.B < 0.2, "the pedestal is gilded")
+	game_("Statues").gild(me.plot.index, false)
+	check(pedestal.Column.Color == plain, "and goes back when the room is free")
+	game_("Statues").gild(me.plot.index, true)
+	Mock.step(8, 0.1)
 end
 
 -- the bags ------------------------------------------------------------------------------------------

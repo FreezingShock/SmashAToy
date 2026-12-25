@@ -26,7 +26,7 @@ local IDLE = {
 	[Enum.HumanoidRigType.R6] = "rbxassetid://180435571",
 }
 
-type Stand = { frame: CFrame, plate: TextLabel, statue: Model?, turn: number }
+type Stand = { frame: CFrame, model: Model, plate: TextLabel, plain: Color3, statue: Model?, turn: number, gold: { [any]: { any } }? }
 
 local stands: { [number]: Stand } = {}
 
@@ -83,7 +83,47 @@ local function pedestal(parent: Instance, room: number)
 	glow.Shadows = false
 	glow.Parent = top
 
-	stands[room] = { frame = frame, plate = label, statue = nil, turn = 0 }
+	stands[room] = { frame = frame, model = model, plate = label, plain = label.TextColor3, statue = nil, turn = 0, gold = nil }
+end
+
+-- what each part of a golden pedestal turns into (the Golden Stand, server/Gold has the rest)
+local GILDED: { [string]: { any } } = {
+	StepGlow = { Color3.fromRGB(255, 214, 72), Enum.Material.Neon },
+	Lip = { Color3.fromRGB(255, 214, 72), Enum.Material.Neon },
+	Corner = { Color3.fromRGB(255, 214, 72), Enum.Material.Neon },
+	Foot = { Color3.fromRGB(255, 200, 60), Enum.Material.Foil },
+	Column = { Color3.fromRGB(176, 118, 26), Enum.Material.Metal },
+}
+local GOLD_WORDS = Color3.fromRGB(255, 226, 120)
+
+-- turns a room's pedestal gold, and back to the Arcade's color
+function Statues.gild(room: number, on: boolean)
+	local stand = stands[room]
+	if not stand or (stand.gold ~= nil) == on then
+		return
+	end
+	if on then
+		local was: { [any]: { any } } = {}
+		for _, part in stand.model:GetDescendants() do
+			local look = GILDED[part.Name]
+			if part:IsA("BasePart") and look then
+				was[part] = { part.Color, part.Material }
+				part.Color, part.Material = look[1], look[2]
+			elseif part:IsA("SurfaceLight") then
+				was[part] = { part.Color }
+				part.Color = look and look[1] or GOLD_WORDS
+			end
+		end
+		stand.gold, stand.plate.TextColor3 = was, GOLD_WORDS
+	else
+		for part, look in stand.gold :: any do
+			part.Color = look[1]
+			if look[2] then
+				part.Material = look[2]
+			end
+		end
+		stand.gold, stand.plate.TextColor3 = nil, stand.plain
+	end
 end
 
 function Statues.build(hall: Instance)

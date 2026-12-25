@@ -50,7 +50,7 @@ Contents fit the friend: their tools and growth, no doubled first pack. A gifted
 
 `PurchaseReveal.luau` queues them and plays each with `LootReveal.luau`, the scene the timed chests use: the picture drops in, opens by itself, and the rewards land in the shop's order. A gift is wrapped and waits for a press. It waits out machines, shows, talk, frenzy, the title screen, chests and cart payments.
 
-A press opens, the next lands everything, the next ends (one less with one thing inside). Cards come from `DealCard.benefit` and `ShopItem.perks`, so a new kind of content only needs those. A content with `charge` adds USE NOW, which sends `useCharge`. Unbought things join with `PurchaseReveal.put(function(compact) return show end)`, a `LootReveal.Show`.
+A press opens, the next lands everything, the next ends (one less with one thing inside). Cards come from `DealFacts`, so a new kind of content only needs that. A content with `charge` adds USE NOW, which sends `useCharge`. Unbought things join with `PurchaseReveal.put(function(compact) return show end)`, a `LootReveal.Show`.
 
 **Charges** are used once, when the player likes: Mini Nuke, Frenzy Now, Confetti Pop (`Store.Charges`). A purchase adds to `data.charges`; the button by the boost rings (`Boosts.luau`) sends `useCharge` to `src/server/Features/Charges.luau`.
 

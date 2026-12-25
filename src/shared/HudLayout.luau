@@ -61,7 +61,7 @@ export type Layout = {
 		chip: { right: number, bottom: number, width: number, height: number }? },
 	hint: { bottom: number, width: number, height: number, saving: number },
 	-- the small deal card. On the right, over the folded player list and the guide card, or on a phone in the guide card's place
-	deal: { bottom: number, right: number?, width: number, height: number },
+	deal: { bottom: number, right: number?, width: number, height: number, scale: number },
 	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
 }
 
@@ -131,11 +131,11 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		width = button * 2 + gap + pad * 2,
 		height = dockHeight,
 	}
-	local toyWidth = math.min(pick(636, 590, 362), w - 320)
-	local hintWidth = math.min(pick(660, 660, 440), w - 24)
-	local hintHeight = pick(108, 112, 38)
+	local toyWidth = math.min(pick(460, 470, 300), w - 320)
+	local hintWidth = math.min(pick(470, 490, 370), w - 24)
+	local hintHeight = pick(60, 66, 34)
 	local hintBottom = toolName.bottom + toolName.height + 2
-	local hintSaving = pick(26, 26, 18) -- the line on top of the card that names what to save for
+	local hintSaving = pick(32, 34, 26) -- the strip on top of the card: the four steps and what to save for
 	-- the strip is as tall as Roblox's own bar, which keeps its real size
 	local strip = math.ceil(58 / factor)
 	local chatWidth = math.min(pick(340, 340, 260), math.floor((w - toyWidth) / 2) - 12)
@@ -202,10 +202,10 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		toy = {
 			top = pick(14, 18, 8),
 			width = toyWidth,
-			height = pick(96, 104, 66),
-			medal = pick(114, 124, 78),
-			meter = pick(32, 34, 20),
-			tag = pick(48, 50, 27),
+			height = pick(70, 76, 52),
+			medal = pick(82, 90, 60),
+			meter = pick(22, 24, 15),
+			tag = pick(36, 40, 24),
 		},
 		bar = bar,
 		toolName = toolName,
@@ -216,18 +216,18 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			saving = hintSaving,
 		},
 		deal = if compact
-			then { bottom = toolName.bottom + 2, width = math.min(456, w - 24), height = 60 }
-			else { bottom = math.max(players.bottom + players.pad * 2 + players.head + 8, hintBottom + hintHeight + 4), right = players.right, width = 344, height = 196 },
+			then { bottom = toolName.bottom + 2, width = math.min(400, w - 24), height = 60, scale = 0.86 }
+			else { bottom = math.max(players.bottom + players.pad * 2 + players.head + 8, hintBottom + hintHeight + 4), right = players.right, width = 344, height = 196, scale = pick(0.8, 0.86, 1) },
 		-- under the toy's health bar: the big banner, then the notices. `medal` is the icon's seal, which
 		-- is taller than its notice; `max` notices at once, or one while the banner is up
 		pop = {
-			width = pick(480, 500, 326),
-			height = pick(62, 66, 42),
-			medal = pick(84, 90, 57),
-			gap = pick(24, 26, 16),
-			max = pick(3, 3, 2),
-			bannerWidth = pick(520, 560, 350),
-			bannerHeight = pick(106, 114, 56),
+			width = pick(360, 380, 290),
+			height = pick(46, 50, 36),
+			medal = pick(60, 66, 46),
+			gap = pick(16, 18, 12),
+			max = 2,
+			bannerWidth = pick(390, 420, 300),
+			bannerHeight = pick(78, 84, 46),
 		},
 	}
 end
