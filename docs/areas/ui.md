@@ -29,7 +29,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - A mock player has 0 coins: the title stays slim until a suite sells something.
 - Tests press title buttons by name (`Title_book`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
-- Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it, as drawn rims do: Roblox grows it for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`).
+- Never `AutomaticSize` a frame whose scale-sized child reaches past it (drawn rims): it grows for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`).
 - A label over a drawn frame needs room: rims reach 3 px past a card, 12 past a cabinet (8 on phones).
 - An `Anim.tile` body is white until you set its transparency.
 - Grey art times yellow turns olive: leave the face clear over a `Theme.Faces` gradient.
