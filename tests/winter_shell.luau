@@ -80,7 +80,7 @@ for _, place in DecorLayout.hall() do
 		bare("a floor arrow", place.x, place.z, 2, 2)
 	end
 end
-bare("the spawn pad", 0, 0, 8, 8)
+bare("the middle of the hall", 0, 0, 29, 23)
 local covered, all = 0, 0
 for x = -210, 210, 3 do
 	for z = -50, 50, 2.5 do

@@ -145,6 +145,16 @@ do
 	check(not bags.Stand_prism.ShopItemPoint.ShopBuy:GetAttribute("ShopRobux"), "the members' bag has no price")
 end
 
+-- the hall's path ends in each shop's own floor (Models/Props/Gates), so the two must agree
+local Gates = Mock.require(Arcade.shared:FindFirstChild("Models"):FindFirstChild("Props"):FindFirstChild("Gates"))
+for side, shop in { [1] = tools, [-1] = bags } do
+	for part, name in { ShopFloor = "tile", FloorCheck = "check", Runner = "accent" } do
+		local c, want = shop[part].Color, Gates.FLOORS[side][name]
+		check(math.abs(c.R * 255 - want[1]) < 1 and math.abs(c.G * 255 - want[2]) < 1 and math.abs(c.B * 255 - want[3]) < 1,
+			`the path to {shop.Name} has the {name} colour of its floor`)
+	end
+end
+
 -- a pass bag's button opens the SHOP where the pass is sold, not the section above it
 do
 	bags.Stand_blackhole.ShopItemPoint.ShopBuy.Triggered:Fire(game.player)
