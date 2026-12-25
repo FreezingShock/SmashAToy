@@ -29,12 +29,23 @@ MIGRATIONS[1] = function(saved)
 end
 
 -- 2 to 3: every price and payout in coins became ten times as large (2026-12-25), so what a save holds in
--- coins does too: it buys what it bought before
+-- coins does too. Coins paid for with Robux keep their worth in minutes of play: a minute on each claw
+-- machine pays this many times what it did (Economy.Income), which is more than ten
+local PAID_GROWTH = { 36, 38, 35, 31, 38, 46, 42 }
 MIGRATIONS[2] = function(saved)
+	local paid = 0
+	if type(saved.coins) == "number" and type(saved.paidCoins) == "number" then
+		paid = math.clamp(saved.paidCoins, 0, math.max(0, saved.coins))
+	end
 	for _, key in { "coins", "earned", "run", "paidCoins", "bagValue", "bestPayout" } do
 		if type(saved[key]) == "number" then
 			saved[key] *= 10
 		end
+	end
+	if paid > 0 then
+		local tier = if type(saved.tier) == "number" then math.clamp(math.floor(saved.tier), 1, #PAID_GROWTH) else 1
+		saved.paidCoins = paid * PAID_GROWTH[tier]
+		saved.coins += paid * (PAID_GROWTH[tier] - 10)
 	end
 end
 
