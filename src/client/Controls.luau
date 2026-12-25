@@ -39,7 +39,7 @@ Controls.Menu = { shop = "P", upgrades = "U", odds = "C", book = "K", workers = 
 -- every keyboard key worth knowing, as HOW TO PLAY lists them. A new shortcut gets its row here.
 Controls.Shortcuts = {
 	{ "WASD", "Walk" }, { "SHIFT", "Sprint" }, { "CLICK", "Swing" }, { "1-0", "Weapons" },
-	{ "SPACE", "Go" }, { "F", "Skip" }, { "E", "Use" }, { "X", "Close" }, { "/", "Chat" },
+	{ "SPACE", "Go" }, { "F", "Skip" }, { "E", "Use" }, { "X", "Close" }, { "/", "Chat" }, { "N", "News" },
 	{ Controls.Menu.shop, "Shop" }, { Controls.Menu.upgrades, "Upgrades" }, { Controls.Menu.odds, "Odds" },
 	{ Controls.Menu.book, "Book" }, { Controls.Menu.workers, "Workers" }, { Controls.Menu.items, "Items" },
 	{ Controls.Menu.rewards, "Rewards" }, { Controls.Menu.home, "Home" },
