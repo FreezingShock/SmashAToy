@@ -168,13 +168,17 @@ local function prompt(parent: Instance, frame: CFrame, name: string, offset: Vec
 	return made, point
 end
 
--- the card an item's two prompts share: BUY on E, MAX on F. client/ShopStands fills in the words
+-- the card an item's two prompts share: BUY on E, MAX on F. client/ShopStands fills in the words.
+-- A pass or Plus bag has no coin price, so no MAX row.
 local function itemPrompts(stand: Instance, frame: CFrame, style: any, item: Item, at: Vector3): { Offer }
 	local point = block(stand, frame, "ShopItemPoint", Vector3.new(0.6, 0.6, 0.6), at, DARK, ghost({ Transparency = 1 }))
 	point:SetAttribute("ShopKind", style.kind)
 	point:SetAttribute("ShopItem", item.id)
 	local offers = {}
 	for row, spec in { { "ShopBuy", "BUY", Enum.KeyCode.E, Enum.KeyCode.ButtonX }, { "ShopMax", "BUY MAX", Enum.KeyCode.F, Enum.KeyCode.ButtonY } } do
+		if row == 2 and item.bag and item.bag.from then
+			break
+		end
 		local made = (Build.prompt :: any)(point, spec[1], spec[2], item.name, "shopItem", {
 			PromptGroup = "shop", PromptRow = row, PromptCard = if row == 1 then true else nil,
 			PromptShop = true, PromptPriced = if row == 2 then true else nil,

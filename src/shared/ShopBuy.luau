@@ -148,7 +148,6 @@ local function bag(s: any, id: string): View?
 				status = if mine then "OWNED" else from,
 				note = if mine then "YOURS" else "FROM THE ROBUX SHOP",
 				buy = if not mine then { text = from } elseif worn(s) == special.index then { text = "WEARING" } else { text = "WEAR", act = "wear", count = special.index },
-				max = maxBags(s),
 			}
 		end
 	end

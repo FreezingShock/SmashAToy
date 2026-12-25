@@ -86,6 +86,7 @@ press(bags.MaxStation.ShopMaxAllPoint.ShopMaxAll)
 check(data.upgrades.bag == #Economy.Upgrades.bag.cost, "BUY MAX takes every bag")
 press(bags.Stand_blackhole.ShopItemPoint.ShopBuy)
 check(data.coins < 1e9 and data.upgrades.bag == #Economy.Upgrades.bag.cost, "a pass bag is never sold for coins")
+check(not bags.Stand_blackhole.ShopItemPoint:FindFirstChild("ShopMax"), "and offers no max buying")
 
 -- the card and price board as the player sees them
 Mock.game:GetService("ReplicatedStorage").ToServer:FireServer("sync")
