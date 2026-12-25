@@ -231,12 +231,11 @@ Economy.Charms = {
 	find = { Common = 140, Uncommon = 400, Rare = 1500, Epic = 5500, Legendary = 16000, Mythic = 44000, Divine = 170000 },
 }
 
--- What a player on each rarity typically earns in a minute, Common to Divine: hand play with plain
--- toys, without traits, boosts or workers (design/economy_sim.py prints it). Upgrade prices are
--- written as { rarity, minutes } of this. It is a price yardstick, set below what players now earn
--- (payouts were raised on 2026-12-22 and this was left alone, so those raises buy more). It is a
--- fixed table and not the player's own income, so idling or hoarding never changes a price.
-Economy.Income = { 140, 400, 1450, 5500, 16000, 44000, 170000 }
+-- What a player on each rarity typically earns in a minute by hand, Common to Divine, traits and sizes
+-- counted, without boosts or workers (design/economy_sim.py prints it). Upgrade prices are written as
+-- { rarity, minutes } of this, and so are rewards, workers' pay and coin deals. It is a fixed table and
+-- not the player's own income, so idling or hoarding never changes a price.
+Economy.Income = { 500, 1500, 5000, 17000, 60000, 200000, 700000 }
 
 function Economy.price(tier: number, minutes: number): number
 	local coins = Economy.Income[tier] * minutes
