@@ -42,6 +42,7 @@ player.Character = character
 local saves = require("./saves")
 local toServer
 player.Parent = players
+Mock.game:GetService("ReplicatedStorage"):SetAttribute("DevFlags", "movein") -- moving in: tests/moving_in
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
@@ -90,7 +91,7 @@ local function rejoin(change)
 		saves.edit(42, change)
 	end
 	players.PlayerAdded:Fire(player)
-	Mock.step(0.3)
+	Mock.step(1) -- the room goes in first, a step a frame
 	findPlot()
 end
 
@@ -309,7 +310,7 @@ end
 
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
-check(#onBelt() == 0, "the line empties when the room is freed")
+check(not conveyor(), "the line goes when the room is freed: a free room is bare")
 check(#Mock.errors == 0, "no errors: " .. table.concat(Mock.errors, "; "))
 
 print(`OK: {passed} checks passed`)

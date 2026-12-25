@@ -15,6 +15,7 @@ end
 local server, _, shared = Mock.loadProject(root)
 Mock.run(server)
 local World = Mock.require(server:FindFirstChild("World"))
+World.furnishAll()
 local SellStand = Mock.require(server:FindFirstChild("SellStand"))
 local Rooms = Mock.require(shared:FindFirstChild("Rooms"))
 

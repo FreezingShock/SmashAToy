@@ -17,6 +17,7 @@ local Plan = require(Shared:WaitForChild("Delivery"))
 local Anim = require(script.Parent.Anim)
 local BeltQueue = require(script.Parent.BeltQueue)
 local ClawHud = require(script.Parent.ClawHud)
+local Lens = require(script.Parent.Lens)
 local Motion = require(script.Parent.Motion)
 local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
@@ -31,6 +32,7 @@ local send: (string, any?) -> () = function() end
 
 local wall: Frame? = nil
 -- nil while still in the prize chamber; with a `chute`, the camera follows the trip up it
+local lens = Lens.new({})
 local shot: { eye: Vector3, look: Vector3, fov: number, frame: CFrame, chute: Chute.Chute? }? = nil
 
 -- A press belongs to the game if it began before the game ended. The weapon is back in the hand while
@@ -122,8 +124,9 @@ local function roomFrame(): CFrame?
 end
 
 -- `leaving` is called behind the wall, when the prize chamber is out of sight; `home` is where the
--- camera was before the game. Yields until the toy is in its place.
-function Delivery.run(result: any, leaving: () -> (), home: CFrame)
+-- camera was before the game. Yields until the toy is in its place. True if the camera is left facing
+-- the pad.
+function Delivery.run(result: any, leaving: () -> (), home: CFrame): boolean
 	local gentle = Anim.reduced()
 	local full = Plan.full(result.tier, result.won) and not gentle
 	local cover = if gentle then fade else pass
@@ -147,7 +150,7 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		Motion.over(Plan.Clear, function(t)
 			cover(1 + t)
 		end)
-		return
+		return false
 	end
 	if place == "line" and chute then
 		shot = { eye = Vector3.zero, look = Vector3.zero, fov = Plan.LineFov, frame = frame, chute = chute }
@@ -179,6 +182,7 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		shot = nil
 	end
 	-- on the pad: Roblox's camera goes on looking the way this one does, so the player faces the toy
+	return place ~= "line" and not gentle
 end
 
 function Delivery.inRoom(): boolean
@@ -193,6 +197,7 @@ function Delivery.update()
 		local camera = Workspace.CurrentCamera
 		camera.CFrame = CFrame.lookAt(shot.frame * shot.eye, shot.frame * shot.look)
 		camera.FieldOfView = shot.fov
+		lens.look(camera.CFrame)
 	end
 end
 
@@ -203,6 +208,7 @@ function Delivery.stop()
 	BeltQueue.skip() -- still in its chute: straight to its place
 	BeltQueue.hold(false)
 	shot, wall = nil, nil
+	lens.restore()
 end
 
 return Delivery

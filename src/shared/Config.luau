@@ -76,7 +76,7 @@ Config.Workers = {
 	Tell = 95, -- studs within which players are told what a worker does
 	Ring = 9, -- studs from the middle of a zone's toy that a strike comes from
 	-- its own smash zone. A toy pays this share of a minute's Economy.Income at the player's rarity
-	Pay = 0.015,
+	Pay = 0.006,
 	Longest = 14, -- seconds a zone's toy lasts at most, however weak the crew is
 	Gold = 0.04, -- chance of a golden toy, times the worker's luck
 	GoldPay = 4,
@@ -147,13 +147,14 @@ Config.Claw = {
 	TipBelow = 2.35, -- hub centre to the prong tips
 	Range = { x = 4.9, z = 3 }, -- how far the cards can push the claw from the centre
 	TouchRadius = 0.3, -- the claw touches a toy this far past its edge
-	-- where the claw waits while a toy is picked
+	-- the middle of the toys, from which the trip after GRAB! is timed (Claw.travel)
 	Start = { x = 0.6, z = -0.7 },
-	Glide = 7, -- how fast the claw gets there from over the shaft
-	-- the trip to the picked toy (Claw.travel): studs per second, and never shorter than this
+	-- while picking, the claw follows the lit toy on a spring: how hard it pulls, how fast it calms, studs per second
+	Glide = { Pull = 70, Calm = 11.5, Speed = 15 },
+	-- how long the claw takes from GRAB! to the dice: studs per second, and never shorter than this
 	Travel = { Speed = 6.5, Least = 0.6 },
 
-	AimLower = 2, -- how far the claw hangs while aiming
+	AimLower = 2.6, -- how far the claw hangs while aiming: its tips stay clear of the tallest toy
 	CarryLower = 0.9,
 
 	-- timing, in seconds

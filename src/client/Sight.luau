@@ -2,6 +2,8 @@
 -- (Panorama.fly). Parts are tested by their boxes, not with a raycast: walls, roofs and shop
 -- fronts that no query can touch still fill the screen.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Sight = {}
@@ -15,9 +17,16 @@ local KEEP = 7 -- studs a straight flight stays from their head, so they never f
 local BRUSH = 6.6 -- closer than this after all, and it dips instead
 local BOWS = { 2, 4, 6, 8, 10 } -- how far the path's middle may swing out to manage that
 local LOOKS = 24 -- places a bowed path is checked at
+-- the view handed back after a scene (Sight.giveBack)
+local DOWN, UP = math.rad(-35), math.rad(10) -- never steeper than this, whatever the scene left
+local BACK = 12 -- studs behind their head
+local TIGHT = 7 -- less room than this behind them, and it looks another way
+local SMALL = 2 -- a part whose half diagonal is less than this, such as a machine's joystick, is no wall
+local TURNS = { 0, 45, -45, 90, -90, 135, -135, 180 } -- degrees off the way they were looking
+local HOLD = 0.4 -- seconds it is held, while Roblox's own camera settles
 
 -- `x`, `y`, `z` and `reach` are the sphere round a part, in plain numbers so most are passed over fast
-export type Solid = { frame: CFrame, half: Vector3, x: number, y: number, z: number, reach: number }
+export type Solid = { frame: CFrame, half: Vector3, x: number, y: number, z: number, reach: number, part: BasePart? }
 
 export type Flight = {
 	from: CFrame,
@@ -27,7 +36,7 @@ export type Flight = {
 }
 
 -- everything that would be seen, but the players themselves
-function Sight.solids(): { Solid }
+function Sight.solids(under: Instance?): { Solid }
 	local bodies = {}
 	for _, player in Players:GetPlayers() do
 		if player.Character then
@@ -35,7 +44,7 @@ function Sight.solids(): { Solid }
 		end
 	end
 	local solids: { Solid } = {}
-	for _, part in Workspace:GetDescendants() do
+	for _, part in (under or Workspace):GetDescendants() do
 		-- Terrain is a BasePart the size of the whole place, and the game has no voxels in it
 		if part:IsA("BasePart") and not part:IsA("Terrain") and part.Transparency < CLEAR then
 			local body = false
@@ -46,7 +55,7 @@ function Sight.solids(): { Solid }
 				local half = part.Size / 2
 				local frame = part.CFrame
 				local at = frame.Position
-				table.insert(solids, { frame = frame, half = half, x = at.X, y = at.Y, z = at.Z, reach = half.Magnitude })
+				table.insert(solids, { frame = frame, half = half, x = at.X, y = at.Y, z = at.Z, reach = half.Magnitude, part = part })
 			end
 		end
 	end
@@ -71,14 +80,14 @@ local function near(solids: { Solid }, a: Vector3, b: Vector3, wide: number?): {
 	return out
 end
 
--- how far along from `a` to `b` (0 to 1) the line meets a part's box grown by `ROOM`, or nil
-local function meets(solid: Solid, a: Vector3, b: Vector3): number?
+-- how far along from `a` to `b` (0 to 1) the line meets a part's box grown by `room`, or nil
+local function meets(solid: Solid, a: Vector3, b: Vector3, room: number?): number?
 	local from = solid.frame:PointToObjectSpace(a)
 	local along = solid.frame:PointToObjectSpace(b) - from
 	local enter, leave = 0, 1
 	for _, axis in { "X", "Y", "Z" } do
 		local start, move = (from :: any)[axis], (along :: any)[axis]
-		local half = (solid.half :: any)[axis] + ROOM
+		local half = (solid.half :: any)[axis] + (room or ROOM)
 		if math.abs(move) < 1e-6 then
 			if math.abs(start) > half then
 				return nil
@@ -95,6 +104,8 @@ local function meets(solid: Solid, a: Vector3, b: Vector3): number?
 	return enter
 end
 
+Sight.meets = meets
+
 function Sight.clear(solids: { Solid }, a: Vector3, b: Vector3): boolean
 	for _, solid in near(solids, a, b) do
 		if meets(solid, a, b) then
@@ -104,19 +115,98 @@ function Sight.clear(solids: { Solid }, a: Vector3, b: Vector3): boolean
 	return true
 end
 
--- the camera behind someone standing at `at`, drawn in if a wall is behind them
-function Sight.view(at: CFrame, solids: { Solid }?, high: boolean?): CFrame
-	local head = at.Position + Vector3.new(0, 1.5, 0)
-	local eye = at.Position - at.LookVector * 12 + Vector3.new(0, if high then 7 else 6, 0)
+-- how much of the way from `head` to `eye` is free (0 to 1)
+local function free(solids: { Solid }, head: Vector3, eye: Vector3): number
 	local reach = 1
-	for _, solid in near(solids or Sight.solids(), head, eye) do
+	for _, solid in near(solids, head, eye) do
 		local met = meets(solid, head, eye)
 		-- something they stand in (0) is not behind them
 		if met and met > 0 then
 			reach = math.min(reach, met)
 		end
 	end
-	return CFrame.lookAt(head:Lerp(eye, reach), head)
+	return reach
+end
+
+-- the camera behind someone standing at `at`, drawn in if a wall is behind them
+function Sight.view(at: CFrame, solids: { Solid }?, high: boolean?): CFrame
+	local head = at.Position + Vector3.new(0, 1.5, 0)
+	local eye = at.Position - at.LookVector * 12 + Vector3.new(0, if high then 7 else 6, 0)
+	return CFrame.lookAt(head:Lerp(eye, free(solids or Sight.solids(), head, eye)), head)
+end
+
+-- The view to hand back to someone standing at `at` who was looking along `toward`: behind their
+-- head, not steep, and turned another way only if a wall is right behind them.
+function Sight.behind(at: CFrame, toward: Vector3, known: { Solid }?): CFrame
+	local solids = {}
+	for _, solid in known or Sight.solids() do
+		if solid.reach >= SMALL then
+			table.insert(solids, solid)
+		end
+	end
+	local head = at.Position + Vector3.new(0, 1.5, 0)
+	local flat = Vector3.new(toward.X, 0, toward.Z)
+	if flat.Magnitude < 0.05 then
+		flat = Vector3.new(at.LookVector.X, 0, at.LookVector.Z) -- straight down or up says nothing
+	end
+	local heading = math.atan2(-flat.X, -flat.Z)
+	local pitch = math.clamp(math.asin(math.clamp(toward.Unit.Y, -1, 1)), DOWN, UP)
+	local best, most = head, -1
+	for _, turn in TURNS do
+		local way = (CFrame.Angles(0, heading + math.rad(turn), 0) * CFrame.Angles(pitch, 0, 0)).LookVector
+		local eye = head - way * BACK
+		local reach = free(solids, head, eye)
+		if reach > most then
+			best, most = head:Lerp(eye, reach), reach
+		end
+		if reach * BACK >= TIGHT then
+			break
+		end
+	end
+	return CFrame.lookAt(best, head)
+end
+
+local holding = 0
+
+-- Puts Roblox's camera at `view`. It is held for a moment, because Roblox's own camera script may
+-- still be settling. On a touch screen that camera is switched off meanwhile: its follow camera
+-- undoes a turn it did not make, and switched back on it starts from wherever it is. A scene that
+-- already has the camera, or takes it meanwhile, keeps it.
+function Sight.hold(view: CFrame, focus: Vector3)
+	holding += 1
+	local mine = holding
+	local camera = Workspace.CurrentCamera
+	task.spawn(function()
+		local started, held = os.clock(), false
+		local function ours(): boolean
+			return held and (camera.CFrame.Position - view.Position).Magnitude < 0.05
+		end
+		repeat
+			if camera.CameraType ~= Enum.CameraType.Scriptable or ours() then
+				if UserInputService.TouchEnabled then
+					camera.CameraType = Enum.CameraType.Scriptable
+					held = true
+				end
+				camera.CFrame, camera.Focus = view, CFrame.new(focus)
+			end
+			RunService.RenderStepped:Wait()
+		until mine ~= holding or os.clock() - started > HOLD
+		if camera.CameraType == Enum.CameraType.Scriptable and ours() then
+			camera.CameraType = Enum.CameraType.Custom
+		end
+	end)
+end
+
+-- The end of a scene that had the camera. Without this Roblox carries on from wherever the scene
+-- left it: looking down a shaft, or from inside a machine. `before` is the player's view from
+-- before the scene, or wherever it should be looking now.
+function Sight.giveBack(before: CFrame)
+	Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		Sight.hold(Sight.behind(root.CFrame, before.LookVector), root.Position + Vector3.new(0, 1.5, 0))
+	end
 end
 
 -- where the camera is `alpha` (0 to 1) of the way through a flight

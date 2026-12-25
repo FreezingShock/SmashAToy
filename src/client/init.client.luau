@@ -21,6 +21,7 @@ local Builds = require(script.Builds)
 local Book = require(script.Book)
 local RewardsWindow = require(script.RewardsWindow)
 local Chat = require(script.Chat)
+local ChatFeed = require(script.ChatFeed)
 local ClawGame = require(script.ClawGame)
 local CannonGame = require(script.CannonGame)
 local ChuteGame = require(script.ChuteGame)
@@ -45,6 +46,7 @@ local Map = require(script.Map)
 local Meter = require(script.Meter)
 local Music = require(script.Music)
 local NameTags = require(script.NameTags)
+local OwnerBoards = require(script.OwnerBoards)
 local Pace = require(script.Pace)
 local React = require(script.React)
 local RainbowClaw = require(script.RainbowClaw)
@@ -112,8 +114,11 @@ Settings.changed(function(id)
 		Lighting.GlobalShadows = Settings.on("shadows")
 	end
 end)
-Music.init()
-Fx.init()
+local MemorySwitches = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MemorySwitches"))
+if not MemorySwitches.skip("sounds") then
+	Music.init()
+	Fx.init()
+end
 TestLabel.start()
 
 -- the player stands still while the title screen's camera is away
@@ -137,18 +142,23 @@ Ui.onPress = function()
 		Fx.play("button")
 	end
 end
-Preload.start(Theme.Fonts)
+if not MemorySwitches.skip("pictures") then
+	Preload.start(Theme.Fonts)
+end
 Particles.sharpen(Preload.loaded)
 Hud.onShow = Guide.show
 Hud.init(send, Weapons.use)
 Map.init()
 SoundLab.init(send)
 BeltQueue.init()
-Book.warm()
-RewardsWindow.warm()
+if not MemorySwitches.skip("previews") then
+	Book.warm()
+	RewardsWindow.warm()
+end
 Actors.init()
 PlayerPlates.onTall = Chat.raise
 PlayerPlates.init()
+OwnerBoards.init()
 Talk.init(send, function(busy: boolean)
 	Hud.setTalking(busy)
 end)
@@ -175,6 +185,7 @@ Voxels.init()
 AutoAim.init()
 Sprint.init()
 Chat.init()
+ChatFeed.start()
 
 -- claw machine --------------------------------------------------------------
 
@@ -287,6 +298,9 @@ local frame = {
 		local floor = own and own:GetAttribute("Floor")
 		local atPad = floor ~= nil and root ~= nil and ((root :: BasePart).Position - floor.Position).Magnitude < 20
 		PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
+	end),
+	timed("ownerBoards", function()
+		OwnerBoards.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active(), Hud.ceiling())
 	end),
 	timed("nameTags", NameTags.update),
 	timed("auras", Auras.update),

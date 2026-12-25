@@ -1,10 +1,12 @@
 -- Messages that open a window or show a pop-up, and the state every screen draws from.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ChatNews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ChatNews"))
 local StateDelta = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StateDelta"))
 
 local Client = script.Parent.Parent
 local Builds = require(Client.Builds)
+local Chat = require(Client.Chat)
 local DailyWindow = require(Client.DailyWindow)
 local Deals = require(Client.Deals)
 local GearStands = require(Client.GearStands)
@@ -93,5 +95,10 @@ return {
 	end,
 	toast = function(data)
 		Hud.toast(data.text, data.tone, data.info)
+		-- the pop-up goes by; the chat keeps what everyone was told
+		local line = data.info and ChatNews.FromPopups[data.info.kind]
+		if line then
+			Chat.news(line, data.text)
+		end
 	end,
 } :: { [string]: (any) -> () }

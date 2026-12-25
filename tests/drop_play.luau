@@ -278,6 +278,7 @@ for _, way in { "die", "leave" } do
 		Mock.step(0.3)
 	else
 		game.rejoin()
+		machine = plot:FindFirstChild("DropMachine") -- the room emptied and was built again
 		session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
 		game.toServer:FireServer("ready")
 		DropGame.leave()

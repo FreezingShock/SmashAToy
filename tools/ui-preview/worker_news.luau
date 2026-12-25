@@ -1,4 +1,4 @@
--- lune run tools/ui-preview/worker_news <out.json> [phone]     (from the game folder)
+-- lune run tools/ui-preview/worker_news <out.json> [phone] [chat]     ("chat" films it with the chat open)     (from the game folder)
 -- Films a worker's sale (on screen) and toy win (out of sight) flying to the counter and ITEMS, for popups.mjs.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -29,7 +29,7 @@ for name, entry in load("ParticleIds") do
 	images[entry.id] = `art/particles/png/{name}.png`
 end
 
-write.fonts(Mock.require(client:FindFirstChild("Theme")), if table.find({ "phone", "plain" }, process.args[#process.args]) or #process.args < 2 then nil else process.args[#process.args])
+write.fonts(Mock.require(client:FindFirstChild("Theme")), if table.find({ "phone", "chat" }, process.args[#process.args]) or #process.args < 2 then nil else process.args[#process.args])
 
 local stepTweens = require("./tweens")(Mock)
 
@@ -49,7 +49,7 @@ for key, upgrade in Economy.Upgrades do
 end
 local state = { coins = 6200, bagValue = 312, toyBonus = 0, bagVoxels = 60, capacity = stats.bag, tier = 1, upgrades = costs, stats = stats, tiers = {},
 	bag = 3, bags = 3, stash = {}, stashMax = 9, tools = { nunchucks = true, bat = true }, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3,
-	workers = {}, crew = {}, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, loose = 0, keepers = {}, expansion = 0, playing = false, toy = { id = "biscuit_bot", name = "Biscuit Bot", rarity = "Common", left = 600, total = 1000 },
+	workers = {}, crew = {}, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, loose = 0, keepers = {}, expansion = 0, clawStage = 1, playing = false, toy = { id = "biscuit_bot", name = "Biscuit Bot", rarity = "Common", left = 600, total = 1000 },
 	store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false } }
 for i, info in Economy.ToyTiers do
 	state.tiers[i] = { rarity = info.rarity, value = info.value, playCost = 10, toys = {} }
@@ -90,7 +90,7 @@ local columns = math.max(1, math.floor((dock.width - dock.pad * 2 + dock.gap) / 
 local row, column = math.floor(5 / columns), 5 % columns
 local left = dock.left + dock.pad + column * (dock.button + dock.gap)
 local top = (if phone then dock.top else size[2] / scale / 2 - dock.height / 2) + dock.pad + row * (dock.button + dock.gap)
-place(find("Overlay"), 0, 0, size[1], size[2])
+place(find("Under"), 0, 0, size[1], size[2])
 place(find("Coins"), (size[1] / scale - corner.right - corner.gear - corner.gap - corner.width) * scale, corner.top * scale, corner.width * scale, corner.height * scale)
 place(find("Side_items"), left * scale, top * scale, dock.button * scale, dock.button * scale)
 
@@ -107,7 +107,8 @@ local function bot(at: any): any
 	return state
 end
 Mock.workspace.CurrentCamera.CFrame = roblox.CFrame.new()
-local near, far = bot(roblox.Vector3.new(7, -8, -28)), bot(roblox.Vector3.new(60, -4, 10))
+local behind = table.find(process.args, "chat") ~= nil
+local near, far = bot(roblox.Vector3.new(7, -8, -28)), bot(roblox.Vector3.new(if behind then -60 else 60, -4, 10))
 
 local frames, marks = {}, {}
 local function film(seconds: number)
@@ -125,6 +126,31 @@ for _ = 1, 40 do
 end
 Hud.setBusy(true)
 Hud.setBusy(false)
+if table.find(process.args, "chat") then
+	local Chat = Mock.require(client:FindFirstChild("Chat"))
+	Chat.init()
+	Chat.setVisible(true)
+	for _ = 1, 10 do
+		stepTweens()
+		Mock.step(0.1)
+	end
+	Chat.toggle("chat")
+	for _ = 1, 20 do
+		stepTweens()
+		Mock.step(0.1)
+	end
+	-- and where the open chat and the tray under it are
+	local function laid(object: any)
+		local anchor, at, wide = object.AnchorPoint, object.Position, object.Size
+		local w = (wide.X.Scale * size[1] / scale + wide.X.Offset) * scale
+		local h = (wide.Y.Scale * size[2] / scale + wide.Y.Offset) * scale
+		place(object, (at.X.Scale * size[1] / scale + at.X.Offset) * scale - anchor.X * w,
+			(at.Y.Scale * size[2] / scale + at.Y.Offset) * scale - anchor.Y * h, w, h)
+	end
+	laid(assert(Chat.panel(), "the chat did not open"))
+	laid(find("Side"))
+end
+
 film(0.6)
 marks.sale = #frames
 near:SetAttribute("Sold", 1250)

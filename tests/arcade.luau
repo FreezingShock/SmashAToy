@@ -40,6 +40,9 @@ function Arcade.done(what: string)
 	process.exit(0)
 end
 
+-- set before `start` to watch the room build itself in as the player joins; otherwise it just stands
+Arcade.movingIn = false
+
 -- set before `start` to keep claw tickets as the game has them
 Arcade.tickets = false
 
@@ -63,6 +66,10 @@ function Arcade.start()
 		models[name] = 0
 	end
 	Mock.run(server)
+	if not Arcade.movingIn then -- client/Builds reads it
+		local storage = Mock.game:GetService("ReplicatedStorage") -- added to the switches the server set, not over them
+		storage:SetAttribute("DevFlags", `{storage:GetAttribute("DevFlags") or ""} movein`)
+	end
 	local players = Mock.game:GetService("Players")
 	local player = Mock.Instance.new("Player")
 	player.Name = "Tester"

@@ -56,7 +56,7 @@ local function again()
 end
 again()
 check(prompt("Claw").ActionText == "Play: 1 ticket" and prompt("Claw"):GetAttribute("PromptPrice") == nil, "a ticket is named on the button")
-d.tickets, d.coins, d.tier = 0, 5000, 7
+d.tickets, d.coins, d.tier = 0, 1e6, 7
 again()
 check(prompt("Claw").ActionText == "Play" and prompt("Claw"):GetAttribute("PromptPrice") == Build.commas(Rules.playPrice(d, Economy)) and prompt("Claw"):GetAttribute("PromptAfford"), "without one it says the coins")
 check(prompt("Claw"):GetAttribute("PromptHave") == d.tickets, "and how many tickets are left")

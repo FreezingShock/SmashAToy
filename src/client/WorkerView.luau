@@ -21,6 +21,7 @@ local Particles = require(script.Parent.Particles)
 local Theme = require(script.Parent.Theme)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
+local Unbuilt = require(script.Parent.Unbuilt)
 local WorkerAnim = require(script.Parent.WorkerAnim)
 local WorkerNews = require(script.Parent.WorkerNews)
 local WorkerRig = require(script.Parent.WorkerRig)
@@ -377,7 +378,13 @@ function WorkerView.update(clear: boolean?)
 	local built = false -- one new worker in a frame: a whole crew at once is a long one
 	table.clear(moveParts)
 	table.clear(moveFrames)
+	local factories = Workspace:FindFirstChild("Factories")
 	for _, room in root:GetChildren() do
+		-- a room that is building itself in (client/Builds): the crew comes with its first station
+		local plot = factories and factories:FindFirstChild(room.Name)
+		if plot and Unbuilt.arriving(plot, "zone1") then
+			continue
+		end
 		for _, state in room:GetChildren() do
 			local view: View? = views[state]
 			local far = (state:GetAttribute("To") - eye).Magnitude

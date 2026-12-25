@@ -216,7 +216,8 @@ end
 -- Roblox offers the nearest prompt for each key by itself, so between two things a card can win one of
 -- its keys (F) and lose another (E) to its neighbor. Two cards would then both ask for E: the one that
 -- lost a key closes, and its other keys rest until the key is free again.
-local resting: { [ProximityPrompt]: ProximityPrompt } = {} -- a prompt put to rest, and the one that lost its key
+-- `input`: how Roblox was offering it, until it says that it stopped
+local resting: { [ProximityPrompt]: { lost: ProximityPrompt, input: string? } } = {} -- a prompt put to rest, and the one that lost its key
 local function lostKey(view: View): ProximityPrompt?
 	if #view.rows < 2 then
 		return nil
@@ -238,20 +239,25 @@ local function settleKeys()
 		local lost = lostKey(view)
 		for _, row in if lost then view.rows else {} do
 			if shown[row.prompt] then
-				resting[row.prompt] = lost
+				resting[row.prompt] = { lost = lost :: ProximityPrompt, input = shown[row.prompt] }
 				shown[row.prompt], offered[row.prompt] = nil, nil -- at once, so the other card is not judged by it
 			end
 		end
 	end
-	for prompt, lost in resting do
+	for prompt, rest in resting do
+		local lost = rest.lost
 		local taken = false
 		for other in offered do
 			taken = taken or (other ~= lost and other.KeyboardKeyCode == lost.KeyboardKeyCode)
 		end
 		if not taken or not lost.Parent then
 			resting[prompt] = nil
+			-- a rest too short for Roblox to notice brings no PromptShown after it, and the card stayed away
+			if rest.input then
+				shown[prompt], offered[prompt] = rest.input, true
+			end
 		end
-		prompt.Enabled = not taken
+		prompt.Enabled = not taken and prompt:GetAttribute("PromptGone") ~= true
 	end
 end
 
@@ -1092,6 +1098,9 @@ function Prompts.init(triggered: (() -> ())?)
 	end)
 	ProximityPromptService.PromptHidden:Connect(function(prompt)
 		shown[prompt], offered[prompt] = nil, nil
+		if resting[prompt] then
+			resting[prompt].input = nil
+		end
 		local view, row = viewOf(prompt)
 		if view and row then
 			view.holding = nil

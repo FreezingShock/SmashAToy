@@ -87,6 +87,9 @@ local LAYOUT = {
 
 -- how far out of sight a picture is made ready, how many are made in a frame, and how long a jump takes
 local AHEAD, A_FRAME, GLIDE = 260, 2, 0.35
+-- Cards out of sight are built after the page is up, this many a frame: all of them at once was the hitch of opening
+-- ODDS and BOOK. One that comes on screen is built there and then.
+local CARDS_A_FRAME = 6
 
 -- a card or button's two looks: its own color, or the same in the dark
 function BookPage.shades(color: Color3, lit: boolean): (Color3, Color3)
@@ -211,7 +214,8 @@ type Card = {
 	item: Item,
 	section: Section,
 	top: number, -- from the top of the scroll
-	cell: Frame,
+	cell: Frame?, -- nil until built
+	build: () -> (),
 	color: Color3,
 	found: boolean,
 	picture: any?,
@@ -220,112 +224,149 @@ type Card = {
 	place: (Vector2, Vector2) -> (),
 }
 
+-- A card is data until `build` makes its frames; what it was told before then is shown when it does.
 local function newCard(parent: Instance, L: any, compact: boolean, spec: Spec, section: Section, item: Item, size: Vector2): Card
 	local color = item.color or section.color
-	local button, cell = Anim.tile({ Name = "Entry_" .. item.id, Size = UDim2.fromOffset(size.X, size.Y),
-		ZIndex = 2, Parent = parent }, { hover = 1.05, press = 0.94 })
-	cell.BackgroundTransparency = 1
-	local panel = BookParts.panel({ Name = "Frame", Size = UDim2.fromScale(1, 1), Parent = cell }, color, color, L.lip + L.line * (spec.lines or 0), L.block)
-	local edge = L.block * 2
-	local under = L.line * (spec.lines or 0)
-	local room = size.Y - L.lip - under - edge * 2
-	-- a light behind what you have
-	local burst: any = nil
-	if Art.ready("burst") then
-		local wide = math.min(size.X - edge * 2, room)
-		burst = Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, edge + room / 2),
-			Size = UDim2.fromOffset(wide, wide), ImageTransparency = 0.5, ZIndex = 2, Parent = cell })
-	end
-	local label = Ui.text({ Name = "ItemName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, edge + 3, 1, -edge - under),
-		Size = UDim2.new(1, -edge * 2 - 6, 0, L.lip), TextSize = L.name, TextScaled = true, Text = item.name, ZIndex = 5, Parent = cell })
-	Ui.make("UITextSizeConstraint", { MaxTextSize = L.name, MinTextSize = if compact then 11 else 10, Parent = label })
-	Theme.outline(label, nil, 0.1)
-	local mark = Ui.text({ Name = "Unknown", Position = UDim2.fromOffset(0, edge), Size = UDim2.new(1, 0, 0, room), FontFace = Theme.Fonts.heading,
-		TextSize = math.floor(room * 0.36), TextColor3 = color:Lerp(C.text, 0.55), Text = "?", ZIndex = 5, Parent = cell })
-	Theme.outline(mark, nil, 0.08)
-	local extras = Ui.clear({ Name = "Extras", Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = cell })
-
-	local card = { item = item, section = section, top = 0, cell = cell, color = color, found = false } :: any
-	local glow = Theme.glow(panel.root, color, 18, 1)
+	local card = { item = item, section = section, top = 0, color = color, found = false } :: any
+	local at, now: Vector2? = nil, size
+	local status: Status?, order = nil, 0
 	local lit = false
-	local function dress()
-		local border, face = BookPage.shades(color, card.found)
-		panel.paint(if lit then C.text else border, if lit then face:Lerp(color, 0.25) else face)
-		if glow then
-			glow.Transparency = if lit then 0.25 else 1
+
+	local function make()
+		local button, cell = Anim.tile({ Name = "Entry_" .. item.id, Size = UDim2.fromOffset(size.X, size.Y),
+			ZIndex = 2, Parent = parent }, { hover = 1.05, press = 0.94 })
+		cell.BackgroundTransparency = 1
+		local panel = BookParts.panel({ Name = "Frame", Size = UDim2.fromScale(1, 1), Parent = cell }, color, color, L.lip + L.line * (spec.lines or 0), L.block)
+		local edge = L.block * 2
+		local under = L.line * (spec.lines or 0)
+		local room = size.Y - L.lip - under - edge * 2
+		-- a light behind what you have
+		local burst: any = nil
+		if Art.ready("burst") then
+			local wide = math.min(size.X - edge * 2, room)
+			burst = Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, edge + room / 2),
+				Size = UDim2.fromOffset(wide, wide), ImageTransparency = 0.5, ZIndex = 2, Parent = cell })
 		end
-	end
-	card.light = function(on: boolean)
-		if lit ~= on then
-			lit = on
-			dress()
-		end
-	end
-	card.place = function(at: Vector2, now: Vector2)
-		button.Position, button.Size = UDim2.fromOffset(at.X, at.Y), UDim2.fromOffset(now.X, now.Y)
-	end
-	local changed = Panels.changes()
-	card.paint = function(status: Status, order: number)
-		local icons = status.icons or {}
-		local lines = status.lines or {}
-		local said = {}
-		for i, line in lines do
-			said[i] = line.text
-		end
-		if not changed("card", status.found, status.fresh, status.corner, table.concat(icons, ","), table.concat(said, ",")) then
-			return
-		end
-		card.found = status.found
-		dress()
-		label.TextColor3 = if status.found then C.text else color:Lerp(C.text, 0.6)
-		mark.Visible = not status.found
-		if burst then
-			burst.Visible, burst.ImageColor3 = status.found, color:Lerp(C.text, 0.5)
-		end
-		if card.picture then
-			card.picture.ImageColor3 = if status.found then Color3.new(1, 1, 1) else BookPage.shadow(color)
-		end
-		Panels.clear(extras)
-		for i, name in icons do
-			local picture = Icons.new(name, L.chip, extras)
-			picture.Name = "Mark_" .. name
-			picture.Position = UDim2.fromOffset(edge + 2, edge + 2 + (i - 1) * (L.chip + 1))
-			picture.ZIndex = 6
-		end
-		for i, line in lines do
-			local row = Ui.clear({ Name = "Line", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -edge - under + i * L.line - 2),
-				Size = UDim2.new(1, 0, 0, L.line), ZIndex = 6, Parent = extras })
-			Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
-				VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = row })
-			if line.icon then
-				Icons.new(line.icon, L.line - 4, row).ZIndex = 6
+		local label = Ui.text({ Name = "ItemName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, edge + 3, 1, -edge - under),
+			Size = UDim2.new(1, -edge * 2 - 6, 0, L.lip), TextSize = L.name, TextScaled = true, Text = item.name, ZIndex = 5, Parent = cell })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = L.name, MinTextSize = if compact then 11 else 10, Parent = label })
+		Theme.outline(label, nil, 0.1)
+		local mark = Ui.text({ Name = "Unknown", Position = UDim2.fromOffset(0, edge), Size = UDim2.new(1, 0, 0, room), FontFace = Theme.Fonts.heading,
+			TextSize = math.floor(room * 0.36), TextColor3 = color:Lerp(C.text, 0.55), Text = "?", ZIndex = 5, Parent = cell })
+		Theme.outline(mark, nil, 0.08)
+		local extras = Ui.clear({ Name = "Extras", Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = cell })
+
+		card.cell = cell
+		local glow = Theme.glow(panel.root, color, 18, 1)
+		local function dress()
+			local border, face = BookPage.shades(color, card.found)
+			panel.paint(if lit then C.text else border, if lit then face:Lerp(color, 0.25) else face)
+			if glow then
+				glow.Transparency = if lit then 0.25 else 1
 			end
-			local words = Ui.text({ Name = "Words", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-				TextColor3 = line.color or C.cream, LayoutOrder = 2, Text = line.text, ZIndex = 6, Parent = row })
-			Ui.value(words, L.line - 6)
 		end
-		if status.fresh then
-			local holder = Ui.clear({ Name = "New", Position = UDim2.fromOffset(edge, edge + 2), Size = UDim2.new(1, -edge * 2 - 2, 0, if compact then 14 else 20),
-				ZIndex = 7, Parent = extras })
-			Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = holder })
-			Anim.stamp(Tag.new(holder, { tag = "new", text = "New", sparkle = false }, if compact then 8 else 11, if compact then 14 else 20), 2.4, 16, 0.25 + order * 0.03)
-		elseif status.corner then
-			local words = Ui.text({ Name = "Corner", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge - 4, 0, edge),
-				Size = UDim2.new(0.5, 0, 0, L.corner + 4), FontFace = Theme.Fonts.value, TextSize = L.corner, TextColor3 = C.cream,
-				TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = status.corner, ZIndex = 6, Parent = extras })
-			Theme.outline(words, nil, 0.1)
+		if at then
+			button.Position = UDim2.fromOffset(at.X, at.Y)
 		end
-	end
-	if spec.tip then
-		local tip = spec.tip
-		Tooltip.attach(button, function()
-			return tip(item)
+		button.Size = UDim2.fromOffset((now :: Vector2).X, (now :: Vector2).Y)
+		local changed = Panels.changes()
+		local function show(status: Status, order: number)
+			local icons = status.icons or {}
+			local lines = status.lines or {}
+			local said = {}
+			for i, line in lines do
+				said[i] = line.text
+			end
+			if not changed("card", status.found, status.fresh, status.corner, table.concat(icons, ","), table.concat(said, ",")) then
+				return
+			end
+			card.found = status.found
+			dress()
+			label.TextColor3 = if status.found then C.text else color:Lerp(C.text, 0.6)
+			mark.Visible = not status.found
+			if burst then
+				burst.Visible, burst.ImageColor3 = status.found, color:Lerp(C.text, 0.5)
+			end
+			if card.picture then
+				card.picture.ImageColor3 = if status.found then Color3.new(1, 1, 1) else BookPage.shadow(color)
+			end
+			Panels.clear(extras)
+			for i, name in icons do
+				local picture = Icons.new(name, L.chip, extras)
+				picture.Name = "Mark_" .. name
+				picture.Position = UDim2.fromOffset(edge + 2, edge + 2 + (i - 1) * (L.chip + 1))
+				picture.ZIndex = 6
+			end
+			for i, line in lines do
+				local row = Ui.clear({ Name = "Line", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -edge - under + i * L.line - 2),
+					Size = UDim2.new(1, 0, 0, L.line), ZIndex = 6, Parent = extras })
+				Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = row })
+				if line.icon then
+					Icons.new(line.icon, L.line - 4, row).ZIndex = 6
+				end
+				local words = Ui.text({ Name = "Words", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
+					TextColor3 = line.color or C.cream, LayoutOrder = 2, Text = line.text, ZIndex = 6, Parent = row })
+				Ui.value(words, L.line - 6)
+			end
+			if status.fresh then
+				local holder = Ui.clear({ Name = "New", Position = UDim2.fromOffset(edge, edge + 2), Size = UDim2.new(1, -edge * 2 - 2, 0, if compact then 14 else 20),
+					ZIndex = 7, Parent = extras })
+				Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = holder })
+				Anim.stamp(Tag.new(holder, { tag = "new", text = "New", sparkle = false }, if compact then 8 else 11, if compact then 14 else 20), 2.4, 16, 0.25 + order * 0.03)
+			elseif status.corner then
+				local words = Ui.text({ Name = "Corner", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge - 4, 0, edge),
+					Size = UDim2.new(0.5, 0, 0, L.corner + 4), FontFace = Theme.Fonts.value, TextSize = L.corner, TextColor3 = C.cream,
+					TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = status.corner, ZIndex = 6, Parent = extras })
+				Theme.outline(words, nil, 0.1)
+			end
+		end
+		if spec.tip then
+			local tip = spec.tip
+			Tooltip.attach(button, function()
+				return tip(item)
+			end)
+		end
+		button.Activated:Connect(function()
+			Ui.onPress()
+			spec.press(item, section)
 		end)
+		if status then
+			show(status, order)
+		end
+		dress()
+
+		card.light = function(on: boolean)
+			if lit ~= on then
+				lit = on
+				dress()
+			end
+		end
+		card.place = function(to: Vector2, sized: Vector2)
+			at, now = to, sized
+			button.Position, button.Size = UDim2.fromOffset(to.X, to.Y), UDim2.fromOffset(sized.X, sized.Y)
+		end
+		card.paint = function(said: Status, n: number)
+			status, order = said, n
+			show(said, n)
+		end
 	end
-	button.Activated:Connect(function()
-		Ui.onPress()
-		spec.press(item, section)
-	end)
+
+	card.light = function(on: boolean)
+		lit = on
+	end
+	card.place = function(to: Vector2, sized: Vector2)
+		at, now = to, sized
+	end
+	card.paint = function(said: Status, n: number)
+		status, order = said, n
+		card.found = said.found
+	end
+	card.build = function()
+		if not card.cell then
+			make()
+		end
+	end
 	return card
 end
 
@@ -497,7 +538,8 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 
 	-- puts everything in its place for a list this wide
 	local full = 0
-	local marks: { [number]: { frame: Frame, key: string } } = {}
+	local marks: { [number]: { frame: Frame, key: string, top: number, tall: number, pending: (() -> ())? } } = {}
+	local arranged: () -> () = function() end -- what is waiting to be drawn is looked at again
 	local parts: { [number]: Frame } = {}
 	local listWide, listAcross = wide, columns
 	-- the heading that starts a new part of the page
@@ -551,8 +593,11 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 				local under = height - L.pad + (if #section.items > 0 then L.space else 0)
 				local frame = Ui.clear({ Name = "Body", Position = UDim2.fromOffset(L.pad, under), Size = UDim2.fromOffset(room, body.height(room)),
 					ZIndex = 2, Parent = heads[s].panel })
-				body.draw(frame, room)
-				marks[s] = { frame = frame, key = if body.mark then body.mark() else "" }
+				-- drawn when it is near the screen, or a frame at a time: a window of them at once is a long freeze
+				marks[s] = { frame = frame, key = if body.mark then body.mark() else "", top = y + under, tall = frame.Size.Y.Offset,
+					pending = function()
+						body.draw(frame, room)
+					end }
 				height = under + frame.Size.Y.Offset + L.pad
 			end
 			heads[s].panel.Position, heads[s].panel.Size = UDim2.fromOffset(0, y), UDim2.fromOffset(inner, height)
@@ -563,6 +608,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		full = math.max(y - L.apart, tops[many] + size.Y)
 		list.Size = UDim2.fromOffset(width + 16, size.Y + 16)
 		list.CanvasSize = UDim2.fromOffset(0, full + 16)
+		arranged()
 	end
 	arrange(wide, columns)
 
@@ -570,7 +616,8 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 	local room = size.Y
 	local art = L.card - L.lip - L.block * 4 - 4
 	local function make(card: Card)
-		local picture = spec.art(card.cell, card.item, art) :: any
+		card.build()
+		local picture = spec.art(card.cell :: Frame, card.item, art) :: any
 		picture.Size = UDim2.fromOffset(art, art)
 		picture.Position = UDim2.new(0.5, -art / 2, 0, L.block * 2 + 2)
 		picture.ZIndex = 3
@@ -585,13 +632,20 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		end
 	end
 	-- Shows the pictures near what is on screen and hides the others. New ones are made a few in a
-	-- frame, so neither opening the book nor a long jump freezes it.
+	-- frame, so neither opening the book nor a long jump freezes it. `now` is the first look: it makes
+	-- only those on screen, and leaves the ones just past it for the next frames.
+	local unbuilt = true
+	local looked = false
 	local function look(now: boolean?)
+		looked = looked or now == true
 		local from = scrolledTo()
-		local left = if now then math.huge else A_FRAME
+		local left = A_FRAME
 		local waiting = false
 		for _, card in cards do
 			local away = math.max(card.top - (from + room), from - (card.top + cardTall))
+			if away < 0 then
+				card.build()
+			end
 			if card.picture then
 				card.picture.Visible = away < AHEAD
 			elseif away < (if now then 0 else AHEAD) then
@@ -603,7 +657,17 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 				end
 			end
 		end
-		if now then
+		-- what a section draws itself: at once where it shows
+		for _, mark in marks do
+			local draw = mark.pending
+			if draw and mark.top < from + room and mark.top + mark.tall > from then
+				mark.pending = nil
+				draw()
+			elseif draw then
+				waiting = true
+			end
+		end
+		if now or unbuilt then
 			waiting = true
 		end
 		if waiting and not working then
@@ -611,11 +675,35 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 				if not root.Parent then
 					rest()
 				elseif root.Visible then
+					local built = 0
+					for _, card in cards do
+						if not card.cell then
+							if built == CARDS_A_FRAME then
+								break
+							end
+							built += 1
+							card.build()
+						end
+					end
+					unbuilt = built == CARDS_A_FRAME
+					for _, mark in marks do
+						local draw = mark.pending
+						if draw then
+							mark.pending = nil
+							draw()
+							break -- one a frame
+						end
+					end
 					look()
 				end
 			end)
 		elseif not waiting then
 			rest()
+		end
+	end
+	arranged = function()
+		if looked then
+			look()
 		end
 	end
 	root.Destroying:Connect(rest)
@@ -774,7 +862,8 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			local from = scrolledTo()
 			for _, card in cards do
 				if card.top < from + room and card.top + cardTall > from then
-					table.insert(arriving, card.cell)
+					card.build()
+					table.insert(arriving, card.cell :: Frame)
 				end
 			end
 			Anim.stagger(arriving)

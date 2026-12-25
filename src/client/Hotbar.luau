@@ -39,6 +39,7 @@ export type Actions = {
 	use: (string) -> (), -- put a tool in hand
 	openBag: () -> (),
 	rested: (({ string }) -> ())?, -- weapons that just left the tray as too weak
+	spot: (() -> (GuiObject?, number, GuiObject?))?, -- where they fly: the layer, its scale and the ITEMS button
 }
 
 local actions: Actions
@@ -555,30 +556,42 @@ local function build()
 	drawCooldowns()
 end
 
--- a weapon leaving for ITEMS hops out of its slot and shrinks into the bag meter, which opens ITEMS
-local function sendOff(gone: { { id: string, x: number } })
-	local made = holder
-	if not made or Anim.reduced() then
+-- A weapon leaving for ITEMS hops out of its slot, flies into the ITEMS button on the menu tray and
+-- shrinks. It travels on the screen's top layer, so it passes over the guide card and the road.
+local function sendOff(gone: { { id: string, at: Vector2, size: Vector2 } })
+	if not actions.spot or Anim.reduced() then
 		return
 	end
-	local corner, bar = layout.corner, layout.bar
-	local goal = UDim2.new(1, -corner.right - corner.width / 2, 0, corner.top + corner.height + 8 + corner.bag / 2)
+	local layer, scale, target = actions.spot()
+	if not layer or not target then
+		return
+	end
+	local function onLayer(at: Vector2, extent: Vector2): UDim2
+		local middle = (at + extent / 2 - (layer :: GuiObject).AbsolutePosition) / scale
+		return UDim2.fromOffset(middle.X, middle.Y)
+	end
+	local goal = onLayer(target.AbsolutePosition, target.AbsoluteSize)
+	local from = size
 	for i, one in gone do
-		local start = UDim2.new(0.5, one.x, 1, -bar.bottom - bar.height / 2)
+		local start = onLayer(one.at, one.size)
 		local ghost = Ui.box({ Name = "Leaving_" .. one.id, AnchorPoint = Vector2.new(0.5, 0.5), Position = start,
-			Size = UDim2.fromOffset(size, size), BackgroundColor3 = C.window, ZIndex = 8, Parent = made }, 9)
-		Ui.rim(ghost, C.muted)
-		local icon = Icons.new(one.id, math.floor(size * 0.8), ghost)
+			Size = UDim2.fromOffset(from, from), BackgroundColor3 = C.window, ZIndex = 30, Visible = false, Parent = layer }, 9)
+		Ui.rim(ghost, C.gold)
+		local icon = Icons.new(one.id, math.floor(from * 0.8), ghost)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
-		task.delay((i - 1) * 0.12, function()
-			Anim.tween(ghost, 0.22, { Position = start + UDim2.fromOffset(0, -size) }, Enum.EasingStyle.Back)
+		task.delay((i - 1) * 0.15, function()
+			ghost.Visible = true
+			Anim.tween(ghost, 0.25, { Position = start + UDim2.fromOffset(0, -from * 1.2),
+				Size = UDim2.fromOffset(from * 1.25, from * 1.25) }, Enum.EasingStyle.Back)
 			task.wait(0.4)
-			Anim.tween(ghost, 0.45, { Position = goal, Size = UDim2.fromOffset(size * 0.35, size * 0.35) },
-				Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			task.wait(0.45)
+			Anim.tween(ghost, 0.65, { Position = goal, Size = UDim2.fromOffset(from * 0.6, from * 0.6) },
+				Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+			task.wait(0.65)
 			ghost:Destroy()
-			BagMeter.bump()
+			if target.Parent then
+				Anim.punch(target, 1.25)
+			end
 		end)
 	end
 end
@@ -600,12 +613,13 @@ local function refresh(): boolean
 		if not now[id] and state and state.resting and state.resting[id] then
 			table.insert(names, id)
 			if slot.page == page then
-				table.insert(gone, { id = id, x = from + (slot.at - 1) * step + size / 2 - total / 2 })
+				-- read now: the slot is gone once the tray is built again
+				table.insert(gone, { id = id, at = slot.button.AbsolutePosition, size = slot.button.AbsoluteSize })
 			end
 		end
 	end
 	table.sort(gone, function(a, b)
-		return a.x < b.x
+		return a.at.X < b.at.X
 	end)
 	build()
 	if #names > 0 then

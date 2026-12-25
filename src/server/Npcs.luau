@@ -12,6 +12,7 @@ local Build = require(script.Parent.Build)
 local PixelSign = require(script.Parent.PixelSign)
 local SellStand = require(script.Parent.SellStand)
 local WinterWear = require(script.Parent.WinterWear)
+local World = require(script.Parent.World)
 
 local Npcs = {}
 
@@ -129,7 +130,7 @@ end
 -- ends conversations with anyone who has walked off or started something else
 function Npcs.step()
 	for player, talk in talking do
-		if not inRange(player, talk.model) or not host.context(player) then
+		if not talk.model.Parent or not inRange(player, talk.model) or not host.context(player) then
 			Npcs.stop(player)
 		end
 	end
@@ -150,7 +151,8 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 			Color = Color3.fromRGB(34, 36, 52) })
 		floor *= CFrame.new(0, step, 0)
 	end
-	local model = Cast.build(id, parent, floor, { solid = true })
+	-- parented last: client/Actors reads its name plate the moment it appears, and it can appear mid-game
+	local model = Cast.build(id, nil, floor, { solid = true })
 	WinterWear.cast(model, id)
 	local head = model:FindFirstChild("Head") :: BasePart
 	model:SetAttribute("Job", info.job)
@@ -176,6 +178,7 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 		label.Parent = plate
 	end
 	plate.Parent = head
+	model.Parent = parent
 
 	local prompt = Build.prompt(model.PrimaryPart :: BasePart, "Talk", "Talk", info.name, "talk")
 	prompt.KeyboardKeyCode = key
@@ -275,14 +278,14 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	host = given
 
 	-- one buyer behind every room's counter; E sells at once (World's prompt), F chats
-	for _, plot in plots do
+	World.whenFurnished(function(plot)
 		local stand = plot.model:FindFirstChild("Sell")
 		-- the stand's front faces its local +Z, and a character faces its CFrame's -Z
 		local floor = itemFrame(plot.origin, "sell") * CFrame.new(SellStand.BuyerSpot) * CFrame.Angles(0, math.pi, 0)
 		-- inside the stand's model, so they move with it when the room grows
 		local model, talk = place(stand, "penny", floor, Enum.KeyCode.F, SellStand.BuyerStep)
 		shareCard(talk, (stand :: any).SellPoint.Sell, model, "coin")
-	end
+	end)
 
 	-- shopkeepers stand wherever the walk-in shops leave a KeeperSpot (server/Shops)
 	local staffed: { [string]: boolean } = {}

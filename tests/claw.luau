@@ -169,6 +169,7 @@ player.Character = character
 saves.put(9, { Data = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, grabs = 1, won = {}, upgrades = {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
 players.PlayerAdded:Fire(player)
+Mock.game:GetService("ReplicatedStorage"):SetAttribute("DevFlags", "movein") -- moving in: tests/moving_in
 Mock.run(client)
 Mock.step(1)
 local plot
@@ -203,9 +204,22 @@ local cost = claw.last.aim.fee
 check(coins() == 100, "nothing is taken before a toy is grabbed")
 Mock.step(1)
 do
-	local at = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin"):PointToObjectSpace(claw:find("Trolley").Position)
-	local start = Config.Claw.Start
-	check(math.abs(at.X - start.x) < 0.15 and math.abs(at.Z - start.z) < 0.15, "the claw glides in over the toys by itself")
+	-- the real claw hangs over whichever toy is lit, and is still by the time it can be judged
+	local origin = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin")
+	local toys = claw.pit.toys
+	local function over(toy: any): boolean
+		local at = origin:PointToObjectSpace(claw:find("Trolley").Position)
+		return math.abs(at.X - toy.x) < 0.1 and math.abs(at.Z - toy.z) < 0.1
+	end
+	local lit = load("Claw").favorite(toys)
+	check(over(toys[lit]), "the claw glides over the lit toy by itself")
+	for _, index in { 1, 13, 6 } do
+		claw:steer(toys[index].x, toys[index].z)
+		Mock.step(1)
+		check(over(toys[index]), "and goes along to another")
+	end
+	claw:steer(toys[lit].x, toys[lit].z)
+	Mock.step(1)
 end
 -- nothing can be picked that is not a toy of the machine
 for _, bad in { 0, 99, 1.5, "1" } do
@@ -224,7 +238,11 @@ do
 	Mock.step(0.3)
 	check(not claw.last.drift and coins() == 100, "the first click on a toy only picks it")
 	claw:ready()
-	check(string.find(claw:texts(), "KEEP ", 1, true) and string.find(claw:texts(), "Where this grab can end", 1, true), "every toy's chance shows before paying")
+	check(string.find(claw:texts(), "KEEP ", 1, true) and string.find(claw:texts(), "WHERE THIS GRAB CAN END", 1, true), "every toy's chance shows before paying")
+	local said = claw:texts()
+	check(string.find(said, "SMASH VALUE", 1, true) and string.find(said, "CLAW KEEPS IT", 1, true), "the picked toy's card says what it pays and how likely it is kept")
+	check(string.find(said, `OF {#claw.pit.toys} IN THIS MACHINE`, 1, true) or string.find(said, "PAYS THE MOST HERE!", 1, true), "and how good it is here")
+	check(string.find(said, "RARE ROLLS, PER PLAY", 1, true) and string.find(said, "DIVINE ROLL", 1, true), "the dice panel lists every rare roll")
 	claw:click(at)
 end
 Mock.step(0.3)
@@ -245,8 +263,10 @@ do
 		local pitToys = Mock.workspace:FindFirstChild("ClawToys")
 		return if pitToys then #pitToys:GetChildren() else 0
 	end
-	machine.Parent = nil
 	rejoin()
+	machine = plot:FindFirstChild("ClawMachine") -- the room emptied and was built again
+	point = machine:FindFirstChild("PromptPoint", true)
+	machine.Parent = nil
 	rootPart.CFrame = roblox.CFrame.new(point.Position)
 	Mock.step(1)
 	check(toys() == 0, "no toys float where the machine is not loaded")
@@ -264,6 +284,7 @@ do
 	Mock.step(0.3)
 	check(claw:playing() and toys() > 5, "it opens as soon as the machine is there")
 	rejoin()
+	point = plot:FindFirstChild("ClawMachine"):FindFirstChild("PromptPoint", true)
 	-- some of the claw is still on its way, as after an upgrade
 	local cable = claw:find("Cable")
 	local group = cable.Parent
@@ -428,10 +449,11 @@ local label
 for _, d in Mock.workspace:FindFirstChild("ClawToys"):GetDescendants() do
 	label = label or (d.Name == "Label" and d)
 end
-check(label and label.Enabled and string.find(label.TextLabel.Text, "HUGE\nGOLDEN"), "the toy in the machine names its roll")
+check(label and string.find(label.TextLabel.Text, "HUGE\nGOLDEN"), "the toy in the machine names its roll")
+check(not label.Enabled, "but not while the plates over the toys show it")
 spot = claw.pit.toys[8]
 claw:steer(spot.x, spot.z)
-check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 IN %d"),
+check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 in %d"),
 	"the screen names it with its odds before the claw drops")
 claw:drop()
 check(not label.Enabled, "the labels get out of the claw's way")

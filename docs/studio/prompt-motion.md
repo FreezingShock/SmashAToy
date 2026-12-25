@@ -1,5 +1,5 @@
 # Prompts open smoothly
 - Area: hud
-- Needs: desktop, phone
-- Do: with the MicroProfiler recording, walk up to the weapon shop's counter, a weapon stand, the claw machine and an upgrade stand, wait two seconds, walk away; three times each, on the build before and the build with this
-- Look for: the longest frame in the first 0.5 s after the card appears, and the average of the rest. The card should come all the way in instead of jumping, and land without a twitch. Most likely to be wrong: the frame that builds the card is still long, which the eye sees as a short pause before it moves
+- Needs: desktop, phone, live
+- Do: walk up to the weapon shop's counter, a weapon stand, the claw machine and an upgrade stand; then walk along the shop's stands and back ten times
+- Look for: the spin reads as one smooth third of a turn, and every stand raises its card. Frame times are fine (17 to 23 ms in Studio, 2026-12-25), so judge by eye. Most likely to be wrong: a card that stays away between two stands

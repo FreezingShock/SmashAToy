@@ -1,6 +1,7 @@
 -- The Robux shop's own furniture: the tiles that are picked, the section ribbons and the two strips.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Rarity = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rarity"))
 local Store = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Store"))
 
 local Anim = require(script.Parent.Anim)
@@ -98,7 +99,7 @@ function ShopParts.growthHeight(compact: boolean): number
 	return if compact then 58 else 92
 end
 
--- How much the coins in the shop have grown with this player, and how far the next step is. Returns what updates it.
+-- How much the coins in the shop have grown with this player, and what the next claw machine brings. Returns what updates it.
 function ShopParts.growth(parent: Frame, compact: boolean, width: number, store: any, shine: Shine.Group): (store: any) -> ()
 	local height = ShopParts.growthHeight(compact)
 	local panel = BookParts.panel({ Name = "Growth", Size = UDim2.fromOffset(width, height), Parent = parent }, C.gold, C.gold:Lerp(C.ink, 0.8),
@@ -123,18 +124,17 @@ function ShopParts.growth(parent: Frame, compact: boolean, width: number, store:
 	local bar, fill = Ui.bar(panel.root, UDim2.fromOffset(left, if compact then 40 else 62), UDim2.fromOffset(room, if compact then 7 else 12), "yellow")
 	bar.ZIndex = 3
 	local function update(now: any)
-		local scale, following = Store.scale(now.earned)
-		times.Text = "x" .. scale
-		title.Text = if scale > 1 then "Your deals hold more coins" else "Deals grow with you"
-		local earned = Rich.paint(Ui.number(now.earned), C.gold)
-		if following then
-			local from, to = Store.earnedFor(scale), Store.earnedFor(following)
-			about.Text = `Earned so far: {earned}. At {Rich.paint(Ui.number(to), C.gold)} every deal holds x{following} coins.`
-			fill((now.earned - from) / (to - from))
+		local tier = now.tier
+		local times_ = Store.growth(tier)
+		times.Text = "x" .. times_
+		title.Text = if tier > 1 then "Your deals hold more coins" else "Deals grow with you"
+		if tier < #Rarity.Order then
+			local following = Rich.paint(Rarity.Order[tier + 1], Color3.fromRGB(table.unpack(Rarity.Info[Rarity.Order[tier + 1]].trim)))
+			about.Text = `Unlock the {following} claw machine and coin deals hold {Rich.paint("x" .. Store.growth(tier + 1), C.gold)}.`
 		else
-			about.Text = `Earned so far: {earned}. This is as big as deals get!`
-			fill(1)
+			about.Text = `This is as big as deals get!`
 		end
+		fill(tier / #Rarity.Order)
 	end
 	update(store)
 	return update

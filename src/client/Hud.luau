@@ -24,6 +24,7 @@ local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
 local CannonMenu = require(script.Parent.CannonMenu)
 local Chat = require(script.Parent.Chat)
+local ChatFeed = require(script.Parent.ChatFeed)
 local ClawMenu = require(script.Parent.ClawMenu)
 local Coop = require(script.Parent.Coop)
 local Dock = require(script.Parent.Dock)
@@ -86,6 +87,7 @@ local root: Frame
 local layer: Frame? = nil -- everything that is rebuilt when the layout changes
 local hud: Frame, windows: Frame
 local overlay: Frame -- what opens over the coins too: a phone's player list
+local under: Frame -- under the chat and the menu tray, over the rest of the play screen: what flies about
 local purse: Frame -- the top right corner, which also shows while coins fly to it
 local gearRoot: GuiObject
 local menuRoot: Frame?
@@ -99,6 +101,7 @@ local toyHud: ToyHud.ToyHud
 local arriveHud: () -> () = function() end
 local quest: Quest.Quest
 local dealing = false -- a small deal card is on screen
+local chatOpen = false
 local layout: HudLayout.Layout
 local resize: () -> ()
 
@@ -130,6 +133,9 @@ local function showHud()
 	purse.Visible = show or (Purse.flying() and not covered)
 	gearRoot.Visible = show
 	Chat.setVisible(show)
+	if show and state then
+		ChatFeed.greet(Stages.of(state).tickets)
+	end
 	-- on a phone, Roblox's thumbstick and jump button would lie over a window's buttons
 	GuiService.TouchControlsEnabled = not (menuOpen or openPanel ~= nil or busy or covered ~= nil)
 	gui.DisplayOrder = if talking then 6 else 0
@@ -490,7 +496,7 @@ local function tuck(s: any): boolean
 end
 
 local function drawHint(s: any)
-	tucked = tuck(s)
+	tucked = tuck(s) or (compact and chatOpen) -- a phone has no room for both
 	quest.draw(s, away, cart)
 	quest.setVisible(Settings.on("guide") and not tucked)
 end
@@ -572,10 +578,10 @@ local function reveal(s: any)
 	local shown = Stages.of(s, beenOut)
 	Purse.show(shown.money)
 	Hotbar.showBag(shown.money)
-	if shown.menu and not dockRoot.Visible then
+	if shown.menu and not menuShown then
 		Anim.slide(dockRoot, Vector2.new(-320, 0))
 	end
-	menuShown, dockRoot.Visible = shown.menu, shown.menu
+	menuShown, dockRoot.Visible = shown.menu, shown.menu and not (chatOpen and compact)
 	local tickets = Tickets.frame()
 	if tickets then
 		if shown.tickets and not tickets.Visible then
@@ -620,6 +626,11 @@ local function paint(s: any)
 	reveal(s)
 	Fuses.setState(s)
 	drawHint(s)
+end
+
+-- the last state the server sent; nil before the first
+function Hud.state(): any
+	return state
 end
 
 function Hud.setState(s: any)
@@ -712,11 +723,11 @@ function Hud.smashed(info: ToyHud.Break)
 end
 
 -- Where a worker's news is drawn and what it flies into (client/WorkerNews): the layer, the screen's
--- UIScale, whether it is the phone layout, and the coin counter or the ITEMS button. Nil while a window,
--- a machine or a conversation has the screen.
-function Hud.newsSpot(kind: string): (GuiObject?, number, boolean, GuiObject?)
+-- UIScale, whether it is the phone layout, the coin counter or the ITEMS button, and what is open over
+-- the layer, to rest beside. Nil while a window, a machine or a conversation has the screen.
+function Hud.newsSpot(kind: string): (GuiObject?, number, boolean, GuiObject?, { GuiObject })
 	if not state or not hud.Visible then
-		return nil, 1, compact, nil
+		return nil, 1, compact, nil, {}
 	end
 	local target: GuiObject? = purse:FindFirstChild("Coins") :: any
 	if kind == "items" then
@@ -725,7 +736,15 @@ function Hud.newsSpot(kind: string): (GuiObject?, number, boolean, GuiObject?)
 			target = button
 		end
 	end
-	return overlay, scaler.Scale, compact, target or purse
+	local over: { GuiObject } = {}
+	if dockRoot.Visible then
+		table.insert(over, dockRoot)
+	end
+	local chat = Chat.panel()
+	if chat then
+		table.insert(over, chat)
+	end
+	return under, scaler.Scale, compact, target or purse, over
 end
 
 -- selling -----------------------------------------------------------------------
@@ -768,6 +787,11 @@ end
 -- the lowest pixel of the toy's health bar and smash meter
 function Hud.barBottom(): number
 	return (layout.toy.top + layout.toy.height + layout.toy.meter) * scaler.Scale
+end
+
+-- how far down the screen is taken: `barBottom` while the health bar is up, else nothing
+function Hud.ceiling(): number
+	return if toyHud.root.Visible then Hud.barBottom() else 0
 end
 
 -- until the first sale
@@ -954,9 +978,20 @@ local function build()
 
 	Sprint.make(hud, layout)
 	overlay = Ui.clear({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 29, Parent = page })
+	under = Ui.clear({ Name = "Under", Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = hud })
+	side.root.ZIndex = 5 -- with the chat, over what flies about
 	Leaderboard.make(hud, layout, overlay)
+	chatOpen = false
 	Chat.onOpen = function(open: boolean)
-		side.root.Visible = menuShown and not open
+		chatOpen = open
+		side.tuck(open)
+		side.root.Visible = menuShown and not (open and compact)
+		if compact and state then
+			drawHint(state)
+		end
+		if quest then -- the chat settles once before the card is built
+			quest.aside(open and layout.compact)
+		end
 	end
 	Chat.make(hud, layout)
 
@@ -1084,6 +1119,10 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		openBag = function()
 			toggle("items")
 		end,
+		spot = function()
+			local over, scale, _, target = Hud.newsSpot("items")
+			return over, scale, target
+		end,
 		rested = function(ids: { string })
 			local tool = Tools.get(ids[1])
 			Popups.notice({ kind = "rested", tool = ids[1],
@@ -1119,7 +1158,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			if not busy then
 				build()
 			end
-		elseif id == "guide" and state then
+		elseif (id == "guide" or id == "road") and state then
 			paint(state)
 		end
 		if openPanel and openPanel.name == "settings" then

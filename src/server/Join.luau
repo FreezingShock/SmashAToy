@@ -194,6 +194,9 @@ local function removePlayer(player: Player)
 		Room.clearSign(plot)
 		RebirthStand.reset(plot)
 	end)
+	leaveStep("furnishings", function()
+		World.strip(plot)
+	end)
 	plot.owner = nil -- last, so nobody moves into a room that is still being cleared
 end
 
@@ -204,6 +207,9 @@ local function addPlayer(player: Player)
 		return
 	end
 	joining[player] = true
+	local function giveUp()
+		joining[player] = nil
+	end
 	local save, problem = saves.open(player, {
 		onClosing = function(data)
 			local session = sessions[player]
@@ -229,14 +235,15 @@ local function addPlayer(player: Player)
 			end
 		end,
 	})
-	joining[player] = nil
 	if not save then
+		giveUp()
 		if player.Parent then
 			player:Kick(problem)
 		end
 		return
 	end
 	if not player.Parent then
+		giveUp()
 		save.close()
 		return
 	end
@@ -248,12 +255,26 @@ local function addPlayer(player: Player)
 		end
 	end
 	if not plot then
+		giveUp()
 		save.close()
 		player:Kick("Every Arcade on this server is taken. Please join again.")
 		return
 	end
 	plot.owner = player
+	-- what stands is said first, so no screen shows an unbought thing while the room goes in, a step a frame
 	plot.model:SetAttribute("Owner", player.UserId)
+	Room.tellBuilt({ plot = plot, data = save.data })
+	World.furnish(plot, task.wait)
+	giveUp()
+	if not player.Parent then -- left while the room went in
+		save.close()
+		World.strip(plot)
+		plot.model:SetAttribute("Owner", nil)
+		plot.model:SetAttribute("Stages", nil)
+		plot.model:SetAttribute("Built", nil)
+		plot.owner = nil
+		return
+	end
 	plot.machine:AddPersistentPlayer(player) -- always loaded for its owner, however far away they are
 	plot.drop:AddPersistentPlayer(player)
 	plot.cannon:AddPersistentPlayer(player)

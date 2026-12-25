@@ -4,7 +4,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 **Read:** [ui](../reference/ui.md), [icons](../reference/icons.md) before adding or using one. The play screen is the [hud](hud.md) card; SHOP, UPGRADES: [shop](shop.md).
 
-**Check:** `bash tools/test.sh run title loading flight changelog art animations bags book preload shop tooltips` (`shop` opens windows, `tooltips` every tooltip). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh run title loading flight changelog art animations bags book preload shop tooltips camera` (`shop` opens windows, `tooltips` every tooltip). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -17,27 +17,28 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - Anything new that a player can point at gets `Tooltip.attach`, with its words in `Tips.luau` ([how](../reference/tooltips.md)). Never build a second hover card.
 - A collection list is `BookPage` (side buttons, one scroll, title bars, cards dark until found); a pressed card opens `BookView` beside it, never a full page (Nate).
 - A line with a name and a number is a `StatRow`, in a card or a window; `StatRow.frame` is its empty frame.
-- Menus never wait on pictures (Nate): draw through `Icons`, `Art` or `Preload.cover`, which have stand-ins.
+- Menus never wait on pictures (Nate): draw through `Icons`, `Art` or `Preload.cover`.
 
 ## Lessons
 
 - Square pieces hide stepped corners: `BookParts.panel` redraws them over its insides; `BookParts.corners` for outsiders.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
-- Fade only what is on screen: tweening the SHOP's thousands of objects froze the closing frame.
-- `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
-- A mock player is a newcomer (0 coins): the title stays slim until a suite sells something.
+- Cameras: give back with `Sight.giveBack`, guard with `Lens` (raycasts miss stage looks).
+- Fade only what is on screen: tweening all of SHOP froze the closing frame.
+- `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; on a page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
+- A mock player has 0 coins: the title stays slim until a suite sells something.
 - Tests press title buttons by name (`Title_book`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
-- Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it, as drawn rims do: Roblox grows it for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`). The previews do not show this either.
-- A label over a drawn frame needs room: rims reach 3 px past a card, a window's cabinet 12 px (8 on phones).
+- Never `AutomaticSize` a frame whose scale-sized child reaches past it (drawn rims): it grows for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`).
+- A label over a drawn frame needs room: rims reach 3 px past a card, 12 past a cabinet (8 on phones).
 - An `Anim.tile` body is white until you set its transparency.
-- Grey art times yellow turns olive. Leave the face see-through in the picture and put a gradient from `Theme.Faces` behind it.
+- Grey art times yellow turns olive: leave the face clear over a `Theme.Faces` gradient.
 - New icons never go on an uploaded sheet: they would count as ready and draw blank.
-- 2026-12-24: make a long list's 3D pictures as they scroll near, two in a frame (`BookPage`).
+- Draw a long list's 3D pictures as they near, two a frame (`BookPage`).
 
 ## Changelog
 
-Built from git history: PR titles are what players read. Versions: [changelog](../reference/changelog.md).
+From git history: players read PR titles. [Versions](../reference/changelog.md).
 
 ## Gaps
 
@@ -62,6 +63,7 @@ Built from git history: PR titles are what players read. Versions: [changelog](.
 | `src/client/OddsPlate.luau` | The "1 in N" plate: [Odds](../reference/ui.md#odds) |
 | `src/shared/OddsRoll.luau` | Pure: how it counts up |
 | `src/client/RarityDress.luau` | What a plate wears for its rarity |
+| `src/client/RarityScene.luau` | A tall card's scene for it |
 | `src/client/Anim.luau` | All UI motion, and reduced motion |
 | `src/client/Art.luau` | The drawn pictures |
 | `src/client/Icons.luau` | Icons by name |
@@ -69,7 +71,8 @@ Built from git history: PR titles are what players read. Versions: [changelog](.
 | `src/client/Panels.luau` | Window pieces every window is built from; the settings window |
 | `src/client/Menu.luau` | Title screen |
 | `src/client/Arrivals.luau` | What opens by itself on joining, one after another |
-| `src/client/Sight.luau` | PLAY's flight, clear of walls |
+| `src/client/Lens.luau` | Guards a scripted camera |
+| `src/client/Sight.luau` | PLAY's flight; the view after a scene |
 | `src/first/Loading.client.luau` | The loading screen, from ReplicatedFirst |
 | `src/client/TitlePages.luau` | HOW TO PLAY, the title screen's own page (PROGRESS is `RoadWindow`, on the play screen's card) |
 | `src/client/Panorama.luau` | The camera tour behind it |
@@ -82,6 +85,7 @@ Built from git history: PR titles are what players read. Versions: [changelog](.
 | `src/shared/Settings.luau` | What the settings menu offers |
 | `src/client/Preload.luau` | Loads and keeps every picture |
 | `src/shared/Pictures.luau` | Every picture, in the order players need it |
+| `src/shared/MemorySwitches.luau` | Memory switches |
 | `src/shared/ArtIds.luau` | Uploaded frame art |
 | `src/shared/ArtSheet.luau` | Generated: slices of the frame art |
 | `src/shared/IconIds.luau` | Uploaded icon sheets |

@@ -64,7 +64,7 @@ end
 type Entry = { part: BasePart, source: Looks.Source, index: number, clear: number, shine: number, stage: number }
 type Placed = { piece: Looks.Piece, part: BasePart }
 type Room = {
-	plot: Instance, frame: CFrame, owner: any, arrived: boolean, -- its owner is in, and what they own is known
+	plot: Instance, frame: CFrame, owner: any, furnished: any, arrived: boolean, -- its owner is in, and what they own is known
 	word: string, -- "Stages" as last read
 	stage: { [string]: number }, -- as shown now
 	parts: { [string]: { Entry } }?, -- the room's own, by area; nil until something is repainted
@@ -658,7 +658,7 @@ local function read(plot: Instance)
 	local room = rooms[plot]
 	if not room then
 		local made: Room = {
-			plot = plot, frame = CFrame.new(spec.x, 0, spec.z) * CFrame.Angles(0, math.rad(spec.yaw), 0), owner = owner, arrived = false, word = "", stage = {}, parts = nil, counts = {}, byPart = {},
+			plot = plot, frame = CFrame.new(spec.x, 0, spec.z) * CFrame.Angles(0, math.rad(spec.yaw), 0), owner = owner, furnished = plot:GetAttribute("Furnished"), arrived = false, word = "", stage = {}, parts = nil, counts = {}, byPart = {},
 			watch = {}, due = {}, near = false, keys = {}, placed = {}, making = {}, busy = {}, waiting = {}, folder = nil,
 		}
 		rooms[plot] = made
@@ -671,7 +671,12 @@ local function read(plot: Instance)
 		end
 	end
 	local mineNow = room :: Room
-	if mineNow.word == word and mineNow.owner == owner then
+	-- the machines and stands went in or out: what was placed round them is placed again
+	local furnished = plot:GetAttribute("Furnished")
+	if furnished ~= mineNow.furnished then
+		mineNow.furnished = furnished
+		cut(mineNow)
+	elseif mineNow.word == word and mineNow.owner == owner then
 		return
 	end
 	-- somebody came or left: no show for what they had already

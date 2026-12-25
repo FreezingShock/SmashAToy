@@ -2,6 +2,7 @@
 -- The Robux shop: every pass, product, bundle and deal, what is in it and who can buy it.
 -- Pure, so the server and the screens decide the same way. Roblox ids are in StoreIds.luau,
 -- pictures come from art/shop by the same id. Rules behind it: docs/reference/shop.md.
+local Economy = require(script.Parent.Economy)
 local Tools = require(script.Parent.Tools)
 local Traits = require(script.Parent.Traits)
 
@@ -18,8 +19,8 @@ Store.Gifting = false
 
 Store.Robux = utf8.char(0xE002) -- Roblox draws this character as the Robux sign
 
--- exactly one of: coins, a tool id, minutes of a boost (party = for everyone in the server), or a count of charges
-export type Content = { coins: number?, charge: string?, count: number?, tool: string?, boost: string?, party: string?, minutes: number? }
+-- exactly one of: coins (in an item: `income`, minutes of income), a tool id, minutes of a boost (party = for everyone in the server), or a count of charges
+export type Content = { coins: number?, income: number?, charge: string?, count: number?, tool: string?, boost: string?, party: string?, minutes: number? }
 export type Item = {
 	id: string,
 	kind: string, -- "pass" or "product"
@@ -50,24 +51,24 @@ Store.BoostOrder = { "double", "power", "luck" }
 -- things used once, from a button on the play screen (client/Boosts, server Features/Charges)
 Store.Charges = {
 	nuke = { name = "Mini Nuke", about = "Breaks the whole toy on your pad", item = "mini_nuke" },
-	frenzy = { name = "Frenzy Now", about = "x2 smash speed and +50% coins for 2 minutes", item = "frenzy_now" },
+	frenzy = { name = "Frenzy Now", about = "x2 smash speed and +50% coins for 3 minutes", item = "frenzy_now" },
 	confetti = { name = "Confetti Pop", about = "Pop confetti that everyone nearby sees", item = "confetti_pop" },
 } :: { [string]: { name: string, about: string, item: string } }
 Store.FrenzyValue = 0.5 -- how much more the parts broken in a bought one are worth
-Store.FrenzySeconds = 120 -- a bought Frenzy; an earned one starts at 6 (Economy.Upgrades.frenzy)
+Store.FrenzySeconds = 180 -- a bought Frenzy; an earned one starts at 6 (Economy.Upgrades.frenzy)
 Store.ChargeOrder = { "nuke", "frenzy", "confetti" }
 
 Store.Passes = {
 	{ id = "double_coins", name = "Double Coins", about = "on every sale", price = 199, hue = "orange", icon = "double",
 		perk = { sell = 1 } },
 	{ id = "vip", name = "VIP Smasher", about = "Bigger bag, gold sign and arch", price = 199, hue = "violet",
-		icon = "trophy", perk = { sell = 0.25, power = 0.25, sign = 1, arch = 1 } },
+		icon = "trophy", perk = { sell = 0.5, power = 0.5, sign = 1, arch = 1 } },
 	{ id = "titan_arms", name = "Titan Arms", about = "on every hit", price = 149, hue = "red", icon = "power",
-		perk = { power = 0.5 } },
+		perk = { power = 1 } },
 	{ id = "quick_fuse", name = "Quick Fuse", about = "recharge for big tools", price = 79, hue = "pink", icon = "timer",
-		perk = { recharge = 0.5 } },
+		perk = { recharge = 0.3 } },
 	{ id = "mega_magnet", name = "Mega Magnet", about = "for picking up parts", price = 79, hue = "cyan",
-		icon = "magnet", perk = { reach = 3 } },
+		icon = "magnet", perk = { reach = 5 } },
 	{ id = "confetti_smash", name = "Confetti Smash", about = "on every toy you finish", price = 49, hue = "pink",
 		icon = "gift", perk = { confetti = 1 } },
 	{ id = "rainbow_claw", name = "Rainbow Claw", about = "that changes color as it moves", price = 49, hue = "cyan",
@@ -91,80 +92,82 @@ Store.Passes = {
 	{ id = "toy_lab", name = "Toy Lab Pro", about = "More blocks and colors in the toy maker", price = 299, hue = "cyan", icon = "maker", soon = true, hidden = true },
 }
 
-local function coins(amount: number): { Content }
-	return { { coins = amount } }
+-- Coins are written as minutes of income on the buyer's newest claw machine (Economy.price), so a pack is
+-- worth the same play on every machine. A rebirth does not shrink it (Store.dealTier).
+local function coins(minutes: number): { Content }
+	return { { income = minutes } }
 end
 
 Store.Products = {
 	coins = {
-		{ id = "coins_0", name = "Handful of Coins", about = "", price = 25, hue = "yellow", icon = "coin", contents = coins(750) },
-		{ id = "coins_1", name = "Pocket Change", about = "", price = 49, hue = "cyan", icon = "coin", contents = coins(1700) },
-		{ id = "coins_2", name = "Coin Jar", about = "", price = 99, hue = "violet", icon = "coins", contents = coins(4000) },
-		{ id = "coins_3", name = "Coin Bucket", about = "", price = 199, hue = "red", icon = "coins", contents = coins(10000) },
-		{ id = "coins_4", name = "Greedy Chest", about = "", price = 399, hue = "orange", icon = "coin_bag", contents = coins(25000) },
-		{ id = "coins_5", name = "Coin Vault", about = "", price = 799, hue = "cyan", icon = "coin_bag", contents = coins(60000) },
-		{ id = "coins_6", name = "Coin Truck", about = "", price = 1499, hue = "pink", icon = "coin_bag", contents = coins(130000) },
+		{ id = "coins_0", name = "Handful of Coins", about = "", price = 25, hue = "yellow", icon = "coin", contents = coins(5) },
+		{ id = "coins_1", name = "Pocket Change", about = "", price = 49, hue = "cyan", icon = "coin", contents = coins(11) },
+		{ id = "coins_2", name = "Coin Jar", about = "", price = 99, hue = "violet", icon = "coins", contents = coins(25) },
+		{ id = "coins_3", name = "Coin Bucket", about = "", price = 199, hue = "red", icon = "coins", contents = coins(55) },
+		{ id = "coins_4", name = "Greedy Chest", about = "", price = 399, hue = "orange", icon = "coin_bag", contents = coins(125) },
+		{ id = "coins_5", name = "Coin Vault", about = "", price = 799, hue = "cyan", icon = "coin_bag", contents = coins(270) },
+		{ id = "coins_6", name = "Coin Truck", about = "", price = 1499, hue = "pink", icon = "coin_bag", contents = coins(550) },
 	},
 	boosts = {
 		{ id = "boost_double", name = "Double Fizz", about = "on every sale", price = 29, hue = "yellow", icon = "double",
-			contents = { { boost = "double", minutes = 30 } } },
+			contents = { { boost = "double", minutes = 60 } } },
 		{ id = "boost_power", name = "Power Pepper", about = "on every hit", price = 29, hue = "red",
-			icon = "potion_power", contents = { { boost = "power", minutes = 30 } } },
+			icon = "potion_power", contents = { { boost = "power", minutes = 60 } } },
 		{ id = "boost_luck", name = "Lucky Potion", about = LUCK, price = 59, hue = "lime", icon = "potion_luck",
-			contents = { { boost = "luck", minutes = 30 } } },
+			contents = { { boost = "luck", minutes = 45 } } },
 		{ id = "boost_party", name = "Block Party", about = "for everyone here", price = 99, hue = "pink", icon = "music",
-			contents = { { party = "double", minutes = 30 } } },
+			contents = { { party = "double", minutes = 60 } } },
 	},
 	-- 4 to 49 Robux, first on the page. A charge is used once, whenever the player wants (Rules.give). The packs cost
 	-- less than their parts, which are sold here all year.
 	quick = {
 		{ id = "confetti_pop", name = "Confetti Pop", about = "everyone nearby sees", price = 4, hue = "pink", icon = "gift",
-			contents = { { charge = "confetti", count = 3 } } },
-		{ id = "loose_change", name = "Loose Change", about = "to finish an upgrade", price = 5, hue = "yellow", icon = "coin", contents = coins(120) },
-		{ id = "fizz_sip", name = "Fizz Sip", about = "on every sale", price = 9, hue = "violet", icon = "double", contents = { { boost = "double", minutes = 8 } } },
+			contents = { { charge = "confetti", count = 10 } } },
+		{ id = "loose_change", name = "Loose Change", about = "to finish an upgrade", price = 5, hue = "yellow", icon = "coin", contents = coins(0.8) },
+		{ id = "fizz_sip", name = "Fizz Sip", about = "on every sale", price = 9, hue = "violet", icon = "double", contents = { { boost = "double", minutes = 15 } } },
 		{ id = "pepper_bite", name = "Pepper Bite", about = "on every hit", price = 9, hue = "red", icon = "potion_power",
-			contents = { { boost = "power", minutes = 8 } } },
-		{ id = "smash_snack", name = "Smash Snack", about = "for 8 minutes", price = 14, hue = "orange", icon = "treat",
+			contents = { { boost = "power", minutes = 15 } } },
+		{ id = "smash_snack", name = "Smash Snack", about = "for 15 minutes", price = 14, hue = "orange", icon = "treat",
 			of = { { id = "fizz_sip", count = 1 }, { id = "pepper_bite", count = 1 } } },
-		{ id = "frenzy_now", name = "Frenzy Now", about = "for 2 minutes", price = 15, hue = "violet", icon = "power",
+		{ id = "frenzy_now", name = "Frenzy Now", about = "for 3 minutes", price = 15, hue = "violet", icon = "power",
 			contents = { { charge = "frenzy", count = 1 } } },
 		{ id = "mini_nuke", name = "Mini Nuke", about = "Each breaks a whole toy", price = 19, hue = "orange", icon = "nuke",
-			contents = { { charge = "nuke", count = 3 } } },
-		{ id = "boom_combo", name = "Boom Combo", about = "Frenzy lasts 2 minutes", price = 29, hue = "red", icon = "dynamite",
+			contents = { { charge = "nuke", count = 5 } } },
+		{ id = "boom_combo", name = "Boom Combo", about = "Frenzy lasts 3 minutes", price = 29, hue = "red", icon = "dynamite",
 			of = { { id = "mini_nuke", count = 1 }, { id = "frenzy_now", count = 1 } } },
-		{ id = "frenzy_three", name = "Frenzy Trio", about = "2 minutes each", price = 39, hue = "violet", icon = "power",
+		{ id = "frenzy_three", name = "Frenzy Trio", about = "3 minutes each", price = 39, hue = "violet", icon = "power",
 			of = { { id = "frenzy_now", count = 3 } } },
 		{ id = "nuke_three", name = "Nuke Trio", about = "Each breaks a whole toy", price = 49, hue = "lime", icon = "nuke",
 			of = { { id = "mini_nuke", count = 3 } } },
 	},
 	bundles = {
 		{ id = "boost_buffet", name = "Boost Buffet", about = "", price = 99, hue = "red", icon = "power",
-			contents = { { boost = "double", minutes = 60 }, { boost = "power", minutes = 60 }, { boost = "luck", minutes = 30 } } },
+			contents = { { boost = "double", minutes = 120 }, { boost = "power", minutes = 120 }, { boost = "luck", minutes = 90 } } },
 		{ id = "gadget_crate", name = "Gadget Crate", about = "", price = 99, hue = "cyan", icon = "zapper",
-			contents = { { tool = "saw" }, { tool = "zapper" }, { boost = "power", minutes = 30 }, { charge = "frenzy", count = 1 } } },
+			contents = { { tool = "saw" }, { tool = "zapper" }, { boost = "power", minutes = 60 }, { charge = "frenzy", count = 2 } } },
 		{ id = "arcade_starter", name = "Arcade Starter", about = "", price = 99, hue = "cyan", icon = "machine",
-			contents = { { tool = "bat" }, { tool = "blaster" }, { coins = 3500 }, { boost = "double", minutes = 30 } } },
+			contents = { { tool = "bat" }, { tool = "blaster" }, { income = 20 }, { boost = "double", minutes = 60 } } },
 		{ id = "boom_box", name = "Boom Box", about = "", price = 199, hue = "violet", icon = "dynamite",
-			contents = { { tool = "dynamite" }, { tool = "rocket" }, { coins = 7500 }, { charge = "nuke", count = 3 } } },
+			contents = { { tool = "dynamite" }, { tool = "rocket" }, { income = 45 }, { charge = "nuke", count = 5 } } },
 		{ id = "big_bang", name = "Big Bang", about = "", price = 399, hue = "lime", icon = "nuke",
-			contents = { { tool = "nuke" }, { coins = 20000 }, { boost = "power", minutes = 60 }, { charge = "frenzy", count = 3 } } },
+			contents = { { tool = "nuke" }, { income = 110 }, { boost = "power", minutes = 120 }, { charge = "frenzy", count = 3 } } },
 		{ id = "arcade_mogul", name = "Arcade Mogul", about = "", price = 799, hue = "yellow", icon = "trophy",
-			contents = { { tool = "zapper" }, { tool = "rocket" }, { tool = "nuke" }, { coins = 50000 }, { boost = "double", minutes = 120 }, { boost = "power", minutes = 120 } } },
+			contents = { { tool = "zapper" }, { tool = "rocket" }, { tool = "nuke" }, { income = 260 }, { boost = "double", minutes = 240 }, { boost = "power", minutes = 240 } } },
 	},
 	-- one of each per player, ever. No timer: they wait until you want them.
 	first = {
 		{ id = "first_smash", name = "First Smash Kit", about = "", price = 25, hue = "pink", icon = "gift",
-			contents = { { tool = "drill" }, { coins = 1500 }, { boost = "double", minutes = 30 } } },
+			contents = { { tool = "drill" }, { income = 8 }, { boost = "double", minutes = 60 } } },
 		{ id = "first_warmup", name = "Warm-Up Toast", about = "", price = 15, hue = "cyan", icon = "double",
-			contents = { { boost = "double", minutes = 60 } } },
+			contents = { { boost = "double", minutes = 120 } } },
 		{ id = "first_boom", name = "First Boom Kit", about = "", price = 79, hue = "red", icon = "dynamite", hidden = true,
-			contents = { { tool = "dynamite" }, { coins = 3000 } } },
+			contents = { { tool = "dynamite" }, { income = 20 } } },
 	},
 	hot = {
 		{ id = "hot_double", name = "Double Feature", about = "", price = 79, hue = "red", icon = "double",
 			of = { { id = "boost_double", count = 4 } } },
 		{ id = "hot_bucket", name = "Bucket Splash", about = "", price = 99, hue = "cyan", icon = "coins", of = { { id = "coins_3", count = 1 } } },
-		{ id = "hot_power", name = "Power Hour and a Half", about = "", price = 59, hue = "orange", icon = "potion_power",
+		{ id = "hot_power", name = "Power Marathon", about = "", price = 59, hue = "orange", icon = "potion_power",
 			of = { { id = "boost_power", count = 3 } } },
 		{ id = "hot_vault", name = "Vault Day", about = "", price = 399, hue = "cyan", icon = "coin_bag", of = { { id = "coins_5", count = 1 } } },
 		{ id = "hot_luck", name = "Clover Patch", about = "", price = 89, hue = "lime", icon = "potion_luck",
@@ -233,49 +236,31 @@ function Store.minutes(minutes: number): string
 end
 
 -- deals grow with the player -----------------------------------------------------
--- Robux prices never change with progress. What grows is the coins inside, by the most the player has
--- ever earned from playing, so it can only go up: nobody gets less than the shop showed.
+-- Robux prices never change with progress. What grows is the coins inside, with the newest claw machine
+-- (1 Common to 7 Divine), like the free rewards' (shared/Rewards).
 
--- The two numbers keep a pack worth about the same minutes of play from the second machine to Divine
--- (design/pack_minutes.py). Growing any slower, a pack was worth seconds by Legendary.
-local GROWS_FROM = 500 -- coins earned before anything grows
-local GROWTH = 0.7
-Store.Scales = { 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 125, 150, 200, 250, 300, 400, 500, 600, 800, 1000 }
-
--- coins to have earned before the coins inside are `scale` times as many
-function Store.earnedFor(scale: number): number
-	if scale <= 1 then
-		return 0
-	end
-	local exact = GROWS_FROM * scale ^ (1 / GROWTH)
-	local step = 10 ^ (math.floor(math.log10(exact)) - 1) -- two leading digits, easy to read
-	return math.ceil(exact / step - 1e-6) * step
+-- how many times the coins of the first machine this one's deals hold
+function Store.growth(tier: number): number
+	return math.floor(Economy.Income[tier] / Economy.Income[1] + 0.5)
 end
 
--- how many times the coins in this player's deals are the listed ones, and the next step up if any
-function Store.scale(earned: number): (number, number?)
-	local now, following = 1, nil
-	for _, scale in Store.Scales do
-		if earned < Store.earnedFor(scale) then
-			following = scale
-			break
-		end
-		now = scale
-	end
-	return now, following
+-- The machine a player's coins are counted on. After a rebirth it stays the last one: the player has been
+-- there, and a pack stays about the same share of the next goal as before. Bought coins count toward no goal.
+function Store.dealTier(data: { tier: number, rebirths: number }): number
+	return if data.rebirths > 0 then #Economy.ToyTiers else data.tier
 end
 
 -- what is inside ------------------------------------------------------------------
 
 -- a tool the buyer already owns turns into this much Double Fizz instead
 local function insteadOf(cost: number): number
-	return if cost >= 10000 then 120 elseif cost >= 3000 then 60 else 30
+	return if cost >= 50000000 then 240 elseif cost >= 2000000 then 120 else 60
 end
 
 -- What this buyer gets, with owned tools already swapped and equal things added up.
 -- `swapped` names the tools that were replaced, so the shop can say so before they pay.
--- `scale` is Store.scale of the player it is for. `gift` leaves out the doubled first pack.
-function Store.contents(item: Item, tools: { [string]: boolean }, purchases: { [string]: number }, scale: number?, gift: boolean?): ({ Content }, { string })
+-- `tier` is the claw machine of the player it is for. `gift` leaves out the doubled first pack.
+function Store.contents(item: Item, tools: { [string]: boolean }, purchases: { [string]: number }, tier: number?, gift: boolean?): ({ Content }, { string })
 	local raw: { Content } = {}
 	if item.of then
 		for _, part in item.of do
@@ -309,8 +294,8 @@ function Store.contents(item: Item, tools: { [string]: boolean }, purchases: { [
 		end
 	end
 	for _, content in raw do
-		if content.coins then
-			add("coins", nil, math.floor(content.coins * (scale or 1) + 0.5) * (if not gift and Store.firstDoubles(item, purchases) then 2 else 1))
+		if content.income then
+			add("coins", nil, Economy.price(tier or 1, content.income) * (if not gift and Store.firstDoubles(item, purchases) then 2 else 1))
 		elseif content.tool then
 			local tool = Tools.get(content.tool)
 			if tool and tool.cost > 0 and not tools[tool.id] then
@@ -448,7 +433,7 @@ end
 
 function Store.holdsCoins(item: Item): boolean
 	return holds(item, function(content)
-		return content.coins ~= nil
+		return content.income ~= nil
 	end)
 end
 
@@ -533,10 +518,10 @@ Store.CartMax = 8
 
 -- What a whole cart gives, in order: a tool in two bundles is only new the first time.
 -- Returns for each item its contents and the names of tools swapped.
-function Store.cart(items: { Item }, tools: { [string]: boolean }, purchases: { [string]: number }, scale: number): { { contents: { Content }, swapped: { string } } }
+function Store.cart(items: { Item }, tools: { [string]: boolean }, purchases: { [string]: number }, tier: number): { { contents: { Content }, swapped: { string } } }
 	local have, out = table.clone(tools), {}
 	for _, item in items do
-		local contents, swapped = Store.contents(item, have, purchases, scale)
+		local contents, swapped = Store.contents(item, have, purchases, tier)
 		for _, content in contents do
 			if content.tool then
 				have[content.tool] = true
