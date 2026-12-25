@@ -602,7 +602,6 @@ local function buildHall(root: Folder): Hall
 	Decor.hall(hall)
 	Belts.build(hall)
 	Showcase.hall(hall)
-	WinterShell.build(hall) -- last: it lies on everything else
 
 	local spawn = SpawnPad.build(hall)
 
@@ -640,6 +639,7 @@ function World.build(): ({ Plot }, Hall)
 		plots[i] = buildPlot(root, i)
 		World.firstMachines(plots[i])
 	end
+	WinterShell.build(hall.model) -- last: it lies round everything else
 	return plots, hall
 end
 

@@ -12,6 +12,7 @@ local FAR = 80 -- a longer flight than this is a blur, so it dips instead
 -- the short way in, when the long one is blocked: how far behind and above the landing it starts
 local STEPS = { Vector2.new(8, 3), Vector2.new(5, 2), Vector2.new(2.5, 1) }
 local KEEP = 7 -- studs a straight flight stays from their head, so they never fill the screen
+local BRUSH = 6.6 -- closer than this after all, and it dips instead
 local BOWS = { 2, 4, 6, 8, 10 } -- how far the path's middle may swing out to manage that
 local LOOKS = 24 -- places a bowed path is checked at
 
@@ -52,8 +53,8 @@ function Sight.solids(): { Solid }
 	return solids
 end
 
--- the parts whose spheres come near the line from `a` to `b`
-local function near(solids: { Solid }, a: Vector3, b: Vector3): { Solid }
+-- the parts whose spheres come near the line from `a` to `b`, or within `wide` more of it
+local function near(solids: { Solid }, a: Vector3, b: Vector3, wide: number?): { Solid }
 	local ax, ay, az = a.X, a.Y, a.Z
 	local dx, dy, dz = b.X - ax, b.Y - ay, b.Z - az
 	local length = dx * dx + dy * dy + dz * dz
@@ -62,7 +63,7 @@ local function near(solids: { Solid }, a: Vector3, b: Vector3): { Solid }
 		local px, py, pz = solid.x - ax, solid.y - ay, solid.z - az
 		local t = if length > 0 then math.clamp((px * dx + py * dy + pz * dz) / length, 0, 1) else 0
 		px, py, pz = px - dx * t, py - dy * t, pz - dz * t
-		local reach = solid.reach + ROOM * 2
+		local reach = solid.reach + ROOM * 2 + (wide or 0)
 		if px * px + py * py + pz * pz <= reach * reach then
 			table.insert(out, solid)
 		end
@@ -172,14 +173,30 @@ local function around(solids: { Solid }, flight: Flight, at: CFrame): Flight
 end
 
 -- the flight from the camera at `from` to behind someone at `at`. Straight there if nothing is
--- in the way (bowed out if it would brush past them); otherwise a dip to dark and a short run in from just behind where it lands.
+-- in the way, bowed out if it would brush past them or if that clears what is; otherwise a dip to dark and a short run in from just behind where it lands.
 function Sight.plan(from: CFrame, at: CFrame, known: { Solid }?): Flight
 	local solids = known or Sight.solids()
 	local to = Sight.view(at, solids)
 	local head = at.Position + Vector3.new(0, 1.5, 0)
 	local apart = (from.Position - head).Magnitude >= KEEP -- the tour camera is not on top of them
 	if apart and (to.Position - from.Position).Magnitude <= FAR and Sight.clear(solids, from.Position, to.Position) then
-		return around(solids, { from = from, to = to, bow = Vector3.zero, dip = false }, at)
+		local flight = around(solids, { from = from, to = to, bow = Vector3.zero, dip = false }, at)
+		if nearest(flight, head) >= BRUSH then
+			return flight
+		end
+	end
+	-- something thin is in the way, such as a candy cane: past it on a bow
+	if apart and (to.Position - from.Position).Magnitude <= FAR then
+		local side = (to.Position - from.Position):Cross(Vector3.yAxis)
+		local close = near(solids, from.Position, to.Position, BOWS[#BOWS])
+		for _, reach in BOWS do
+			for _, way in if side.Magnitude > 0.1 then { Vector3.yAxis, side.Unit, -side.Unit } else { Vector3.yAxis } do
+				local bowed: Flight = { from = from, to = to, bow = way * reach, dip = false }
+				if nearest(bowed, head) >= KEEP and open(close, bowed) then
+					return bowed
+				end
+			end
+		end
 	end
 	for _, step in STEPS do
 		local start = to * CFrame.new(0, step.Y, step.X)

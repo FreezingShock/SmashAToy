@@ -17,7 +17,6 @@ local APART: { [string]: string } = {
 	["SignBoard|SignPost"] = "a board held by posts set in from its ends",
 	["CartPost|CartSignBoard"] = "the same, on Rusty's cart",
 	["NameTagBoard|NameTagBoard"] = "two shop stands' own tags, which don't touch",
-	["Winter_snow|Winter_snow"] = "steps in the snow, uneven on purpose",
 	["Moon|Moon"] = "pixel scenery on the claw machines, stepped on purpose",
 	["Hills|Hills"] = "pixel scenery",
 	["Heaven|Heaven"] = "pixel scenery",
@@ -133,7 +132,8 @@ local function corners(root: any): { string }
 				local bInner = (bEnd - (if sb > 0 then a.lo[v] else a.hi[v])) * sb
 				local clean = (math.abs(aOuter) < EXACT and math.abs(bInner) < EXACT)
 					or (math.abs(bOuter) < EXACT and math.abs(aInner) < EXACT)
-				if clean or APART[`{a.part.Name}|{b.part.Name}`] or APART[`{b.part.Name}|{a.part.Name}`] then
+				local snow = a.part.Material == roblox.Enum.Material.Snow and b.part.Material == roblox.Enum.Material.Snow -- its steps are uneven on purpose
+				if clean or snow or APART[`{a.part.Name}|{b.part.Name}`] or APART[`{b.part.Name}|{a.part.Name}`] then
 					continue
 				end
 				local point = { 0, 0, 0 }

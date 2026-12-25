@@ -4,7 +4,7 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 
 **Read:** the [hall plan](https://claude.ai/artifact/3oJx7c8xYnjrKpnF6WTXtz) and the [Arcade plan](https://claude.ai/artifact/C1vu6Ev7MuR7KfwMUMRQz3); [the Arcade's looks](arcade_looks.md) for an Arcade; [style and light](../reference/map-style.md); for the tree, plants and furniture [winter props](../reference/winter-props.md).
 
-**Check:** `bash tools/test.sh winter_kit winter_shell winter_arcade winter_decor decor arcade_stages flicker map` (`winter_shell all` and `winter_arcade all` list every flickering face); look at it with `lune run tools/winter/hall /tmp/h.json` (or `tools/winter/kit`), then `node tools/ui-preview/world.mjs /tmp/h.json /tmp/h`; an Arcade with `lune run tools/arcade/export <folder> winter` and `node tools/arcade/shoot.mjs <folder> <out> room:1,door:1`.
+**Check:** `bash tools/test.sh winter_kit winter_shell winter_clip winter_arcade winter_decor decor arcade_stages flicker map` (`winter_shell all` and `winter_arcade all` list every flickering face); look at it with `lune run tools/winter/hall /tmp/h.json` (or `tools/winter/kit`), then `node tools/ui-preview/world.mjs /tmp/h.json /tmp/h`; an Arcade with `lune run tools/arcade/export <folder> winter` and `node tools/arcade/shoot.mjs <folder> <out> room:1,door:1`.
 
 ## Rules
 
@@ -18,7 +18,7 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 - Meshes: import `winter_flake.fbx` and `winter_icicles_1` to `_3.fbx` (from `tools/winter/meshes.py`), save each as `assets/models/<name>.rbxm`. One mesh then replaces a whole flake or bunch; until all three bunches are there, icicles stay parts. `WinterKit.imported` is what is there.
 - The hall's snow, ice and lights are about 6,200 parts, 4,100 with the four meshes in.
 - In an Arcade winter is the look of the Classic stage, drawn on each screen: buying a stage for a part melts that part's winter and no other's. The entrance is the hall's and stays snowy.
-- An Arcade's snow keeps off the way in, the smash pad, rugs, buttons and places to stand (`KEEP`, `SPOTS` in `ArcadePieces/Winter`). Something new on the floor there needs a line in it, with its id from `shared/Builds`: until it is built, the spot is plain floor and only its button is kept clear.
+- An Arcade's snow keeps off the way in, the smash pad, rugs, buttons and places to stand (`KEEP`, `SPOTS` in `ArcadePieces/Winter`). Something new on the floor there needs a line in it, with its id from `shared/Builds`: until its outline is on the floor, the spot is plain floor and only its button is kept clear.
 - An Arcade's floor has little snow (Nate asked for less): banks by the walls and loose patches, about a quarter of an empty room. `lune run tools/arcade/export <out> winter new` draws a new player's room, `new pad` the smash zone alone.
 - The toy machines' snow is measured from the machine that stands there (`tops`): only free, flat cells, so a new look needs nothing. It hides with a claw machine's roof while you play. The Mythic cannon has almost none, because clouds fill its top.
 - At most 1,850 pieces in an Arcade, about 900 with the meshes; phones and slow devices skip the `fine` ones. An entrance has at most 200.
@@ -34,6 +34,8 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 - For icicles that look dense at the same count, use a small `gap` and a high `bunch`: tight clusters with bare stretches between.
 - A layer that ends exactly at the wall plane flickers with every skirting and pilaster along it (924 faces once). Stop a few hundredths inside the wall instead.
 - Taller layers cost nothing: the part count follows the outline, not the height. For thicker snow raise `WinterHall.Levels`.
+- No snow reaches into anything on a floor (Nate asked): `tests/winter_clip` measures it. The hall's snow is laid last, round every part that really stands there (`WinterKit.headroom`). An Arcade's comes from `KEEP` and `SPOTS`, so new things there need a line. Parts of the building it may bury are in `WinterHall.isBuilding`.
+- An entry with a name such as `Concourse` missing from that list once cleared the whole plaza of snow and every test still passed: look at a picture of the hall too.
 - Hanging snowflakes (`WinterFlake`) fade while the camera is within 11 studs: at 5 studs across, one filled the screen by the shops in Studio.
 - Mock players have "Reduce flashing" on, so a test of moving lights must set `calm` to 0 first.
 - To see both halves of a job, merge the other branch in a throwaway `git worktree` and render there.
