@@ -224,7 +224,11 @@ do
 	Mock.step(0.3)
 	check(not claw.last.drift and coins() == 100, "the first click on a toy only picks it")
 	claw:ready()
-	check(string.find(claw:texts(), "KEEP ", 1, true) and string.find(claw:texts(), "Where this grab can end", 1, true), "every toy's chance shows before paying")
+	check(string.find(claw:texts(), "KEEP ", 1, true) and string.find(claw:texts(), "WHERE THIS GRAB CAN END", 1, true), "every toy's chance shows before paying")
+	local said = claw:texts()
+	check(string.find(said, "SMASH VALUE", 1, true) and string.find(said, "CLAW KEEPS IT", 1, true), "the picked toy's card says what it pays and how likely it is kept")
+	check(string.find(said, `OF {#claw.pit.toys} IN THIS MACHINE`, 1, true) or string.find(said, "PAYS THE MOST HERE!", 1, true), "and how good it is here")
+	check(string.find(said, "RARE ROLLS, PER PLAY", 1, true) and string.find(said, "DIVINE ROLL", 1, true), "the dice panel lists every rare roll")
 	claw:click(at)
 end
 Mock.step(0.3)
@@ -428,10 +432,11 @@ local label
 for _, d in Mock.workspace:FindFirstChild("ClawToys"):GetDescendants() do
 	label = label or (d.Name == "Label" and d)
 end
-check(label and label.Enabled and string.find(label.TextLabel.Text, "HUGE\nGOLDEN"), "the toy in the machine names its roll")
+check(label and string.find(label.TextLabel.Text, "HUGE\nGOLDEN"), "the toy in the machine names its roll")
+check(not label.Enabled, "but not while the plates over the toys show it")
 spot = claw.pit.toys[8]
 claw:steer(spot.x, spot.z)
-check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 IN %d"),
+check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 in %d"),
 	"the screen names it with its odds before the claw drops")
 claw:drop()
 check(not label.Enabled, "the labels get out of the claw's way")

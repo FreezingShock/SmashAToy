@@ -619,6 +619,11 @@ local function paint(s: any)
 	drawHint(s)
 end
 
+-- the last state the server sent; nil before the first
+function Hud.state(): any
+	return state
+end
+
 function Hud.setState(s: any)
 	state = s
 	Popups.firstSale(Stages.firstRound(s))

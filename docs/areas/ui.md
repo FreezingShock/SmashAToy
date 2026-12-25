@@ -62,6 +62,7 @@ Built from git history: PR titles are what players read. Versions: [changelog](.
 | `src/client/OddsPlate.luau` | The "1 in N" plate: [Odds](../reference/ui.md#odds) |
 | `src/shared/OddsRoll.luau` | Pure: how it counts up |
 | `src/client/RarityDress.luau` | What a plate wears for its rarity |
+| `src/client/RarityScene.luau` | A tall card's scene for it |
 | `src/client/Anim.luau` | All UI motion, and reduced motion |
 | `src/client/Art.luau` | The drawn pictures |
 | `src/client/Icons.luau` | Icons by name |
