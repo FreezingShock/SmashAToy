@@ -129,7 +129,7 @@ for _, tool in Tools.List do
 	all[tool.id], maxed[tool.id] = true, #Economy.Weapon.cost
 end
 -- at the top of the claw, the cheapest thing left
-local top = { tier = #Economy.ToyTiers, clawStage = #Economy.ToyTiers[#Economy.ToyTiers].stageCost + 1 }
+local top = { tier = #Economy.ToyTiers, clawStage = #Economy.ToyTiers[#Economy.ToyTiers].stageCost + 1, upgrades = {} }
 unlock = Goals.unlock(state(top))
 check(unlock.name == "Hammer level 1" and unlock.focus.tab == "tools" and unlock.focus.item == "hammer", "cheapest: " .. unlock.name)
 top.tools, top.toolLevels, top.upgrades = all, maxed, {}
@@ -192,7 +192,7 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	Mock.step(1)
 	check(find("Drawer").Visible, "tapping does not open the drawer")
 	check(string.find(find("UnlockName").Text, "Claw machine stage 2", 1, true), "no next unlock")
-	quest.draw(state({ coins = 50 }))
+	quest.draw(state({ coins = Economy.ToyTiers[1].stageCost[1] }))
 	check(find("UnlockPrice").Text == "READY!" and find("Badge").Visible, "an affordable unlock is not flagged")
 	find("UnlockButton").Activated:Fire()
 	Mock.step(1)
