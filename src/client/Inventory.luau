@@ -17,7 +17,6 @@ local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
 local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
-local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Store = require(Shared:WaitForChild("Store"))
 local TicketModels = require(Shared:WaitForChild("Models"):WaitForChild("TicketModels"))
@@ -407,7 +406,7 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 	local function measure(tool: any): any
 		local level = levelOf(tool)
 		local double, left = Rules.toolPerk(Economy, tool, level)
-		local hit = Rules.toolDamage(Economy, tool, level) * (1 + Prestige.perk(state, "damage"))
+		local hit = Rules.toolDamage(Economy, tool, level) * Rules.harder(state)
 		local use, wait = hit * (tool.bites or 1), math.max(tool.interval, tool.cooldown * left)
 		return { hit = hit, use = use, double = double, wait = wait, rate = use / wait }
 	end

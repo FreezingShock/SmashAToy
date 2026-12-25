@@ -61,7 +61,7 @@ local function perks(item: any): { BookParts.Benefit }
 		table.insert(out, { label = "Your claw", value = "Rainbow", icon = "rainbow", hue = "cyan" })
 	end
 	if item.kind == "pass" then
-		table.insert(out, { label = "Yours for", value = "Forever", icon = "star", hue = "lime" })
+		table.insert(out, { label = "Yours to keep", value = "Forever", icon = "star", hue = "lime" })
 	end
 	return out
 end

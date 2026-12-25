@@ -8,7 +8,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Effects = require(Shared:WaitForChild("Effects"))
-local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local RollScenes = require(Shared:WaitForChild("RollScenes"))
 local Traits = require(Shared:WaitForChild("Traits"))
@@ -19,6 +18,7 @@ local Dice = require(script.Parent.Dice)
 local Fx = require(script.Parent.Fx)
 local Particles = require(script.Parent.Particles)
 local Icons = require(script.Parent.Icons)
+local OddsPlate = require(script.Parent.OddsPlate)
 local StatRow = require(script.Parent.StatRow)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -28,7 +28,8 @@ local RollShow = {}
 
 local DEPTH = 3 -- studs ahead of the camera: nearer than the machine, so nothing of it stands in front
 local IN, LEAVE = 0.45, 0.5 -- seconds the die takes to come up, and to go into the claw at the end
-local MIDDLE = 0.04 -- how far over the middle of the screen the die hangs, in half screen heights
+local FADE = 0.2 -- the words stay while it leaves, and are gone in this
+local MIDDLE, RAISED = 0.04, 0.2 -- how far over the middle of the screen the die hangs, in half screen heights; higher over an odds plate
 local WHITE = Color3.new(1, 1, 1)
 
 export type Setup = {
@@ -43,7 +44,7 @@ export type Setup = {
 	layer: Frame, -- of the page
 	folder: Instance,
 	compact: boolean,
-	crowded: boolean?, -- other dice may stand along the bottom, so all the words go to the top
+	crowded: boolean?, -- other dice may stand along the bottom, so all the words go to the top and the odds beside the die
 }
 
 local function rgb(c: { number }): Color3
@@ -100,6 +101,19 @@ local function rewards(card: any): { Reward }
 	return out
 end
 
+-- the odds plate climbs through the rare rolls, each in its own color, the rarest dressed the richest
+local function ladder(): { OddsPlate.Rung }
+	local out = {}
+	local last = #Economy.Drift.rare
+	for _, rare in Economy.Drift.rare do
+		local roll = DiceKinds.roll(rare.id) :: DiceKinds.Roll
+		local rank = roll.rank :: number
+		local color = if rank == last then rgb(Rarity.Info.Divine.trim) else rgb(roll.color):Lerp(rgb(roll.ink), 0.45)
+		out[rank] = { tag = { text = roll.name, icon = roll.icon, color = color }, color = color, dress = math.ceil(rank * #Rarity.Order / last) }
+	end
+	return out
+end
+
 export type Show = { step: (t: number) -> (), stop: () -> () }
 
 function RollShow.start(setup: Setup): Show
@@ -146,15 +160,24 @@ function RollShow.start(setup: Setup): Show
 	end
 	local grand = (roll.rank or 1) >= 6
 	local title = line("Title", 0.14, (if compact then 46 else 84) * (if grand then 1.25 else 1), colors[1]:Lerp(WHITE, 0.35), roll.title or string.upper(roll.name), Theme.Fonts.hit)
-	local odds = line("Odds", if setup.crowded then (if compact then 0.38 else 0.35) elseif compact then 0.94 else 0.93, if compact then 14 else 22, C.cream, `{string.upper(Pool.oneIn(setup.chance))} DICE`, Theme.Fonts.button)
+	-- how rare it was: the plate and the count-up of a won toy. It runs while the die charges and lands with the burst
+	local odds = OddsPlate.new(group, compact, { chance = setup.chance, tier = roll.rank or 1, low = if compact then 8 else 16, ladder = ladder(), unit = "DICE" })
+	local plate = Anim.scale(Ui.clear({ Name = "Odds", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = group }))
+	odds.root.Parent = plate.Parent
+	local page = Workspace.CurrentCamera.ViewportSize / select(3, ClawHud.page())
+	if setup.crowded then
+		-- beside the die, as far from it as the screen's edge lets it
+		odds.root.AnchorPoint = Vector2.new(0.5, 0.5)
+		odds.root.Position = UDim2.fromOffset(math.min(page.X * 0.8, page.X - odds.root.Size.X.Offset / 2 - 24), page.Y * 0.47)
+	end
 	-- a panel for each thing it gives: a picture, what it is, and the value big in its own color
 	local gifts, panels = rewards(card), {}
 	local wide, high, apart = if compact then 142 else 250, if compact then 46 else 84, if compact then 8 else 16
-	local fit = math.min(1, (Workspace.CurrentCamera.ViewportSize.X / select(3, ClawHud.page()) - 24) / math.max(1, #gifts * (wide + apart)))
+	local fit = math.min(1, (page.X - 24) / math.max(1, #gifts * (wide + apart)))
 	wide, apart = math.floor(wide * fit), math.floor(apart * fit)
 	for i, gift in gifts do
 		local panel, paint = StatRow.frame({ Name = "Reward" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, Size = UDim2.fromOffset(wide, high),
-			Position = UDim2.new(0.5, (i - (#gifts + 1) / 2) * (wide + apart), if setup.crowded then 0.26 elseif compact then 0.82 else 0.81, 0), Parent = group }, gift.color, if compact then 2 else 3)
+			Position = UDim2.new(0.5, (i - (#gifts + 1) / 2) * (wide + apart), if setup.crowded then 0.26 else 1, if setup.crowded then 0 else -(odds.root.Size.Y.Offset + (if compact then 8 + 12 else 16 + 22) + high / 2)), Parent = group }, gift.color, if compact then 2 else 3)
 		paint(gift.color)
 		Theme.glow(panel, gift.color, if compact then 14 else 26, 0.35)
 		local picture = math.floor(high * 0.7)
@@ -181,11 +204,20 @@ function RollShow.start(setup: Setup): Show
 	Fx.play(if grand then "reveal_dark" else "circle_in")
 	local burst, seconds = scene.burst, setup.seconds
 	local said, ticked, read = false, 0, 0
+	local over = false
+	local quick = math.max(0.5, burst - 0.12) -- the shortest scenes land it a moment after their burst
+	task.delay(math.max(0, burst - quick), function()
+		if not over then
+			odds.count(function()
+				return not over
+			end, odds.seconds / quick)
+		end
+	end)
 
 	local function middle(): (CFrame, number)
 		local camera = Workspace.CurrentCamera
 		local unit = DEPTH * math.tan(math.rad(camera.FieldOfView) / 2)
-		return camera.CFrame * CFrame.new(0, MIDDLE * unit, -DEPTH), unit
+		return camera.CFrame * CFrame.new(0, (if setup.crowded then MIDDLE else RAISED) * unit, -DEPTH), unit
 	end
 
 	local function say(at: CFrame, unit: number)
@@ -198,7 +230,7 @@ function RollShow.start(setup: Setup): Show
 		if counter then
 			counter.Visible = false
 		end
-		title.Visible, odds.Visible = true, true
+		title.Visible = true
 		Anim.stamp(title, 2.4, -6)
 		-- one after another, each with its own stamp
 		local gap = if grand then 0.32 else 0.2
@@ -213,7 +245,6 @@ function RollShow.start(setup: Setup): Show
 				end
 			end)
 		end
-		Anim.enter(odds, { from = 0.5, delay = 0.3 + #panels * gap })
 		local rarity = scene.reveal or (if card.id == "rankup" then Economy.ToyTiers[card.tier or 1].rarity else nil)
 		if rarity then
 			Particles.play(Effects.reveal(rarity), at.Position, { rarity = rarity, color = colors[1], accent = colors[2], scale = unit / 6 })
@@ -282,15 +313,17 @@ function RollShow.start(setup: Setup): Show
 			position = position:Lerp(setup.claw(), g)
 			size *= 1 - 0.8 * (1 - gone)
 			rotation = CFrame.Angles(g * 6, g * 9, 0) * rotation
-			title.TextTransparency, odds.TextTransparency = 1 - gone, 1 - gone
+		end
+		local words = math.clamp((seconds - t) / FADE, 0, 1)
+		if words < 1 then
+			title.TextTransparency = 1 - words
+			plate.Scale = math.max(0.01, words)
 			for _, panel in panels do
-				Anim.scale(panel).Scale = math.max(0.01, gone)
+				Anim.scale(panel).Scale = math.max(0.01, words)
 			end
-			for _, label in { title, odds } do
-				local stroke = label:FindFirstChildOfClass("UIStroke")
-				if stroke then
-					stroke.Transparency = 1 - gone
-				end
+			local stroke = title:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				stroke.Transparency = 1 - words
 			end
 		end
 		setup.die.set(CFrame.new(position) * at.Rotation * rotation, math.max(0.05, size))
@@ -380,6 +413,7 @@ function RollShow.start(setup: Setup): Show
 	return {
 		step = step,
 		stop = function()
+			over = true
 			if charge then
 				charge:stop()
 				charge = nil

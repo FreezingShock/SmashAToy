@@ -61,14 +61,15 @@ matches the machine.
 `src/client/KeyCap.luau` is the one key drawn on screen. Use it wherever a key is shown.
 
 ```lua
-local cap = KeyCap.new({ parent = row, text = "1", size = 30, accent = Theme.Faces.pink[3] })
+local cap = KeyCap.new({ parent = row, text = "1", size = 40, accent = Theme.Faces.pink[3] })
 cap.bind({ Enum.KeyCode.One }) -- follows the real key until the cap is destroyed
 cap.press("mouse"); cap.release("mouse") -- or drive it yourself
 cap.tap() -- one quick click
 ```
 
 `kind` is `"key"`, `"pad"` (round, controller colors) or `"touch"`. `onDown(down)` lets a button
-press in along with its key, as the prompt's action button does. With Reduce Motion on it moves
+press in along with its key, as the prompt's action button does. A cap is never drawn under 34 px
+(a smaller `size` is raised to it), so leave that much room. With Reduce Motion on it moves
 without the animation.
 
 ## Behaviour

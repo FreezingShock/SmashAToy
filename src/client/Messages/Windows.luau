@@ -66,6 +66,9 @@ return {
 	openUpgrades = function()
 		Hud.open("upgrades", { tab = "gear" })
 	end,
+	openArcade = function()
+		Hud.open("upgrades", { tab = "arcade" })
+	end,
 	openKeepers = function()
 		Hud.open("upgrades", { tab = "keepers" })
 	end,

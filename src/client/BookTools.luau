@@ -5,7 +5,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Codex = require(Shared:WaitForChild("Codex"))
 local Economy = require(Shared:WaitForChild("Economy"))
-local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local Tools = require(Shared:WaitForChild("Tools"))
@@ -62,7 +61,7 @@ function BookTools.new(parent: Instance, compact: boolean, position: UDim2, size
 	local picked: number? = nil -- the tier on the stage, when one was pressed
 
 	local function damage(state: any, tool: any, level: number): number
-		return Rules.toolDamage(Economy, tool, level) * (1 + Prestige.perk(state, "damage"))
+		return Rules.toolDamage(Economy, tool, level) * Rules.harder(state)
 	end
 
 	-- the six looks side by side, over a block for each level

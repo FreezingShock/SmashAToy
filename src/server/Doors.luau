@@ -65,6 +65,12 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				send(player, "openUpgrades")
 			end
 		end)
+		plot.prompts.blueprint.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game then
+				send(player, "openArcade")
+			end
+		end)
 		plot.prompts.keepers.Triggered:Connect(function(player)
 			local session = owner(player)
 			if session and not session.game then

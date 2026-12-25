@@ -98,7 +98,7 @@ function Snapshot.send(session: Session)
 			})
 		end
 	end
-	Conveyor.show(session.plot, data.stash, toys, session.from)
+	Conveyor.show(session.plot, data.stash, toys, session.from, session.fromRecord)
 	PlayStand.price(session.plot.prompts, data)
 	-- the bags that are not bought with coins, by id: what each holds for this player, and whether it is theirs
 	local special = {}
@@ -156,6 +156,7 @@ function Snapshot.send(session: Session)
 		grabs = data.grabs,
 		sold = data.sold,
 		built = data.built, -- shared/Builds
+		arcade = data.arcade, -- shared/ArcadeStages
 		vip = Checkout.perk(session, "arch") > 1, -- the gold buttons are theirs
 		workers = data.workers,
 		crew = data.crew,

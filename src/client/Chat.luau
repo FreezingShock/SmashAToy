@@ -622,7 +622,7 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 		Parent = well })
 	local cap: GuiObject? = nil
 	if not small and not UserInputService.TouchEnabled then
-		local key = KeyCap.new({ parent = well, text = "/", size = 24, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -7, 0.5, 0),
+		local key = KeyCap.new({ parent = well, text = "/", size = 34, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -7, 0.5, 0),
 			zIndex = 4, accent = Theme.Faces.violet[3] })
 		key.bind({ Enum.KeyCode.Slash })
 		cap = key.root

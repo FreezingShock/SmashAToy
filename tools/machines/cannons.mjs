@@ -10,7 +10,7 @@ for (const stage of [1, 2, 3]) {
   const list = machines.filter(m => m.stage === stage)
   await row.save(list.map((m, i) => ({ parts: m.parts, x: (i - 1) * 17, turn: 0 })), { at: [0, 26, 70], look: [0, 10, 0], fov: 22 }, `${out}/stage${stage}.jpg`)
 }
-for (const id of ['cannon_covered', 'cannon_legendary_1', 'cannon_mythic_2', 'cannon_divine_3'])
+for (const id of ['cannon_legendary_1', 'cannon_mythic_2', 'cannon_divine_3'])
   await one.save([{ parts: machines.find(m => m.name === id).parts, turn: 24 }], { at: [0, 17, 38], look: [0, 9.5, 0], fov: 36 }, `${out}/${id}.jpg`)
 await one.save([{ parts: machines.find(m => m.name === 'cannon_legendary_2').parts }], { at: [0, 11.4, 9.4], look: [0, 2.5, -0.7], fov: 60 }, `${out}/playing.jpg`)
 await row.close(); await one.close(); await trio.close()

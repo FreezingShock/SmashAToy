@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local ArcadeStages = require(Shared.ArcadeStages)
 local Bags = require(Shared.Bags)
 local Builds = require(Shared.Builds)
 local DiceKinds = require(Shared.DiceKinds)
@@ -64,6 +65,15 @@ handlers.clawUp = function(session, index)
 	if type(index) == "number" then
 		ClawUpgrade.buy(session, index)
 	end
+end
+
+-- a part of the Arcade, one stage up; every screen sees the room change (client/ArcadeShow)
+handlers.upgradeArcade = function(session, id)
+	local part = ArcadeStages.get(id)
+	if not part or Buying.playing(session) or not ArcadeStages.open(session.data, part.id) then
+		return
+	end
+	Buying.climb(session, "arcade", part.id, Rules.arcadeStep(session.data, part.id), "one")
 end
 
 handlers.expand = function(session)

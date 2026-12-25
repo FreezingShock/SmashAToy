@@ -50,6 +50,17 @@ local function blocker(at: any): string?
 	return nil
 end
 
+-- behind the Toy Cannon's stand in one of the rooms
+local function cornered(from: any): boolean
+	for _, room in Layout.rooms do
+		local s = if room.yaw == 180 then -1 else 1
+		if math.abs(s * (from.X - room.x) + 40) < 1 and math.abs(s * (from.Z - room.z) + 33) < 1 then
+			return true
+		end
+	end
+	return false
+end
+
 local slowest, flood, longest, bad = 0, 0, 0, {}
 local routes, floods, spent, flooded = 0, 0, 0, 0
 local function walk(goal: any, field: any, from: any, what: string)
@@ -63,8 +74,9 @@ local function walk(goal: any, field: any, from: any, what: string)
 	for left = 0, route.length, 0.5 do
 		local at, way = Walkways.at(route, left)
 		-- the whole width of an arrow, once it is clear of wherever the player happens to stand.
-		-- The seat by the centrepiece (66, 4) has no way out that is wide enough.
-		local wide = if left > 1.5 and route.length - left > 7 then (if from.X == 66 then 1 else 2.1) else 0
+		-- The seat by the centrepiece (66, 4) has no way out that is wide enough, nor has the corner behind the
+		-- cannon's stand.
+		local wide = if left > 1.5 and route.length - left > 7 then (if from.X == 66 or cornered(from) then 1 else 2.1) else 0
 		local side = V.new(-way.Z, 0, way.X) * wide
 		local hit = blocker(at) or blocker(at + side) or blocker(at - side)
 		if hit then
