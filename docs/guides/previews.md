@@ -25,6 +25,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Cards over loose pieces:** `lune run tools/ui-preview/tags /tmp/tags.json`, then `render.mjs`: every rarity, piles, a Core, a full bag, far and phone sizes.
 - **Health bar arriving and leaving:** `lune run tools/ui-preview/healthbar /tmp/hb.json [phone]`, then `popups.mjs`.
 - **Player list, card and name plates:** `lune run tools/ui-preview/players <out>` with six players, then `world.mjs` on its `world.json` for the backgrounds and `render.mjs` on its `ui.json`.
+- **Owner cards at the doors:** `lune run tools/ui-preview/owner_boards <out> [phone] [film] [pictures=<folder of name.png, as a path from here>]`, then `world.mjs` on its `world.json` and `render.mjs` on its `ui.json` with that folder behind (`film`: `popups.mjs` on `screen.json` over the picture).
 - **Admin panel:** `lune run tools/ui-preview/admin /tmp/ui.json`, then `render.mjs`: every tab, the picker, a question; desktop and phone.
 - **Chat:** `lune run tools/ui-preview/chat /tmp/chat.json`, then `render.mjs`: playing, faded, typing; desktop, tablet, phone.
 - **Prompt motion:** `lune run tools/ui-preview/prompt_styles /tmp/p.json`, then `popups.mjs`: a computer's and a phone's, side by side.
@@ -176,3 +177,4 @@ Toys: `art/source/sheet.py`, or `python art/source/sheet_high.py toys_high2 <ren
 - Judge brightness only from a Studio photo.
 - `claw/render.mjs` lacks the newer fonts and stops with "Cannot read properties of undefined"; until it is fixed, check the claw's screens by drawing each film frame's `gui` with `ui-preview/render.mjs`.
 - `render.mjs` ignores `UIAspectRatioConstraint`: give a picture `ScaleType = Fit`, or it shows stretched.
+- A `ViewportFrame` inside a scaled billboard or card is drawn at its unscaled size: give the preview a picture there instead (`owner_boards pictures=`).
