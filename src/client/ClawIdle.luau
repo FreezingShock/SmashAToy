@@ -22,7 +22,7 @@ local BEHIND = 30 -- studs past the camera's own plane before a whole machine co
 local CALM_SPEED = 0.15 -- most blinks per second when the player turns flashing down
 local DARK = 0.3 -- how much of its color a light keeps when it is off
 
-type Moving = { part: BasePart, anim: any, rest: CFrame, model: Instance, color: Color3 }
+type Moving = { part: BasePart, anim: any, rest: CFrame, model: Instance, color: Color3, reach: number }
 
 -- Not weak-keyed: Roblox can drop such an entry while its part is still in the world, and the part
 -- would be read again mid-move. `forget` empties them instead.
@@ -69,7 +69,7 @@ local function scan()
 			local anim, rest = PartAnim.read(part)
 			local model = owner(part)
 			if anim and rest and model then
-				entry = { part = part, anim = anim, rest = rest, model = model, color = part.Color }
+				entry = { part = part, anim = anim, rest = rest, model = model, color = part.Color, reach = part.Size.Magnitude / 2 }
 				known[part] = entry
 			end
 		end
@@ -137,6 +137,10 @@ function ClawIdle.update()
 		end
 		if origin and m.part.Parent then
 			if m.anim.kind == "blink" then
+				-- a light wholly behind the camera is left as it is
+				if (m.part.Position - eye):Dot(look) < -m.reach then
+					continue
+				end
 				local speed = m.anim.speed
 				local a = if calm and speed > CALM_SPEED then table.clone(m.anim) else m.anim
 				if a ~= m.anim then

@@ -7,9 +7,10 @@ on:
     branches: [main, integration]
 permissions:
   contents: read
-# a new push to a pull request cancels the run for the old one
+# A new push to a pull request cancels the run for the old one. Every merge gets its own group and
+# always finishes: publishing needs a green run on that exact commit.
 concurrency:
-  group: checks-${{ github.ref }}
+  group: checks-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   # docs, the publish script and the Rojo build: seconds
