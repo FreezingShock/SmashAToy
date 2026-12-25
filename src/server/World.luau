@@ -45,6 +45,7 @@ local SpawnPad = require(script.Parent.SpawnPad)
 local Statues = require(script.Parent.Statues)
 local Surfaces = require(script.Parent.Surfaces)
 local WallSigns = require(script.Parent.WallSigns)
+local WinterShell = require(script.Parent.WinterShell)
 
 local World = {}
 
@@ -599,6 +600,7 @@ local function buildHall(root: Folder): Hall
 	Decor.hall(hall)
 	Belts.build(hall)
 	Showcase.hall(hall)
+	WinterShell.build(hall) -- last: it lies on everything else
 
 	local spawn = SpawnPad.build(hall)
 

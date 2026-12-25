@@ -22,7 +22,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Rebirth, Stars, the upgrade tree, the space room | `docs/areas/rebirth.md` |
 | Toys, traits, sizes | `docs/areas/toys.md` |
 | Machines, props, Blender, meshes | `docs/areas/models.md` |
-| Arcade hall, player rooms, lights, teleport | `docs/areas/map.md` |
+| Arcade hall, player rooms, lights, teleport; the winter season | `docs/areas/map.md`, `docs/areas/winter.md` |
 | Characters, conversations | `docs/areas/characters.md` |
 | Workers: the Worker Chute, WORKERS window, jobs, traits | `docs/areas/workers.md` |
 | Play screen: health bar, hotbar, guide, pop-ups, prompts | `docs/areas/hud.md` |
