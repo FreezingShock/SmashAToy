@@ -31,6 +31,7 @@ local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
+local Leaderboard = require(script.Parent.Leaderboard)
 local Panorama = require(script.Parent.Panorama)
 local PromptBody = require(script.Parent.PromptBody)
 local Prompts = require(script.Parent.Prompts)
@@ -101,6 +102,7 @@ local function close()
 	if open then
 		open.root.Interactable = false
 		table.insert(leaving, open)
+		Leaderboard.tuck(false, "upgrade")
 		open = nil
 	end
 end
@@ -140,7 +142,7 @@ local function odds(stop: any, tier: number, stage: number): Row
 	-- both sides of the arrow read the same way: percents, or counts when either is rarer than 1 in 100
 	local now, after = atLeast(tier, stage, rarity), atLeast(stop.tier, stop.stage, rarity)
 	local say = if math.min(now, after) < 0.01 then Pool.oneIn else Pool.said
-	local name = Rarity.Order[rarity] .. (if rarity < #Rarity.Order then " or up" else "")
+	local name = Rarity.Order[rarity] .. (if rarity < #Rarity.Order then "+" else "")
 	return { name = name, now = say(now), next = say(after) }
 end
 
@@ -156,7 +158,7 @@ local function gains(id: string, stop: any, tier: number, stage: number): { Row 
 				return Ui.number(math.floor(Economy.ToyTiers[at].value * Pool.pay(Economy, at, level) + 0.5))
 			end
 			table.insert(rows, { name = "Toy value", now = worth(tier, stage), next = worth(stop.tier, stop.stage), unit = "coins" })
-			table.insert(rows, { name = "Coin cost", now = Ui.number(Pool.price(Economy, tier, stage)),
+			table.insert(rows, { name = "Play cost", now = Ui.number(Pool.price(Economy, tier, stage)),
 				next = Ui.number(Pool.price(Economy, stop.tier, stop.stage)), unit = "coins", cost = true })
 		end
 		return rows
@@ -401,15 +403,17 @@ local function button(body: Instance, name: string, face: string, press: Press, 
 end
 
 local FULL: Sizes = { w = 440, pad = 18, art = 104, step = 124, title = 28, tag = 36, word = 18, plate = 48, small = 26, value = 28, button = 54, action = 27, gap = 13 }
-local SMALL: Sizes = { w = 560, pad = 12, art = 68, step = 80, title = 20, tag = 30, word = 14, plate = 34, small = 19, value = 19, button = 44, action = 20, gap = 9 }
-local LEFT = 316 -- a phone's card: the words' width, with the buttons right of them
+local LONG: Sizes = { w = 440, pad = 18, art = 104, step = 124, title = 28, tag = 36, word = 18, plate = 40, small = 25, value = 26, button = 47, action = 26, gap = 9 } -- three lines or more still fit between the coins and the player list
+local SMALL: Sizes = { w = 600, pad = 12, art = 74, step = 86, title = 24, tag = 34, word = 16, plate = 40, small = 23, value = 24, button = 48, action = 24, gap = 9 }
+local SAVING = 44 -- the bar under a price out of reach, and the gap over it
+local LEFT = 350 -- a phone's card: the words' width, with the buttons right of them
 
 -- how far the coins are, while they are short: moved in place, because they change all the time
 local function saving()
 	local bar, price = open and open.saving, open and open.price
 	if bar and price then
 		bar.set(state.coins / price)
-		bar.label.Text = `{Ui.number(math.max(0, math.ceil(price - state.coins)))} COINS TO GO`
+		bar.label.Text = `NEED {Ui.number(math.max(0, math.ceil(price - state.coins)))} MORE`
 	end
 end
 
@@ -444,7 +448,7 @@ local function draw()
 	if old then
 		old:Destroy()
 	end
-	local size = if card.compact then SMALL else FULL
+	local size = if card.compact then SMALL elseif #said.rows > 2 then LONG else FULL
 	local pad = size.pad
 	local width = if card.compact then LEFT else size.w - pad * 2
 	local body = Ui.box({ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = CardKit.body(said.rim), ZIndex = 2, Parent = holder }, 9)
@@ -464,7 +468,7 @@ local function draw()
 	band.label.Text = said.title
 	local count = Ui.box({ Name = "Count", Position = UDim2.fromOffset(size.w - side - 12, 9), Size = UDim2.fromOffset(side, high - 16),
 		BackgroundColor3 = C.well, ZIndex = 4, Parent = body }, 6)
-	text(count, "Steps", `{said.at}/{said.steps}`, UDim2.fromOffset(5, 0), UDim2.new(1, -10, 1, 0), math.floor(size.title * 0.7), C.cream, Theme.Fonts.value,
+	text(count, "Steps", `{said.at}/{said.steps}`, UDim2.fromOffset(5, 0), UDim2.new(1, -10, 1, 0), math.floor(size.title * 0.8), C.cream, Theme.Fonts.value,
 		0.1).ZIndex = 5
 	local art = CardKit.art(body, -10, -12, size.art, size.art)
 	art.root.Rotation = -6
@@ -483,7 +487,7 @@ local function draw()
 
 	-- the buttons: under the rest, or on a phone right of it and level with its middle
 	local x, wide = pad, width
-	local tall = if not buy then 36 else size.button + (if max then size.button + 10 else 0) + (if buy.ready then 0 else 32)
+	local tall = if not buy then 36 else size.button + (if max then size.button + 10 else 0) + (if buy.ready then 0 else SAVING)
 	local height
 	if card.compact then
 		x = pad + width + 16
@@ -499,13 +503,13 @@ local function draw()
 		button(body, "Buy", "lime", buy, x, y, wide, size, keys[1], { Enum.KeyCode.E, Enum.KeyCode.ButtonX })
 		y += size.button
 		if not buy.ready then
-			local bar, set = Ui.bar(body, UDim2.fromOffset(x + 4, y + 12), UDim2.fromOffset(wide - 8, 20), "yellow")
+			local bar, set = Ui.bar(body, UDim2.fromOffset(x + 4, y + 12), UDim2.fromOffset(wide - 8, SAVING - 12), "yellow")
 			bar.Name = "Saving"
-			local label = text(bar, "ToGo", "", UDim2.new(), UDim2.fromScale(1, 1), 17, C.text, Theme.Fonts.value, 0.15)
+			local label = text(bar, "ToGo", "", UDim2.new(), UDim2.fromScale(1, 1), 25, C.text, Theme.Fonts.value, 0.15)
 			label.ZIndex = 5
 			card.saving, card.price = { set = set, label = label }, buy.price
 			saving()
-			y += 32
+			y += SAVING
 		end
 		if max then
 			card.max = button(body, "Max", "violet", max, x, y + 10, wide, size, keys[2], { MAX_KEY, MAX_PAD })
@@ -633,7 +637,16 @@ local function place(card: Card, dt: number)
 		local across, down = Hud.purseEdge()
 		local top = if kept + half > screen.X - across then down else EDGE
 		x += kept - free
-		y = math.clamp(seen.Y, top + tall / 2, math.max(top + tall / 2, screen.Y - 100 - tall / 2)) - seen.Y
+		-- over the hotbar, and over the player list, which folds to its header when the card needs its place
+		local bottom = screen.Y - 100
+		local wide, high, folded = Leaderboard.reach()
+		if kept + half > screen.X - wide then
+			bottom = math.min(bottom, screen.Y - folded - 8)
+			if card == open and math.clamp(seen.Y + tall / 2, top + tall, math.max(top + tall, bottom)) > screen.Y - high - 8 then
+				Leaderboard.tuck(true, "upgrade")
+			end
+		end
+		y = math.clamp(seen.Y, top + tall / 2, math.max(top + tall / 2, bottom - tall / 2)) - seen.Y
 	end
 	-- a push glides too, or the card would twitch as it meets an edge
 	local follow = if first then 1 else 1 - math.exp(-18 * dt)

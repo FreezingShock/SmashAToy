@@ -147,6 +147,8 @@ do
 		local across, down = Mock.require(Arcade.client:FindFirstChild("Hud")).purseEdge()
 		local top = y - size.Y.Offset / 2
 		check(edge + size.X.Offset - 8 <= 1280 - across or top >= down - 1, `turned {degrees}: the card's top is at {top}`)
+		local wide, high = Mock.require(Arcade.client:FindFirstChild("Leaderboard")).reach()
+		check(edge + size.X.Offset - 8 <= 1280 - wide or y + size.Y.Offset / 2 <= 720 - high + 1, `turned {degrees}: it stands over the player list`)
 		-- its pointer is on the side its thing is on
 		local tail = face:FindFirstChild("Tail")
 		check((tail.Position.X.Scale == 0) == (gui.StudsOffset.X > 0) and tail.Position.Y.Scale == 0.5, `turned {degrees}: its pointer is on the side of the thing`)
@@ -193,7 +195,7 @@ local function level(id: string): number
 end
 rich(magnet[level("magnet") + 1] - 1)
 walkUp("magnet")
-check(string.find(words(), "| 1 COINS TO GO", 1, true), "short of coins, it says how many are left: " .. words())
+check(string.find(words(), "NEED 1 MORE", 1, true), "short of coins, it says how many are left: " .. words())
 rich(magnet[level("magnet") + 1] + 5)
 check(not part("Saving"), "and stops saying it once they are there")
 local before = level("magnet")

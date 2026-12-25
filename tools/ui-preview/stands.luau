@@ -273,6 +273,8 @@ elseif cards then
 	meet("2-claw-coins", 1, "ClawMachine", 10.5, function() data.tickets = 0 end)
 	meet("5-upgrade-ready", 1, "ClawStand", 5, function() data.tickets = 23 end)
 	meet("6-upgrade-short", 1, "ClawStand", 5, function() data.coins = 12 end)
+	skin(1, "Legendary", 3) -- the longest names and numbers
+	meet("8-upgrade-long", 1, "ClawStand", 5, function() data.coins = 123456 end)
 	data.coins = 500
 	skin(2, "Uncommon", 1)
 	meet("3-drop", 2, "DropMachine", 10.5, function() end)
