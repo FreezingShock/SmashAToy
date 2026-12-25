@@ -1001,13 +1001,6 @@ do
 			Hud.dealing(true)
 			DealPopup.small(parent, compact, slot, s, 1700000000, { id = "first_warmup", title = "WARMED UP?", line = "Double sales, once per player." },
 				{ buy = function() end, no = function() end, more = function() end })
-			local deal = gui:FindFirstChild("SmallDeal", true)
-			if deal and slot.scale then
-				Mock.Instance.new("UIScale", deal).Scale = slot.scale
-				if not slot.right then
-					deal.Position = require("@lune/roblox").UDim2.new(0.5, slot.width * slot.scale / 2, 1, -slot.bottom)
-				end
-			end
 			Hud.toast("New in your book: Boba Axolotl", "good")
 			Mock.step(0.9)
 			Impact.hit(Tools.List[2], { position = require("@lune/roblox").Vector3.new(0, 3, 0.5), color = require("@lune/roblox").Color3.new(1, 0, 0), count = 40, share = 0.087, worth = 17900000, big = true })
