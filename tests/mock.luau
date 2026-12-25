@@ -792,13 +792,21 @@ function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
 	Instance_.new("Shirt", model)
 	return model
 end
+-- Particles on a screen draw from numbers of their own, as a player's screen does in the real game: a new effect
+-- then changes no toy, charm or payout in any suite.
+local dressed = 1
+local function dressing(low: number?, high: number?): number
+	dressed = (dressed * 48271) % 2147483647
+	local share = dressed / 2147483647
+	return if low and high then low + math.floor(share * (high - low + 1)) elseif low then 1 + math.floor(share * low) else share
+end
 function methods.Emit(self, count)
 	if self.ClassName == "ParticleEmitter2D" then
 		-- what it was asked for, for suites and for the pictures of tools/ui-preview
 		local shots = rawget(self, "_shots") or {}
 		rawset(self, "_shots", shots)
 		local holder = self.Parent
-		local shot = { t = Mock.now, n = count, seed = math.random(1, 2 ^ 30), props = table.clone(rawget(self, "_props")), at = holder and holder.Position }
+		local shot = { t = Mock.now, n = count, seed = dressing(1, 2 ^ 30), props = table.clone(rawget(self, "_props")), at = holder and holder.Position }
 		table.insert(shots, shot)
 		if Mock.onEmit2D then
 			Mock.onEmit2D(self, count, shot)
@@ -1347,6 +1355,9 @@ local function run(script: any)
 	env.Enum = Enum_
 	env.NumberSequence, env.ColorSequence, env.NumberRange = Strict.NumberSequence, Strict.ColorSequence, Strict.NumberRange
 	env.Content = Content_
+	if script.Name == "ScreenLook" then
+		env.math = setmetatable({ random = dressing }, { __index = math })
+	end
 	local source = sources[script]
 	assert(source, "no source for " .. script.Name)
 	if source:sub(1, 1) == "{" then

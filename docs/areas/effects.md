@@ -32,7 +32,6 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 - 2026-12-23: an effect with delayed layers must fix its layout when it starts; a moving camera bent the late ones.
 - 2026-12-24: measure a new Roblox class in Studio with one labelled sheet before building on it. ParticleEmitter2D differed from its documentation in five ways.
 - 2026-12-24: light that starts white and is added to what is behind it loses its color. Keep `hot` under 0.5 and `light` low, or gold and pink both read as white.
-- 2026-12-24: effects and game rolls share one seeded `math.random` in the test engine, so a new effect changes what tests win. When `run` fails after that, find where the coins came from before touching a number.
 - 2026-12-24 (Nate): Divine's reveal is clearly aqua: no white layers, low `hot`. Previews read `Rarity.Info`; a hand-typed color list once showed Divine in cream.
 - 2026-12-25: half the screen effects drew nothing in Studio while every test passed: a size rounded to -9e-16, and Roblox refuses a negative envelope. When Studio finds an error the mock lets through, make the mock as strict first.
 - Give each moment its own id. 65 calls once shared three clips, so nothing could be swapped.

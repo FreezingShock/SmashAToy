@@ -26,9 +26,9 @@ local MORE = 1.5 -- a computer gets this many more of what comes in crowds
 local SIDE = 100 -- pixels: the holder's side. Places are given in parts of it
 local APART = 0.07 -- seconds before a rig may be moved on: in one frame both bursts would go off at the last place
 
-local LARGE, PHONE_LARGE = 512, 256 -- half the pixels of a sheet drawn once to make it sharp; a phone shows them smaller
-local LARGE_FOR = 0.5 -- seconds
-local SHEET_WAIT = 20 -- seconds at most for a sheet that is still loading
+local LARGE = 512 -- half the pixels of a sheet drawn once to make it sharp
+local LARGE_FOR = 10 -- seconds
+local SHEET_WAIT = 60 -- seconds at most for a sheet that is still loading
 
 local sharpened = false
 local rigs: { [string]: { Rig } } = {}
@@ -270,27 +270,29 @@ function ScreenParticles.play(name: string, parent: Instance, at: UDim2, play: P
 	task.delay(ends + 0.12, park, rig)
 end
 
--- Roblox loads a small, blurred copy of a sheet and keeps it until a particle was large once; preloading
--- does not help (devforum.roblox.com/t/5034773). So each sheet is drawn large once, one after another, when
--- `loaded` says it is there. All but 2 pixels are cut off, so it costs next to nothing; seen in Studio to work.
-function ScreenParticles.sharpen(phone: boolean, loaded: (image: string) -> boolean)
+-- Roblox loads a small, blurred copy of a sheet and keeps it until a particle was large for a while; preloading
+-- does not help (devforum.roblox.com/t/5034773). So each sheet is drawn large once, from when `loaded` says it
+-- is there. All but 2 pixels are cut off, so it costs next to nothing. Seen in Studio: 1.2 seconds are enough, 0.5
+-- are not; the rest is for slow phones.
+function ScreenParticles.sharpen(loaded: (image: string) -> boolean)
 	if sharpened or not ready() then
 		return
 	end
 	sharpened = true
-	task.spawn(function()
-		local gui = Instance.new("ScreenGui")
-		gui.Name, gui.DisplayOrder, gui.ResetOnSpawn = "SharpParticles", -100, false
-		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-		local holder = Instance.new("Frame")
-		holder.AnchorPoint, holder.Position, holder.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(2, 2)
-		holder.ClipsDescendants = true
-		holder.BackgroundTransparency, holder.Interactable, holder.Parent = 1, false, gui
-		for _, name in ScreenLook.sheets() do
-			local image = ParticleIds[name].id
-			if image == "" then
-				continue
-			end
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.DisplayOrder, gui.ResetOnSpawn = "SharpParticles", -100, false
+	local holder = Instance.new("Frame")
+	holder.AnchorPoint, holder.Position, holder.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(2, 2)
+	holder.ClipsDescendants = true
+	holder.BackgroundTransparency, holder.Interactable, holder.Parent = 1, false, gui
+	local left = 0
+	for _, name in ScreenLook.sheets() do
+		local image = ParticleIds[name].id
+		if image == "" then
+			continue
+		end
+		left += 1
+		task.spawn(function()
 			local giveUp = os.clock() + SHEET_WAIT
 			while not loaded(image) and os.clock() < giveUp do
 				task.wait(0.2)
@@ -301,15 +303,19 @@ function ScreenParticles.sharpen(phone: boolean, loaded: (image: string) -> bool
 			e.TextureContent = Content.fromUri(image)
 			e.FlipbookLayout, e.FlipbookMode = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
 			e.Speed, e.Lifetime = NumberRange.new(0), NumberRange.new(LARGE_FOR)
-			e.Size = NumberSequence.new(if phone then PHONE_LARGE else LARGE)
+			e.Size = NumberSequence.new(LARGE)
 			e.Color, e.Transparency = ColorSequence.new(Color3.new()), NumberSequence.new(0.99) -- at 1 it would not count as shown
 			e.Parent = holder
 			e:Emit(1)
 			task.wait(LARGE_FOR + 0.1)
 			e:Destroy()
-		end
-		gui:Destroy()
-	end)
+			left -= 1
+			if left == 0 then
+				gui:Destroy()
+			end
+		end)
+	end
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
 export type Loop = { rate: (share: number) -> (), stop: () -> () }
