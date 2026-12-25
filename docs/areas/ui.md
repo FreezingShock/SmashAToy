@@ -23,15 +23,14 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 - Square pieces hide stepped corners: `BookParts.panel` redraws them over its insides; `BookParts.corners` for outsiders.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
-- A scene that had the camera hands it back with `Sight.giveBack`, never by setting `CameraType` alone: Roblox carries on from the scene's angle.
-- Judge a camera spot by drawing it at its start, middle and end (`tools/ui-preview/world`): ray checks passed a gate's sign that filled the picture.
-- Fade only what is on screen: tweening the SHOP's thousands of objects froze the closing frame.
+- Hand a scene's camera back with `Sight.giveBack`, or Roblox keeps the scene's angle.
+- Fade only what is on screen: tweening all of SHOP froze the closing frame.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
 - A mock player is a newcomer (0 coins): the title stays slim until a suite sells something.
 - Tests press title buttons by name (`Title_book`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
 - Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it, as drawn rims do: Roblox grows it for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`). The previews do not show this either.
-- A label over a drawn frame needs room: rims reach 3 px past a card, a window's cabinet 12 px (8 on phones).
+- A label over a drawn frame needs room: rims reach 3 px past a card, a cabinet 12 px (8 on phones).
 - An `Anim.tile` body is white until you set its transparency.
 - Grey art times yellow turns olive. Leave the face see-through in the picture and put a gradient from `Theme.Faces` behind it.
 - New icons never go on an uploaded sheet: they would count as ready and draw blank.
@@ -39,7 +38,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 ## Changelog
 
-Built from git history: PR titles are what players read. Versions: [changelog](../reference/changelog.md).
+From git history: players read PR titles. [Versions](../reference/changelog.md).
 
 ## Gaps
 
@@ -71,7 +70,7 @@ Built from git history: PR titles are what players read. Versions: [changelog](.
 | `src/client/Panels.luau` | Window pieces every window is built from; the settings window |
 | `src/client/Menu.luau` | Title screen |
 | `src/client/Arrivals.luau` | What opens by itself on joining, one after another |
-| `src/client/Sight.luau` | What is in the camera's way: PLAY's flight, and the view handed back after a scene |
+| `src/client/Sight.luau` | Camera: PLAY's flight, and the view after a scene |
 | `src/first/Loading.client.luau` | The loading screen, from ReplicatedFirst |
 | `src/client/TitlePages.luau` | HOW TO PLAY, the title screen's own page (PROGRESS is `RoadWindow`, on the play screen's card) |
 | `src/client/Panorama.luau` | The camera tour behind it |
