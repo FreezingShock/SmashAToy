@@ -75,7 +75,7 @@ function BuildPads.allows(session: Session, kind: string, payload: any): boolean
 		local key = if type(payload) == "table" then payload.id else payload
 		id = if type(key) == "string" then Builds.Gear[key] else nil
 	end
-	if not id or Builds.has(session.data, id) or (kind == "cannonUp" and Builds.offered(session.data, id)) then
+	if not id or Builds.has(session.data, id) then
 		return true
 	end
 	Sessions.toast(session.player, `Build the {(Builds.get(id) :: any).name} first.`, "warn", { kind = "locked" })

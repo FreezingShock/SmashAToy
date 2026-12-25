@@ -42,6 +42,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 - Not built: the Prize Drum spin (earned tokens only), pets, player levels and skills.
 - Saving across two real servers has not been tried.
 - Past Divine (`Economy.Beyond`) are toys, not machine levels: take a won toy's numbers from `Economy.toy(tier)`, never `Economy.ToyTiers[tier]`.
+- Such a toy's rarity number is 8 to 15 and `data.tier` stops at 7: cap it at `#Economy.ToyTiers` before asking whether a machine is good enough. The rebirth vault did not, and would have kept it for good.
 
 ## Files
 

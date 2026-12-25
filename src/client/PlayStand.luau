@@ -116,7 +116,7 @@ local function small(id: string, cf: CFrame, i: number): Model
 		part(model, "High", Vector3.new(0.58, 0.28, 0.58), cf * CFrame.new(0, 0.18, 0), CYAN)
 	else
 		model.PrimaryPart = part(model, "Stick", Vector3.new(0.38, 0.38, 2), cf, RED)
-		part(model, "Band", Vector3.new(0.4, 0.4, 0.24), cf * CFrame.new(0, 0, 0.55), CREAM)
+		part(model, "Band", Vector3.new(0.43, 0.43, 0.24), cf * CFrame.new(0, 0, 0.55), CREAM)
 		part(model, "Wick", Vector3.new(0.12, 0.12, 0.4), cf * CFrame.new(0, 0, 1.15), INK)
 	end
 	return model

@@ -266,7 +266,6 @@ function DecorLayout.room(level: number): { Place }
 
 	put("art_burst", 36, back, 0, 4.3)
 
-	put("rug_small", -30, 22.5)
 	put("mosaic_star", -edge + 11, back + 9)
 	put("mosaic_hammer", edge - 14, back + 16)
 

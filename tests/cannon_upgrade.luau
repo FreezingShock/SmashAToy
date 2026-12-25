@@ -1,6 +1,6 @@
 -- lune run tests/cannon_upgrade   (from the game folder)
--- The Toy Cannon's upgrades, through the real client: locked until a Mythic claw machine, building the
--- cannon, buying its steps, fuses only once it stands, and what a save keeps.
+-- The Toy Cannon's upgrades, through the real client: hidden until its button builds it, which takes a Mythic
+-- claw machine, buying its steps, fuses only once it stands, and what a save keeps.
 local Arcade = require("./arcade")
 local roblox = require("@lune/roblox")
 local Mock = require("./mock")
@@ -50,38 +50,63 @@ local function sync()
 	Mock.step(0.3)
 end
 
-check(machine:GetAttribute("Look") == "cannon_covered", "a new player's cannon is under a cover")
+local Unbuilt = Mock.require(Arcade.client:FindFirstChild("Unbuilt"))
+local Builds = load("Builds")
+local origin = session.plot.origin
+local function standOn()
+	local at = Builds.get("cannon").at
+	game.goTo((origin * roblox.CFrame.new(at[1], 1, at[2])).Position)
+	Mock.step(0.5)
+end
+local function away()
+	game.goTo((origin * roblox.CFrame.new(0, 1, 20)).Position)
+	Mock.step(0.3)
+end
+-- parts of the cannon and its stand this screen shows
+local function shown(): number
+	local n = 0
+	for _, name in { "CannonMachine", "FuseStand" } do
+		for _, d in plot[name]:GetDescendants() do
+			n += if d:IsA("BasePart") and d.Transparency < 1 and (d.LocalTransparencyModifier or 0) < 1 then 1 else 0
+		end
+	end
+	return n
+end
+check(machine:GetAttribute("Look") == "cannon_legendary_1", "the first real cannon is what waits there")
+check(shown() == 0 and not Unbuilt.stands(plot, "cannon"), `a new player sees nothing of it, {shown()} parts show`)
 check(not game.gui:FindFirstChild("Fuses", true).Visible, "and no fuse counter shows")
-walkUp()
-check(string.find(words(), "TOY CANNON", 1, true) and string.find(words(), "NOT BUILT", 1, true), "walking up opens its card")
-check(string.find(words(), "Mythic", 1, true), "which says what it waits for")
-prompts.PromptHidden:Fire(prompt)
+check(prompt.MaxActivationDistance == 0, "and there is no card to walk up to")
 data.coins = 1e9
 game.toServer:FireServer("cannonUp")
 Mock.step(0.3)
+standOn()
 check(data.cannonTier == 0 and data.coins == 1e9, "no building before the claw machine is Mythic")
-check(not plot:FindFirstChild("FuseStand"), "a covered cannon cannot be played")
+game.toServer:FireServer("cannonPlay")
+Mock.step(0.3)
+check(not session.game, "or playing")
+away()
 
 data.tier, data.clawStage = RULES.needs, 1
 sync()
-walkUp()
-check(string.find(words(), "BUILD", 1, true) and string.find(words(), "LEGENDARY | I |", 1, true), "a Mythic claw lets it be built")
+game.toServer:FireServer("cannonUp")
+Mock.step(0.3)
+check(data.cannonTier == 0, "only its button builds it")
 local path = Cannon.upgradePath(data, Economy)
 check(path[1].cost == RULES.build and #path == 6, "a Mythic claw opens Legendary and Mythic")
-game.gui:FindFirstChild("UpgradeCard", true):FindFirstChild("Buy", true).Activated:Fire()
-Mock.step(Morph.times(3).total + 1)
-for _, d in game.gui:GetDescendants() do
-	if d.Name == "Continue" then
-		d.Activated:Fire()
-	end
-end
-prompts.PromptHidden:Fire(prompt)
-Mock.step(0.5)
+local before = machine:GetDescendants()
+standOn()
 check(data.cannonTier == 5 and data.cannonStage == 1 and data.coins == 1e9 - RULES.build, "building it costs its price")
-check(machine:GetAttribute("Look") == "cannon_legendary_1", "the cover turns into the first cannon")
+local same = machine:GetDescendants()
+check(#before == #same and before[5] == same[5] and machine:GetAttribute("Look") == "cannon_legendary_1", "nothing is swapped: the voxels turn into the cannon that waited")
 check(data.fuses == RULES.start, "with fuses to start")
 check(game.gui:FindFirstChild("Fuses", true).Visible, "and a counter for them")
-Mock.step(7) -- it builds itself out of its button first (client/Builds)
+away()
+Mock.step(8) -- it builds itself out of its button first (client/Builds)
+check(Unbuilt.stands(plot, "cannon") and shown() > 100, "the real cannon stands")
+walkUp()
+check(string.find(words(), "TOY CANNON", 1, true) and string.find(words(), "UPGRADE", 1, true), "now walking up opens its card")
+prompts.PromptHidden:Fire(prompt)
+Mock.step(0.5)
 check(#Mock.workspace:FindFirstChild("CannonToys"):GetChildren() == 23, "its shelves are full")
 
 game.toServer:FireServer("cannonUp", path[3].index)
@@ -96,5 +121,21 @@ check(last.openCannon, "the machine opens its menu")
 game.click("Play")
 Mock.step(0.3)
 check(last.cannonAim and last.cannonAim.tier == 6, "and holds that rarity's toys")
+
+
+-- a rebirth takes it away, and the button brings it back
+data.tier, data.clawStage, data.cannonTier, data.cannonStage = 1, 1, 0, 0
+session.game, session.range = nil, nil
+Mock.require(Arcade.server:FindFirstChild("CannonGame")).stock(session)
+Mock.require(Arcade.server:FindFirstChild("Room")).refresh(session)
+away()
+Mock.step(1)
+check(machine:GetAttribute("Look") == "cannon_legendary_1" and shown() == 0, `after a rebirth nothing of it shows, {shown()} parts do`)
+data.tier, data.clawStage, data.coins = RULES.needs, 1, 1e9
+sync()
+standOn()
+away()
+Mock.step(8)
+check(data.cannonTier == 5 and shown() > 100 and machine:GetAttribute("Look") == "cannon_legendary_1", "and it is built again as the real one")
 
 Arcade.done("Toy Cannon upgrade")
