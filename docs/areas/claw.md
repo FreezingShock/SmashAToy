@@ -17,7 +17,8 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 - Plays are at the player's own machine, or a free Common I one for someone who cannot pay.
 - A paid play is charged at GRAB, after every toy's chance shows (`Landing`); BACK or time out buys nothing.
 - No steering (Nate): the player picks a toy and the claw goes there. Over a gap it takes the nearest (`Claw.settle`); no die leaves it over the shaft (`Claw.offHole`).
-- Then the dice roll and change where the claw goes or what the toy is: the [dice](dice.md) card.
+- While picking, a toy's trait is on its chance plate, not its own sign: they overlapped. The plate's rim is its rarity.
+- Then the [dice](dice.md) roll.
 
 ## Lessons
 
@@ -28,7 +29,6 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after payment, within the server's clock. Keep the opening free (`tests/insert`). A press on PLAY makes the floating one hop at once (`Plays.press`), since the server takes a moment; that same model then goes in, with the camera on it.
 - Players pick the best visible roll: balance for that, not the average.
 - A full pit cost 20% speed: two plain toys swap after a win.
-- A test sets the dice (`Economy.Drift.dice`) or `claw.cards`; in code a face is a "card".
 - `Drift.scramble` moves every toy.
 - The server drops messages under 0.08 s apart: tests step between settings.
 - `BeltQueue.hold(true)` hides the won toy: every way out calls `Delivery.stop`.
@@ -37,9 +37,8 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 - The camera cuts once, then stands (Nate: moving ones sicken), except up a chute.
 - With the Toy Line built a win goes to the line, never straight to the pad.
 - Bring a quiet screen to a later step (`onDrift`, `onRolls`).
-- `UpgradeCard` draws `ClawPath.Machines` and the gear stands: [the card](../reference/upgrades-window.md#the-card-you-walk-up-to).
-- A paid play needs the chances one press away: PLAY starts a free or ticket play, else opens ODDS (`Hud.playMachine`). The machine has PLAY (E) and ODDS (F, D-pad down).
-- Set phase "done" before `Reveal.show`, or a press mid-count starts a second one.
+- PLAY starts a free or ticket play, else opens ODDS (`Hud.playMachine`): a paid play needs its chances first.
+- Set phase "done" before `Reveal.show`: a press mid-count starts a second one.
 
 ## Gaps
 
@@ -65,13 +64,15 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 | `src/client/Messages/Tickets.luau` | The server message for a ticket a Core dropped |
 | `src/server/ClawGame.luau` | Server side: stock, fee, grab, grade, win |
 | `src/server/ClawUpgrade.luau` | The claw's steps: one, a skip, or all you can pay for |
-| `src/client/UpgradeCard.luau` | The card beside a machine or a gear stand that upgrades it |
+| `src/client/UpgradeCard.luau` | The [card](../reference/upgrades-window.md#the-card-you-walk-up-to) beside a machine or gear stand that upgrades it |
 | `src/client/UpgradeResult.luau` | The window after a new rarity: before, arrow, after, and the numbers that changed |
 | `src/shared/Claw.luau` | Pure: what is in the pit, stepping between toys, the trip, the grade |
 | `src/shared/Odds.luau` | Pure: exact percentages for every toy, trait and size |
 | `src/shared/Pool.luau` | Pure: rarity odds, a toy's chance, price, pay, Lucky Play |
 | `src/client/ClawGame.luau` | The claw as played: the pick, the trip, camera, lift, fall |
-| `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
+| `src/client/ClawHud.luau` | Its screen: clock, GRAB, BACK, keys, titles |
+| `src/client/ClawCard.luau` | The picked toy's card at the left |
+| `src/client/ClawOdds.luau` | The dice panel, the plate over every toy, the star specials |
 | `src/client/ClawMenu.luau` | The claw's ODDS window |
 | `src/client/OddsWindow.luau` | The ODDS window of all three machines |
 | `src/client/ClawPath.luau` | SEE EVERY STEP: the whole path, and each machine's rules |

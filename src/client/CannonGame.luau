@@ -835,7 +835,7 @@ local function open(data: any, machine: Model)
 	Hud.setBusy(true)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
-	ClawHud.open(page, compact, scale, rarity, g.color, skip, function()
+	ClawHud.open(page, compact, scale, skip, function()
 		pressed("finger")
 	end)
 	ClawHud.setAiming(false)
