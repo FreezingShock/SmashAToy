@@ -23,6 +23,7 @@ The six gear upgrades also stand in every Arcade (Nate): on the door wall: a Wor
 - A value about coins wears a coin and its line is gold, a cost orange, bag room blue, the rest green (`unit` and `cost` of a row).
 - Short of coins: grey button and a bar with how many are left. It moves in place, because coins change all the time.
 - It arrives, sways, jumps and leaves exactly like the prompt that plays the machine: both use `PromptBody` with the same `enter` and `idle` (`PromptStyles`: `machine`, `gear`, `claw`, `capsule`, `fuse`). Nate asked for one behavior.
-- It floats over the thing with a pointer, and slides beside the player when it would cover them. On a phone it stays docked at the bottom.
+- On a computer it is a billboard at the thing, as the machines' prompts are, so it faces the camera and moves with the world (Nate). It hangs beside the thing with its pointer on it, on the side with more room that leaves the player in sight, and changes sides only when the other is clearly better. On a phone it stays docked at the bottom and its pointer follows the thing.
+- What it says is worked out only when the save changes, never every frame.
 - A new kind of thing returns a `Facts`; nothing in the drawing changes.
 - A tap in the first 0.4 seconds buys nothing. E or gamepad X buys one, R or Y as many as the coins reach.

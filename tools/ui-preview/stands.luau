@@ -12,7 +12,7 @@ local Mock = require("../../tests/mock")
 local write = require("./write")
 local V, CF = roblox.Vector3, roblox.CFrame
 
--- `prompts` or `prompts phone` draws the cards that open at the machines and their stands instead, where a player sees
+-- `prompts`, `prompts phone` or `prompts film` draws the cards that open at the machines and their stands instead, where a player sees
 -- them: `trail.mjs <out>`, then `bash tools/ui-preview/over.sh <out>` lays the cards over the pictures.
 local out, filmed = process.args[1], if process.args[2] == "film" then process.args[3] or "claw" else nil
 local old = process.args[2] == "old"
@@ -131,14 +131,15 @@ local function scale(at: any): { any }
 	return list
 end
 
+local film: any = nil -- the camera of the frame being filmed
 local frames, signs, worded = {}, {}, {}
 local function shoot(i: number, whole: boolean?, from: any?)
 	local s = STANDS[i]
 	local at = from or plot.model:FindFirstChild(s.stand):GetAttribute("Origin")
-	local camera = if from then CF.lookAt((at * CF.new(1.5, 8.5, 12)).Position, (at * CF.new(1, 4.5, 0)).Position) elseif whole then CF.lookAt((at * CF.new(-2, 8, 19)).Position, (at * CF.new(-3.6, 7.6, 0)).Position)
+	local camera = if film then film elseif from then CF.lookAt((at * CF.new(1.5, 8.5, 12)).Position, (at * CF.new(1, 4.5, 0)).Position) elseif whole then CF.lookAt((at * CF.new(-2, 8, 19)).Position, (at * CF.new(-3.6, 7.6, 0)).Position)
 		else CF.lookAt((at * CF.new(1.6, 6.6, 13)).Position, (at * CF.new(-0.8, 4.7, 0)).Position)
 	Mock.workspace.CurrentCamera.CFrame = camera
-	Mock.step(if filmed then 1 / 24 else 1)
+	Mock.step(if filmed or film then 1 / 24 else 1, if film then 1 / 48 else nil)
 	local list = if whole then scale(at) else {}
 	for _, one in STANDS do
 		for _, name in { one.stand, one.machine } do
@@ -155,9 +156,9 @@ local function shoot(i: number, whole: boolean?, from: any?)
 		end
 	end
 	-- the words change with the stand, so each frame has its own
-	if not filmed or #frames == 0 or #frames == 45 then
+	if (not filmed or #frames == 0 or #frames == 45) and (not film or #frames == 0) then
 		local seen = {}
-		for f = #frames, if filmed then (if #frames == 0 then 44 else 95) else #frames do
+		for f = #frames, if film then 131 elseif filmed then (if #frames == 0 then 44 else 95) else #frames do
 			table.insert(seen, f)
 		end
 		local own = {}
@@ -181,6 +182,32 @@ local function root(): any
 	error("no HUD")
 end
 
+-- the cards on the screen right now, for the picture just taken
+local function lay(name: string)
+	-- every billboard as a frame where its point is on the screen
+	local list = {}
+	local function px(size: any, deep: number): (number, number)
+		local stud = view[2] / (2 * math.tan(math.rad(35)) * deep)
+		return size.X.Offset + size.X.Scale * stud, size.Y.Offset + size.Y.Scale * stud
+	end
+	for _, gui in game.gui:GetChildren() do
+		if gui.ClassName == "BillboardGui" and gui.Enabled ~= false and gui.Adornee then
+			local seen, inside = Mock.workspace.CurrentCamera:WorldToViewportPoint(gui.Adornee.Position + (gui.StudsOffsetWorldSpace or V.zero)
+				+ Mock.workspace.CurrentCamera.CFrame.RightVector * (if gui.StudsOffset then gui.StudsOffset.X else 0))
+			if seen.Z > 0 and inside then
+				local w, h = px(gui.Size, seen.Z)
+				local node = write.gui(gui)
+				node.class, node.BackgroundTransparency, node.AnchorPoint = "Frame", 1, { 0.5, 0.5 }
+				node.Size, node.Position = { 0, w, 0, h }, { 0, seen.X, 0, seen.Y }
+				-- a prompt draws over the world, and the counts in the world stay behind it
+				table.insert(list, if gui.AlwaysOnTop then #list + 1 else 1, node)
+			end
+		end
+	end
+	table.insert(order, name .. if phone then "-phone" else "")
+	laid[name] = { under = { class = "Frame", BackgroundTransparency = 1, Size = { 1, 0, 1, 0 }, children = list }, over = if film then nil else write.gui(root()) }
+end
+
 -- what a player standing before `thing` sees with its prompts in reach
 local function meet(name: string, i: number, thing: string, before: number, tell: () -> ())
 	local model = plot.model:FindFirstChild(thing)
@@ -200,27 +227,7 @@ local function meet(name: string, i: number, thing: string, before: number, tell
 	end
 	Mock.step(1.5)
 	shoot(i, true, at)
-	-- every billboard as a frame where its point is on the screen
-	local list = {}
-	local function px(size: any, deep: number): (number, number)
-		local stud = view[2] / (2 * math.tan(math.rad(35)) * deep)
-		return size.X.Offset + size.X.Scale * stud, size.Y.Offset + size.Y.Scale * stud
-	end
-	for _, gui in game.gui:GetChildren() do
-		if gui.ClassName == "BillboardGui" and gui.Enabled ~= false and gui.Adornee then
-			local seen, inside = Mock.workspace.CurrentCamera:WorldToViewportPoint(gui.Adornee.Position + (gui.StudsOffsetWorldSpace or V.zero))
-			if seen.Z > 0 and inside then
-				local w, h = px(gui.Size, seen.Z)
-				local node = write.gui(gui)
-				node.class, node.BackgroundTransparency, node.AnchorPoint = "Frame", 1, { 0.5, 0.5 }
-				node.Size, node.Position = { 0, w, 0, h }, { 0, seen.X, 0, seen.Y }
-				-- a prompt draws over the world, and the counts in the world stay behind it
-				table.insert(list, if gui.AlwaysOnTop then #list + 1 else 1, node)
-			end
-		end
-	end
-	table.insert(order, name .. if phone then "-phone" else "")
-	laid[name] = { under = { class = "Frame", BackgroundTransparency = 1, Size = { 1, 0, 1, 0 }, children = list }, over = write.gui(root()) }
+	lay(name)
 	for _, prompt in point:GetChildren() do
 		if prompt:IsA("ProximityPrompt") then
 			service.PromptHidden:Fire(prompt)
@@ -228,7 +235,34 @@ local function meet(name: string, i: number, thing: string, before: number, tell
 	end
 	Mock.step(1)
 end
-if cards then
+local moving = cards and process.args[3] == "film" -- walking up to a stand, looking round it, and off again
+if moving then
+	Mock.require(Arcade.client:FindFirstChild("Settings")).set("guide", 0)
+	skin(1, "Rare", 1)
+	data.coins = 10 ^ 5
+	session.dirty = true
+	local stand = plot.model:FindFirstChild("ClawStand")
+	local at = stand:GetAttribute("Origin")
+	local prompt = stand:FindFirstChild("ClawUpgrade", true)
+	local service = Mock.game:GetService("ProximityPromptService")
+	for f = 0, 131 do
+		local t = f / 24
+		local walk = math.clamp(t / 0.8, 0, 1) - math.clamp((t - 4.6) / 0.8, 0, 1)
+		local feet = at * CF.new(0, 0, 13 - 8 * walk)
+		local turn = math.sin(math.clamp((t - 1.2) / 3.2, 0, 1) * math.pi * 2) * 38
+		game.goTo((feet * CF.new(0, 1, 0)).Position)
+		local eye = feet * CF.new(0, 4, 0) * CF.Angles(0, math.rad(turn), 0) * CF.new(1.5, 4.5, 12)
+		film = CF.lookAt(eye.Position, (feet * CF.new(1, 4.5, 0)).Position)
+		Mock.workspace.CurrentCamera.CFrame = film
+		if f == 16 then
+			service.PromptShown:Fire(prompt)
+		elseif f == 116 then
+			service.PromptHidden:Fire(prompt)
+		end
+		shoot(1, true, feet)
+		lay(string.format("f%03d", f))
+	end
+elseif cards then
 	Mock.require(Arcade.client:FindFirstChild("Settings")).set("guide", 0)
 	skin(1, "Common", 1)
 	meet("1-claw-ticket", 1, "ClawMachine", 10.5, function() data.tickets, data.coins = 23, 500 end)
@@ -271,7 +305,7 @@ fs.writeFile(out .. "/sign.json", serde.encode("json", { images = write.images(f
 	return Mock.require(Arcade.shared:FindFirstChild(name))
 end, true), screens = signs }))
 fs.writeFile(out .. "/world.json", serde.encode("json", { parts = world, spots = {} }))
-fs.writeFile(out .. "/film.json", serde.encode("json", { frames = frames, fps = 24, view = if cards then { view[1] * 2, view[2] * 2 } else view }))
+fs.writeFile(out .. "/film.json", serde.encode("json", { frames = frames, fps = 24, view = if cards and not film then { view[1] * 2, view[2] * 2 } else view }))
 if cards then
 	local images = write.images(function(name)
 		return Mock.require(Arcade.shared:FindFirstChild(name))

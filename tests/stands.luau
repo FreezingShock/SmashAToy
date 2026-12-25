@@ -59,6 +59,7 @@ check(prompt("Claw").ActionText == "Play: 1 ticket" and prompt("Claw"):GetAttrib
 d.tickets, d.coins, d.tier = 0, 5000, 7
 again()
 check(prompt("Claw").ActionText == "Play" and prompt("Claw"):GetAttribute("PromptPrice") == Build.commas(Rules.playPrice(d, Economy)) and prompt("Claw"):GetAttribute("PromptAfford"), "without one it says the coins")
+check(prompt("Claw"):GetAttribute("PromptHave") == d.tickets, "and how many tickets are left")
 d.coins = 10
 again()
 check(prompt("Claw").ActionText == "Free Common play" and prompt("Claw"):GetAttribute("PromptPrice") == nil and prompt("Claw"):GetAttribute("PromptAfford"), "short of coins, the button says what a press gives instead")

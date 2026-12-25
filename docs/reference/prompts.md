@@ -40,6 +40,8 @@ A buyer who talks and sells has one card with a row for each: the buttons in one
 | `PromptRow` | every row | 1, 2, ... from the top |
 | `PromptCard` | one | it names the card (`ObjectText`) and gives its icon and rim |
 | `PromptRowIcon` | rows, optional | the small picture in the button |
+| `PromptPriced`, `PromptPrice`, `PromptAfford` | rows, optional | room for a price, the price, and whether it can be paid |
+| `PromptHave` | a play's row | how many tickets, capsules or fuses are left |
 | `PromptLabel` | the card's, optional | a job label beside the name (skill `make-label`) |
 | `PromptCovers` | the card's, optional | the character model whose overhead name hides while the card is open |
 

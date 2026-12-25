@@ -315,10 +315,10 @@ do
 end
 
 -- What draws over the world shows through walls and the goal trail's arrow. Only these may: the prompts,
--- which hide their beacons themselves, and the ring under the claw, which is there only during a claw game.
+-- which hide their beacons themselves, the upgrade card, which is one of them and only opens within reach, and the ring under the claw, which is there only during a claw game.
 do
 	local fs = require("@lune/fs")
-	local allowed = { ["Prompts.luau"] = true, ["ClawGame.luau"] = true }
+	local allowed = { ["Prompts.luau"] = true, ["ClawGame.luau"] = true, ["UpgradeCard.luau"] = true }
 	local function scan(folder: string)
 		for _, name in fs.readDir(folder) do
 			local path = folder .. "/" .. name

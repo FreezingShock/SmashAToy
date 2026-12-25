@@ -37,6 +37,7 @@ function PlayPrompts.price(prompts: { [string]: ProximityPrompt }, data: any)
 		prompt.ActionText = if coins then (if not free then "Play" elseif data.tier > 1 and fee > 0 then "Free Common play" else "Play free") elseif can then `Play: 1 {entry.one}` else `No {entry.one}s yet`
 		prompt:SetAttribute("PromptPrice", if coins and not free then Build.commas(fee) else nil)
 		prompt:SetAttribute("PromptAfford", can)
+		prompt:SetAttribute("PromptHave", data[entry.pays]) -- how many are left, for the card
 		prompt:SetAttribute("PromptFace", if can then nil else "grey")
 	end
 end

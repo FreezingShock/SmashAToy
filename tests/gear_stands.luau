@@ -135,12 +135,37 @@ do
 			lens.CFrame = eye
 			Mock.step(0.05)
 		end
+		-- it hangs in the world, so where it is on the screen is worked out as Roblox would
 		local root = card()
-		local edge = root.Position.X.Offset - root.Size.X.Offset / 2
+		local gui, face = root.Parent, root:FindFirstChild("Card")
+		check(gui.ClassName == "BillboardGui" and gui.Adornee == stand(id).PromptPoint, "it faces the camera at its thing, as every prompt does")
+		local hung = lens:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace + eye.RightVector * gui.StudsOffset.X)
+		local size = root.Size
+		local x, y = hung.X + face.Position.X.Offset, hung.Y + face.Position.Y.Offset
+		local edge = x - size.X.Offset / 2 + 4 -- it sways
 		check(edge > Mock.require(Arcade.client:FindFirstChild("Hud")).menuEdge(), `turned {degrees}: the card's left edge is at {edge}`)
 		local across, down = Mock.require(Arcade.client:FindFirstChild("Hud")).purseEdge()
-		local top = root.Position.Y.Offset - root.Size.Y.Offset
-		check(edge + root.Size.X.Offset <= 1280 - across or top >= down, `turned {degrees}: the card's top is at {top}`)
+		local top = y - size.Y.Offset / 2
+		check(edge + size.X.Offset - 8 <= 1280 - across or top >= down - 1, `turned {degrees}: the card's top is at {top}`)
+		-- its pointer is on the side its thing is on
+		local tail = face:FindFirstChild("Tail")
+		check((tail.Position.X.Scale == 0) == (gui.StudsOffset.X > 0) and tail.Position.Y.Scale == 0.5, `turned {degrees}: its pointer is on the side of the thing`)
+	end
+	-- walking off and straight back turns the same card round
+	local same = card()
+	prompts.PromptHidden:Fire(stand(id).PromptPoint.GearBuy)
+	Mock.step(0.08)
+	check(card() == same, "it takes a moment to leave")
+	prompts.PromptShown:Fire(stand(id).PromptPoint.GearBuy, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(0.6)
+	check(card() == same, "walking back brings the same card back")
+	local kept = {}
+	for _, d in same:GetDescendants() do
+		kept[d] = true
+	end
+	Mock.step(0.5)
+	for _, d in card():GetDescendants() do
+		check(kept[d], "nothing is built again while it waits")
 	end
 	lens.CFrame = was
 	walkAway(id)
