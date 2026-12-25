@@ -623,9 +623,9 @@ local function place(card: Card, dt: number)
 	local seen = on(aim + right * (card.reach * card.turned))
 	if seen then
 		local free = seen.X + x
-		local kept = math.clamp(free, least + half, math.max(least + half, most - half))
-		local across, down = Hud.purseEdge()
-		local top = if kept + half > screen.X - across then down + 5 else EDGE -- it bobs
+		-- left of the counts and the boost cards, not under them
+		local kept = math.clamp(free, least + half, math.max(least + half, math.min(most, screen.X - Hud.purseEdge()) - half))
+		local top = EDGE -- it bobs
 		x += kept - free
 		-- over the hotbar, and over the player list, which folds to its header when the card needs its place
 		local bottom = screen.Y - 100

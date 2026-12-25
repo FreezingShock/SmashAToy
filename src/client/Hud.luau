@@ -836,9 +836,13 @@ function Hud.menuEdge(): number
 	return layout.dock.left + layout.dock.width
 end
 
--- how far in from the right and down from the top the top-right column and the boost cards beside it reach
-function Hud.purseEdge(): (number, number)
-	return layout.boost.right + layout.boost.width, layout.cores.top + layout.cores.height
+-- how far in from the right the top-right column reaches, and the boost cards beside it when there are any
+function Hud.purseEdge(): number
+	local columns = boostRow.columns()
+	if columns == 0 then
+		return layout.corner.right + layout.corner.width
+	end
+	return layout.boost.right + columns * (layout.boost.width + layout.boost.gap) - layout.boost.gap
 end
 
 -- the small deal card (Deals.luau) ---------------------------------------------

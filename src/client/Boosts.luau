@@ -19,6 +19,7 @@ local Boosts = {}
 export type Boosts = {
 	sync: (state: any) -> (), -- the server's state
 	update: () -> (), -- every frame: counts down between states
+	columns: () -> number, -- how many columns of cards show
 }
 
 export type Spot = { width: number, height: number, gap: number, per: number }
@@ -173,6 +174,13 @@ function Boosts.new(parent: Instance, spot: Spot, compact: boolean, use: ((strin
 			place()
 		end,
 		update = update,
+		columns = function(): number
+			local n = 0
+			for _, button in cards do
+				n += if button.Visible then 1 else 0
+			end
+			return math.ceil(n / spot.per)
+		end,
 	}
 end
 
