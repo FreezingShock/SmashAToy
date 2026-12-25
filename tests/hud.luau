@@ -248,7 +248,21 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	check(find("Count").Text == "2s" and find("Fill").Size.X.Scale >= 0, "the frenzy clock stands still")
 	Mock.step(1)
 	bar.meter(0)
-	check(find("Word").Text == "SMASH METER" and find("Count").Text == "0%", "the meter does not start over after a frenzy")
+	check(find("Word").Text == "FRENZY OVER" and find("Count").Text == "0%", "the end of a frenzy says nothing")
+	Mock.step(2)
+	bar.meter(0)
+	check(find("Word").Text == "SMASH METER", "the meter does not start over after a frenzy")
+	-- what a frenzy does, once its name has been read
+	for _, team in { false, true } do
+		bar.meter(1, 8, false, team)
+		check(find("Word").Text == "FRENZY!", "a frenzy does not open with its name")
+		Mock.step(2)
+		bar.meter(0.6, 5, false, team)
+		check(find("Word").Text == (if team then "EVERYONE FASTER!" else "SMASH FASTER!"), "a frenzy does not say what it does")
+		bar.meter(0.3)
+		Mock.step(2)
+		bar.meter(0.3)
+	end
 	bar.meter(nil)
 	check(not find("Meter").Visible and bar.bottom() == before, "meter row does not go away")
 

@@ -1,10 +1,13 @@
 -- The smash meter: a plate hung on the bottom rim of the toy's health bar (ToyHud.luau), over the labels.
 -- It is cut like a label (Pixel.luau) and filled like the health bar. Hits fill it; near full it runs hot;
 -- a full one starts a frenzy, and then it drains as the frenzy's clock.
+-- The meter is the only thing that says so (no pop-up): FRENZY! slams in with sparks, then says what it
+-- does, the last seconds blink, and FRENZY OVER closes it.
 -- Everything mirrors around the middle: a socket at each end is the same width, so the word stays centered.
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
+local Particles = require(script.Parent.Particles)
 local Pixel = require(script.Parent.Pixel)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -14,7 +17,8 @@ local SmashMeter = {}
 
 local BLOCKS = 10 -- like the health bar
 local HOT = 0.75 -- nearly full: the next good hits start a frenzy
-local HURRY = 2 -- seconds left that make the clock throb
+local HURRY = 3 -- seconds left that make the clock throb and the plate blink
+local INTRO, OVER = 1.2, 1.3 -- seconds FRENZY! shows before what it does, and FRENZY OVER after it
 local BEAT = 0.12 -- seconds a color of the frenzy's rim stays
 local RIMS = { Theme.Faces.yellow[1], Theme.Faces.orange[1], Theme.Faces.pink[1], Theme.Faces.orange[1] }
 
@@ -30,8 +34,8 @@ export type SmashMeter = {
 	parts: { Frame },
 	-- the health bar's color, a face as in Theme.Faces
 	color: (face: { Color3 }) -> (),
-	-- `share` 0 to 1; `left` is the seconds left of a frenzy. Cheap to call every frame.
-	set: (share: number, left: number?, calm: boolean?) -> (),
+	-- `share` 0 to 1; `left` is the seconds left of a frenzy, which `team` shares. Cheap to call every frame.
+	set: (share: number, left: number?, calm: boolean?, team: boolean?) -> (),
 }
 
 -- `middle` is where its center goes in `parent`
@@ -67,8 +71,11 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 		Ui.box({ Name = "Side", AnchorPoint = Vector2.new(1 - side, 0), Position = UDim2.fromScale(side, 0), Size = UDim2.new(0, block, 1, 0),
 			BackgroundColor3 = C.ink, ZIndex = 4, Parent = well }, 0)
 	end
-	local word = Ui.text({ Name = "Word", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
-		FontFace = Theme.Fonts.button, TextSize = if phone then 12 else 20, TextWrapped = false, Text = "", ZIndex = 5, Parent = well })
+	local wordSize, loudSize = if phone then 13 else 21, if phone then 23 else 38
+	-- a little taller than the well, so FRENZY! can stand out over the plate
+	local word = Ui.text({ Name = "Word", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 1, if phone then 10 else 16),
+		FontFace = Theme.Fonts.button, TextScaled = true, TextWrapped = false, Text = "", ZIndex = 5, Parent = well })
+	local wordLimit = Ui.make("UITextSizeConstraint", { MaxTextSize = wordSize, Parent = word })
 	Theme.outline(word, nil, 0.16)
 
 	-- left end: a picture a little taller than the plate; right end: how full, or the seconds left
@@ -90,6 +97,9 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 	local shown = -1
 	local second = -1
 	local beat = -1
+	local since = 0 -- when the frenzy that runs began
+	local told = false -- its word has changed to what it does
+	local overUntil: number? = nil -- FRENZY OVER is up
 
 	local function rest()
 		setRim(face[2])
@@ -113,13 +123,23 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 		end
 	end
 
+	-- what the start throws out, besides the sparks
+	local function party()
+		local amount = if phone then 0.5 else 0.75
+		Particles.screen("zap", root, UDim2.new(0, cap / 2, 0.5, 0), { color = Theme.Faces.yellow[1], accent = Theme.Faces.orange[1], scale = amount })
+		for _, x in { 0.05, 0.95 } do
+			Particles.screen("confetti", root, UDim2.fromScale(x, 0.5), { color = Theme.Faces.orange[1], accent = Theme.Faces.pink[1], scale = amount, amount = 0.4 })
+		end
+	end
+
 	local function enter(new: string, calm: boolean?)
 		local before = state
 		state = new
 		local look = LOOKS[new]
 		word.Text = look.word
-		word.TextSize = if new == "frenzy" then (if phone then 15 else 25) else (if phone then 12 else 20)
-		word.TextColor3 = if new == "filling" then C.text else Theme.Faces.yellow[2]
+		wordLimit.MaxTextSize = if new == "frenzy" then loudSize else wordSize
+		since, told, overUntil = os.clock(), false, nil
+		word.TextColor3 = if new == "hot" then Theme.Faces.yellow[2] else C.text
 		count.TextColor3 = Theme.Faces.yellow[2]
 		fillColor.Color = ColorSequence.new(look.fill[2], look.fill[1])
 		if before == "" or LOOKS[before].icon ~= look.icon then
@@ -144,9 +164,10 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 			plateColor.Color = ColorSequence.new(Theme.Faces.orange[1], Theme.Faces.red[3])
 			Anim.breathe(left, 1.22, 0.35)
 			if before ~= "" and not Anim.reduced() then
-				Anim.punch(root, 1.3)
-				Anim.punch(word, 1.5)
+				Anim.punch(root, 1.35)
+				Anim.stamp(word, 3, -12, 0.05)
 				sparks()
+				party()
 				if not calm then
 					local flash = Ui.box({ Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, ZIndex = 8, Parent = plate }, 0)
 					Anim.tween(flash, 0.3, { BackgroundTransparency = 1 })
@@ -155,6 +176,16 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 					end)
 				end
 			end
+		end
+		if before == "frenzy" and new ~= "frenzy" then
+			if new == "filling" then
+				overUntil = os.clock() + OVER
+				word.Text = "FRENZY OVER"
+				word.TextColor3 = Theme.Faces.yellow[2]
+				setRim(Theme.Faces.grey[1])
+			end
+			Anim.punch(root, 1.12)
+			Anim.stamp(word, 1.8, 6)
 		end
 	end
 
@@ -173,7 +204,7 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 				end
 			end
 		end,
-		set = function(share, seconds, calm)
+		set = function(share, seconds, calm, team)
 			share = math.clamp(share, 0, 1)
 			local new = if seconds then "frenzy" elseif share >= HOT then "hot" else "filling"
 			local changed = new ~= state
@@ -182,7 +213,21 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 				enter(new, calm)
 				second, beat = -1, -1
 			end
+			local now = os.clock()
+			if overUntil and now >= overUntil then
+				overUntil = nil
+				word.Text, word.TextColor3 = LOOKS[state].word, C.text
+				rest()
+				Anim.punch(word, 1.3)
+			end
 			if seconds then
+				if not told and now - since >= INTRO then
+					told = true
+					wordLimit.MaxTextSize = wordSize
+					word.Text = if team then "EVERYONE FASTER!" else "SMASH FASTER!"
+					Anim.punch(word, 1.4)
+					Anim.breathe(word, 1.06, 0.5)
+				end
 				-- the clock: it drains without steps
 				shown = share
 				fill.Size = UDim2.fromScale(share, 1)
@@ -191,10 +236,18 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 					second = whole
 					count.Text = if whole >= 60 then string.format("%d:%02d", whole // 60, whole % 60) else `{whole}s`
 					if whole <= HURRY then
-						Anim.punch(count, 1.45)
+						Anim.punch(count, 1.6)
+						Anim.punch(root, 1.08)
+						if not calm and not Anim.reduced() then
+							plateColor.Color = ColorSequence.new(C.text, Theme.Faces.red[1])
+							task.delay(0.18, function()
+								if state == "frenzy" then
+									plateColor.Color = ColorSequence.new(Theme.Faces.orange[1], Theme.Faces.red[3])
+								end
+							end)
+						end
 					end
 				end
-				local now = os.clock()
 				if stripes and not Anim.reduced() then
 					stripes.Position = UDim2.fromOffset(-128 + (now * 90) % 64, 0)
 				end
