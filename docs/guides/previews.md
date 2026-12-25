@@ -88,6 +88,10 @@ python3 tools/tycoon/site.py /tmp/ty/data.json /tmp/ty/films /tmp/ty/cards /tmp/
 
 `bash tools/ui-preview/talk.sh /tmp/talk [penny,gus]` draws every conversation over the real map, desktop and phone.
 
+## Particles on a screen
+
+`lune run tools/ui-preview/effects film.json tierup perfect`, then `node tools/ui-preview/effects.mjs out.mp4 film.json`. A second film, made in an older worktree, shows both side by side. More: `docs/reference/particles.md`.
+
 ## Highlights
 
 `lune run tools/highlights/film /tmp/h.jsonl <new|old> [seconds] [claw model] [all|toy|npc|machine|pile|fly|rarity|stands|traits|crowd|few]`, then the weapons `render.mjs`.

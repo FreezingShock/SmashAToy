@@ -53,8 +53,13 @@ check(coins() == starter - fee, "a play costs coins")
 check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
 check(first.result.won == 1 and first.result.bonus > 0, "first win announces the bonus")
 
+-- a charm in this toy's Core would pay on top of it (tests/charms), so none is found here
+local Charms = Mock.require(Arcade.shared:FindFirstChild("Economy")).Charms
+local charmChance = Charms.chance
+Charms.chance = 0
 smashAll()
 collectAll()
+Charms.chance = charmChance
 local earned = coins()
 -- a first toy is worth its own rarity's value at the Mint grade (a new player's machine can drop one above it), plus
 -- the bonus of the toy just won
