@@ -21,7 +21,10 @@ local CoinFlight = require(Shared:WaitForChild("CoinFlight"))
 local Effects = require(Shared:WaitForChild("Effects"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
+local UserInputService = game:GetService("UserInputService")
+
 local Anim = require(script.Parent.Anim)
+local Controls = require(script.Parent.Controls)
 local Art = require(script.Parent.Art)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
@@ -32,7 +35,6 @@ local Settings = require(script.Parent.Settings)
 local Shine = require(script.Parent.Shine)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
-local Tips = require(script.Parent.Tips)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -251,11 +253,10 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 	local count = Ui.text({ Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(wide - 4, if compact then 4 else 12), Size = UDim2.fromOffset(200, if compact then 20 else 32),
 		FontFace = Theme.Fonts.button, TextSize = if compact then 17 else 26, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 7, Parent = root })
 	Theme.outline(count, nil, 0.12)
-	local hint = Ui.text({ Name = "Hint", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(wide / 2, if compact then 262 else 474), Size = UDim2.fromOffset(600, if compact then 30 else 50),
-		FontFace = Theme.Fonts.button, TextSize = if compact then 24 else 40, TextColor3 = C.cream, TextWrapped = false, Text = if show.auto then "" else Tips.press(show.opens or "OPEN"), ZIndex = 7, Parent = root })
-	Theme.outline(hint, nil, 0.12)
+	local hint = Controls.hint(root, { compact = compact, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromOffset(wide / 2, if compact then 262 else 474), zIndex = 7 })
 	if not show.auto then
-		Anim.breathe(hint, 1.08, 1.1)
+		hint.set({ { "action", "TO " .. (show.opens or "OPEN") } })
+		Anim.breathe(hint.root, 1.08, 1.1)
 	end
 	Anim.enter(holder, { offset = Vector2.new(0, -tall * 0.7), from = 0.7, turn = -8, seconds = if brisk then BRISK.drop else 0.5 })
 	Anim.enter(title, { offset = Vector2.new(0, -60), delay = if brisk then 0.05 else 0.15 })
@@ -325,6 +326,9 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 			leave()
 		end)
 		take.root.Name, take.root.ZIndex = "TakeReward", 10
+		if not use then
+			Controls.badge(take, "action") -- SPACE is heard by the whole box
+		end
 		local bodies = { take.body }
 		if use then
 			local now = Ui.button({ parent = root, face = "lime", text = use.text, size = UDim2.fromOffset(width, high), anchor = Vector2.new(0, 1),
@@ -522,7 +526,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		if show.ask then
 			show.ask()
 		end
-		hint.Text = ""
+		hint.set(nil)
 		Fx.play("reveal_step")
 		Anim.shake(holder)
 		Particles.screen("tap", root, at, { color = color })
@@ -561,6 +565,15 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		end
 	end
 	dark.Activated:Connect(press)
+	-- the keyboard's way in; a gamepad presses the selected box by itself
+	local space = UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.Space and not UserInputService:GetFocusedTextBox() then
+			press()
+		end
+	end)
+	root.Destroying:Connect(function()
+		space:Disconnect()
+	end)
 	Ui.select(dark)
 	if show.auto then
 		task.delay(show.auto, open)

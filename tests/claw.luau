@@ -389,7 +389,7 @@ local arcade = { lighting.Brightness, lighting.Ambient, lighting:FindFirstChild(
 Mock.step(12)
 check(lighting.Brightness == 0 and lighting:FindFirstChild("ArcadeBloom").Enabled == false and lighting:FindFirstChild("SceneBloomEffect"), "the reveal is lit by its own lamps alone")
 check(claw.last.result and claw:playing(), "the reveal waits to be read")
-check(string.find(claw:texts(), "CLICK", 1, true) and string.find(claw:texts(), "TO CONTINUE", 1, true), "and says how to go on")
+check(string.find(claw:texts(), "SPACE", 1, true) and string.find(claw:texts(), "TO CONTINUE", 1, true), "and says how to go on")
 do
 	-- the panel follows the controls in use
 	local input = Mock.game:GetService("UserInputService")
@@ -400,7 +400,7 @@ do
 	input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType.Touch)
 	check(key.Text == "TAP", "a finger to tap")
 	input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType.MouseMovement)
-	check(key.Text == "CLICK", "and a mouse to click")
+	check(key.Text == "SPACE", "and a keyboard its space bar")
 end
 Mock.step(Config.Claw.AutoClose + 4)
 check(not claw:playing() and humanoid.WalkSpeed == 16, "and closes by itself")
