@@ -21,6 +21,7 @@ local CannonGame = require(script.Parent.CannonGame)
 local DropGame = require(script.Parent.DropGame)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
+local Lens = require(script.Parent.Lens)
 local Machine = require(script.Parent.Machine)
 local MorphShow = require(script.Parent.MorphShow)
 local Motion = require(script.Parent.Motion)
@@ -74,6 +75,7 @@ local function endWatch()
 	watch = nil
 	w.hint.root:Destroy()
 	w.input:Disconnect()
+	w.lens.restore()
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = w.fov
 	camera.CameraType = Enum.CameraType.Custom
@@ -129,6 +131,7 @@ local function beginWatch(show: Show, machine: Instance)
 		from = camera.CFrame,
 		fov = camera.FieldOfView,
 		side = clearSide(show, machine),
+		lens = Lens.new({ machine }),
 		input = UserInputService.InputBegan:Connect(function(input)
 			local kind = input.UserInputType
 			local w = watch
@@ -165,6 +168,12 @@ local function stepWatch(now: number)
 	end
 	camera.CFrame = w.from:Lerp(shot, f)
 	camera.FieldOfView = w.fov + (Morph.Fov - w.fov) * f
+	-- on the way out from and back to the player's own view, the room is left as it is
+	if f > 0.6 and not w.ending then
+		w.lens.look(camera.CFrame)
+	else
+		w.lens.restore()
+	end
 end
 
 -- the show ------------------------------------------------------------------------------------------

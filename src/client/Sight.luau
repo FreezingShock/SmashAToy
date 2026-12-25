@@ -26,7 +26,7 @@ local TURNS = { 0, 45, -45, 90, -90, 135, -135, 180 } -- degrees off the way the
 local HOLD = 0.4 -- seconds it is held, while Roblox's own camera settles
 
 -- `x`, `y`, `z` and `reach` are the sphere round a part, in plain numbers so most are passed over fast
-export type Solid = { frame: CFrame, half: Vector3, x: number, y: number, z: number, reach: number }
+export type Solid = { frame: CFrame, half: Vector3, x: number, y: number, z: number, reach: number, part: BasePart? }
 
 export type Flight = {
 	from: CFrame,
@@ -55,7 +55,7 @@ function Sight.solids(): { Solid }
 				local half = part.Size / 2
 				local frame = part.CFrame
 				local at = frame.Position
-				table.insert(solids, { frame = frame, half = half, x = at.X, y = at.Y, z = at.Z, reach = half.Magnitude })
+				table.insert(solids, { frame = frame, half = half, x = at.X, y = at.Y, z = at.Z, reach = half.Magnitude, part = part })
 			end
 		end
 	end
@@ -80,14 +80,14 @@ local function near(solids: { Solid }, a: Vector3, b: Vector3, wide: number?): {
 	return out
 end
 
--- how far along from `a` to `b` (0 to 1) the line meets a part's box grown by `ROOM`, or nil
-local function meets(solid: Solid, a: Vector3, b: Vector3): number?
+-- how far along from `a` to `b` (0 to 1) the line meets a part's box grown by `room`, or nil
+local function meets(solid: Solid, a: Vector3, b: Vector3, room: number?): number?
 	local from = solid.frame:PointToObjectSpace(a)
 	local along = solid.frame:PointToObjectSpace(b) - from
 	local enter, leave = 0, 1
 	for _, axis in { "X", "Y", "Z" } do
 		local start, move = (from :: any)[axis], (along :: any)[axis]
-		local half = (solid.half :: any)[axis] + ROOM
+		local half = (solid.half :: any)[axis] + (room or ROOM)
 		if math.abs(move) < 1e-6 then
 			if math.abs(start) > half then
 				return nil
@@ -103,6 +103,8 @@ local function meets(solid: Solid, a: Vector3, b: Vector3): number?
 	end
 	return enter
 end
+
+Sight.meets = meets
 
 function Sight.clear(solids: { Solid }, a: Vector3, b: Vector3): boolean
 	for _, solid in near(solids, a, b) do

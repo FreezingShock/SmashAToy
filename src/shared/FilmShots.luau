@@ -168,6 +168,9 @@ FilmShots.List = {
 	W4 = { about = "two workers up close, each smashing a toy in its own zone", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 16,
 		set = crewOf(12),
 		path = { fov = 56, keys = { { t = 0, eye = { -1, 8, -24 }, look = { 8, 3, -43 } }, { t = 16, eye = { 4, 7.5, -25 }, look = { 9, 3, -43 } } } } },
+	E1 = { about = "the last picture: from the toy on the pad up and back, until the whole Arcade is in view", state = "late", crew = true, anchor = "room", stand = { -9, 17 }, seconds = 9,
+		set = crewOf(12), does = { { 0.1, "toy", { id = "nebula_serpent", trait = "galaxy", size = "huge" } } },
+		path = { keys = { { t = 0, eye = { 5, 3.5, 20 }, look = { 0, 7, 0 }, fov = 58 }, { t = 7, eye = { 25, 11.5, 35 }, look = { -7, 7.5, -8 }, fov = 76 } } } },
 	U1 = { about = "the claw machine rebuilds itself into the next rarity", state = "rising", anchor = "claw", stand = { 0, 11 }, seconds = 14,
 		does = { { 0.5, "upgrade" } } },
 
@@ -210,7 +213,7 @@ FilmShots.Sets = {
 	-- every shot that tools/film/videos/ uses: one night of filming
 	videos = { "S1", "P1", "S2", "S3", "S8", "P2", "S4", "S5", "S6", "S7", "W2", "P3", "M1", "$2", "$3", "C1", "C5", "C6", "R2", "C2", "S9", "C3", "S10" },
 	-- the game page's 16:9 video, filmed with record.py --landscape
-	page = { "B1", "U1", "C7", "C8", "C9", "S12", "$2", "C5", "C6", "T1", "T2", "T3", "T4", "T5", "S3", "S4", "S5", "S11", "W1", "W4", "R2" },
+	page = { "B1", "U1", "C7", "C8", "C9", "S12", "$2", "C5", "C6", "T1", "T2", "T3", "T4", "T5", "S3", "S4", "S5", "S11", "W1", "W4", "R2", "E1" },
 	test = { "S1" },
 }
 
