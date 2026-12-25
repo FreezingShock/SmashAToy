@@ -39,7 +39,7 @@ local function finish(session: Session, round: any)
 	data.workerRolls += 1
 	data.workerSince = if WorkerRoll.lucky(ride) then 0 else data.workerSince + 1
 	session.game, session.dirty = nil, true
-	Sessions.send(session.player, "rideDone", { id = uid, worker = record, first = first, working = Workers.working(data, uid) })
+	Sessions.send(session.player, "rideDone", { id = uid, worker = record, first = first, working = Workers.working(data, uid), stations = Workers.places(data) })
 end
 
 -- whoever stops answering still gets their worker

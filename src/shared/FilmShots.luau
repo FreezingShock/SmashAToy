@@ -10,8 +10,11 @@
 --   keep     parts of the HUD that stay: health, coins, popups. The claw game's own screen always does
 --   seconds  how long it runs. A shot that waits for something (`untilMark`) ends 2.5 s after it, or here
 --   does     what the player does: { seconds, action, argument }. Screen: hold SECONDS, walk {x,z},
---            open WINDOW, close, rebirth. Server: play MACHINE, upgrade (the claw, to its next rarity), sell, smash SHARE, toy { id, ... }
---   prize    the pad gets the toy this claw shot won, so film that one first, in the same Play session
+--            open WINDOW, close, rebirth. Server: play MACHINE, upgrade (the claw, to its next rarity), sell, smash SHARE, toy { id, ... },
+--            build { ids of shared/Builds }
+--   prize    the pad gets the toy this claw shot won, so film that one first, in the same Play session.
+--            `smashed` is how much of it is gone already
+--   clean    the machine's own screen is hidden until the reveal
 --   crew     the hired workers stay. Otherwise they are sent home, because they finish a toy in seconds;
 --            a shot with a crew puts its toy down with `does`, so that there is something left to see
 --   fill     smash a big toy first and bag all of it, so there is something to sell
@@ -33,6 +36,8 @@ export type Shot = {
 	fill: boolean?,
 	crew: boolean?,
 	prize: string?,
+	smashed: number?,
+	clean: boolean?,
 }
 
 -- The camera ends up `Back` times as far as a path says, and up to half as far again for a tall toy. The
@@ -46,7 +51,9 @@ FilmShots.Farthest = 42 -- studs from the pad's middle: past that the camera is 
 
 -- Three players at three points of the game. `set` goes through the same limits as a loaded save.
 FilmShots.States = {
-	new = { preset = "fresh", set = { starter = true } },
+	new = { preset = "fresh", set = { starter = true, built = { pad = true, sell = true, claw = true, rail = true } } },
+	-- an Arcade with nothing in it yet and the coins for all of it
+	empty = { preset = "late", set = { coins = 1e9, cannonTier = 0, built = { pad = true, sell = true } } },
 	mid = { preset = "mid", set = {} },
 	late = { preset = "max", set = { rebirths = 1, run = 1e9 } },
 	-- one step before the top machine, with the coins for it
@@ -54,6 +61,19 @@ FilmShots.States = {
 }
 
 local COLOSSAL = { id = "dozer_dino", trait = "golden", size = "colossal" }
+
+-- Four workers with four weapons, trained just enough that a toy takes them several hits (a full crew bursts
+-- it in one). The save's own limits apply, so it is a crew a player can have.
+local function crewOf(level: number): { [string]: any }
+	local function one(kind: string, name: string, weapon: string, look: number): any
+		return { kind = kind, name = name, weapon = weapon, look = look, level = 5, stars = 3 }
+	end
+	return {
+		workers = { w1 = one("robot", "Bolt", "nunchucks", 6), w2 = one("ninja", "Pixel", "bat", 5), w3 = one("knight", "Biscuit", "hammer", 3), w4 = one("dragon", "Ember", "saw", 7) },
+		crew = { "w3", "w4", "w1", "w2" },
+		toolLevels = { hammer = level, bat = level, saw = level, nunchucks = level },
+	}
+end
 
 -- a push from the player's shoulder toward the toy
 local function shoulder(near: number, far: number, seconds: number): any
@@ -120,6 +140,23 @@ FilmShots.List = {
 		path = { fov = 60, keys = { { t = 0, eye = { -9, 2.2, 15 }, look = { 0, 4.5, 0 } }, { t = 6, eye = { -6, 2, 12 }, look = { 0, 4, 0 } } } },
 		does = { { 0.5, "hold", 11 } } },
 
+	-- roll the dice for a toy, then smash that same toy: how the game page's video opens
+	C7 = { about = "the claw's dice thrown, then the reveal, without the machine's panels", state = "late", anchor = "claw", stand = { 0, 9 }, seconds = 60, clean = true,
+		untilMark = "shown", does = { { 0.5, "play", "claw" } }, set = { diceKind = 8, diceCount = 5 } },
+	C8 = { about = "a push toward the whole claw machine, standing in the Arcade", state = "late", anchor = "room", stand = { 20, 10 }, seconds = 5,
+		path = { fov = 60, keys = { { t = 0, eye = { -22, 7, 27 }, look = { -41, 8, 22.5 } }, { t = 5, eye = { -26, 7, 23 }, look = { -41, 8, 22.5 } } } } },
+	C9 = { about = "all three toy machines side by side", state = "late", anchor = "room", stand = { 20, 10 }, seconds = 5,
+		path = { fov = 80, keys = { { t = 0, eye = { -18.5, 9, -5 }, look = { -41, 8, -1 } }, { t = 5, eye = { -20, 8.5, 2 }, look = { -41, 8, 1 } } } } },
+	S12 = { about = "the toy C7 won bursts", state = "late", prize = "C7", smashed = 0.6, tool = "bat",
+		anchor = "pad", stand = { 0, 8 }, keep = { "popups" }, seconds = 25, untilMark = "finish",
+		path = { fov = 60, keys = { { t = 0, eye = { -9, 2.2, 15 }, look = { 0, 4.5, 0 } }, { t = 6, eye = { -6, 2, 12 }, look = { 0, 4, 0 } } } },
+		does = { { 0.5, "hold", 24 } } },
+	B1 = { about = "an empty Arcade builds itself, one thing after another", state = "empty", anchor = "room", stand = { 4, 14 }, seconds = 13,
+		path = { fov = 74, keys = { { t = 0, eye = { 20, 15, 34 }, look = { -24, 3, -1 } }, { t = 13, eye = { 13, 13, 29 }, look = { -26, 4, -5 } } } },
+		does = { { 0.3, "build", { "claw" } }, { 1.5, "build", { "rail", "bench" } }, { 2.7, "build", { "shelves" } }, { 3.9, "build", { "drop", "plants" } },
+			{ 5.1, "build", { "chute", "art" } }, { 6.3, "build", { "zone1", "trim" } }, { 6.9, "build", { "zone2" } }, { 7.5, "build", { "zone3" } },
+			{ 8.1, "build", { "zone4" } }, { 8.9, "build", { "cannon" } }, { 10.4, "toy", { id = "geode_dragon", size = "large" } } } },
+
 	W2 = { about = "the crew at work, player walking past", state = "late", tool = "hammer", crew = true,
 		anchor = "pad", stand = { -11, 17 }, seconds = 9, does = { { 0.1, "toy", { id = "gumdrop_hydra", size = "colossal" } }, { 1.5, "walk", { 11, 17 } } },
 		path = { fov = 64, keys = { { t = 0, eye = { 13, 8, 31 }, look = { 0, 7, 0 } }, { t = 9, eye = { 8, 7, 28 }, look = { 0, 6, 0 } } } } },
@@ -127,22 +164,32 @@ FilmShots.List = {
 	W1 = { about = "a whole ride of the Worker Chute, to the reveal", state = "late", anchor = "chute", stand = { 0, 9 }, seconds = 30,
 		untilMark = "shown", does = { { 0.5, "play", "chute" } }, set = { workerTickets = 5 } },
 	W3 = { about = "workers smashing in their own zones at the back wall", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 12,
-		path = { fov = 60, keys = { { t = 0, eye = { -20, 12, -4 }, look = { -14, 3, -42 } }, { t = 12, eye = { 6, 12, -4 }, look = { 0, 3, -42 } } } } },
+		path = { fov = 60, keys = { { t = 0, eye = { -4, 9, -20 }, look = { -6, 4, -42 } }, { t = 12, eye = { 6, 9, -20 }, look = { 2, 4, -42 } } } } },
+	W4 = { about = "two workers up close, each smashing a toy in its own zone", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 16,
+		set = crewOf(12),
+		path = { fov = 56, keys = { { t = 0, eye = { -1, 8, -24 }, look = { 8, 3, -43 } }, { t = 16, eye = { 4, 7.5, -25 }, look = { 9, 3, -43 } } } } },
+	E1 = { about = "the last picture: from the toy on the pad up and back, until the whole Arcade is in view", state = "late", crew = true, anchor = "room", stand = { -9, 17 }, seconds = 9,
+		set = crewOf(12), does = { { 0.1, "toy", { id = "nebula_serpent", trait = "galaxy", size = "huge" } } },
+		path = { keys = { { t = 0, eye = { 5, 3.5, 20 }, look = { 0, 7, 0 }, fov = 58 }, { t = 7, eye = { 25, 11.5, 35 }, look = { -7, 7.5, -8 }, fov = 76 } } } },
 	U1 = { about = "the claw machine rebuilds itself into the next rarity", state = "rising", anchor = "claw", stand = { 0, 11 }, seconds = 14,
 		does = { { 0.5, "upgrade" } } },
 
-	T1 = { about = "a Legendary toy, turning past", state = "late", toy = { id = "geode_dragon", size = "large" }, anchor = "pad", stand = { 9, 12 }, seconds = 5,
+	T1 = { about = "a Legendary toy, turning past", state = "late", toy = { id = "geode_dragon", size = "large" }, anchor = "pad", stand = { 15, 4 }, seconds = 5,
 		path = { fov = 52, look = { 0, 6, 0 }, orbit = { from = -32, to = 12, far = 21, high = 6 } } },
-	T2 = { about = "a Mythic toy, turning past", state = "late", toy = { id = "moon_whale", size = "large" }, anchor = "pad", stand = { 9, 12 }, seconds = 5,
+	T2 = { about = "a Mythic toy, turning past", state = "late", toy = { id = "moon_whale", size = "large" }, anchor = "pad", stand = { 15, 4 }, seconds = 5,
 		path = { fov = 52, look = { 0, 6, 0 }, orbit = { from = 32, to = -12, far = 21, high = 6 } } },
-	T3 = { about = "a Divine toy, turning past", state = "late", toy = { id = "world_tree", size = "huge" }, anchor = "pad", stand = { 9, 13 }, seconds = 5,
+	T3 = { about = "a Divine toy, turning past", state = "late", toy = { id = "world_tree", size = "huge" }, anchor = "pad", stand = { 15, 4 }, seconds = 5,
+		path = { fov = 54, look = { 0, 7, 0 }, orbit = { from = -28, to = 16, far = 24, high = 5 } } },
+	T4 = { about = "a Cosmic toy, turning past", state = "late", toy = { id = "orbit_elephant", size = "huge" }, anchor = "pad", stand = { 15, 4 }, seconds = 5,
+		path = { fov = 54, look = { 0, 7, 0 }, orbit = { from = 28, to = -16, far = 24, high = 5 } } },
+	T5 = { about = "a Singularity toy, turning past", state = "late", toy = { id = "horizon_hamster", size = "huge" }, anchor = "pad", stand = { 15, 4 }, seconds = 5,
 		path = { fov = 54, look = { 0, 7, 0 }, orbit = { from = -28, to = 16, far = 24, high = 5 } } },
 	S11 = { about = "a Mini Nuke on a Colossal Divine toy, wide", state = "late", toy = { id = "nebula_serpent", trait = "galaxy", size = "colossal" }, tool = "nuke",
 		anchor = "pad", stand = { 0, 16 }, seconds = 7, does = { { 0.6, "hold", 0.4 } },
-		path = { fov = 74, keys = { { t = 0, eye = { 10, 10, 18.5 }, look = { 0, 10, 0 } }, { t = 7, eye = { 8, 11, 20 }, look = { 0, 7, 0 } } } } },
+		path = { fov = 74, keys = { { t = 0, eye = { 13, 4, 19 }, look = { 0, 10, 0 } }, { t = 7, eye = { 11, 4.5, 20.5 }, look = { 0, 7, 0 } } } } },
 
 	["$2"] = { about = "a full bag sold: the coin rain", state = "late", anchor = "sell", stand = { 0, 9 }, seconds = 9, keep = { "coins", "popups" },
-		path = { fov = 60, keys = { { t = 0, eye = { 7, 5, 19 }, look = { 0, 6, 0 } }, { t = 8, eye = { 5, 5, 16 }, look = { 0, 6, 0 } } } },
+		path = { fov = 60, keys = { { t = 0, eye = { 6, 4, 14.5 }, look = { 0, 5, 0 } }, { t = 8, eye = { 4, 4, 13 }, look = { 0, 5, 0 } } } },
 		fill = true, does = { { 1, "sell" } } },
 	["$3"] = { about = "the same sale through the player's own camera", state = "late", anchor = "sell", stand = { 0, 9 }, seconds = 9,
 		keep = { "coins", "popups" }, fill = true, does = { { 1, "sell" } } },
@@ -166,7 +213,7 @@ FilmShots.Sets = {
 	-- every shot that tools/film/videos/ uses: one night of filming
 	videos = { "S1", "P1", "S2", "S3", "S8", "P2", "S4", "S5", "S6", "S7", "W2", "P3", "M1", "$2", "$3", "C1", "C5", "C6", "R2", "C2", "S9", "C3", "S10" },
 	-- the game page's 16:9 video, filmed with record.py --landscape
-	page = { "C2", "S9", "U1", "$2", "C5", "C6", "T1", "T2", "T3", "S3", "S4", "S5", "S11", "W1", "W2", "W3", "R2" },
+	page = { "B1", "U1", "C7", "C8", "C9", "S12", "$2", "C5", "C6", "T1", "T2", "T3", "T4", "T5", "S3", "S4", "S5", "S11", "W1", "W4", "R2", "E1" },
 	test = { "S1" },
 }
 
@@ -196,7 +243,7 @@ function FilmShots.pick(wanted: string | { string }): { string }
 	for _, id in if type(wanted) == "table" then wanted else { wanted :: string } do
 		add(id)
 	end
-	local order, place = { new = 1, mid = 2, rising = 3, late = 4 }, {}
+	local order, place = { new = 1, empty = 2, mid = 3, rising = 4, late = 5 }, {}
 	for i, id in out do
 		place[id] = i
 	end

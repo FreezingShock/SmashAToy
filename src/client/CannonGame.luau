@@ -36,6 +36,7 @@ local Pace = require(script.Parent.Pace)
 local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
+local Sight = require(script.Parent.Sight)
 local Theme = require(script.Parent.Theme)
 local Throw = require(script.Parent.Drift)
 local ToyModel = require(script.Parent.ToyModel)
@@ -323,9 +324,11 @@ local function deliver(g: any)
 	end
 	phase(g, "deliver")
 	scene(g, function()
-		Delivery.run(g.result, function()
+		if Delivery.run(g.result, function()
 			putBack(g)
-		end, g.oldView)
+		end, g.oldView) then
+			g.oldView = Workspace.CurrentCamera.CFrame -- it ended facing the toy on the pad: keep that
+		end
 		task.defer(CannonGame.leave)
 	end)
 end
@@ -382,7 +385,7 @@ local function take(g: any, index: number, prize: Cannon.Toy)
 		g.twin = twin
 	end
 	scene(g, function()
-		ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
+		ClawHud.tip({ { "action", "to skip" } })
 		local from = g.origin:PointToObjectSpace(start.Position)
 		local over = Vector3.new(0, K.Deck + 1.3, K.Hatch.z)
 		PlayStage.view(g, Vector3.new(from.X * 0.3, 10, 8.2), Vector3.new(from.X * 0.35, 3.6, 1), 54, 6)
@@ -657,7 +660,7 @@ local function release(g: any)
 	if g.phase == "aim" and g.held then
 		if now() - g.held < K.Tap then
 			g.held, g.power = nil, 0
-			ClawHud.tip(if UserInputService.TouchEnabled then "Keep holding to charge, then let go." else "Keep it held down to charge, then let go.")
+			ClawHud.tip("Keep holding to charge, then let go.")
 		else
 			fire(g)
 		end
@@ -832,7 +835,7 @@ local function open(data: any, machine: Model)
 	Hud.setBusy(true)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
-	ClawHud.open(page, compact, scale, rarity, g.color, skip, function()
+	ClawHud.open(page, compact, scale, skip, function()
 		pressed("finger")
 	end)
 	ClawHud.setAiming(false)
@@ -912,7 +915,7 @@ function CannonGame.leave()
 	clearToys() -- they were moved about; the server's new toys come in one by one
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = g.oldFov
-	camera.CameraType = Enum.CameraType.Custom
+	Sight.giveBack(g.oldView)
 	ProximityPromptService.Enabled = true
 	setFrozen(false)
 end

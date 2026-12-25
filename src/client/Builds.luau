@@ -10,9 +10,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Builds = require(Shared:WaitForChild("Builds"))
 local BuildShow = require(Shared:WaitForChild("BuildShow"))
 local Config = require(Shared:WaitForChild("Config"))
+local DevFlags = require(Shared:WaitForChild("DevFlags"))
 local Layout = require(Shared:WaitForChild("MapLayout"))
 local PartAnim = require(Shared:WaitForChild("Models"):WaitForChild("PartAnim"))
 
+local Anim = require(script.Parent.Anim)
 local BuildButton = require(script.Parent.BuildButton)
 local BuildSign = require(script.Parent.BuildSign)
 local Fx = require(script.Parent.Fx)
@@ -38,6 +40,9 @@ local TALL = 260 -- pixels, the frame every billboard is drawn in
 local ARRIVE = 1.4 -- the first two build themselves faster than what is bought
 local SIGHT, CLOSE, PATIENCE = 75, 24, 40 -- the sell stand builds once it is looked at from this near, or walked up to, or after so many seconds
 local TICK = 0.05 -- seconds between two landing sounds
+-- a room somebody just moved into builds itself in: every thing it has, one after another and quickly, with
+-- fewer tiles than a bought one, since several fly at once
+local WELCOME_RATE, WELCOME_GAP, WELCOME_BUDGET, WELCOME_BUDGET_LIGHT = 2.2, 0.18, 160, 60
 
 local LOOK = 0.1 -- seconds between two looks at what is on offer
 
@@ -99,6 +104,7 @@ type Show = {
 	tiles: { BuildShow.Tile }, solids: { Solid }, sent: number, flying: { Flyer }, late: { { object: BasePart, at: number, how: string } }, pops: { Pop },
 	lamps: { Instance }, lit: boolean, low: Vector3, high: Vector3, ticks: number, ticked: number, plane: BasePart?, coins: { BasePart }, coined: number,
 	onLit: (() -> ())?,
+	quiet: boolean, budget: number?, -- no sounds or coins, and how many tiles at most
 }
 local shows: { Show } = {}
 
@@ -170,7 +176,7 @@ local function prepare(show: Show)
 	table.sort(show.late, function(a, b)
 		return a.at < b.at
 	end)
-	show.tiles = BuildShow.plan(show.id, solids, show.from, if Pace.light() then BUDGET_LIGHT else BUDGET, #show.solids + 13)
+	show.tiles = BuildShow.plan(show.id, solids, show.from, show.budget or (if Pace.light() then BUDGET_LIGHT else BUDGET), #show.solids + 13)
 	for _, tile in show.tiles do
 		show.solids[tile.solid].left += 1
 	end
@@ -322,14 +328,14 @@ local function stepShow(show: Show): boolean
 	if not show.plot:IsDescendantOf(Workspace) or t > BuildShow.seconds(show.id) then
 		return false
 	end
-	if show.own then
+	if show.own and not show.quiet then
 		stepCoins(show, t)
 	end
 	if t < T.open - 0.06 then
 		return true
 	elseif not show.planned then
 		prepare(show)
-		if show.own then
+		if show.own and not show.quiet then
 			Fx.play("up_crumble")
 		end
 		Particles.play("poof", show.frame * show.from, { scale = 1.3 })
@@ -362,7 +368,7 @@ local function stepShow(show: Show): boolean
 				if t - show.ticked > TICK then
 					show.ticked = t
 					show.ticks += 1
-					if show.own then
+					if show.own and not show.quiet then
 						Fx.play("up_cubes", 0.85 + 0.75 * clamp((t - T.first) / BuildShow.Looks[show.id].time), nil, 0.55)
 					end
 				end
@@ -422,7 +428,7 @@ local function stepShow(show: Show): boolean
 		elseif late.object.Parent then
 			pop(show, late.object, late.how, t)
 		end
-		if show.own and late.how ~= "glass" and (not show.late[1] or show.late[1].how ~= late.how) then
+		if show.own and not show.quiet and late.how ~= "glass" and (not show.late[1] or show.late[1].how ~= late.how) then
 			Fx.play(if late.how == "lower" then "claw_touch" elseif late.how == "hang" then "reveal_land" else "pickup", 1, nil, 0.6)
 		end
 	end
@@ -457,7 +463,7 @@ local function stepShow(show: Show): boolean
 	return true
 end
 
-function BuildButtons.play(plot: Instance, id: string, rate: number?, onLit: (() -> ())?): boolean
+function BuildButtons.play(plot: Instance, id: string, rate: number?, onLit: (() -> ())?, welcome: { quiet: boolean, budget: number }?): boolean
 	local frame, thing = frameOf(plot), Builds.get(id)
 	if not frame or not thing or not BuildShow.Looks[id] then
 		return false
@@ -470,8 +476,9 @@ function BuildButtons.play(plot: Instance, id: string, rate: number?, onLit: (()
 	local show: Show = {
 		plot = plot, id = id, start = os.clock(), rate = rate or 1, own = own, frame = frame, from = from, planned = false, tiles = {}, solids = {}, sent = 0,
 		flying = {}, late = {}, pops = {}, lamps = {}, lit = false, low = from, high = from, ticks = 0, ticked = 0, plane = nil, coins = {}, coined = 0, onLit = onLit,
+		quiet = welcome ~= nil and welcome.quiet, budget = welcome and welcome.budget,
 	}
-	if own and not thing.free and not thing.vip then
+	if own and not welcome and not thing.free and not thing.vip then
 		for i = 1, 12 do
 			local coin = Instance.new("Part")
 			coin.Name, coin.Shape, coin.Size = "Coin", Enum.PartType.Cylinder, Vector3.new(0.14, 0.75, 0.75)
@@ -566,6 +573,8 @@ local function add(thing: Builds.Build, plot: Instance, frame: CFrame, wait: num
 		MaxDistance = FAR, ResetOnSpawn = false, Active = false, ClipsDescendants = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false,
 		SizeOffset = Vector2.new(0, 0.5) })
 	local button = BuildButton.new(home(), thing.cap)
+	local marks = outline(plot, thing.id, frame)
+	Unbuilt.mark(plot, thing.id, #marks > 0)
 	gui.Adornee = button.model:FindFirstChild("Collar") :: any
 	playerGui = playerGui or Players.LocalPlayer:WaitForChild("PlayerGui")
 	gui.Parent = playerGui :: Instance
@@ -573,7 +582,7 @@ local function add(thing: Builds.Build, plot: Instance, frame: CFrame, wait: num
 	local scale = Ui.make("UIScale", { Scale = 1, Parent = inner })
 	button.pose(at, 0, 0.01)
 	pads[thing.id] = { thing = thing, button = button, at = at, gui = gui, scale = scale, sign = nil, key = "", view = nil :: any, due = os.clock() + wait, bought = nil,
-		stood = false, sunk = 0, lift = 0, outline = outline(plot, thing.id, frame), far = 0, up = 0, crowded = false }
+		stood = false, sunk = 0, lift = 0, plot = plot, outline = marks, far = 0, up = 0, crowded = false }
 end
 
 local function remove(id: string)
@@ -581,6 +590,9 @@ local function remove(id: string)
 	pads[id] = nil
 	pad.button.destroy()
 	pad.gui:Destroy()
+	if not pad.bought then
+		Unbuilt.mark(pad.plot, id, false) -- a bought one is about to stand there
+	end
 	for _, part in pad.outline do
 		putBack(part)
 	end
@@ -634,6 +646,20 @@ function BuildButtons.setState(new: any)
 		end
 		Hud.awaitToy(true)
 	end
+end
+
+-- The save stopped being a first visit while the title was up (a toy already hit), so no intro is coming:
+-- what was held for it stands
+local function release()
+	local plot = ownPlot()
+	if arriving ~= "held" or not plot or not state.toy or Hud.freshStart() then
+		return
+	end
+	arriving = "done"
+	for _, id in { "pad", "sell", "toy" } do
+		Unbuilt.finish(plot, id)
+	end
+	Hud.awaitToy(false)
 end
 
 -- The first time past the title: the smash zone builds itself and `drop` brings the toy. The sell stand is behind
@@ -794,12 +820,82 @@ function Unbuilt.onBought(plot: Instance, id: string): boolean
 	return playing
 end
 
+-- moving in -------------------------------------------------------------------------------------------------
+
+type Welcome = { plot: Instance, ids: { string }, at: number?, n: number }
+local welcomes: { Welcome } = {}
+local empty: { [Instance]: boolean } = {} -- rooms this screen has seen with nothing in them
+local greeted: { [Instance]: boolean } = {} -- own rooms already moved into: each builds in once
+
+-- A room is furnished when somebody moves in (server/World). One this screen saw empty builds itself in,
+-- and so does the player's own the first time they see it: claw first, so there is something to play.
+local function moveIn()
+	local factories = Workspace:FindFirstChild("Factories")
+	for _, plot in if factories then factories:GetChildren() else {} do
+		if not string.match(plot.Name, "^Plot%d+$") then
+			continue
+		elseif not plot:GetAttribute("Furnished") then
+			empty[plot] = true
+			continue
+		end
+		local own = mine(plot)
+		-- a new player's smash zone and toy are `arrive`'s
+		if not empty[plot] and (not own or greeted[plot]) then
+			continue
+		elseif not Unbuilt.known(plot) or (own and (arriving ~= nil or not state or not state.built)) then
+			continue
+		end
+		empty[plot] = nil
+		if own then
+			greeted[plot] = true
+		end
+		if Anim.reduced() or DevFlags.skip("cutscenes") or DevFlags.skip("movein") or (own and Hud.freshStart() and not state.built.claw) then
+			continue
+		end
+		local ids = {}
+		for _, thing in Builds.List do
+			if BuildShow.Looks[thing.id] and Unbuilt.stands(plot, thing.id) then
+				table.insert(ids, if thing.id == "claw" then 1 else #ids + 1, thing.id)
+			end
+		end
+		for _, id in ids do
+			Unbuilt.hold(plot, id)
+		end
+		table.insert(welcomes, { plot = plot, ids = ids, at = nil, n = 1 })
+	end
+end
+
+local function stepWelcomes(now: number)
+	for i = #welcomes, 1, -1 do
+		local one = welcomes[i]
+		local own = mine(one.plot)
+		if own and Panorama.active() then
+			continue -- not before they look
+		end
+		while one.n <= #one.ids and now >= (one.at or now) do
+			local id = one.ids[one.n]
+			local light = Pace.light()
+			if not BuildButtons.play(one.plot, id, WELCOME_RATE, nil, { quiet = one.n > 1, budget = if light then WELCOME_BUDGET_LIGHT else WELCOME_BUDGET }) then
+				Unbuilt.finish(one.plot, id) -- too far off to watch
+			end
+			one.n += 1
+			one.at = now + WELCOME_GAP
+		end
+		if one.n > #one.ids then
+			table.remove(welcomes, i)
+		end
+	end
+end
+
 function BuildButtons.update()
 	Unbuilt.update()
 	if state and os.clock() >= nextLook then
 		nextLook = os.clock() + LOOK
+		release()
+		moveIn()
 		offers()
 	end
+	stepWelcomes(os.clock())
 	for i = #shows, 1, -1 do
 		local show = shows[i]
 		if not stepShow(show) then

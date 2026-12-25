@@ -13,6 +13,7 @@ local BagModels = require(Shared.Models.BagModels)
 local Bags = require(Shared.Bags)
 local Fonts = require(Shared.Fonts)
 local Rarity = require(Shared.Rarity)
+local Road = require(Shared.Road)
 local ShopBuy = require(Shared.ShopBuy)
 local ToolModels = require(Shared.Models.ToolModels)
 local Tools = require(Shared.Tools)
@@ -70,10 +71,10 @@ local PLINTH = 2.4 -- the top of a bay's plinth, over the floor it stands on
 
 -- stand places, as { x, z, degrees, y } in the 40 x 20 shop, in the order items fill them
 local function left(z: number)
-	return { -17.6, z, 90, 0 }
+	return { -17.1, z, 90, 0 }
 end
 local function right(z: number)
-	return { 17.6, z, -90, 0 }
+	return { 17.1, z, -90, 0 }
 end
 local function back(x: number)
 	return { x, -7.4, 0, DAIS_HEIGHT }
@@ -195,7 +196,7 @@ end
 -- the price board on a plinth's front, and the name plate over the item
 local function signs(stand: Instance, frame: CFrame, item: Item, nameY: number, frontZ: number)
 	PixelSign.new(stand, { name = "PriceTag", at = frame * CFrame.new(0, 1.3, frontZ), size = Vector3.new(3.2, 1.4, 0.14),
-		title = if item.note then item.note elseif item.cost <= 0 then "FREE" else Build.commas(item.cost),
+		title = if item.note then item.note elseif item.cost <= 0 then "FREE" else if item.cost >= 1e5 then Road.short(item.cost) else Build.commas(item.cost), -- long prices short: 1.2M
 		font = Fonts.value, color = if item.note then GOLD else CREAM, icon = if item.cost > 0 and not item.note then "coin" else nil,
 		rim = GOLD, step = 0.12, small = true })
 	PixelSign.new(stand, { name = "NameTag", at = frame * CFrame.new(0, nameY, -1.2), size = Vector3.new(2.8, 0.85, 0.15),
@@ -214,7 +215,8 @@ local function buildBay(shop: Instance, frame: CFrame, style: any, item: Item): 
 	part("PedestalTop", Vector3.new(3.3, 0.3, 2.9), Vector3.new(0, PLINTH - 0.15, 0), STEEL, METAL)
 	part("Turntable", Vector3.new(2.2, 0.14, 2), Vector3.new(0, PLINTH + 0.07, 0), item.color, NEON)
 	-- the bay behind the item, with a stepped pixel arch in the price band's color
-	part("BayBack", Vector3.new(2.6, 4.4, 0.25), Vector3.new(0, PLINTH + 2.2, -1.5), style.wall, ghost())
+	-- as wide as the bays are apart, so a row of them is one backdrop with nothing of the wall showing between
+	part("BayBack", Vector3.new(3.6, 4.4, 0.25), Vector3.new(0, PLINTH + 2.2, -1.5), style.wall, ghost())
 	part("BayGlow", Vector3.new(2.2, 3.3, 0.06), Vector3.new(0, PLINTH + 1.9, -1.34), item.color, ghost({ Material = Enum.Material.Neon, Transparency = 0.78 }))
 	for _, sx in { -1, 1 } do
 		part("BayPost", Vector3.new(0.18, 4.4, 0.34), Vector3.new(sx * 1.36, PLINTH + 2.2, -1.5), item.color, ghost(NEON))
@@ -332,13 +334,11 @@ local function buildShell(shop: Instance, frame: CFrame, style: any, spec: any)
 		part("Post", Vector3.new(1, h, 1), Vector3.new(sx * (w / 2 - 0.5), h / 2, -0.5), DARK)
 	end
 
-	-- brick, rails and pilasters on the back wall, and brick both sides of the low walls
+	-- brick, rails and pilasters on the back wall, and brick outside the low walls. Inside them there is
+	-- none: the stands are right up against those, and a rail would run through every one.
 	Surfaces.lining(shop, frame * CFrame.new(0, 0, -d / 2 + 0.8), w - 1.6, h - 1.5, style.wall, style.accent, { -14, 14 })
 	for _, sx in { -1, 1 } do
-		local inside = frame * CFrame.new(sx * (w / 2 - 0.8), 0, 0.4) * CFrame.Angles(0, -sx * math.pi / 2, 0)
 		local outside = frame * CFrame.new(sx * w / 2, 0, 0.4) * CFrame.Angles(0, sx * math.pi / 2, 0)
-		-- inside, the layers stop at the back wall's: that end is local -X on the right wall
-		Surfaces.lining(shop, inside, d - 0.8, SIDE_HEIGHT, style.wall, style.accent, {}, sx > 0, sx < 0)
 		Surfaces.lining(shop, outside, d - 0.8, SIDE_HEIGHT, style.wall, style.accent, {})
 	end
 

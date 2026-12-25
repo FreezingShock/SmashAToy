@@ -1,21 +1,30 @@
 -- Messages that open a window or show a pop-up, and the state every screen draws from.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ChatNews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ChatNews"))
 local StateDelta = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StateDelta"))
 
 local Client = script.Parent.Parent
 local Builds = require(Client.Builds)
+local Chat = require(Client.Chat)
+local DailyWindow = require(Client.DailyWindow)
 local Deals = require(Client.Deals)
 local GearStands = require(Client.GearStands)
-local PlayStand = require(Client.PlayStand)
+local Plays = require(Client.Plays)
 local UpgradeCard = require(Client.UpgradeCard)
+local UpgradeStand = require(Client.UpgradeStand)
 local Hud = require(Client.Hud)
 local KeeperShow = require(Client.KeeperShow)
 local Rebirth = require(Client.Rebirth)
 local Settings = require(Client.Settings)
 local ShopStands = require(Client.ShopStands)
+-- a pass bag's stand shows the pass in the Robux SHOP, where Roblox's own window sells it
+ShopStands.openShop = function(item: string)
+	Hud.open("shop", { tab = "passes", item = item })
+end
 local SoundLab = require(Client.SoundLab)
 local Voxels = require(Client.Voxels)
+local Weapons = require(Client.Weapons)
 
 local held: { [string]: any } = {} -- the state so far: a message only says what changed
 -- ask for a whole one, in case the first was sent before this screen was listening
@@ -29,18 +38,21 @@ return {
 		end
 		Settings.load(data.settings)
 		SoundLab.load(data.settings)
+		Weapons.rest(data.resting, data.strongest)
 		Hud.setState(data)
 		Deals.setState(data)
 		Builds.setState(data)
-		PlayStand.setState(data)
+		Plays.setState(data)
 		ShopStands.setState(data)
 		UpgradeCard.setState(data)
+		UpgradeStand.setState(data)
 		KeeperShow.setState(data)
 		Voxels.setState(data)
 		Rebirth.setState(data)
+		DailyWindow.onState(data)
 	end,
-	playStand = function(data)
-		Hud.playStand(data.play)
+	playMachine = function(data)
+		Hud.playMachine(data.play)
 	end,
 	openMachine = function()
 		Hud.open("machine")
@@ -83,5 +95,10 @@ return {
 	end,
 	toast = function(data)
 		Hud.toast(data.text, data.tone, data.info)
+		-- the pop-up goes by; the chat keeps what everyone was told
+		local line = data.info and ChatNews.FromPopups[data.info.kind]
+		if line then
+			Chat.news(line, data.text)
+		end
 	end,
 } :: { [string]: (any) -> () }

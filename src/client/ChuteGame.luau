@@ -29,8 +29,10 @@ local Icons = require(script.Parent.Icons)
 local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
+local Lens = require(script.Parent.Lens)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
+local Sight = require(script.Parent.Sight)
 local Theme = require(script.Parent.Theme)
 local WorkerActor = require(script.Parent.WorkerActor)
 local WorkerCard = require(script.Parent.WorkerCard)
@@ -368,7 +370,7 @@ local function dive(g: any)
 	end) then
 		return
 	end
-	ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
+	ClawHud.tip({ { "action", "to skip" } })
 	local color, theme, tier, prize = prizeOf(g, g.done.worker)
 	local x, y = g.at.X, g.at.Y
 	g.actor:play("fall")
@@ -517,9 +519,9 @@ local function open(data: any, machine: Model): any
 		end
 	end
 	local g: any = {
-		origin = origin, machine = machine, folder = folder, hidden = hidden, hiddenCharacters = {}, nextHide = 0, rush = 1, shake = 0, at = Vector3.new(0, K.Top + K.Step, K.Deep),
+		origin = origin, machine = machine, lens = Lens.new({ machine, folder }), folder = folder, hidden = hidden, hiddenCharacters = {}, nextHide = 0, rush = 1, shake = 0, at = Vector3.new(0, K.Top + K.Step, K.Deep),
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12),
-		fov = camera.FieldOfView or 70, oldFov = camera.FieldOfView or 70, phase = "ride", since = os.clock(), began = os.clock(), next = data,
+		fov = camera.FieldOfView or 70, oldFov = camera.FieldOfView or 70, oldView = camera.CFrame, phase = "ride", since = os.clock(), began = os.clock(), next = data,
 	}
 	g.actor = WorkerActor.new(folder, nil, 1, TALL, origin * CFrame.new(g.at))
 	g_ = g
@@ -529,7 +531,7 @@ local function open(data: any, machine: Model): any
 	Hud.setBusy(true)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
-	ClawHud.open(page, compact, scale, Economy.ToyTiers[1].rarity, C.green, press, press)
+	ClawHud.open(page, compact, scale, press, press)
 	ClawHud.setAiming(false)
 	ChuteHud.open({ fan = fan, skip = function()
 		skip(g)
@@ -537,16 +539,16 @@ local function open(data: any, machine: Model): any
 	ContextActionService:BindActionAtPriority("WorkerChute", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
 			local key = if input then input.KeyCode else Enum.KeyCode.Space
-			if key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonX then
+			if key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonX then
 				fan()
-			elseif key == Enum.KeyCode.ButtonB then
+			elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonB then
 				skip(g)
 			else
 				press()
 			end
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX)
+	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.E, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX)
 	Fx.play("claw_start")
 	follow(g, K.Top)
 	return g
@@ -599,12 +601,13 @@ function ChuteGame.leave()
 	Hud.setBusy(false)
 	PlayStage.clearWind(g)
 	g.actor:destroy()
+	g.lens.restore()
 	g.folder:Destroy()
 	PlayStage.hide(g.hidden, false)
 	PlayStage.showCharacters(g)
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = g.oldFov
-	camera.CameraType = Enum.CameraType.Custom
+	Sight.giveBack(g.oldView)
 	ProximityPromptService.Enabled = true
 	setFrozen(false)
 end
@@ -629,6 +632,7 @@ function ChuteGame.update(dt: number)
 		PlayStage.clearWind(g)
 	end
 	PlayStage.stepCamera(g, dt)
+	g.lens.look(Workspace.CurrentCamera.CFrame)
 end
 
 function ChuteGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())

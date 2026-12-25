@@ -29,9 +29,9 @@ for _, entry in Pictures.list() do
 	groupsOf[entry.image] = entry.groups
 end
 do
-	-- numbers that are not pictures: fonts, sounds, songs, and what is sold for Robux
+	-- numbers that are not pictures: fonts, sounds, songs, 3D models (the server fetches those), and what is sold for Robux
 	local other = {}
-	for _, name in { "SoundIds", "SongIds" } do
+	for _, name in { "SoundIds", "SongIds", "ModelIds" } do
 		for _, id in load(name) do
 			other[tostring(id)] = true
 		end
@@ -150,7 +150,8 @@ Preload.first("shop")
 check(keeper:GetAttribute("Wait_shop") == 0, "a loaded window does not wait")
 check(#Icons.new("coin", 20, page):GetChildren() == 0, "a loaded icon needs no stand-in")
 
--- the 3D previews are made ahead
+-- the 3D previews are made ahead, with MemorySwitches.MemBook off (tests/memory.luau has it on)
+Mock.game:GetService("ReplicatedStorage"):SetAttribute("MemBook", false)
 local Book, ToyPreview = screen("Book"), screen("ToyPreview")
 Book.warm(false)
 Mock.step(4)

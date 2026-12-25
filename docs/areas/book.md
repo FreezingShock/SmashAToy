@@ -11,7 +11,8 @@ The collection window: TOYS, TOOLS, MACHINES, CHARMS and TRAITS. Every page is s
 - A new page is a `BookDeck` with a description: sections, art, status, view. Never a second scroll or showcase.
 - Cards wear their rarity's or section's color, dark with a ? until found. No counts in sentences and no footer lines.
 - The open panel is `BookView.width` wide. A page's own part (`extra`) says how tall it is and draws from the width it is given.
-- Cards are built with the page, pictures only when they scroll near, and a page only when it is first turned to. A machine is about 300 blocks.
+- A page is built only when first turned to. Cards on screen are built with it, the rest six a frame, what a section writes itself (ODDS) as it comes into view or one a frame, pictures only when near, two a frame: all at once froze ODDS and BOOK. So a test steps before it presses a card out of sight. A machine is about 300 blocks.
+- With `MemorySwitches.MemBook` on, no preview is made at join, and what the window made goes when it shuts.
 - Toy sets pay by themselves (`Codex.payToys`). The rest are claimed on their section's title bar: `waiting` gives the coins and `claim` asks the server.
 - NEW is `fresh["<page>:<id>"]`: it goes when the card is opened or the page is turned.
 

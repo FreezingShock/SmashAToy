@@ -85,7 +85,7 @@ end
 local onPad = record(0, byRarity.Common[1], 0.6)
 local state = {
 	coins = data.coins, bagValue = 312, toyBonus = 0.12, bagVoxels = 410,
-	capsules = 2, capsuleToys = 1, fuses = 4, cannonTier = 0, cannonStage = 0, dropTier = 3, dropStage = 2, drops = 7,
+	clawStage = 2, rebirths = 0, run = 8240000, capsules = 2, capsuleToys = 1, fuses = 4, cannonTier = 0, cannonStage = 0, dropTier = 3, dropStage = 2, drops = 7,
 	tickets = 3, ticketLeft = 134, ticketEvery = 180, bagCores = { Legendary = 1, Rare = 2 }, capacity = Economy.Upgrades.bag.capacity[3], tier = data.tier,
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
 	special = { vip = { owned = true, room = 1125 }, prism = { owned = false, room = 1035 }, blackhole = { owned = true, room = 1e9 } }, load = 900,
@@ -94,7 +94,7 @@ local state = {
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, finds = data.finds, seen = { claw = true }, claimed = {},
 	diceKind = 4, diceWorn = 3, diceCount = 5, grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 	keepers = { pinata_pal = true, bop_bear = true }, keeperOut = "pinata_pal", keeperClock = 0,
-	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
+	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, tier = 2 },
 }
 
 state.tiers[state.tier].ticket, state.tiers[state.tier].playCost = true, 0 -- the newest machine takes a ticket
@@ -244,7 +244,15 @@ end)
 shoot("away", function(root, compact)
 	local AwayWindow = screen("AwayWindow")
 	local shares, total = load("WorkerPay").away(data, 31500, 300, 1.3)
-	AwayWindow.set({ seconds = 31500, coins = total, workers = shares })
+	AwayWindow.set({ seconds = 31500, coins = total, workers = shares, since = "0.6.0" })
+	local panel = AwayWindow.panel(root, compact, actions)
+	panel.draw(state)
+	Mock.step(1.5)
+	return panel
+end)
+shoot("away-nocrew", function(root, compact)
+	local AwayWindow = screen("AwayWindow")
+	AwayWindow.set({ seconds = 90000, coins = 0, workers = {}, since = "0.7.4" })
 	local panel = AwayWindow.panel(root, compact, actions)
 	panel.draw(state)
 	Mock.step(1.5)
@@ -307,16 +315,16 @@ shop("live-pack", nil, { "Deal_coins_4" })
 local function friends(id: string, list: { any }): () -> ()
 	return function()
 		for _, one in list do
-			one.contents, one.swapped = Store.contents(Store.get(id), one.tools, {}, one.scale, true)
+			one.contents, one.swapped = Store.contents(Store.get(id), one.tools, {}, one.tier, true)
 		end
 		screen("Shop").friends({ id = id, list = list })
 	end
 end
 local crowd = {
-	{ id = 11, name = "blockbeater", display = "Blockbeater", can = "ok", tools = {}, scale = 3 },
-	{ id = 12, name = "mina_smash", display = "Mina", can = "ok", tools = { rocket = true }, scale = 1 },
-	{ id = 13, name = "robo_tim", display = "Robo Tim", can = "cannot", tools = {}, scale = 1 },
-	{ id = 14, name = "clawqueen", display = "Claw Queen", can = "ok", tools = {}, scale = 5 },
+	{ id = 11, name = "blockbeater", display = "Blockbeater", can = "ok", tools = {}, tier = 3 },
+	{ id = 12, name = "mina_smash", display = "Mina", can = "ok", tools = { rocket = true }, tier = 1 },
+	{ id = 13, name = "robo_tim", display = "Robo Tim", can = "cannot", tools = {}, tier = 1 },
+	{ id = 14, name = "clawqueen", display = "Claw Queen", can = "ok", tools = {}, tier = 5 },
 }
 shop("live-friend", nil, { "Deal_boom_box", "ForFriend" }, function()
 	friends("boom_box", crowd)()
@@ -369,18 +377,18 @@ for name, open in { ["claw-notice"] = screen("ClawMenu").panel, ["cannon-notice"
 		return { draw = function() end }
 	end)
 end
--- a toy won by a worker, the longest kind of news, while the machine's menu is open
+-- the longest kind of news, while the machine's menu is open
 shoot("chute-notice", function(root, compact)
 	local Popups = screen("Popups")
 	local panel = screen("ChuteMenu").panel(root, compact, actions)
 	panel.draw(state)
 	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
 	Popups.place({ x = 0.5, inset = 0, top = 0, low = true, slot = panel.notices })
-	Popups.notice({ text = "Sleepy Stocker won you a Celestial Lantern Koi Pagoda!", kind = "crewWin", toy = "ramen_panda", rarity = "Rare", tone = "good" })
+	Popups.notice({ text = "Sleepy Stocker won you a Celestial Lantern Koi Pagoda!", kind = "luckyWin", toy = "ramen_panda", rarity = "Rare", tone = "good" })
 	Mock.step(0.5)
 	return { draw = function() end }
 end)
--- a worker's win at the longest name there is, over PRIZES and over the play screen
+-- news at the longest name there is, over PRIZES and over the play screen
 for name, window in { ["odds-crew"] = true, ["crew-win"] = false } do
 	shoot(name, function(root, compact)
 		local Popups = screen("Popups")
@@ -390,7 +398,7 @@ for name, window in { ["odds-crew"] = true, ["crew-win"] = false } do
 		end
 		Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
 		Popups.place({ x = 0.5, inset = 0, top = 60, low = window, slot = panel and panel.notices })
-		Popups.notice({ text = "Popcorn Seller won you a Colossal Poisonous Kraken Treasure Galleon!", kind = "crewWin", tone = "good" })
+		Popups.notice({ text = "Popcorn Seller won you a Colossal Poisonous Kraken Treasure Galleon!", kind = "luckyWin", tone = "good" })
 		Mock.step(0.5)
 		return { draw = function() end }
 	end)
@@ -454,11 +462,12 @@ end)
 shoot("changelog", function(root, compact)
 	return screen("Changelog").panel(root, compact, actions)
 end)
-for _, page in { "howto", "progress" } do
-	shoot(page, function(root, compact)
-		return screen("TitlePages")[page](root, compact, actions)
-	end)
-end
+shoot("howto", function(root, compact)
+	return screen("TitlePages").howto(root, compact, actions)
+end)
+shoot("progress", function(root, compact)
+	return screen("RoadWindow").panel(root, compact, actions)
+end)
 -- the server pays the toys' set rewards by itself
 load("Codex").payToys(state, load("Codex").build(Economy, toys, load("Tools").List, {}))
 shoot("book", function(root, compact)
@@ -647,7 +656,9 @@ shoot("loading", function(root, compact)
 end)
 shoot("menu", function(root, compact)
 	local _, controls = screen("Menu").build(root, compact, nothing)
-	controls.update(state, 3, 1)
+	local back = table.clone(state)
+	back.news = true
+	controls.update(back, 3, 1)
 	local view = controls.screen
 	if view then
 		view.fade.BackgroundTransparency = 1
@@ -778,6 +789,13 @@ do
 			Card.update(1 / 60)
 		end
 		screens[name] = write.gui(gui:FindFirstChild("Root"))
+		-- on a computer it hangs in the world: laid in the middle of the screen here
+		local hung = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("UpgradeCardGui")
+		if hung then
+			local node = write.gui(hung.UpgradeCard)
+			node.children[#node.children].Position = { 0.5, 0, 0.5, 0 }
+			table.insert(screens[name].children, node)
+		end
 		Mock.game:GetService("ProximityPromptService").PromptHidden:Fire(prompt)
 		-- and shut again, or a half closed card stays on every later screen
 		for _ = 1, 30 do

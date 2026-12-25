@@ -40,6 +40,9 @@ function Arcade.done(what: string)
 	process.exit(0)
 end
 
+-- set before `start` to watch the room build itself in as the player joins; otherwise it just stands
+Arcade.movingIn = false
+
 -- set before `start` to keep claw tickets as the game has them
 Arcade.tickets = false
 
@@ -57,7 +60,16 @@ function Arcade.start()
 	if not Arcade.tickets then
 		tickets.start, tickets.every, tickets.premium, tickets.chance = 0, 1e9, 1e9, { 0, 0, 0, 0, 0, 0, 0 }
 	end
+	-- nothing is fetched from Roblox here, so the built-in parts stand; tests/models.luau covers uploaded models
+	local models = Mock.require(shared:FindFirstChild("ModelIds"))
+	for name in models do
+		models[name] = 0
+	end
 	Mock.run(server)
+	if not Arcade.movingIn then -- client/Builds reads it
+		local storage = Mock.game:GetService("ReplicatedStorage") -- added to the switches the server set, not over them
+		storage:SetAttribute("DevFlags", `{storage:GetAttribute("DevFlags") or ""} movein`)
+	end
 	local players = Mock.game:GetService("Players")
 	local player = Mock.Instance.new("Player")
 	player.Name = "Tester"
@@ -131,7 +143,9 @@ function Arcade.start()
 	function game.words(button): string
 		local out = { button.Text }
 		for _, d in button:GetDescendants() do
-			if d.ClassName == "TextLabel" then
+			local parent = d.Parent and d.Parent.Parent and d.Parent.Parent.Parent
+			-- a key cap on a button's corner (Controls.badge) is not one of its words
+			if d.ClassName == "TextLabel" and not (d.Name == "Key" and parent and parent.Name == "Badge_Key") then
 				table.insert(out, d.Text)
 			end
 		end

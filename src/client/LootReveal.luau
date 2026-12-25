@@ -21,7 +21,10 @@ local CoinFlight = require(Shared:WaitForChild("CoinFlight"))
 local Effects = require(Shared:WaitForChild("Effects"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
+local UserInputService = game:GetService("UserInputService")
+
 local Anim = require(script.Parent.Anim)
+local Controls = require(script.Parent.Controls)
 local Art = require(script.Parent.Art)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
@@ -32,7 +35,7 @@ local Settings = require(script.Parent.Settings)
 local Shine = require(script.Parent.Shine)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
-local Tips = require(script.Parent.Tips)
+local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -43,6 +46,11 @@ export type Thing = {
 	lid: ((share: number) -> ())?, -- 0 shut, 1 open
 	opened: (() -> ())?, -- the moment it bursts
 }
+-- a show of its own round the opening (PrismShow.luau)
+export type Grand = {
+	charge: () -> number, -- pressed: builds up, and says for how many seconds
+	burst: () -> (), -- it opens, also when a press cut the charging short
+}
 export type Show = {
 	name: string,
 	hidden: string?, -- shown as its name until it opens: "A gift!"
@@ -50,16 +58,22 @@ export type Show = {
 	strength: number,
 	rarity: string?, -- goes off in this rarity's own way; without one it is a plain burst
 	thing: (holder: Frame, side: number) -> Thing,
+	grand: ((root: Frame, at: Vector2, side: number, title: TextLabel) -> Grand)?, -- instead of the plain burst
+	dress: number?, -- how rich the prizes' cards are (RarityDress), when there is no `rarity`
 	tag: Tag.Spec?, -- a label under the name
 	opens: string?, -- what a press does, in words: "OPEN"
 	auto: number?, -- seconds until it opens by itself
+	brisk: boolean?, -- everything in about half the time
+	away: number?, -- it goes by itself, this many seconds after the last thing landed
 	quick: boolean?, -- one small thing inside: a press ends it instead of only hurrying it
 	prizes: { Prize }?, -- left out when the server still has to say (`give`)
+	star: boolean?, -- the first prize is a toy, and the point of it all: it comes out big, before the rest
 	note: string?, -- a line over the button
 	ask: (() -> ())?, -- it was pressed: tell the server
 	failed: (() -> ())?, -- which never answered
 	button: (() -> string?)?, -- the last button's words, asked when it comes
 	use: { text: string, press: () -> () }?, -- a second button, to use what was inside right away
+	leaving: (() -> ())?, -- it starts to fade: what is under it comes back into view
 	done: (() -> ())?,
 }
 export type Scene = {
@@ -76,13 +90,15 @@ local RATTLE = 0.45 -- of shaking before it opens
 local LIFT = 0.5 -- seconds for the lid
 local GUARD = 0.4 -- a press this soon was meant for what was there before
 local FIRST, EACH = 0.22, 0.36 -- seconds until the first prize lands, and between two
+local BRISK = { rattle = 0.2, lift = 0.35, first = 0.1, each = 0.13, drop = 0.3, coins = 0.12, fall = 1.5 } -- the same, for `brisk`
+local STAR = 0.5 -- seconds the first toy has the screen for itself
 local ACROSS = 5 -- prizes to a row
 local BEHIND = 3 -- the ZIndex of everything that flies: over the rays, under the thing, the words, the cards and the buttons
 local COINS = { desktop = { total = 130, live = 90 }, phone = { total = 70, live = 45 } }
 
 -- Coins out of the middle and down from above, into (tx, ty) of `layer`. `land` hears what each was worth.
 -- Returns what ends it early: the coins still in the air land at once.
-local function rain(layer: Frame, w: number, h: number, tx: number, ty: number, amount: number, size: number, compact: boolean, land: (number, boolean) -> ()): () -> ()
+local function rain(layer: Frame, w: number, h: number, tx: number, ty: number, amount: number, size: number, speed: number, compact: boolean, land: (number, boolean) -> ()): () -> ()
 	local share = Settings.get("particles")
 	if share <= 0 or Anim.reduced() then
 		land(amount, true)
@@ -102,7 +118,7 @@ local function rain(layer: Frame, w: number, h: number, tx: number, ty: number, 
 			running:Disconnect()
 			return
 		end
-		clock += math.min(dt, 0.1)
+		clock += math.min(dt, 0.1) * speed
 		while turn <= #plan and plan[turn].born <= clock do
 			local icon = table.remove(spare)
 			if not icon then
@@ -194,6 +210,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 	local space = if compact then LootReveal.Phone else LootReveal.Wide
 	local wide, tall = space.X, space.Y
 	local color, strength = show.color, show.strength
+	local brisk = show.brisk == true
 	local before = GuiService.SelectedObject -- a gamepad goes back to it afterwards
 
 	local root = Ui.clear({ Name = "Opening", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(wide, tall), ZIndex = 60, Parent = parent })
@@ -211,40 +228,47 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		turn(root, made, at, side * 0.03)
 		rays = made
 	end
-	local motes = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side * 1.9, side * 1.1), ZIndex = 3, Parent = root })
-	shine.motes(motes, { count = 8 + math.floor(strength * 11), color = color, size = if compact then 5 else 8 })
-	shine.sparkles(motes, { count = 3 + math.floor(strength * 5), color = color, size = if compact then 14 else 24 })
+	-- lights drifting up behind it all, and glints on whatever it is
+	Particles.glitter("motes", root, { color = color, amount = 0.7 + strength * 0.8, scale = if compact then 0.6 else 1, z = BEHIND })
+	local sparkling = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side * 1.3, side * 0.9), ZIndex = BEHIND, Parent = root })
+	Particles.glitter("glints", sparkling, { color = color, amount = 0.8 + strength * 1.6, scale = if compact then 0.6 else 1, z = BEHIND })
 
 	-- the thing, in a frame of its own so it can drop, shake and bump
 	local holder = Ui.clear({ Name = "Thing", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side, side), ZIndex = 4, Parent = root })
 	local thing = show.thing(holder, side)
+	local grand: Grand? = nil
 
 	local title = Ui.text({ Name = "Name", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(wide / 2, if compact then 0 else 4), Size = UDim2.fromOffset(if compact then 560 else 760, if compact then 28 else 48),
 		TextSize = if compact then 24 else 42, TextColor3 = color:Lerp(C.text, 0.45), TextWrapped = false, Text = show.hidden or show.name, ZIndex = 7, Parent = root })
 	Theme.outline(title, nil, 0.1)
+	if show.grand then
+		grand = show.grand(root, Vector2.new(wide / 2, middle), side, title)
+	end
+	local label: Frame? = nil
 	if show.tag then
 		local row = Ui.clear({ Name = "Label", Position = UDim2.fromOffset(0, if compact then 28 else 52), Size = UDim2.new(1, 0, 0, 30), ZIndex = 7, Parent = root })
+		label = row
 		Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = row })
 		Tag.new(row, show.tag, if compact then 11 else 18)
 	end
 	local count = Ui.text({ Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(wide - 4, if compact then 4 else 12), Size = UDim2.fromOffset(200, if compact then 20 else 32),
 		FontFace = Theme.Fonts.button, TextSize = if compact then 17 else 26, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 7, Parent = root })
 	Theme.outline(count, nil, 0.12)
-	local hint = Ui.text({ Name = "Hint", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(wide / 2, if compact then 262 else 474), Size = UDim2.fromOffset(600, if compact then 30 else 50),
-		FontFace = Theme.Fonts.button, TextSize = if compact then 24 else 40, TextColor3 = C.cream, TextWrapped = false, Text = if show.auto then "" else Tips.press(show.opens or "OPEN"), ZIndex = 7, Parent = root })
-	Theme.outline(hint, nil, 0.12)
+	local hint = Controls.hint(root, { compact = compact, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromOffset(wide / 2, if compact then 262 else 474), zIndex = 7 })
 	if not show.auto then
-		Anim.breathe(hint, 1.08, 1.1)
+		hint.set({ { "action", "TO " .. (show.opens or "OPEN") } })
+		Anim.breathe(hint.root, 1.08, 1.1)
 	end
-	Anim.enter(holder, { offset = Vector2.new(0, -tall * 0.7), from = 0.7, turn = -8, seconds = 0.5 })
-	Anim.enter(title, { offset = Vector2.new(0, -60), delay = 0.15 })
+	Anim.enter(holder, { offset = Vector2.new(0, -tall * 0.7), from = 0.7, turn = -8, seconds = if brisk then BRISK.drop else 0.5 })
+	Anim.enter(title, { offset = Vector2.new(0, -60), delay = if brisk then 0.05 else 0.15 })
 	Fx.play("reveal_fall")
 
 	local born = os.clock()
 	local pressed, shaken, opened, gone = false, false, false, false
+	local pressedAt = 0
 	local finished: number? = nil -- when the last prize had landed and the buttons came
 	local answer = show.prizes
-	task.delay(0.42, function()
+	task.delay(if brisk then 0.24 else 0.42, function()
 		if root.Parent and not opened then
 			Fx.play("reveal_land")
 			Anim.punch(holder, 1.08)
@@ -257,6 +281,9 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 			return
 		end
 		gone = true
+		if show.leaving then
+			show.leaving()
+		end
 		if before and before:IsDescendantOf(game) then
 			Ui.select(before)
 		end
@@ -271,12 +298,25 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		end)
 	end
 
+	local raining = 0 -- coin rains still coming down
+	-- a scene that goes by itself: once the buttons are there and the coins are in
+	local function goAway()
+		if show.away and finished and raining == 0 then
+			task.delay(show.away, function()
+				if root.Parent then
+					leave()
+				end
+			end)
+		end
+	end
+
 	-- the buttons, once everything has landed
 	local function finish()
 		if finished or gone or not root.Parent then
 			return
 		end
 		finished = os.clock()
+		goAway()
 		local high = if compact then 48 else 72
 		local y = tall - (if compact then 8 else 22)
 		local use = show.use
@@ -287,6 +327,9 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 			leave()
 		end)
 		take.root.Name, take.root.ZIndex = "TakeReward", 10
+		if not use then
+			Controls.badge(take, "action") -- SPACE is heard by the whole box
+		end
 		local bodies = { take.body }
 		if use then
 			local now = Ui.button({ parent = root, face = "lime", text = use.text, size = UDim2.fromOffset(width, high), anchor = Vector2.new(0, 1),
@@ -306,7 +349,9 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		Anim.stop(hint)
 		hint.Visible = false
 		Fx.play("news_win")
-		if show.rarity then
+		if grand then
+			grand.burst()
+		elseif show.rarity then
 			-- behind the thing, as in the claw's prize chamber
 			Particles.screen(Effects.reveal(show.rarity), root, at, { color = color, scale = if compact then 0.56 else 1, amount = if compact then 0.7 else 1, z = BEHIND })
 		else
@@ -322,7 +367,8 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		end
 		Anim.punch(holder, 1.2)
 		if rays then
-			Anim.tween(rays, 0.4, { ImageTransparency = 0.1, Size = UDim2.fromOffset(side * 2.8, side * 2.8) })
+			Anim.tween(rays, 0.4, { ImageTransparency = if grand then 1 else 0.1, -- a grand one brings its own light
+				 Size = UDim2.fromOffset(side * 2.8, side * 2.8) })
 		end
 		if show.hidden then
 			title.Text = show.name
@@ -340,7 +386,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 			local lifting: RBXScriptConnection
 			lifting = RunService.RenderStepped:Connect(function(dt: number)
 				since += dt
-				local p = math.min(1, since / LIFT) - 1
+				local p = math.min(1, since / (if brisk then BRISK.lift else LIFT)) - 1
 				if root.Parent then
 					lid(1 + 2.4 * p ^ 3 + 1.4 * p ^ 2)
 				end
@@ -348,6 +394,38 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 					lifting:Disconnect()
 				end
 			end)
+		end
+
+		-- the toy comes up out of the chest, which makes way for it
+		local star = if show.star then prizes[1] else nil
+		if star and star.toy then
+			prizes = table.move(prizes, 2, #prizes, 1, {})
+			local rarity = star.rarity
+			local shade = star.color
+			title.Text = star.name
+			if not title:FindFirstChildWhichIsA("UIGradient") then
+				title.TextColor3 = shade:Lerp(C.text, 0.3)
+			end
+			Anim.punch(title, 1.25)
+			if label then
+				label:Destroy()
+			end
+			-- says what it is, larger than anything else
+			local sign = Ui.clear({ Name = "Rarity", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(wide / 2, if compact then 44 else 82), Size = UDim2.fromOffset(wide, if compact then 34 else 58), ZIndex = 9, Parent = root })
+			Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Parent = sign })
+			local spec = Tag.rarity(rarity or "Common")
+			spec.text ..= " toy"
+			Tag.new(sign, spec, if compact then 20 else 36)
+			Anim.enter(sign, { from = 2.2, seconds = 0.3, delay = 0.12 })
+			local stand = middle + (if compact then 16 else 30)
+			local picture = ToyPreview.new(star.toy.id, root, star.toy.trait)
+			picture.Name = "Star"
+			picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromOffset(wide / 2, stand), 5
+			picture.Size = UDim2.fromOffset(side * 0.84, side * 0.84)
+			Theme.glow(picture, shade, if compact then 30 else 60, 0.6)
+			Anim.enter(picture, { offset = Vector2.new(0, side * 0.3), from = 0.15, turn = -14, seconds = 0.42 })
+			Anim.tween(holder, 0.28, { Position = UDim2.fromOffset(wide / 2, middle + side * 0.44), Size = UDim2.fromOffset(side * 0.5, side * 0.5) })
+			Fx.play("reveal_show")
 		end
 
 		-- what was inside, in order
@@ -360,13 +438,13 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 			local prize, spot = prizes[i], spots[i]
 			local card, value = RewardParts.prize(root, spot.X - size.X / 2, spot.Y - size.Y / 2, size.X, size.Y, prize, compact)
 			card.ZIndex = 8
-			local tier = if show.rarity then table.find(Rarity.All, show.rarity) else nil
+			local tier = if show.rarity then table.find(Rarity.All, show.rarity) else show.dress
 			if tier then
 				RarityDress.new(card, size.X, size.Y, compact, { front = 2, delay = i * 0.3 })(tier, prize.color)
 			else
 				shine.glint(card, { every = 2.6, delay = i * 0.3 })
 			end
-			Anim.enter(card, { offset = Vector2.new(wide / 2 - spot.X, middle - spot.Y), from = 0.2, seconds = 0.42 })
+			Anim.enter(card, { offset = Vector2.new(wide / 2 - spot.X, middle - spot.Y), from = 0.2, seconds = if brisk then 0.26 else 0.42 })
 			if not quiet then
 				Fx.play("reveal_step", 0.9 + 0.12 * math.min(i, 8))
 				task.delay(0.26, function()
@@ -381,7 +459,12 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 				local total, ticked = 0, 0
 				value.Text = "+0"
 				local target = spot.X - size.X / 2 + (if compact then 24 else 42)
-				local stop = rain(layer, wide, tall, target, spot.Y, amount, strength, compact, function(worth, last)
+				raining += 1
+				local stop = rain(layer, wide, tall, target, spot.Y, amount, if brisk then math.min(strength, BRISK.coins) else strength, if brisk then BRISK.fall else 1, compact, function(worth, last)
+					if last then
+						raining -= 1
+						goAway()
+					end
 					if not card.Parent then
 						return
 					end
@@ -419,10 +502,10 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 			return
 		end
 		task.spawn(function()
-			task.wait(FIRST)
+			task.wait((if brisk then BRISK.first else FIRST) + (if star then STAR else 0))
 			while landed < #prizes and root.Parent and not gone do
 				land(false)
-				task.wait(EACH)
+				task.wait(if brisk then BRISK.each else EACH)
 			end
 			finish()
 		end)
@@ -440,14 +523,16 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 			return
 		end
 		pressed = true
+		pressedAt = os.clock()
 		if show.ask then
 			show.ask()
 		end
-		hint.Text = ""
+		hint.set(nil)
 		Fx.play("reveal_step")
 		Anim.shake(holder)
 		Particles.screen("tap", root, at, { color = color })
-		task.delay(if Anim.reduced() then 0 else RATTLE, function()
+		local wait = if Anim.reduced() then 0 elseif grand then grand.charge() elseif brisk then BRISK.rattle else RATTLE
+		task.delay(wait, function()
 			shaken = true
 			try()
 		end)
@@ -467,7 +552,10 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		elseif not pressed then
 			open()
 		elseif not opened then
-			return
+			if grand and now - pressedAt > GUARD then -- enough of the build-up: open it
+				shaken = true
+				try()
+			end
 		elseif not finished then
 			hurry()
 			if show.quick and not show.use then
@@ -478,6 +566,15 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		end
 	end
 	dark.Activated:Connect(press)
+	-- the keyboard's way in; a gamepad presses the selected box by itself
+	local space = UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.Space and not UserInputService:GetFocusedTextBox() then
+			press()
+		end
+	end)
+	root.Destroying:Connect(function()
+		space:Disconnect()
+	end)
 	Ui.select(dark)
 	if show.auto then
 		task.delay(show.auto, open)

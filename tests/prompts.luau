@@ -15,9 +15,6 @@ do
 	local service = Mock.game:GetService("ProximityPromptService")
 	local Styles = load("PromptStyles")
 	local Anim = Mock.run(client:FindFirstChild("PromptAnim"))
-	for name, preset in Styles.Presets do
-		check(table.find(Anim.Names, preset.enter), name .. " uses a known animation")
-	end
 	for _, name in Anim.Names do
 		local inside, gone = Anim.enter(name, 1), Anim.exit(name, 0)
 		check(inside.scale == 1 and inside.x == 0 and inside.y == 0 and inside.rot == 0, name .. " settles")
@@ -28,7 +25,7 @@ do
 		check(Styles.Presets[prompt:GetAttribute("PromptStyle")], "prompt names a preset")
 	end
 
-	local prompt = find("TicketStand"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local prompt = find("ClawMachine"):FindFirstChild("PromptPoint", true):FindFirstChild("Claw")
 	local function card()
 		for _, view in gui:GetChildren() do
 			if view.Name == "Prompt" and view.Adornee == prompt.Parent then
@@ -52,7 +49,7 @@ do
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
 	Mock.step(0.8)
 	check(card().Card.Visible and not card().Beacon.Visible, "in reach opens the card")
-	check(card().Card.Heading.Title.Text == "Claw Machine" and card().Card.Action.Text == "PLAY FREE", "card says what it does, and that the first play is free")
+	check(card().Card.Heading.Title.Text == "CLAW MACHINE" and card().Card.Action.Text == "PLAY FREE", "card says what it does, and that the first play is free")
 	check(card().StudsOffsetWorldSpace.Y > 1, "the card floats over its part")
 	prompt:SetAttribute("PromptRarity", "Divine")
 	Mock.step(0.1)
@@ -104,9 +101,9 @@ do
 	Mock.step(1)
 
 	-- an attribute restyles one object
-	prompt:SetAttribute("PromptEnter", "spin")
-	check(Styles.resolve(prompt).enter == "spin" and Styles.resolve(prompt).icon == "claw", "attributes override the preset")
-	prompt:SetAttribute("PromptEnter", nil)
+	prompt:SetAttribute("PromptFace", "red")
+	check(Styles.resolve(prompt).face == "red" and Styles.resolve(prompt).icon == "claw", "attributes override the preset")
+	prompt:SetAttribute("PromptFace", nil)
 
 	do
 		local input = Mock.game:GetService("UserInputService")
@@ -136,24 +133,79 @@ do
 	end
 end
 
--- a machine's upgrade card and the PLAY and ODDS beside it: one of them holds E, and only that one is up -----
+-- a machine's PLAY and ODDS and the upgrade card of the stand beside it: one of them holds E, and only that one is up -----
 do
 	local service = Mock.game:GetService("ProximityPromptService")
 	local keyboard = roblox.Enum.ProximityPromptInputType.Keyboard
-	local stand = find("TicketStand"):FindFirstChild("PromptPoint")
-	local up, odds = find("ClawMachine"):FindFirstChild("ClawUpgrade", true), stand.ClawOdds
+	local stand = find("ClawMachine"):FindFirstChild("PromptPoint", true)
+	local up, odds = find("ClawStand"):FindFirstChild("ClawUpgrade", true), stand.ClawOdds
 	rootPart.CFrame = CF.new(up.Parent.Position)
-	service.PromptShown:Fire(up, keyboard) -- nearer for E; the stand still wins F
+	service.PromptShown:Fire(up, keyboard) -- nearer for E; the machine still wins F
 	service.PromptShown:Fire(odds, keyboard)
 	Mock.step(0.8)
 	check(gui:FindFirstChild("UpgradeCard", true), "the upgrade card is up")
-	check(not odds.Enabled, "and the stand's other key rests, so its card stays away")
+	check(not odds.Enabled, "and the machine's other key rests, so its card stays away")
 	service.PromptHidden:Fire(up)
 	Mock.step(0.5)
-	check(odds.Enabled and not gui:FindFirstChild("UpgradeCard", true), "it is back when the machine lets go of E")
+	check(odds.Enabled and not gui:FindFirstChild("UpgradeCard", true), "it is back when the stand lets go of E")
 	service.PromptHidden:Fire(odds)
 	rootPart.CFrame = CF.new(stand.Position + V.new(0, 500, 0))
 	Mock.step(0.8)
+end
+
+-- the open card stays clear of its neighbors' beacons ------------------------
+do
+	local service = Mock.game:GetService("ProximityPromptService")
+	local stand = Mock.workspace.Factories.Hall["shop-tools"].Stand_bat.ShopItemPoint
+	local function beacons(): number
+		local count = 0
+		for _, view in gui:GetChildren() do
+			if view.Name == "Prompt" and view.Beacon.Visible then
+				count += 1
+			end
+		end
+		return count
+	end
+	local camera = Mock.workspace.CurrentCamera
+	local home = camera.CFrame
+	camera.CFrame = CF.lookAt(stand.Position + V.new(0, 6, 14), stand.Position)
+	rootPart.CFrame = CF.new(stand.Position + V.new(0, 0, 3))
+	Mock.step(1)
+	check(beacons() > 1, "stands side by side show their beacons")
+	service.PromptShown:Fire(stand.ShopBuy, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(0.8)
+	check(beacons() == 0, "none of them draws over an open card")
+	service.PromptHidden:Fire(stand.ShopBuy)
+	Mock.step(0.8)
+	check(beacons() > 1, "and they are back when it closes")
+	rootPart.CFrame = CF.new(stand.Position + V.new(0, 500, 0))
+	Mock.step(0.8)
+
+	-- on a phone the card stays over the guide card and the hotbar
+	local HudLayout = load("HudLayout")
+	local wide = camera.ViewportSize
+	camera.ViewportSize = roblox.Vector2.new(844, 390)
+	local layout = HudLayout.get(844, 390, false)
+	local floor = 390 - (layout.hint.bottom + layout.hint.height + layout.hint.saving) * layout.factor
+	camera.CFrame = CF.lookAt(stand.Position + V.new(0, 12, 14), stand.Position + V.new(0, 9, 0))
+	rootPart.CFrame = CF.new(stand.Position + V.new(0, 0, 3))
+	Mock.step(0.5)
+	service.PromptShown:Fire(stand.ShopBuy, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(1)
+	local view
+	for _, child in gui:GetChildren() do
+		if child.Name == "Prompt" and child.Card.Visible then
+			view = child
+		end
+	end
+	local point = camera:WorldToViewportPoint(stand.Position + view.StudsOffsetWorldSpace)
+	local bottom = point.Y + view.Card.Position.Y.Offset + view.Card.Size.Y.Offset / 2 * view.Card.UIScale.Scale
+	check(bottom <= floor, `the card ends at {bottom}, the guide card starts at {floor}`)
+	service.PromptHidden:Fire(stand.ShopBuy)
+	rootPart.CFrame = CF.new(stand.Position + V.new(0, 500, 0))
+	Mock.step(0.8)
+	camera.ViewportSize = wide
+	camera.CFrame = home
 end
 
 -- Penny's two prompts are rows of one card ------------------------------------
@@ -182,7 +234,7 @@ do
 	Mock.step(0.8)
 	check(#cards() == 1, "one card for the two")
 	local card = cards()[1].Card
-	check(card.Heading.Title.Text == "Penny" and card.Heading.Plate.Visible, "named Penny, wearing her label")
+	check(card.Heading.Title.Text == "PENNY" and card.Heading.Plate.Visible, "named Penny, wearing her label")
 	check(card.Action.Text == "TALK" and card.Action2.Text == "SELL BAG", "talk on top, sell under it")
 	check(card.Face.Position.X.Offset == card.Face2.Position.X.Offset and card.Face.Size.X.Offset == card.Face2.Size.X.Offset, "buttons line up")
 	check(card.KeyCap.Position.X.Offset == card.KeyCap2.Position.X.Offset, "keys line up")
@@ -192,7 +244,7 @@ do
 	local rest = card.Face.Position.Y.Offset
 	input.InputBegan:Fire({ KeyCode = talk.KeyboardKeyCode })
 	Mock.step(0.3)
-	check(card.Face.Position.Y.Offset > rest and card.Face2.Position.Y.Offset == rest + 44, "F sinks only the top row")
+	check(card.Face.Position.Y.Offset > rest and card.Face2.Position.Y.Offset == rest + 50, "F sinks only the top row")
 	input.InputEnded:Fire({ KeyCode = talk.KeyboardKeyCode })
 	Mock.step(0.3)
 	service.PromptHidden:Fire(talk)
@@ -294,7 +346,7 @@ do
 	check(page2(), "E turns the page")
 	press("Q")
 	check(not page2(), "Q turns back")
-	local prompt = find("TicketStand"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local prompt = find("ClawMachine"):FindFirstChild("PromptPoint", true):FindFirstChild("Claw")
 	check(prompt.KeyboardKeyCode == roblox.Enum.KeyCode.E, "the claw prompt is on E")
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
 	press("E")
@@ -315,10 +367,11 @@ do
 end
 
 -- What draws over the world shows through walls and the goal trail's arrow. Only these may: the prompts,
--- which hide their beacons themselves, and the ring under the claw, which is there only during a claw game.
+-- which hide their beacons themselves, the upgrade card, which is one of them and only opens within reach, the ring under the claw, which is there only during a claw game, and
+-- the owner cards, which Nate wants in front of their Arcade's pillars and sign: they are put away wherever a wall stands between (tests/owner_boards).
 do
 	local fs = require("@lune/fs")
-	local allowed = { ["Prompts.luau"] = true, ["ClawGame.luau"] = true }
+	local allowed = { ["Prompts.luau"] = true, ["ClawGame.luau"] = true, ["UpgradeCard.luau"] = true, ["OwnerBoards.luau"] = true }
 	local function scan(folder: string)
 		for _, name in fs.readDir(folder) do
 			local path = folder .. "/" .. name
@@ -333,6 +386,78 @@ do
 	for _, d in find("ClawMachine"):GetDescendants() do
 		check(not (d.Name == "GlassFront" or d.Name == "GlassSide") or d.Material ~= roblox.Enum.Material.Glass, "labels and particles show through the machine's panes")
 	end
+end
+
+-- A card's motion, frame by frame: the long frame that builds it must not eat its entrance, its corners
+-- must not fly at 60 fps, its size may not jump, and it lands without a twitch.
+do
+	local Body = Mock.run(client:FindFirstChild("PromptBody"))
+	local Ui = Mock.require(client:FindFirstChild("Ui"))
+	local white = roblox.Color3.new(1, 1, 1)
+	local device = rawget(Mock.game:GetService("UserInputService"), "_props")
+	local touch, keys = device.TouchEnabled, device.KeyboardEnabled
+	for _, one in { { true, false, "drop", "swing" }, { false, true, "spin", "bob" }, { false, false, "spin", "bob" } } do
+		device.TouchEnabled, device.KeyboardEnabled = one[1], one[2]
+		local style = Body.motion()
+		check(style.enter == one[3] and style.idle == one[4], "a phone's cards drop in and swing, a computer's and a console's spin and bob")
+		local card = Ui.clear({ Size = roblox.UDim2.fromOffset(300, 140), Parent = gui })
+		local body = Body.new(card, white)
+		Body.step(body, 0.25, true)
+		check(body.open < 0.1, `{style.enter}: a slow first frame does not skip the entrance`)
+		local turn, grow, land = 0, 0, 0
+		local size, angle = body.scale.Scale, card.Rotation
+		for _ = 1, 120 do -- two seconds
+			local landed = body.open >= 1
+			Body.step(body, 1 / 60, true)
+			local now, tilt = body.scale.Scale, card.Rotation
+			turn = math.max(turn, math.abs(tilt - angle) * now)
+			if now > 0.95 then
+				grow = math.max(grow, math.abs(now - size))
+			end
+			if landed then
+				land = math.max(land, math.abs(tilt - angle))
+			end
+			size, angle = now, tilt
+		end
+		check(turn < 6, `{style.enter}: it turns {turn} degrees in a frame`)
+		check(grow < 0.06, `{style.enter}: its size jumps by {grow}`)
+		check(land < 1.5, `{style.enter}: it turns {land} degrees in a frame after landing`)
+		check(body.scale.Scale == 1, `{style.enter}: it rests at its full size`)
+		card:Destroy()
+	end
+	device.TouchEnabled, device.KeyboardEnabled = touch, keys
+end
+
+-- between two things, one takes E for a frame and gives it back before Roblox noticed that the other's F rested:
+-- no PromptShown comes, and the card must be there all the same (a weapon stand in the shop, Studio 2026-12-25)
+do
+	local service = Mock.game:GetService("ProximityPromptService")
+	local keyboard = roblox.Enum.ProximityPromptInputType.Keyboard
+	local play = find("ClawMachine"):FindFirstChild("PromptPoint", true):FindFirstChild("Claw")
+	local odds = play.Parent:FindFirstChild("ClawOdds")
+	local Prompts = Mock.require(client:FindFirstChild("Prompts"))
+	local other = nil
+	for _, one in Mock.workspace:GetDescendants() do
+		if one.ClassName == "ProximityPrompt" and one.Name == "Keepers" and Prompts.mine(one) then -- a card of one row never gives way
+			other = one
+		end
+	end
+	rootPart.CFrame = CF.new(play.Parent.Position + V.new(0, 0, 3))
+	Mock.step(1)
+	check(other and other.KeyboardKeyCode == play.KeyboardKeyCode, "the two want the same key")
+	service.PromptShown:Fire(other, keyboard)
+	service.PromptShown:Fire(odds, keyboard)
+	Mock.step(1 / 60, 1 / 60)
+	check(not odds.Enabled, "a card that lost its E rests its F")
+	service.PromptHidden:Fire(other)
+	Mock.step(0.8)
+	local up = false
+	for _, view in gui:GetChildren() do
+		up = up or (view.Name == "Prompt" and view.Adornee == play.Parent and view.Card.Visible)
+	end
+	check(odds.Enabled and up, "and is up again when the key is free")
+	service.PromptHidden:Fire(odds)
+	Mock.step(1)
 end
 
 Arcade.done("prompt")

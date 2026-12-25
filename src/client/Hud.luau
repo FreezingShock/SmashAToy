@@ -24,6 +24,7 @@ local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
 local CannonMenu = require(script.Parent.CannonMenu)
 local Chat = require(script.Parent.Chat)
+local ChatFeed = require(script.Parent.ChatFeed)
 local ClawMenu = require(script.Parent.ClawMenu)
 local Coop = require(script.Parent.Coop)
 local Dock = require(script.Parent.Dock)
@@ -86,6 +87,7 @@ local root: Frame
 local layer: Frame? = nil -- everything that is rebuilt when the layout changes
 local hud: Frame, windows: Frame
 local overlay: Frame -- what opens over the coins too: a phone's player list
+local under: Frame -- under the chat and the menu tray, over the rest of the play screen: what flies about
 local purse: Frame -- the top right corner, which also shows while coins fly to it
 local gearRoot: GuiObject
 local menuRoot: Frame?
@@ -99,6 +101,7 @@ local toyHud: ToyHud.ToyHud
 local arriveHud: () -> () = function() end
 local quest: Quest.Quest
 local dealing = false -- a small deal card is on screen
+local chatOpen = false
 local layout: HudLayout.Layout
 local resize: () -> ()
 
@@ -130,6 +133,9 @@ local function showHud()
 	purse.Visible = show or (Purse.flying() and not covered)
 	gearRoot.Visible = show
 	Chat.setVisible(show)
+	if show and state then
+		ChatFeed.greet(Stages.of(state).tickets)
+	end
 	-- on a phone, Roblox's thumbstick and jump button would lie over a window's buttons
 	GuiService.TouchControlsEnabled = not (menuOpen or openPanel ~= nil or busy or covered ~= nil)
 	gui.DisplayOrder = if talking then 6 else 0
@@ -305,6 +311,9 @@ local function actions(): Panels.Actions
 	return {
 		send = send,
 		equip = function(id: string)
+			if state and state.resting and state.resting[id] then
+				send("keepTool", id) -- taken back out by hand: it stays on the hotbar
+			end
 			held = id
 			equip(id)
 		end,
@@ -348,8 +357,8 @@ local function actions(): Panels.Actions
 	}
 end
 
--- PLAY at a play stand: the same as the PLAY button of that machine's ODDS window
-function Hud.playStand(play: string)
+-- PLAY at a toy machine: the same as the PLAY button of that machine's ODDS window
+function Hud.playMachine(play: string)
 	if not state or state.playing then
 		return
 	end
@@ -385,6 +394,12 @@ function Hud.open(name: string, focus: Windows.Focus?)
 	end
 	showHud()
 	panel.draw(state)
+end
+
+-- each menu button's keyboard key, and the window it opens ("" goes home)
+local OPENS: { [string]: string } = {}
+for _, info in Windows.Buttons do
+	OPENS[info.key] = info.opens or ""
 end
 
 local function toggle(name: string)
@@ -424,6 +439,9 @@ function Hud.openMenu()
 			send("titlePlay") -- for the funnels
 			closeMenu(true)
 		else
+			if choice == "changelog" then
+				send("seenNews")
+			end
 			Hud.open(if choice == "prizes" then "machine" else choice)
 		end
 	end)
@@ -472,12 +490,13 @@ local atPad = true -- set by watchPad, below
 -- A phone's view is raised for the first smash (client/FirstView), which puts the character where
 -- the guide card sits, so the card stays off until the toy is broken or they walk away.
 local tucked = false
+local stepped = false -- aside: an UPGRADE card is open, where the guide card would lie over its corner
 local function tuck(s: any): boolean
-	return compact and atPad and s.toy ~= nil and Stages.firstRound(s)
+	return stepped or (compact and (dealing or (atPad and s.toy ~= nil and Stages.firstRound(s)))) -- a phone has no room for both
 end
 
 local function drawHint(s: any)
-	tucked = tuck(s) or (compact and dealing) -- a phone has no room for both
+	tucked = tuck(s) or (compact and chatOpen) -- a phone has no room for both
 	quest.draw(s, away, cart)
 	quest.setVisible(Settings.on("guide") and not tucked)
 end
@@ -559,10 +578,10 @@ local function reveal(s: any)
 	local shown = Stages.of(s, beenOut)
 	Purse.show(shown.money)
 	Hotbar.showBag(shown.money)
-	if shown.menu and not dockRoot.Visible then
+	if shown.menu and not menuShown then
 		Anim.slide(dockRoot, Vector2.new(-320, 0))
 	end
-	menuShown, dockRoot.Visible = shown.menu, shown.menu
+	menuShown, dockRoot.Visible = shown.menu, shown.menu and not (chatOpen and compact)
 	local tickets = Tickets.frame()
 	if tickets then
 		if shown.tickets and not tickets.Visible then
@@ -607,6 +626,11 @@ local function paint(s: any)
 	reveal(s)
 	Fuses.setState(s)
 	drawHint(s)
+end
+
+-- the last state the server sent; nil before the first
+function Hud.state(): any
+	return state
 end
 
 function Hud.setState(s: any)
@@ -698,7 +722,46 @@ function Hud.smashed(info: ToyHud.Break)
 	toyHud.smashed(info)
 end
 
+-- Where a worker's news is drawn and what it flies into (client/WorkerNews): the layer, the screen's
+-- UIScale, whether it is the phone layout, the coin counter or the ITEMS button, and what is open over
+-- the layer, to rest beside. Nil while a window, a machine or a conversation has the screen.
+function Hud.newsSpot(kind: string): (GuiObject?, number, boolean, GuiObject?, { GuiObject })
+	if not state or not hud.Visible then
+		return nil, 1, compact, nil, {}
+	end
+	local target: GuiObject? = purse:FindFirstChild("Coins") :: any
+	if kind == "items" then
+		local button = dockRoot:FindFirstChild("Side_items", true) :: GuiObject?
+		if button and button.Visible and dockRoot.Visible then
+			target = button
+		end
+	end
+	local over: { GuiObject } = {}
+	if dockRoot.Visible then
+		table.insert(over, dockRoot)
+	end
+	local chat = Chat.panel()
+	if chat then
+		table.insert(over, chat)
+	end
+	return under, scaler.Scale, compact, target or purse, over
+end
+
 -- selling -----------------------------------------------------------------------
+
+-- the coins in the last state from the server
+function Hud.coins(): number
+	return if state then state.coins else 0
+end
+
+-- the counter waits where it is for coins that are still to be thrown (Purse.hold)
+function Hud.holdCoins()
+	Purse.hold(Hud.coins())
+end
+
+function Hud.releaseCoins()
+	Purse.release()
+end
 
 -- A sale of `earned` coins, leaving `total`; `size` is how big a show it gets (CoinFlight.size) and
 -- `wait` the seconds before the first coin. With Reduce Motion or particles off, or the counter
@@ -724,6 +787,11 @@ end
 -- the lowest pixel of the toy's health bar and smash meter
 function Hud.barBottom(): number
 	return (layout.toy.top + layout.toy.height + layout.toy.meter) * scaler.Scale
+end
+
+-- how far down the screen is taken: `barBottom` while the health bar is up, else nothing
+function Hud.ceiling(): number
+	return if toyHud.root.Visible then Hud.barBottom() else 0
 end
 
 -- until the first sale
@@ -785,6 +853,17 @@ function Hud.dealing(on: boolean)
 	end
 	dealing = on
 	Leaderboard.tuck(on)
+	if state then
+		drawHint(state)
+	end
+end
+
+-- an UPGRADE card is open or gone: the guide card makes room for it
+function Hud.guideAside(on: boolean)
+	if on == stepped then
+		return
+	end
+	stepped = on
 	if state then
 		drawHint(state)
 	end
@@ -899,9 +978,20 @@ local function build()
 
 	Sprint.make(hud, layout)
 	overlay = Ui.clear({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 29, Parent = page })
+	under = Ui.clear({ Name = "Under", Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = hud })
+	side.root.ZIndex = 5 -- with the chat, over what flies about
 	Leaderboard.make(hud, layout, overlay)
+	chatOpen = false
 	Chat.onOpen = function(open: boolean)
-		side.root.Visible = menuShown and not open
+		chatOpen = open
+		side.tuck(open)
+		side.root.Visible = menuShown and not (open and compact)
+		if compact and state then
+			drawHint(state)
+		end
+		if quest then -- the chat settles once before the card is built
+			quest.aside(open and layout.compact)
+		end
 	end
 	Chat.make(hud, layout)
 
@@ -1029,6 +1119,15 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		openBag = function()
 			toggle("items")
 		end,
+		spot = function()
+			local over, scale, _, target = Hud.newsSpot("items")
+			return over, scale, target
+		end,
+		rested = function(ids: { string })
+			local tool = Tools.get(ids[1])
+			Popups.notice({ kind = "rested", tool = ids[1],
+				text = if #ids == 1 and tool then `{tool.name} moved to ITEMS` else `{#ids} weak weapons moved to ITEMS` })
+		end,
 	})
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
 	playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
@@ -1059,7 +1158,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			if not busy then
 				build()
 			end
-		elseif id == "guide" and state then
+		elseif (id == "guide" or id == "road") and state then
 			paint(state)
 		end
 		if openPanel and openPanel.name == "settings" then
@@ -1098,6 +1197,8 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			Hud.closePanel()
 		elseif key == "ButtonB" and openPanel ~= nil and openPanel.name == "player" then
 			Hud.closePanel()
+		elseif openPanel ~= nil and openAs == OPENS[key] and OPENS[key] ~= nil then
+			Hud.closePanel() -- its own key shuts it too
 		elseif Hud.isPanelOpen() then
 			return
 		elseif key == "Tab" then
@@ -1106,6 +1207,14 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			toggle("items")
 		elseif (key == "Q" or key == "E") and (Prompts.holds(input.KeyCode) or os.clock() - talkEnded < 0.2) then
 			return -- the prompt in reach, or the conversation just left, has this press
+		elseif OPENS[key] ~= nil then
+			if dockRoot.Visible and not Prompts.holds(input.KeyCode) then
+				if OPENS[key] == "" then
+					send("goRoom")
+				else
+					toggle(OPENS[key])
+				end
+			end
 		else
 			Hotbar.key(input.KeyCode)
 		end

@@ -64,7 +64,7 @@ export type Entry = {
 	style: string, -- how its cubes move (Shared/MorphStyles)
 	parts: () -> any, -- as it stands on the podium: UpgradeShow.Parts, or an ArcadeView.Picture
 	main: Press,
-	bulk: { price: number, what: string, act: () -> () }?, -- every level up to the next tier
+	bulk: { price: number, what: string, face: string?, act: () -> () }?, -- every level up to the next tier, or MAX on the weapon in hand
 	extra: Press?,
 	stages: boolean?, -- a part of the Arcade: `level` runs over its five stages (shared/ArcadeStages) instead of the six tiers
 	-- something without levels, such as a Keeper or a kind of dice, which says this instead. `toy`: its tile
@@ -143,6 +143,22 @@ local function climbing(state: any, actions: Panels.Actions, step: Rules.Step, m
 	return main, bulk, price
 end
 
+-- MAX, yellow as in the walk-in shops: every level the coins cover, and the next one's price while they cover none
+local function reaching(state: any, actions: Panels.Actions, step: Rules.Step, message: string, id: string): any
+	local count, total = Rules.reach(state.coins, step, "all")
+	if not total then
+		return nil -- fully upgraded
+	end
+	local ready = state.coins >= total
+	return { price = total, what = if ready then `MAX + {count} LEVEL{if count == 1 then "" else "S"}` else "MAX", face = "yellow", act = function()
+		if state.coins >= total then
+			actions.send(message, { id = id, all = true })
+		else
+			actions.warn("You still need", { kind = "broke", amount = math.ceil(total - state.coins) })
+		end
+	end }
+end
+
 local function buying(state: any, actions: Panels.Actions, price: number, label: string, act: () -> ()): Press
 	return { label = label, face = if state.coins >= price then "lime" else "grey", act = function()
 		if state.coins >= price then
@@ -186,7 +202,11 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 
 		local main, bulk, price
 		if mine then
-			main, bulk, price = climbing(state, actions, Rules.weaponStep(state, Economy, tool.id), "upgradeTool", tool.id)
+			local step = Rules.weaponStep(state, Economy, tool.id)
+			main, bulk, price = climbing(state, actions, step, "upgradeTool", tool.id)
+			if actions.held() == tool.id then
+				bulk = reaching(state, actions, step, "upgradeTool", tool.id)
+			end
 		else
 			price = tool.cost
 			main = buying(state, actions, tool.cost, "BUY WEAPON", function()
@@ -563,7 +583,7 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 		local tier = tierOf(now, now.level)
 		local can = now.price ~= nil and not now.locked and coins >= now.price
 		local key = `{tier}{on}{now.owned}{can}`
-		setTag(if keeper and now.owned then keeper.tag elseif now.owned and not now.locked then (if now.level >= now.max then "MAX" elseif now.stages then `STAGE {now.level + 1}` else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0),
+		setTag(if keeper and now.owned then keeper.tag elseif now.owned and not now.locked then (if now.level >= now.max then "MAX" elseif now.stages then `STAGE {now.level + 1}` else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.short(now.price or 0),
 			if now.owned or now.locked then "" else "coins")
 		if key == shown then
 			return
@@ -739,7 +759,7 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 			local can = state.coins >= entry.bulk.price
 			bulk.label.Text = entry.bulk.what
 			bulk.price(entry.bulk.price, can)
-			bulk.setFace(if can then "lime" else "grey")
+			bulk.setFace(if can then entry.bulk.face or "lime" else "grey")
 		end
 		extra.root.Visible = entry.extra ~= nil
 		if entry.extra then

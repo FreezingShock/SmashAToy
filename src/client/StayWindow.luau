@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Fx = require(script.Parent.Fx)
@@ -87,8 +88,10 @@ function StayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 	Theme.outline(line, nil, 0.12)
 
 	local x = if compact then 42 else 56
-	Ui.button({ parent = window, face = "red", text = "X", size = UDim2.fromOffset(x, x), anchor = Vector2.new(1, 0),
-		position = UDim2.new(1, if compact then -10 else -20, 0, if compact then 10 else 20), textSize = if compact then 22 else 30 }, actions.close).root.Name = "Close"
+	local shut = Ui.button({ parent = window, face = "red", text = "X", size = UDim2.fromOffset(x, x), anchor = Vector2.new(1, 0),
+		position = UDim2.new(1, if compact then -10 else -20, 0, if compact then 10 else 20), textSize = if compact then 22 else 30 }, actions.close)
+	shut.root.Name = "Close"
+	Controls.badge(shut, "back", { press = actions.close, corner = "bottomLeft", scale = 0.85 })
 
 	-- the gifts, side by side
 	local top = if compact then 74 else 138

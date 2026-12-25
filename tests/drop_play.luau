@@ -46,7 +46,7 @@ local function untilTrue(what: string, seconds: number, test: () -> any)
 end
 local function open()
 	table.clear(last)
-	trigger(game.plot:FindFirstChild("CapsuleStand"), "DropOdds")
+	trigger(machine, "DropOdds")
 	check(last.openDrop, "the machine opens its menu")
 	game.click("Play")
 	Mock.step(0.3 + Config.Insert.Time)
@@ -69,7 +69,7 @@ end
 -- standing by ----------------------------------------------------------------------------------------
 check(machine:GetAttribute("Look") == "drop_common_1", "a new player has the Common machine")
 check((origin.Position - plot:FindFirstChild("ClawMachine"):GetAttribute("Origin").Position).Magnitude < 24, "it stands next to the claw machine")
-standAt(game.plot:FindFirstChild("CapsuleStand"))
+standAt(machine)
 Mock.step(1)
 local toys = Mock.workspace:FindFirstChild("DropToys")
 check(toys and #toys:GetChildren() == 7, "a toy in every cup")
@@ -80,7 +80,7 @@ end
 check(gold == Drop.litPegs(Economy, 1), "the gold pegs are lit")
 
 -- a whole drop, watched and nudged ------------------------------------------------------------------------
-trigger(game.plot:FindFirstChild("CapsuleStand"), "DropOdds")
+trigger(machine, "DropOdds")
 check(string.find(game.texts(), "CAPSULES", 1, true), "the menu counts capsules")
 check(string.find(game.texts(), "Gust left", 1, true) and string.find(game.texts(), "star cups", 1, true) and string.find(game.texts(), "Chances are rounded", 1, true),
 	"every chance is on show before a drop")
@@ -278,6 +278,7 @@ for _, way in { "die", "leave" } do
 		Mock.step(0.3)
 	else
 		game.rejoin()
+		machine = plot:FindFirstChild("DropMachine") -- the room emptied and was built again
 		session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
 		game.toServer:FireServer("ready")
 		DropGame.leave()
@@ -286,22 +287,34 @@ for _, way in { "die", "leave" } do
 	check(session.data.capsules == had and session.data.drops == drops + 1 and not session.game, way .. ": the capsule is spent")
 	check(session.data.pad and session.data.pad.id == due, way .. ": and its own toy is on the pad")
 end
--- the hint names the buttons that are being pressed
+-- the plate of help draws the caps of whatever is being pressed
 do
 	local input = Mock.game:GetService("UserInputService")
 	session.data.capsules = 5
 	session.dirty = true
 	Mock.step(0.3)
-	input.InputBegan:Fire({ UserInputType = Enum.UserInputType.Gamepad1, KeyCode = Enum.KeyCode.ButtonA })
+	local function help(): string
+		local plate = player:FindFirstChild("PlayerGui"):FindFirstChild("ClawHud", true):FindFirstChild("Tip")
+		local said = {}
+		for _, d in plate:GetDescendants() do
+			if d.ClassName == "TextLabel" and d.Text ~= "" then
+				table.insert(said, d.Text)
+			end
+		end
+		return table.concat(said, " ")
+	end
+	input.LastInputTypeChanged:Fire(Enum.UserInputType.Gamepad1)
+	Mock.lastInput = Enum.UserInputType.Gamepad1
 	open()
-	check(string.find(game.texts(), "Press A to let go", 1, true), "a gamepad gets its own hint")
+	check(string.find(help(), "A let go", 1, true), "a gamepad gets its own cap: " .. help())
 	press("ButtonA")
 	Mock.step(0.2)
 	press("ButtonA")
 	Mock.step(0.1)
-	check(string.find(game.texts(), "LB and RB nudge", 1, true) and not string.find(game.texts(), "A and D", 1, true), "through the fall")
-	input.InputBegan:Fire({ UserInputType = Enum.UserInputType.Keyboard, KeyCode = Enum.KeyCode.D })
-	check(string.find(game.texts(), "A and D nudge", 1, true), "and a key press brings the keys back")
+	check(string.find(help(), "LB RB A speed up", 1, true), "through the fall: " .. help())
+	Mock.lastInput = Enum.UserInputType.Keyboard
+	input.LastInputTypeChanged:Fire(Enum.UserInputType.Keyboard)
+	check(string.find(help(), "A D SPACE speed up", 1, true), "and a key press brings the keys back: " .. help())
 	player.Character:FindFirstChildOfClass("Humanoid").Died:Fire()
 	Mock.step(0.3)
 	had = session.data.capsules

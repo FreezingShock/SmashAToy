@@ -38,7 +38,11 @@ do
 		end
 	end
 	for row in rules.rows do
-		check(near(with[row] / all[row], Cannon.traitChance(Economy, row), 0.03), `row {row} has traits as often as shown`)
+		local shown = 0 -- winter's trait comes on top of the row's own
+		for _, trait in Traits.List do
+			shown += Cannon.chanceOf(Economy, row, trait)
+		end
+		check(near(with[row] / all[row], shown, 0.03), `row {row} has traits as often as shown`)
 	end
 	check(with[5] == all[5], "the back row always has one")
 	check(near(Cannon.traitChance(Economy, 4), 3 * Cannon.traitChance(Economy, 1), 1e-9), "the fourth has three times the chance")

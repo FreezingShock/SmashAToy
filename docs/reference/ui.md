@@ -27,7 +27,7 @@ Ready but not placed yet: `stage` (inside of a prize cabinet), `shelf` (lit boar
 
 **Adding a picture.** Frames are functions in `art/ui/kit.py`, voxel figures in `art/ui/scenes.py`. Run `python3 art/ui/build.py [name]` (needs numpy and Pillow), add the name to `src/shared/ArtIds.luau` as 0, and use it through `Art`.
 
-**Uploading.** Import `art/ui/out/*.png` in Studio's Asset Manager, then put each Image id (not the Decal id) in `ArtIds.luau`. Nothing else changes.
+**Uploading.** [Upload](../guides/uploading.md) the changed files of `art/ui/out/`; `ids.py apply` fills `ArtIds.luau`. Nothing else changes.
 
 See any screen without Studio: [previews](../guides/previews.md#screens).
 
@@ -50,7 +50,7 @@ Hover cards: [tooltips](tooltips.md).
 
 - "1 in N" is written by `Pool.oneIn` and nothing else; `Tag.odds(rarity, chance)` is the label with both.
 - A reveal says it on `OddsPlate`: the number rolls up on wheels while the plate climbs from Common to the toy's own rarity. `OddsRoll` sets the pace: the exponent climbs evenly, so each ten times rarer gets the same time. Never ease the number itself, or it leaps over whole sizes.
-- `RarityDress.new(host, w, h, compact)` makes any plate richer with its rarity: studs, glow, second frame, wings, running lights, a frame of all seven colors. Put the words at a ZIndex over its `front` (5).
+- `RarityDress.new(host, w, h, compact)` makes any plate richer with its rarity: studs, glow, second frame, wings, running lights, a frame of all seven colors. Put the words at a ZIndex over its `front` (5). A tall card passes `scene` too: a crest and a moving scene of its own for all 15 rarities (`RarityScene`), as the claw's toy card does.
 - A toy is revealed in its own rarity, not its machine's (`Reveal.luau`): every machine holds all seven.
 
 ## Preloading pictures

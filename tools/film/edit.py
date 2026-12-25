@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import draw, takes, voice
+import blocks, draw, takes, voice
 
 ROOT = draw.ROOT
 W, H, FPS, RATE = 1080, 1920, 60, 48000
@@ -26,9 +26,9 @@ BPM = {"neon_after_closing": 88, "slow_quarters": 88}  # the others are 94
 VOICE = 1.5  # the lines come at -16 LUFS
 SONG = 0.6  # how loud the music sits under the game's own sounds
 KEYS = {"shot", "take", "film", "from", "len", "speed", "zoom", "x", "y", "push", "kicks", "in", "sound", "say", "say_at", "title",
-        "card", "counter", "steps", "ribbon", "point", "sfx", "hush", "read"}
+        "card", "counter", "steps", "ribbon", "point", "sfx", "hush", "read", "look", "block"}
 # Words Roblox refuses on a game page's video: claims, offers and asks (docs/guides/film.md, "The game page's video").
-CLAIMS = re.compile(r"\b(free|sale|off|best|out now|new|limited|robux|like|follow|join|play now|exclusive|bonus)\b|[%$!]", re.I)
+CLAIMS = re.compile(r"\b(free|sale|off|best|out now|new|limited|robux|like|follow|join|play now|exclusive|bonus)\b|[%$]", re.I)
 
 
 def shape(spec):
@@ -50,7 +50,10 @@ def page_faults(spec):
     for i, cut in enumerate(spec["cuts"], 1):
         if set(cut) & {"ribbon", "card", "counter", "steps", "film"}:
             out.append(f"cut {i}: only words and the logo may be laid over the game")
-        if cut.get("say") and CLAIMS.search(cut["say"].replace("*", "")):
+        words = (cut.get("say") or "").replace("*", "")
+        for wanted in spec.get("wanted", []):  # what the user asked for all the same, knowing the risk
+            words = words.replace(wanted, "")
+        if CLAIMS.search(words):
             out.append(f'cut {i}: "{cut["say"]}" reads as a claim or an ad')
     return out
 
@@ -165,12 +168,45 @@ def art(what, /, **args):
 
 # overlays --------------------------------------------------------------------------------------------
 
+LAND = 0.11  # seconds a word of blocks takes to come down
+FOOT = 1030  # the lowest line of blocks stands on this
+
+
+def stamped(count, end):
+    """When each word of a block caption starts to come down."""
+    gap = min(0.13, max(0.06, (end - 0.9) / max(1, count)))
+    return [i * gap for i in range(count)]
+
+
+def block_caption(frame, text, look, t, end, block):
+    """A wide video's words: built of blocks like the logo, each dropped onto the picture so that some jump off."""
+    laid, block = blocks.layout(text, block, TEXT)
+    middle = FOOT - max(y for _, _, _, y in laid) - blocks.TALL * block / 2
+    leave = gone(t, end, 0.1)
+    for i, ((word, lit, x, y), start) in enumerate(zip(laid, stamped(len(laid), end))):
+        since = t - start
+        if since < 0:
+            continue
+        own = look if lit else "white"
+        fall = min(1, since / LAND)
+        size = 1 + 0.9 * (1 - fall) ** 2
+        if fall >= 1:
+            size = 1 - 0.09 * math.exp(-13 * (since - LAND)) * math.cos(34 * (since - LAND))
+        put(frame, blocks.word(word, own, block), MIDDLE + x, middle + y - 60 * (1 - fall) ** 2, size * (0.75 + 0.25 * leave), min(1, 0.25 + fall) * leave)
+        flown = since - LAND
+        if 0 < flown < 0.5:
+            wide = blocks.cells(word) * block
+            for k in range(7):
+                dice = np.random.default_rng(i * 31 + k)
+                out, up, big = dice.uniform(-1, 1), dice.uniform(380, 760), dice.uniform(0.6, 1.1)
+                put(frame, blocks.cube(own, max(6, round(block * big))), MIDDLE + x + out * wide * 0.5 + out * 420 * flown,
+                    middle + y - blocks.TALL * block * 0.5 - up * flown + 1900 * flown * flown, 1 - flown / 0.5, leave, round(flown * 700 * out))
+
+
 def caption(frame, text, t, end, y, size, spoken=None):
     """Words land one after another, at the voice's pace if there is one; the line jumps a little with each."""
     count = len([w for w in draw.tokens(text) if w[1] != "|"])
     pace = spoken * 0.9 / count if spoken else min(0.13, max(0.05, (end - 0.5) / max(1, count)))
-    if W > H:
-        pace = min(pace, 0.07)  # read at a glance: nobody says these lines
     shown = min(count, int(t / pace) + 1)
     fresh = t - (shown - 1) * pace
     jump = 1 + 0.07 * max(0, 1 - fresh / 0.12)
@@ -213,8 +249,10 @@ def overlays(frame, spec, cut, t):
         put(frame, draw.logo(640 if W > H else 800), MIDDLE, TITLE_Y, pop(t, 0.3) * (1 + 0.02 * t), gone(t, end))
     if cut.get("say"):
         since = t - cut.get("say_at", 0)
-        if since >= 0:
-            caption(frame, cut["say"], since, end - cut.get("say_at", 0), SAY_Y if low == CARD_Y else low - 420, 156 if W > H else 104, cut["voice"] and cut["voice"][1])
+        if since >= 0 and W > H:
+            block_caption(frame, cut["say"], cut.get("look", "smash"), since, end - cut.get("say_at", 0), cut.get("block", 15))
+        elif since >= 0:
+            caption(frame, cut["say"], since, end - cut.get("say_at", 0), SAY_Y if low == CARD_Y else low - 420, 104, cut["voice"] and cut["voice"][1])
 
 
 def body(frame, spec, cut, n):
@@ -444,6 +482,9 @@ def mix(spec, path):
                 play("swing", at - 0.05, 0.4)
             if cut.get("title"):
                 play("up_built", at, 0.5)
+            if cut.get("say") and W > H:
+                for i, start in enumerate(stamped(blocks.count(cut["say"]), length)):
+                    play("card_stamp", at + cut.get("say_at", 0) + start + LAND - 0.03, 0.4 if i == 0 else 0.28)
             if cut.get("card"):
                 play("card_in", at, 0.55)
             if cut.get("ribbon"):
@@ -548,6 +589,7 @@ def main():
     args.add_argument("--voice", help="which voice of voices.json reads it, or none; the video's own when left out")
     args.add_argument("--voices", default=os.environ.get("FILM_VOICES", "voices"), help="folder voice.py wrote")
     args.add_argument("--still", type=float, nargs="+", help="draw only these seconds, as one picture")
+    args.add_argument("--wordless-end", action="store_true", help="only the logo over the last cut, made as <id>-wordless-end")
     args.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 2),
                       help="pieces made at once; a graphics card only encodes a few videos at a time")
     args = args.parse_args()
@@ -574,6 +616,9 @@ def make(path, args):
     if reads not in (own, "none"):
         spec["id"] += f"-{reads}"
     seconds = spec["total"] / FPS
+    if args.wordless_end:
+        spec["cuts"][-1].pop("say", None)
+        spec["id"] += "-wordless-end"
     if W > H and page_faults(spec):
         raise SystemExit("; ".join(page_faults(spec)))
     if args.still:
@@ -593,7 +638,8 @@ def make(path, args):
         temp = Path(temp)
         codec = encoder()
         if W > H:  # Roblox takes 100 MB and asks for about 15 Mbps
-            codec = ["15M" if x == "28M" else "20M" if x == "40M" else x for x in codec]
+            fits = f"{min(15000, int(94e6 * 8 / seconds / 1000) - 256)}k"  # what a long one may weigh
+            codec = [fits if x == "28M" else "20M" if x == "40M" else x for x in codec]
         each = math.ceil(spec["total"] / args.workers)
         jobs = [(spec, a, min(spec["total"], a + each), str(temp / f"part{i:02}.mp4"), codec)
                 for i, a in enumerate(range(0, spec["total"], each))]

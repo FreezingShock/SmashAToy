@@ -129,7 +129,7 @@ for _, tool in Tools.List do
 	all[tool.id], maxed[tool.id] = true, #Economy.Weapon.cost
 end
 -- at the top of the claw, the cheapest thing left
-local top = { tier = #Economy.ToyTiers, clawStage = #Economy.ToyTiers[#Economy.ToyTiers].stageCost + 1 }
+local top = { tier = #Economy.ToyTiers, clawStage = #Economy.ToyTiers[#Economy.ToyTiers].stageCost + 1, upgrades = {} }
 unlock = Goals.unlock(state(top))
 check(unlock.name == "Hammer level 1" and unlock.focus.tab == "tools" and unlock.focus.item == "hammer", "cheapest: " .. unlock.name)
 top.tools, top.toolLevels, top.upgrades = all, maxed, {}
@@ -175,6 +175,44 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 		return button:FindFirstChild("Body"):FindFirstChild("Label").Text
 	end
 	check(quest.root.Visible and find("Done") == nil, "a first draw celebrates")
+	-- the road stands over the card from the first claw win, and a press shows all of it
+	check(find("Road").Visible and string.find(find("NextWords").Text, "NEXT: COMMON II", 1, true), "no road after the first win")
+	find("RoadButton").Activated:Fire()
+	check(opened[1] == "progress", "the road does not open PROGRESS")
+	table.clear(opened)
+	-- the button beside the card hides the road and brings it back (Hud redraws on the setting)
+	local height = find("Strip").Size.Y.Offset
+	local function flip()
+		find("RoadToggle").Activated:Fire()
+		quest.draw(state())
+		Mock.step(1)
+	end
+	check(find("RoadPanel").Visible and not find("Strip").Visible, "the road does not stand in the strip's place")
+	flip()
+	check(not find("RoadPanel").Visible and find("Strip").Visible, "the button does not hide the road")
+	-- the strip's ticket is drawn for one height: resized under it, the game showed through
+	check(find("Strip").Size.Y.Offset == height, "the strip changed height")
+	flip()
+	check(find("RoadPanel").Visible, "the button does not bring the road back")
+	-- V and R3 do what the button does
+	for _, name in { "V", "ButtonR3" } do
+		for _ = 1, 2 do
+			local was = find("RoadPanel").Visible
+			Mock.game:GetService("UserInputService").InputBegan:Fire({ KeyCode = require("@lune/roblox").Enum.KeyCode[name] }, false)
+			quest.draw(state())
+			Mock.step(1)
+			check(find("RoadPanel").Visible ~= was, name .. " does not show or hide the road")
+		end
+	end
+	quest.aside(true)
+	Mock.step(1)
+	check(not find("RoadPanel").Visible and not find("RoadToggle").Visible and find("Strip").Visible, "the road stays up under an open phone chat")
+	quest.aside(false)
+	Mock.step(1)
+	check(find("RoadPanel").Visible and find("RoadToggle").Visible, "the road does not come back when the chat closes")
+	quest.draw(state({ grabs = 0, won = {} }))
+	check(not find("Road").Visible and not find("UpNext").Visible, "a road before the first claw win")
+	quest.draw(state())
 	check(press(40) == "SHOW ME" and shown == 1, "far from the claw")
 	check(press(8) == "PLAY" and played == 1 and #opened == 0, "no PLAY at the claw")
 	check(press(300) == "MY ARCADE" and homes == 1, "no way home")
@@ -184,7 +222,7 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	Mock.step(1)
 	check(find("Drawer").Visible, "tapping does not open the drawer")
 	check(string.find(find("UnlockName").Text, "Claw machine stage 2", 1, true), "no next unlock")
-	quest.draw(state({ coins = 50 }))
+	quest.draw(state({ coins = Economy.ToyTiers[1].stageCost[1] }))
 	check(find("UnlockPrice").Text == "READY!" and find("Badge").Visible, "an affordable unlock is not flagged")
 	find("UnlockButton").Activated:Fire()
 	Mock.step(1)
@@ -202,17 +240,6 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	check(find("Done") == nil, "going backwards is not finishing")
 	quest.setVisible(false)
 	check(not quest.root.Visible, "the guide switch does not hide it")
-end
-
-do -- the line over the card: what to save for, from the first claw win on
-	local base = { grabs = 1, won = { biscuit_bot = 1 }, coins = 100, clawStage = 1, clawTier = 1, tier = 1, tools = {}, upgrades = {}, rebirths = 0, perks = {} }
-	local smash = { step = 2, words = "", short = "", target = "pad" }
-	local saving = Goals.saving(base, smash)
-	check(saving ~= nil and saving.cost > 0 and saving.progress > 0, "nothing to save for after the first win")
-	check(Goals.saving(base, { step = 1, words = "", short = "", target = "clawUp" }) == nil, "said twice while the card asks to buy it")
-	local new = table.clone(base)
-	new.grabs, new.won = 0, {}
-	check(Goals.saving(new, smash) == nil, "shown before the first claw win")
 end
 
 print(`OK: {passed} checks passed`)

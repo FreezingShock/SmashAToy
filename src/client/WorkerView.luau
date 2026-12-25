@@ -15,16 +15,22 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
 local Attack = require(script.Parent.Attack)
+local Icons = require(script.Parent.Icons)
 local NameTags = require(script.Parent.NameTags)
 local Particles = require(script.Parent.Particles)
 local Theme = require(script.Parent.Theme)
+local ToyPreview = require(script.Parent.ToyPreview)
+local Ui = require(script.Parent.Ui)
+local Unbuilt = require(script.Parent.Unbuilt)
 local WorkerAnim = require(script.Parent.WorkerAnim)
+local WorkerNews = require(script.Parent.WorkerNews)
 local WorkerRig = require(script.Parent.WorkerRig)
 
 local K = Config.Workers
 local LEAVE = 15 -- studs past See before one is put away, so it does not flicker at the edge
 local TURN = 12 -- how fast it turns round
 local POP, PRIZE = 1.2, 3 -- seconds a pay or a prize floats up over it
+local TOY, LIFT = 3.2, 2.4 -- studs a won toy is across, and how far its middle sits over its name
 local INK = Color3.fromRGB(23, 16, 46)
 
 local WorkerView = {}
@@ -40,9 +46,12 @@ type View = {
 	watch: RBXScriptConnection?,
 	changed: boolean, -- the server said something new about it
 	unseen: boolean, -- off the screen: it moves in steps and its fighting is not posed
-	paid: number, won: number, -- the last PaySeq and PrizeSeq shown
+	paid: number, sold: number, won: number, -- the last PaySeq, SaleSeq and PrizeSeq shown
 }
-type Pop = { on: Attachment, label: TextLabel, from: Vector3, born: number, life: number }
+type Pop = {
+	on: Attachment, gui: BillboardGui, label: TextLabel?, from: Vector3, born: number, life: number,
+	toy: Model?, scale: number?, fit: number?, -- a won toy in blocks over the words, its size now and at full
+}
 
 local views: { [Instance]: View } = {}
 local pops: { Pop } = {}
@@ -91,13 +100,64 @@ local function billboard(parent: Instance, width: number, height: number, distan
 	return gui
 end
 
--- words that float up from a spot: what a toy paid, what a machine gave
-local function pop(text: string, at: Vector3, color: Color3, wide: number, life: number)
+-- what floats up from a spot: coins with their picture, or the toy a machine gave
+local function pop(at: Vector3, wide: number, high: number, life: number): (BillboardGui, Pop)
 	local on = Instance.new("Attachment")
 	on.Parent = anchor
 	on.WorldPosition = at
-	local gui = billboard(on, wide, 1.5, 90)
-	table.insert(pops, { on = on, label = label(gui, text, color, 0, 1, Theme.Fonts.value), from = at, born = os.clock(), life = life })
+	local gui = billboard(on, wide, high, 90)
+	local one: Pop = { on = on, gui = gui, label = nil, from = at, born = os.clock(), life = life }
+	table.insert(pops, one)
+	return gui, one
+end
+
+local function coins(amount: number, at: Vector3, big: number)
+	local gui, one = pop(at, 7 * big, 1.6 * big, POP * big)
+	local icon = Icons.new("coin", 32, gui)
+	icon.Size = UDim2.fromScale(0.24, 1)
+	icon.ZIndex = 2
+	one.label = label(gui, `+{Ui.number(amount)}`, Theme.Colors.gold, 0, 1, Theme.Fonts.value)
+	local words = one.label :: TextLabel
+	words.Position, words.Size = UDim2.fromScale(0.26, 0), UDim2.fromScale(0.74, 1)
+	words.TextXAlignment = Enum.TextXAlignment.Left
+	Particles.play("coins", at, { scale = 0.7 * big })
+end
+
+-- the toy itself, in blocks: a ViewportFrame on a billboard out here draws nothing in Studio
+local function prize(state: Instance, at: Vector3)
+	local rarity = WorkerNews.rarityColor(state:GetAttribute("PrizeRarity"))
+	local gui, one = pop(at, 7, 1.2, PRIZE)
+	one.label = label(gui, state:GetAttribute("Prize"), rarity, 0, 1)
+	local id = state:GetAttribute("PrizeToy")
+	local template = id and ToyPreview.template(id, state:GetAttribute("PrizeTrait"))
+	if template then
+		local toy = template:Clone()
+		for _, d in toy:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = false, false, false, false
+			end
+		end
+		local _, size = toy:GetBoundingBox()
+		one.toy, one.fit, one.scale = toy, TOY / math.max(size.X, size.Y, size.Z, 1), 1
+		toy.Parent = anchor
+	end
+	Particles.play("coins", at, { scale = 0.5 })
+end
+
+-- grows in, turns a little from side to side facing the camera, and shrinks away
+local function turn(one: Pop, age: number, t: number)
+	local toy = one.toy :: Model
+	local grow = math.min(1, age / 0.25, (1 - t) / 0.2)
+	local scale = (one.fit :: number) * math.max(0.05, grow)
+	if math.abs(scale - (one.scale :: number)) > 0.001 then
+		one.scale = scale
+		toy:ScaleTo(scale)
+	end
+	local middle = one.on.WorldPosition + Vector3.new(0, LIFT, 0)
+	local eye = Workspace.CurrentCamera.CFrame.Position
+	local flat = Vector3.new(eye.X, middle.Y, eye.Z)
+	local face = if (flat - middle).Magnitude > 0.1 then CFrame.lookAt(middle, flat) else CFrame.new(middle)
+	toy:PivotTo(face * CFrame.Angles(0, math.sin(age * 3) * 0.6, 0))
 end
 
 local function float()
@@ -107,18 +167,30 @@ local function float()
 		local t = (now - one.born) / one.life
 		if t >= 1 then
 			one.on:Destroy()
+			if one.toy then
+				one.toy:Destroy()
+			end
 			table.remove(pops, i)
 		else
 			one.on.WorldPosition = one.from + Vector3.new(0, 3.2 * (1 - (1 - t) ^ 3), 0)
 			local clear = math.clamp((t - 0.7) / 0.3, 0, 1)
-			one.label.TextTransparency, one.label.TextStrokeTransparency = clear, clear
+			if one.label then
+				one.label.TextTransparency, one.label.TextStrokeTransparency = clear, clear
+			end
+			for _, child in one.gui:GetChildren() do
+				if child:IsA("ImageLabel") then
+					child.ImageTransparency = clear
+				end
+			end
+			if one.toy then
+				turn(one, now - one.born, t)
+			end
 		end
 	end
 end
 
 local function rarityColor(name: any): Color3
-	local info = Config.Rarity[name]
-	return if info then info.color else Color3.new(1, 1, 1)
+	return WorkerNews.rarityColor(name)
 end
 
 -- the tool a player would hold, as a plain model welded into the hand the way Roblox welds a tool
@@ -187,7 +259,7 @@ local function build(state: Instance): View
 		(require(aura) :: any).add(model, state:GetAttribute("Trait"))
 	end
 	return { model = model, root = root, anim = WorkerAnim.new(model), heading = Vector3.zAxis, at = nil, weapon = "", plate = plate, name = name, status = status, changed = true, unseen = false,
-		paid = state:GetAttribute("PaySeq") or 0, won = state:GetAttribute("PrizeSeq") or 0 }
+		paid = state:GetAttribute("PaySeq") or 0, sold = state:GetAttribute("SaleSeq") or 0, won = state:GetAttribute("PrizeSeq") or 0 }
 end
 
 local function remove(state: Instance, view: View)
@@ -210,22 +282,26 @@ local function dress(view: View, state: Instance)
 	if view.weapon ~= `{weapon}_{level}` then
 		arm(view, weapon, level)
 	end
-	local paid, won = state:GetAttribute("PaySeq") or 0, state:GetAttribute("PrizeSeq") or 0
+	local paid, sold, won = state:GetAttribute("PaySeq") or 0, state:GetAttribute("SaleSeq") or 0, state:GetAttribute("PrizeSeq") or 0
 	if paid ~= view.paid then
 		view.paid = paid
-		local at = state:GetAttribute("PayAt") + Vector3.new(0, 2, 0)
-		pop(`+{state:GetAttribute("Pay")}`, at, Theme.Colors.gold, 6, POP)
-		Particles.play("coins", at, { scale = 0.7 })
+		coins(state:GetAttribute("Pay"), state:GetAttribute("PayAt") + Vector3.new(0, 2, 0), 1)
+	end
+	if sold ~= view.sold then
+		view.sold = sold
+		coins(state:GetAttribute("Sold"), view.root.Position + Vector3.new(0, 5, 0), 1.6)
 	end
 	if won ~= view.won then
 		view.won = won
-		pop(`Won {state:GetAttribute("Prize")}!`, view.root.Position + Vector3.new(0, 4.6, 0), rarityColor(state:GetAttribute("PrizeRarity")), 11, PRIZE)
+		prize(state, view.root.Position + Vector3.new(0, 5.5, 0))
 		local roll = DiceKinds.roll(state:GetAttribute("PrizeRoll") or "")
 		if roll then
-			-- the player's dice came up rare: a small word of it over the toy's name, and no scene
-			local ink = Color3.fromRGB(roll.ink[1], roll.ink[2], roll.ink[3])
-			local above = view.root.Position + Vector3.new(0, 6.3, 0)
-			pop(`{roll.title}!`, above, ink, 9, PRIZE)
+			-- the player's dice came up rare: a small word of it over the toy's picture, and no scene
+			local ink = Color3.fromRGB(table.unpack(DiceKinds.bright(roll)))
+			-- clear of the toy, which floats up beside it
+			local above = view.root.Position + Vector3.new(0, 5.5 + LIFT + TOY / 2 + 1.6, 0)
+			local gui, one = pop(above, 9, 1.2, PRIZE)
+			one.label = label(gui, `{roll.title}!`, ink, 0, 1)
 			Particles.play("dice_good", above, { color = Color3.fromRGB(roll.color[1], roll.color[2], roll.color[3]), accent = ink, scale = 1.6 })
 		end
 	end
@@ -302,7 +378,13 @@ function WorkerView.update(clear: boolean?)
 	local built = false -- one new worker in a frame: a whole crew at once is a long one
 	table.clear(moveParts)
 	table.clear(moveFrames)
+	local factories = Workspace:FindFirstChild("Factories")
 	for _, room in root:GetChildren() do
+		-- a room that is building itself in (client/Builds): the crew comes with its first station
+		local plot = factories and factories:FindFirstChild(room.Name)
+		if plot and Unbuilt.arriving(plot, "zone1") then
+			continue
+		end
 		for _, state in room:GetChildren() do
 			local view: View? = views[state]
 			local far = (state:GetAttribute("To") - eye).Magnitude

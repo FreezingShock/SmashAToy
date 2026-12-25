@@ -1,0 +1,41 @@
+# Uploads models, pictures and sounds from art/ to Roblox. Started by hand only, from
+# integration only; no click since Nate asked for that on 2026-12-24. Guide: docs/guides/uploading.md
+name: upload
+on:
+  workflow_dispatch:
+    inputs:
+      files:
+        description: Paths under art/, with commas between; "check" only tries the key and uploads nothing
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: upload
+  cancel-in-progress: false
+jobs:
+  # no key here: it checks and lists the files, and one bad file stops the run before anything is sent
+  plan:
+    if: github.ref == 'refs/heads/integration' && github.actor == 'FreezingShock'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/upload/upload.py plan
+        env:
+          FILES: ${{ inputs.files }}
+  send:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: assets
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/upload/upload.py send
+        env:
+          FILES: ${{ inputs.files }}
+          ROBLOX_ASSETS_KEY: ${{ secrets.ROBLOX_ASSETS_KEY }}

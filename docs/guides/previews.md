@@ -25,9 +25,13 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Cards over loose pieces:** `lune run tools/ui-preview/tags /tmp/tags.json`, then `render.mjs`: every rarity, piles, a Core, a full bag, far and phone sizes.
 - **Health bar arriving and leaving:** `lune run tools/ui-preview/healthbar /tmp/hb.json [phone]`, then `popups.mjs`.
 - **Player list, card and name plates:** `lune run tools/ui-preview/players <out>` with six players, then `world.mjs` on its `world.json` for the backgrounds and `render.mjs` on its `ui.json`.
+- **The claw's toy card, all 15 rarities:** `lune run tools/ui-preview/cards /tmp/cards.json [phone] [calm] [still]`, then `popups.mjs`.
+- **Owner cards at the doors:** `lune run tools/ui-preview/owner_boards <out> [phone] [film] [pictures=<folder of name.png, as a path from here>]`, then `world.mjs` on its `world.json` and `render.mjs` on its `ui.json` with that folder behind (`film`: `popups.mjs` on `screen.json` over the picture).
 - **Admin panel:** `lune run tools/ui-preview/admin /tmp/ui.json`, then `render.mjs`: every tab, the picker, a question; desktop and phone.
-- **Chat:** `lune run tools/ui-preview/chat /tmp/chat.json`, then `render.mjs`: playing, faded, typing; desktop, tablet, phone.
+- **Chat:** `lune run tools/ui-preview/chat /tmp/chat.json`, then `render.mjs`: playing, closed, CHAT, NEWS, typing; desktop, tablet, phone, and with voice chat's buttons.
+- **Prompt motion:** `lune run tools/ui-preview/prompt_styles /tmp/p.json`, then `popups.mjs`: a computer's and a phone's, side by side.
 - **Pop-ups:** `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
+- **Worker news flying to the HUD:** `lune run tools/ui-preview/worker_news /tmp/wn.json [phone]`, then `popups.mjs`.
 - **A sale:** `lune run tools/ui-preview/sale /tmp/s [small|huge] [phone]`, `trail.mjs /tmp/s`, then `popups.mjs /tmp/s/screen.json /tmp/s/ui "" /tmp/s/trail.mp4`.
 - **Badges:** `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
 - **Title screen and the map behind it:** `lune run tools/ui-preview/world /tmp/world.json`, then `node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour`. `W=844 H=390` in front gives a phone's shape. To judge what a player sees, put the camera 12.5 studs behind them and 3 above their head, not at their eyes.
@@ -36,10 +40,12 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Sun rays:** `lune run tools/ui-preview/rays /tmp/r.json [soft|golden|bold]`, then `world.mjs` the same way.
 - **UPGRADES moving:** `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`; `tiers` draws everything at every tier.
 - **Gear in the Arcade:** `lune run tools/ui-preview/gear /tmp/gear`, then `world.mjs /tmp/gear/world.json /tmp/gear/s`; add `magnet 4 6` for a film of it going from level 4 to 6, then `trail.mjs /tmp/gear`.
+- **Upgrade stands:** `lune run tools/ui-preview/stands /tmp/st [old|film claw]`, `render.mjs /tmp/st/sign.json /tmp/st/signs`, then `trail.mjs /tmp/st` (0 to 2 whole machines with a player, 3 to 11 the stages). The cards at them, in place: `stands /tmp/pc prompts [phone|film]`, the same two steps, then `bash tools/ui-preview/over.sh /tmp/pc`.
 - **Keepers:** `lune run tools/ui-preview/keepers /tmp/kf`, `render.mjs /tmp/kf/sign.json /tmp/kf/signs`, then `trail.mjs /tmp/kf` (0 and 1 are the shelf, 75 on the rebuild). The window: `ONLY=upgrades-keepers` with `dump`.
 - **ITEMS moving:** `lune run tools/ui-preview/items <out.json> [phone]`, then `popups.mjs`. `upgrades <out.json> bags` draws every bag.
 - **Tooltips:** `lune run tools/ui-preview/tooltips <out.json>`, then `render.mjs`; add `film` and use `popups.mjs` to see them open and close. The `tip-` screens of `dump` show them on the play screen.
 - **A timed reward:** `lune run tools/ui-preview/rewards <out.json>` draws every model; `film [phone] [stage id]` after it films a chest being opened, for `popups.mjs`.
+- **Daily chests:** `lune run tools/ui-preview/daily <out.json> [phone] [day 1-7] [done]`, then `popups.mjs`: the page, that day's chest opening, the way back; marks `page`, `charge`, `burst`, `prizes`, `back`.
 - **Charms:** `lune run tools/ui-preview/charms /tmp/ch [charm id]`, then `world.mjs /tmp/ch/world.json /tmp/ch` for the cabinet and `trail.mjs /tmp/ch` for one being found.
 - **A purchase:** `lune run tools/ui-preview/reveal <out.json> [phone] [item id] [from=NAME] [to=NAME] [more=item id]`, then `popups.mjs`: the full-screen reveal, a gift, two in a row.
 - **"1 in N" and the reveal's cards:** `lune run tools/ui-preview/odds /tmp/o.json [phone] [toy=id chance=1e-7]`, then `popups.mjs`: every rarity in turn, marks `rare`, `rare_done`.
@@ -87,13 +93,17 @@ python3 tools/tycoon/site.py /tmp/ty/data.json /tmp/ty/films /tmp/ty/cards /tmp/
 
 `bash tools/ui-preview/talk.sh /tmp/talk [penny,gus]` draws every conversation over the real map, desktop and phone.
 
+## Particles on a screen
+
+`lune run tools/ui-preview/effects film.json tierup perfect`, then `node tools/ui-preview/effects.mjs out.mp4 film.json`. A second film, made in an older worktree, shows both side by side. More: `docs/reference/particles.md`.
+
 ## Highlights
 
 `lune run tools/highlights/film /tmp/h.jsonl <new|old> [seconds] [claw model] [all|toy|npc|machine|pile|fly|rarity|stands|traits|crowd|few]`, then the weapons `render.mjs`.
 
 ## Claw
 
-The upgrade card and the result card are `upgradecard` and `upgraded` of `tools/ui-preview/dump`, with `-phone` for a phone.
+The upgrade card and the result card are `upgradecard` and `upgraded` of `tools/ui-preview/dump`, with `-phone` for a phone. The result card moving, for all three machines: `lune run tools/ui-preview/upgraded /tmp/up.json [phone]`, then `popups.mjs` (marks `claw`, `drop`, `cannon`, `divine`).
 
 ```
 lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [kind=1..9] [dice=3..7] [skip] [cards=push_left,hold,gold,pull,star]
@@ -168,3 +178,4 @@ Toys: `art/source/sheet.py`, or `python art/source/sheet_high.py toys_high2 <ren
 - Judge brightness only from a Studio photo.
 - `claw/render.mjs` lacks the newer fonts and stops with "Cannot read properties of undefined"; until it is fixed, check the claw's screens by drawing each film frame's `gui` with `ui-preview/render.mjs`.
 - `render.mjs` ignores `UIAspectRatioConstraint`: give a picture `ScaleType = Fit`, or it shows stretched.
+- A `ViewportFrame` inside a scaled billboard or card is drawn at its unscaled size: give the preview a picture there instead (`owner_boards pictures=`).

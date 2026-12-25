@@ -10,7 +10,12 @@
 --   material  Enum.Material name for the body; `dark` is used for the darkest colors
 --   spark     { color, share }: this share of the smallest parts becomes neon
 --   aura      what floats around the toy; `cycle` colors are animated on the client
+--   snow      no recoloring: snow and icicles go onto the toy (Traits.dress)
+-- A trait with a `season` rolls only while that season is on, and never where a trait is certain
+-- (Traits.sure, star cups, dice). Traits.get knows it all year, so saved toys keep it.
 local Economy = require(script.Parent.Economy)
+local VoxelGrid = require(script.Parent.VoxelGrid)
+local Winter = require(script.Parent.Winter)
 
 local Traits = {}
 
@@ -32,10 +37,11 @@ export type Look = {
 	dark: string?,
 	reflect: number?,
 	spark: { color: RGB, share: number }?,
+	snow: boolean?,
 	core: RGB,
 	aura: Aura,
 }
-export type Trait = { id: string, name: string, color: RGB, look: Look, oneIn: number, value: number }
+export type Trait = { id: string, name: string, color: RGB, look: Look, oneIn: number, value: number, season: string? }
 export type Size = {
 	id: string,
 	name: string,
@@ -53,6 +59,9 @@ local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 -- most common first
 -- Keep glows weak: in Studio, white neon or strong reflections washed out faces.
 local TRAITS: { any } = {
+	{ id = "snowcapped", name = "Snowcapped", color = { 214, 240, 255 }, season = "winter", look = {
+		snow = true, material = "Snow", core = { 150, 240, 255 },
+		aura = { cycle = { { 255, 255, 255 }, { 190, 228, 255 } }, speed = 0.25, rise = -2.5, rate = 9, size = 0.45 } } },
 	{ id = "wooden", name = "Wooden", color = { 214, 150, 86 }, look = {
 		ramp = { { 62, 34, 18 }, { 134, 80, 40 }, { 200, 138, 78 }, { 242, 202, 142 } }, keep = 0.08,
 		material = "Wood", core = { 150, 220, 80 },
@@ -144,7 +153,8 @@ local SIZES: { any } = {
 	{ id = "colossal", name = "Colossal", color = { 255, 80, 90 }, scale = 1.75, shelf = 1.2 },
 }
 
-Traits.List = {} :: { Trait }
+Traits.List = {} :: { Trait } -- every trait there is
+Traits.Always = {} :: { Trait } -- the ones of every season
 Traits.Sizes = {} :: { Size }
 local traitById: { [string]: Trait } = {}
 local sizeById: { [string]: Size } = {}
@@ -152,6 +162,9 @@ for _, trait in TRAITS do
 	local numbers = (Economy.Traits :: any)[trait.id]
 	trait.oneIn, trait.value = numbers.oneIn, numbers.value
 	table.insert(Traits.List, trait)
+	if not trait.season then
+		table.insert(Traits.Always, trait)
+	end
 	traitById[trait.id] = trait
 end
 for _, size in SIZES do
@@ -168,6 +181,21 @@ end
 
 function Traits.size(id: any): Size?
 	return if type(id) == "string" then sizeById[id] else nil
+end
+
+function Traits.inSeason(trait: Trait): boolean
+	return trait.season == nil or (trait.season == "winter" and Winter.enabled)
+end
+
+-- the traits a won toy can roll today
+function Traits.live(): { Trait }
+	local out = {}
+	for _, trait in Traits.List do
+		if Traits.inSeason(trait) then
+			table.insert(out, trait)
+		end
+	end
+	return out
 end
 
 -- rolling ---------------------------------------------------------------------
@@ -187,13 +215,13 @@ export type Luck = { trait: number, size: number }
 
 -- `random` returns 0 to 1. The trait and the size are separate rolls.
 function Traits.roll(random: () -> number, luck: Luck?): (string?, string?)
-	return pick(Traits.List, random(), if luck then luck.trait else 1), pick(Traits.Sizes, random(), if luck then luck.size else 1)
+	return pick(Traits.live(), random(), if luck then luck.trait else 1), pick(Traits.Sizes, random(), if luck then luck.size else 1)
 end
 
 -- how many of a hundred toys have a trait, to one decimal, with everything `luck` times as often
 function Traits.share(luck: number): number
 	local all = 0
-	for _, trait in Traits.List do
+	for _, trait in Traits.live() do
 		all += luck / trait.oneIn
 	end
 	return math.floor(all * 1000 + 0.5) / 10
@@ -202,10 +230,10 @@ end
 -- a trait for certain, each as likely against the others as ever
 function Traits.sure(random: () -> number): string
 	local all = 0
-	for _, trait in Traits.List do
+	for _, trait in Traits.Always do
 		all += 1 / trait.oneIn
 	end
-	return pick(Traits.List, random() * all, 1) or Traits.List[1].id
+	return pick(Traits.Always, random() * all, 1) or Traits.Always[1].id
 end
 
 function Traits.value(traitId: string?, sizeId: string?): number
@@ -312,6 +340,10 @@ export type Paint = { color: RGB, material: string?, reflect: number, clear: boo
 -- What a box of voxels looks like under a trait. x, y, z is its centre as a share of the grid (0 to 1) and
 -- `volume` its size in voxels. `material` nil means the toy's own. The same box always gets the same answer.
 function Traits.paint(look: Look, color: RGB, kind: string, x: number, y: number, z: number, volume: number): Paint
+	-- what Traits.dress put on the toy already has its own color
+	if kind == "Snow" or kind == "Ice" then
+		return { color = color, material = kind, reflect = 0, clear = false }
+	end
 	if kind == "Gem" then
 		return { color = look.core, material = "Neon", reflect = 0, clear = false }
 	end
@@ -322,6 +354,9 @@ function Traits.paint(look: Look, color: RGB, kind: string, x: number, y: number
 		if noise - math.floor(noise) < spark.share then
 			return { color = spark.color, material = "Neon", reflect = 0, clear = false }
 		end
+	end
+	if look.snow then
+		return { color = color, material = nil, reflect = 0, clear = kind == "Glass" }
 	end
 	local out: RGB
 	if look.wave then
@@ -353,6 +388,99 @@ function Traits.paint(look: Look, color: RGB, kind: string, x: number, y: number
 		reflect = look.reflect or 0,
 		clear = kind == "Glass",
 	}
+end
+
+-- snow --------------------------------------------------------------------------
+
+local ICICLES = 8 -- the most on one toy
+
+local function noise(x: number, y: number, z: number): number
+	local n = math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453
+	return n - math.floor(n)
+end
+
+local dressed: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+
+local function snowy(toy: any): any
+	local grid = VoxelGrid.new(toy)
+	local palette = table.clone(toy.palette)
+	local function entry(rgb: RGB, kind: string): number
+		table.insert(palette, { color = rgb, kind = kind })
+		return #palette
+	end
+	local white, shade, ice = entry(Winter.SNOW[1], "Snow"), entry(Winter.SNOW[3], "Snow"), entry(Winter.ICE[1], "Ice")
+	local blocks = {}
+	local function at(x: number, y: number, z: number): any
+		if x < 0 or y < 0 or z < 0 or x >= grid.gx or y >= grid.gy or z >= grid.gz then
+			return nil
+		end
+		return grid.cells[grid:key(x, y, z)]
+	end
+	local function put(x: number, y: number, z: number, p: number)
+		table.insert(blocks, { x, y, z, 1, 1, 1, p })
+	end
+	-- glass, lights and the Core stay bare
+	local function takes(v: any): boolean
+		local kind = toy.palette[v.p].kind
+		return kind ~= "Gem" and kind ~= "Glass" and kind ~= "Neon"
+	end
+	-- snow on whatever sees the sky, now and then slumping one voxel down a side of the same color
+	for x = 0, grid.gx - 1 do
+		for z = 0, grid.gz - 1 do
+			for y = grid.gy - 1, 0, -1 do
+				local v = at(x, y, z)
+				if v then
+					if takes(v) then
+						put(x, y, z, if noise(x, y, z) < 0.25 then shade else white)
+						local under = at(x, y - 1, z)
+						if under and under.p == v.p and noise(z, x, y) < 0.35
+							and not (at(x - 1, y - 1, z) and at(x + 1, y - 1, z) and at(x, y - 1, z - 1) and at(x, y - 1, z + 1)) then
+							put(x, y - 1, z, white)
+						end
+					end
+					break
+				end
+			end
+		end
+	end
+	-- icicles under ledges, only where nothing is behind them, so none hangs over a face (the front is -z)
+	local hung = 0
+	for y = grid.gy - 1, 3, -1 do
+		for x = 0, grid.gx - 1 do
+			for z = 0, grid.gz - 1 do
+				local v = at(x, y, z)
+				if v and hung < ICICLES and takes(v) and not at(x, y - 1, z) and not at(x, y - 2, z) and noise(y, z, x) < 0.3 then
+					local clear = true
+					for behind = z + 1, grid.gz - 1 do
+						clear = clear and at(x, y - 1, behind) == nil
+					end
+					if clear then
+						put(x, y - 1, z, ice)
+						hung += 1
+					end
+				end
+			end
+		end
+	end
+	for _, block in toy.blocks do
+		table.insert(blocks, block)
+	end
+	local out = table.clone(toy)
+	out.palette, out.blocks = palette, blocks
+	return out
+end
+
+-- The toy as it is drawn under a trait: the same table, or for a snowy look a copy with snow voxels in
+-- front of its blocks (VoxelGrid keeps the first). What it pays and how tough it is come from the plain toy.
+function Traits.dress(toy: any, traitId: string?): any
+	local trait = Traits.get(traitId)
+	if not (trait and trait.look.snow) then
+		return toy
+	end
+	if not dressed[toy] then
+		dressed[toy] = snowy(toy)
+	end
+	return dressed[toy]
 end
 
 return Traits

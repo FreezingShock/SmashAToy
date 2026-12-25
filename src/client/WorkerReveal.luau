@@ -13,7 +13,7 @@ local C = Theme.Colors
 
 local WorkerReveal = {}
 
--- `data` is the server's "rideDone": worker, first, working
+-- `data` is the server's "rideDone": worker, first, working, stations
 function WorkerReveal.show(s: any, data: any, current: () -> boolean)
 	local worker: Workers.Record = data.worker
 	local kind = Workers.kind(worker.kind) :: any
@@ -49,7 +49,9 @@ function WorkerReveal.show(s: any, data: any, current: () -> boolean)
 			stat(order[1]),
 			stat(order[2]),
 		},
-		note = if data.working then { text = "Already at work", icon = "friends" } else { text = "Waiting on the bench", icon = "friends" },
+		note = if data.working then { text = "Already at work", icon = "friends" } 
+			elseif data.stations == 0 then { text = "Build a Worker Station", icon = "friends" }
+			else { text = "Waiting on the bench", icon = "friends" },
 	}, current)
 end
 

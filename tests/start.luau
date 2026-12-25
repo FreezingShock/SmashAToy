@@ -11,7 +11,7 @@ end
 local Rules = Arcade.load("Rules")
 
 local data = Rules.newData()
-check(data.coins == 50 and data.toolLevels.hammer == 4 and data.upgrades.magnet == 3, "a new player starts ahead")
+check(data.coins == 500 and data.toolLevels.hammer == 4 and data.upgrades.magnet == 3, "a new player starts ahead")
 check(Rules.neverPlayed(data), "and still counts as never played")
 check(Rules.spent(data, Economy) == 0, "starting levels were not paid for")
 check(Rules.storeStage(data, { 1 }) == 0, "and do not decorate the store")
@@ -91,7 +91,7 @@ end
 
 -- a new ProfileStore profile is {}, not nil
 local joined = Rules.load({}, Economy)
-check(joined.coins == 50 and Rules.neverPlayed(joined), "an empty profile begins as a new player")
+check(joined.coins == 500 and Rules.neverPlayed(joined), "an empty profile begins as a new player")
 check(Rules.load({ version = Rules.VERSION, coins = 0, starter = true }, Economy).coins == 0, "a player who has started is not topped up")
 
 local old = Rules.load({ version = Rules.VERSION, coins = 7, toolLevels = { hammer = 1 }, upgrades = { magnet = 1 } }, Economy)
@@ -111,7 +111,7 @@ ToyPad.set = function(s, ...)
 end
 local game = Arcade.start()
 game.enter()
-check(game.last.state.coins == 50 and game.last.state.pad ~= nil, "a new player joins with coins and a toy")
+check(game.last.state.coins == 500 and game.last.state.pad ~= nil, "a new player joins with coins and a toy")
 
 -- the first toy's parts fly into the bag by themselves, Core and all, from across the Arcade
 game.rootPart.CFrame = roblox.CFrame.new(game.find("PadTop").Position + roblox.Vector3.new(0, 2, 30))
@@ -120,5 +120,17 @@ Mock.step(1)
 check(session.data.bagVoxels == 0, "not while the break is still being shown")
 Mock.step(5)
 check(session.data.bagVoxels > 0 and select(1, Loose.drain(session.player)) == 0, "the first toy's Core is not collected for a new player")
+
+-- and the first sale takes no button: walking up to the counter is enough; later sales still ask
+local sellPoint = game.find("SellPoint")
+check(not session.data.sold and session.data.bagValue >= 1, "parts to sell and nothing sold yet")
+local before = session.data.coins
+game.goTo(sellPoint.Position)
+Mock.step(0.5)
+check(session.data.sold and session.data.coins > before and session.data.bagVoxels == 0, "walking up to the counter makes the first sale")
+session.data.bagVoxels, session.data.bagValue = 10, 10
+before = session.data.coins
+Mock.step(0.5)
+check(session.data.coins == before and session.data.bagVoxels == 10, "the second sale waits for the button")
 
 Arcade.done("starting kit")

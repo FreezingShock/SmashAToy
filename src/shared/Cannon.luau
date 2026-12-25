@@ -35,7 +35,7 @@ Cannon.Step = STEP
 -- the toys ------------------------------------------------------------------------------------------
 
 local anyTrait = 0
-for _, trait in Traits.List do
+for _, trait in Traits.Always do
 	anyTrait += 1 / trait.oneIn
 end
 
@@ -45,16 +45,37 @@ function Cannon.traitChance(economy: any, row: number, luck: number?): number
 	return if times then math.min(1, anyTrait * times * (luck or 1)) else 1
 end
 
+-- the chance of one trait for a toy in this row. A season's trait comes on top of the others, as often
+-- as on any machine, and not in a row where every toy has a trait anyway
+function Cannon.chanceOf(economy: any, row: number, trait: Traits.Trait, luck: number?): number
+	local share = Cannon.traitChance(economy, row, luck)
+	if not trait.season then
+		return share * Drop.starChance(trait)
+	end
+	return if Traits.inSeason(trait) then math.min(1 - share, (luck or 1) / trait.oneIn) else 0
+end
+
 -- a trait for a toy in this row, or none
 local function rollTrait(economy: any, row: number, roll: number, luck: number?): string?
 	local share = Cannon.traitChance(economy, row, luck)
-	for _, trait in Traits.List do
+	for _, trait in Traits.Always do
 		roll -= share * Drop.starChance(trait)
 		if roll < 0 then
 			return trait.id
 		end
 	end
-	return if share == 1 then Traits.List[1].id else nil
+	if share == 1 then
+		return Traits.Always[1].id
+	end
+	for _, trait in Traits.List do
+		if trait.season then
+			roll -= Cannon.chanceOf(economy, row, trait, luck)
+			if roll < 0 then
+				return trait.id
+			end
+		end
+	end
+	return nil
 end
 
 -- a toy for every place, from the picks of the pool (Pool.picks); those above the machine's rarity `tier`
@@ -72,8 +93,17 @@ function Cannon.fill(economy: any, picks: { Pool.Pick }, tier: number, random: (
 			local _, size = Traits.roll(random)
 			local first = if index % 2 == 1 then 0.25 else 0.75
 			local trait = rollTrait(economy, index, random(), luck)
-			local share = Cannon.traitChance(economy, index, luck)
-			local traitShare = if trait then share * Drop.starChance(Traits.get(trait) :: Traits.Trait) else 1 - share
+			local traitShare
+			if trait then
+				traitShare = Cannon.chanceOf(economy, index, Traits.get(trait) :: Traits.Trait, luck)
+			else
+				traitShare = 1 - Cannon.traitChance(economy, index, luck)
+				for _, other in Traits.List do
+					if other.season then
+						traitShare -= Cannon.chanceOf(economy, index, other, luck)
+					end
+				end
+			end
 			table.insert(out, { id = pick.id, trait = trait, size = size, row = index, rarity = pick.rarity, new = pick.new,
 				chance = pick.share / 100 / pick.of * traitShare * Pool.sizeShare(size),
 				x = Cannon.Half * (2 * (i - 1 + first) / row.count - 1) })

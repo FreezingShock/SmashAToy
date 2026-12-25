@@ -16,7 +16,7 @@ The second machine that gives toys: a capsule falls through a board of pegs into
 
 ## How a drop works
 
-0. The capsule goes from its stand into the glass tube (`Insert`, see the claw card).
+0. The capsule goes from where it floats into the glass tube (`Insert`, see the claw card).
 1. The chute sweeps from wall to wall. A click, or 14 seconds, lets go right there; the first bounce is on the nearest peg or wall.
 2. The player's [dice](dice.md) roll. Bad: a gust left or right, or all toys one cup over. Good: two more gold pegs, one more push. The rare rolls change every toy in the cups, and a twin opens the cup beside the winning one too.
 3. Eight bounces, three seconds. A push left or right as the ring closes decides that bounce; three pushes a drop, more from the dice.
@@ -32,7 +32,7 @@ The server rolls everything as the chute stops and sends it. The client works ou
 - Star cups are on the walls, so the toys and the boards behind them move together when a die moves the cups.
 - Leaving, dying or a shutdown after the dice are known lands the capsule without pushes (`DropGame.leave`). A refund there was a free new draw.
 - Toys a worker breaks in its own zone make no capsules, or they would pile up while nobody plays.
-- Played from the stand beside it (`src/server/PlayStand.luau`, claw card): PLAY (E) starts at once, ODDS (F, D-pad down) opens the window. A later "how many" picker goes in the menu's Plays card (`src/client/OddsWindow.luau`).
+- Played at the machine (`src/server/PlayPrompts.luau`, claw card), upgraded at the stand beside it: PLAY (E) starts at once, ODDS (F, D-pad down) opens the window. A later "how many" picker goes in the menu's Plays card (`src/client/OddsWindow.luau`).
 
 ## Gaps
 

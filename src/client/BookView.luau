@@ -2,6 +2,7 @@
 -- page). The thing itself turning, its name, labels and one button, then whatever the page adds, then its
 -- numbers, large. The layout follows the size: wide enough, the name goes beside the picture, else under it.
 -- What does not fit scrolls. BOOK pages use `beside`, which narrows the page's list; other windows use `new`.
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local BookPage = require(script.Parent.BookPage)
 local BookParts = require(script.Parent.BookParts)
@@ -83,6 +84,7 @@ function BookView.new(parent: Instance, compact: boolean, position: UDim2, size:
 	local shut = Ui.button({ parent = plate.root, face = "violet", text = "BACK", glow = false, size = UDim2.fromOffset(L.back.X, L.back.Y),
 		position = UDim2.fromOffset(L.block * 2 + 3, L.block * 2 + 3), textSize = if compact then 14 else 19 }, on.back)
 	shut.root.Name, shut.root.ZIndex = "Back", 8
+	Controls.badge(shut, "back", { press = on.back, corner = "topRight", scale = 0.75 })
 
 	local changed = Panels.changes()
 	local press: (() -> ())? = nil

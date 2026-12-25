@@ -95,6 +95,7 @@ local function press(id: string, name: string)
 	Mock.step(0.1)
 	walkAway(id)
 end
+Mock.require(Arcade.server:FindFirstChild("World")).furnishAll() -- a free room is bare
 -- all six stand in every room, and are built where the player is
 local size = 0
 for _, id in Economy.GearOrder do
@@ -123,6 +124,39 @@ for _, id in Economy.GearOrder do
 end
 check(size == 6, "six gear upgrades")
 
+-- Roblox leaves out what lies wholly outside a billboard, so on every screen the whole card is inside its own (seen
+-- live at 1080p: no keys and no step count)
+do
+	local lens, id = Mock.workspace.CurrentCamera, Economy.GearOrder[1]
+	local was, view = lens.CFrame, lens.ViewportSize
+	for _, wide in { view, roblox.Vector2.new(1920, 1080), roblox.Vector2.new(3840, 2160), roblox.Vector2.new(1024, 768), view } do
+		lens.ViewportSize = wide
+		Mock.step(1)
+		walkUp(id)
+		Mock.step(0.5)
+		local at = stand(id).PromptPoint.Position
+		for _, degrees in { 0, 40, -40 } do
+			for _ = 1, 20 do
+				lens.CFrame = roblox.CFrame.lookAt(at + roblox.Vector3.new(0, 4, 12), at) * roblox.CFrame.Angles(0, -math.rad(degrees), 0)
+				Mock.step(0.05)
+			end
+			local root = card()
+			local gui, face, zoom = root.Parent, root:FindFirstChild("Card"), root:FindFirstChildOfClass("UIScale").Scale
+			for _, axis in { "X", "Y" } do
+				local reach = (math.abs(face.Position[axis].Offset) + root.Size[axis].Offset / 2 + 40) * zoom
+				check(reach <= gui.Size[axis].Offset / 2, `{wide.X} wide, turned {degrees}: the card reaches {reach}, its billboard {gui.Size[axis].Offset / 2}`)
+			end
+			check(face:FindFirstChild("BuyKey", true) and face:FindFirstChild("Steps", true).Text ~= "", "with its key and its count")
+		end
+		local guide = game.gui:FindFirstChild("Next", true)
+		check(guide and not guide.Visible, "the guide card makes room")
+		walkAway(id)
+		Mock.step(0.5)
+		check(guide.Visible or not Mock.require(Arcade.client:FindFirstChild("Settings")).on("guide"), "and comes back after")
+	end
+	lens.CFrame = was
+end
+
 -- a stand at either edge of the screen: its card stays off the menu buttons and the tickets (seen in Studio)
 do
 	local lens, id = Mock.workspace.CurrentCamera, Economy.GearOrder[1]
@@ -135,12 +169,39 @@ do
 			lens.CFrame = eye
 			Mock.step(0.05)
 		end
+		-- it hangs in the world, so where it is on the screen is worked out as Roblox would
 		local root = card()
-		local edge = root.Position.X.Offset - root.Size.X.Offset / 2
+		local gui, face = root.Parent, root:FindFirstChild("Card")
+		check(gui.ClassName == "BillboardGui" and gui.Adornee == stand(id).PromptPoint, "it faces the camera at its thing, as every prompt does")
+		local hung = lens:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace + eye.RightVector * gui.StudsOffset.X)
+		local size = root.Size
+		local x, y = hung.X + face.Position.X.Offset, hung.Y + face.Position.Y.Offset
+		local edge = x - size.X.Offset / 2 + 4 -- it sways
 		check(edge > Mock.require(Arcade.client:FindFirstChild("Hud")).menuEdge(), `turned {degrees}: the card's left edge is at {edge}`)
 		local across, down = Mock.require(Arcade.client:FindFirstChild("Hud")).purseEdge()
-		local top = root.Position.Y.Offset - root.Size.Y.Offset
-		check(edge + root.Size.X.Offset <= 1280 - across or top >= down, `turned {degrees}: the card's top is at {top}`)
+		local top = y - size.Y.Offset / 2
+		check(edge + size.X.Offset - 8 <= 1280 - across or top >= down - 1, `turned {degrees}: the card's top is at {top}`)
+		local wide, high = Mock.require(Arcade.client:FindFirstChild("Leaderboard")).reach()
+		check(edge + size.X.Offset - 8 <= 1280 - wide or y + size.Y.Offset / 2 <= 720 - high + 1, `turned {degrees}: it stands over the player list`)
+		-- its pointer is on the side its thing is on
+		local tail = face:FindFirstChild("Tail")
+		check((tail.Position.X.Scale == 0) == (gui.StudsOffset.X > 0) and tail.Position.Y.Scale == 0.5, `turned {degrees}: its pointer is on the side of the thing`)
+	end
+	-- walking off and straight back turns the same card round
+	local same = card()
+	prompts.PromptHidden:Fire(stand(id).PromptPoint.GearBuy)
+	Mock.step(0.08)
+	check(card() == same, "it takes a moment to leave")
+	prompts.PromptShown:Fire(stand(id).PromptPoint.GearBuy, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(0.6)
+	check(card() == same, "walking back brings the same card back")
+	local kept = {}
+	for _, d in same:GetDescendants() do
+		kept[d] = true
+	end
+	Mock.step(0.5)
+	for _, d in card():GetDescendants() do
+		check(kept[d], "nothing is built again while it waits")
 	end
 	lens.CFrame = was
 	walkAway(id)
@@ -168,7 +229,7 @@ local function level(id: string): number
 end
 rich(magnet[level("magnet") + 1] - 1)
 walkUp("magnet")
-check(string.find(words(), "| 1 COINS TO GO", 1, true), "short of coins, it says how many are left: " .. words())
+check(string.find(words(), "NEED 1 MORE", 1, true), "short of coins, it says how many are left: " .. words())
 rich(magnet[level("magnet") + 1] + 5)
 check(not part("Saving"), "and stops saying it once they are there")
 local before = level("magnet")
@@ -339,9 +400,7 @@ prompts.PromptHidden:Fire(other.PromptPoint.GearBuy)
 -- and an empty room starts over
 game.players.PlayerRemoving:Fire(player)
 Mock.step(1)
-for _, id in Economy.GearOrder do
-	check(stand(id):GetAttribute("Level") == 0, id .. " goes back when its owner leaves")
-end
+check(not plot:FindFirstChild("GearStands"), "the gear goes with its owner")
 
 -- Roblox drops an Instance from a weak table while it still stands in the world, and the plates went
 -- with it. The mock keeps it, so look for the pattern itself: no server code may key one by Instance.

@@ -32,8 +32,8 @@ check(not session().plot.machine:GetAttribute("Rainbow") and not string.find(ses
 
 -- what the server multiplies by before and after each one. Checkout.perk is what hits, magnet and signs ask.
 local gives = {
-	double_coins = { sell = 2 }, vip = { sell = 1.25, power = 1.25, sign = 2, arch = 2 }, titan_arms = { power = 1.5 }, quick_fuse = { recharge = 0.5 },
-	mega_magnet = { reach = 3 }, confetti_smash = { confetti = 2 }, rainbow_claw = { rainbow = 2 }, unlimited_bag = {}, -- its bag: tests/pass_effects
+	double_coins = { sell = 2 }, vip = { sell = 1.5, power = 1.5, sign = 2, arch = 2 }, titan_arms = { power = 2 }, quick_fuse = { recharge = 0.3 },
+	mega_magnet = { reach = 5 }, confetti_smash = { confetti = 2 }, rainbow_claw = { rainbow = 2 }, unlimited_bag = {}, -- its bag: tests/pass_effects
 	roll_anywhere = { anywhere = 2 },
 }
 local plain = 1 + Sales.saleBonus(session())
@@ -65,7 +65,7 @@ table.clear(session().passes)
 Checkout.cart(session(), { "double_coins", "vip" })
 Mock.step(6)
 check(session().passes.double_coins and session().passes.vip and not session().cart, "the cart buys passes one after another")
-check(math.abs(Checkout.perk(session(), "sell") - 2.25) < 1e-6, "and their bonuses add up")
+check(math.abs(Checkout.perk(session(), "sell") - 2.5) < 1e-6, "and their bonuses add up")
 
 -- coming back asks again, so a test purchase ends with the visit
 game.players.PlayerRemoving:Fire(game.player)

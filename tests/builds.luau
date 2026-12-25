@@ -10,7 +10,7 @@ local V = roblox.Vector3
 local check, load = Arcade.check, Arcade.load
 local Economy = Mock.require(Arcade.shared:FindFirstChild("Economy"))
 Economy.Start.built = Mock.newPlayer.built -- the suites' player has everything; this one starts empty
-Economy.Start.coins = 100
+Economy.Start.coins = 1000
 local Builds, BuildIcons, BuildShow, Rules, Cannon, Layout =
 	load("Builds"), load("BuildIcons"), load("BuildShow"), load("Rules"), load("Cannon"), load("MapLayout")
 
@@ -42,8 +42,8 @@ check(#vip == 2 and vip[1] == "arch" and vip[2] == "stand", "the Golden Arch and
 local data = Rules.newData()
 check(data.built.pad and data.built.sell and not data.built.claw, "a new player has the smash zone and the sell stand")
 check(#Builds.offers(data) == 1 and Builds.offers(data)[1].id == "claw", "the first button is the claw machine")
-data.coins = 20
-check(Builds.view(data, "claw", false).state == "ready" and Builds.price(data, "claw") == 20, "nobody is stuck without a claw machine")
+data.coins = 200
+check(Builds.view(data, "claw", false).state == "ready" and Builds.price(data, "claw") == 200, "nobody is stuck without a claw machine")
 data.coins = 0
 check(Builds.ready(data, "claw", false), "not even at zero")
 data.coins = 1e9
@@ -88,6 +88,37 @@ check(Builds.stations(data) == 4 and Builds.stations({ built = { zone1 = true } 
 check(Rules.sanitize({ coins = 5 }, Economy).built.zone4 and Rules.sanitize({ coins = 5 }, Economy).built.claw, "a save from before the buttons keeps its Arcade")
 check(not Rules.sanitize({ coins = 5 }, Economy).built.arch, "but not an arch it did not have")
 check(not Rules.sanitize({ coins = 5, built = { pad = true } }, Economy).built.claw, "a newer save keeps what it had")
+
+-- a station fills itself from the bench, best first
+do
+	local Workers = load("Workers")
+	local room = Rules.newData()
+	room.built.chute = true
+	local first = Workers.add(room, { kind = "sweeper", name = "Dot", level = 1, stars = 1, look = 1 })
+	local best = Workers.add(room, { kind = "king", name = "Rex", level = 1, stars = 3, look = 1 })
+	check(#room.crew == 0, "nobody works before a station stands")
+	room.built.zone1 = true
+	local started = Workers.fillStations(room)
+	check(#started == 1 and Workers.working(room, best) and not Workers.working(room, first), "the best one starts at it")
+	room.built.zone2 = true
+	check(#Workers.fillStations(room) == 1 and Workers.working(room, first), "the next station takes the next one")
+	check(#Workers.fillStations(room) == 0, "and a full crew stays as it is")
+
+	-- a save stuck with a station and an empty crew starts working when it loads
+	local saved = { version = Rules.VERSION, coins = 0, built = { chute = true, zone1 = true }, workers = room.workers, crew = {} }
+	check(#Rules.load(saved, Economy).crew == 1, "an empty station fills on joining")
+
+	-- a player who takes everyone off keeps it that way, until a station or a new worker
+	for _, uid in table.clone(room.crew) do
+		Workers.unequip(room, uid)
+	end
+	check(room.crewOff, "an emptied crew is remembered")
+	saved.crewOff = true
+	check(#Rules.load(saved, Economy).crew == 0, "and joining leaves it empty")
+	check(#Workers.fillStations(room, 0) == 0, "buying anything else takes nobody on")
+	room.built.zone3 = true
+	check(#Workers.fillStations(room, 1) == 1 and not room.crewOff, "a new station takes on one")
+end
 
 -- the tiles fill each block exactly
 local CF = roblox.CFrame
@@ -151,7 +182,7 @@ off, all = hidden(plot.Bay.Deck)
 check(off == all, "a new player's smash zone waits for PLAY")
 for _, room in Mock.workspace.Factories:GetChildren() do
 	if room ~= plot and string.match(room.Name, "^Plot") and room:GetAttribute("Owner") == nil then
-		check(select(1, hidden(room.ClawMachine)) == 0, "a free room shows everything")
+		check(not room:FindFirstChild("ClawMachine") and select(1, hidden(room.Shell)) == 0, "a free room holds no machines, and shows what it has")
 		break
 	end
 end
@@ -190,7 +221,7 @@ local function standOn(id: string)
 	Mock.step(0.5)
 end
 local toServer = game.toServer
-saved.coins = 60
+saved.coins = 600
 check(not BuildPads.allows(session, "play", nil), "the claw cannot be played before it stands")
 game.goTo((origin * roblox.CFrame.new(-34, 1, 20)).Position)
 Mock.step(1.5)
@@ -201,7 +232,7 @@ do
 	game.goTo((origin * roblox.CFrame.new(at[1] + 2.6, 1, at[2])).Position)
 	Mock.step(0.1)
 end
-check(saved.built.claw and saved.coins == 10, `stepping on it buys it at once, {saved.coins} coins left`)
+check(saved.built.claw and saved.coins == 100, `stepping on it buys it at once, {saved.coins} coins left`)
 check(not Unbuilt.stands(plot, "claw"), "it is on its way")
 Mock.step(1)
 check(pieces() > 60, `voxels fly, {pieces()}`)
@@ -279,7 +310,7 @@ do
 end
 
 standOn("bench")
-check(not saved.built.bench and saved.coins == 10, "a red button takes nothing")
+check(not saved.built.bench and saved.coins == 100, "a red button takes nothing")
 check(string.find(game.texts(), "TO GO"), "and says how much is missing")
 saved.coins = 1e6
 session.dirty = true

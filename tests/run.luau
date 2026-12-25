@@ -24,7 +24,7 @@ check(humanoid.WalkSpeed == 0, "the player stands still during the tour")
 buttonNamed("^ PLAY$").Activated:Fire()
 check(not findButton("^ PLAY$"), "a closing screen stops answering at once")
 Mock.step(0.5)
-check(not string.find(texts(), "NOW SHOWING", 1, true), "PLAY closes the main menu")
+check(not string.find(texts(), "CHANGELOG", 1, true), "PLAY closes the main menu")
 check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Scriptable, "the camera is still flying into the character")
 check(humanoid.WalkSpeed == 0, "who stands still until it lands")
 Mock.step(0.8)
@@ -50,7 +50,7 @@ local starter = coins()
 local whole = Economy.ToyTiers[1].value * (1 + Economy.CoreShare * (Economy.CoreBonus - 1))
 check(starter >= whole - 1 and starter <= whole + 1, "starter toy pays its value, got " .. starter)
 
-local fee = Economy.ToyTiers[1].playCost
+local fee = load("Pool").price(Economy, 1, 1) -- a play of the first machine
 local first = play(1)
 check(first.state.toy.power > 0, "the toy on the pad carries its breaking power")
 check(first.result.grade == "Mint", "the picked toy with no push is dead centre, got " .. first.result.grade)
@@ -58,8 +58,13 @@ check(coins() == starter - fee, "a play costs coins")
 check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
 check(first.result.won == 1 and first.result.bonus > 0, "first win announces the bonus")
 
+-- a charm in this toy's Core would pay on top of it (tests/charms), so none is found here
+local Charms = Mock.require(Arcade.shared:FindFirstChild("Economy")).Charms
+local charmChance = Charms.chance
+Charms.chance = 0
 smashAll()
 collectAll()
+Charms.chance = charmChance
 local earned = coins()
 -- a first toy is worth its own rarity's value at the Mint grade (a new player's machine can drop one above it), plus
 -- the bonus of the toy just won
@@ -162,6 +167,7 @@ buttonNamed("^ PLAY$").Activated:Fire()
 Mock.step(0.5)
 goTo(V.new(0, 3, 0))
 buttonNamed("ODDS").Activated:Fire()
+Mock.step(0.3) -- what a section writes itself comes a frame at a time
 check(string.find(texts(), "Lucky Play after", 1, true), "ODDS counts to the Lucky Play")
 table.clear(last)
 buttonNamed("^ PLAY %d").Activated:Fire()
@@ -185,7 +191,7 @@ collectAll()
 
 -- the book: what has been found, claiming and the screen ---------------------
 do
-	goTo(find("PromptPoint").Position)
+	goTo(plot.ClawMachine:FindFirstChild("PromptPoint", true).Position)
 	Mock.step(0.5)
 	check(last.state.seen.claw_machine, "standing at the claw machine adds it to the book")
 	-- the rarity machines are found on the claw itself, as it is upgraded
@@ -206,6 +212,7 @@ do
 	click("Set_toys:Divine")
 	check(string.find(texts(), "0/8", 1, true), "a side button goes to its rarity")
 	buttonNamed("TOOLS").Activated:Fire()
+	Mock.step(0.5) -- cards out of sight are built over the next frames
 	click("Entry_nuke")
 	check(findButton("GET IT"), "a locked tool points to UPGRADES")
 	buttonNamed("MACHINES").Activated:Fire()
@@ -227,7 +234,7 @@ check(#toyFolder:GetDescendants() == before, "server rejects out-of-reach swings
 
 -- the save tests below want a bat and a nuke owned (every tool is tried in the arsenal suites)
 rejoin(function(data)
-	data.coins = 1000000
+	data.coins = 1e9
 end)
 for _, id in { "bat", "nuke" } do
 	toServer:FireServer("buyTool", id)

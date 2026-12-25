@@ -16,9 +16,9 @@ local sessions, send = Sessions.all, Sessions.send
 
 local Doors = {}
 
-function Doors.open(plots: { World.Plot }, hall: any)
+function Doors.open(hall: any)
 	-- what each room's prompts do
-	for _, plot in plots do
+	World.whenFurnished(function(plot: World.Plot)
 		ClawUpgrade.reset(plot)
 		DropUpgrade.reset(plot)
 		CannonUpgrade.reset(plot)
@@ -38,18 +38,18 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				Sales.sell(session, (plot.prompts.sell.Parent :: BasePart).Position)
 			end
 		end)
-		-- a play stand: its first button plays at once, its second opens the machine's ODDS window
+		-- a toy machine: its first button plays at once, its second opens its ODDS window
 		for play, message in { claw = "openMachine", drop = "openDrop", cannon = "openCannon" } do
 			plot.prompts[play].Triggered:Connect(function(player)
 				local session = owner(player)
 				if session and not session.game then
-					send(player, "playStand", { play = play })
+					send(player, "playMachine", { play = play })
 				end
 			end)
 			plot.prompts[play .. "Odds"].Triggered:Connect(function(player)
 				local session = owner(player)
 				if session and not session.game then
-					send(player, message) -- the cannon's stand is only there once it is built
+					send(player, message) -- the cannon can only be reached once it is built
 				end
 			end)
 		end
@@ -83,7 +83,7 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				send(player, "openRebirth")
 			end
 		end)
-	end
+	end)
 
 	-- the walk-in shops: the counter opens the buy screen; a stand and the BUY MAX station buy right there
 	for _, offer in hall.shopOffers do

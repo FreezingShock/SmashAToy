@@ -9,6 +9,7 @@ local Drop = require(Shared.Drop)
 local Coop = require(Shared.Coop)
 local Economy = require(Shared.Economy)
 local Keepers = require(Shared.Keepers)
+local Loadout = require(Shared.Loadout)
 local Layout = require(Shared.MapLayout)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
@@ -192,6 +193,9 @@ function ToyPad.set(session: Session, toy: any, mult: number, removed: number, t
 	local pace = if keeper then nil else Starter.pace(session.data, toy)
 	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size) * Pool.ease(Economy, tier, session.data.tier), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, number = number or given,
 		first = pace == "first", pace = pace, keeper = keeper }
+	if not keeper and not pace then
+		Loadout.saw(session.data, session.padInfo.power)
+	end
 	-- restore a half-smashed toy by taking the same number of voxels off the top
 	local paid = removed
 	removed = math.min(removed, view.grid.total - view.grid.coreTotal - 1)

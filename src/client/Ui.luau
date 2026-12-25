@@ -113,6 +113,20 @@ function Ui.number(n: number): string
 	end
 end
 
+-- a price for a button's small plate: millions and hundreds of thousands are cut short, rounded up so
+-- the plate never says less than it costs (the big price above has every figure)
+function Ui.short(price: number): string
+	for _, step in { { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
+		local size = step[1] :: number
+		if price >= size and price >= 1e5 then
+			local tenths = math.ceil(price / size * 10)
+			local text = if tenths >= 1000 or tenths % 10 == 0 then tostring(math.ceil(tenths / 10)) else `{tenths // 10}.{tenths % 10}`
+			return text .. (step[2] :: string)
+		end
+	end
+	return Ui.number(price)
+end
+
 -- a card's drawn rim, tinted; a plain border until the picture is uploaded. Returns a setter for its color.
 function Ui.rim(parent: GuiObject, color: Color3): (Color3) -> ()
 	if Art.ready("card") then

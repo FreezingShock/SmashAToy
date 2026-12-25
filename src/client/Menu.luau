@@ -5,7 +5,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"))
+local Tour = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Tour"))
 
+local KeyControls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Changelog = require(script.Parent.Changelog)
@@ -30,6 +32,7 @@ local SHELVES = {
 		{ id = "prizes", text = "ODDS", face = "cyan", icon = "claw", opens = "machine" },
 		{ id = "items", text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
 		{ id = "book", text = "BOOK", face = "violet", icon = "book", opens = "book" },
+		{ id = "rewards", text = "REWARDS", face = "mint", icon = "gift", opens = "rewards" },
 	} },
 }
 
@@ -53,7 +56,7 @@ type Piece = { thing: GuiObject, away: Vector2?, from: number?, after: number }
 export type Controls = {
 	screen: Panorama.Screen,
 	show: (boolean) -> (), -- false while a window is over the title
-	update: (state: any, buys: number, rewards: number) -> (),
+	update: (state: any, buys: number, books: number) -> (),
 	select: () -> (), -- hands a gamepad the PLAY button
 	leave: () -> (), -- PLAY: the pieces fly off, the shade lifts, and the title is gone
 }
@@ -158,30 +161,74 @@ local function shelf(parent: Instance, compact: boolean, order: number, info: an
 	return card
 end
 
--- the corner sign that says which part of the arcade is on show
+-- the picture and color of each stop of the camera tour (shared/Tour), by its name
+local STOPS = {
+	["ARCADE HALL"] = { "map", "cyan" },
+	["CLAW MACHINE"] = { "claw", "pink" },
+	["THE GREAT TREE"] = { "star", "mint" },
+	["THE BIG SMASH"] = { "hammer", "orange" },
+	["TOOL SHOP"] = { "shop", "violet" },
+	["SMASH PAD"] = { "power", "orange" },
+	["YOUR ARCADE"] = { "room", "lime" },
+}
+
+-- the corner card that says which part of the arcade is on show: its picture, its name on a band in its
+-- color, and a block for each stop, the one showing filling as the camera moves
 local function sign(parent: Instance, compact: boolean): (number, number, string) -> ()
+	local width, height = if compact then 176 else 284, if compact then 42 else 64
+	local tile = height
 	local holder = Ui.clear({ Name = "NowShowing",
 		Position = UDim2.fromOffset(if compact then 16 else 36, if compact then 62 else 76),
-		Size = UDim2.fromOffset(if compact then 170 else 300, if compact then 46 else 72), Parent = parent })
-	Ui.text({ Size = UDim2.new(1, 0, 0, 14), FontFace = Theme.Fonts.hint, TextSize = if compact then 10 else 14, TextColor3 = C.cream,
-		TextXAlignment = Enum.TextXAlignment.Left, Text = "NOW SHOWING", Parent = holder })
-	local name = Ui.text({ Position = UDim2.fromOffset(0, if compact then 13 else 18), Size = UDim2.new(1, 0, 0, if compact then 20 else 34),
-		FontFace = Theme.Fonts.heading, TextSize = if compact then 15 else 28, TextXAlignment = Enum.TextXAlignment.Left,
-		TextWrapped = false, Text = "", Parent = holder })
-	Theme.neon(name, C.blue)
-	local dots = Ui.clear({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 8), Parent = holder })
+		Size = UDim2.fromOffset(width, height), Parent = parent })
+	local card, rim = Ui.card({ Name = "Card", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, Parent = holder }, C.gold)
+	local band = Ui.box({ Name = "Band", Position = UDim2.fromOffset(tile - 8, 4), Size = UDim2.new(1, -tile + 4, 0, height - (if compact then 18 else 26)),
+		BackgroundColor3 = C.text, ZIndex = 2, Parent = card })
+	local shade = Theme.gradient(band, { C.text, C.text })
+	local name = Ui.text({ Name = "Place", Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -18, 1, 0), FontFace = Theme.Fonts.button,
+		TextSize = if compact then 15 else 23, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd, Text = "", ZIndex = 3, Parent = band })
+	Theme.outline(name)
+	local picture = Ui.clear({ Name = "Picture", Position = UDim2.fromOffset(-4, -6), Size = UDim2.fromOffset(tile + 6, tile + 6), ZIndex = 4, Parent = card })
+	local dots = Ui.clear({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, tile + 8, 1, if compact then -4 else -8),
+		Size = UDim2.new(1, -tile - 10, 0, if compact then 6 else 9), ZIndex = 2, Parent = card })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
-		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if compact then 4 else 6), Parent = dots })
+		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if compact then 3 else 5), Parent = dots })
 	local lights: { Frame } = {}
+	local shown: GuiObject? = nil
 	return function(at: number, count: number, title: string)
+		local stop = STOPS[title] or { "map", "cyan" }
+		local face = Theme.Faces[stop[2]]
+		rim(face[1])
+		shade.Color = ColorSequence.new(face[1]:Lerp(face[3], 0.35), face[3])
+		name.Text = title
+		if shown then
+			shown:Destroy()
+		end
+		local icon = Icons.new(stop[1], tile + 4, picture)
+		icon.ZIndex = 4
+		shown = icon
 		while #lights < count do
-			table.insert(lights, Ui.box({ Size = UDim2.fromOffset(6, 6), LayoutOrder = #lights, Parent = dots }))
+			local light = Ui.box({ Size = UDim2.fromOffset(6, 6), LayoutOrder = #lights, BackgroundColor3 = C.edge, Parent = dots })
+			Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, Parent = light })
+			table.insert(lights, light)
 		end
 		for i, light in lights do
-			light.BackgroundColor3 = if i == at then C.gold else C.edge
-			light.Size = if i == at then UDim2.fromOffset(16, 6) else UDim2.fromOffset(6, 6)
+			local here = i == at
+			light.Size = UDim2.fromOffset(if here then (if compact then 24 else 36) else (if compact then 6 else 9), if compact then 6 else 9)
+			local fill = light:FindFirstChild("Fill") :: Frame
+			fill.Visible = here
+			if here then
+				-- the block fills while the camera makes its move, and the name slides in with the new view
+				fill.Size = UDim2.fromScale(if Anim.reduced() then 1 else 0, 1)
+				if not Anim.reduced() then
+					Anim.tween(fill, Tour.Seconds, { Size = UDim2.fromScale(1, 1) })
+					name.Position = UDim2.fromOffset(width, 0)
+					Anim.tween(name, 0.35, { Position = UDim2.fromOffset(14, 0) })
+					Anim.wiggle(icon)
+				end
+			end
 		end
-		name.Text = title
+		band.ClipsDescendants = true
 	end
 end
 
@@ -210,6 +257,9 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 		choose("play")
 	end)
 	play.root.Name = "Title_play"
+	KeyControls.badge(play, "action", { press = function()
+		choose("play")
+	end })
 	Tooltip.attach(play.root, Tips.play)
 	Anim.sway(play.body, 1, 1.8)
 
@@ -250,6 +300,15 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 		table.insert(arriving, button.body)
 		table.insert(pieces, { thing = button.root, away = Vector2.new(0, 300), after = i * 0.02 })
 	end
+
+	-- NEW on the changelog's button until this update's news was seen
+	local news = holders.changelog
+	local fresh = Ui.box({ Name = "NewTag", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 2),
+		Size = UDim2.fromOffset(if compact then 44 else 58, if compact then 20 else 26), BackgroundColor3 = C.red, Rotation = 8,
+		Visible = false, ZIndex = 6, Parent = news }, 6)
+	Ui.border(fresh, 2)
+	Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 14 else 19, Text = "NEW",
+		TextWrapped = false, ZIndex = 7, Parent = fresh })
 
 	-- top right: the coins; under the logo's left, which part of the arcade is on show
 	local wallet = Ui.clear({ Name = "Wallet", AnchorPoint = Vector2.new(1, 0),
@@ -314,7 +373,7 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 				end
 			end
 		end,
-		update = function(state: any, buys: number, rewards: number)
+		update = function(state: any, buys: number, books: number)
 			if not known and not newcomer(state) then
 				known = true
 				slim(false)
@@ -322,7 +381,10 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 			pill.Visible = true
 			Ui.setCoins(coins, state.coins)
 			badges.upgrades(if buys > 0 then tostring(buys) else nil)
-			badges.book(if rewards > 0 then tostring(rewards) else nil)
+			badges.book(if books > 0 then tostring(books) else nil)
+			local ready = if state.rewards then state.rewards.ready else 0
+			badges.rewards(if ready > 0 then tostring(ready) else nil)
+			fresh.Visible = state.news == true
 		end,
 		select = function()
 			Ui.select(play.root)

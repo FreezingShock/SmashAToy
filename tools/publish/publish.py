@@ -116,32 +116,40 @@ def studio_result(commit):
     return "none"
 
 
-def gate():
-    commit = os.environ["COMMIT"]
-    if not re.fullmatch(r"[0-9a-f]{40}", commit):
-        raise Refused("give the commit as its full 40 character id")
-    settings = target()
+def published():
+    """(commit, version) of what is live, as far as the tags know."""
     tags = []
     for line in git("for-each-ref", "--format=%(refname:short) %(*objectname) %(objectname)",
                     "refs/tags/published").stdout.splitlines():
         parts = line.split()
         tags.append((parts[0], parts[1]))  # the peeled commit if annotated, else the commit
-    last, last_version = last_published(tags, settings["lastPublished"])
+    return last_published(tags, target()["lastPublished"])
+
+
+def facts_of(commit, last, rollback=False, robux_ok=False):
     show = lambda ref, path: git("show", f"{ref}:{path}").stdout
-    facts = {
-        "target": settings,
+    return {
+        "target": target(),
         "on_integration": ancestor(commit, "origin/integration"),
         "checks": checks_result(commit),
         "studio": studio_result(commit),
         "older": commit != last and ancestor(commit, last),
         "has_settings": "Lighting" in json.loads(show(commit, "default.project.json"))["tree"],
-        "rollback": os.environ.get("ROLLBACK") == "true",
+        "rollback": rollback,
         "save_version": save_version(show(commit, "src/shared/Rules.luau")),
         "last_save_version": save_version(show(last, "src/shared/Rules.luau")),
         "store_changed": git("diff", "--quiet", last, commit, "--", "src/shared/StoreIds.luau",
                              check=False).returncode != 0,
-        "robux_ok": os.environ.get("ROBUX_OK") == "true",
+        "robux_ok": robux_ok,
     }
+
+
+def gate():
+    commit = os.environ["COMMIT"]
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise Refused("give the commit as its full 40 character id")
+    last, last_version = published()
+    facts = facts_of(commit, last, os.environ.get("ROLLBACK") == "true", os.environ.get("ROBUX_OK") == "true")
     reasons = refusals(facts)
     if reasons:
         raise Refused("; ".join(reasons))

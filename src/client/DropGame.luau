@@ -10,7 +10,6 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -36,6 +35,7 @@ local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
+local Sight = require(script.Parent.Sight)
 local Theme = require(script.Parent.Theme)
 local Throw = require(script.Parent.Drift)
 local ToyModel = require(script.Parent.ToyModel)
@@ -332,9 +332,11 @@ local function deliver(g: any)
 	end
 	phase(g, "deliver")
 	scene(g, function()
-		Delivery.run(g.result, function()
+		if Delivery.run(g.result, function()
 			putBack(g)
-		end, g.oldView)
+		end, g.oldView) then
+			g.oldView = Workspace.CurrentCamera.CFrame -- it ended facing the toy on the pad: keep that
+		end
 		task.defer(DropGame.leave)
 	end)
 end
@@ -568,7 +570,7 @@ local function dive(g: any)
 	local twin = beside and g.slots[beside].toy
 	local twinAt = twin and twin.cframe
 	scene(g, function()
-		ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
+		ClawHud.tip({ { "action", "to skip" } })
 		-- the capsule bursts over the toy
 		g.ball.model.Parent = nil
 		local at = g.origin * Vector3.new(x, K.Floor + slot.toy.height + 0.2, K.Deep)
@@ -828,7 +830,7 @@ local function open(data: any, machine: Model)
 	Hud.setBusy(true)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
-	ClawHud.open(page, compact, scale, rarity, g.color, press, press)
+	ClawHud.open(page, compact, scale, press, press)
 	ClawHud.setAiming(false)
 	ContextActionService:BindActionAtPriority("ToyDrop", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
@@ -927,7 +929,7 @@ function DropGame.leave()
 	clearCups() -- they were moved about; the server's new toys come in one by one
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = g.oldFov
-	camera.CameraType = Enum.CameraType.Custom
+	Sight.giveBack(g.oldView)
 	ProximityPromptService.Enabled = true
 	setFrozen(false)
 end
@@ -1023,10 +1025,6 @@ end
 
 function DropGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())
 	send, setFrozen = sender, freeze
-	-- the hints name the buttons of whatever was pressed last, in the menu as well
-	UserInputService.InputBegan:Connect(function(input)
-		DropHud.pressed(input.UserInputType)
-	end)
 end
 
 return DropGame

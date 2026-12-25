@@ -9,7 +9,7 @@ local Economy = {}
 -- What a new player begins with. The levels are free, and a save from before is raised to them
 -- (Rules.sanitize). Coins are for new saves only.
 Economy.Start = {
-	coins = 50,
+	coins = 500,
 	toy = "sir_quackers", -- the free first toy: the starting hammer can never break it in one hit
 	weapons = { hammer = 4 }, -- Steel: a plain Common takes about two hits
 	upgrades = { magnet = 3 },
@@ -22,30 +22,31 @@ Economy.Start = {
 }
 
 Economy.ToyTiers = {
-	-- playCost = coins for one go on the claw
+	-- playCost = coins for one go on the claw: about a tenth to a fifth of what a typical toy from that machine
+	-- sells for, so a play always pays for itself (python design/economy_sim.py --levels shows every level)
 	-- the claw machine goes stage 1, 2, 3, then the next rarity: stageCost = price of stages 2 and 3,
 	-- unlockCost = price of this rarity once the one before it is at stage 3
 	-- value = coins for all parts at x1.0, health = base breaking power, voxels = target solid voxel count
-	{ value = 120, health = 75, voxels = 200, rarity = "Common", unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
-	{ value = 420, health = 190, voxels = 300, rarity = "Uncommon", unlockCost = 300, stageCost = { 250, 400 }, playCost = 25 },
-	{ value = 1100, health = 600, voxels = 430, rarity = "Rare", unlockCost = 650, stageCost = { 1300, 2000 }, playCost = 65 },
-	{ value = 3100, health = 1800, voxels = 640, rarity = "Epic", unlockCost = 3500, stageCost = { 4800, 7200 }, playCost = 170 },
-	{ value = 8400, health = 5400, voxels = 850, rarity = "Legendary", unlockCost = 52000, stageCost = { 75000, 110000 }, playCost = 450 },
-	{ value = 22000, health = 16000, voxels = 1100, rarity = "Mythic", unlockCost = 220000, stageCost = { 280000, 420000 }, playCost = 1150 },
-	{ value = 60000, health = 48000, voxels = 1400, rarity = "Divine", unlockCost = 600000, stageCost = { 450000, 670000 }, playCost = 2900 },
+	{ value = 1200, health = 75, voxels = 200, rarity = "Common", unlockCost = 0, stageCost = { 600, 1000 }, playCost = 200 },
+	{ value = 4200, health = 190, voxels = 300, rarity = "Uncommon", unlockCost = 4800, stageCost = { 8400, 13200 }, playCost = 1500 },
+	{ value = 11000, health = 600, voxels = 430, rarity = "Rare", unlockCost = 36000, stageCost = { 60000, 96000 }, playCost = 6000 },
+	{ value = 31000, health = 1800, voxels = 640, rarity = "Epic", unlockCost = 216000, stageCost = { 360000, 540000 }, playCost = 22000 },
+	{ value = 84000, health = 5400, voxels = 850, rarity = "Legendary", unlockCost = 1680000, stageCost = { 2160000, 3120000 }, playCost = 90000 },
+	{ value = 220000, health = 16000, voxels = 1100, rarity = "Mythic", unlockCost = 10800000, stageCost = { 10800000, 16800000 }, playCost = 360000 },
+	{ value = 600000, health = 48000, voxels = 1400, rarity = "Divine", unlockCost = 60000000, stageCost = { 48000000, 84000000 }, playCost = 1500000 },
 }
 -- The rarities past Divine (Rarity.Beyond), in order: tiers 8 to 15. No machine is one. A toy of one comes
 -- from a Divine machine, one in `oneIn` toys it puts out, once the player has rebirthed `rebirths` times (0: no rebirth needed).
 -- health steps by Pool.ease, so beside a Divine machine each is that much tougher and no more.
 Economy.Beyond = {
-	{ rarity = "Astral", value = 150000, health = 72000, voxels = 1400, rebirths = 0, oneIn = 200 },
-	{ rarity = "Primal", value = 375000, health = 108000, voxels = 1400, rebirths = 0, oneIn = 1000 },
-	{ rarity = "Abyssal", value = 900000, health = 162000, voxels = 1400, rebirths = 0, oneIn = 5000 },
-	{ rarity = "Eternal", value = 2200000, health = 243000, voxels = 1400, rebirths = 1, oneIn = 25000 },
-	{ rarity = "Paradox", value = 5500000, health = 364500, voxels = 1400, rebirths = 2, oneIn = 150000 },
-	{ rarity = "Infinite", value = 15000000, health = 546750, voxels = 1400, rebirths = 3, oneIn = 1000000 },
-	{ rarity = "Cosmic", value = 40000000, health = 820000, voxels = 1400, rebirths = 4, oneIn = 5000000 },
-	{ rarity = "Singularity", value = 100000000, health = 1230000, voxels = 1400, rebirths = 5, oneIn = 25000000 },
+	{ rarity = "Astral", value = 1500000, health = 72000, voxels = 1400, rebirths = 0, oneIn = 200 },
+	{ rarity = "Primal", value = 3750000, health = 108000, voxels = 1400, rebirths = 0, oneIn = 1000 },
+	{ rarity = "Abyssal", value = 9000000, health = 162000, voxels = 1400, rebirths = 0, oneIn = 5000 },
+	{ rarity = "Eternal", value = 22000000, health = 243000, voxels = 1400, rebirths = 1, oneIn = 25000 },
+	{ rarity = "Paradox", value = 55000000, health = 364500, voxels = 1400, rebirths = 2, oneIn = 150000 },
+	{ rarity = "Infinite", value = 150000000, health = 546750, voxels = 1400, rebirths = 3, oneIn = 1000000 },
+	{ rarity = "Cosmic", value = 400000000, health = 820000, voxels = 1400, rebirths = 4, oneIn = 5000000 },
+	{ rarity = "Singularity", value = 1000000000, health = 1230000, voxels = 1400, rebirths = 5, oneIn = 25000000 },
 }
 
 -- what a toy of this tier is, 1 (Common) to 15 (Singularity)
@@ -75,9 +76,10 @@ Economy.Pool = {
 	top = { first = 0.00001, stages = { 1, 2, 4 } },
 	-- the top machine's share of the rarity two below its own, by stage (one below is what is left)
 	topLow = { 14, 10, 7 },
-	-- what every toy from a machine pays on top, by rarity and stage: the best machines give few top toys
+	-- what every toy from a machine pays on top, by rarity and stage: the best machines give few top toys.
+	-- Never less on a later stage of the same rarity: the UPGRADE card shows it (tests/claw_machines)
 	pay = {
-		{ 1, 1, 1 }, { 1.3, 1.25, 1.2 }, { 1.25, 1.2, 1.15 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.15, 1.15 }, { 1.3, 1.35, 1.45 }, { 2.4, 2.6, 2.9 },
+		{ 1, 1, 1 }, { 1.25, 1.25, 1.25 }, { 1.2, 1.2, 1.2 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.3, 1.5 }, { 1.3, 1.55, 1.85 }, { 2.4, 3.1, 4 },
 	},
 	ease = 1.5, -- each rarity above the machine's own is only this much tougher to break
 	stay = 3, -- plays a toy above the machine's rarity waits in the claw before it leaves
@@ -102,7 +104,7 @@ Economy.Drop = {
 	start = 2,
 	every = 3, -- toys smashed by the player for one capsule
 	max = 99,
-	priceShare = 0.4, -- its stages and rarities cost this share of the claw machine's
+	priceShare = 0.25, -- its stages and rarities cost this share of the claw machine's
 	chute = { 0, 12 }, -- the first and last column the chute can let go over: wall to wall
 	sweep = 1.5, -- seconds from one end to the other
 	-- between the chute and the fall the player's dice roll (Economy.Drift, deck "drop")
@@ -121,8 +123,8 @@ Economy.Drop = {
 -- The same rule as the capsules above, for the same reason. Lengths are the field's units.
 Economy.Cannon = {
 	needs = 6, -- the claw machine's rarity before it can be built (Mythic)
-	build = 44000, -- its button, which builds it as Legendary I (Nate, 2026-12-23)
-	priceShare = 1.2, -- later stages and rarities cost this share of the claw machine's
+	build = 440000, -- its button, which builds it as Legendary I (Nate, 2026-12-23)
+	priceShare = 0.5, -- later stages and rarities cost this share of the claw machine's
 	start = 3, -- fuses waiting when it is built
 	max = 99,
 	balls = 3, -- for one fuse; the first toy hit ends the round
@@ -164,6 +166,8 @@ Economy.Materials = { Plastic = 1, Trim = 1, Metal = 1.8, Rubber = 1.4, Neon = 0
 -- What a prize can roll on top of its rarity: at most one trait and one size, two separate rolls.
 -- oneIn = one toy in this many has it, value = multiplier on the toy's parts. Looks are in Traits.luau.
 Economy.Traits = {
+	-- winter only (Winter.enabled), on top of the usual traits and never from a sure trait
+	snowcapped = { oneIn = 30, value = 1.3, health = 1.05 },
 	wooden = { oneIn = 65, value = 1.4, health = 1.05 },
 	poisonous = { oneIn = 80, value = 1.5, health = 1.1 },
 	zombified = { oneIn = 95, value = 1.6, health = 1.15 },
@@ -200,40 +204,39 @@ Economy.AnnounceOneIn = 400 -- a win at least this rare is told to the whole ser
 -- Coins only, so sets never stack onto the sell bonus above.
 Economy.CodexRewards = {
 	toys = {
-		Common = { 30, 120 },
-		Uncommon = { 90, 330 },
-		Rare = { 400, 1400 },
-		Epic = { 1100, 3800 },
-		Legendary = { 3000, 10000 },
-		Mythic = { 8000, 27000 },
-		Divine = { 20000, 70000 },
-		Astral = { 50000, 150000 },
-		Primal = { 120000, 375000 },
-		Abyssal = { 300000, 900000 },
-		Eternal = { 700000, 2200000 },
-		Paradox = { 1800000, 5500000 },
-		Infinite = { 5000000, 15000000 },
-		Cosmic = { 13000000, 40000000 },
-		Singularity = { 33000000, 100000000 },
+		Common = { 1000, 4000 },
+		Uncommon = { 3000, 12000 },
+		Rare = { 15000, 50000 },
+		Epic = { 40000, 130000 },
+		Legendary = { 100000, 350000 },
+		Mythic = { 300000, 1000000 },
+		Divine = { 700000, 2500000 },
+		Astral = { 500000, 1500000 },
+		Primal = { 1200000, 3750000 },
+		Abyssal = { 3000000, 9000000 },
+		Eternal = { 7000000, 22000000 },
+		Paradox = { 18000000, 55000000 },
+		Infinite = { 50000000, 150000000 },
+		Cosmic = { 130000000, 400000000 },
+		Singularity = { 330000000, 1000000000 },
 	},
-	tools = { 500, 5000 },
-	machines = { 100, 500 },
+	tools = { 17000, 170000 },
+	machines = { 3500, 17000 },
 }
 
 -- Charms (Charms.luau): how many Cores hold one, the coins a full row pays once (about 6 minutes of its
 -- rarity's income), and what finding one pays on the spot (about one). Their powers are in Charms.luau.
 Economy.Charms = {
 	chance = 1 / 8,
-	coins = { Common = 850, Uncommon = 2400, Rare = 8700, Epic = 33000, Legendary = 96000, Mythic = 260000, Divine = 1000000 },
-	find = { Common = 140, Uncommon = 400, Rare = 1500, Epic = 5500, Legendary = 16000, Mythic = 44000, Divine = 170000 },
+	coins = { Common = 30000, Uncommon = 90000, Rare = 300000, Epic = 1000000, Legendary = 3600000, Mythic = 12000000, Divine = 42000000 },
+	find = { Common = 5000, Uncommon = 15000, Rare = 50000, Epic = 170000, Legendary = 600000, Mythic = 2000000, Divine = 7000000 },
 }
 
--- What a player on each rarity typically earns in a minute, Common to Divine: hand play with plain
--- toys, without traits, boosts or workers (design/economy_sim.py prints it). Upgrade prices are
--- written as { rarity, minutes } of this. It is a price yardstick, set below what players now earn
--- (payouts were raised on 2026-12-22 and this was left alone, so those raises buy more). It is a
--- fixed table and not the player's own income, so idling or hoarding never changes a price.
-Economy.Income = { 140, 400, 1450, 5500, 16000, 44000, 170000 }
+-- What a player on each rarity typically earns in a minute by hand, Common to Divine, traits and sizes
+-- counted, without boosts or workers (design/economy_sim.py prints it). Upgrade prices are written as
+-- { rarity, minutes } of this, and so are rewards, workers' pay and coin deals. It is a fixed table and
+-- not the player's own income, so idling or hoarding never changes a price.
+Economy.Income = { 5000, 15000, 50000, 170000, 600000, 2000000, 7000000 }
 
 function Economy.price(tier: number, minutes: number): number
 	local coins = Economy.Income[tier] * minutes
@@ -245,20 +248,20 @@ end
 -- What the buttons that build the Arcade cost, by id (shared/Builds): cheap. The first thirteen together
 -- cost about three toys, so the first better claw machine still comes at two minutes (design/economy_sim.py). The Toy Cannon's is Economy.Cannon.build; the golden arch is a VIP's, free.
 Economy.Builds = {
-	claw = 50, -- what a new player starts with
-	rail = 20,
-	bench = 25,
-	shelves = 30,
-	bags = 30,
-	drop = 50,
-	plants = 30,
-	chute = 60,
-	zone1 = 40,
-	buyer = 50,
-	zone2 = 150,
-	charms = 100,
-	art = 100,
-	keepers = 200,
+	claw = 500, -- what a new player starts with
+	rail = 200,
+	bench = 250,
+	shelves = 300,
+	bags = 300,
+	drop = 500,
+	plants = 300,
+	chute = 600,
+	zone1 = 400,
+	buyer = 500,
+	zone2 = 1500,
+	charms = 1000,
+	art = 1000,
+	keepers = 2000,
 	zone3 = Economy.price(4, 0.2),
 	trim = Economy.price(4, 0.15),
 	zone4 = Economy.price(5, 0.2),
@@ -267,9 +270,9 @@ Economy.Builds = {
 } :: { [string]: number }
 
 -- The Arcade's looks (shared/ArcadeStages): what a part costs to reach stage 2, 3, 4 and 5, the same for every
--- part, and what each step adds. All eleven together cost about 160 million: the long goal after the machines.
+-- part, and what each step adds. All eleven together cost about 260 million: the long goal after the machines.
 Economy.Arcade = {
-	cost = { Economy.price(4, 4.5), Economy.price(5, 15.6), Economy.price(6, 57), Economy.price(7, 70) } :: { number },
+	cost = { Economy.price(4, 3), Economy.price(5, 6), Economy.price(6, 15), Economy.price(7, 25) } :: { number },
 	gives = { sales = 0.01, damage = 0.025, gear = 0.025, toys = 0.02, crew = 0.025 } :: { [string]: number },
 }
 
@@ -291,11 +294,11 @@ Economy.Keepers = {
 -- Four levels make a tier (Tiers.luau).
 Economy.Weapon = {
 	price = {
-		{ 1, 0.2 }, { 1, 0.35 }, { 2, 0.18 }, { 2, 0.3 },
-		{ 2, 0.35 }, { 3, 0.18 }, { 3, 0.35 }, { 4, 0.18 },
-		{ 5, 0.18 }, { 5, 0.3 }, { 6, 0.22 }, { 6, 0.32 },
-		{ 7, 1 }, { 7, 1.7 }, { 7, 2.6 }, { 7, 3.8 },
-		{ 7, 5 }, { 7, 6 }, { 7, 7.5 }, { 7, 9.5 },
+		{ 1, 0.2 }, { 1, 0.3 }, { 1, 0.4 }, { 1, 0.5 },
+		{ 1, 0.6 }, { 1, 1.8 }, { 1, 4 }, { 2, 3 },
+		{ 3, 2 }, { 3, 4.4 }, { 4, 2.94 }, { 5, 1.67 },
+		{ 5, 3.67 }, { 6, 2.1 }, { 6, 4 }, { 7, 2.14 },
+		{ 7, 5 }, { 7, 7.86 }, { 7, 12.14 }, { 7, 17.14 },
 	},
 	damage = { 10, 14, 21, 30, 44, 64, 93, 135, 195, 283, 411, 596, 864, 1253, 1816, 2633, 3818, 4770, 5960, 7450, 9310 },
 	-- levels your best weapon already has cost this share on the others, so trying a new one is cheap
@@ -310,34 +313,37 @@ Economy.GearOrder = { "claw", "bag", "buyer", "magnet", "core", "frenzy" }
 Economy.Upgrades = {
 	-- each level polishes the dice: fewer bad rolls, and every rare roll more often (Economy.Drift)
 	claw = {
-		price = { { 1, 0.12 }, { 1, 0.2 }, { 1, 0.3 }, { 2, 0.18 }, { 2, 0.25 }, { 2, 0.35 }, { 3, 0.3 }, { 3, 0.45 }, { 4, 0.5 },
-			{ 5, 0.6 }, { 5, 0.7 }, { 6, 0.75 }, { 7, 0.9 }, { 7, 1.2 }, { 7, 1.8 } },
+		price = { { 1, 0.2 }, { 1, 0.3 }, { 1, 0.6 }, { 1, 1.2 }, { 1, 2 }, { 1, 4 }, { 2, 3.33 }, { 3, 2 },
+			{ 3, 5 }, { 4, 3.53 }, { 5, 2 }, { 5, 4.17 }, { 6, 2.5 }, { 6, 4.5 }, { 7, 2.29 } },
 		-- times how far off a toy's middle still counts (Economy.Qte)
 		reach = { 1, 1.06, 1.12, 1.18, 1.24, 1.3, 1.36, 1.42, 1.48, 1.53, 1.58, 1.63, 1.69, 1.75, 1.81, 1.87 },
 	},
-	-- 17 bags: each holds about 1.4 times the last and costs about 2.2 times as much (Nate: further apart)
+	-- 17 bags: each holds about 1.4 times the last and costs about 2 times as much, up to 14 million (Nate: further apart)
 	bag = {
-		price = { { 1, 0.14 }, { 1, 0.35 }, { 2, 0.25 }, { 2, 0.55 }, { 3, 0.35 }, { 3, 0.9 }, { 4, 0.4 }, { 4, 0.9 }, { 5, 0.6 }, { 5, 1.3 },
-			{ 6, 0.9 }, { 6, 1.8 }, { 7, 1.2 }, { 7, 2.2 }, { 7, 4 }, { 7, 7 } },
+		price = { { 1, 0.4 }, { 1, 1 }, { 1, 2.4 }, { 1, 5 }, { 2, 3.33 }, { 3, 2 }, { 3, 4 }, { 4, 2.35 },
+			{ 4, 4.71 }, { 5, 2.5 }, { 5, 5 }, { 6, 3 }, { 7, 1.71 }, { 7, 4.29 }, { 7, 10 }, { 7, 20 } },
 		-- a whole toy of the rarity you are on fits in the bag you have by then (see ToyTiers voxels). Never lower one:
 		-- a save only knows how many bags were bought
 		capacity = { 450, 650, 900, 1250, 1750, 2400, 3300, 4500, 6200, 8500, 11500, 16000, 22000, 30000, 42000, 58000, 80000 },
 	},
 	buyer = {
-		price = { { 1, 0.32 }, { 2, 0.25 }, { 2, 0.5 }, { 3, 0.7 }, { 4, 0.4 }, { 4, 0.8 }, { 5, 1.1 }, { 6, 1.2 },
-			{ 7, 1.2 }, { 7, 1.8 }, { 7, 2.7 }, { 7, 4 }, { 7, 5.5 }, { 7, 7.5 }, { 7, 10 } },
+		price = { { 1, 0.5 }, { 1, 1.2 }, { 1, 3 }, { 2, 2 }, { 2, 4 }, { 3, 2.4 }, { 3, 5 }, { 4, 3.53 },
+			{ 5, 2 }, { 5, 4.17 }, { 6, 2.5 }, { 6, 4 }, { 7, 2.14 }, { 7, 3.57 }, { 7, 5.71 } },
 		sellMultiplier = { 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5 },
 	},
 	magnet = {
-		price = { { 2, 0.3 }, { 3, 0.2 }, { 3, 0.3 }, { 4, 0.2 }, { 4, 0.4 }, { 5, 0.3 }, { 5, 0.6 }, { 6, 0.6 }, { 7, 1 }, { 7, 2.5 } },
+		price = { { 1, 0.6 }, { 1, 1.2 }, { 1, 2 }, { 2, 2.67 }, { 3, 2.4 }, { 4, 2.06 }, { 5, 1.5 }, { 5, 3.67 },
+			{ 6, 3 }, { 7, 2 } },
 		pull = { 1, 1.2, 1.35, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2 }, -- times how far the bag reaches for loose parts
 	},
 	core = {
-		price = { { 2, 0.4 }, { 3, 0.3 }, { 3, 0.5 }, { 3, 0.8 }, { 4, 0.5 }, { 5, 0.4 }, { 5, 0.7 }, { 6, 0.6 }, { 7, 1.2 }, { 7, 3 } },
+		price = { { 1, 2 }, { 1, 5 }, { 2, 4 }, { 3, 2.8 }, { 4, 1.76 }, { 4, 4.12 }, { 5, 2.5 }, { 6, 1.6 },
+			{ 6, 3.5 }, { 7, 2.14 } },
 		coreValue = { 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5 }, -- times what a Core sells for
 	},
 	frenzy = {
-		price = { { 2, 0.4 }, { 3, 0.25 }, { 3, 0.4 }, { 4, 0.3 }, { 4, 0.5 }, { 5, 0.3 }, { 5, 0.6 }, { 6, 0.6 }, { 7, 1.2 }, { 7, 3 } },
+		price = { { 1, 2 }, { 1, 5 }, { 2, 4 }, { 3, 2.8 }, { 4, 1.76 }, { 4, 4.12 }, { 5, 2.5 }, { 6, 1.6 },
+			{ 6, 3.5 }, { 7, 2.14 } },
 		seconds = { 6, 6.4, 6.8, 7.2, 7.6, 8, 8.4, 8.8, 9.2, 9.6, 10 }, -- how long a frenzy lasts
 	},
 }
@@ -370,7 +376,7 @@ Economy.Workers = {
 	toy = 0.02,
 	dry = 10, -- the tenth Core in a row without one is sure to have it
 	weight = { 0.6, 0.8, 1, 1.3, 1.7, 2.2, 3 }, -- of a level's price, by rarity
-	farewell = { 60, 200, 700, 2500, 8000, 24000, 90000 }, -- coins for letting one go, before its levels
+	farewell = { 2000, 7000, 25000, 90000, 280000, 850000, 3200000 }, -- coins for letting one go, before its levels
 	room = { 20, 25, 30, 40, 50, 60 }, -- workers a player can keep
 	roomCost = { Economy.price(2, 1), Economy.price(3, 1.5), Economy.price(4, 2), Economy.price(5, 3), Economy.price(7, 2) },
 	roll = {
@@ -397,7 +403,7 @@ Economy.Workers = {
 -- bigger rooms (sizes are in MapLayout.json roomLevels): price of level 1, 2, 3.
 -- Switched off for now (Nate 2026-12-22): every room is the level 0 size and nothing offers a
 -- bigger one. Saved levels are kept, so `open = true` brings them all back.
-Economy.RoomExpansions = { open = false, cost = { 600, 6000, 45000 } }
+Economy.RoomExpansions = { open = false, cost = { 6000, 60000, 450000 } }
 
 Economy.Qte = {
 	aimTime = 20, -- the claw drops by itself after this
@@ -454,8 +460,8 @@ Economy.Drift = {
 		{ id = "divine", from = 3000000, to = 7000 },
 	},
 	-- what each kind costs, and each die past the first ones
-	price = { { 1, 0 }, { 2, 0.5 }, { 3, 0.6 }, { 4, 0.7 }, { 5, 1 }, { 6, 1.2 }, { 7, 1.5 }, { 7, 4 }, { 7, 10 } },
-	slotPrice = { { 2, 0.6 }, { 3, 1 }, { 5, 1.2 }, { 7, 3 } },
+	price = { { 1, 0 }, { 1, 1.6 }, { 2, 2.67 }, { 3, 3 }, { 4, 2.94 }, { 5, 2.5 }, { 6, 2.25 }, { 7, 2.14 }, { 7, 5 } },
+	slotPrice = { { 1, 5 }, { 3, 4 }, { 5, 3.33 }, { 7, 2.14 } },
 	cost = {} :: { number },
 	slots = {} :: { number },
 	-- a save from before kinds existed gets the kind and the number of dice it was already rolling

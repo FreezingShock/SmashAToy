@@ -42,6 +42,8 @@ Vending machines must fit 12 wide, 8 deep, 18 tall; `lune run tests/models` chec
 
 Save the model in Studio as `assets/models/<id>.rbxm`. Rojo syncs it to `ReplicatedStorage.Assets`, and it replaces the parts version wherever that id is spawned. A claw machine asset must keep the groups and parts the game moves (`Claw` with `Bridge`, `Trolley`, `Cable`, `Hub` and `Prong1` to `Prong3`, plus `Stick`, `Button`, `Top`, `Front` and `PromptPoint`; the full list is `Required` in `ClawMachines.luau`), or the built-in one is used. Its layout must match `Config.Claw`.
 
+Or without Studio: put `<id>.fbx` in a folder of `art/meshes/` and [upload it](../guides/uploading.md).
+
 ## Previews
 
 Commands: [previews](../guides/previews.md#models). Renders are made in Blender from the same parts, so they show shape and colour, not Roblox lighting.

@@ -139,7 +139,7 @@ do
 	check(total(Odds.traits()) == 100 and total(Odds.sizes()) == 100, "traits and sizes add up to 100%")
 	check(total(Odds.traits(2)) == 100 and total(Odds.traits(3)) == 100 and total(Odds.rowTraits(1, 2)) > total(Odds.rowTraits(1)), "also with luck")
 	check(math.abs(Odds.traits(2)[2].percent - 2 * Odds.traits()[2].percent) < 1e-9, "a potion shows twice the chance")
-	check(#Odds.traits() == #Traits.List + 1 and #Odds.sizes() == #Traits.Sizes + 1, "none is left out")
+	check(#Odds.traits() == #Traits.live() + 1 and #Odds.sizes() == #Traits.Sizes + 1, "none is left out")
 	-- Roblox: rounded no shorter than four places past the first digit that is not zero
 	check(Odds.text(10) == "10%" and Odds.text(100 / 60) == "1.6667%" and Odds.text(100 / 3000) == "0.033333%" and Odds.text(100 / 7) == "14.286%" and Odds.text(100) == "100%", "chances are rounded far enough")
 end
@@ -166,9 +166,10 @@ Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 local humanoid = Mock.Instance.new("Humanoid", character)
 player.Character = character
 -- the starter toy is long gone, so the pad is free
-saves.put(9, { Data = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, won = {}, upgrades = {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
+saves.put(9, { Data = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, grabs = 1, won = {}, upgrades = {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
 players.PlayerAdded:Fire(player)
+Mock.game:GetService("ReplicatedStorage"):SetAttribute("DevFlags", "movein") -- moving in: tests/moving_in
 Mock.run(client)
 Mock.step(1)
 local plot
@@ -203,9 +204,22 @@ local cost = claw.last.aim.fee
 check(coins() == 100, "nothing is taken before a toy is grabbed")
 Mock.step(1)
 do
-	local at = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin"):PointToObjectSpace(claw:find("Trolley").Position)
-	local start = Config.Claw.Start
-	check(math.abs(at.X - start.x) < 0.15 and math.abs(at.Z - start.z) < 0.15, "the claw glides in over the toys by itself")
+	-- the real claw hangs over whichever toy is lit, and is still by the time it can be judged
+	local origin = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin")
+	local toys = claw.pit.toys
+	local function over(toy: any): boolean
+		local at = origin:PointToObjectSpace(claw:find("Trolley").Position)
+		return math.abs(at.X - toy.x) < 0.1 and math.abs(at.Z - toy.z) < 0.1
+	end
+	local lit = load("Claw").favorite(toys)
+	check(over(toys[lit]), "the claw glides over the lit toy by itself")
+	for _, index in { 1, 13, 6 } do
+		claw:steer(toys[index].x, toys[index].z)
+		Mock.step(1)
+		check(over(toys[index]), "and goes along to another")
+	end
+	claw:steer(toys[lit].x, toys[lit].z)
+	Mock.step(1)
 end
 -- nothing can be picked that is not a toy of the machine
 for _, bad in { 0, 99, 1.5, "1" } do
@@ -224,7 +238,11 @@ do
 	Mock.step(0.3)
 	check(not claw.last.drift and coins() == 100, "the first click on a toy only picks it")
 	claw:ready()
-	check(string.find(claw:texts(), "KEEP ", 1, true) and string.find(claw:texts(), "Where this grab can end", 1, true), "every toy's chance shows before paying")
+	check(string.find(claw:texts(), "KEEP ", 1, true) and string.find(claw:texts(), "WHERE THIS GRAB CAN END", 1, true), "every toy's chance shows before paying")
+	local said = claw:texts()
+	check(string.find(said, "SMASH VALUE", 1, true) and string.find(said, "CLAW KEEPS IT", 1, true), "the picked toy's card says what it pays and how likely it is kept")
+	check(string.find(said, `OF {#claw.pit.toys} IN THIS MACHINE`, 1, true) or string.find(said, "PAYS THE MOST HERE!", 1, true), "and how good it is here")
+	check(string.find(said, "RARE ROLLS, PER PLAY", 1, true) and string.find(said, "DIVINE ROLL", 1, true), "the dice panel lists every rare roll")
 	claw:click(at)
 end
 Mock.step(0.3)
@@ -240,13 +258,15 @@ do
 	check(machine.ModelStreamingMode == roblox.Enum.ModelStreamingMode.PersistentPerPlayer
 		and table.find(machine:GetPersistentPlayers(), player) and #machine:GetPersistentPlayers() == 1,
 		"the machine stays loaded for its owner, and only its owner")
-	local point = plot:FindFirstChild("TicketStand"):FindFirstChild("PromptPoint")
+	local point = plot:FindFirstChild("ClawMachine"):FindFirstChild("PromptPoint", true)
 	local function toys(): number
 		local pitToys = Mock.workspace:FindFirstChild("ClawToys")
 		return if pitToys then #pitToys:GetChildren() else 0
 	end
-	machine.Parent = nil
 	rejoin()
+	machine = plot:FindFirstChild("ClawMachine") -- the room emptied and was built again
+	point = machine:FindFirstChild("PromptPoint", true)
+	machine.Parent = nil
 	rootPart.CFrame = roblox.CFrame.new(point.Position)
 	Mock.step(1)
 	check(toys() == 0, "no toys float where the machine is not loaded")
@@ -264,6 +284,7 @@ do
 	Mock.step(0.3)
 	check(claw:playing() and toys() > 5, "it opens as soon as the machine is there")
 	rejoin()
+	point = plot:FindFirstChild("ClawMachine"):FindFirstChild("PromptPoint", true)
 	-- some of the claw is still on its way, as after an upgrade
 	local cable = claw:find("Cable")
 	local group = cable.Parent
@@ -315,6 +336,12 @@ rejoin(function(save)
 end)
 claw:start()
 Mock.step(1)
+do
+	local text = claw:texts()
+	check(string.find(text, "GRAB!", 1, true) and not string.find(text, "BACK", 1, true) and not string.find(text, "Where this grab", 1, true),
+		"and shows only GRAB!: no odds and no way back")
+	check(player:FindFirstChild("PlayerGui"):FindFirstChild("TapHand", true), "with a hand tapping it")
+end
 claw:press()
 Mock.step(2.5)
 check(string.find(claw:texts(), "The dice push the claw", 1, true) and not string.find(claw:texts(), "SKIP", 1, true),
@@ -383,7 +410,7 @@ local arcade = { lighting.Brightness, lighting.Ambient, lighting:FindFirstChild(
 Mock.step(12)
 check(lighting.Brightness == 0 and lighting:FindFirstChild("ArcadeBloom").Enabled == false and lighting:FindFirstChild("SceneBloomEffect"), "the reveal is lit by its own lamps alone")
 check(claw.last.result and claw:playing(), "the reveal waits to be read")
-check(string.find(claw:texts(), "CLICK", 1, true) and string.find(claw:texts(), "TO CONTINUE", 1, true), "and says how to go on")
+check(string.find(claw:texts(), "SPACE", 1, true) and string.find(claw:texts(), "TO CONTINUE", 1, true), "and says how to go on")
 do
 	-- the panel follows the controls in use
 	local input = Mock.game:GetService("UserInputService")
@@ -394,7 +421,7 @@ do
 	input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType.Touch)
 	check(key.Text == "TAP", "a finger to tap")
 	input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType.MouseMovement)
-	check(key.Text == "CLICK", "and a mouse to click")
+	check(key.Text == "SPACE", "and a keyboard its space bar")
 end
 Mock.step(Config.Claw.AutoClose + 4)
 check(not claw:playing() and humanoid.WalkSpeed == 16, "and closes by itself")
@@ -422,10 +449,11 @@ local label
 for _, d in Mock.workspace:FindFirstChild("ClawToys"):GetDescendants() do
 	label = label or (d.Name == "Label" and d)
 end
-check(label and label.Enabled and string.find(label.TextLabel.Text, "HUGE\nGOLDEN"), "the toy in the machine names its roll")
+check(label and string.find(label.TextLabel.Text, "HUGE\nGOLDEN"), "the toy in the machine names its roll")
+check(not label.Enabled, "but not while the plates over the toys show it")
 spot = claw.pit.toys[8]
 claw:steer(spot.x, spot.z)
-check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 IN %d"),
+check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 in %d"),
 	"the screen names it with its odds before the claw drops")
 claw:drop()
 check(not label.Enabled, "the labels get out of the claw's way")

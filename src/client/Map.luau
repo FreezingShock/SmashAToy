@@ -29,8 +29,6 @@ function Map.init()
 	SpawnPad.init()
 end
 
-local turn = 0
-
 -- where the camera stands behind a player at `at`
 function Map.behind(at: CFrame, high: boolean?): CFrame
 	local eye = at.Position - at.LookVector * 12 + Vector3.new(0, if high then 7 else 6, 0)
@@ -38,36 +36,10 @@ function Map.behind(at: CFrame, high: boolean?): CFrame
 end
 
 -- puts the camera behind a spot the server has just stood the player on, looking the same way.
--- It is held for a moment, because Roblox's own camera script may still be settling after a spawn.
--- On a touch screen that camera is switched off meanwhile: its follow camera undoes a turn it did
--- not make, and switched back on it starts from wherever it is. A scene that already has the camera,
--- or takes it meanwhile, keeps it.
 -- `high` looks down a little more, so a new player sees their first toy above their own head,
 -- under the health bar and clear of the SMASH ZONE sign
 function Map.face(at: CFrame, high: boolean?)
-	turn += 1
-	local mine = turn
-	local camera = Workspace.CurrentCamera
-	local view = Sight.view(at, nil, high)
-	task.spawn(function()
-		local started, held = os.clock(), false
-		local function ours(): boolean
-			return held and (camera.CFrame.Position - view.Position).Magnitude < 0.05
-		end
-		repeat
-			if camera.CameraType ~= Enum.CameraType.Scriptable or ours() then
-				if UserInputService.TouchEnabled then
-					camera.CameraType = Enum.CameraType.Scriptable
-					held = true
-				end
-				camera.CFrame, camera.Focus = view, CFrame.new(at.Position + Vector3.new(0, 1.5, 0))
-			end
-			RunService.RenderStepped:Wait()
-		until mine ~= turn or os.clock() - started > 0.4
-		if camera.CameraType == Enum.CameraType.Scriptable and ours() then
-			camera.CameraType = Enum.CameraType.Custom
-		end
-	end)
+	Sight.hold(Sight.view(at, nil, high), at.Position + Vector3.new(0, 1.5, 0))
 end
 
 -- each counted on its own (shared/FrameCost), inside the frame's "map"

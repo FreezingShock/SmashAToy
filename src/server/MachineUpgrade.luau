@@ -1,4 +1,4 @@
--- Buying steps at a machine's upgrade card (the claw, Toy Drop, the Toy Cannon): stages 1 to 3, then
+-- Buying steps at the upgrade stand beside a machine (the claw, Toy Drop, the Toy Cannon): stages 1 to 3, then
 -- the next rarity. A tap buys at once, and the machine rebuilds once the tapping stops, so several
 -- quick taps play one animation from the old look to the last one. A new rarity does not wait.
 -- What differs between the machines is a Kind; one machine of a room rebuilds at a time.

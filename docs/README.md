@@ -27,6 +27,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [characters](areas/characters.md) | Characters, conversations |
 | [workers](areas/workers.md) | The Worker Chute, rarities, traits, inventory, jobs |
 | [hud](areas/hud.md) | The play screen, pop-ups, prompts |
+| [chat](areas/chat.md) | Chat and news, top left |
 | [ui](areas/ui.md) | Design system, title, settings, icons |
 | [effects](areas/effects.md) | Sounds, particles and highlights |
 | [rewards](areas/rewards.md) | Timed rewards, member perks, friends and invites |
@@ -48,6 +49,8 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [blender](guides/blender.md) | When to use Blender and how to get a mesh into the game |
 | [saves](guides/saves.md) | The save format: adding fields and versions |
 | [publishing](guides/publishing.md) | Putting a tested build live, and rolling back |
+| [uploading](guides/uploading.md) | Sending models, pictures and sounds to Roblox without Studio |
+| [update announcements](guides/update-announcements.md) | Telling opted-in players about an update |
 | [hub-files](guides/hub-files.md) | Plan for splitting the files every feature edits |
 
 ## Reference: how the game is meant to work

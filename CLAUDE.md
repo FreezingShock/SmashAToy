@@ -37,7 +37,7 @@ Skill `refine` is one pass of 1 to 4. The list of passes is `docs/memory/roadmap
 | Arcade hall, player rooms, lights, teleport; walk-in coin shops; the winter season | `docs/areas/map.md`, `docs/areas/coin-shops.md`, `docs/areas/winter.md` |
 | Characters, conversations | `docs/areas/characters.md` |
 | Workers: the Worker Chute, WORKERS window, jobs, traits | `docs/areas/workers.md` |
-| Play screen: health bar, hotbar, guide, pop-ups, prompts | `docs/areas/hud.md` |
+| Play screen: health bar, hotbar, guide, pop-ups, prompts; chat and news | `docs/areas/hud.md`, `docs/areas/chat.md` |
 | Design system, title, settings, icons | `docs/areas/ui.md` |
 | Sounds, particles and highlights | `docs/areas/effects.md` |
 | Rewards: timed chests, Roblox Plus perks, friends, invites | `docs/areas/rewards.md` |
@@ -72,6 +72,8 @@ A skill the Skill tool does not list is in `.claude/skills/<name>/SKILL.md`: rea
 - `bash tools/test.sh claw landing`: the suites your card names, side by side. Do not run all of them here: that takes about 25 minutes, and GitHub does it on every pull request in about 7
 - `python3 tools/check_docs.py`: broken paths, files without an owner, oversized docs, economy drift
 - `python3 tools/studio/queue.py [area]`: what still has to be looked at in Studio
+- `python3 tools/upload/ids.py pending`: models and pictures still to upload; [how](docs/guides/uploading.md), without Studio
+- `python3 tools/publish/status.py`: what is live, what goes next, what stops it
 - `docs/guides/previews.md`: draw or film anything without Studio
 - `rojo build -o SmashAToy.rbxlx`: the whole game as one file; `bash tools/studio/sync.sh integration` before a Studio test
 
@@ -82,7 +84,7 @@ A skill the Skill tool does not list is in `.claude/skills/<name>/SKILL.md`: rea
 - The server decides wins, cash and breaks. Loose parts have a per-player cap.
 - Publish only through `docs/guides/publishing.md`, and only a commit that passed tests and its Studio check. Never insert Toolbox assets that contain scripts. This repo is public: no secrets, nothing personal about anyone.
 - Studio MCP: call `list_roblox_studios` and confirm the dev place before changing anything.
-- `Store.Open` turns Robux sales on. Nate approves every id, price and upload; `docs/reference/shop.md` has the rules to recheck first.
+- `Store.Open` turns Robux sales on. Nate approves every price and everything sold; [uploads](docs/guides/uploading.md) from `art/` need no approval (Nate, 2026-12-24); `docs/reference/shop.md` has the rules to recheck first.
 
 ## Finishing a task
 

@@ -6,11 +6,58 @@ local luau = require("@lune/luau")
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
-local db = roblox.getReflectionDatabase()
+local database = roblox.getReflectionDatabase()
+-- classes newer than the list Lune comes with, as Roblox documents them
+local NEWER: { [string]: any } = {
+	ParticleEmitter2D = { Name = "ParticleEmitter2D", Superclass = "Instance", Properties = {} },
+}
+for _, name in { "Acceleration", "Blend", "Brightness", "Color", "Drag", "EmissionAngle", "EmissionMode", "EmissionOffset", "EmissionSpread", "Enabled",
+	"FlipbookBlendFrames", "FlipbookFramerate", "FlipbookLayout", "FlipbookMode", "FlipbookSizeX", "FlipbookSizeY", "FlipbookStartRandom", "Lifetime",
+	"LightInfluence", "LockedToParent", "Rate", "Rotation", "RotSpeed", "Size", "Speed", "SpreadAngle", "Squash", "TextureContent", "TimeScale", "Transparency", "ZIndex" } do
+	NEWER.ParticleEmitter2D.Properties[name] = { Name = name }
+end
+-- and what else is newer than Lune: an enum, and Content (kept as the address itself)
+local Enum_ = setmetatable({ ParticleEmitter2DEmissionMode = { Point = "Point", BoundingBox = "BoundingBox" } }, { __index = roblox.Enum :: any })
+local Content_ = { fromUri = function(uri: string)
+	return { Uri = uri }
+end }
+local db = {}
+function db.GetClass(_, name: string): any
+	return NEWER[name] or database:GetClass(name)
+end
+-- What Roblox refuses and Lune lets through. Seen in Studio 2026-12-24: a size of -9e-16 after rounding made an
+-- envelope negative, and half the effects on a screen drew nothing.
+local Strict = {}
+local function sequenceOf(kind: string): any
+	return { new = function(first: any, second: any)
+		if type(first) == "table" then
+			assert(#first >= 2, kind .. ": requires at least 2 keypoints")
+			assert(#first <= 20, kind .. ": max. number of keypoints exceeded")
+			assert(first[1].Time == 0, kind .. ": must start at time=0.0")
+			assert(math.abs(first[#first].Time - 1) < 1e-4, kind .. ": must end at time=1.0")
+			for i, key in first do
+				assert(i == 1 or key.Time >= first[i - 1].Time, kind .. ": all keypoints must be ordered by time")
+				if kind == "NumberSequence" then
+					assert(key.Value == key.Value and key.Envelope == key.Envelope, kind .. ": not a number")
+					assert(key.Envelope >= 0, kind .. ": envelope must be non-negative")
+				end
+			end
+			return (roblox :: any)[kind].new(first)
+		end
+		return if second == nil then (roblox :: any)[kind].new(first) else (roblox :: any)[kind].new(first, second)
+	end }
+end
+Strict.NumberSequence, Strict.ColorSequence = sequenceOf("NumberSequence"), sequenceOf("ColorSequence")
+Strict.NumberRange = { new = function(low: number, high: number?)
+	assert(low == low and high == high and low <= (high or low), "NumberRange: invalid range")
+	return roblox.NumberRange.new(low, high or low)
+end }
+
 local Mock = { tracks = {} :: { any }, dressed = {} :: { any }, now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, onPrint = nil :: any, lastInput = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
 local timers: { { at: number, thread: thread, args: { any } } } = {}
+local started = setmetatable({}, { __mode = "k" }) :: { [thread]: boolean } -- threads the scheduler can bring back
 local function resume(thread: thread, ...)
 	local ok, err = coroutine.resume(thread, ...)
 	if not ok then
@@ -19,12 +66,14 @@ local function resume(thread: thread, ...)
 end
 local function schedule(delay: number, fn: any, ...)
 	local thread = if type(fn) == "thread" then fn else coroutine.create(fn)
+	started[thread] = true
 	table.insert(timers, { at = Mock.now + delay, thread = thread, args = { ... } })
 	return thread
 end
 local taskLib = {
 	spawn = function(fn, ...)
 		local thread = if type(fn) == "thread" then fn else coroutine.create(fn)
+		started[thread] = true
 		resume(thread, ...)
 		return thread
 	end,
@@ -44,6 +93,10 @@ local taskLib = {
 		end
 	end,
 	wait = function(seconds: number?)
+		-- a suite that waits stops for good, and Lune then calls it a pass
+		if not started[coroutine.running()] then
+			error("the suite itself would wait here and never go on: call it inside Mock.task.spawn, then Mock.step", 2)
+		end
 		schedule(seconds or 0, coroutine.running())
 		return coroutine.yield()
 	end,
@@ -746,7 +799,27 @@ function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
 	Instance_.new("Shirt", model)
 	return model
 end
+-- Particles on a screen draw from numbers of their own, as a player's screen does in the real game: a new effect
+-- then changes no toy, charm or payout in any suite.
+local dressed = 1
+local function dressing(low: number?, high: number?): number
+	dressed = (dressed * 48271) % 2147483647
+	local share = dressed / 2147483647
+	return if low and high then low + math.floor(share * (high - low + 1)) elseif low then 1 + math.floor(share * low) else share
+end
 function methods.Emit(self, count)
+	if self.ClassName == "ParticleEmitter2D" then
+		-- what it was asked for, for suites and for the pictures of tools/ui-preview
+		local shots = rawget(self, "_shots") or {}
+		rawset(self, "_shots", shots)
+		local holder = self.Parent
+		local shot = { t = Mock.now, n = count, seed = dressing(1, 2 ^ 30), props = table.clone(rawget(self, "_props")), at = holder and holder.Position }
+		table.insert(shots, shot)
+		if Mock.onEmit2D then
+			Mock.onEmit2D(self, count, shot)
+		end
+		return
+	end
 	if Mock.onEmit then
 		Mock.onEmit(self, count)
 	end
@@ -1171,6 +1244,12 @@ service("HttpService", {
 		return `guid-{guids}`
 	end,
 })
+-- no test reaches Roblox; tests/models.luau puts its own answer here
+service("InsertService", {
+	LoadAsset = function()
+		error("no uploaded models in a test")
+	end,
+})
 service("StarterPlayer", { CharacterWalkSpeed = 16, CharacterJumpPower = 50, CharacterJumpHeight = 7.2 })
 rawget(game, "_props").GetService = function(_, name)
 	return service(name)
@@ -1194,39 +1273,44 @@ Mock.task = taskLib
 -- scripts --------------------------------------------------------------------
 local loaded: { [any]: any } = {}
 
-local random = {
-	-- with a seed it repeats itself, as the real one does
-	new = function(seed: number?)
-		local state = if seed then (math.floor(seed) * 48271 + 11) % 2147483647 else 0
-		local function roll(): number
-			local loose = math.random() -- drawn either way, so tests that seed math.random keep their numbers
-			if not seed then
-				return loose
-			end
-			state = (state * 48271 + 1) % 2147483647
-			return state / 2147483647
-		end
-		for _ = 1, if seed then 3 else 0 do
-			state = (state * 48271 + 1) % 2147483647
-		end
-		return {
-			NextNumber = function(_, a, b)
-				return if a then a + roll() * (b - a) else roll()
-			end,
-			NextInteger = function(_, a, b)
-				local loose = math.random(a, b)
+-- `quiet` is for the winter scripts: their seeded draws leave math.random alone, so the season being on or off does
+-- not change what every other suite rolls
+local function randoms(quiet: boolean): any
+	return {
+		-- with a seed it repeats itself, as the real one does
+		new = function(seed: number?)
+			local state = if seed then (math.floor(seed) * 48271 + 11) % 2147483647 else 0
+			local function roll(): number
+				local loose = if quiet and seed then 0 else math.random() -- drawn either way, so tests that seed math.random keep their numbers
 				if not seed then
 					return loose
 				end
 				state = (state * 48271 + 1) % 2147483647
-				return math.min(b, a + math.floor(state / 2147483647 * (b - a + 1)))
-			end,
-			NextUnitVector = function()
-				return roblox.Vector3.new(math.random() - 0.5, 1, math.random() - 0.5).Unit
-			end,
-		}
-	end,
-}
+				return state / 2147483647
+			end
+			for _ = 1, if seed then 3 else 0 do
+				state = (state * 48271 + 1) % 2147483647
+			end
+			return {
+				NextNumber = function(_, a, b)
+					return if a then a + roll() * (b - a) else roll()
+				end,
+				NextInteger = function(_, a, b)
+					local loose = if quiet and seed then a else math.random(a, b)
+					if not seed then
+						return loose
+					end
+					state = (state * 48271 + 1) % 2147483647
+					return math.min(b, a + math.floor(state / 2147483647 * (b - a + 1)))
+				end,
+				NextUnitVector = function()
+					return roblox.Vector3.new(math.random() - 0.5, 1, math.random() - 0.5).Unit
+				end,
+			}
+		end,
+	}
+end
+local random, quietRandom = randoms(false), randoms(true)
 
 local function run(script: any)
 	local env: { [string]: any } = {
@@ -1235,7 +1319,7 @@ local function run(script: any)
 		script = script,
 		task = taskLib,
 		Instance = Instance_,
-		Random = random,
+		Random = if string.find(script.Name, "Winter") then quietRandom else random,
 		RaycastParams = {
 			new = function()
 				return { FilterDescendantsInstances = {} }
@@ -1280,6 +1364,12 @@ local function run(script: any)
 	}
 	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Rect", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
 		env[name] = (roblox :: any)[name]
+	end
+	env.Enum = Enum_
+	env.NumberSequence, env.ColorSequence, env.NumberRange = Strict.NumberSequence, Strict.ColorSequence, Strict.NumberRange
+	env.Content = Content_
+	if script.Name == "ScreenLook" then
+		env.math = setmetatable({ random = dressing }, { __index = math })
 	end
 	local source = sources[script]
 	assert(source, "no source for " .. script.Name)

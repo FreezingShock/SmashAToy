@@ -314,7 +314,7 @@ for _, tool in Tools.List do
 end
 check(Tips.weapon("hammer", "1", true).hint == nil, "the weapon in hand needs no key")
 for _, item in Store.All do
-	draw(Tips.deal(item, Store.contents(item, state.tools, state.store.purchases, state.store.scale)), item.id)
+	draw(Tips.deal(item, Store.contents(item, state.tools, state.store.purchases, state.store.tier)), item.id)
 end
 check(not Tips.core("Divine"), "no Core, no tip")
 state.bagCores = {}
@@ -380,7 +380,7 @@ do
 	local screen = Mock.Instance.new("Frame")
 	screen.Parent = home
 	load("Menu").build(screen, false, nothing)
-	check(#hung == 11, `the title screen has {#hung} tooltips, not one for each button`)
+	check(#hung == 12, `the title screen has {#hung} tooltips, not one for each button`)
 	for i, make in hung do
 		draw(make(), `title {i}`)
 	end

@@ -57,7 +57,7 @@ local function dice()
 end
 local function open(watch: boolean?)
 	table.clear(last)
-	local point = game.plot:FindFirstChild("FuseStand"):FindFirstChild("PromptPoint")
+	local point = game.plot:FindFirstChild("CannonMachine"):FindFirstChild("PromptPoint", true)
 	game.goTo(point.Position)
 	camera.CFrame = CF.new(origin * V.new(0, 8, 14))
 	point:FindFirstChild("CannonOdds").Triggered:Fire(player)
@@ -181,7 +181,7 @@ Mock.step(0.05)
 check(session.game.ball == 2, "the server takes the shot")
 check(toys:FindFirstChild("Cannonball").Transparency == 0, "the ball flies")
 untilTrue("the next ball", 4, function()
-	return string.find(game.texts(), "Hold where", 1, true) and Mock.now > fired + 0.5
+	return string.find(game.texts(), "hold to charge", 1, true) and Mock.now > fired + 0.5
 end)
 shoot("a hit", hit)
 local row, low, eyeLow = nil, math.huge, math.huge

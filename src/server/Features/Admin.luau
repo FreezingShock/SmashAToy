@@ -10,6 +10,7 @@ local TextChatService = game:GetService("TextChatService")
 
 local Server = script.Parent.Parent
 local AdminCommands = require(Server.AdminCommands)
+local ChatGuard = require(Server.ChatGuard)
 local Owner = require(Server.Owner)
 local Sessions = require(Server.Sessions)
 
@@ -403,7 +404,9 @@ end
 
 local function guard(channel: Instance)
 	if channel:IsA("TextChannel") then
-		(channel :: any).ShouldDeliverCallback = Admin.delivers
+		(channel :: any).ShouldDeliverCallback = function(message: any): boolean
+			return Admin.delivers(message) and ChatGuard.allows(message)
+		end
 	end
 end
 

@@ -32,7 +32,14 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - Hired workers finish a toy in about 5 seconds, before the player swings. A shot sends them home unless it says `crew`; then `does` puts the toy down when the camera rolls.
 - Look at the marks before the picture: a weapon shot without a `launch` was still recharging (the nuke needs 25 s), and a `finish` before the first `hit` was not the player.
 - A camera ends up 1.35 to 2 times as far out as its numbers. Keep it within 42 studs of the pad's middle, or it films the inside of a stand.
-- The user found the first wide cut too zoomed in and its captions too small: `FilmShots.BackWide` and the wide caption size (156) are set for that. Check captions at a phone's width, 390 pixels.
+- The user found the first wide cut too zoomed in and its captions too small: `FilmShots.BackWide` and the size of a caption's blocks are set for that. Check captions at a phone's width, 390 pixels.
+- The room changes under the cameras: winter put candy canes at the pad's corners and snowflakes over it. Run `tools/film/preview` on the shots before a night of filming.
+- `Prompts.update` turns the prompts back on every frame; only `Prompts.setHidden` keeps them away.
+- A new player's Arcade is empty now. A state that needs a machine says so in `built`.
+- Studio records only its own sound, but low (about -33 dB): the page video lifts each cut with `"sound": 2.2`. Silence at the start of a take proves that no music of the user's got in.
+- What the claw rolls is luck. Look at the prize before cutting a story on it: the page video's roll was a Common toy, so its reveal comes from the Toy Cannon's take.
+- A full crew bursts any ordinary toy in one hit, so nobody sees them work. `crewOf` in `FilmShots` hires four at level 5 with middling weapons. Film them in their own zones: round the pad they are too small, and the parts bury them.
+- The user wants everything shown to be named: each rarity in its own color (`legendary` to `singularity` in `blocks.py`), each weapon by its name in the game, each machine.
 - Plan cuts from the half-size copies (`takes.py`); the finals come from the PC and fall on the same moments.
 - The magenta slate gives each take its exact zero. Log times only find the right slate.
 - Hugging Face's normal download makes symbolic links, which Windows refuses without Developer Mode. Download with `local_dir` and load from that folder.
@@ -57,6 +64,8 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 | `tools/film/record.py`, `obs.py`, `win.py` | Recording on the Windows computer |
 | `tools/film/takes.py` | Reading takes and finding moments in them |
 | `tools/film/edit.py`, `draw.py`, `tools/film/fonts/` | The editor and everything it draws |
+| `tools/film/blocks.py` | The block captions of wide videos |
+| `tools/film/preview.luau` | Draws what a shot's camera shows, without Studio |
 | `tools/film/voice.py`, `voices.json`, `voice_setup.ps1` | Reading the lines aloud with a local model |
 | `tools/film/make.py`, `defaults.json` | Script for approval, then voice and cut; the ending and captions every video shares |
 | `tools/film/videos/` | One file per video |

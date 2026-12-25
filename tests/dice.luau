@@ -233,7 +233,7 @@ for count = D.start, D.start + #D.slots do
 		end
 	end
 end
-for _, trait in Traits.List do
+for _, trait in Traits.Always do
 	check(RollScenes.Motifs[trait.id], trait.id .. " has a motif")
 end
 
@@ -383,6 +383,13 @@ do
 		folder:Destroy()
 	end
 	errors()
+end
+do -- a DIVINE ROLL is the color of a Divine everywhere (Nate)
+	local roll, aqua = DiceKinds.roll("divine"), Rarity.Info.Divine.color
+	for i = 1, 3 do
+		check(roll.color[i] == aqua[i] and RollScenes.List.divine.colors[1][i] == aqua[i], "a DIVINE ROLL is Divine's own color")
+	end
+	check(DiceKinds.bright(roll) == roll.color and DiceKinds.bright(DiceKinds.roll("rankup")) == DiceKinds.roll("rankup").ink, "words take the lighter color")
 end
 print(`OK: {passed} dice checks passed`)
 process.exit(0)

@@ -8,17 +8,17 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 ## Rules
 
-- Nate approves anything that goes on sale, gets a price or is uploaded to Roblox. `Store.Open` is the switch for all sales.
+- Nate approves anything that goes on sale or gets a price. `Store.Open` is the switch for all sales.
 - Never sell what does not exist: mark it `soon`.
 - What an item gives is an icon, an amount and a word or two, never a sentence (Nate): `DealFacts`, from the perk or contents. `about` is the few words after it, 32 letters at most. The name is the loudest text: `DealCard.title`
 - Robux in SHOP, coins in UPGRADES, never mixed (Nate).
 - A coin button says what you get and shows the price beside it with the coin (Nate): "BUY 1 LEVEL", never a bare number. A buy that passes a tier and reaches the top says "BUY ALL" (`BuyWords.upTo`). Words from `BuyWords`; windows use `BuyButton`, prompts `PromptPriced`, `PromptPrice` and `PromptAfford` through `World.priceButton`. A new machine adds its `Machine` to `ClawPath`.
 - Every purchase and gift opens the full-screen reveal, never a top ticket (Nate). `Checkout.celebrate` starts it.
-- SHOP is one endless page. Gifts are parked (`Store.Gifting`, Nate). Show prices from `Prices`, never a discount worked out here.
+- SHOP is one page. Gifts are parked (`Store.Gifting`, Nate). Show prices from `Prices`, never a discount worked out here.
 - Anything changing a random chance says so in numbers before it is bought, and every ODDS list shows this player's chances now (`state.luck`).
 - After changing any item, run `lune run tools/shop_launch` (launch tables), then `python3 tools/shop_check.py`.
-- After changing a coin pack, run `python3 design/pack_minutes.py`: minutes of play per pack.
-- Deals grow by the coins inside, never by price, and only with coins earned by playing.
+- Deal coins are minutes of income (`income`). After a change run `python3 design/pack_minutes.py`.
+- Deals grow by the coins inside, not price, with the newest claw machine (`data.tier`).
 - Deals pop up while playing (Nate): a small card slides in, and only a press or being short on coins opens the whole screen. The card's bar is its own time, never the offer's. Times and limits: `PopupDeals.luau` (Nate); no other price buttons on the play screen.
 - A use-once purchase is a charge (`Store.Charges`), spent only when it lands. A bomb pays what smashing by hand pays and never fills the smash meter. Buying a Frenzy never gives a fuse; a meter filled by smashing during it does, and adds its seconds.
 
@@ -69,7 +69,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/client/ShopCart.luau` | The cart and its page |
 | `src/client/ShopParts.luau` | Tiles, ribbons and strips |
 | `src/client/ShopTab.luau` | The section buttons |
-| `src/client/Shine.luau` | Glints, sparkles, motes, running lights, bursts |
+| `src/client/Shine.luau` | Glints, sparkles, motes, running lights, bursts; `light(on)` |
 | `src/client/Upgrades.luau` | The UPGRADES window |
 | `src/client/UpgradeStage.luau` | The podium in UPGRADES and ITEMS, and its animations |
 | `src/server/GearStands.luau` | The Arcade furniture gear stands on, its plates and prompts |

@@ -4,17 +4,17 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 
 **Read:** [sounds](../reference/sounds.md), [music](../reference/music.md), [particles](../reference/particles.md), [highlights](../reference/highlights.md), targets in [game-feel](../reference/game-feel.md).
 
-**Check:** `bash tools/test.sh sounds music highlights outlines morph run particles`
+**Check:** `bash tools/test.sh sounds music highlights outlines morph run particles screen_particles`
 
 ## Rules
 
-- Call by name: `Fx.play("hit_hammer")`, `Particles.play("grab", ...)`. Never make a `Sound` or `ParticleEmitter` elsewhere.
+- Call by name: `Fx.play("hit_hammer")`, `Particles.play("grab", ...)`. Never make a `Sound`, `ParticleEmitter` or `ParticleEmitter2D` elsewhere.
 - A loud new sound gets a line in `Songs.Ducks`, so the music makes way for it.
 - To light something up, call `Highlighter.set`. Never make a Roblox `Highlight`.
 - Neon close to the camera blooms to white in Studio. Keep outlines on small things thin and dim, and leave white out of their colors.
 - Everything here reads the player's settings (sound, shake, particles, reduce flashing). Callers do not check them.
 - Nate's taste in sounds: punchy and wooden, few chip or silly ones.
-- Uploading audio waits for Nate's yes to the exact files. Upload to the group that owns the game: sounds on a personal account stay silent in it.
+- Upload audio and particle pictures with [the upload run](../guides/uploading.md), never from Studio: it uses the group that owns the game, and sounds on a personal account stay silent in it. Only sounds Nate picked.
 
 ## Two voxel systems, never mixed
 
@@ -30,6 +30,10 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 
 - 2026-12-23: ask what really changed before redoing per-frame work, because a shaking toy and a claw machine's swaying parts kept the outline tracing without pause, though its blocks already ride on the parts.
 - 2026-12-23: an effect with delayed layers must fix its layout when it starts; a moving camera bent the late ones.
+- 2026-12-24: measure a new Roblox class in Studio with one labelled sheet before building on it. ParticleEmitter2D differed from its documentation in five ways.
+- 2026-12-24: light that starts white and is added to what is behind it loses its color. Keep `hot` under 0.5 and `light` low, or gold and pink both read as white.
+- 2026-12-24 (Nate): Divine's reveal is clearly aqua: no white layers, low `hot`. Previews read `Rarity.Info`; a hand-typed color list once showed Divine in cream.
+- 2026-12-25: half the screen effects drew nothing in Studio while every test passed: a size rounded to -9e-16, and Roblox refuses a negative envelope. When Studio finds an error the mock lets through, make the mock as strict first.
 - Give each moment its own id. 65 calls once shared three clips, so nothing could be swapped.
 - An outline made of cells round a model floats off it or crosses its front, because big models force big cells. Put the line on the parts' own edges, and ask a flat picture of the whole model which edges are the outer ones.
 - Mix a scene as one recording and read its loudness over time: sounds set by ear for smashing buried the music by 13 dB.
@@ -52,6 +56,8 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 | `src/shared/SongIds.luau` | Uploaded music |
 | `src/client/SoundLab.luau` | TEMPORARY, Studio only: the sound picker |
 | `src/client/Particles.luau` | The one place particles are made |
+| `src/client/ScreenParticles.luau` | Those on a screen: Roblox's ParticleEmitter2D, pooled |
+| `src/shared/ScreenLook.luau` | Pure: how a layer on a screen looks and which emitter sends out what |
 | `src/shared/Effects.luau` | Every particle effect, as data |
 | `src/shared/RevealEffects.luau` | What goes off for each rarity |
 | `src/shared/BlastEffects.luau` | Weapons that shoot, are thrown or explode |

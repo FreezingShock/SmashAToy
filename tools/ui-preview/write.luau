@@ -115,7 +115,9 @@ function Write.gui(object: any): any
 		return node
 	end
 	for _, child in object:GetChildren() do
-		table.insert(node.children, Write.gui(child))
+		if child.ClassName ~= "ParticleEmitter2D" then -- the previewer draws none
+			table.insert(node.children, Write.gui(child))
+		end
 	end
 	return node
 end
@@ -150,11 +152,13 @@ local function shapeOf(d: any, props: any): string?
 	return if props.Shape then props.Shape.Name else nil
 end
 
--- every visible part and sign, for world.js
-function Write.world(workspace: any): { any }
+-- every visible part and sign, for world.js. `near` keeps what is within so many studs of a place and leaves
+-- out what this screen hides, such as the things an Arcade does not have yet
+function Write.world(workspace: any, near: { at: any, far: number }?): { any }
 	local parts = {}
 	for _, d in workspace:GetDescendants() do
-		if d:IsA("BasePart") and (d.Transparency or 0) < 0.98 then
+		if d:IsA("BasePart") and (d.Transparency or 0) < 0.98
+			and (not near or ((d.LocalTransparencyModifier or 0) < 0.98 and (d.Position - near.at).Magnitude < near.far)) then
 			local props = rawget(d, "_props")
 			local c = d.Color
 			if c then

@@ -23,9 +23,11 @@ local Pickup = require(Server.Pickup)
 local RebirthStand = require(Server.RebirthStand)
 local Reach = require(Server.Reach)
 local Room = require(Server.Room)
+local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
 local Snapshot = require(Server.Snapshot)
 local ToyPad = require(Server.ToyPad)
+local Uploads = require(Server.Uploads)
 local World = require(Server.World)
 local Book = require(Server.Features.Book)
 local Talk = require(Server.Features.Talk)
@@ -43,7 +45,8 @@ if lineup then
 end
 
 Loose.init(Sessions.send)
-local plots, hall = World.build()
+Uploads.load()
+local plots, hall = World.build(true) -- rooms are furnished as players move in (server/Join)
 Room.init(plots)
 
 -- Every module in Features may return `init`, run once here, and `handlers`, one per message a client sends.
@@ -127,6 +130,7 @@ RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 		Away.step(session, step)
 		Funnels.step(session, step)
 		local full = Pickup.step(session, if session.below then nil else root)
+		Sales.walkUp(session, if session.below then nil else root)
 		Crew.step(session)
 		Gear.step(session)
 		Coop.step(session)
@@ -147,7 +151,7 @@ RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 end))
 
 Talk.open(plots, hall)
-Doors.open(plots, hall)
+Doors.open(hall)
 HallShow.open(plots, hall)
 -- everything is standing now: whatever is left level with its neighbour would flicker
 Flush.separate(workspace.Factories:GetDescendants(), 0)

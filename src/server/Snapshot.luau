@@ -9,8 +9,10 @@ local Config = require(Shared.Config)
 local Pool = require(Shared.Pool)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
+local Loadout = require(Shared.Loadout)
 local Rules = require(Shared.Rules)
 local StateDelta = require(Shared.StateDelta)
+local Welcome = require(Shared.Welcome)
 
 local Server = script.Parent
 local Checkout = require(Server.Checkout)
@@ -19,7 +21,7 @@ local Conveyor = require(Server.Conveyor)
 local Rewards = require(Server.Features.Rewards)
 local KeeperShelf = require(Server.KeeperShelf)
 local Loose = require(Server.Loose)
-local PlayStand = require(Server.PlayStand)
+local PlayPrompts = require(Server.PlayPrompts)
 local Npcs = require(Server.Npcs)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
@@ -27,6 +29,7 @@ local Tickets = require(Server.Tickets)
 local ToyList = require(Server.ToyList)
 local ToyPad = require(Server.ToyPad)
 local World = require(Server.World)
+local UpgradeStand = require(Server.UpgradeStand)
 
 type Session = Sessions.Session
 
@@ -99,7 +102,8 @@ function Snapshot.send(session: Session)
 		end
 	end
 	Conveyor.show(session.plot, data.stash, toys, session.from, session.fromRecord)
-	PlayStand.price(session.plot.prompts, data)
+	PlayPrompts.price(session.plot.prompts, data)
+	UpgradeStand.price(session.plot.model, data)
 	-- the bags that are not bought with coins, by id: what each holds for this player, and whether it is theirs
 	local special = {}
 	for _, bag in Bags.Special do
@@ -107,6 +111,7 @@ function Snapshot.send(session: Session)
 	end
 	local worn = Rules.equippedBag(data)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
+	session.resting, session.strongest = Loadout.rest(data, session.resting)
 	local state = {
 		coins = data.coins,
 		tickets = data.tickets,
@@ -146,7 +151,10 @@ function Snapshot.send(session: Session)
 		stashMax = Rules.StashMax,
 		tools = data.tools,
 		toolLevels = data.toolLevels,
+		resting = session.resting, -- weapons off the hotbar (shared/Loadout)
+		strongest = session.strongest,
 		settings = data.settings,
+		news = Welcome.unseen(data.seenVersion),
 		won = data.won,
 		finds = data.finds,
 		seen = data.seen,

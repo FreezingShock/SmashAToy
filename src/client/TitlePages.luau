@@ -1,18 +1,16 @@
--- The title screen's own pages: HOW TO PLAY (the loop and the controls) and PROGRESS (what the
--- player has so far). Each is a window like the others, so it shuts back to the title.
+-- The title screen's own page: HOW TO PLAY (the loop and the controls), a window like the others,
+-- so it shuts back to the title. PROGRESS is client/RoadWindow.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Economy = require(Shared:WaitForChild("Economy"))
 local Goals = require(Shared:WaitForChild("Goals"))
-local Tools = require(Shared:WaitForChild("Tools"))
-local Workers = require(Shared:WaitForChild("Workers"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
+local KeyCap = require(script.Parent.KeyCap)
 local Panels = require(script.Parent.Panels)
-local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -24,6 +22,7 @@ local function frame(parent: Instance, compact: boolean, actions: Panels.Actions
 	local size = if compact then 50 else 58
 	local shut = Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, actions.close)
+	Controls.badge(shut, "back", { press = actions.close, corner = "bottomLeft", scale = 0.85 })
 	shut.root.Name = "Close"
 	return window
 end
@@ -69,10 +68,12 @@ local function holding(): string
 end
 
 function TitlePages.howto(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+	-- a keyboard on a big screen gets every shortcut under the steps, not just the five
+	local keys = holding() == "keys" and not compact
 	local window = frame(parent, compact, actions, "cyan", "HOW TO PLAY", if compact then 290 else 470)
 	local page = body(window, compact)
 	local gap = if compact then 8 else 14
-	local strip = if compact then 52 else 80
+	local strip = if compact then 52 elseif keys then 96 else 80
 	local cards: { GuiObject } = {}
 	for i, step in Goals.Steps do
 		local color = Theme.Faces[step.face][1]
@@ -103,7 +104,21 @@ function TitlePages.howto(parent: Instance, compact: boolean, actions: Panels.Ac
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, if compact then 14 else 34), Parent = row })
-	for i, pair in CONTROLS[holding()] do
+	if keys then
+		row:Destroy()
+		local grid = Ui.clear({ Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 1, -16), ZIndex = 2, Parent = bar })
+		Ui.make("UIGridLayout", { CellSize = UDim2.new(1 / 9, 0, 0.5, 0), CellPadding = UDim2.new(), SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = grid })
+		for i, pair in Controls.Shortcuts do
+			local cell = Ui.clear({ Name = "Key_" .. i, LayoutOrder = i, ZIndex = 2, Parent = grid })
+			local cap = KeyCap.new({ parent = cell, text = pair[1], size = 34, anchor = Vector2.new(0, 0.5), position = UDim2.fromScale(0, 0.5),
+				zIndex = 2, accent = Theme.Faces.violet[3], plain = true })
+			local taken = cap.root.Size.X.Offset + 4
+			words(cell, { Position = UDim2.fromOffset(taken, 0), Size = UDim2.new(1, -taken, 1, 0), FontFace = Theme.Fonts.button,
+				TextSize = 16, Text = pair[2], TextWrapped = false, ZIndex = 2 })
+		end
+	end
+	for i, pair in if keys then {} else CONTROLS[holding()] do
 		local item = Ui.clear({ Name = "Key_" .. i, LayoutOrder = i, Size = UDim2.fromOffset(if compact then 130 else 180, if compact then 34 else 48),
 			Parent = row })
 		local cap = if compact then 56 else 74
@@ -116,99 +131,6 @@ function TitlePages.howto(parent: Instance, compact: boolean, actions: Panels.Ac
 	end
 	Anim.stagger(cards, { from = 0.7 })
 	return { name = "howto", root = window, draw = function() end }
-end
-
--- progress ----------------------------------------------------------------------------
-
-function TitlePages.progress(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
-	local window = frame(parent, compact, actions, "lime", "PROGRESS", if compact then 220 else 380)
-	local page = body(window, compact)
-	local gap = if compact then 6 else 10
-
-	-- left: one line each for what the player has
-	local STATS = {
-		{ id = "coins", name = "Coins", icon = "coins" },
-		{ id = "tools", name = "Weapons owned", icon = "hammer" },
-		{ id = "machine", name = "Claw machine", icon = "claw" },
-		{ id = "workers", name = "Workers", icon = "friends" },
-		{ id = "grabs", name = "Claw plays", icon = "ticket" },
-	}
-	local values: { [string]: TextLabel } = {}
-	local arriving: { GuiObject } = {}
-	for i, stat in STATS do
-		local card = Ui.card({ Name = "Stat_" .. stat.id, Position = UDim2.new(0, 0, (i - 1) / #STATS, if i > 1 then gap / 2 else 0),
-			Size = UDim2.new(0.46, -gap, 1 / #STATS, -gap), Parent = page }, C.edge)
-		local art = if compact then 34 else 58
-		local icon = Icons.new(stat.icon, art, card)
-		icon.AnchorPoint, icon.Position = Vector2.new(0, 0.5), UDim2.new(0, 10, 0.5, 0)
-		words(card, { Position = UDim2.fromOffset(art + 20, 0), Size = UDim2.new(0.55, -art, 1, 0), TextSize = if compact then 14 else 23,
-			Text = stat.name })
-		values[stat.id] = words(card, { Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 0),
-			Size = UDim2.new(0.4, 0, 1, 0), FontFace = Theme.Fonts.value, TextSize = if compact then 18 else 30, TextColor3 = C.gold,
-			TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = "-" })
-		table.insert(arriving, card)
-	end
-
-	-- right: the toys, rarity by rarity
-	local box = Ui.card({ Name = "Toys", Position = UDim2.new(0.46, gap, 0, 0), Size = UDim2.new(0.54, -gap, 1, 0), Parent = page },
-		Theme.Faces.violet[1])
-	local total = words(box, { Name = "Total", Position = UDim2.fromOffset(14, if compact then 4 else 10),
-		Size = UDim2.new(1, -28, 0, if compact then 20 else 34), FontFace = Theme.Fonts.heading, TextSize = if compact then 15 else 26,
-		Text = "TOYS FOUND" })
-	local top = if compact then 28 else 54
-	local foot = if compact then 44 else 72
-	local rows = Ui.clear({ Position = UDim2.fromOffset(14, top), Size = UDim2.new(1, -28, 1, -top - foot), Parent = box })
-	local bars: { [number]: { set: (number, string?) -> (), count: TextLabel } } = {}
-	local count = #Economy.ToyTiers
-	for i, tier in Economy.ToyTiers do
-		local row = Ui.clear({ Name = "Rarity_" .. tier.rarity, Position = UDim2.fromScale(0, (i - 1) / count),
-			Size = UDim2.fromScale(1, 1 / count), Parent = rows })
-		local tag = Tag.new(row, Tag.rarity(tier.rarity), if compact then 10 else 17, if compact then 20 else 34)
-		tag.AnchorPoint, tag.Position = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5)
-		local _, set = Ui.bar(row, UDim2.new(0.31, 0, 0.5, if compact then -5 else -9), UDim2.new(0.52, 0, 0, if compact then 10 else 18), "lime")
-		local found = words(row, { Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
-			Size = UDim2.fromScale(0.15, 1), FontFace = Theme.Fonts.value, TextSize = if compact then 14 else 23,
-			TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = "0/0" })
-		bars[i] = { set = set, count = found }
-	end
-	local open = Ui.button({ parent = box, face = "violet", text = "OPEN THE BOOK", glow = false, anchor = Vector2.new(0.5, 1),
-		position = UDim2.new(0.5, 0, 1, if compact then -7 else -12), size = UDim2.new(1, -40, 0, if compact then 32 else 50),
-		textSize = if compact then 17 else 26 }, function()
-		actions.open("book")
-	end)
-	open.root.Name = "OpenBook"
-	Anim.stagger(arriving, { from = 0.7 })
-
-	local function draw(s: any)
-		if not s then
-			return
-		end
-		values.coins.Text = Ui.number(s.coins)
-		local owned = 0
-		for _, tool in Tools.List do
-			owned += if Panels.owns(s, tool) then 1 else 0
-		end
-		values.tools.Text = `{owned}/{#Tools.List}`
-		values.machine.Text = Economy.ToyTiers[s.tier].rarity
-		values.workers.Text = tostring(Workers.count(s))
-		values.grabs.Text = tostring(s.grabs or 0)
-		local found, all = 0, 0
-		for i, tier in s.tiers do
-			local here = 0
-			for _, toy in tier.toys do
-				here += if toy.won > 0 then 1 else 0
-			end
-			found += here
-			all += #tier.toys
-			if bars[i] then
-				bars[i].set(here / math.max(1, #tier.toys))
-				bars[i].count.Text = `{here}/{#tier.toys}`
-			end
-		end
-		total.Text = `TOYS FOUND  {found}/{all}`
-	end
-
-	return { name = "progress", root = window, draw = draw }
 end
 
 return TitlePages

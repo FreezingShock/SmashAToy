@@ -10,10 +10,10 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Breaking = require(Shared:WaitForChild("Breaking"))
 local Claw = require(Shared:WaitForChild("Claw"))
 local Config = require(Shared:WaitForChild("Config"))
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
-local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
 local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Drift"))
@@ -22,8 +22,10 @@ local Landing = require(Shared:WaitForChild("Landing"))
 local Odds = require(Shared:WaitForChild("Odds"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
+local WinFacts = require(Shared:WaitForChild("WinFacts"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 
+local Anim = require(script.Parent.Anim)
 local ClawHud = require(script.Parent.ClawHud)
 local Delivery = require(script.Parent.Delivery)
 local CombatCam = require(script.Parent.CombatCam)
@@ -40,6 +42,7 @@ local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
+local Sight = require(script.Parent.Sight)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local ToyModel = require(script.Parent.ToyModel)
@@ -327,11 +330,20 @@ end
 
 -- what the player's dice can show
 local function panel(g: any)
-	ClawHud.dice(Odds.cards(g.dice), Odds.rolls(g.dice), `{g.dice.count} {DiceKinds.get(g.dice.worn).name}`)
+	ClawHud.dice(Odds.cards(g.dice), Odds.rolls(g.dice), g.dice, Landing.specials(Economy, g.dice))
+end
+
+-- the coins a whole toy sells for, as the reveal says it when the dice change nothing
+local function worth(g: any, prize: Claw.Prize): number
+	local state = Hud.state()
+	return Economy.toy(prize.rarity or g.tier).value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) * (if state then state.sellRate or 1 else 1)
 end
 
 -- a chance over every toy, and the price on GRAB!. Nothing that costs can be grabbed before they show.
 local function show(g: any)
+	if g.first then
+		return -- a new player's first play shows no odds: the lit toy and GRAB! are the whole screen
+	end
 	ClawHud.price(g.price)
 	panel(g)
 	local page = ClawHud.page()
@@ -339,26 +351,48 @@ local function show(g: any)
 		return
 	end
 	g.odds[g.picked] = g.odds[g.picked] or Landing.odds(K, Economy, g.toys, g.shapes, g.dice, g.picked)
-	local odds, specials = g.odds[g.picked], Landing.specials(Economy, g.dice)
+	local odds = g.odds[g.picked]
 	local tags = {}
 	for i, prize in g.toys do
 		local top = g.origin * Vector3.new(prize.x, K.Floor + g.shapes[i].height + 0.3, prize.z)
 		local point = Workspace.CurrentCamera:WorldToScreenPoint(top)
-		tags[i] = { at = Vector2.new(point.X, point.Y) - page.AbsolutePosition, chance = odds[i], picked = i == g.picked }
+		tags[i] = { at = Vector2.new(point.X, point.Y) - page.AbsolutePosition, chance = odds[i], picked = i == g.picked,
+			rarity = prize.rarity or g.tier, worth = math.floor(worth(g, prize) + 1e-6), trait = prize.trait, size = prize.size }
 	end
-	local function percent(chance: number): string
-		return `{math.floor(chance * 1000 + 0.5) / 10}%`
-	end
-	local touch = if UserInputService.TouchEnabled then "Tap a toy to see its odds. " else ""
-	ClawHud.landing(tags, `{touch}Where this grab can end. Twin grab {percent(specials.twin)}  •  Trait for all {percent(specials.trait)}  •  Scramble {percent(specials.scramble)}`)
+	ClawHud.landing(tags)
 end
 
-local function card(g: any, prize: Claw.Prize)
-	ClawHud.aim(g.deadline - now(), Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size),
-		math.floor(Economy.toy(prize.rarity or g.tier).value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5),
-		if prize.chance then Pool.oneIn(prize.chance) else nil, prize.trait, prize.size,
-		Economy.toy(prize.rarity or g.tier).rarity,
-		if prize.new then "NEW!" elseif prize.left then `{prize.left} {if prize.left == 1 then "play" else "plays"} left` else nil)
+-- what the card at the left says of toy `index`, looked up once for each
+local function facts(g: any, index: number): any
+	if g.facts[index] then
+		return g.facts[index]
+	end
+	local prize, state = g.toys[index], Hud.state()
+	local tier, toy, value = prize.rarity or g.tier, ToyModel.data(prize.id), worth(g, prize)
+	local place = 1
+	for _, other in g.toys do
+		place += if worth(g, other) > value then 1 else 0
+	end
+	local highest = #Rarity.Order
+	if g.tier == highest then -- only the last machine holds rarities past its own
+		for _, info in Economy.Beyond do
+			highest += if (state and state.rebirths or 0) >= info.rebirths then 1 else 0
+		end
+	end
+	local toughness = Breaking.power(toy, tier, prize.trait, prize.size) * Pool.ease(Economy, tier, g.tier)
+	g.facts[index] = {
+		key = `{index}`, id = prize.id, name = Traits.title(toy.name, prize.trait, prize.size), title = toy.name, rarity = Economy.toy(tier).rarity,
+		trait = prize.trait, size = prize.size, worth = math.floor(value + 1e-6), core = math.floor(value * Economy.CoreShare + 1e-6),
+		oneIn = if prize.chance then Pool.oneIn(prize.chance) else nil, new = prize.new == true, left = prize.left,
+		won = if state and state.won then state.won[prize.id] or 0 else 0,
+		hits = if state then WinFacts.hits(state, Economy, toughness) else nil, place = place, of = #g.toys, highest = highest,
+	}
+	return g.facts[index]
+end
+
+local function card(g: any)
+	local odds = g.odds[g.picked]
+	ClawHud.aim(g.deadline - now(), facts(g, g.picked), odds and odds[g.picked])
 end
 
 -- a ring on toy `index`, `wide` studs across
@@ -386,9 +420,9 @@ local function stepGuides(g: any)
 		circle(g, g.ring, g.picked, wide)
 		g.ringStroke.Color = if locked then Theme.Colors.gold else Theme.Colors.text
 		light(g, g.picked)
-		card(g, g.toys[g.picked])
 		if g.phase == "aim" then
 			show(g)
+			card(g)
 		end
 	end
 end
@@ -396,7 +430,8 @@ end
 -- camera -----------------------------------------------------------------------------------
 
 local function viewPit(g: any)
-	view(g, Vector3.new(g.x * 0.1, 17.4, 9.6), Vector3.new(g.x * 0.08, 4.4, 1.35), 50, 6)
+	-- leans after the claw, or it would leave the top of the screen over the back row
+	view(g, Vector3.new(g.x * 0.1, 17.4, 9.6), Vector3.new(g.x * 0.08, 4.4, 1.35 + math.min(g.z, 0) * 0.22), 50.5, 6)
 end
 
 -- scenes -------------------------------------------------------------------------------------
@@ -429,7 +464,7 @@ local function startAiming(g: any)
 	g.over = nil
 	g.picked = Claw.favorite(g.toys)
 	g.ring.Parent = folder
-	labels(true)
+	labels(g.first) -- else the plates over the toys show their traits
 	ClawHud.setAiming(true)
 	if g.golden then
 		ClawHud.pop("LUCKY PLAY! BETTER TOYS", Theme.Colors.gold, 1.6)
@@ -456,9 +491,11 @@ local function deliver(g: any)
 	end
 	phase(g, "deliver")
 	scene(g, function()
-		Delivery.run(g.result, function()
+		if Delivery.run(g.result, function()
 			putBack(g)
-		end, g.oldView)
+		end, g.oldView) then
+			g.oldView = Workspace.CurrentCamera.CFrame -- it ended facing the toy on the pad: keep that
+		end
 		task.defer(ClawGame.leave)
 	end)
 end
@@ -509,7 +546,7 @@ local function carry(g: any)
 			Fx.play("claw_lift", 1 + t)
 		end
 	end)
-	ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
+	ClawHud.tip({ { "action", "to skip" } })
 	-- across to the shaft; the sway comes from the trolley's own movement
 	local x0, z0 = g.x, g.z
 	local x1, z1 = K.Hole.x, K.Hole.z
@@ -919,26 +956,48 @@ local function stepDrift(g: any, dt: number)
 	end
 end
 
--- the claw's own trip to the picked toy
+-- The trolley on a spring to toy `g.picked`: quick, a touch past it, then still. The claw under it swings
+-- (stepSwing), the stick leans the way it goes, and the prongs draw in while it moves and spring open over the toy.
+local function glide(g: any, dt: number)
+	local prize = g.toys[g.picked]
+	local toX, toZ = Claw.limit(K, prize.x, prize.z)
+	local spring = K.Glide
+	local calm = if Anim.reduced() then 2 * math.sqrt(spring.Pull) else spring.Calm -- no overshoot with reduced motion
+	local x, z = g.x, g.z
+	local steps = math.ceil(dt * 120)
+	for _ = 1, steps do -- small steps: the same motion at 20 frames a second as at 144
+		local h = dt / steps
+		g.goX += (spring.Pull * (toX - g.x) - calm * g.goX) * h
+		g.goZ += (spring.Pull * (toZ - g.z) - calm * g.goZ) * h
+		local speed = math.sqrt(g.goX * g.goX + g.goZ * g.goZ)
+		if speed > spring.Speed then
+			g.goX, g.goZ = g.goX * spring.Speed / speed, g.goZ * spring.Speed / speed
+		end
+		g.x += g.goX * h
+		g.z += g.goZ * h
+	end
+	local speed = math.sqrt(g.goX * g.goX + g.goZ * g.goZ)
+	local share = math.min(speed / 8, 1)
+	g.stick = g.stick:Lerp(if share > 0.1 then Vector2.new(g.goX, g.goZ) / speed * share else Vector2.zero, Motion.follow(16, dt))
+	g.prong = Motion.lerp(g.prong, OPEN + (SHUT - OPEN) * 0.4 * share, Motion.follow(14, dt))
+	g.travel += math.sqrt((g.x - x) ^ 2 + (g.z - z) ^ 2)
+	if g.travel > OVER_PIT then
+		g.travel = 0
+		Fx.play("claw_motor", 1 + 0.4 * share)
+	end
+end
+
+-- once a toy is chosen: the claw is over it already or about to be, and snaps its prongs, ready to go
 local function stepTravel(g: any, dt: number)
 	local t = math.min(1, (os.clock() - g.since) / g.tripTime)
 	local prize = g.toys[g.picked]
-	-- speeds up, then runs a touch past and comes back
-	local s = if t < 0.5 then 4 * t * t * t else 1 + 2.1 * (t - 1) ^ 3 + 1.1 * (t - 1) ^ 2
-	local x, z = Claw.limit(K, Motion.lerp(g.fromX, prize.x, s), Motion.lerp(g.fromZ, prize.z, s))
-	local moved = Vector2.new(x - g.x, z - g.z)
-	g.travel += moved.Magnitude
-	g.stick = g.stick:Lerp(if moved.Magnitude > 0.001 and t < 0.7 then moved.Unit else Vector2.zero, Motion.follow(18, dt))
-	g.x, g.z = x, z
-	if g.travel > OVER_PIT then
-		g.travel = 0
-		Fx.play("claw_motor", 1 + 0.5 * t)
-	end
+	glide(g, dt)
+	g.prong = OPEN + (SHUT - OPEN) * 0.55 * math.abs(math.sin(t * math.pi * 2)) * (1 - t * 0.5)
 	g.pressed *= math.exp(-6 * dt)
 	view(g, Vector3.new(g.x * 0.35, 16, 10.6), Vector3.new(g.x * 0.45, 4.8, 0.6 + g.z * 0.35), 47, 5)
 	stepGuides(g)
 	if t >= 1 then
-		g.x, g.z = prize.x, prize.z
+		g.x, g.z, g.goX, g.goZ, g.prong = prize.x, prize.z, 0, 0, OPEN
 		g.shake = 0.18
 		Fx.play("claw_lined")
 		Particles.play("beat_good", shown[g.picked].toy.cframe.Position + Vector3.new(0, 1.4, 0), { color = Theme.Colors.gold, scale = 0.7 })
@@ -950,7 +1009,7 @@ local function travel(g: any)
 	ClawHud.landing(nil)
 	phase(g, "travel")
 	local prize = g.toys[g.picked]
-	g.fromX, g.fromZ, g.travel, g.homing = g.x, g.z, 0, false
+	g.travel = 0
 	g.tripTime = Claw.travel(K, prize.x, prize.z)
 	g.pressed = 1
 	ClawHud.setAiming(false)
@@ -965,12 +1024,12 @@ grab = function(g: any, index: number?)
 	end
 	-- when the play costs something, the first tap on a toy only picks it, so its odds are seen before
 	-- anything is paid; a second tap on it, GRAB! or SPACE pays
-	if g.price and index and (index ~= g.picked or index ~= g.tapped) then
+	if g.price and not g.first and index and (index ~= g.picked or index ~= g.tapped) then
 		g.picked, g.tapped = index, index
 		Fx.play("claw_over")
 		return
 	end
-	if g.price and not g.odds[g.picked] then
+	if g.price and not g.first and not g.odds[g.picked] then
 		return
 	end
 	g.picked = index or g.picked
@@ -1069,13 +1128,7 @@ local function stepAim(g: any, dt: number)
 		end
 		return
 	end
-	if g.homing then
-		-- from over the shaft to the toys
-		local f = Motion.follow(K.Glide, dt)
-		g.x, g.z = Motion.lerp(g.x, K.Start.x, f), Motion.lerp(g.z, K.Start.z, f)
-		g.homing = math.abs(g.x - K.Start.x) > 0.03
-	end
-	g.stick = g.stick:Lerp(Vector2.zero, Motion.follow(8, dt))
+	glide(g, dt)
 	viewPit(g)
 	stepGuides(g)
 end
@@ -1119,9 +1172,9 @@ local function open(data: any, machine: Model)
 		tier = data.tier, dice = data.dice, bonus = data.bonus or 1, golden = data.golden, first = data.first,
 		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline,
 		toys = pit.toys, shapes = shapes(), rocking = {},
-		odds = {}, -- by picked toy
-		price = if data.ticket then "1 TICKET" elseif (data.fee or 0) > 0 then Ui.number(data.fee) else nil,
-		homing = true, x = K.Hole.x, z = K.Hole.z, picked = 1, lower = K.AimLower, prong = OPEN, travel = 0,
+		odds = {}, facts = {}, -- by picked toy
+		price = if data.ticket then "{ticket} 1 TICKET" elseif (data.fee or 0) > 0 then "{coin} " .. Ui.number(data.fee) else nil,
+		goX = 0, goZ = 0, x = K.Hole.x, z = K.Hole.z, picked = 1, lower = K.AimLower, prong = OPEN, travel = 0,
 		lastX = K.Hole.x, lastZ = K.Hole.z, lastVx = 0, lastVz = 0, ax = 0, az = 0, sx = 0, sz = 0,
 		stick = Vector2.zero, pressed = 0, shake = 0, sag = 0, tipX = 0, tipZ = 0,
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = look, fov = camera.FieldOfView or 70,
@@ -1141,8 +1194,11 @@ local function open(data: any, machine: Model)
 	Hud.setBusy(true)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
-	ClawHud.open(page, compact, scale, Economy.ToyTiers[data.tier].rarity, g.color, press, tap)
-	ClawHud.price(g.price)
+	ClawHud.open(page, compact, scale, press, tap, g.first)
+	-- the first play is a ticket every new save holds, so its button just says GRAB!
+	if not (g.first and data.ticket) then
+		ClawHud.price(g.price)
+	end
 	ContextActionService:BindActionAtPriority("Claw", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
 			local key = if input then input.KeyCode else Enum.KeyCode.Space
@@ -1151,6 +1207,11 @@ local function open(data: any, machine: Model)
 				step(g, way[1], way[2])
 			elseif key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
 				press()
+			elseif g.phase == "aim" and key == Enum.KeyCode.ButtonB then
+				local back = ClawHud.page()
+				if back and back:FindFirstChild("Back", true) then
+					send("back")
+				end
 			elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonB then
 				skipDrift(g)
 			end
@@ -1165,7 +1226,7 @@ local function open(data: any, machine: Model)
 		hide(hidden, true)
 		Fx.play("claw_start")
 		startAiming(g)
-		if g.price then
+		if g.price and not g.first then
 			ClawHud.back(function()
 				if g.phase == "aim" then
 					send("back")
@@ -1237,7 +1298,7 @@ function ClawGame.leave()
 	end
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = g.oldFov
-	camera.CameraType = Enum.CameraType.Custom
+	Sight.giveBack(g.oldView)
 	ProximityPromptService.Enabled = true
 	setFrozen(false)
 end
@@ -1260,7 +1321,7 @@ function ClawGame.onDrift(data: any)
 		-- The server picked by itself while this screen stood still (a phone in the background): go along
 		-- with it.
 		g.picked, g.lower, g.prong = data.toy, K.AimLower, OPEN
-		g.x, g.z, g.homing = data.x, data.z, false
+		g.x, g.z, g.goX, g.goZ = data.x, data.z, 0, 0
 		ClawHud.setAiming(false)
 		drift(g)
 	end

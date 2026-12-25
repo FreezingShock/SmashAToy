@@ -1,5 +1,5 @@
 -- lune run tests/drop_upgrade   (from the game folder)
--- Upgrading at the machine, through the real client, on Toy Drop: the card that opens beside it,
+-- Upgrading at the stand beside a machine, through the real client, on Toy Drop: the card that opens beside it,
 -- a tap to buy, taps in a row ending in one rebuild, MAX, every step, the result card for a new
 -- rarity, and never getting ahead of the claw machine.
 local roblox = require("@lune/roblox")
@@ -19,8 +19,8 @@ local machine = plot:FindFirstChild("DropMachine")
 local session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
 local data = session.data
 local prompts = Mock.game:GetService("ProximityPromptService")
-local prompt = machine:FindFirstChild("DropUpgrade", true)
-check(prompt and prompt:GetAttribute("UpgradeCard") == "drop", "the machine has the prompt its card answers to")
+local prompt = plot:FindFirstChild("DropStand"):FindFirstChild("DropUpgrade", true)
+check(prompt and prompt:GetAttribute("UpgradeCard") == "drop", "its stand has the prompt its card answers to")
 
 local function sync()
 	session.dirty = true
@@ -51,7 +51,7 @@ end
 
 data.coins = 1e6
 sync()
-check(not card(), "no card until the machine is in reach")
+check(not card(), "no card until the stand is in reach")
 walkUp()
 check(card() and string.find(words(), "TOY DROP", 1, true), "walking up opens it")
 check(string.find(words(), "COMMON | I |", 1, true) and string.find(words(), "COMMON | II |", 1, true), "now and next")
@@ -127,12 +127,9 @@ walkUp()
 local moving = card() and card():FindFirstChild("Card")
 check(moving and moving.Visible and moving:FindFirstChildOfClass("UIScale").Scale < 1, "it arrives instead of being there")
 Mock.step(1)
-local tilt = moving.Rotation
+local rest = moving.Position
 Mock.step(0.4)
-check(moving.Rotation ~= tilt and math.abs(moving.Rotation) < 3, "it sways while it waits")
-local Styles = Arcade.load("PromptStyles")
-local play, up = Styles.Presets.capsule, Styles.Presets.machine
-check(play.enter == up.enter and play.idle == up.idle, "like the prompt that plays the machine")
+check(moving.Position ~= rest and math.abs(moving.Rotation) < 3, "it sways while it waits")
 prompts.PromptHidden:Fire(prompt)
 Mock.step(0.1)
 check(card(), "walking away plays it backwards")

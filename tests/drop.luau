@@ -28,7 +28,7 @@ end
 do
 	local pool = { "a", "b", "c", "d", "e", "f", "g", "h" }
 	local stars, total = {}, 0
-	for _, trait in Traits.List do
+	for _, trait in Traits.Always do
 		total += Drop.starChance(trait)
 	end
 	check(near(total, 1, 1e-9), "a star cup's traits add up to 100%")
@@ -48,11 +48,11 @@ do
 		end
 	end
 	local usual = 0
-	for _, trait in Traits.List do
+	for _, trait in Traits.live() do
 		usual += 1 / trait.oneIn
 	end
 	check(near(plainTraits / plain, usual, 0.012), "plain cups roll traits as the claw does")
-	check(near(stars[Traits.List[1].id] / 8000, Drop.starChance(Traits.List[1]), 0.02), "star traits come up as often as shown")
+	check(near(stars[Traits.Always[1].id] / 8000, Drop.starChance(Traits.Always[1]), 0.02), "star traits come up as often as shown")
 	check(#Drop.fill(picks({ "a", "b" }), math.random) == 7, "a small rarity still fills every cup")
 	local cups = Drop.fill(picks(pool), math.random)
 	local right, left = Drop.moves({ id = "shift", way = "right" }), Drop.moves({ id = "shift", way = "left" })

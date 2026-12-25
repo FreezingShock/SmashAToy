@@ -1,5 +1,5 @@
 -- Roblox image id of each picture in art/ui/out. 0 = not uploaded yet, and the screens draw
--- plain shapes instead. Use the Image id, not the Decal id (docs/reference/ui.md says how).
+-- plain shapes instead. docs/guides/uploading.md fills these in.
 return {
 	badge = 87917003319886,
 	badges = 114441646930635,

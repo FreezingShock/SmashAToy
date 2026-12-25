@@ -38,6 +38,8 @@ local SWIPE = 40 -- pixels a finger moves to turn the page
 export type Actions = {
 	use: (string) -> (), -- put a tool in hand
 	openBag: () -> (),
+	rested: (({ string }) -> ())?, -- weapons that just left the tray as too weak
+	spot: (() -> (GuiObject?, number, GuiObject?))?, -- where they fly: the layer, its scale and the ITEMS button
 }
 
 local actions: Actions
@@ -75,6 +77,8 @@ local function mine(): { any }
 			bare = tool
 		elseif state and WorkerJobs.lent(state, tool.id) then
 			continue -- a worker is swinging it
+		elseif state and state.resting and state.resting[tool.id] and not (equipped and equipped.id == tool.id) then
+			continue -- too weak to be worth a slot (shared/Loadout); still in ITEMS
 		elseif tool.cost == 0 or (state and state.tools[tool.id]) then
 			table.insert(list, tool)
 		end
@@ -552,6 +556,81 @@ local function build()
 	drawCooldowns()
 end
 
+-- A weapon leaving for ITEMS hops out of its slot, flies into the ITEMS button on the menu tray and
+-- shrinks. It travels on the screen's top layer, so it passes over the guide card and the road.
+local function sendOff(gone: { { id: string, at: Vector2, size: Vector2 } })
+	if not actions.spot or Anim.reduced() then
+		return
+	end
+	local layer, scale, target = actions.spot()
+	if not layer or not target then
+		return
+	end
+	local function onLayer(at: Vector2, extent: Vector2): UDim2
+		local middle = (at + extent / 2 - (layer :: GuiObject).AbsolutePosition) / scale
+		return UDim2.fromOffset(middle.X, middle.Y)
+	end
+	local goal = onLayer(target.AbsolutePosition, target.AbsoluteSize)
+	local from = size
+	for i, one in gone do
+		local start = onLayer(one.at, one.size)
+		local ghost = Ui.box({ Name = "Leaving_" .. one.id, AnchorPoint = Vector2.new(0.5, 0.5), Position = start,
+			Size = UDim2.fromOffset(from, from), BackgroundColor3 = C.window, ZIndex = 30, Visible = false, Parent = layer }, 9)
+		Ui.rim(ghost, C.gold)
+		local icon = Icons.new(one.id, math.floor(from * 0.8), ghost)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+		task.delay((i - 1) * 0.15, function()
+			ghost.Visible = true
+			Anim.tween(ghost, 0.25, { Position = start + UDim2.fromOffset(0, -from * 1.2),
+				Size = UDim2.fromOffset(from * 1.25, from * 1.25) }, Enum.EasingStyle.Back)
+			task.wait(0.4)
+			Anim.tween(ghost, 0.65, { Position = goal, Size = UDim2.fromOffset(from * 0.6, from * 0.6) },
+				Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+			task.wait(0.65)
+			ghost:Destroy()
+			if target.Parent then
+				Anim.punch(target, 1.25)
+			end
+		end)
+	end
+end
+
+-- builds the tray again when what belongs in it has changed; true when it did
+local function refresh(): boolean
+	local ids = {}
+	local now: { [string]: boolean } = {}
+	for _, tool in mine() do
+		table.insert(ids, tool.id)
+		now[tool.id] = true
+	end
+	if table.concat(ids, ",") == owned then
+		return false
+	end
+	-- which of the slots in view are being put away, and where they stood
+	local gone, names = {}, {}
+	for id, slot in slots do
+		if not now[id] and state and state.resting and state.resting[id] then
+			table.insert(names, id)
+			if slot.page == page then
+				-- read now: the slot is gone once the tray is built again
+				table.insert(gone, { id = id, at = slot.button.AbsolutePosition, size = slot.button.AbsoluteSize })
+			end
+		end
+	end
+	table.sort(gone, function(a, b)
+		return a.at.X < b.at.X
+	end)
+	build()
+	if #names > 0 then
+		sendOff(gone)
+		if actions.rested then
+			actions.rested(names)
+		end
+	end
+	return true
+end
+
 -- public ------------------------------------------------------------------------
 
 function Hotbar.init(given: Actions)
@@ -618,20 +697,17 @@ function Hotbar.setState(s: any)
 	if not holder then
 		return
 	end
-	local ids = {}
-	for _, tool in mine() do
-		table.insert(ids, tool.id)
-	end
-	if table.concat(ids, ",") ~= owned then
-		build()
-	else
+	if not refresh() then
 		drawBag()
 	end
 end
 
 function Hotbar.setTool(tool: any)
 	equipped = tool
-	drawHeld()
+	-- putting away a weak weapon takes its slot with it
+	if not (holder and state and refresh()) then
+		drawHeld()
+	end
 end
 
 function Hotbar.setCooldown(id: string, seconds: number)

@@ -132,7 +132,8 @@ local function corners(root: any): { string }
 				local bInner = (bEnd - (if sb > 0 then a.lo[v] else a.hi[v])) * sb
 				local clean = (math.abs(aOuter) < EXACT and math.abs(bInner) < EXACT)
 					or (math.abs(bOuter) < EXACT and math.abs(aInner) < EXACT)
-				if clean or APART[`{a.part.Name}|{b.part.Name}`] or APART[`{b.part.Name}|{a.part.Name}`] then
+				local snow = a.part.Material == roblox.Enum.Material.Snow and b.part.Material == roblox.Enum.Material.Snow -- its steps are uneven on purpose
+				if clean or snow or APART[`{a.part.Name}|{b.part.Name}`] or APART[`{b.part.Name}|{a.part.Name}`] then
 					continue
 				end
 				local point = { 0, 0, 0 }
