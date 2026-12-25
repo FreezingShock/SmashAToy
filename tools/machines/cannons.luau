@@ -1,5 +1,5 @@
--- lune run tools/machines/cannons <out.json>: every Toy Cannon, the covered one at
--- a few points of the path, for tools/machines/cannons.mjs to draw.
+-- lune run tools/machines/cannons <out.json>: every Toy Cannon, for
+-- tools/machines/cannons.mjs to draw.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -22,7 +22,7 @@ local function solid(parts: { any }): { any }
 	return out
 end
 
-local machines = { { name = "cannon_covered", stage = 0, parts = solid(Cannons.parts("Covered", 0)) } }
+local machines = {}
 for _, rarity in Cannons.Order do
 	for stage = 1, Cannons.MaxStage do
 		local parts = Cannons.parts(rarity, stage)

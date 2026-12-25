@@ -16,6 +16,7 @@ local C = Theme.Colors
 local KeyCap = {}
 
 local MIN_DOWN = 0.09 -- seconds, so even the quickest press is seen
+local MIN_HEIGHT = 34 -- pixels; any smaller and the legend cannot be read
 
 -- "key" is a keyboard key, "pad" a round controller button, "touch" a wide tap button
 export type Kind = "key" | "pad" | "touch"
@@ -51,7 +52,7 @@ function KeyCap.new(
 		onDown: ((down: boolean) -> ())?, -- for a button that presses in along with its key
 	}
 ): KeyCap
-	local height = props.size or 40
+	local height = math.max(props.size or 40, MIN_HEIGHT)
 	local width = height
 	local depth = math.max(3, math.floor(height * 0.18)) -- how far it travels
 	local z = props.zIndex or 1
@@ -112,29 +113,21 @@ function KeyCap.new(
 		Parent = top,
 	})
 	local _, dishColor = Pixel.box({
-		Position = UDim2.fromOffset(block * 3, block * 2),
-		Size = UDim2.new(1, -6 * block, 1, -5 * block),
+		Position = UDim2.fromOffset(block * 2, block * 2),
+		Size = UDim2.new(1, -4 * block, 1, -4 * block),
 		ZIndex = z + 1,
 		Parent = top,
 	}, C.card, block)
-	local glint = Ui.box({
-		Position = UDim2.fromOffset(block * 4, block * 3),
-		Size = UDim2.fromOffset(block * 2, block),
-		BackgroundColor3 = C.text,
-		ZIndex = z + 2,
-		Parent = top,
-	})
 	local legend = Ui.text({
 		Name = "Key",
-		Position = UDim2.fromOffset(0, 1),
 		Size = UDim2.fromScale(1, 1),
-		FontFace = Theme.Fonts.button,
+		FontFace = Theme.Fonts.name, -- round and plain: the button font turns to mush this small
 		TextColor3 = C.text,
 		TextWrapped = false,
 		ZIndex = z + 2,
 		Parent = top,
 	})
-	Theme.outline(legend, nil, 0.12)
+	Theme.outline(legend, nil, 0.08)
 
 	local round = false -- a controller button keeps its own color
 	local function paint(color: Color3)
@@ -180,10 +173,10 @@ function KeyCap.new(
 		text, kind = newText, wanted
 		legend.Text = newText
 		local long = #newText > 1
-		legend.TextSize = math.max(8, math.floor(height * (if long then 0.32 else 0.5)))
+		legend.TextSize = math.floor(height * (if long then 0.48 else 0.62))
 		local wide = if wanted == "pad" then height else math.floor(height * 1.05)
 		if long then
-			wide = math.max(wide, math.floor(#newText * legend.TextSize * 0.6 + height * 0.55))
+			wide = math.max(wide, math.floor(#newText * legend.TextSize * 0.55 + height * 0.45))
 		end
 		root.Size = UDim2.fromOffset(wide, height)
 		-- controller buttons are round and colored like the pad's own
@@ -195,7 +188,6 @@ function KeyCap.new(
 			paint(accent or C.edge)
 		end
 		dishColor(color or C.card)
-		glint.Visible = not color
 	end
 
 	local function press(source: string?)

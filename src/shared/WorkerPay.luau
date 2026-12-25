@@ -1,6 +1,7 @@
 --!strict
 -- What workers bring in, as arithmetic: how hard and how often one hits (server/WorkerFight fights with
 -- these numbers), and from that what a crew earns in its smash zones while the player is away. Pure.
+local ArcadeStages = require(script.Parent.ArcadeStages)
 local Config = require(script.Parent.Config)
 local Economy = require(script.Parent.Economy)
 local Rules = require(script.Parent.Rules)
@@ -38,6 +39,11 @@ local function lasts(data: any, tool: any, stats: any, power: number): number
 	return math.ceil(K.Falls / (hit * bites)) * gap
 end
 
+-- what the look of their stations adds to everything a crew earns
+function WorkerPay.lift(data: any): number
+	return 1 + ArcadeStages.bonus(data, "crew")
+end
+
 -- Coins a minute that this worker makes in a smash zone. `power` is what an ordinary toy of the player's
 -- rarity takes to break, `rate` the player's sale bonus (1 for none).
 function WorkerPay.minute(data: any, record: any, power: number, rate: number): number
@@ -46,7 +52,7 @@ function WorkerPay.minute(data: any, record: any, power: number, rate: number): 
 	local toy = ZoneLift.Seconds + lasts(data, tool, stats, power)
 	local stroll = K.Stroll + K.Walks / stats.speed -- there, a while, and back
 	local gold = math.min(1, K.Gold * stats.luck)
-	local worth = Economy.Income[data.tier] * K.Pay * stats.pay * (1 + gold * (K.GoldPay - 1)) * rate
+	local worth = Economy.Income[data.tier] * K.Pay * stats.pay * (1 + gold * (K.GoldPay - 1)) * rate * WorkerPay.lift(data)
 	return worth * 60 / (toy + stroll / K.Toys)
 end
 

@@ -404,8 +404,8 @@ local function addSlot(tool: any, order: number, at: number, parent: Frame, on: 
 
 	if layout.kind == "desktop" then
 		-- a real keycap: it clicks down with the key
-		local cap = KeyCap.new({ parent = face, text = tostring(at % 10), size = 19,
-			position = UDim2.fromOffset(-4, -5), zIndex = 5, accent = Theme.Faces.violet[3] })
+		local cap = KeyCap.new({ parent = face, text = tostring(at % 10), size = 34,
+			position = UDim2.fromOffset(-8, -8), zIndex = 5, accent = Theme.Faces.violet[3] })
 		cap.bind({ Enum.KeyCode[KEYS[at]] })
 	end
 
@@ -519,8 +519,8 @@ local function build()
 			end
 			-- not bound to its key: E belongs to a prompt while one is up, so it clicks when the page turns
 			if layout.kind == "desktop" or UserInputService.KeyboardEnabled then
-				turnCaps[i] = KeyCap.new({ parent = button, text = if way < 0 then "Q" else "E", size = 20,
-					anchor = Vector2.new(0.5, 1), position = UDim2.new(0.5, 0, 1, 10), zIndex = 5,
+				turnCaps[i] = KeyCap.new({ parent = button, text = if way < 0 then "Q" else "E", size = 34,
+					anchor = Vector2.new(0.5, 1), position = UDim2.new(0.5, 0, 1, 14), zIndex = 5,
 					accent = Theme.Faces.violet[3] })
 			end
 		end
