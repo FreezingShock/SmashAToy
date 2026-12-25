@@ -226,8 +226,14 @@ function Claw.reach(config: any, height: number): number
 	return math.min(toToy, toFloor)
 end
 
-function Claw.aim(economy: any, distance: number, level: number): string
-	local grow = economy.Upgrades.claw.reach[level + 1]
+-- times how far off a toy's middle still counts, for a machine of this rarity and stage
+function Claw.reachOf(economy: any, tier: number, stage: number): number
+	local stages = #economy.StageValue
+	return 1 + (economy.Qte.wide - 1) * ((tier - 1) * stages + stage - 1) / (#economy.ToyTiers * stages - 1)
+end
+
+function Claw.aim(economy: any, distance: number, tier: number, stage: number): string
+	local grow = Claw.reachOf(economy, tier, stage)
 	if distance <= economy.Qte.aimPerfect * grow then
 		return "Perfect"
 	elseif distance <= economy.Qte.aimGood * grow then

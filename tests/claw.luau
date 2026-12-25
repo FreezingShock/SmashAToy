@@ -119,7 +119,8 @@ do
 			check(Claw.shape(K, toy, size.id).radius * 2 <= K.ToyMax + 1e-9, `{size.id} {toy.id} keeps to its own spot`)
 		end
 	end
-	check(Claw.aim(Economy, 0, 0) == "Perfect" and Claw.aim(Economy, 0.5, 0) == "Good" and Claw.aim(Economy, 1.1, 0) == "Miss", "aim quality")
+	check(Claw.aim(Economy, 0, 1, 1) == "Perfect" and Claw.aim(Economy, 0.5, 1, 1) == "Good" and Claw.aim(Economy, 1.1, 1, 1) == "Miss", "aim quality")
+	check(Claw.aim(Economy, 0.5, 7, 3) == "Perfect" and Claw.reachOf(Economy, 1, 1) == 1 and math.abs(Claw.reachOf(Economy, 7, 3) - Economy.Qte.wide) < 1e-9, "a better machine forgives more")
 end
 
 -- the odds on show add up ---------------------------------------------------------
@@ -497,7 +498,7 @@ end
 do
 	local Drift, Claw = load("Drift"), load("Claw")
 	local K, rules = Config.Claw, Economy.Drift
-	local five = { kind = 5, worn = 5, count = 5, polish = 0.4 }
+	local five = { kind = 5, worn = 5, count = 5 }
 	local function card(id: string, way: string?, more: { [string]: any }?): any
 		local out: any = { id = id, way = way }
 		for key, value in more or {} :: any do

@@ -197,7 +197,6 @@ export type Unlock = {
 }
 
 local GEAR = {
-	claw = { "Dice polish", "claw" },
 	bag = { "Next bag", "bag" },
 	buyer = { "Buyer deal", "deal" },
 	magnet = { "Parts magnet", "magnet" },
@@ -238,7 +237,7 @@ function Goals.unlock(s: any): Unlock?
 	end
 	local level = Rules.toolLevel(s, strongest.id)
 	offer(`{strongest.name} level {level + 1}`, strongest.id, Rules.weaponCost(s, Economy, level), { tab = "tools", item = strongest.id })
-	for _, key in { "claw", "bag", "buyer", "magnet", "core", "frenzy", "room" } do
+	for _, key in { "bag", "buyer", "magnet", "core", "frenzy", "room" } do
 		local upgrade = s.upgrades[key]
 		if upgrade and upgrade.cost and Builds.has(s, Builds.Gear[key] or "pad") then
 			local name, icon = GEAR[key][1], GEAR[key][2]
