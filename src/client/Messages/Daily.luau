@@ -10,6 +10,9 @@ local ready = false
 
 DailyWindow.onState = function(state)
 	ready = state.rewards ~= nil and state.rewards.daily ~= nil and state.rewards.daily.ready
+	if ready then
+		DailyWindow.warm(state.rewards.daily)
+	end
 	-- WELCOME BACK goes first, and the server may still be working out whether there is one
 	if asked or state.greeting then
 		return

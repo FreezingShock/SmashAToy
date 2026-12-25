@@ -53,6 +53,7 @@ export type Words = {
 	value: string,
 	color: Color3,
 	toy: { id: string, trait: string? }?, -- a toy: it is shown itself, not an icon
+	rarity: string?, -- the toy's
 	coins: number?, -- how many, when it is coins: they rain into the number
 }
 

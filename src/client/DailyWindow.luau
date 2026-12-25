@@ -26,6 +26,7 @@ local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Tips = require(script.Parent.Tips)
 local Tooltip = require(script.Parent.Tooltip)
+local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -36,16 +37,18 @@ type Look = { wide: number, tall: number, pad: number, gap: number, edge: number
 local DESKTOP: Look = { wide = 980, tall = 580, pad = 26, gap = 12, edge = 16, band = 72, title = 50, last = 300, head = 34, foot = 34, button = 68 }
 local PHONE: Look = { wide = 720, tall = 344, pad = 16, gap = 7, edge = 9, band = 40, title = 28, last = 206, head = 20, foot = 21, button = 48 }
 
-local STAY = 1.9 -- seconds the page stays after a chest, to see it ticked off
+local STAY = 0.75 -- seconds the page stays after a chest, to see it ticked off
 local DIM = Color3.fromRGB(112, 104, 152)
 
--- each day in its chest's color
+local PLAIN = Theme.hex("6A74C8")
+
+-- a day with a toy wears its rarity's color; the others share one, so that those stand out
 local HUES: { Color3 } = {}
 for i, day in Daily.Days do
-	HUES[i] = if i == Daily.Last then C.text else Tag.rarity(string.gsub(day.model, "^%l", string.upper)).color :: Color3
+	HUES[i] = if day.toy then Tag.rarity(day.toy).color :: Color3 else PLAIN
 end
 
-export type Opened = { day: number, rows: { Rewards.Row }, toy: { toy: string, name: string, rarity: string, trait: string? }? }
+export type Opened = { day: number, rows: { Rewards.Row }, toy: { id: string, name: string, rarity: string, trait: string? }? }
 
 local scene: LootReveal.Scene? = nil
 
@@ -61,20 +64,38 @@ function DailyWindow.opened(data: Opened)
 		return
 	end
 	local prizes = {}
-	for i, row in data.rows do
-		prizes[i] = RewardParts.words(row)
+	local won = data.toy
+	if won then
+		table.insert(prizes, { id = "toy", icon = "toys", name = won.name, value = won.rarity, rarity = won.rarity, color = Tag.rarity(won.rarity).color :: Color3, toy = { id = won.id, trait = won.trait } })
 	end
-	if Daily.Days[data.day].toy then
-		local won = data.toy
-		table.insert(prizes, if won
-			then { id = "toy", icon = "toys", name = won.name, value = won.rarity, color = Tag.rarity(won.rarity).color :: Color3, toy = { id = won.toy, trait = won.trait } }
-			else { id = "toy", icon = "toys", name = "Toy on its way", value = "+1", color = C.green })
+	for _, row in data.rows do
+		table.insert(prizes, RewardParts.words(row))
 	end
 	now.give(prizes)
 end
 
 -- every state comes past (Messages/Windows); Messages/Daily decides whether the window comes up
 DailyWindow.onState = function(_state: any) end
+
+-- the blocks of what the page shows, made ahead of time and spread out, so that it opens without a hitch
+local warmed = ""
+function DailyWindow.warm(daily: any)
+	local key = ""
+	for _, toy in daily.toys do
+		key ..= if toy then `{toy.id}:{toy.trait};` else ";"
+	end
+	if key == warmed then
+		return
+	end
+	warmed = key
+	for at, day in Daily.Days do
+		RewardStage.warm(day.model)
+		local toy = daily.toys[at]
+		if toy then
+			ToyPreview.warm(toy.id, toy.trait)
+		end
+	end
+end
 
 -- the title's band: the bright one of a SHOP card, in all seven colors
 local function band(parent: Frame, look: Look, compact: boolean, shine: Shine.Group)
@@ -125,8 +146,7 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 	local last: any = nil
 	local arrived = false -- the cards came in one after another once
 	local ticked = 0 -- the day whose tick is stamped on at the next drawing
-	local clocks: { TextLabel } = {} -- they say how long until the next chest
-	local cardShine: Shine.Group
+	local clocks: { [TextLabel]: boolean } = {} -- they say how long until the next chest
 	local draw: (state: any) -> ()
 
 	local function start(at: number)
@@ -140,11 +160,14 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 			name = day.name,
 			color = if grand then PrismShow.Colors[7]:Lerp(C.text, 0.25) else HUES[at],
 			strength = at / Daily.Last,
-			rarity = if grand then nil else (string.gsub(day.model, "^%l", string.upper)),
+			rarity = if grand then nil else day.toy,
+			star = day.toy ~= nil,
+			brisk = true,
+			away = if grand then 1.1 elseif day.toy then 0.7 else 0.4,
 			dress = if grand then 7 else nil,
 			grand = if grand then PrismShow.new else nil,
 			tag = { tag = "daily", text = `Day {at}`, icon = "gift", color = if grand then C.gold else HUES[at] },
-			auto = 0.75, -- it was already pressed once: that is enough
+			auto = 0.3, -- it was already pressed once: that is enough
 			button = function()
 				return "PLAY!"
 			end,
@@ -155,6 +178,12 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 			ask = function()
 				ticked = at
 				actions.send("openDaily")
+				-- nothing under the scene moves or is drawn while it plays
+				task.delay(0.2, function()
+					if DailyWindow.opening() then
+						page.Visible, foot.Visible, top.Visible, close.root.Visible = false, false, false, false
+					end
+				end)
 			end,
 			failed = function()
 				ticked = 0
@@ -165,6 +194,7 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 				if not window.Parent then
 					return
 				end
+				page.Visible, foot.Visible, top.Visible, close.root.Visible = true, true, true, true
 				draw(last)
 				if last and not last.rewards.daily.ready then
 					task.delay(STAY, function()
@@ -178,7 +208,7 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 	end
 
 	-- one day; `big` is the seventh, which stands over both rows
-	local function card(at: number, spot: UDim2, wide: number, tall: number, opened: number, ready: boolean): GuiObject
+	local function card(at: number, spot: UDim2, wide: number, tall: number, opened: number, ready: boolean, toy: any): GuiObject
 		local day, big = Daily.Days[at], at == Daily.Last
 		local color = HUES[at]
 		local following = not ready and (at == opened + 1 or opened == Daily.Last and at == 1)
@@ -187,6 +217,7 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 		local edge = block * 2
 		local tile, body = Anim.tile({ Name = "Day_" .. at, Position = spot, Size = UDim2.fromOffset(wide, tall), Parent = page }, { hover = 1.03, press = 0.96 })
 		body.BackgroundTransparency = 1
+		local cardShine = Shine.group(body)
 		tile.Activated:Connect(function()
 			Ui.onPress()
 			if now then
@@ -217,7 +248,7 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 			Ui.make("UIGradient", { Color = PrismShow.spectrum(0.05), Parent = strip })
 		else
 			local lit = if done then C.edge elseif now then C.green else color
-			Theme.gradient(strip, { lit:Lerp(C.ink, 0.12), lit:Lerp(C.ink, 0.45) })
+			Theme.gradient(strip, { lit:Lerp(C.ink, 0.1), lit:Lerp(C.ink, 0.4) })
 		end
 		local name = Ui.text({ Name = "Name", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = math.floor(head * 0.84), TextWrapped = false,
 			TextColor3 = if done then C.soft else C.text, Text = if now then (if big then "DAY 7: TODAY!" else "TODAY!") else `DAY {at}`, ZIndex = 4, Parent = strip })
@@ -225,15 +256,17 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 
 		-- the chest
 		local rows = Rewards.rows(day.contents, last.tier)
-		local list = if big then (if compact then 62 else 104) else look.foot
+		local list = if big then (if compact then 44 else 74) else look.foot
 		local artTop = edge + head
 		local art = tall - artTop - list - edge - (if compact then 3 else 5)
 		local middle = UDim2.new(0.5, 0, 0, artTop + art / 2)
+		-- on a day with a toy it is the picture, with its rarity written under it
+		local sign = if not toy then 0 elseif big then (if compact then 30 else 50) else (if compact then 22 else 36)
 		if Art.ready("burst") and not done then
 			local reach = if big then art * 1.35 else art * 1.5
 			local clip = Ui.clear({ Name = "Light", Position = UDim2.fromOffset(edge, artTop), Size = UDim2.new(1, -edge * 2, 0, art), ClipsDescendants = true, ZIndex = 2, Parent = root })
 			local rays = Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(reach, reach),
-				ImageColor3 = if big then C.text elseif now then C.green else color, ImageTransparency = if big then 0.25 elseif now then 0.35 else 0.72, Parent = clip })
+				ImageColor3 = if big then C.text elseif now and not toy then C.green else color, ImageTransparency = if big then 0.25 elseif now then 0.35 elseif toy then 0.4 else 0.8, Parent = clip })
 			if big then
 				Ui.make("UIGradient", { Color = PrismShow.spectrum(), Rotation = 35, Parent = rays })
 			end
@@ -243,12 +276,30 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 				end)
 			end
 		end
-		local stand = RewardStage.new(root, { AnchorPoint = Vector2.new(0.5, 0.5), Position = middle, Size = UDim2.fromOffset(math.min(wide - edge * 2, art * 1.7), art), ZIndex = 3,
-			ImageColor3 = if done then DIM else C.text }, day.model, { open = if done then 1 else 0, empty = done, room = if done then 1.16 elseif big then 0.92 else 0.98 })
+		local chestAt = if big and toy and not done then UDim2.new(0.5, 0, 0, artTop + (art - sign) * 0.74) else middle
+		local stand = if toy and not big and not done then nil else RewardStage.new(root, { AnchorPoint = Vector2.new(0.5, 0.5), Position = chestAt, Size = UDim2.fromOffset(math.min(wide - edge * 2, art * 1.7), art), ZIndex = 3,
+			ImageColor3 = if done then DIM else C.text }, day.model, { open = if done then 1 else 0, empty = done, room = if done then 1.16 elseif big then 1.5 else 0.98 })
+		local hero: GuiObject? = if stand then stand.root else nil
+		if toy and not done then
+			local height = if big then (art - sign) * 0.72 else art - sign * 0.45 -- the sign lies over a small one's feet
+			local wideAs = math.min(height * (if big then 1.16 else 1.42), wide - edge * 2)
+			local picture = ToyPreview.new(toy.id, root, toy.trait)
+			picture.Name = "Toy"
+			picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0, artTop + height / 2 + (if big then 2 else 0)), 4
+			picture.Size = UDim2.fromOffset(wideAs, wideAs)
+			hero = picture
+			local row = Ui.clear({ Name = "Rarity", Position = UDim2.fromOffset(0, artTop + art - sign), Size = UDim2.new(1, 0, 0, sign), ZIndex = 6, Parent = root })
+			Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Parent = row })
+			local spec = Tag.rarity(day.toy :: string)
+			spec.text ..= " toy"
+			Tag.new(row, spec, if big then (if compact then 15 else 26) else (if compact then 12 else 20))
+		end
 		if now or big and not done then
-			cardShine.run(function(time)
-				stand.turn(24 + math.sin(time * 0.9) * (if big then 22 else 14))
-			end)
+			if now and stand and not toy then -- only one 3D picture is ever redrawn; the rest cost nothing
+				cardShine.run(function(time)
+					stand.turn(24 + math.sin(time * 0.9) * 14)
+				end)
+			end
 			cardShine.sparkles(root, { count = if big then 9 else 4, color = if big then C.text else color, size = if compact then 11 else 20 })
 			cardShine.glint(root, { every = if now then 2.4 else 3.6, strength = 0.55, zIndex = 6 })
 		end
@@ -258,7 +309,9 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 			end
 		end
 		if now then
-			Anim.breathe(stand.root, 1.07, 0.9)
+			if hero then
+				Anim.breathe(hero, 1.07, 0.9)
+			end
 			cardShine.chase(root, wide, tall, { count = 2, color = C.green, block = if compact then 3 else 5 })
 		end
 
@@ -266,17 +319,17 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 		local size = if compact then 15 else 24
 		local tint = if done then C.muted else C.cream
 		if big then
-			local each = math.floor((list - 4) / 3)
+			local each = math.floor((list - 4) / 2)
 			local parts = {}
 			for i, row in rows do
 				local words = RewardParts.words(row)
 				parts[i] = `\{{words.icon}} {string.gsub(string.sub(words.value, if row.kind == "boost" then 1 else 2), " min", "m")}`
 			end
-			local lines = { `{parts[1]}  {parts[2]}`, `{parts[3]}  {parts[4]}`, "{toys} TOY + TRAIT" }
+			local lines = { `{parts[1]}  {parts[2]}`, `{parts[3]}  {parts[4]}` }
 			for i, line in lines do
 				local write = StatRow.flow(root, { Name = "Inside", Position = UDim2.new(0, 0, 1, -list - edge - 2 + (i - 1) * each), Size = UDim2.new(1, 0, 0, each), ZIndex = 4 },
 					math.floor(size * 1.12), Theme.Fonts.value, Enum.HorizontalAlignment.Center, 0.12)
-				write(line, if i == 3 and not done then C.gold else tint)
+				write(line, tint)
 			end
 		elseif done then
 			local tick = Icons.new("check", if compact then 34 else 62, root)
@@ -299,22 +352,28 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 			StatRow.flow(line, { Size = UDim2.fromScale(1, 1) }, size, Theme.Fonts.value, Enum.HorizontalAlignment.Center, 0.12)(RewardParts.line(rows), tint)
 		end
 		if following then
-			local plate = BookParts.panel({ Name = "Next", AnchorPoint = Vector2.new(0.5, 0.5), Position = middle, Size = UDim2.fromOffset(math.min(wide - edge * 4, if compact then 112 else 164), if compact then 26 else 44), ZIndex = 6, Parent = root },
+			local plate = BookParts.panel({ Name = "Next", AnchorPoint = Vector2.new(0.5, 0.5), Position = if not toy then middle elseif big then chestAt else UDim2.new(0.5, 0, 1, -edge - look.foot / 2 - 2), Size = UDim2.fromOffset(math.min(wide - edge * 4, if compact then 112 else 164), if compact then 26 else 44), ZIndex = 6, Parent = root },
 				C.gold, C.ink, 0, block)
 			local clock = Ui.text({ Name = "Clock", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value, TextSize = if compact then 20 else 34, TextColor3 = C.gold, TextWrapped = false, Text = "", ZIndex = 4, Parent = plate.root })
-			table.insert(clocks, clock)
+			clocks[clock] = true
 		end
 		return body
 	end
 
 	local function beat()
 		local left = RewardParts.clock(Rewards.untilDay(Workspace:GetServerTimeNow()))
-		for _, clock in clocks do
-			clock.Text = left
+		for clock in clocks do
+			if clock.Parent then
+				clock.Text = left
+			else
+				clocks[clock] = nil
+			end
 		end
 	end
 
 	local shown = ""
+	local cards: { [number]: { key: string, body: GuiObject } } = {}
+	local footShine: Shine.Group
 	draw = function(state: any)
 		if not state or not state.rewards or not state.rewards.daily then
 			return
@@ -326,20 +385,31 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 			return
 		end
 		shown = key
-		page:ClearAllChildren()
 		foot:ClearAllChildren()
-		table.clear(clocks)
-		cardShine = Shine.group(Ui.clear({ Name = "Shine", Parent = page }))
+		footShine = Shine.group(Ui.clear({ Name = "Shine", Parent = foot }))
 		local gap = look.gap
 		local all = look.wide - look.pad * 2
 		local small = (all - look.last - gap * 3) / 3
 		local tall = (area - gap) / 2
 		local bodies = {}
-		for at = 1, Daily.Last - 1 do
-			local column, row = (at - 1) % 3, (at - 1) // 3
-			bodies[at] = card(at, UDim2.fromOffset(column * (small + gap), row * (tall + gap)), small, tall, daily.opened, daily.ready)
+		for at = 1, Daily.Last do
+			local toy = daily.toys[at]
+			-- only the cards that changed are made again: after a chest, that one and the next
+			local due = if at <= daily.opened and not (daily.opened == Daily.Last and at == 1 and not daily.ready) then "done"
+				elseif at == daily.opened % Daily.Last + 1 then (if daily.ready then "now" else "next") else "later"
+			local key = `{due}:{state.tier}:{if toy then toy.id else ""}`
+			local old = cards[at]
+			if not old or old.key ~= key then
+				if old then
+					old.body.Parent:Destroy()
+				end
+				local column, row = (at - 1) % 3, (at - 1) // 3
+				local body = if at == Daily.Last then card(at, UDim2.fromOffset(all - look.last, 0), look.last, area, daily.opened, daily.ready, toy)
+					else card(at, UDim2.fromOffset(column * (small + gap), row * (tall + gap)), small, tall, daily.opened, daily.ready, toy)
+				cards[at] = { key = key, body = body }
+			end
+			bodies[at] = cards[at].body
 		end
-		bodies[Daily.Last] = card(Daily.Last, UDim2.fromOffset(all - look.last, 0), look.last, area, daily.opened, daily.ready)
 		if not arrived then
 			arrived = true
 			Anim.stagger(bodies, { from = 0.5 })
@@ -356,7 +426,7 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 			end)
 			open.root.Name = "OpenDaily"
 			Anim.breathe(open.body, 1.04, 1.1)
-			cardShine.glint(open.body, { every = 2.2, strength = 0.8 })
+			footShine.glint(open.body, { every = 2.2, strength = 0.8 })
 			Ui.button({ parent = foot, face = "grey", text = "LATER", glow = false, size = UDim2.fromOffset(later, look.button - (if compact then 4 else 14)), anchor = Vector2.new(1, 0.5), position = UDim2.fromScale(1, 0.5),
 				textSize = if compact then 20 else 28 }, actions.close).root.Name = "Later"
 			Ui.select(open.root)

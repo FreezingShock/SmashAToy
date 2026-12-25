@@ -35,8 +35,27 @@ write.fonts(screen("Theme"))
 local Daily, Rewards = load("Daily"), load("Rewards")
 local UDim2 = roblox.UDim2
 
-local FPS = 20
-local state = { coins = 4250, tier = 4, rewards = { ready = 1, daily = { ready = not done, opened = if done then day else day - 1 } } }
+-- the toys of a row, as the server picks them
+local Rarity, Traits = load("Rarity"), load("Traits")
+local pools, names = {}, {}
+for tier = 1, #Rarity.Order do
+	pools[tier] = {}
+end
+for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+	local toy = Mock.require(module)
+	names[toy.id] = toy.name
+	local tier = table.find(Rarity.Order, toy.rarity)
+	if tier then
+		table.insert(pools[tier], toy.id)
+	end
+end
+for _, pool in pools do
+	table.sort(pool)
+end
+local toys = Daily.toys(load("Rules").newData(), 1, 11, pools)
+
+local FPS = 30
+local state = { coins = 4250, tier = 4, rewards = { ready = 1, daily = { ready = not done, opened = if done then day else day - 1, toys = toys } } }
 local root = Mock.Instance.new("Frame")
 root.BackgroundTransparency, root.Size = 1, UDim2.fromScale(1, 1)
 local nothing = function() end
@@ -67,23 +86,27 @@ film(2)
 if not done then
 	marks.open = #frames
 	press("OpenDaily")
-	film(0.9)
+	film(0.45)
 	marks.charge = #frames
+	local toy = toys[day]
 	Window.opened({ day = day, rows = Rewards.rows(Daily.Days[day].contents, state.tier),
-		toy = if day == 7 then { toy = "burger_frog", name = "Golden Burger Frog", rarity = "Epic", trait = "golden" } else nil })
-	film(if day == 7 then 2 else 0.4)
+		toy = if toy then { id = toy.id, name = Traits.title(names[toy.id], toy.trait), rarity = Daily.Days[day].toy, trait = toy.trait } else nil })
+	film(if day == 7 then 1 else 0.15)
 	marks.burst = #frames
-	film(4.5)
-	marks.prizes = #frames
-	film(1.5)
 	state = table.clone(state)
-	state.rewards = { ready = 0, daily = { ready = false, opened = day } }
+	state.rewards = { ready = 0, daily = { ready = false, opened = day, toys = toys } }
 	panel.draw(state)
-	press("TakeReward")
+	local at = #frames
+	while Window.opening() do
+		film(1 / FPS)
+		assert(#frames - at < 9 * FPS, "it goes by itself")
+	end
+	marks.prizes = #frames - math.floor(0.4 * FPS)
 	marks.back = #frames
-	film(1.8)
+	film(0.9)
 	Mock.step(1)
 	assert(shut, "it shuts by itself")
+	print(`from the press to the game: {(#frames - marks.open) / FPS} s`)
 end
 fs.writeFile(process.args[1], serde.encode("json", { images = images, still = { class = "Frame", BackgroundTransparency = 1, Size = { 1, 0, 1, 0 }, children = {} },
 	frames = frames, marks = marks, size = if phone then { 844, 390 } else { 1280, 720 }, fps = FPS }))

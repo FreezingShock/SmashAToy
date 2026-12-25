@@ -8,11 +8,13 @@ local Daily = require(Shared.Daily)
 local Economy = require(Shared.Economy)
 local Rewards = require(Shared.Rewards)
 local Rules = require(Shared.Rules)
+local Traits = require(Shared.Traits)
 
 local Server = script.Parent.Parent
 local ClawGame = require(Server.ClawGame)
 local Friends = require(Server.Friends)
 local Sessions = require(Server.Sessions)
+local ToyList = require(Server.ToyList)
 
 type Session = Sessions.Session
 
@@ -78,14 +80,21 @@ local function payInvite(session: Session)
 	end
 end
 
--- The toy of the seventh daily chest, now or as soon as the line has a place for it. Returns what came.
-local function giveToy(session: Session): any
-	local won = if session.data.dailyToy then ClawGame.free(session, true) else nil
-	if won then
-		session.data.dailyToy = false
+-- Gives the daily chests' toys that are owed, as far as the line has places. Returns the last that came.
+local function giveToys(session: Session): any
+	local owed = session.data.dailyToys
+	local came = nil
+	while owed[1] and #session.data.stash < Rules.StashMax do
+		-- one that left the game since is dropped
+		came = ClawGame.gift(session, owed[1].id, owed[1].trait) or came
+		table.remove(owed, 1)
 		session.dirty = true
 	end
-	return won
+	return came
+end
+
+local function dailyToys(session: Session): { Daily.Toy | boolean }
+	return Daily.toys(session.data, today(), session.player.UserId, ClawGame.pools())
 end
 
 -- `dt` seconds in the game
@@ -119,10 +128,10 @@ function Desk.step(session: Session, dt: number)
 		end
 		session.dirty = true
 	end
-	if data.dailyToy and not session.game then
-		local won = giveToy(session)
+	if data.dailyToys[1] and not session.game then
+		local won = giveToys(session)
 		if won then
-			toast(session.player, `Your Prismatic toy is here: {won.name}!`, "good", { kind = "timed" })
+			toast(session.player, `Your {won.rarity} toy is here: {won.name}!`, "good", { kind = "timed" })
 		end
 	end
 	payInvite(session)
@@ -148,7 +157,7 @@ function Desk.state(session: Session): { [string]: any }
 		claimed = data.rewardClaimed,
 		-- everything that can be opened now, for the badges: the day's chest too
 		ready = (Rewards.waiting(data.rewardClock, data.rewardClaimed)) + (if Daily.ready(data, today()) then 1 else 0),
-		daily = { ready = Daily.ready(data, today()), opened = Daily.opened(data, today()) },
+		daily = { ready = Daily.ready(data, today()), opened = Daily.opened(data, today()), toys = dailyToys(session) },
 		played = data.playSeconds,
 		friends = friends,
 		brought = data.friendsBrought,
@@ -166,10 +175,21 @@ handlers.openReward = function(session, id)
 end
 
 handlers.openDaily = function(session)
+	local toys = dailyToys(session) -- of the row as it was on the page
 	local day, rows = Daily.claim(session.data, today())
 	if day and rows then
-		local toy = if Daily.Days[day].toy and not session.game then giveToy(session) else nil
-		send(session.player, "dailyOpened", { day = day, rows = rows, toy = toy })
+		local toy = toys[day]
+		local shown = nil
+		if type(toy) == "table" then
+			local info = ToyList.byId[toy.id]
+			shown = { id = toy.id, trait = toy.trait, rarity = info.rarity, name = Traits.title(info.name, toy.trait) }
+			-- through the list of what is owed, so a full line or a claw at work only delays it
+			table.insert(session.data.dailyToys, { id = toy.id, trait = toy.trait })
+			if not session.game then
+				giveToys(session)
+			end
+		end
+		send(session.player, "dailyOpened", { day = day, rows = rows, toy = shown })
 		session.dirty = true
 	end
 end

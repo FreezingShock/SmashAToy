@@ -24,8 +24,8 @@ for i, rgb in Effects.Prism do
 end
 PrismShow.Colors = COLORS
 
-local GEM = 0.2 -- seconds between two gems
-local HOLD, CLOSE = 0.25, 0.45 -- the full ring turns, then goes into the chest
+local GEM = 0.09 -- seconds between two gems
+local HOLD, CLOSE = 0.1, 0.3 -- the full ring turns, then goes into the chest
 local BEAMS = 7 -- each shines both ways, so there are twice as many
 local WAVES, WAVE, APART = 7, 1.1, 0.09 -- the square waves, seconds of each and between two
 local RAIN = 0.55 -- seconds between two falls of splinters
@@ -115,7 +115,7 @@ function PrismShow.new(root: Frame, at: Vector2, side: number, title: TextLabel)
 			local turned = clock * 0.5 + close ^ 2 * 5 -- faster and faster as they close in
 			for i, one in gems do
 				local age = clock - (i - 1) * GEM
-				local grown = math.min(1, age / 0.16)
+				local grown = math.min(1, age / 0.12)
 				local angle = (i - 1) / #COLORS * math.pi * 2 - math.pi / 2 + turned
 				local out = far * (1.25 - 0.25 * grown) * (1 - close ^ 2)
 				-- wider than tall, so the ring stays clear of the name over the chest
