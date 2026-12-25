@@ -953,7 +953,7 @@ do
 		Mock.step(1)
 		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
 		Mock.step(5)
-		Hud.banner({ kind = "smashed", toy = state.toy.id, rarity = state.toy.rarity, sub = "Grab the Core! With MiaBuilds 38%, LeoTheGreat 12% and 2 more" })
+		Hud.smashed({ sub = "Grab the Core! With MiaBuilds 38%, LeoTheGreat 12% and 2 more", core = true })
 		Mock.step(1)
 		screens[view[1] .. "-end"] = write.gui(gui:FindFirstChild("Root"))
 		Mock.step(5)

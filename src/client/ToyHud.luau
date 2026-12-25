@@ -4,6 +4,9 @@
 -- The smash meter (SmashMeter.luau) hangs on its bottom rim, and the toys waiting and the trait under that.
 -- Positions and sizes come from shared/HudLayout. Coming near the pad, every piece arrives on its own
 -- (`arrive`); walking off, or the toy going, sends them away again (`depart`).
+-- A toy breaking is told on this same ticket (`smashed`): SMASHED! stamps onto the health bar, the line
+-- over it says what to do and the stub shows what to grab. The next toy may land at once; SMASHED! keeps
+-- the card for a moment (LEAST), or gives way sooner if that toy is hit, and turns into its health bar.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -16,6 +19,8 @@ local Traits = require(Shared:WaitForChild("Traits"))
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
+local Particles = require(script.Parent.Particles)
+local Settings = require(script.Parent.Settings)
 local SmashMeter = require(script.Parent.SmashMeter)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
@@ -30,6 +35,7 @@ local ToyHud = {}
 
 local SEGMENTS = 10 -- blocks in the health bar, so each is a tenth
 local FEW = 3 -- hits left that make the number throb
+local LEAST, HOLD = 0.85, 2.4 -- seconds of SMASHED!: before the next toy takes the card, and with none coming
 
 -- health colors, at the same points where the toy gets scared and panics
 local SCARED, PANIC = 0.55, 0.25
@@ -53,11 +59,20 @@ local function hitsText(n: number): string
 	return if n > 999 then "999+" else tostring(math.floor(n + 0.5))
 end
 
+-- what `smashed` is told about the toy that broke
+export type Break = {
+	sub: string?, -- the line over SMASHED!
+	core: boolean?, -- false when it left no Core (a Keeper)
+	toy: string?, name: string?, rarity: string?, trait: string?, size: string?, -- to draw it, if the bar never saw it
+}
+
 export type ToyHud = {
 	root: Frame,
 	-- `waiting` is how many more toys the player has to smash, `hits` about how many this one takes
 	-- `team` is how many players are smashing it; no `waiting` for a toy in somebody else's Arcade
 	draw: (toy: any?, waiting: number?, hits: number?, team: number?) -> (),
+	-- the toy on the pad has broken: SMASHED! on this ticket
+	smashed: (info: Break) -> (),
 	-- another weapon in hand
 	hits: (count: number?) -> (),
 	-- the smash meter: `share` 0 to 1, or nil to put it away; `left` is the seconds left of a frenzy
@@ -210,6 +225,29 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local meterTall = size.meter + lap - (if phone then 1 else 2)
 	local meter = SmashMeter.new(root, UDim2.new(0.5, 0, 0, tall - lap + meterTall / 2), column, meterTall, phone)
 
+	-- SMASHED!, drawn over the heading and the bar, and what to grab on the stub
+	local hint = Ui.text({ Name = "Hint", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(left + column / 2, top + rowTall / 2),
+		Size = UDim2.fromOffset(column, rowTall), FontFace = Theme.Fonts.body, TextScaled = true, TextWrapped = false, Text = "",
+		Visible = false, ZIndex = 5, Parent = content })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = if phone then 12 else 16, Parent = hint })
+	Theme.outline(hint, nil, 0.14)
+	local wordTall = math.floor(barHeight * 1.8)
+	local word = Ui.text({ Name = "Smashed", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(left + column / 2, barTop + barHeight / 2),
+		Size = UDim2.fromOffset(column, wordTall), FontFace = Theme.Fonts.button, TextScaled = true, TextWrapped = false, Text = "SMASHED!",
+		Visible = false, ZIndex = 6, Parent = content })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = wordTall, Parent = word })
+	Ticket.loud(word, Theme.Faces.lime, if phone then 2 else 4)
+	local flash = Ui.box({ Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, BackgroundTransparency = 1,
+		Visible = false, ZIndex = 3, Parent = back }, corner)
+
+	local prize = Ui.clear({ Name = "Prize", Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 4, Parent = hits })
+	local prizeLabel = Ui.text({ Name = "Label", Position = UDim2.fromOffset(3, top), Size = UDim2.new(1, -3, 0, small + 1),
+		FontFace = Theme.Fonts.button, TextSize = small, TextWrapped = false, Text = "GRAB", Parent = prize })
+	Theme.outline(prizeLabel, nil, 0.16)
+	local prizeIcon = Ui.clear({ Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = hitsValue.Position, Parent = prize })
+	local prizeSize = if phone then 24 else 36
+	prizeIcon.Size = UDim2.fromOffset(prizeSize, prizeSize)
+
 	-- The pieces that arrive and leave on their own. Each is a cell around the thing itself, so the
 	-- entrance never fights a thing's own bump, throb or scrolling.
 	local function at(object: GuiObject, x: number, y: number): Frame
@@ -270,6 +308,12 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local up = false -- the ticket has come in and has not been sent away
 	local round = 0 -- newest entrance or exit wins
 	local arriving = false -- the pieces are still landing
+	local drawnToy: any = nil -- the last toy drawn
+	local dead: any = nil -- the toy that broke: state from before the break may still be painted
+	-- SMASHED! is up, since when, and the next toy that is waiting for the card
+	local party: { since: number, next: { toy: any, waiting: number?, hits: number?, team: number? }? }? = nil
+	local boom = false -- its pieces are showing
+	local draw: (any?, number?, number?, number?) -> () -- below
 
 	local function height(): number
 		return tall + (if meterOn then size.meter else 0)
@@ -328,7 +372,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			hitsValue.Text = "?"
 			return
 		end
-		if hit then
+		if hit and hitsValue.Text ~= "?" then -- a count would leave the "?" up
 			Anim.count(hitsValue, count, hitsText, 0.2)
 		else
 			Anim.set(hitsValue, count, hitsText)
@@ -509,6 +553,40 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		Anim.enter(meter.parts[3], { offset = Vector2.new(meterTall, 0), from = 0, delay = start + 0.27 })
 	end
 
+	-- takes SMASHED! off the ticket, popping the health bar's own pieces back with `animate`
+	local function clearBoom(animate: boolean)
+		if not boom then
+			return
+		end
+		boom = false
+		Anim.stop(word)
+		local moving = animate and not Anim.reduced()
+		if moving then
+			Anim.exit(word, { offset = Vector2.new(0, -tall * 0.4), from = 0.2, turn = 8, seconds = 0.16 })
+			Anim.exit(hint, { offset = Vector2.new(0, -tall * 0.25), from = 0.4, seconds = 0.14 })
+			Anim.exit(prize, { from = 0, turn = 40, seconds = 0.16 })
+		else
+			word.Visible, hint.Visible, prize.Visible = false, false, false
+		end
+		flash.Visible = false
+		heading.Visible, percent.Visible = true, true
+		Anim.rest(hitsLabel)
+		Anim.rest(hitsValue)
+		Anim.rest(labelCell)
+		Anim.rest(valueCell)
+		for i, mark in marks do
+			if moving then
+				Anim.enter(mark, { offset = Vector2.new(0, -barHeight), from = 0, delay = 0.08 + i * 0.015 })
+			else
+				Anim.rest(mark)
+			end
+		end
+		if moving then
+			Anim.enter(labelCell, { from = 0, delay = 0.12 })
+			Anim.enter(valueCell, { from = 1.8, turn = -14, delay = 0.16 })
+		end
+	end
+
 	-- everything back in its place at once
 	local function settle()
 		for _, piece in { sealCell, pictureCell, rarityCell, nameCell, powerCell, labelCell, valueCell, percentCell, meter.root } :: { GuiObject } do
@@ -610,6 +688,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		local function gone()
 			root.Visible = false
 			holder.Visible = nearPad
+			clearBoom(false)
 			settle()
 		end
 		if Anim.reduced() then
@@ -635,6 +714,12 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		for i, dash in dashes do
 			Anim.exit(dash, { offset = Vector2.new(0, tall * 0.2), from = 0, delay = 0.1 + i * 0.015 })
 		end
+		if boom then
+			Anim.stop(word)
+			Anim.exit(word, { from = 0, turn = 10, delay = 0.06 })
+			Anim.exit(hint, { offset = Vector2.new(0, -tall * 0.3), from = 0, delay = 0.08 })
+			Anim.exit(prize, { from = 0, turn = 30, delay = 0.04 })
+		end
 		later(0.18, function()
 			Anim.roll(back, 0, 0, true)
 		end)
@@ -652,11 +737,184 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		later(0.68, gone)
 	end
 
-	local function draw(toy: any?, waiting: number?, count: number?, team: number?)
+	-- SMASHED! gives the card to the toy waiting for it, which pops in and fills up, or goes
+	local function hand(animate: boolean)
+		local mine = party
+		if not mine then
+			return
+		end
+		party = nil
+		local after = mine.next
+		if not after then
+			shown = nil
+			depart()
+			changed()
+			return
+		end
+		clearBoom(animate)
+		shown = nil -- drawn as a new toy
+		draw(after.toy, after.waiting, after.hits, after.team)
+		if animate and up and not Anim.reduced() then
+			local to = share
+			fill.Visible = to > 0
+			fill.Size = UDim2.fromScale(0, 1)
+			ghost.Size = fill.Size
+			Anim.tween(fill, 0.4, { Size = UDim2.fromScale(to, 1) }, Enum.EasingStyle.Back)
+			Anim.set(percent, 0, function(n: number): string
+				return `{math.max(1, math.ceil(n - 1e-6))}%`
+			end)
+			Anim.count(percent, to * 100, function(n: number): string
+				return `{math.max(1, math.ceil(n - 1e-6))}%`
+			end, 0.4)
+			later(0.42, function()
+				if share == to then
+					ghost.Size = fill.Size
+					paintHealth(to)
+				end
+			end)
+		end
+	end
+
+	-- the pieces of SMASHED! land on the bar
+	local function burst(core: boolean)
+		boom = true
+		Anim.stop(percent)
+		Anim.stop(hitsValue)
+		heading.Visible, percent.Visible = false, false
+		local lime = Theme.Faces.lime
+		gradient.Color = ColorSequence.new(lime[2], lime[1])
+		fill.Visible = true
+		Anim.tween(fill, 0.15, { Size = UDim2.fromScale(1, 1) })
+		ghost.Size = UDim2.fromScale(1, 1)
+		flash.Visible = not Settings.on("calm")
+		flash.BackgroundTransparency = 0
+		Anim.tween(flash, 0.4, { BackgroundTransparency = 1 })
+		for i, mark in marks do
+			if Anim.reduced() then
+				mark.Visible = false
+			else
+				Anim.exit(mark, { offset = Vector2.new(0, barHeight), from = 0, delay = i * 0.012 })
+			end
+		end
+
+		prizeLabel.Text = if core then "GRAB" else "DONE"
+		prizeLabel.TextColor3 = face[2]
+		for _, child in prizeIcon:GetChildren() do
+			child:Destroy()
+		end
+		local icon = if core then "core" else "check"
+		if Icons.ready(icon) then
+			Icons.new(icon, prizeSize, prizeIcon)
+		end
+		if Anim.reduced() then
+			labelCell.Visible, valueCell.Visible = false, false
+		else
+			Anim.exit(labelCell, { from = 0, seconds = 0.12 })
+			Anim.exit(valueCell, { from = 0, turn = 20, seconds = 0.12 })
+		end
+
+		for _, piece in { word, hint, prize } :: { GuiObject } do
+			Anim.rest(piece)
+		end
+		Anim.stamp(word, 2.4, -10, 0.05)
+		Anim.stamp(hint, 0.3, 0, 0.18)
+		Anim.stamp(prize, 2, 30, 0.22)
+		Anim.punch(root, 1.09)
+		Anim.punch(medal, 1.3)
+		Anim.wiggle(medal)
+
+		local mine = party
+		later(0.16, function()
+			if party ~= mine then
+				return
+			end
+			local y = barTop + barHeight / 2
+			local amount = if phone then 0.55 else 0.8
+			-- the ring goes round the seal, where it does not cover the word
+			Particles.screen("perfect", root, medal.Position, { color = lime[1], accent = C.gold, scale = amount })
+			for _, x in { left, left + column } do
+				Particles.screen("confetti", root, UDim2.fromOffset(x, y), { color = face[1], accent = C.gold, scale = amount, amount = 0.4 })
+			end
+		end)
+		later(0.5, function()
+			if party == mine and boom then
+				Anim.breathe(word, 1.07, 0.7)
+			end
+		end)
+	end
+
+	local function smashed(info: Break)
+		if party then
+			-- broken again already: the toy that was waiting takes its turn first
+			if party.next then
+				hand(false)
+			else
+				clearBoom(false)
+				party = nil
+			end
+		end
+		closing += 1
+		dead = drawnToy
+		if not shown then
+			if not info.toy then
+				return
+			end
+			shown = `{info.toy}:{info.trait or ""}:{info.size or ""}`
+			look({ id = info.toy, name = info.name or "", rarity = info.rarity, trait = info.trait, size = info.size })
+		end
+		if not up then
+			-- a friend broke it from far off: the ticket comes over to say so
+			up, arriving = true, false
+			round += 1
+			holder.Visible, root.Visible = true, true
+			settle()
+		elseif arriving then
+			arriving = false
+			round += 1
+			settle()
+		end
+		share = 0
+		setHits(0, false)
+		local mine = { since = os.clock(), next = nil }
+		party = mine
+		hint.Text = info.sub or ""
+		burst(info.core ~= false)
+		changed()
+		task.delay(LEAST, function()
+			if party == mine and mine.next then
+				hand(true)
+			end
+		end)
+		task.delay(HOLD, function()
+			if party == mine then
+				hand(true)
+			end
+		end)
+	end
+
+	function draw(toy: any?, waiting: number?, count: number?, team: number?)
+		if toy ~= nil and toy == dead then
+			toy = nil
+		end
 		queue.Visible = (waiting or 0) > 0 -- nothing waiting is nothing to say
 		setWaiting(waiting or 0)
 		showTeam(team or 0)
+		if party then
+			local held = party.next
+			if not toy then
+				party.next = nil
+				return
+			end
+			-- hit while it waits: the player is on to it already, so it takes the card now
+			local hurt = held ~= nil and toy.left < held.toy.left
+			party.next = { toy = toy, waiting = waiting, hits = count, team = team }
+			if hurt or os.clock() - party.since >= LEAST then
+				hand(true)
+			end
+			return
+		end
 		if toy then
+			drawnToy = toy
 			closing += 1
 			local key = `{toy.id}:{toy.trait or ""}:{toy.size or ""}`
 			-- the toy is smashed once only its Core is left, so that is where the bar runs out
@@ -706,6 +964,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	return {
 		root = root,
 		draw = draw,
+		smashed = smashed,
 		near = function(on: boolean)
 			if on == nearPad then
 				return
@@ -713,10 +972,18 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			nearPad = on
 			if on then
 				holder.Visible = true
-				if shown then
+				if shown and not up then
 					arrive()
 				end
 			elseif up then
+				if party then
+					-- walking off ends SMASHED!; a toy that was waiting is the one to come back to
+					if party.next then
+						hand(false)
+					else
+						party, shown = nil, nil
+					end
+				end
 				depart()
 			else
 				holder.Visible = false
@@ -724,6 +991,12 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			changed()
 		end,
 		hits = function(count: number?)
+			if party then
+				if party.next then
+					party.next.hits = count
+				end
+				return
+			end
 			if shown and count ~= hitsShown then
 				setHits(count, true)
 			end

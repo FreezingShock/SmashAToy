@@ -18,6 +18,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 ## Lessons
 
 - Roblox changes chat in 2027: read [chat](../reference/chat.md) before touching it.
+- New particles shift the mock's dice (`tests/run`).
 - An entrance moves a cell around a thing (`Anim.cell`), never the thing, which may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
 - Preview floating numbers mid-flight, longest name.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
@@ -33,7 +34,6 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - A goal is reached where its prompt works.
 - To `CoinFly` a 30 fps film is a slow device: step the mock at 1/60, twice a frame.
 - Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
-- Judge a busy smash with `dump`'s `smash*` screens.
 - Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
 - A touch screen's follow camera undoes a script's turn: go Scriptable and hand back (`Guide.luau`), or lay the view on after it (`CombatCam.luau`).
 - Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. Dims cover the notch; words never go there.

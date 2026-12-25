@@ -693,6 +693,11 @@ function Hud.banner(data: { [string]: any })
 	Popups.banner(data)
 end
 
+-- The toy on the pad has broken: its health bar says so (ToyHud), in place of a pop-up. See ToyHud.Break.
+function Hud.smashed(info: ToyHud.Break)
+	toyHud.smashed(info)
+end
+
 -- selling -----------------------------------------------------------------------
 
 -- A sale of `earned` coins, leaving `total`; `size` is how big a show it gets (CoinFlight.size) and
