@@ -12,6 +12,7 @@ local Fonts = require(Shared.Fonts)
 local Layout = require(Shared.MapLayout)
 local Build = require(script.Parent.Build)
 local Lights = require(script.Parent.Lights)
+local WinterWear = require(script.Parent.WinterWear)
 
 local Statues = {}
 
@@ -237,6 +238,7 @@ local function make(room: number, player: Player, turn: number)
 	model.Name = "AvatarStatue" .. room
 	model.PrimaryPart = root
 
+	WinterWear.statue(model, room) -- before it is measured, so a hat still clears the roof
 	local low, high, hat = reach(model)
 	if high <= low then
 		model:Destroy()

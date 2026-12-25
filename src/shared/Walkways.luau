@@ -82,7 +82,7 @@ local function hall(): { Box }
 			table.insert(out, b)
 		end
 	end
-	for _, spec in Layout.hallItems do
+	for _, spec in DecorLayout.hallItems() do
 		if spec.kind == "shop" then
 			-- open at the front, with an aisle between the stands up to the counter
 			local out_ = if spec.yaw == 0 then 1 else -1

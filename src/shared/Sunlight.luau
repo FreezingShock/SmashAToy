@@ -2,6 +2,7 @@
 -- glass, and every gap between them lets one ray through.
 -- The server builds the leaves (Canopy) and the client draws the light (GodRays) from the same
 -- numbers, so each ray really starts at a gap. Everything is in world studs.
+local DecorLayout = require(script.Parent.DecorLayout)
 local Layout = require(script.Parent.MapLayout)
 local Rooms = require(script.Parent.Rooms)
 
@@ -120,7 +121,7 @@ function Sunlight.canopy(opening: Opening): ({ Leaf }, { Gap })
 end
 
 local function roofed(x: number, y: number, z: number): boolean
-	for _, spec: any in Layout.hallItems do
+	for _, spec: any in DecorLayout.hallItems() do
 		if (spec.kind == "shop" or spec.kind == "display") and y < spec.h
 			and math.abs(x - spec.x) < spec.w / 2 + 1 and math.abs(z - spec.z) < spec.d / 2 + 1 then
 			return true
