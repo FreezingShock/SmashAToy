@@ -99,7 +99,17 @@ check(not board(theirs).Active, "a card without a button takes taps")
 walk(theirs, 18)
 check(stage(theirs) == 3 and board(theirs).Active, "close, the rest does not come")
 check(says(theirs, "Mina"), "a name is missing")
-check(board(theirs).AlwaysOnTop, "the Arcade's front can cut the card")
+-- drawn just past your character, so you are in front of it and the Arcade's front is behind
+do
+	local eye, ahead = Camera.CFrame.Position, Camera.CFrame.LookVector
+	local function depth(at: any): number
+		return (at - eye):Dot(ahead)
+	end
+	local at = OwnerBoards.spot(theirs) + board(theirs).StudsOffsetWorldSpace
+	check(not board(theirs).AlwaysOnTop, "the card covers your character")
+	check(depth(at) > depth(root.Position) + 1, "the card is drawn in front of your character")
+	check(depth(at) < depth(OwnerBoards.spot(theirs)) - 5, "the Arcade's front can cut the card")
+end
 check(not says(theirs, "★ YOUR ARCADE ★"), "theirs is marked as yours")
 walk(theirs, 29)
 check(stage(theirs) == 2, "walking off, the info stays")
@@ -144,11 +154,27 @@ for _, view in { Vector2.new(1280, 720), Vector2.new(844, 390), Vector2.new(390,
 		check(stage(theirs) == 1 and high >= 69, `{view}, {along} along: a far card is {high} pixels high`)
 		check(wide >= 90, `{view}, {along} along: a far band is {wide} pixels wide`)
 		check(high < before * 0.95 or high < 85, `{view}, {along} along: farther, it is no smaller ({high}, {before})`)
-		check(board(theirs).StudsOffsetWorldSpace.Magnitude < 0.01, "it has left its arch")
+		local eye = Camera.CFrame.Position
+		local spot = OwnerBoards.spot(theirs)
+		check((spot + board(theirs).StudsOffsetWorldSpace - eye).Unit:FuzzyEq((spot - eye).Unit, 1e-3), "it has left its arch")
 		before = high
 	end
 end
 rawget(Camera, "_props").ViewportSize = Vector2.new(1280, 720)
+
+-- under the health bar
+walk(theirs, 18)
+local function top(): number
+	local point, _, high = onScreen(theirs)
+	return point.Y - high / 2
+end
+local free = top()
+for _, ceiling in { free + 30, free + 90 } do
+	for _ = 1, 3 do
+		OwnerBoards.update(false, ceiling)
+	end
+	check(top() >= ceiling, `the health bar covers the card: its top is {top()} under a bar to {ceiling}`)
+end
 
 -- out of the way ------------------------------------------------------------------------
 local Hud = client("Hud")

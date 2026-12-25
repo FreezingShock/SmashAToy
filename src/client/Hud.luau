@@ -789,6 +789,11 @@ function Hud.barBottom(): number
 	return (layout.toy.top + layout.toy.height + layout.toy.meter) * scaler.Scale
 end
 
+-- how far down the screen is taken: `barBottom` while the health bar is up, else nothing
+function Hud.ceiling(): number
+	return if toyHud.root.Visible then Hud.barBottom() else 0
+end
+
 -- until the first sale
 function Hud.firstRound(): boolean
 	return state ~= nil and Stages.firstRound(state)
