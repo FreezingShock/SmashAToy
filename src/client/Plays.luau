@@ -1,7 +1,8 @@
 -- What a play costs, floating at the opening it goes into on each of the player's own toy machines
 -- (shared/ToyMachines): a ticket, or a coin when there are none, a capsule and a fuse, each with how many
--- are left under it. Insert borrows it when a play starts. Only on this screen, moving only while near.
+-- are left under it. A press on PLAY makes it hop at once, before the server has answered; then Insert borrows it. Only on this screen, moving only while near.
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -11,6 +12,8 @@ local TicketModels = require(Shared:WaitForChild("Models"):WaitForChild("TicketM
 local ToyMachines = require(Shared:WaitForChild("ToyMachines"))
 
 local Anim = require(script.Parent.Anim)
+local Fx = require(script.Parent.Fx)
+local Motion = require(script.Parent.Motion)
 local Pace = require(script.Parent.Pace)
 local Theme = require(script.Parent.Theme)
 local Unbuilt = require(script.Parent.Unbuilt)
@@ -20,6 +23,7 @@ local Plays = {}
 local NEAR, LIGHT_NEAR, LIGHT_TICK = 70, 40, 1 / 15 -- studs from the camera, and seconds between two moves on a slow device
 local LOOK = 0.25 -- seconds between two looks for the machines
 local POP = 0.3 -- seconds a new one takes to grow
+local HOP, UP, HELD, DOWN = 0.7, 0.14, 0.8, 0.3 -- studs up at a press on PLAY; seconds up, at most there, and down again if no play comes
 local GHOST = 0.6 -- how see-through it is when there are none
 local GOLD, EDGE = Color3.fromRGB(255, 214, 74), Color3.fromRGB(214, 150, 30)
 local WHITE, NONE = Color3.new(1, 1, 1), Color3.fromRGB(255, 110, 120)
@@ -34,6 +38,7 @@ local LOOKS: { [string]: { picture: string, big: number, middle: number } } = {
 type Piece = { part: BasePart, offset: CFrame, size: Vector3 }
 type Spot = {
 	id: string, phase: number,
+	pressed: number, -- when PLAY was
 	origin: CFrame?, -- of the machine; nil while it is not there
 	count: number,
 	model: Model?, kind: string?, ghost: boolean, pieces: { Piece }, born: number,
@@ -42,7 +47,7 @@ type Spot = {
 }
 local spots: { [string]: Spot } = {}
 for i, entry in ToyMachines.List do
-	spots[entry.id] = { id = entry.id, phase = i * 2.1, count = 0, ghost = false, pieces = {}, born = 0, away = false }
+	spots[entry.id] = { id = entry.id, phase = i * 2.1, pressed = -math.huge, count = 0, ghost = false, pieces = {}, born = 0, away = false }
 end
 local busy = false -- a game or an upgrade has the screen
 local known = false -- the first state has come
@@ -81,10 +86,21 @@ local function make(kind: string, cf: CFrame, ghost: boolean): Model
 	return model
 end
 
+-- how far into its hop it is, 0 to 1
+local function hopped(spot: Spot, now: number): number
+	local since = now - spot.pressed
+	if since >= UP + HELD + DOWN or Anim.reduced() then
+		return 0
+	elseif since < UP then
+		return Motion.out(since / UP)
+	end
+	return 1 - Motion.smooth(math.clamp((since - UP - HELD) / DOWN, 0, 1))
+end
+
 -- where it floats by now
 local function floating(spot: Spot, kind: string, now: number): CFrame
 	local t = if Anim.reduced() then 0 else now + spot.phase
-	return (spot.origin :: CFrame) * CFrame.new(Intake.Floats[spot.id] + Vector3.new(0, math.sin(t * 2) * 0.12, 0))
+	return (spot.origin :: CFrame) * CFrame.new(Intake.Floats[spot.id] + Vector3.new(0, math.sin(t * 2) * 0.12 + hopped(spot, now) * HOP, 0))
 		* CFrame.Angles(0, (if kind == "coin" then math.pi / 2 else math.pi) + math.sin(t) * 0.4, 0)
 end
 
@@ -199,13 +215,41 @@ function Plays.take(id: string, kind: string): (Model?, CFrame?)
 	if not spot.origin then
 		return nil, nil
 	end
-	local at = floating(spot, kind, os.clock())
+	local now = os.clock()
+	local at = floating(spot, kind, now)
+	-- the very one that floats there, unless it is another thing or only the ghost of one
+	local model = if spot.kind == kind and not spot.ghost then spot.model else nil
+	if model then
+		spot.born = -math.huge -- full size, however new
+		place(spot, now)
+		spot.model, spot.kind, spot.pieces = nil, nil, {}
+	end
 	clear(spot)
-	spot.away = true
+	spot.away, spot.pressed = true, -math.huge
 	draw(spot)
-	local model = make(kind, at, false)
-	model.Parent = Workspace
-	return model, at
+	local taken = model or make(kind, at, false)
+	taken.Parent = Workspace
+	return taken, at
+end
+
+-- PLAY was pressed: it hops where it floats, so the press is seen to do something while the server answers
+function Plays.press(id: string)
+	local spot = spots[id]
+	if spot.model and not spot.ghost and os.clock() - spot.pressed > UP + HELD + DOWN then
+		spot.pressed = os.clock()
+		Fx.play("claw_touch", 1.7)
+	end
+end
+
+function Plays.init()
+	ProximityPromptService.PromptTriggered:Connect(function(prompt)
+		for id, spot in spots do
+			local entry = ToyMachines.get(id)
+			if spot.model and prompt:GetAttribute("PromptGroup") == entry.machine and prompt:GetAttribute("PromptRow") == 1 and prompt:GetAttribute("PromptAfford") then
+				Plays.press(id)
+			end
+		end
+	end)
 end
 
 -- the next one may show again, once the game is over
