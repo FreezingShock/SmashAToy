@@ -811,6 +811,7 @@ end
 type Welcome = { plot: Instance, ids: { string }, at: number?, n: number }
 local welcomes: { Welcome } = {}
 local empty: { [Instance]: boolean } = {} -- rooms this screen has seen with nothing in them
+local greeted: { [Instance]: boolean } = {} -- own rooms already moved into: each builds in once
 
 -- A room is furnished when somebody moves in (server/World). One this screen saw empty builds itself in,
 -- and so does the player's own the first time they see it: claw first, so there is something to play.
@@ -825,12 +826,15 @@ local function moveIn()
 		end
 		local own = mine(plot)
 		-- a new player's smash zone and toy are `arrive`'s
-		if not empty[plot] and not own then
+		if not empty[plot] and (not own or greeted[plot]) then
 			continue
 		elseif not Unbuilt.known(plot) or (own and (arriving ~= nil or not state or not state.built)) then
 			continue
 		end
 		empty[plot] = nil
+		if own then
+			greeted[plot] = true
+		end
 		if Anim.reduced() or DevFlags.skip("cutscenes") or DevFlags.skip("movein") or (own and Hud.freshStart() and not state.built.claw) then
 			continue
 		end

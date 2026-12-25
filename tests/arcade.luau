@@ -67,7 +67,8 @@ function Arcade.start()
 	end
 	Mock.run(server)
 	if not Arcade.movingIn then -- client/Builds reads it
-		Mock.game:GetService("ReplicatedStorage"):SetAttribute("DevFlags", "movein")
+		local storage = Mock.game:GetService("ReplicatedStorage") -- added to the switches the server set, not over them
+		storage:SetAttribute("DevFlags", `{storage:GetAttribute("DevFlags") or ""} movein`)
 	end
 	local players = Mock.game:GetService("Players")
 	local player = Mock.Instance.new("Player")

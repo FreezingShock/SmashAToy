@@ -151,7 +151,8 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 			Color = Color3.fromRGB(34, 36, 52) })
 		floor *= CFrame.new(0, step, 0)
 	end
-	local model = Cast.build(id, parent, floor, { solid = true })
+	-- parented last: client/Actors reads its name plate the moment it appears, and it can appear mid-game
+	local model = Cast.build(id, nil, floor, { solid = true })
 	WinterWear.cast(model, id)
 	local head = model:FindFirstChild("Head") :: BasePart
 	model:SetAttribute("Job", info.job)
@@ -177,6 +178,7 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 		label.Parent = plate
 	end
 	plate.Parent = head
+	model.Parent = parent
 
 	local prompt = Build.prompt(model.PrimaryPart :: BasePart, "Talk", "Talk", info.name, "talk")
 	prompt.KeyboardKeyCode = key

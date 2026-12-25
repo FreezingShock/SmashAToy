@@ -4,7 +4,7 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 
 **Read:** [economy](economy.md) before a price; [map](map.md) before moving anything in the room; [ui](../reference/ui.md) for the billboard.
 
-**Check:** `bash tools/test.sh builds goals rules start gear_stands map flicker crew guide_trail`. Then look at it: "Build buttons" in [previews](../guides/previews.md).
+**Check:** `bash tools/test.sh builds goals rules start gear_stands map flicker crew guide_trail moving_in`. Then look at it: "Build buttons" in [previews](../guides/previews.md).
 
 ## Rules
 

@@ -201,6 +201,9 @@ local function rejoin(change)
 	Mock.step(1)
 	toServer:FireServer("ready")
 	Mock.step(0.3)
+	-- the room emptied and was built again
+	machine = plot:FindFirstChild("ClawMachine")
+	prompt = plot:FindFirstChild("ClawStand"):FindFirstChild("ClawUpgrade", true)
 end
 local function cubes(): any
 	return Mock.workspace:FindFirstChild("MachineMorph")

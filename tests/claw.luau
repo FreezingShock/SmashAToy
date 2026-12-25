@@ -169,6 +169,7 @@ player.Character = character
 saves.put(9, { Data = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, grabs = 1, won = {}, upgrades = {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
 players.PlayerAdded:Fire(player)
+Mock.game:GetService("ReplicatedStorage"):SetAttribute("DevFlags", "movein") -- moving in: tests/moving_in
 Mock.run(client)
 Mock.step(1)
 local plot
@@ -262,8 +263,10 @@ do
 		local pitToys = Mock.workspace:FindFirstChild("ClawToys")
 		return if pitToys then #pitToys:GetChildren() else 0
 	end
-	machine.Parent = nil
 	rejoin()
+	machine = plot:FindFirstChild("ClawMachine") -- the room emptied and was built again
+	point = machine:FindFirstChild("PromptPoint", true)
+	machine.Parent = nil
 	rootPart.CFrame = roblox.CFrame.new(point.Position)
 	Mock.step(1)
 	check(toys() == 0, "no toys float where the machine is not loaded")
@@ -281,6 +284,7 @@ do
 	Mock.step(0.3)
 	check(claw:playing() and toys() > 5, "it opens as soon as the machine is there")
 	rejoin()
+	point = plot:FindFirstChild("ClawMachine"):FindFirstChild("PromptPoint", true)
 	-- some of the claw is still on its way, as after an upgrade
 	local cable = claw:find("Cable")
 	local group = cable.Parent
