@@ -38,7 +38,8 @@ local FACE_W = CARD_W - 52 - 80
 local PRICE_W = 80 -- a card that sells is this much wider, for the price on each button
 local PRICE_MAX = 116 -- how far a plate grows for millions
 local BAND = 46 -- a shop card (PromptShop) has a big price this tall between the name and the buttons
-local ART, SHOP_ART = 80, 100 -- the picture's starburst tile, hanging off the card's left edge
+local HEADER = 40 -- the name's band across the top of the card
+local ART, SHOP_ART = 80, 100 -- the picture's starburst tile, hanging off the card's left edge, over the header
 local PHONE_HEIGHT, PHONE_SIZE = 500, 0.78 -- a screen lower than this gets the card this much smaller
 -- what a press at a machine spends, by the card's style, for the count on its button (PromptHave)
 local SPENDS = { claw = "ticket", capsule = "capsule", fuse = "fuse" }
@@ -344,15 +345,14 @@ local function build(prompt: ProximityPrompt): View
 	-- the picture has the card's left edge to itself: tilted and wobbling, it stops short of this
 	local left = if shop then 66 else 56
 
-	-- the name's color band, from behind the picture to the card's far edge
-	local nameBand = CardKit.band(card, left, 6, cardW - left - 6, 33)
-	nameBand.paint(CardKit.faces(rimColor))
+	local header = CardKit.band(window, HEADER)
+	header.paint(rimColor)
 
 	-- the rarity on its own pixel plate, then the name
 	local heading = Ui.clear({
 		Name = "Heading",
-		Position = UDim2.fromOffset(left + 8, 8),
-		Size = UDim2.fromOffset(cardW - left - 16, 28),
+		Position = UDim2.fromOffset(left, 5), -- clear of the picture, which stands over the header's left end
+		Size = UDim2.fromOffset(cardW - left - 10, 30),
 		ZIndex = 5,
 		Parent = card,
 	})
@@ -366,8 +366,8 @@ local function build(prompt: ProximityPrompt): View
 	local rarityPlate, setRarity = Tag.new(heading, nil, 14, 26)
 	rarityPlate.Name, rarityPlate.LayoutOrder = "Plate", 1
 	rarityPlate.Visible = false
-	-- the SHOP's title, moved from its band's own label into the row with the plate
-	local title = nameBand.label
+	-- the SHOP's title, moved from the header's own label into the row with the plate
+	local title = header.label
 	title.TextScaled, title.AutomaticSize = false, Enum.AutomaticSize.X
 	title.Size, title.TextSize, title.LayoutOrder, title.ZIndex = UDim2.fromOffset(0, 28), 26, 2, 5
 	title.Parent = heading
@@ -507,7 +507,7 @@ local function build(prompt: ProximityPrompt): View
 	-- a shop card's price, big enough to read across the aisle, and what it means under it
 	local big: ((ProximityPrompt) -> ())? = nil
 	if shop then
-		local well = Ui.clear({ Name = "BigPrice", Position = UDim2.fromOffset(left, 40), Size = UDim2.fromOffset(cardW - left - 8, BAND),
+		local well = Ui.clear({ Name = "BigPrice", Position = UDim2.fromOffset(left, 43), Size = UDim2.fromOffset(cardW - left - 8, BAND),
 			ZIndex = 3, Parent = card })
 		local amount, set, value = Amount.new(well, { unit = "coins", size = 36, icon = 34, align = Enum.HorizontalAlignment.Center,
 			props = { Name = "Value", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 32), ZIndex = 4 } })
@@ -550,6 +550,7 @@ local function build(prompt: ProximityPrompt): View
 	local function paintRim(color: Color3)
 		paintWindow(color)
 		window.BackgroundColor3 = CardKit.body(color)
+		header.paint(color)
 		art.paint(CardKit.faces(color))
 		paintBeacon(color)
 		for _, part in tail do
@@ -572,7 +573,7 @@ local function build(prompt: ProximityPrompt): View
 		hit = hit,
 		title = title,
 		art = art,
-		band = nameBand,
+		band = header,
 		iconSize = artSize - 14,
 		rows = rows,
 		height = height,
@@ -692,11 +693,10 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 			view.setRarity(Tag.job(label))
 		end
 		view.rarity.LayoutOrder = if rarity then 1 else 3
-		view.band.paint(CardKit.faces(rim))
 		view.rarity.Visible = rarity ~= nil or label ~= nil
 		view.title.Text = string.upper(prompt.ObjectText)
 		-- a long name beside a plate gets smaller letters, so it stays on its band
-		local room = view.card.Size.X.Offset - view.rows[1].face.Position.X.Offset - 18 - (if view.rarity.Visible then view.rarity.Size.X.Offset + 7 else 0)
+		local room = view.card.Size.X.Offset - view.rows[1].face.Position.X.Offset - 12 - (if view.rarity.Visible then view.rarity.Size.X.Offset + 7 else 0)
 		view.title.TextSize = math.clamp(math.floor(room / (math.max(1, #view.title.Text) * 0.55)), 14, 26)
 		if view.big then
 			view.big(prompt)

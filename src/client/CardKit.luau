@@ -1,10 +1,10 @@
 -- The pieces that make a card at a thing in the world look like the SHOP's cards: its picture on a
--- starburst tile, its name in big capitals on a color band (DealCard's), and its colors. Prompts draws
--- with these; any other card at a stand or machine should too.
+-- starburst tile, its name in big capitals on a header the whole width of the card, and its colors.
+-- Prompts draws with these; any other card at a stand or machine should too.
 --
 --   local art = CardKit.art(card, 8, 8, 104, 160)     art.well holds the picture, art.spin(t) turns the rays
---   local band = CardKit.band(card, 120, 8, 232, 32)  band.label is the title
---   art.paint(CardKit.faces(color)); band.paint(CardKit.faces(color))
+--   local band = CardKit.band(window, 40)             band.label is the title; the picture stands over it
+--   art.paint(CardKit.faces(color)); band.paint(color)
 local DealCard = require(script.Parent.DealCard)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -71,20 +71,41 @@ end
 
 export type Band = {
 	label: TextLabel,
-	paint: (faces: { Color3 }) -> (),
+	paint: (color: Color3) -> (), -- the card's rim color
 }
 
--- the SHOP's name band, with the title standing on it
-function CardKit.band(parent: Instance, x: number, y: number, width: number, height: number): Band
+local CORNER = 9 -- the window's, which the header's top corners follow
+
+-- The card's header: from one side of the window to the other, under its rim, so the border is its
+-- outline and a rail like the border closes it. `window` is the bordered frame itself.
+function CardKit.band(window: GuiObject, height: number): Band
+	local function part(name: string, y: number, tall: number, radius: number?): Frame
+		return Ui.box({ Name = name, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, tall),
+			BackgroundColor3 = C.text, ZIndex = 0, Parent = window }, radius) -- 0: under the rim's picture
+	end
+	local head = part("Header", 0, height, CORNER)
+	local gradient = Theme.gradient(head, { C.text, C.text })
+	local foot = part("Foot", height - CORNER, CORNER) -- squares off the header's lower corners
+	local shine = part("Shine", 4, 3)
+	shine.Position, shine.Size = UDim2.fromOffset(9, 4), UDim2.new(1, -18, 0, 3)
+	local rail = part("Rail", height - 3, 7)
+	rail.BackgroundColor3 = C.ink
+	local line = Ui.box({ Name = "Line", Position = UDim2.fromOffset(0, 2), Size = UDim2.new(1, 0, 0, 3), ZIndex = 0, Parent = rail })
+
 	local item = { name = "", hue = "violet" }
-	local paint = DealCard.band(item, false, parent, x, y, width, height, 3, false)
-	local label = DealCard.title(item, { Name = "Title", Position = UDim2.fromOffset(x + 8, y + 2), Size = UDim2.fromOffset(width - 16, height - 5),
-		ZIndex = 4, Parent = parent }, 27, true)
+	local label = DealCard.title(item, { Name = "Title", Position = UDim2.fromOffset(10, 3), Size = UDim2.new(1, -20, 0, height - 8),
+		ZIndex = 2, Parent = window }, 27, true)
 	local ink = label:FindFirstChildOfClass("UIGradient") :: UIGradient
 	return {
 		label = label,
-		paint = function(faces)
-			paint(faces)
+		paint = function(color)
+			local faces = CardKit.faces(color)
+			local top, bottom = faces[1]:Lerp(faces[3], 0.35), faces[3]
+			gradient.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, top),
+				ColorSequenceKeypoint.new(1 - CORNER / height, bottom), ColorSequenceKeypoint.new(1, bottom) })
+			foot.BackgroundColor3 = bottom
+			shine.BackgroundColor3 = faces[2]
+			line.BackgroundColor3 = color
 			ink.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.text), ColorSequenceKeypoint.new(0.5, C.text), ColorSequenceKeypoint.new(1, faces[2]) })
 		end,
 	}

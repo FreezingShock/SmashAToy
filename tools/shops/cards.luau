@@ -12,7 +12,7 @@ local V, CF = roblox.Vector3, roblox.CFrame
 -- the frame art drawn as plain frames, decided before the screens load
 local images = write.images(function(name)
 	return Mock.require(Arcade.shared:FindFirstChild(name))
-end, false)
+end, true)
 local game = Arcade.start()
 game.enter()
 local session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[game.player]
