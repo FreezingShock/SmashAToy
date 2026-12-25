@@ -123,6 +123,7 @@ shop("shop-bundles", "bundles")
 shop("shop-deals", "deals")
 shop("item-nuke", "quick", "mini_nuke")
 shop("item-frenzy", "quick", "frenzy_now")
+shop("item-snack", "quick", "smash_snack") -- a saving and Roblox Plus together: two price lines
 state.store.passes = {}
 shop("item-pass", "passes", "rainbow_claw")
 shop("item-vip", "passes", "vip")
