@@ -12,6 +12,9 @@ local ParticleIds: { [string]: { id: string, fallback: string } } = {
 	confetti = { id = "rbxassetid://92552598676725", fallback = SPARKLE },
 	streak = { id = "rbxassetid://104345549995995", fallback = SPARKLE },
 	puff = { id = "rbxassetid://110146572516539", fallback = SMOKE },
+	-- winter: not uploaded yet, so the four point star falls instead
+	snowflake = { id = "", fallback = "rbxassetid://89761588264511" },
+	snowcrystal = { id = "", fallback = "rbxassetid://89761588264511" },
 	-- not a particle: sun through leaves, laid on the floor by GodRays, which draws round spots until it has an id
 	coin = { id = "rbxassetid://101751446546768", fallback = SPARKLE },
 }
