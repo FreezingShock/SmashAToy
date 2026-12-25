@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Road = require(Shared:WaitForChild("Road"))
 
+local Controls = require(script.Parent.Controls)
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
@@ -54,6 +55,7 @@ function RoadWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 	local close = pick(50, 58)
 	local shut = Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = pick(24, 32) }, actions.close)
+	Controls.badge(shut, "back", { press = actions.close, corner = "bottomLeft", scale = 0.85 })
 	shut.root.Name = "Close"
 
 	local pad, top = pick(16, 28), pick(64, 100)

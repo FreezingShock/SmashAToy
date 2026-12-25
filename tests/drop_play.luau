@@ -286,22 +286,34 @@ for _, way in { "die", "leave" } do
 	check(session.data.capsules == had and session.data.drops == drops + 1 and not session.game, way .. ": the capsule is spent")
 	check(session.data.pad and session.data.pad.id == due, way .. ": and its own toy is on the pad")
 end
--- the hint names the buttons that are being pressed
+-- the plate of help draws the caps of whatever is being pressed
 do
 	local input = Mock.game:GetService("UserInputService")
 	session.data.capsules = 5
 	session.dirty = true
 	Mock.step(0.3)
-	input.InputBegan:Fire({ UserInputType = Enum.UserInputType.Gamepad1, KeyCode = Enum.KeyCode.ButtonA })
+	local function help(): string
+		local plate = player:FindFirstChild("PlayerGui"):FindFirstChild("ClawHud", true):FindFirstChild("Tip")
+		local said = {}
+		for _, d in plate:GetDescendants() do
+			if d.ClassName == "TextLabel" and d.Text ~= "" then
+				table.insert(said, d.Text)
+			end
+		end
+		return table.concat(said, " ")
+	end
+	input.LastInputTypeChanged:Fire(Enum.UserInputType.Gamepad1)
+	Mock.lastInput = Enum.UserInputType.Gamepad1
 	open()
-	check(string.find(game.texts(), "Press A to let go", 1, true), "a gamepad gets its own hint")
+	check(string.find(help(), "A let go", 1, true), "a gamepad gets its own cap: " .. help())
 	press("ButtonA")
 	Mock.step(0.2)
 	press("ButtonA")
 	Mock.step(0.1)
-	check(string.find(game.texts(), "LB and RB nudge", 1, true) and not string.find(game.texts(), "A and D", 1, true), "through the fall")
-	input.InputBegan:Fire({ UserInputType = Enum.UserInputType.Keyboard, KeyCode = Enum.KeyCode.D })
-	check(string.find(game.texts(), "A and D nudge", 1, true), "and a key press brings the keys back")
+	check(string.find(help(), "LB RB A speed up", 1, true), "through the fall: " .. help())
+	Mock.lastInput = Enum.UserInputType.Keyboard
+	input.LastInputTypeChanged:Fire(Enum.UserInputType.Keyboard)
+	check(string.find(help(), "A D SPACE speed up", 1, true), "and a key press brings the keys back: " .. help())
 	player.Character:FindFirstChildOfClass("Humanoid").Died:Fire()
 	Mock.step(0.3)
 	had = session.data.capsules

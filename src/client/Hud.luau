@@ -387,6 +387,12 @@ function Hud.open(name: string, focus: Windows.Focus?)
 	panel.draw(state)
 end
 
+-- each menu button's keyboard key, and the window it opens ("" goes home)
+local OPENS: { [string]: string } = {}
+for _, info in Windows.Buttons do
+	OPENS[info.key] = info.opens or ""
+end
+
 local function toggle(name: string)
 	if state and state.playing then
 		return
@@ -1144,6 +1150,8 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			Hud.closePanel()
 		elseif key == "ButtonB" and openPanel ~= nil and openPanel.name == "player" then
 			Hud.closePanel()
+		elseif openPanel ~= nil and openAs == OPENS[key] and OPENS[key] ~= nil then
+			Hud.closePanel() -- its own key shuts it too
 		elseif Hud.isPanelOpen() then
 			return
 		elseif key == "Tab" then
@@ -1152,6 +1160,14 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			toggle("items")
 		elseif (key == "Q" or key == "E") and (Prompts.holds(input.KeyCode) or os.clock() - talkEnded < 0.2) then
 			return -- the prompt in reach, or the conversation just left, has this press
+		elseif OPENS[key] ~= nil then
+			if dockRoot.Visible and not Prompts.holds(input.KeyCode) then
+				if OPENS[key] == "" then
+					send("goRoom")
+				else
+					toggle(OPENS[key])
+				end
+			end
 		else
 			Hotbar.key(input.KeyCode)
 		end

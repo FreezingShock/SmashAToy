@@ -166,7 +166,7 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		cover(1 + t)
 	end)
 	if not gentle then
-		ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" elseif UserInputService.GamepadEnabled then "Press A to skip" else "Click to skip")
+		ClawHud.tip({ { "action", "to skip" } })
 	end
 	local watch = if gentle and place == "line" then 0.8 else Plan.watch(place, full)
 	Motion.over(math.max(0, watch - (os.clock() - began)), function() end)
