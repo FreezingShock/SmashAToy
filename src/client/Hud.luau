@@ -1087,6 +1087,10 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		openBag = function()
 			toggle("items")
 		end,
+		spot = function()
+			local over, scale, _, target = Hud.newsSpot("items")
+			return over, scale, target
+		end,
 		rested = function(ids: { string })
 			local tool = Tools.get(ids[1])
 			Popups.notice({ kind = "rested", tool = ids[1],

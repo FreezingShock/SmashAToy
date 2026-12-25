@@ -385,7 +385,11 @@ do
 	local Ui = Mock.require(client:FindFirstChild("Ui"))
 	local Roblox = require("@lune/roblox")
 	local picked: string? = nil
-	Hotbar.init({ use = function(id: string)
+	local over, items = Mock.Instance.new("Frame"), Mock.Instance.new("Frame")
+	items.Parent = over
+	Hotbar.init({ spot = function()
+		return over, 1, items
+	end, use = function(id: string)
 		picked = id
 		for _, tool in Tools.List do
 			if tool.id == id then
@@ -514,6 +518,10 @@ do
 		check(not find("Slot_hammer") and find("Slot_" .. second), `{at}: the weak weapons did not leave as they should`)
 		Hotbar.setTool(Tools.get("fists"))
 		check(not find("Slot_" .. second), `{at}: the weak weapon put away kept its slot`)
+		local flying = over:FindFirstChild("Leaving_" .. second)
+		check(flying and flying.ZIndex >= 30, `{at}: it does not fly to ITEMS on the top layer`)
+		Mock.step(3)
+		check(not over:FindFirstChild("Leaving_" .. second), `{at}: the flying weapon stayed on screen`)
 		state.resting = nil
 		parent:Destroy()
 	end
