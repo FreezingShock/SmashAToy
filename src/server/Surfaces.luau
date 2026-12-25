@@ -27,6 +27,8 @@ local ROOM_TILES = Color3.fromRGB(104, 94, 136)
 local CYAN = Color3.fromRGB(75, 225, 225)
 local PINK = Color3.fromRGB(255, 100, 235)
 local VIOLET = Color3.fromRGB(150, 100, 255)
+-- the runner at a door: the same width outside and in, its lit edges clear of the door's jambs
+local RUNNER, EDGE = 15, 7.6
 local INLAYS = { Color3.fromRGB(40, 130, 140), Color3.fromRGB(160, 56, 136), Color3.fromRGB(170, 130, 50) }
 
 Surfaces.HallColor = VIOLET
@@ -128,9 +130,18 @@ end
 
 -- floors ---------------------------------------------------------------------
 
-local function inlay(parent: Instance, frame: CFrame, x: number, z: number, size: number, color: Color3)
-	lay(parent, frame, "Inlay", Vector3.new(size, 0.04, size), Vector3.new(x, 0.03, z), color, Enum.Material.Fabric, 45)
-	lay(parent, frame, "InlayHeart", Vector3.new(size * 0.45, 0.04, size * 0.45), Vector3.new(x, 0.05, z), CARPET, Enum.Material.Carpet, 45)
+-- `lift` raises it onto a runner, and `heart` is then the runner's cloth
+local function inlay(parent: Instance, frame: CFrame, x: number, z: number, size: number, color: Color3, lift: number?, heart: Color3?)
+	lay(parent, frame, "Inlay", Vector3.new(size, 0.04, size), Vector3.new(x, 0.03 + (lift or 0), z), color, Enum.Material.Fabric, 45)
+	lay(parent, frame, "InlayHeart", Vector3.new(size * 0.45, 0.04, size * 0.45), Vector3.new(x, 0.05 + (lift or 0), z), heart or CARPET, Enum.Material.Carpet, 45)
+end
+
+-- an Arcade's carpet from `from` to `to` along z, a lit line down each edge
+local function runner(parent: Instance, frame: CFrame, x: number, from: number, to: number, color: Color3)
+	lay(parent, frame, "Runner", Vector3.new(RUNNER, 0.04, to - from), Vector3.new(x, 0.03, (from + to) / 2), color:Lerp(BLACK, 0.45), Enum.Material.Fabric)
+	for _, side in { -1, 1 } do
+		lay(parent, frame, "RunnerEdge", Vector3.new(0.5, 0.04, to - from), Vector3.new(x + side * EDGE, 0.045, (from + to) / 2), color, Enum.Material.Neon)
+	end
 end
 
 -- the hall: a tiled concourse between the belts, carpet outside them, a runner at every door
@@ -141,7 +152,21 @@ function Surfaces.hallFloor(parent: Instance, maxX: number, half: number)
 	for _, s in { -1, 1 } do
 		lay(parent, at, "BrassLine", Vector3.new(length, 0.04, 0.6), Vector3.new(0, 0.04, s * 25.3), BRASS, Enum.Material.Metal)
 		lay(parent, at, "FloorNeon", Vector3.new(length, 0.04, 0.25), Vector3.new(0, 0.045, s * 24.4), CYAN, Enum.Material.Neon)
-		lay(parent, at, "FloorNeon", Vector3.new(length, 0.04, 0.25), Vector3.new(0, 0.045, s * (half - 2.4)), VIOLET, Enum.Material.Neon)
+		-- the line along the Arcade fronts stops against each door's runner, not across it
+		local doors = {}
+		for _, room in Layout.rooms do
+			if (room.z < 0) == (s < 0) then
+				table.insert(doors, room.x)
+			end
+		end
+		table.sort(doors)
+		table.insert(doors, maxX + EDGE + 0.25)
+		local from = -maxX
+		for _, x in doors do
+			local to = x - EDGE - 0.25
+			lay(parent, at, "FloorNeon", Vector3.new(to - from, 0.04, 0.25), Vector3.new((from + to) / 2, 0.045, s * (half - 2.4)), VIOLET, Enum.Material.Neon)
+			from = x + EDGE + 0.25
+		end
 		local n = 0
 		for x = -198, 198, 22 do
 			n += 1
@@ -157,13 +182,8 @@ function Surfaces.hallFloor(parent: Instance, maxX: number, half: number)
 	-- each Arcade's colour runs from its door to the belt
 	for i, room in Layout.rooms do
 		local s = if room.z < 0 then -1 else 1
-		local color = ArcadeColors.of(i)
 		local from, to = 35.5, half - 0.5
-		local z = s * (from + to) / 2
-		lay(parent, at, "Runner", Vector3.new(15, 0.04, to - from), Vector3.new(room.x, 0.03, z), color:Lerp(BLACK, 0.45), Enum.Material.Fabric)
-		for _, side in { -1, 1 } do
-			lay(parent, at, "RunnerEdge", Vector3.new(0.5, 0.04, to - from), Vector3.new(room.x + side * 7.75, 0.05, z), color, Enum.Material.Neon)
-		end
+		runner(parent, at, room.x, math.min(s * from, s * to), math.max(s * from, s * to), ArcadeColors.of(i))
 	end
 end
 
@@ -178,8 +198,13 @@ function Surfaces.roomFloor(parent: Instance, frame: CFrame, width: number, dept
 		for _, t in { -1, 0, 1 } do
 			inlay(parent, frame, s * (width - rim) / 2, t * (depth - rim) / 2, 5, accent:Lerp(BLACK, 0.3))
 		end
-		inlay(parent, frame, 0, s * (depth - rim) / 2, 5, accent:Lerp(BLACK, 0.3))
 	end
+	inlay(parent, frame, 0, -(depth - rim) / 2, 5, accent:Lerp(BLACK, 0.3))
+	-- the hall's runner carries on through the door to the lit line, and stops against it. The diamond on it is
+	-- as far from that line as from the runner's edges.
+	local line = depth / 2 - rim + 0.175
+	runner(parent, frame, 0, line, depth / 2 + 0.5, accent)
+	inlay(parent, frame, 0, line + EDGE - 0.25, 4.6, accent, 0.01, accent:Lerp(BLACK, 0.45))
 end
 
 function Surfaces.roomTiles(): (Color3, Enum.Material)
