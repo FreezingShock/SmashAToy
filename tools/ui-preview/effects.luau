@@ -16,8 +16,6 @@ for i = 2, #process.args do
 	end
 end
 local FPS = 30
-local COLORS = { common = { 214, 221, 235 }, uncommon = { 92, 235, 110 }, rare = { 70, 170, 255 }, epic = { 190, 90, 255 }, legendary = { 255, 190, 50 }, mythic = { 255, 80, 130 }, divine = { 255, 240, 150 },
-	astral = { 120, 130, 255 }, primal = { 255, 90, 40 }, abyssal = { 30, 190, 200 }, eternal = { 120, 255, 200 }, paradox = { 220, 120, 255 }, infinite = { 255, 120, 200 }, cosmic = { 130, 90, 255 }, singularity = { 170, 60, 255 } }
 
 local _, client, shared = Mock.loadProject(".")
 local function get(folder: any, name: string): any
@@ -27,6 +25,10 @@ local player = Mock.Instance.new("Player")
 rawget(player, "_props").UserId = 1
 Mock.localPlayer = player
 rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
+local COLORS = {}
+for rarity, info in get(shared, "Rarity").Info do
+	COLORS[string.lower(rarity)] = info.trim -- the game's own, as LootReveal passes them
+end
 local Particles, ParticleIds = get(client, "Particles"), get(shared, "ParticleIds")
 Particles.phone = function()
 	return phone

@@ -758,6 +758,10 @@ end
 local function bubbles(size: number, delay: number, tint: any, spots: any): Layer
 	return { sprite = "bubble", n = 1, life = { 0.8, 1.4 }, speed = { 90, 240 }, spread = 14, size = { size * 0.7, size }, delay = delay, tint = tint, spots = spots }
 end
+local AQUA = { 0, 205, 220 }
+local function cool(one: Layer, tint: any?): Layer -- keeps its color instead of starting white hot
+	return layer(one, { hot = 0.12, tint = tint or one.tint })
+end
 local MOVING: { [string]: { Layer } } = {
 	Common = { book("poof", 0.7, 150, 0, nil, { n = 3, line = { -150, -170, 150, -170 }, every = 0.05 }) },
 	Uncommon = { book("shock", 0.55, 420), spin("star_spin", 6, 0.1, { spread = 40 }), twinkles(5, 180, 0.4) },
@@ -766,7 +770,7 @@ local MOVING: { [string]: { Layer } } = {
 	Legendary = { behind("beam", 1.1, 760), book("boom", 0.7, 560), book("bloom", 0.8, 760, 0.12, GOLD), spin("star_spin", 8, 0.1), twinkles(9, 280, 0.35, 80) },
 	Mythic = { behind("rune", 0.7, 700, 0, "accent"), book("swirl", 0.55, 640), book("shock", 0.6, 620, 0.5), book("bloom", 0.85, 820, 0.52), book("bloom", 0.75, 520, 0.66, "white"),
 		spin("petal_spin", 26, 0.55, { life = { 1.4, 2.2 }, drag = 2.4, pull = 260, wind = 70, size = { 56, 56, 40 }, speed = { 300, 1100 } }), twinkles(9, 290, 0.8, 80) },
-	Divine = { behind("beam", 1.3, 900, 0.05, "white"), behind("rune", 1.5, 760, 0.2), book("boom", 0.7, 640, 0.95), book("bloom", 0.85, 900, 1, "white"), spin("star_spin", 12, 1), twinkles(11, 310, 1.15, 88) },
+	Divine = { cool(behind("beam", 1.3, 900, 0.05)), cool(behind("rune", 1.5, 760, 0.2)), cool(book("boom", 0.7, 640, 0.95)), cool(book("bloom", 0.85, 900, 1, AQUA)), cool(spin("star_spin", 12, 1)), cool(twinkles(11, 310, 1.15, 88), "accent") },
 	Astral = { behind("rune", 1.7, 720, 0, "accent"), book("twinkle", 0.6, 120, 0.05, "white", { n = 12, out = 330, every = 0.09 }), spin("star_spin", 12, 1.15), book("bloom", 0.8, 820, 1.15) },
 	Primal = { layer(book("crack", 1.3, 900), { tint = { 255, 140, 50 } }), book("boom", 0.6, 260, 0, { 255, 150, 60 }, ALONG), book("boom", 0.6, 300, 0.45, nil, layer(ALONG, { skip = 2 })), book("flame", 0.7, 150, 0.6, { 255, 130, 40 }, ALONG), book("shock", 0.7, 800, 0.9) },
 	Abyssal = { behind("beam", 1.6, 900, 0, "accent"), bubbles(120, 0.1, "main", { n = 14, line = { -300, -230, 300, -200 }, every = 0.08, skip = 5 }), book("swirl", 1, 700, 0.3), book("splash", 0.9, 800, 1.15), book("shock", 0.8, 800, 1.2, "accent") },
