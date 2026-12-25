@@ -74,4 +74,21 @@ local prize = string.match(said("prize shot=C2") or "", "toy=([%w_]+)")
 check(prize and prize ~= "none", "the claw says what it won:\n" .. table.concat(lines, "\n"))
 check(said(`name=finish value={prize}`), "and the next shot smashes that one:\n" .. table.concat(lines, "\n"))
 
+-- the dice shot hides the machine's own screen until the reveal
+local ClawHud = Mock.require(Arcade.client:FindFirstChild("ClawHud"))
+local dark, lit = false, false
+Mock.task.spawn(function()
+	while true do
+		Mock.task.wait(0.1)
+		local page, phase = ClawHud.page(), Claw.phase()
+		if page and said("name=start") and not said("name=end") then
+			dark = dark or (phase == "drift" and not page.Visible)
+			lit = lit or (phase == "done" and page.Visible)
+		end
+	end
+end)
+film({ "C7" }, 200)
+check(said("value=drift") and said("name=shown"), "the dice are thrown and the toy is shown:\n" .. table.concat(lines, "\n"))
+check(dark and lit, "the panels are away for the dice and back for the reveal")
+
 Arcade.done("claw film")
