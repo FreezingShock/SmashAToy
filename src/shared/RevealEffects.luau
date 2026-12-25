@@ -73,21 +73,25 @@ return function(layer: (Layer, Layer?) -> Layer, base: { [string]: Layer }): { [
 		},
 		-- light rises through the floor as a pillar, a halo closes over it, stars shoot past, and it all goes off
 		Divine = (function()
+			local AQUA = { 0, 205, 220 } -- Nate: clearly aqua, so nothing here is white
 			local list = { layer(FLASH, { n = 1, spots = { n = 6, line = { 0, FLOOR, 0, 7 }, every = 0.04 }, size = { 3, 8, 4 }, fade = { 0.4, 0.45, 1 }, life = { 0.95, 0.95 } }) }
 			for wave = 0, 6 do
 				table.insert(list, layer(SPARKS, { n = 1, spots = { n = 8, line = { -5.2 + wave % 2 * 0.7, FLOOR, 4.5 + wave % 2 * 0.7, FLOOR }, way = 0 }, spread = 0, speed = { 19, 30 }, drag = 0, pull = 0, delay = 0.05 + wave * 0.12,
-					life = { 0.38, 0.48 }, size = { 4, 5.4, 2.4 }, tint = if wave % 2 == 0 then "main" else "white" }))
+					life = { 0.38, 0.48 }, size = { 4, 5.4, 2.4 }, tint = if wave % 2 == 0 then "main" else AQUA }))
 			end
-			table.insert(list, layer(STARS, { n = 1, spots = { n = 20, out = 6.1, every = 0.025, way = 90 }, delay = 0.2, speed = { 1, 2 }, drag = 1, pull = 0, life = { 0.8, 1 }, size = { 0.5, 2.3, 0 }, tint = "white" }))
+			table.insert(list, layer(STARS, { n = 1, spots = { n = 20, out = 6.1, every = 0.025, way = 90 }, delay = 0.2, speed = { 1, 2 }, drag = 1, pull = 0, life = { 0.8, 1 }, size = { 0.5, 2.3, 0 }, tint = "main" }))
 			for _, sprite in { "streak", "star" } do -- a shooting star is a bright head with a tail along its way
 				table.insert(list, layer(SPARKS, { sprite = sprite, n = 1, spots = { n = 8, line = { -6, 7, 13, 6 }, way = 228, every = 0.07, skip = 3 }, spread = 0, speed = { 20, 20 }, drag = 0, pull = 0, delay = 0.5,
-					life = { 0.6, 0.6 }, size = if sprite == "star" then { 1.3, 1.5, 0 } else { 2.8, 3.4, 1 }, tint = if sprite == "star" then "white" else "main" }))
+					life = { 0.6, 0.6 }, size = if sprite == "star" then { 1.3, 1.5, 0 } else { 2.8, 3.4, 1 }, tint = if sprite == "star" then "main" else AQUA }))
 			end
-			table.insert(list, layer(FLASH, { size = { 5, 18, 8 }, life = { 0.5, 0.5 }, delay = 0.95, tint = "white" }))
+			table.insert(list, layer(FLASH, { size = { 5, 18, 8 }, life = { 0.5, 0.5 }, delay = 0.95, tint = AQUA }))
 			table.insert(list, layer(RING, { size = { 2, 17, 24 }, life = { 0.7, 0.7 }, delay = 0.95 }))
-			table.insert(list, layer(RING, { size = { 2, 12, 18 }, life = { 0.7, 0.7 }, delay = 1.08, tint = "white" }))
+			table.insert(list, layer(RING, { size = { 2, 12, 18 }, life = { 0.7, 0.7 }, delay = 1.08, tint = AQUA }))
 			table.insert(list, layer(STARS, { n = 3, spots = { n = 12, out = 2.4 }, spread = 6, speed = { 10, 26 }, drag = 2.5, pull = 0, delay = 0.95, life = { 0.8, 1.3 }, size = { 0.9, 2.4, 0 }, tint = "main" }))
 			table.insert(list, layer(CONFETTI, { n = 22, spread = 180, delay = 1, speed = { 10, 22 }, pull = -7, tint = "accent" }))
+			for _, one in list do
+				one.hot = 0.12
+			end
 			return list
 		end)(),
 		-- stars stand out round the toy one after another and join into a figure
