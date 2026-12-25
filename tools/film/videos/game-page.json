@@ -31,8 +31,7 @@
   {"shot": "S12", "from": "finish-0.5", "sound": 2.2, "len": 1.6, "in": "punch", "say": "*SLUGGER BAT*", "look": "smash"},
   {"shot": "W1", "from": "phase=dive-1.9", "sound": 2.2, "len": 2.23, "in": "whip", "zoom": 1.1, "y": 0, "say": "ROLL FOR *WORKERS*", "look": "roll"},
   {"shot": "W1", "from": "shown-1.35", "sound": 2.2, "len": 1.28, "in": "flash", "push": 0},
-  {"shot": "W4", "from": 8, "sound": 2.2, "len": 2.23, "in": "whip", "say": "THEY SMASH *FOR YOU*", "look": "green"},
-  {"shot": "W5", "from": "finish-1.9", "sound": 2.2, "len": 2.55, "in": "punch"},
+  {"shot": "W4", "from": 9.5, "sound": 2.2, "len": 3.83, "in": "whip", "say": "THEY SMASH *FOR YOU*", "look": "green"},
   {"shot": "R2", "from": "rebirth+0.3", "sound": 2.2, "len": 2.23, "in": "flash", "say": "*REBIRTH.* | COME BACK *STRONGER*", "look": "star", "push": 0, "block": 14},
   {"shot": "S5", "from": "finish-0.6", "len": 3.2, "in": "flash", "speed": 0.6, "title": true, "say": "*POCKET BLACK HOLE*", "look": "star", "hush": true}
  ]
