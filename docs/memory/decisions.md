@@ -80,7 +80,7 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Badges have different shapes for each character and rarity | Nate's request | Nate |
 | Boost time shows as a ring out of the whole | Nate's request | Nate |
 | One font for each use, listed in `src/shared/Fonts.luau` | Picked from mock-ups | Nate |
-| Custom chat, top left: see-through with pixels, text box on top, messages from top to bottom, quick fade, endless scroll, names with rebirth level and OWNER | Nate's request | Nate; newest on top, 7 s, opening over the menu tray and no number at rebirth 0 are Claude's |
+| Chat: plain Roblox style, see-through; CHAT and NEWS buttons that expand and push the next one along, one outline round head and page; server messages as shop-style bands; shortcuts | Nate's request 2026-12-25, after five mock-ups | Nate; newest at the bottom, N for NEWS, 7 s fade, the tray sliding under, tips, the 10-in-15-s limit and no number at rebirth 0 are Claude's |
 | Our own chat drawing until Roblox ends it in May 2027, instead of its new window now | Its window cannot show our names, order or fading | Claude |
 | Hold Shift, L3 or tap the bar to sprint | Nate asked for sprinting and a bar | Nate; 26 speed, 6 s bar, 4 s refill and no shift lock are Claude's |
 | Menus never wait on pictures | Nate's request | Nate |

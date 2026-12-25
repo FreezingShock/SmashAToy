@@ -278,6 +278,7 @@ function draw(node, parent, images, dpr) {
   if (node.class === 'ScrollingFrame' || node.ClipsDescendants) { into = document.createElement('div'); Object.assign(into.style, { position: 'absolute', inset: 0, overflow: 'hidden' }); el.append(into); }
   if (node.CanvasPosition) { const inner = document.createElement('div'); Object.assign(inner.style, { position: 'absolute', left: -node.CanvasPosition[0] + 'px', top: -node.CanvasPosition[1] + 'px', width: w + 'px', height: h + 'px' }); into.append(inner); into = inner; }
   for (const k of visible(node)) draw(k, into, images, dpr);
+  if (node.CanvasPosition?.[1] > 1e5) into.style.top = Math.min(0, h - Math.max(0, ...[...into.children].map((k) => parseFloat(k.style.top) + parseFloat(k.style.height)))) + 'px'; // to its end
   parent.append(el);
 }
 

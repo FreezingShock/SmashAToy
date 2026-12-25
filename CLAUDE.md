@@ -37,7 +37,7 @@ Skill `refine` is one pass of 1 to 4. The list of passes is `docs/memory/roadmap
 | Arcade hall, player rooms, lights, teleport; walk-in coin shops; the winter season | `docs/areas/map.md`, `docs/areas/coin-shops.md`, `docs/areas/winter.md` |
 | Characters, conversations | `docs/areas/characters.md` |
 | Workers: the Worker Chute, WORKERS window, jobs, traits | `docs/areas/workers.md` |
-| Play screen: health bar, hotbar, guide, pop-ups, prompts | `docs/areas/hud.md` |
+| Play screen: health bar, hotbar, guide, pop-ups, prompts; chat and news | `docs/areas/hud.md`, `docs/areas/chat.md` |
 | Design system, title, settings, icons | `docs/areas/ui.md` |
 | Sounds, particles and highlights | `docs/areas/effects.md` |
 | Rewards: timed chests, Roblox Plus perks, friends, invites | `docs/areas/rewards.md` |
