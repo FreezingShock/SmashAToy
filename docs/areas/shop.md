@@ -33,9 +33,9 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - A pass whose words change fails `tests/pass_effects.luau` until what it promises is measured.
 - A new machine must play from afar too: `actions.roll`, `Reach`, `RANGE` in `Hud`, `STANDS` in `Guide`.
 - Never change an uploaded picture sheet: add new ones at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
-- `lune run tools/ui-preview/popdeals <out folder>` draws every pop-up deal and films one sliding in and opening.
+- `lune run tools/ui-preview/popdeals <out folder>` draws and films the pop-up deals.
 - Film UPGRADES: `tools/ui-preview/upgrades`, then `popups.mjs`.
-- `lune run tools/ui-preview/shop_plan <out.json>` draws the shop, item pages and USE buttons (then `burger_frog plus`: with Roblox Plus).
+- `lune run tools/ui-preview/shop_plan <out.json>` draws the shop, item pages, USE buttons (`burger_frog plus`: Roblox Plus).
 
 ## Gaps
 
