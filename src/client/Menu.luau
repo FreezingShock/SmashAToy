@@ -1,7 +1,8 @@
 -- The title screen, over the camera tour of the arcade (Panorama.luau). Everything sits in one
--- centred column: the logo, PLAY, the STORE and MY STUFF shelves, then the title's own pages.
--- A window opens on top of it and shuts back to it; only PLAY goes into the game. Someone who
--- has not played yet gets PLAY and SETTINGS alone (`newcomer`).
+-- centred column: the logo, a very big PLAY, SHOP and REWARDS, then a row of small tiles. The
+-- rest of the menus wait on the play screen's tray (Dock.luau). A window opens on top of it and
+-- shuts back to it; only PLAY goes into the game. Someone who has not played yet gets the logo,
+-- PLAY with a tapping hand, and a gear in the corner (`newcomer`).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"))
@@ -14,6 +15,7 @@ local Changelog = require(script.Parent.Changelog)
 local Icons = require(script.Parent.Icons)
 local Panorama = require(script.Parent.Panorama)
 local Preload = require(script.Parent.Preload)
+local TapHand = require(script.Parent.TapHand)
 local Theme = require(script.Parent.Theme)
 local Tips = require(script.Parent.Tips)
 local Tooltip = require(script.Parent.Tooltip)
@@ -22,27 +24,29 @@ local C = Theme.Colors
 
 local Menu = {}
 
--- the picture buttons, on their shelves. `opens`: the window its tooltip tells about (Tips.menu)
-local SHELVES = {
-	{ title = "STORE", face = "pink", buttons = {
-		{ id = "shop", text = "SHOP", face = "pink", icon = "shop", opens = "shop" },
-		{ id = "upgrades", text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
-	} },
-	{ title = "MY STUFF", face = "cyan", buttons = {
-		{ id = "prizes", text = "ODDS", face = "cyan", icon = "claw", opens = "machine" },
-		{ id = "items", text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
-		{ id = "book", text = "BOOK", face = "violet", icon = "book", opens = "book" },
-		{ id = "rewards", text = "REWARDS", face = "mint", icon = "gift", opens = "rewards" },
-	} },
+-- the two big buttons under PLAY. `opens`: the window its tooltip tells about (Tips.menu)
+local MAIN = {
+	{ id = "shop", text = "SHOP", face = "pink", icon = "shop", opens = "shop" },
+	{ id = "rewards", text = "REWARDS", face = "mint", icon = "gift", opens = "rewards" },
 }
 
--- the title's own pages, along the bottom
+-- the title's own pages, along the bottom: small and all one color, so PLAY stands out
 local PAGES = {
-	{ id = "howto", text = "HOW TO PLAY", short = "GUIDE", face = "cyan", icon = "help" },
-	{ id = "progress", text = "PROGRESS", short = "PROGRESS", face = "lime", icon = "trophy" },
-	{ id = "settings", text = "SETTINGS", short = "SETTINGS", face = "violet", icon = "gear" },
-	{ id = "changelog", text = "CHANGELOG", short = "NEWS", face = "violet", icon = "quests" },
+	{ id = "howto", text = "HOW TO PLAY", short = "GUIDE", icon = "help" },
+	{ id = "progress", text = "PROGRESS", short = "PROGRESS", icon = "trophy" },
+	{ id = "settings", text = "SETTINGS", short = "SETTINGS", icon = "gear" },
+	{ id = "changelog", text = "CHANGELOG", short = "NEWS", icon = "quests" },
 }
+
+-- every height and place in the column, for a computer and for a phone
+local function measures(compact: boolean)
+	if compact then
+		return { width = 700, height = 340, logo = 104, play = 108, playWide = 380, playHigh = 82, playText = 56,
+			main = 202, mainHigh = 60, pages = 272, tileHigh = 54, gap = 12, slim = 190 }
+	end
+	return { width = 900, height = 614, logo = 220, play = 234, playWide = 580, playHigh = 142, playText = 96,
+		main = 402, mainHigh = 100, pages = 520, tileHigh = 82, gap = 14, slim = 376 }
+end
 
 -- nothing won, no claw plays, no coins sold for: the rest of the title waits for later
 local function newcomer(state: any): boolean
@@ -56,14 +60,14 @@ type Piece = { thing: GuiObject, away: Vector2?, from: number?, after: number }
 export type Controls = {
 	screen: Panorama.Screen,
 	show: (boolean) -> (), -- false while a window is over the title
-	update: (state: any, buys: number, books: number) -> (),
+	update: (state: any) -> (),
 	select: () -> (), -- hands a gamepad the PLAY button
 	leave: () -> (), -- PLAY: the pieces fly off, the shade lifts, and the title is gone
 }
 
 -- used until the logo picture is uploaded
 local function plainLogo(parent: Instance, compact: boolean)
-	local size = if compact then 58 else 118
+	local size = if compact then 52 else 104
 	local smash = Ui.text({ Name = "Smash", Size = UDim2.new(1, 0, 0, size * 1.05), FontFace = Theme.Fonts.button, TextSize = size,
 		Text = "SMASH", TextWrapped = false, Rotation = -3, Parent = parent })
 	Theme.marquee(smash)
@@ -74,7 +78,7 @@ local function plainLogo(parent: Instance, compact: boolean)
 end
 
 local function logo(parent: Instance, compact: boolean)
-	local height = if compact then 116 else 250
+	local height = measures(compact).logo
 	local holder = Ui.clear({ Name = "Logo", Size = UDim2.new(1, 0, 0, height), Parent = parent })
 	if not Art.ready("logo") then
 		plainLogo(holder, compact)
@@ -95,32 +99,35 @@ local function logo(parent: Instance, compact: boolean)
 	Anim.sway(picture, 1.2, 4.5)
 end
 
--- a button with its picture standing on it and its name along the bottom; returns its body and its badge
-local function pictureButton(parent: Instance, compact: boolean, order: number, info: any, onClick: () -> ()): (GuiObject, (string?) -> ())
-	local width, height = if compact then 84 else 130, if compact then 72 else 118
-	local button = Ui.button({ parent = parent, face = info.face, order = order, size = UDim2.fromOffset(width, height),
-		textSize = if compact then 15 else 24, text = info.text }, onClick)
-	button.root.Name = "Title_" .. info.id
-	local strip = if compact then 24 else 38
-	button.label.AnchorPoint = Vector2.new(0, 1)
-	button.label.Position = UDim2.new(0, 0, 1, if compact then -7 else -12)
-	button.label.Size = UDim2.new(1, 0, 0, strip)
-	button.label.ZIndex = 3
-	local size = if compact then 60 else 102 -- kept clear of the shelf's name
-	local art: GuiObject
-	if Art.ready("crest_" .. info.id) then
-		art = Art.new("crest_" .. info.id, { Size = UDim2.fromOffset(size, size), Parent = button.body })
-		Preload.cover(art :: ImageLabel, function(label)
-			local icon = Icons.new(info.icon, math.floor(size * 0.7), label)
-			icon.AnchorPoint, icon.Position = Vector2.new(0.5, 1), UDim2.fromScale(0.5, 1)
-			return icon
-		end)
-	else
-		size = math.floor(size * 0.85)
-		art = Icons.new(info.icon, size, button.body)
+-- a button's picture: its crest, or its icon while that loads or where there is none
+local function crest(parent: Instance, info: any, size: number): GuiObject
+	if not Art.ready("crest_" .. info.id) then
+		return Icons.new(info.icon, math.floor(size * 0.8), parent)
 	end
-	art.AnchorPoint = Vector2.new(0.5, 1)
-	art.Position = UDim2.new(0.5, 0, 1, if compact then -23 else -36)
+	local art = Art.new("crest_" .. info.id, { Size = UDim2.fromOffset(size, size), Parent = parent })
+	Preload.cover(art :: ImageLabel, function(label)
+		local icon = Icons.new(info.icon, math.floor(size * 0.7), label)
+		icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+		return icon
+	end)
+	return art
+end
+
+-- a wide button: its picture standing out of the left end, its name in the rest
+local function mainButton(parent: Instance, compact: boolean, order: number, info: any, onClick: () -> ()): (Ui.Button, (string?) -> ())
+	local m = measures(compact)
+	local width, height = (m.playWide - m.gap) / 2, m.mainHigh
+	local holder = Ui.clear({ Name = "Holder", LayoutOrder = order, Size = UDim2.fromOffset(width, height), Parent = parent })
+	local button = Ui.button({ parent = holder, face = info.face, size = UDim2.fromOffset(width, height),
+		textSize = if compact then 24 else 40, text = info.text }, onClick)
+	button.root.Name = "Title_" .. info.id
+	local size = height + (if compact then 8 else 16)
+	button.label.Position = UDim2.fromOffset(size - (if compact then 8 else 12), 0)
+	button.label.Size = UDim2.new(1, -size + (if compact then 2 else 4), 1, -math.floor(height / 10))
+	button.label.ZIndex = 3
+	local art = crest(button.body, info, size)
+	art.AnchorPoint = Vector2.new(0, 0.5)
+	art.Position = UDim2.new(0, if compact then 2 else 4, 0.5, if compact then -6 else -10)
 	art.ZIndex = 2
 	Tooltip.attach(button.root, function()
 		return Tips.menu(info)
@@ -128,37 +135,24 @@ local function pictureButton(parent: Instance, compact: boolean, order: number, 
 	button.root.MouseEnter:Connect(function()
 		Anim.wiggle(art)
 	end)
-	return button.body, Ui.badge(button.body, if compact then 24 else 34)
+	return button, Ui.badge(button.body, if compact then 26 else 38)
 end
 
--- one shelf: a lit card with its name, holding its picture buttons
-local function shelf(parent: Instance, compact: boolean, order: number, info: any, choose: (string) -> (),
-	badges: { [string]: (string?) -> () }, arriving: { GuiObject }): GuiObject
-	local width, height = if compact then 84 else 130, if compact then 72 else 118
-	local gap, pad = if compact then 8 else 12, if compact then 8 else 14
-	local head = if compact then 26 else 46
-	local count = #info.buttons
-	local color = Theme.Faces[info.face][1]
-	local card = Ui.card({ Name = "Shelf_" .. info.title, LayoutOrder = order, BackgroundTransparency = 0.25,
-		Size = UDim2.fromOffset(count * width + (count - 1) * gap + pad * 2, head + height + pad) }, color)
-	-- the row places the holder; the card inside it is free to fly off
-	local holder = Ui.clear({ Name = "Holder", LayoutOrder = order, Size = card.Size, Parent = parent })
-	card.Parent = holder
-	local title = Ui.text({ Position = UDim2.fromOffset(0, if compact then 2 else 5), Size = UDim2.new(1, 0, 0, if compact then 18 else 28),
-		FontFace = Theme.Fonts.heading, TextSize = if compact then 14 else 21, Text = info.title, TextWrapped = false,
-		Parent = card })
-	Theme.neon(title, color)
-	local row = Ui.clear({ Position = UDim2.fromOffset(pad, head), Size = UDim2.new(1, -pad * 2, 0, height), Parent = card })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, gap), Parent = row })
-	for i, button in info.buttons do
-		local body, badge = pictureButton(row, compact, i, button, function()
-			choose(button.id)
-		end)
-		badges[button.id] = badge
-		table.insert(arriving, body)
-	end
-	return card
+-- a small tile: its icon over its name
+local function tile(parent: Instance, compact: boolean, order: number, info: any, onClick: () -> ()): Ui.Button
+	local m = measures(compact)
+	local width, height = (m.playWide - m.gap * (#PAGES - 1)) / #PAGES, m.tileHigh
+	local holder = Ui.clear({ Name = "Holder", LayoutOrder = order, Size = UDim2.fromOffset(width, height), Parent = parent })
+	local button = Ui.button({ parent = holder, face = "violet", size = UDim2.fromOffset(width, height),
+		textSize = if compact then 15 else 20, text = if compact then info.short else info.text }, onClick)
+	button.root.Name = "Title_" .. info.id
+	button.label.AnchorPoint = Vector2.new(0, 1)
+	button.label.Position = UDim2.new(0, 0, 1, if compact then -7 else -10)
+	button.label.Size = UDim2.new(1, 0, 0, if compact then 17 else 24)
+	local icon = Icons.new(info.icon, if compact then 26 else 42, button.body)
+	icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if compact then 3 else 6)
+	icon.ZIndex = 2
+	return button
 end
 
 -- the picture and color of each stop of the camera tour (shared/Tour), by its name
@@ -232,7 +226,7 @@ local function sign(parent: Instance, compact: boolean): (number, number, string
 	end
 end
 
--- builds the title into `parent`; `choose` gets "play" or the id of a window in SHELVES or PAGES
+-- builds the title into `parent`; `choose` gets "play" or the id of a window in MAIN or PAGES
 function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()): (Frame, Controls)
 	local root = Ui.clear({ Name = "Menu", Size = UDim2.fromScale(1, 1), Active = true, ZIndex = 1, Parent = parent })
 	local fade = Ui.cover({ Name = "Fade", BackgroundColor3 = C.dark, Parent = root })
@@ -246,14 +240,16 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 
 	local content = Ui.clear({ Name = "Content", Size = UDim2.fromScale(1, 1), Parent = root })
 	local column = Ui.clear({ Name = "Column", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(if compact then 700 else 900, if compact then 340 else 614), Parent = content })
+		Size = UDim2.fromOffset(measures(compact).width, measures(compact).height), Parent = content })
 
+	local m = measures(compact)
 	logo(column, compact)
 
-	local play = Ui.button({ parent = column, face = "lime", text = "PLAY", icon = "play",
-		anchor = Vector2.new(0.5, 0), position = UDim2.new(0.5, 0, 0, if compact then 120 else 260),
-		size = if compact then UDim2.fromOffset(270, 52) else UDim2.fromOffset(440, 92),
-		textSize = if compact then 34 else 62 }, function()
+	-- PLAY breathes on a holder of its own: the button's own size answers the pointer
+	local playAt = Ui.clear({ Name = "PlayHolder", AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, m.play + m.playHigh / 2), Size = UDim2.fromOffset(m.playWide, m.playHigh), Parent = column })
+	local play = Ui.button({ parent = playAt, face = "lime", text = "PLAY", icon = "play", together = true,
+		size = UDim2.fromOffset(m.playWide, m.playHigh), textSize = m.playText }, function()
 		choose("play")
 	end)
 	play.root.Name = "Title_play"
@@ -261,7 +257,7 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 		choose("play")
 	end })
 	Tooltip.attach(play.root, Tips.play)
-	Anim.sway(play.body, 1, 1.8)
+	Anim.breathe(playAt, 1.04, 1.3)
 
 	local logoHolder = column:FindFirstChild("Logo") :: GuiObject
 	local pieces: { Piece } = {
@@ -270,36 +266,52 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 	}
 	local badges: { [string]: (string?) -> () } = {}
 	local arriving: { GuiObject } = { play.body }
-	local shelves = Ui.clear({ Name = "Shelves", Position = UDim2.fromOffset(0, if compact then 178 else 364),
-		Size = UDim2.new(1, 0, 0, if compact then 106 else 178), Parent = column })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if compact then 10 else 18), Parent = shelves })
-	for i, info in SHELVES do
-		local card = shelf(shelves, compact, i, info, choose, badges, arriving)
-		table.insert(pieces, { thing = card, away = Vector2.new(if i == 1 then -900 else 900, 0), after = 0.03 })
+	local function row(name: string, at: number, height: number): Frame
+		local frame = Ui.clear({ Name = name, Position = UDim2.fromOffset(0, at), Size = UDim2.new(1, 0, 0, height), Parent = column })
+		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, m.gap), Parent = frame })
+		return frame
 	end
-
-	local pages = Ui.clear({ Name = "Pages", Position = UDim2.fromOffset(0, if compact then 294 else 558),
-		Size = UDim2.new(1, 0, 0, if compact then 46 else 56), Parent = column })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if compact then 10 else 14), Parent = pages })
-	local holders: { [string]: GuiObject } = {}
-	for i, info in PAGES do
-		local size = if compact then UDim2.fromOffset(150, 44) else UDim2.fromOffset(if info.id == "howto" then 232 else 204, 54)
-		local holder = Ui.clear({ Name = "Holder", LayoutOrder = i, Size = size, Parent = pages })
-		holders[info.id] = holder
-		local button = Ui.button({ parent = holder, face = info.face, icon = info.icon,
-			text = if compact then info.short else info.text, size = size,
-			textSize = if compact then 17 else 24 }, function()
+	local main = row("Main", m.main, m.mainHigh)
+	for i, info in MAIN do
+		local button, badge = mainButton(main, compact, i, info, function()
 			choose(info.id)
 		end)
-		button.root.Name = "Title_" .. info.id
+		badges[info.id] = badge
+		table.insert(arriving, button.body)
+		table.insert(pieces, { thing = button.root, away = Vector2.new(if i == 1 then -900 else 900, 0), after = 0.03 })
+	end
+
+	local pages = row("Pages", m.pages, m.tileHigh)
+	local holders: { [string]: GuiObject } = {}
+	for i, info in PAGES do
+		local button = tile(pages, compact, i, info, function()
+			choose(info.id)
+		end)
+		holders[info.id] = button.root.Parent :: GuiObject
 		Tooltip.attach(button.root, function()
 			return if info.id == "settings" then Tips.settings() else Tips.title(info.id, Changelog.Version)
 		end, { side = "top" })
 		table.insert(arriving, button.body)
 		table.insert(pieces, { thing = button.root, away = Vector2.new(0, 300), after = i * 0.02 })
 	end
+
+	-- a newcomer's SETTINGS is only a gear in the top right corner, where the coins will be
+	local corner = Ui.clear({ Name = "Corner", Size = UDim2.fromScale(1, 1), Parent = content })
+	local gearSize = if compact then 48 else 64
+	local gear = Ui.button({ parent = corner, face = "violet", icon = "gear", anchor = Vector2.new(1, 0),
+		position = UDim2.new(1, if compact then -16 else -36, 0, if compact then 12 else 28),
+		size = UDim2.fromOffset(gearSize, gearSize) }, function()
+		choose("settings")
+	end)
+	gear.root.Name = "Title_gear"
+	Tooltip.attach(gear.root, Tips.settings, { side = "bottom" })
+	table.insert(arriving, gear.body)
+	table.insert(pieces, { thing = gear.root, away = Vector2.new(320, 0), after = 0.04 })
+
+	-- and a hand that taps PLAY, for someone who does not read
+	local hand = TapHand.new(play.root, if compact then 3 else 5)
+	hand.Position = UDim2.fromScale(0.8, 0.62)
 
 	-- NEW on the changelog's button until this update's news was seen
 	local news = holders.changelog
@@ -311,27 +323,23 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 		TextWrapped = false, ZIndex = 7, Parent = fresh })
 
 	-- top right: the coins; under the logo's left, which part of the arcade is on show
+	local extras = Ui.clear({ Name = "Extras", Size = UDim2.fromScale(1, 1), Parent = content })
 	local wallet = Ui.clear({ Name = "Wallet", AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, if compact then -16 else -36, 0, if compact then 12 else 28),
-		Size = UDim2.fromOffset(240, 56), Parent = content })
+		Size = UDim2.fromOffset(240, 56), Parent = extras })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = wallet })
 	local pill, coins = Ui.coins(wallet, if compact then 18 else 28)
 	Tooltip.attach(pill, Tips.coins, { side = "bottom", tap = true })
 	pill.Visible = false -- until the server says how many
-	local stop = sign(content, compact)
+	local stop = sign(extras, compact)
 	table.insert(pieces, { thing = wallet, away = Vector2.new(320, 0), after = 0.04 })
-	table.insert(pieces, { thing = content:FindFirstChild("NowShowing") :: GuiObject, away = Vector2.new(-380, 0), after = 0.04 })
+	table.insert(pieces, { thing = extras:FindFirstChild("NowShowing") :: GuiObject, away = Vector2.new(-380, 0), after = 0.04 })
 
-	-- slim: the shelves and the other pages are put away, and SETTINGS moves up under PLAY
+	-- slim: nothing but the logo, PLAY, its hand and the gear
 	local function slim(on: boolean)
-		shelves.Visible = not on
-		wallet.Visible = not on
-		for id, holder in holders do
-			holder.Visible = not on or id == "settings"
-		end
-		pages.Position = UDim2.fromOffset(0, if on then (if compact then 186 else 388) else (if compact then 294 else 558))
-		column.Size = UDim2.fromOffset(if compact then 700 else 900,
-			if on then (if compact then 232 else 444) else (if compact then 340 else 614))
+		main.Visible, pages.Visible, extras.Visible = not on, not on, not on
+		corner.Visible, hand.Visible = on, on
+		column.Size = UDim2.fromOffset(m.width, if on then m.slim else m.height)
 	end
 	local known = false -- the full title never goes back to the slim one
 	slim(true)
@@ -373,15 +381,13 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 				end
 			end
 		end,
-		update = function(state: any, buys: number, books: number)
+		update = function(state: any)
 			if not known and not newcomer(state) then
 				known = true
 				slim(false)
 			end
 			pill.Visible = true
 			Ui.setCoins(coins, state.coins)
-			badges.upgrades(if buys > 0 then tostring(buys) else nil)
-			badges.book(if books > 0 then tostring(books) else nil)
 			local ready = if state.rewards then state.rewards.ready else 0
 			badges.rewards(if ready > 0 then tostring(ready) else nil)
 			fresh.Visible = state.news == true

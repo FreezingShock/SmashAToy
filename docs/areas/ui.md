@@ -27,7 +27,8 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - Fade only what is on screen: tweening all of SHOP froze the closing frame.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; on a page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
 - A mock player has 0 coins: the title stays slim until a suite sells something.
-- Tests press title buttons by name (`Title_book`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
+- Never give two buttons one name: a title test reads only the first match, so the newcomer's gear is `Title_gear`.
+- Tests press title buttons by name (`Title_shop`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
 - Never `AutomaticSize` a frame whose scale-sized child reaches past it (drawn rims): it grows for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`).
 - A label over a drawn frame needs room: rims reach 3 px past a card, 12 past a cabinet (8 on phones).

@@ -442,7 +442,7 @@ function Hud.openMenu()
 			if choice == "changelog" then
 				send("seenNews")
 			end
-			Hud.open(if choice == "prizes" then "machine" else choice)
+			Hud.open(choice)
 		end
 	end)
 	menu = controls
@@ -453,7 +453,7 @@ function Hud.openMenu()
 		send("tour", index)
 	end)
 	if state then
-		controls.update(state, Panels.affordable(state), Book.waiting(state))
+		controls.update(state)
 	end
 	controls.select()
 	showHud()
@@ -618,7 +618,7 @@ local function paint(s: any)
 	rewardsBadge(if timed > 0 then tostring(timed) else nil)
 	Tips.setState(s, { buys = can, rewards = rewards })
 	if menu then
-		menu.update(s, can, rewards)
+		menu.update(s)
 	end
 	Hotbar.setState(s)
 	Tickets.setState(s)

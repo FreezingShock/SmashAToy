@@ -658,7 +658,8 @@ shoot("menu", function(root, compact)
 	local _, controls = screen("Menu").build(root, compact, nothing)
 	local back = table.clone(state)
 	back.news = true
-	controls.update(back, 3, 1)
+	back.rewards = { ready = 1 }
+	controls.update(back)
 	local view = controls.screen
 	if view then
 		view.fade.BackgroundTransparency = 1
