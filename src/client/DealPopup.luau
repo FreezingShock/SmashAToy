@@ -7,6 +7,7 @@ local Store = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sto
 
 local PopupDeals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PopupDeals"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local BookParts = require(script.Parent.BookParts)
 local DealCard = require(script.Parent.DealCard)
@@ -171,6 +172,7 @@ function DealPopup.new(parent: Instance, compact: boolean, state: any, now: numb
 	side = look.close
 	local close = Ui.button({ parent = card, face = "red", text = "X", glow = false, size = UDim2.fromOffset(side, side), anchor = Vector2.new(1, 0),
 		position = UDim2.new(1, -edge - 8, 0, edge + (look.band - side) // 2), textSize = math.floor(side * 0.56) }, actions.no)
+	Controls.badge(close, "back", { press = actions.no, corner = "bottomLeft", scale = 0.85 })
 	close.root.Name, close.root.ZIndex = "CloseDeal", 6
 	Ui.reach(close.root, close.body, 48, 48)
 	Anim.open(card)
@@ -227,6 +229,7 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 	local function closeButton(x: number, y: number, side: number)
 		local close = Ui.button({ parent = root, face = "red", text = "X", glow = false, size = UDim2.fromOffset(side, side),
 			position = UDim2.fromOffset(x, y), textSize = math.floor(side * 0.56) }, actions.no)
+		Controls.badge(close, "back", { press = actions.no, corner = "bottomLeft", scale = 0.85 })
 		close.root.Name, close.root.ZIndex = "CloseDeal", 6
 		Ui.reach(close.root, close.body, 44, 44)
 	end

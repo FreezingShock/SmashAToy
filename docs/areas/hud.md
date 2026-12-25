@@ -12,14 +12,15 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 - Pop-ups never cover the claw, prize or player.
 - Keep the play screen small and calm (Nate).
 - `Ui.text` raises sentences to TextSize 13: phones cannot read smaller.
-- A number something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
-- Count a timer down in the client every frame.
+- Write a number something else animates with `Anim.set`, so `Ui.setCoins` rolls from it.
+- Count timers down in the client.
 
 ## Lessons
 
+- Keys come from `Controls.Actions` (SPACE go, F skip, X back, E use); never write "Click to skip" loose.
 - Roblox changes chat in 2027: read [chat](../reference/chat.md) before touching it.
 - An entrance moves a cell around a thing (`Anim.cell`), never the thing, which may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
-- Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
+- After touching `Ticket.luau`, preview all seven rarities.
 - Text placed by drawn width: wait for scale 1, or every hit restarts it.
 - A badge reads by outline alone: judge at 42 px with its icon.
 - `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
@@ -27,19 +28,19 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 - Phone pop-ups stack under the toy bar with no spare room: 28 more units push the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
 - A phone window with foot buttons returns `notices = kit.notices(compact, x)`.
 - Prompts and `UpgradeCard` move in `PromptBody.luau` and `PromptAnim.luau`, not `Anim.luau`, so turning back mid-way reverses.
-- The goal trail knows walls from data: something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).
-- Move a voxel shape as one: arrowheads whose cubes hopped alone fell into loose dots (Nate).
+- Something solid placed in code needs a box in `Walkways.luau`, for the goal trail (`tests/guide_trail`).
+- Move a voxel shape as one, or it falls into loose dots (Nate).
 - A goal is reached where its prompt acts.
 - Phones can join with a tiny window: rebuild width-sized parts (`tests/hud_grow`).
-- Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
+- Park unused parts apart, or `tests/flicker` fails.
 - Step `CoinFly` films at 1/60: it reads 30 fps as a slow device.
 - Judge a busy smash with `dump smash*`.
 - Touch follow cameras undo a script's turn: go Scriptable (`Guide.luau`) or apply after (`CombatCam.luau`).
-- Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. No words in the notch.
+- Phone top left is Roblox's: start corner cards at `HudLayout.underBar`. No words in the notch.
 
 ## Gaps
 
-- No tutorial beyond the guide card.
+- No tutorial but the guide card.
 
 ## Files
 
@@ -90,7 +91,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 | `src/client/PromptAnim.luau` | Its curves |
 | `src/shared/PromptStyles.luau` | Their look per object |
 | `src/client/KeyCap.luau` | The key that clicks down |
-| `src/client/Controls.luau` | Which key or pad button does what, everywhere; key caps on buttons and the plate of help along the bottom |
+| `src/client/Controls.luau` | Which key does what; caps on buttons, the help plate |
 | `src/shared/Sprint.luau` | Sprint speed, bar and refill numbers |
 | `src/client/Sprint.luau` | Sprinting and its bar |
 | `src/shared/PlayerTag.luau` | Who a player is: name, OWNER, rebirth, where they stand. Anything that shows a player reads it |

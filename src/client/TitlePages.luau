@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Goals = require(Shared:WaitForChild("Goals"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
@@ -20,6 +21,7 @@ local function frame(parent: Instance, compact: boolean, actions: Panels.Actions
 	local size = if compact then 50 else 58
 	local shut = Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, actions.close)
+	Controls.badge(shut, "back", { press = actions.close, corner = "bottomLeft", scale = 0.85 })
 	shut.root.Name = "Close"
 	return window
 end

@@ -9,6 +9,7 @@ local Store = require(Shared:WaitForChild("Store"))
 local StoreIds = require(Shared:WaitForChild("StoreIds"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local BookParts = require(script.Parent.BookParts)
 local DealCard = require(script.Parent.DealCard)
@@ -102,6 +103,7 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 	local back = Ui.button({ parent = root, face = "violet", text = "BACK", glow = false, size = UDim2.fromOffset(if compact then 84 else 150, L.button),
 		position = UDim2.fromOffset(L.pad, barTop), textSize = if compact then 17 else 27 }, actions.back)
 	back.root.Name, back.root.ZIndex = "PageBack", 4
+	Controls.badge(back, "back", { press = actions.back, scale = 0.85 })
 	local buyWidth, cartWidth = if compact then 190 else 300, if compact then 136 else 220
 	local priceLines: { GuiObject } = {}
 	-- up to two lines, one over the other: side by side they would run under the buttons

@@ -80,16 +80,16 @@ local BUILD: { [string]: Build } = {
 	changelog = Changelog.panel, -- from the title screen
 }
 
--- the menu tray, in order; a button without `opens` takes the player home
+-- the menu tray, in order; a button without `opens` takes the player home. `key` is its keyboard key.
 Windows.Buttons = {
-	{ text = "SHOP", face = "pink", icon = "shop", opens = "shop" },
-	{ text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
-	{ text = "ODDS", face = "cyan", icon = "claw", opens = "machine" },
-	{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
-	{ text = "WORKERS", face = "blue", icon = "friends", opens = "workers" },
-	{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
-	{ text = "REWARDS", face = "mint", icon = "gift", opens = "rewards" },
-	{ text = "MY ARCADE", face = "lime", icon = "room" },
+	{ text = "SHOP", key = "P", face = "pink", icon = "shop", opens = "shop" },
+	{ text = "UPGRADES", key = "U", face = "yellow", icon = "up", opens = "upgrades" },
+	{ text = "ODDS", key = "F", face = "cyan", icon = "claw", opens = "machine" },
+	{ text = "BOOK", key = "K", face = "violet", icon = "book", opens = "book" },
+	{ text = "WORKERS", key = "J", face = "blue", icon = "friends", opens = "workers" },
+	{ text = "ITEMS", key = "B", pad = "Y", face = "orange", icon = "bag", opens = "items" },
+	{ text = "REWARDS", key = "G", face = "mint", icon = "gift", opens = "rewards" },
+	{ text = "MY ARCADE", key = "H", face = "lime", icon = "room" },
 }
 
 -- a window that not everybody has (server/OwnerKit)

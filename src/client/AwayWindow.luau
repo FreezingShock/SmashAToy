@@ -10,6 +10,7 @@ local Workers = require(Shared:WaitForChild("Workers"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local Welcome = require(Shared:WaitForChild("Welcome"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Book = require(script.Parent.Book)
 local DealCard = require(script.Parent.DealCard)
@@ -167,8 +168,9 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 		Parent = window }, if compact then 32 else 48, true)
 	title.Name = "Title"
 	local close = Ui.button({ parent = window, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0.5),
-		position = UDim2.new(1, -corner - 4, 0, (band + 8) // 2), textSize = if compact then 24 else 32 }, collect).root
-	close.Name, close.ZIndex = "Close", 8
+		position = UDim2.new(1, -corner - 4, 0, (band + 8) // 2), textSize = if compact then 24 else 32 }, collect)
+	Controls.badge(close, "back", { press = collect, corner = "bottomLeft", scale = 0.85 })
+	close.root.Name, close.root.ZIndex = "Close", 8
 
 	local foot = if compact then 82 else 114
 	local half = (wide - pad * 3) // 2
@@ -181,6 +183,7 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 		together = true, size = UDim2.fromOffset(if compact then 260 else 340, if compact then 48 else 68),
 		anchor = Vector2.new(0.5, 1), position = UDim2.new(0.5, 0, 1, if compact then -12 else -18), textSize = if compact then 28 else 40 }, collect)
 	button.root.Name = "Collect"
+	Controls.badge(button, "action", { press = collect })
 	Anim.breathe(button.root)
 
 	local drawn = false

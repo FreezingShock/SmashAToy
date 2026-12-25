@@ -131,7 +131,9 @@ function Arcade.start()
 	function game.words(button): string
 		local out = { button.Text }
 		for _, d in button:GetDescendants() do
-			if d.ClassName == "TextLabel" then
+			local parent = d.Parent and d.Parent.Parent and d.Parent.Parent.Parent
+			-- a key cap on a button's corner (Controls.badge) is not one of its words
+			if d.ClassName == "TextLabel" and not (d.Name == "Key" and parent and parent.Name == "Badge_Key") then
 				table.insert(out, d.Text)
 			end
 		end

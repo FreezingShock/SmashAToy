@@ -104,7 +104,8 @@ local function hear()
 		for i = #listening, 1, -1 do
 			local one = listening[i]
 			-- a gamepad presses the selected button by itself, and its B shuts windows in Hud
-			if table.find(one.codes, input.KeyCode) and not string.find(input.KeyCode.Name, "Button") and shown(one.button) then
+			if table.find(one.codes, input.KeyCode) and not string.find(input.KeyCode.Name, "Button") and shown(one.button)
+				and (one.button :: any).Interactable ~= false then
 				Ui.onPress()
 				one.press()
 				return
@@ -130,7 +131,7 @@ function Controls.badge(button: Ui.Button, what: string | Action,
 		Position = UDim2.new(corner.X, if corner.X == 0 then 6 else -6, corner.Y, if corner.Y == 0 then 3 else -3),
 		Size = UDim2.fromOffset(0, 0), ZIndex = 20, Parent = button.body })
 	local cap = KeyCap.new({ parent = holder, text = action.key or action.pad or "", size = options.size or 34,
-		anchor = Vector2.new(0.5, 0.5), zIndex = 20, accent = Theme.Faces.violet[3] })
+		anchor = Vector2.new(0.5, 0.5), zIndex = 20, accent = Theme.Faces.violet[3], plain = true })
 	if options.scale then
 		Ui.make("UIScale", { Scale = options.scale, Parent = cap.root })
 	end

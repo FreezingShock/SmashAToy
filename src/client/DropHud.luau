@@ -13,6 +13,7 @@ local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
 local ClawHud = require(script.Parent.ClawHud)
+local Controls = require(script.Parent.Controls)
 local Icons = require(script.Parent.Icons)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
@@ -93,20 +94,25 @@ function DropHud.open(setup: Setup)
 		TextSize = pick(20, 34), TextColor3 = C.gold, Text = "", ZIndex = 2, Parent = box }), rim, box
 
 	local corner = UDim2.new(1, pick(-26, -44), 1, pick(-22, -44))
-	live.stop = Ui.button({ parent = live.layer, face = "red", text = "DROP!", size = pick(UDim2.fromOffset(136, 78), UDim2.fromOffset(220, 108)),
-		anchor = Vector2.new(1, 1), position = corner, textSize = pick(32, 50) }, setup.stop).root
-	live.skip = Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = pick(UDim2.fromOffset(96, 46), UDim2.fromOffset(150, 66)),
-		anchor = Vector2.new(1, 0), position = pick(UDim2.new(1, -20, 0, 12), UDim2.new(1, -34, 0, 28)), textSize = pick(21, 32) }, setup.skip).root
+	local stop = Ui.button({ parent = live.layer, face = "red", text = "DROP!", size = pick(UDim2.fromOffset(136, 78), UDim2.fromOffset(220, 108)),
+		anchor = Vector2.new(1, 1), position = corner, textSize = pick(32, 50) }, setup.stop)
+	Controls.badge(stop, "action")
+	local skip = Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = pick(UDim2.fromOffset(96, 46), UDim2.fromOffset(150, 66)),
+		anchor = Vector2.new(1, 0), position = pick(UDim2.new(1, -20, 0, 12), UDim2.new(1, -34, 0, 28)), textSize = pick(21, 32) }, setup.skip)
+	Controls.badge(skip, "skip", { corner = "bottomLeft" })
+	live.stop, live.skip = stop.root, skip.root
 
 	-- the nudges: a big button at each thumb, and how many are left over the right one
 	live.pushes = {}
 	for _, side in { -1, 1 } do
 		local size = pick(82, 116)
-		live.pushes[side] = Ui.button({ parent = live.layer, face = "yellow", text = if side < 0 then "<" else ">", size = UDim2.fromOffset(size, size),
+		local push = Ui.button({ parent = live.layer, face = "yellow", text = if side < 0 then "<" else ">", size = UDim2.fromOffset(size, size),
 			anchor = Vector2.new(if side < 0 then 0 else 1, 1), position = if side < 0 then UDim2.new(0, pick(26, 44), 1, pick(-20, -44)) else corner,
 			textSize = pick(50, 72) }, function()
 			setup.nudge(side)
-		end).root
+		end)
+		Controls.badge(push, if side < 0 then "left" else "right", { corner = if side < 0 then "topRight" else "topLeft" })
+		live.pushes[side] = push.root
 	end
 	live.pips = Ui.clear({ Name = "Nudges", AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(pick(92, 136), pick(18, 28)),
 		Position = corner - UDim2.fromOffset(0, pick(88, 128)), Parent = live.layer })
@@ -136,19 +142,19 @@ end
 -- the line of help, for the buttons in the player's hands
 local function hint()
 	local name = live.phase
-	local last = UserInputService:GetLastInputType()
-	local pad = if onPad ~= nil then onPad else last ~= nil and string.find(last.Name, "Gamepad") ~= nil
-	local touch = UserInputService.TouchEnabled
-	if name == "chute" then
-		ClawHud.tip(if pad then "Press A to let go" elseif touch then "Tap to let go" else "Click or press SPACE to let go")
-	elseif name == "cards" then
-		ClawHud.tip(if pad then "A skips to the fall, B to the prize" elseif touch then "Tap to skip to the fall" else "Click to skip to the fall. F skips to the prize.")
-	elseif name == "hurry" then
-		ClawHud.tip(if pad then "Press A to skip to the prize" elseif touch then "Tap to skip to the prize" else "Click to skip to the prize")
-	else
-		ClawHud.tip(if pad then "LB and RB nudge as the ring closes. A speeds up." elseif touch then "Nudge as the ring closes. Tap the machine to speed up."
-			else "A and D nudge as the ring closes. Click to speed up.")
-	end
+	ClawHud.tip(function(device)
+		local touch = device == "touch"
+		if name == "chute" then
+			return { { "action", "let go" } }
+		elseif name == "cards" then
+			return if touch then { { "action", "skip to the fall" } } else { { "action", "skip to the fall" }, { "skip", "to the prize" } }
+		elseif name == "hurry" then
+			return { { "action", "skip to the prize" } }
+		elseif touch then
+			return "Nudge as the ring closes. Tap the machine to speed up."
+		end
+		return { "Nudge as the ring closes:", { "left", "" }, { "right", "" }, { "action", "speed up" } }
+	end)
 end
 
 -- a press by key, button, click or tap; moving the mouse or a stick is none, so it cannot flip the hint

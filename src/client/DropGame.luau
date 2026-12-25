@@ -568,7 +568,7 @@ local function dive(g: any)
 	local twin = beside and g.slots[beside].toy
 	local twinAt = twin and twin.cframe
 	scene(g, function()
-		ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
+		ClawHud.tip({ { "action", "to skip" } })
 		-- the capsule bursts over the toy
 		g.ball.model.Parent = nil
 		local at = g.origin * Vector3.new(x, K.Floor + slot.toy.height + 0.2, K.Deep)
