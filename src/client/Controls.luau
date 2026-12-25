@@ -192,7 +192,7 @@ function Controls.hint(parent: Instance, props: { compact: boolean?, position: U
 		if not root.Visible then
 			return
 		end
-		local line = Ui.clear({ Name = "Row", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2, Parent = root })
+		local line = Ui.clear({ Name = "Hug", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2, Parent = root })
 		row = line
 		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 			VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, if compact then 6 else 10), Parent = line })
