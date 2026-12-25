@@ -36,9 +36,6 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 - Judge a busy smash with `dump smash*`.
 - Touch follow cameras undo a script's turn: go Scriptable (`Guide.luau`) or apply after (`CombatCam.luau`).
 - Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. No words in the notch.
-- A touch screen's follow camera undoes a script's turn: go Scriptable and hand back (`Guide.luau`), or lay the view on after it (`CombatCam.luau`).
-- Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. No words in the notch.
-
 
 ## Gaps
 
@@ -79,8 +76,6 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 | `src/shared/Stages.luau` | Pure: what a new player sees yet |
 | `src/client/FirstView.luau` | A new player's toy dropping in, its phone view and tapping hand |
 | `src/client/TapHand.luau` | The new player's tapping hand |
-| `src/client/FirstView.luau` | A new player's toy dropping in, phone view, tapping hand |
-| `src/client/TapHand.luau` | Tapping hand |
 | `src/client/Popups.luau` | The ticket and the marquee |
 | `src/shared/Notices.luau` | Every kind of pop-up, as data |
 | `src/shared/Badges.luau` | Which badge shape goes behind an icon |
