@@ -27,6 +27,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Player list, card and name plates:** `lune run tools/ui-preview/players <out>` with six players, then `world.mjs` on its `world.json` for the backgrounds and `render.mjs` on its `ui.json`.
 - **Admin panel:** `lune run tools/ui-preview/admin /tmp/ui.json`, then `render.mjs`: every tab, the picker, a question; desktop and phone.
 - **Chat:** `lune run tools/ui-preview/chat /tmp/chat.json`, then `render.mjs`: playing, closed, CHAT, NEWS, typing; desktop, tablet, phone, and with voice chat's buttons.
+- **Prompt motion:** `lune run tools/ui-preview/prompt_styles /tmp/p.json`, then `popups.mjs`: a computer's and a phone's, side by side.
 - **Pop-ups:** `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
 - **Worker news flying to the HUD:** `lune run tools/ui-preview/worker_news /tmp/wn.json [phone]`, then `popups.mjs`.
 - **A sale:** `lune run tools/ui-preview/sale /tmp/s [small|huge] [phone]`, `trail.mjs /tmp/s`, then `popups.mjs /tmp/s/screen.json /tmp/s/ui "" /tmp/s/trail.mp4`.
@@ -89,6 +90,10 @@ python3 tools/tycoon/site.py /tmp/ty/data.json /tmp/ty/films /tmp/ty/cards /tmp/
 ## Conversations
 
 `bash tools/ui-preview/talk.sh /tmp/talk [penny,gus]` draws every conversation over the real map, desktop and phone.
+
+## Particles on a screen
+
+`lune run tools/ui-preview/effects film.json tierup perfect`, then `node tools/ui-preview/effects.mjs out.mp4 film.json`. A second film, made in an older worktree, shows both side by side. More: `docs/reference/particles.md`.
 
 ## Highlights
 

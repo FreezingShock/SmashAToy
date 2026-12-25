@@ -2,6 +2,7 @@
 --   Particles.play("grab", position, { color = color })      a burst in the world
 --   local handle = Particles.attach("carry", part, opts)    loops on a part until handle:stop()
 --   Particles.screen("perfect", gui, UDim2.fromScale(x, y), opts)   flat, on a screen
+--   local handle = Particles.glitter("glints", guiObject, opts)     loops all over something on a screen
 -- opts, all optional: color, accent (Color3), rarity, trait (ids), tier (1-7), scale, amount,
 -- glow (1 or less: how strongly the glowing layers shine), z (on a screen: their ZIndex, 50 by itself),
 -- way (the direction that layers marked `ahead` fly in), at (attach only: where on the part, in its own space),
@@ -14,12 +15,12 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local Effects = require(Shared:WaitForChild("Effects"))
 local ParticleIds = require(Shared:WaitForChild("ParticleIds"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
+local ScreenParticles = require(script.Parent.ScreenParticles)
 local Settings = require(script.Parent.Settings)
 
 local Particles = {}
@@ -34,7 +35,6 @@ export type Handle = { stop: (Handle) -> (), rate: (number) -> () }
 local SLOTS = 4 -- emitters kept ready for each layer
 local PHONE_BUDGET, BUDGET = 260, 700 -- particles alive at once before bursts thin out
 local WEAPON_LOW = 0.6 -- what weapons' effects keep of the Low setting: they go off all the time
-local SCREEN_MAX = 120 -- pictures on a screen at once
 
 local anchor: Part? = nil
 local pools: { [any]: { any } } = {}
@@ -416,165 +416,66 @@ Settings.changed(function(id)
 	end
 end)
 
--- flat, on screen --------------------------------------------------------------------
+-- flat, on screen: drawn by Roblox's ParticleEmitter2D (client/ScreenParticles) ----------------
 
-local bits: { any } = {} -- those whose turn is still to come have no picture yet
-local pictures = 0
-local spare: { [string]: { GuiObject } } = {}
-local stepping: RBXScriptConnection? = nil
-
-local function picture(sprite: string): GuiObject
-	local free = spare[sprite]
-	local object = free and table.remove(free)
-	if object then
-		return object
-	end
-	local id = ParticleIds[sprite].id
-	if id ~= "" then
-		local image = Instance.new("ImageLabel")
-		image.BackgroundTransparency = 1
-		image.Image = id
-		return image
-	end
-	-- before the upload: a dot, a square or an outline drawn by Roblox itself
-	local frame = Instance.new("Frame")
-	frame.BorderSizePixel = 0
-	if sprite == "ring" then
-		local stroke = Instance.new("UIStroke")
-		stroke.Thickness = 5
-		stroke.Parent = frame
-	end
-	if sprite == "ring" or sprite == "glow" or sprite == "puff" or sprite == "coin" then
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.5, 0)
-		corner.Parent = frame
-	end
-	return frame
-end
-
-local function show(bit: any, fade: number)
-	local object = bit.object :: any
-	if object:IsA("ImageLabel") then
-		object.ImageColor3 = bit.color
-		object.ImageTransparency = fade
-	else
-		local stroke = object:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			stroke.Color = bit.color
-			stroke.Transparency = fade
-			object.BackgroundTransparency = 1
-		else
-			object.BackgroundColor3 = bit.color
-			-- a soft glow or smoke has to stay see-through without its picture
-			local soft = if bit.sprite == "glow" then 0.6 elseif bit.sprite == "puff" then 0.35 else 0
-			object.BackgroundTransparency = soft + (1 - soft) * fade
-		end
-	end
-end
-
--- a value over a particle's life: from one to the other, or through three as in the world
-local function during(values: { number }, t: number): number
-	if #values == 2 then
-		return values[1] + (values[2] - values[1]) * t
-	elseif t < 0.3 then
-		return values[1] + (values[2] - values[1]) * t / 0.3
-	end
-	return values[2] + (values[3] - values[2]) * (t - 0.3) / 0.7
-end
-
-local function step(dt: number)
-	for i = #bits, 1, -1 do
-		local bit = bits[i]
-		bit.age += dt
-		local t = bit.age / bit.life
-		if t >= 1 or not bit.parent.Parent then
-			if bit.object then
-				pictures -= 1
-				if bit.parent.Parent then
-					bit.object.Parent = nil
-					spare[bit.sprite] = spare[bit.sprite] or {}
-					table.insert(spare[bit.sprite], bit.object)
-				else -- destroyed with its screen, so it cannot be used again
-					bit.object:Destroy()
-				end
-			end
-			table.remove(bits, i)
-			continue
-		elseif bit.age < 0 then
-			continue
-		elseif not bit.object then
-			if pictures >= SCREEN_MAX then
-				table.remove(bits, i)
-				continue
-			end
-			pictures += 1
-			bit.object = picture(bit.sprite)
-			bit.object.AnchorPoint = Vector2.new(0.5, 0.5)
-			bit.object.ZIndex = bit.z
-			bit.object.Parent = bit.parent
-		end
-		-- quick out of the middle, then slowing
-		local out = if bit.even then bit.age else (1 - (1 - t) ^ 3) * bit.life * 0.5
-		local x = bit.vx * out
-		local y = bit.vy * out + 0.5 * bit.pull * bit.age ^ 2
-		local size = during(bit.size, t) * bit.scale
-		bit.object.Position = UDim2.new(bit.at.X.Scale, bit.at.X.Offset + x, bit.at.Y.Scale, bit.at.Y.Offset + y)
-		bit.object.Size = UDim2.fromOffset(size, size)
-		bit.object.Rotation = if bit.along
-			then math.deg(math.atan2(bit.vy + bit.pull * bit.age, bit.vx)) + 90
-			else bit.turn + bit.spin * bit.age
-		if bit.along then -- thin, pointing where it flies
-			bit.object.Size = UDim2.fromOffset(if bit.sprite == "streak" and ParticleIds.streak.id == "" then size * 0.3 else size, size)
-		end
-		show(bit, if bit.fade then during(bit.fade, t) else math.clamp((t - 0.5) * 2, 0, 1))
-	end
-	if #bits == 0 and stepping then
-		stepping:Disconnect()
-		stepping = nil
-	end
-end
-
-function Particles.screen(name: string, parent: Instance, at: UDim2, options: Options?)
+local function flat(name: string, options: Options?, setting: number): ScreenParticles.Play
 	local effect = Effects.Screen[name]
 	assert(effect, "no screen effect called " .. tostring(name))
 	local opts: Options = options or {}
-	local setting = Settings.get("particles")
-	if setting <= 0 then
-		return
-	end
 	local main, accent = colors(name, opts)
-	local scale = opts.scale or 1
+	local layers, tints = {}, {}
 	for _, layer in effect do
-		if layer.flash and Settings.on("calm") then
-			continue
-		end
-		local color = tintOf(layer, main, accent, opts.white)
-		local spots = Effects.spots(layer)
-		local count = math.max(1, math.floor(layer.n * #spots * (opts.amount or 1) * setting + 0.5))
-		local fan = math.rad(math.min(180, layer.spread or 180))
-		for place, spot in spots do
-			local n = share(count, #spots, place)
-			for i = 1, n do
-				-- evenly over the way they may go, 0 being right and going round clockwise
-				local angle = if fan >= math.pi
-					then (i + math.random() * 0.7) / n * math.pi * 2
-					else math.rad(spot.way - 90) + ((i - 0.5 + (math.random() - 0.5) * 0.7) / n * 2 - 1) * fan
-				local speed = (layer.speed[1] + math.random() * (layer.speed[2] - layer.speed[1])) * scale
-				table.insert(bits, {
-					parent = parent, z = opts.z or 50, sprite = layer.sprite, color = color,
-					at = at + UDim2.fromOffset(spot.x * scale, -spot.y * scale), age = -((layer.delay or 0) + spot.wait),
-					life = layer.life * (if layer.even then 1 else 0.8 + math.random() * 0.4),
-					vx = math.cos(angle) * speed, vy = math.sin(angle) * speed, even = layer.even,
-					along = layer.along, pull = (layer.pull or 0) * scale, size = layer.size, fade = layer.fade, scale = scale,
-					turn = if layer.sprite == "ring" then 0 else math.random() * 90, spin = (math.random() - 0.5) * 2 * (layer.spin or 0),
-				})
-			end
+		if not (layer.flash and Settings.on("calm")) then
+			table.insert(layers, layer)
+			table.insert(tints, tintOf(layer, main, accent, opts.white))
 		end
 	end
-	if not stepping and #bits > 0 then
-		stepping = RunService.RenderStepped:Connect(FrameCost.wrap("particles", step))
+	return { layers = layers, colors = tints, scale = opts.scale or 1, amount = (opts.amount or 1) * setting, z = opts.z or 50, phone = Particles.phone(),
+		hold = if Settings.on("calm") then nil else Effects.Hold[name] }
+end
+
+function Particles.screen(name: string, parent: Instance, at: UDim2, options: Options?)
+	local setting = Settings.get("particles")
+	if setting > 0 then
+		ScreenParticles.play(name, parent, at, flat(name, options, setting))
 	end
-	step(0)
+end
+
+local glitters: { [any]: number } = {} -- every loop on a screen, and how much of it its caller wants
+
+-- Goes on all over `gui`, moving along with it, until handle:stop() or `gui` is destroyed
+function Particles.glitter(name: string, gui: GuiObject, options: Options?): Handle
+	local play = flat(name, options, 1)
+	local loop = ScreenParticles.loop(gui, play)
+	local handle = {}
+	function handle.rate(share: number)
+		glitters[handle] = share
+		loop.rate(share * play.amount * Settings.get("particles"))
+	end
+	local gone: RBXScriptConnection
+	function handle.stop()
+		if glitters[handle] then
+			glitters[handle] = nil
+			gone:Disconnect()
+			loop.stop()
+		end
+	end
+	gone = gui.Destroying:Connect(handle.stop)
+	handle.rate(1)
+	return handle :: any
+end
+
+Settings.changed(function(id)
+	if id == "particles" then
+		for handle, share in table.clone(glitters) do
+			handle.rate(share)
+		end
+	end
+end)
+
+-- once after joining, so that animated effects are crisp from the first one on
+function Particles.sharpen(loaded: (image: string) -> boolean)
+	ScreenParticles.sharpen(loaded)
 end
 
 return Particles

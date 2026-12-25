@@ -76,7 +76,7 @@ local send: (string, any?) -> () = function() end
 local state: any = nil
 local near: { [ProximityPrompt]: boolean } = {} -- offered by Roblox: in reach
 -- a card on the screen: `root` stands at the thing, and `body` moves in it as every prompt does (PromptBody)
-type Card = { id: string, prompt: ProximityPrompt, root: Frame, body: PromptBody.Body, tail: { Frame }, style: PromptStyles.Style, compact: boolean,
+type Card = { id: string, prompt: ProximityPrompt, root: Frame, body: PromptBody.Body, tail: { Frame }, compact: boolean,
 	since: number, drawn: string?, pad: boolean?, art: CardKit.Art?, max: (() -> ())?, saving: { set: (number) -> (), label: TextLabel }?, price: number?,
 	gui: BillboardGui?, scale: UIScale?, reach: number, -- on a computer: what it hangs in, and studs to the thing's edge
 	side: number, turned: number, faced: string?, -- 1 right of the thing or -1 left, how far it has gone there, and where its pointer points
@@ -625,7 +625,7 @@ local function place(card: Card, dt: number)
 		local free = seen.X + x
 		local kept = math.clamp(free, least + half, math.max(least + half, most - half))
 		local across, down = Hud.purseEdge()
-		local top = if kept + half > screen.X - across then down else EDGE
+		local top = if kept + half > screen.X - across then down + 5 else EDGE -- it bobs
 		x += kept - free
 		-- over the hotbar, and over the player list, which folds to its header when the card needs its place
 		local bottom = screen.Y - 100
@@ -656,7 +656,6 @@ end
 
 local function make(id: string, prompt: ProximityPrompt): Card
 	local parent, compact = Hud.stage()
-	local style = PromptStyles.resolve(prompt)
 	local gui: BillboardGui?, scale: UIScale? = nil, nil
 	local width = if compact then SMALL.w else FULL.w
 	if not compact then
@@ -672,7 +671,7 @@ local function make(id: string, prompt: ProximityPrompt): Card
 		scale = Ui.make("UIScale", { Parent = root })
 	end
 	local holder = Ui.clear({ Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = root.Size, Parent = root })
-	return { id = id, prompt = prompt, root = root, body = PromptBody.new(holder, C.text, style.enter), tail = PromptBody.tail(holder, C.text), style = style,
+	return { id = id, prompt = prompt, root = root, body = PromptBody.new(holder, C.text), tail = PromptBody.tail(holder, C.text),
 		compact = compact, since = os.clock(), gui = gui, scale = scale, reach = if string.sub(id, 1, 5) == "gear:" then GEAR else STAND,
 		side = 0, turned = 0, x = 0, y = 0 }
 end
@@ -701,7 +700,7 @@ function UpgradeCard.update(dt: number)
 	for i = #leaving, 1, -1 do
 		local card = leaving[i]
 		place(card, dt)
-		PromptBody.step(card.body, dt, false, card.style, card.x, card.y)
+		PromptBody.step(card.body, dt, false, card.x, card.y)
 		if card.body.open <= 0 then
 			(card.gui or card.root):Destroy()
 			table.remove(leaving, i)
@@ -714,7 +713,7 @@ function UpgradeCard.update(dt: number)
 		draw()
 		local card = open :: Card
 		place(card, dt)
-		PromptBody.step(card.body, dt, true, card.style, card.x, card.y)
+		PromptBody.step(card.body, dt, true, card.x, card.y)
 		if card.art and not Anim.reduced() then
 			card.art.spin(card.body.age)
 		end

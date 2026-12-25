@@ -6,7 +6,53 @@ local luau = require("@lune/luau")
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
-local db = roblox.getReflectionDatabase()
+local database = roblox.getReflectionDatabase()
+-- classes newer than the list Lune comes with, as Roblox documents them
+local NEWER: { [string]: any } = {
+	ParticleEmitter2D = { Name = "ParticleEmitter2D", Superclass = "Instance", Properties = {} },
+}
+for _, name in { "Acceleration", "Blend", "Brightness", "Color", "Drag", "EmissionAngle", "EmissionMode", "EmissionOffset", "EmissionSpread", "Enabled",
+	"FlipbookBlendFrames", "FlipbookFramerate", "FlipbookLayout", "FlipbookMode", "FlipbookSizeX", "FlipbookSizeY", "FlipbookStartRandom", "Lifetime",
+	"LightInfluence", "LockedToParent", "Rate", "Rotation", "RotSpeed", "Size", "Speed", "SpreadAngle", "Squash", "TextureContent", "TimeScale", "Transparency", "ZIndex" } do
+	NEWER.ParticleEmitter2D.Properties[name] = { Name = name }
+end
+-- and what else is newer than Lune: an enum, and Content (kept as the address itself)
+local Enum_ = setmetatable({ ParticleEmitter2DEmissionMode = { Point = "Point", BoundingBox = "BoundingBox" } }, { __index = roblox.Enum :: any })
+local Content_ = { fromUri = function(uri: string)
+	return { Uri = uri }
+end }
+local db = {}
+function db.GetClass(_, name: string): any
+	return NEWER[name] or database:GetClass(name)
+end
+-- What Roblox refuses and Lune lets through. Seen in Studio 2026-12-24: a size of -9e-16 after rounding made an
+-- envelope negative, and half the effects on a screen drew nothing.
+local Strict = {}
+local function sequenceOf(kind: string): any
+	return { new = function(first: any, second: any)
+		if type(first) == "table" then
+			assert(#first >= 2, kind .. ": requires at least 2 keypoints")
+			assert(#first <= 20, kind .. ": max. number of keypoints exceeded")
+			assert(first[1].Time == 0, kind .. ": must start at time=0.0")
+			assert(math.abs(first[#first].Time - 1) < 1e-4, kind .. ": must end at time=1.0")
+			for i, key in first do
+				assert(i == 1 or key.Time >= first[i - 1].Time, kind .. ": all keypoints must be ordered by time")
+				if kind == "NumberSequence" then
+					assert(key.Value == key.Value and key.Envelope == key.Envelope, kind .. ": not a number")
+					assert(key.Envelope >= 0, kind .. ": envelope must be non-negative")
+				end
+			end
+			return (roblox :: any)[kind].new(first)
+		end
+		return if second == nil then (roblox :: any)[kind].new(first) else (roblox :: any)[kind].new(first, second)
+	end }
+end
+Strict.NumberSequence, Strict.ColorSequence = sequenceOf("NumberSequence"), sequenceOf("ColorSequence")
+Strict.NumberRange = { new = function(low: number, high: number?)
+	assert(low == low and high == high and low <= (high or low), "NumberRange: invalid range")
+	return roblox.NumberRange.new(low, high or low)
+end }
+
 local Mock = { tracks = {} :: { any }, dressed = {} :: { any }, now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, onPrint = nil :: any, lastInput = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
@@ -753,7 +799,27 @@ function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
 	Instance_.new("Shirt", model)
 	return model
 end
+-- Particles on a screen draw from numbers of their own, as a player's screen does in the real game: a new effect
+-- then changes no toy, charm or payout in any suite.
+local dressed = 1
+local function dressing(low: number?, high: number?): number
+	dressed = (dressed * 48271) % 2147483647
+	local share = dressed / 2147483647
+	return if low and high then low + math.floor(share * (high - low + 1)) elseif low then 1 + math.floor(share * low) else share
+end
 function methods.Emit(self, count)
+	if self.ClassName == "ParticleEmitter2D" then
+		-- what it was asked for, for suites and for the pictures of tools/ui-preview
+		local shots = rawget(self, "_shots") or {}
+		rawset(self, "_shots", shots)
+		local holder = self.Parent
+		local shot = { t = Mock.now, n = count, seed = dressing(1, 2 ^ 30), props = table.clone(rawget(self, "_props")), at = holder and holder.Position }
+		table.insert(shots, shot)
+		if Mock.onEmit2D then
+			Mock.onEmit2D(self, count, shot)
+		end
+		return
+	end
 	if Mock.onEmit then
 		Mock.onEmit(self, count)
 	end
@@ -1298,6 +1364,12 @@ local function run(script: any)
 	}
 	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Rect", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
 		env[name] = (roblox :: any)[name]
+	end
+	env.Enum = Enum_
+	env.NumberSequence, env.ColorSequence, env.NumberRange = Strict.NumberSequence, Strict.ColorSequence, Strict.NumberRange
+	env.Content = Content_
+	if script.Name == "ScreenLook" then
+		env.math = setmetatable({ random = dressing }, { __index = math })
 	end
 	local source = sources[script]
 	assert(source, "no source for " .. script.Name)

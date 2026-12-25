@@ -24,6 +24,7 @@ ShopStands.openShop = function(item: string)
 end
 local SoundLab = require(Client.SoundLab)
 local Voxels = require(Client.Voxels)
+local Weapons = require(Client.Weapons)
 
 local held: { [string]: any } = {} -- the state so far: a message only says what changed
 -- ask for a whole one, in case the first was sent before this screen was listening
@@ -37,6 +38,7 @@ return {
 		end
 		Settings.load(data.settings)
 		SoundLab.load(data.settings)
+		Weapons.rest(data.resting, data.strongest)
 		Hud.setState(data)
 		Deals.setState(data)
 		Builds.setState(data)

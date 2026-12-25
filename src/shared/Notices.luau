@@ -49,34 +49,35 @@ Notices.Kinds = {
 	stay = { face = "pink", icon = "gift", label = "FREE GIFT", sound = "news_win", effect = "good", win = true },
 	timed = { face = "mint", icon = "gift", label = "REWARD READY", sound = "news_win", effect = "good", win = true, later = true },
 	friendGift = { face = "mint", icon = "friends", label = "FRIEND REWARD", sound = "news_win", effect = "coins", win = true },
-	reward = { face = "violet", icon = "book", label = "SET COMPLETE", sound = "news_win", effect = "good", win = true, sold = true },
+	reward = { face = "violet", icon = "book", label = "SET COMPLETE", sound = "news_win", effect = "stars", win = true, sold = true },
 	found = { face = "violet", icon = "book", label = "NEW IN YOUR BOOK", sound = "news_good", effect = "good", later = true, sold = true },
-	charm = { face = "yellow", icon = "star", label = "NEW CHARM", sound = "news_win", effect = "perfect", win = true, low = true, later = true, sold = true },
+	charm = { face = "yellow", icon = "star", label = "NEW CHARM", sound = "news_win", effect = "gems", win = true, low = true, later = true, sold = true },
+	rested = { face = "grey", icon = "bag", label = "TOO WEAK NOW", sound = "news_info", later = true, sold = true },
 	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", sound = "news_win", effect = "perfect", win = true },
 	arcade = { face = "cyan", icon = "blueprint", label = "NEW LOOK", win = true, low = true }, -- a part of the Arcade reached a stage
 	room = { face = "lime", icon = "expand", label = "BIGGER ARCADE", sound = "news_win", effect = "perfect", win = true },
 	hired = { face = "cyan", icon = "friends", label = "NEW WORKER", sound = "news_win", effect = "perfect", win = true },
-	keeper = { face = "yellow", icon = "toys", label = "NEW KEEPER", sound = "news_good", effect = "good", win = true },
-	workerTicket = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "good" },
-	ticketFound = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "good", later = true, sold = true }, -- the kind above also answers a press
+	keeper = { face = "yellow", icon = "toys", label = "NEW KEEPER", sound = "news_good", effect = "stars", win = true },
+	workerTicket = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "tickets" },
+	ticketFound = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "tickets", later = true, sold = true }, -- the kind above also answers a press
 	crewFull = { face = "orange", icon = "friends", label = "CREW FULL", sound = "news_no", no = true },
 	letGo = { face = "yellow", icon = "coins", label = "GOODBYE", sound = "news_coins", effect = "coins", sum = true },
-	trained = { face = "cyan", icon = "level", label = "LEVEL UP", sound = "news_good", effect = "good" },
-	top = { face = "yellow", icon = "trophy", label = "FULLY UPGRADED", sound = "news_good", effect = "good" },
+	trained = { face = "cyan", icon = "level", label = "LEVEL UP", sound = "news_good", effect = "stars" },
+	top = { face = "yellow", icon = "trophy", label = "FULLY UPGRADED", sound = "news_good", effect = "stars" },
 	party = { face = "pink", icon = "music", label = "PARTY TIME", sound = "news_win", effect = "perfect", win = true },
 	trial = { face = "lime", icon = "timer", label = "FREE TRIAL", sound = "news_info" },
 	boostOver = { face = "grey", icon = "timer", label = "BOOST OVER", sound = "news_info" },
 	away = { face = "yellow", icon = "coins", label = "WELCOME BACK", sound = "news_coins", effect = "coins" },
-	luckyWin = { face = "yellow", icon = "star", label = "LUCKY WIN", sound = "news_good", effect = "good" },
+	luckyWin = { face = "yellow", icon = "star", label = "LUCKY WIN", sound = "news_good", effect = "stars" },
 
 	coop = { face = "cyan", icon = "friends", label = "SMASH TOGETHER", sound = "news_good", effect = "good" },
 	coopShut = { face = "grey", icon = "lock", label = "LOOK AROUND", sound = "news_info" },
 
 	-- the big banner's
 	sold = { face = "yellow", icon = "coin_bag", label = "SOLD", sound = "news_coins", win = true, sum = true }, -- its coins are the sale animation's
-	smashIt = { face = "orange", icon = "hammer", label = "SMASH IT!", sound = "news_good", effect = "good", win = true, low = true },
-	frenzy = { face = "orange", icon = "power", label = "FRENZY!", sound = "news_frenzy", effect = "perfect", win = true },
-	upgraded = { face = "cyan", icon = "claw", label = "UPGRADED!", effect = "perfect", win = true },
+	smashIt = { face = "orange", icon = "hammer", label = "SMASH IT!", sound = "news_good", effect = "boom", win = true, low = true },
+	frenzy = { face = "orange", icon = "power", label = "FRENZY!", sound = "news_frenzy", effect = "zap", win = true },
+	upgraded = { face = "cyan", icon = "claw", label = "UPGRADED!", effect = "stars", win = true },
 } :: { [string]: Kind }
 
 -- the kind of a message; one that names none (or an unknown one) goes by its tone
