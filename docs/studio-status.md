@@ -1,6 +1,6 @@
 # What has been seen in Studio
 
-The one list of what works in real Roblox Studio. A feature that is not under "Seen" has only passed the mock tests. Add a row to "Still to check" when you merge something visible; the Studio thread moves it up once it has looked. One row per feature, and replace a row instead of adding a second one.
+The one list of what works in real Roblox Studio. A feature that is not under "Seen" has only passed the mock tests. Only the Studio thread edits this file. Something new to look at gets its own file in [`docs/studio/`](studio/README.md); "Still to check" below holds the rows from before that, and only shrinks.
 
 ## Seen
 

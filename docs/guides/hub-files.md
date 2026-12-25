@@ -16,6 +16,7 @@ A folder that the hub file loops over, one file per feature. This already works 
 | 2 (done) | Remote handlers in `init.server.luau` | `src/server/Features/<name>.luau` returns `handlers`, one per message, and `init`, run once. Join and leave steps stay together in `src/server/Join.luau`, because their order matters |
 | 3 (done) | Messages in `init.client.luau` | `src/client/Messages/<name>.luau` returns one function per message. The weapon in hand is `Weapons.luau`, the gold trail `Guide.luau` |
 | 4 (done) | Windows and tray buttons in `Hud.luau` | One row each in `src/client/Windows.luau`. The tray is `Dock.luau`, the coin counter `Purse.luau` |
+| 4b (done) | Rows in `docs/studio-status.md` | One `docs/studio/<feature>.md` each, listed by `tools/studio/queue.py` |
 | 5 | Builders in `World.luau`, entries in `MapLayout.json` | One builder module and one layout file per zone |
 | 6 | `Economy.luau` | Per-feature tables. `tools/check_docs.py` and the simulation read this file, so change them together |
 

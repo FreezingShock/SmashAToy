@@ -2,13 +2,25 @@
 
 Roblox voxel destruction game: win a toy from a claw machine, smash it, sell the parts, upgrade. Luau in `src/`, synced into Studio by Rojo.
 
-What works in real Studio, and what has only passed the mock tests, is listed in `docs/studio-status.md`. Call something working in Studio only if it is under "Seen" there.
+`docs/studio-status.md` lists what has been seen working in real Studio, under "Seen". Everything else has only passed tests on a stand-in engine, so say "tested, not seen in Studio" about it.
+
+## What to work on
+
+Nate's order (2026-12-24). Take work from the highest line that has any; a direct ask from Nate always goes first.
+
+1. **Refine** what exists: broken, stuttering, unclear or unfinished things.
+2. **Simplify** it for a player who has never seen the game and does not read.
+3. **Revamp old screens.**
+4. **Revamp old models.**
+5. **Add** new things.
+
+Skill `refine` is one pass of 1 to 4. The list of passes is `docs/memory/roadmap.md`.
 
 ## Start here
 
-1. Read `docs/memory/lessons.md`.
-2. Pick your area and read **its card only**. The card says what else to read, the rules, the checks and which files it owns.
-3. Branch from `integration` and point pull requests at it. Working alongside other threads? Read `docs/guides/threads.md` first.
+1. Read `docs/memory/lessons.md`, then **only the card of your area**. The card names everything else worth reading, its rules, its test suites and the files it owns. Reading more costs time and makes the rules you need easier to miss.
+2. Branch from `integration`; pull requests go back into it. With other threads around, `docs/guides/threads.md` first.
+3. Start the matching skill below before the work, not after.
 
 | Area | Card |
 |---|---|
@@ -36,10 +48,11 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 
 Whose file is it? `grep -l "<file name>" docs/areas/*.md`. Full index: `docs/README.md`.
 
-## Skills: use them without being asked
+## Skills: start them yourself
 
 | When you are about to | Skill |
 |---|---|
+| Polish, simplify or modernise something that exists | `refine` |
 | Make or change a toy, tool, trait | `make-toy`, `make-tool`, `make-trait` |
 | Draw or upload an icon or image | `make-icon` |
 | Give something its own themed label, or several prompts one card | `make-label` |
@@ -52,15 +65,15 @@ Whose file is it? `grep -l "<file name>" docs/areas/*.md`. Full index: `docs/REA
 | Hand off your branch, or merge others | `handoff`, `merge-branches` |
 | Finish a task, or prune the docs | `retro`, `doc-audit` |
 
-If the Skill tool does not list one (common when a session starts outside the repo), read `.claude/skills/<name>/SKILL.md` and follow it. Each skill ends by improving itself. Keep that step.
+A skill the Skill tool does not list is in `.claude/skills/<name>/SKILL.md`: read it and follow it, its last step included.
 
 ## Commands
 
-- `bash tools/test.sh`: every suite at once, about two minutes; prints only what failed
-- `lune run tests/<name>`: one suite; your card names yours. CI runs every `tests/*.luau`, each under a minute
+- `bash tools/test.sh claw landing`: the suites your card names, side by side. Do not run all of them here: that takes about 25 minutes, and GitHub does it on every pull request in about 7
 - `python3 tools/check_docs.py`: broken paths, files without an owner, oversized docs, economy drift
+- `python3 tools/studio/queue.py [area]`: what still has to be looked at in Studio
 - `docs/guides/previews.md`: draw or film anything without Studio
-- `rojo build -o SmashAToy.rbxlx` / `rojo serve`; `bash tools/studio/sync.sh integration` before a Studio test
+- `rojo build -o SmashAToy.rbxlx`: the whole game as one file; `bash tools/studio/sync.sh integration` before a Studio test
 
 ## Hard rules
 
@@ -73,8 +86,8 @@ If the Skill tool does not list one (common when a session starts outside the re
 
 ## Finishing a task
 
-1. Run the tests and the docs check. Look at anything visual in a preview.
-2. Run `/retro`: what you learned goes in your card, what to look at goes in `docs/studio-status.md`.
-3. In a multi-thread job, run `/handoff` to pass your branch to the integrator.
+1. Run your card's suites and the docs check. Look at a picture of anything visual, on desktop and phone.
+2. Add one file to `docs/studio/` for what a player can see ([how](docs/studio/README.md)). Do not edit `docs/studio-status.md`.
+3. `/retro`, then `/handoff`.
 
-When you report a feature, say whether it is merged into `integration`, whether anyone has seen it in Studio, and what to do there to see it. The docs are part of the code: a change that makes a doc wrong fixes it in the same pull request.
+Tell Nate three things about a feature: is it merged, has anyone seen it in Studio, and where to look. The docs are part of the code: a change that makes a doc wrong fixes it in the same pull request.

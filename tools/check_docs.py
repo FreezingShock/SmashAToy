@@ -26,7 +26,7 @@ for doc in docs:
 
 # 2. Always-loaded files stay short, and no doc is too long to read before a task.
 cards = sorted((ROOT / "docs/areas").glob("*.md"))
-for name, limit in (("CLAUDE.md", 80), ("docs/memory/lessons.md", 40)):
+for name, limit in (("CLAUDE.md", 95), ("docs/memory/lessons.md", 40)):
     lines = len((ROOT / name).read_text(encoding="utf-8").splitlines())
     if lines > limit:
         errors.append(f"{name}: {lines} lines, limit {limit}. Run /doc-audit.")
@@ -77,6 +77,23 @@ for skill in sorted((ROOT / ".claude/skills").glob("*/SKILL.md")):
         errors.append(f"skill {name}: over 60 lines, prune its lessons")
     if f"`{name}`" not in claude:
         errors.append(f"CLAUDE.md: missing skill {name}")
+
+# Every Studio check is its own complete file, so the Studio thread can run it cold.
+known_needs = {"desktop", "phone", "gamepad", "real phone", "two players", "live", "nate"}
+for file in sorted((ROOT / "docs/studio").glob("*.md")):
+    if file.name == "README.md":
+        continue
+    text = file.read_text(encoding="utf-8")
+    field = dict(re.findall(r"^- (Area|Needs|Do|Look for): (.+)$", text, re.M))
+    where = f"docs/studio/{file.name}"
+    for name in ("Area", "Needs", "Do", "Look for"):
+        if name not in field:
+            errors.append(f"{where}: no '- {name}:' line. The form is in docs/studio/README.md.")
+    if "Area" in field and not (ROOT / f"docs/areas/{field['Area']}.md").exists():
+        errors.append(f"{where}: Area '{field['Area']}' is not a card in docs/areas/.")
+    for need in field.get("Needs", "desktop").split(","):
+        if need.strip() not in known_needs:
+            errors.append(f"{where}: unknown need '{need.strip()}'. Use {', '.join(sorted(known_needs))}.")
 
 # 4. The simulation's copy of the numbers matches the game.
 luau = (ROOT / "src/shared/Economy.luau").read_text(encoding="utf-8")

@@ -166,7 +166,7 @@ meta.__index = function(self, key)
 		return props[key]
 	end
 	for _, child in rawget(self, "_children") do
-		if child.Name == key then
+		if rawget(child, "_props").Name == key then
 			return child
 		end
 	end
@@ -300,7 +300,7 @@ function methods.GetDescendants(self)
 end
 function methods.FindFirstChild(self, name, recursive)
 	for _, child in rawget(self, "_children") do
-		if child.Name == name then
+		if rawget(child, "_props").Name == name then
 			return child
 		end
 	end
@@ -1285,7 +1285,7 @@ local function run(script: any)
 	if source:sub(1, 1) == "{" then
 		return serde.decode("json", source)
 	end
-	return luau.load(source, { debugName = script.Name, environment = env, injectGlobals = true })()
+	return luau.load(source, { debugName = script.Name, environment = env, injectGlobals = true, codegenEnabled = true })()
 end
 Mock.run = run
 -- the same copy of a module the game's own scripts get from require, for tests that change one
