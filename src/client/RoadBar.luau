@@ -38,9 +38,15 @@ function RoadBar.new(parent: Instance, position: UDim2, width: number, height: n
 	local root = Ui.clear({ Name = "Road", Position = position, Size = UDim2.fromOffset(width, height), ZIndex = 4, Parent = parent })
 	local textSize = math.max(13, math.floor(height * 0.6))
 
+	-- A rim is the box showing round its well, not a stroke: the play screen keeps to a budget of those
 	local function increment(name: string, color: Color3)
-		local box = Ui.box({ Name = name, BackgroundColor3 = C.well, ZIndex = 4, Parent = root }, 4)
-		local rim = Ui.border(box, 2, color:Lerp(C.well, 0.45))
+		local outer = Ui.box({ Name = name, BackgroundColor3 = color:Lerp(C.well, 0.45), ZIndex = 4, Parent = root }, 4)
+		local box = Ui.box({ Name = "Well", BackgroundColor3 = C.well, ZIndex = 4, Parent = outer }, 3)
+		local function rim(tint: Color3, thick: number)
+			outer.BackgroundColor3 = tint
+			box.Position, box.Size = UDim2.fromOffset(thick, thick), UDim2.new(1, -thick * 2, 1, -thick * 2)
+		end
+		rim(outer.BackgroundColor3, 2)
 		local ghost = Ui.box({ Name = "Ghost", Size = UDim2.new(), BackgroundColor3 = color, BackgroundTransparency = 0.7,
 			BorderSizePixel = 0, ZIndex = 5, Parent = box }, 3)
 		local fill = Ui.box({ Name = "Fill", Size = UDim2.new(), BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.28),
@@ -48,25 +54,24 @@ function RoadBar.new(parent: Instance, position: UDim2, width: number, height: n
 		-- the lit lip along its top, as on the block bars
 		Ui.box({ Name = "Lip", Size = UDim2.new(1, 0, 0, math.max(2, math.floor(height * 0.18))), BackgroundColor3 = color,
 			BorderSizePixel = 0, ZIndex = 6, Parent = fill }, 2)
-		return box, rim, fill, ghost
+		return outer, rim, box, fill, ghost
 	end
 
 	local steps = {}
 	for i, rarity in Rarity.Order do
-		local box, rim, fill, ghost = increment(rarity, colorOf(rarity))
+		local outer, rim, box, fill, ghost = increment(rarity, colorOf(rarity))
 		local icon = Icons.new(("shard_" .. string.lower(rarity)), height - 4, box)
 		icon.AnchorPoint, icon.ZIndex = Vector2.new(0.5, 0.5), 7
-		local label = word(box, height, textSize)
-		label.Text = string.upper(rarity)
-		steps[i] = { box = box, rim = rim, fill = fill, ghost = ghost, icon = icon, label = label, color = colorOf(rarity) }
+		steps[i] = { box = outer, rim = rim, fill = fill, ghost = ghost, icon = icon, color = colorOf(rarity) }
 	end
 
 	local gold = Theme.Faces.yellow[1]
-	local last, lastRim, lastFill = increment("Rebirth", gold)
+	local last, lastRim, _, lastFill = increment("Rebirth", gold)
 	local star = Icons.new("star", height + 2, last)
 	star.AnchorPoint, star.Position, star.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, math.floor(height / 2) + 2, 0.5, 0), 7
 	local lastLabel = word(last, height, textSize)
 	lastLabel.Text = "REBIRTH"
+	local hereLabel = word(root, height, textSize) -- one name, moved to wherever you are
 
 	local shown: { number } = {}
 	local wasReady = false
@@ -90,16 +95,15 @@ function RoadBar.new(parent: Instance, position: UDim2, width: number, height: n
 			local rise = if here then 2 else 0 -- where you are stands proud
 			piece.box.Position = UDim2.fromOffset(x, -rise)
 			piece.box.Size = UDim2.fromOffset(wide, height + rise * 2)
-			piece.rim.Color = if here then C.cream else piece.color:Lerp(C.well, 0.45)
-			piece.rim.Thickness = if here then 3 else 2
+			piece.rim(if here then C.cream else piece.color:Lerp(C.well, 0.45), if here then 3 else 2)
 			local art = if here then height else height - 6
 			piece.icon.Size = UDim2.fromOffset(art, art)
 			piece.icon.Position = UDim2.new(0, if here then math.floor(art / 2) + 1 else math.floor(wide / 2), 0.5, 0)
-			-- an increment not reached yet is dim: its picture is under a shade
-			piece.icon.Visible = true
-			piece.label.Visible = here
-			piece.label.Position = UDim2.fromOffset(art + 1, rise)
-			piece.label.Size = UDim2.fromOffset(wide - art - 3, height)
+			if here then
+				hereLabel.Text = string.upper(step.rarity)
+				hereLabel.Position = UDim2.fromOffset(x + art + 1, 0)
+				hereLabel.Size = UDim2.fromOffset(wide - art - 3, height)
+			end
 			full(piece.fill, step.fill, if shown[i] then 0.5 else 0)
 			full(piece.ghost, step.fill + step.ghost, 0)
 			if shown[i] and step.fill > shown[i] then
@@ -112,8 +116,7 @@ function RoadBar.new(parent: Instance, position: UDim2, width: number, height: n
 		last.Size = UDim2.fromOffset(width - x, height + 4)
 		lastLabel.Position = UDim2.fromOffset(height + 3, 2)
 		lastLabel.Size = UDim2.fromOffset(width - x - height - 6, height)
-		lastRim.Color = if road.rebirth.ready then C.cream else gold
-		lastRim.Thickness = if road.rebirth.ready then 3 else 2
+		lastRim(if road.rebirth.ready then C.cream else gold, if road.rebirth.ready then 3 else 2)
 		full(lastFill, road.rebirth.fill, 0.5)
 		if road.rebirth.ready ~= wasReady then
 			wasReady = road.rebirth.ready
