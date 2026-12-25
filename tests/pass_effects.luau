@@ -137,14 +137,16 @@ check(sign.TextColor3 ~= color and sign.TextColor3.R > 0.9 and sign.TextColor3.B
 -- the golden arch: a button in the Arcade that costs a VIP nothing and gives anybody else nothing ------
 do
 	local BuildPads = game_("BuildPads")
-	local function arches(): number
-		local n = 0
-		for _, part in me.plot.decor:GetDescendants() do
-			if part.Name == "Arch" and part:IsA("BasePart") then
+	local function arches(name: string?): number
+		local n, gold = 0, 0
+		local model = me.plot.decor:FindFirstChild(name or "Arch")
+		for _, part in if model then model:GetDescendants() else {} do
+			if part:IsA("BasePart") and part.Transparency < 0.98 then
 				n += 1
-				check(part.Color.R > 0.9 and part.Color.B < 0.4, "the arch is gold")
+				gold += if part.Color.R > 0.6 and part.Color.B < 0.4 then 1 else 0
 			end
 		end
+		check(n == 0 or gold > n * 0.6, `the {name or "arch"} is gold`)
 		return n
 	end
 	data.built.trim, data.built.arch = true, nil
@@ -155,6 +157,17 @@ do
 	own("vip")
 	check(BuildPads.buy(me, "arch") and arches() > 0 and data.coins == 1e9, "vip: the golden arch, for nothing")
 	Mock.step(8, 0.1) -- it builds itself, with confetti that is not counted below
+
+	-- and after it the golden stand, round their own statue across the belt
+	local pedestal = Mock.workspace.Factories.Hall.Pedestals["Pedestal" .. me.plot.index]
+	local plain = pedestal.Column.Color
+	check(arches("GoldStand") == 0, "no stand yet")
+	check(BuildPads.buy(me, "stand") and arches("GoldStand") > 0 and data.coins == 1e9, "vip: the golden stand, for nothing")
+	check(pedestal.Column.Color ~= plain and pedestal.Column.Color.R > 0.6 and pedestal.Column.Color.B < 0.2, "the pedestal is gilded")
+	game_("Statues").gild(me.plot.index, false)
+	check(pedestal.Column.Color == plain, "and goes back when the room is free")
+	game_("Statues").gild(me.plot.index, true)
+	Mock.step(8, 0.1)
 end
 
 -- the bags ------------------------------------------------------------------------------------------

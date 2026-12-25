@@ -36,7 +36,7 @@ for i, thing in Builds.List do
 		check((V.new(thing.at[1], 0, thing.at[2]) - V.new(other[1], 0, other[2])).Magnitude > 5.8, `{thing.id} and {Builds.List[j].id} do not touch`)
 	end
 end
-check(#vip == 1 and vip[1] == "arch", "only the Golden Arch is VIP's")
+check(#vip == 2 and vip[1] == "arch" and vip[2] == "stand", "the Golden Arch and the Golden Stand are VIP's")
 
 -- buying all of it, always the cheapest offered
 local data = Rules.newData()

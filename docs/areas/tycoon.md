@@ -8,9 +8,10 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 
 ## Rules
 
-- `Builds.List` is the whole order: what waits for what, where the button lies, its picture. At most three buttons show, plus the VIP one.
+- `Builds.List` is the whole order: what waits for what, where the button lies, its picture. At most three buttons show, plus the VIP ones.
 - Button colors are Nate's: green when a step buys it, red when it cannot be paid for, gold for what only a VIP gets, grey while it waits for a better claw machine. The billboard says the same in words, with the coins still missing.
-- The Golden Arch is VIP's: free for them, never sold for coins. For anyone else its button says what VIP gives and opens nothing.
+- The Golden Arch and then the Golden Stand are VIP's: free for them, never sold for coins. For anyone else the button says what VIP gives and opens nothing. Coins instead would be a price in `Economy.Builds` and `vip = nil` on the row.
+- `server/Gold` builds both as one model each in the room's `Decor` (`Arch`, `GoldStand`), though parts of them stand in the hall. The statue's own pedestal is recolored (`Statues.gild`), not rebuilt.
 - The server has every thing standing in every room and says what is built in the room's `Built` attribute. Each screen hides the rest (`Unbuilt`). A room nobody owns has no attribute and shows everything.
 - Messages about a thing that is not built are turned away by `BuildPads.allows`. Add a line there for a new thing with a message of its own.
 - `data.built` is a map of ids. Never rename an id. A save from before the buttons keeps its whole Arcade (`BEFORE` in `Builds`, frozen); it gets the arch only if its Arcade had grown enough to have one.
@@ -47,6 +48,8 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 | `src/shared/BuildIcons.luau` | The white pictures on the caps |
 | `src/shared/BuildShow.luau` | Pure: how the tiles fly, land and fill a part |
 | `src/server/BuildPads.luau` | Stepping on a button; what may be used before it is built |
+| `src/server/Gold.luau` | What the two VIP buttons build |
+| `src/client/GoldGlow.luau` | The sparkles round them |
 | `src/client/Unbuilt.luau` | Hides what a room has not built |
 | `src/client/Builds.luau` | The buttons of your own room, and every room's builds |
 | `src/client/BuildButton.luau` | The button itself |

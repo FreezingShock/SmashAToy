@@ -284,7 +284,8 @@ for _, id in Economy.GearOrder do
 	check(#Flush.find(stand(id).Look:GetDescendants()) == 0, `{id} does not flicker at the top`)
 end
 
--- the gold arch of a finished Arcade stands clear of everything, with all the gear at its biggest
+-- the gold arch of a finished Arcade stands clear of everything in the room, with all the gear at its biggest.
+-- It is built onto the door wall, and outside round the entrance, so those two are not in its way.
 local World = Mock.require(Arcade.server:FindFirstChild("World"))
 World.setStage(session.plot, 4, true, true)
 for _, id in Economy.GearOrder do
@@ -301,7 +302,13 @@ end
 local arch, rest = {}, {}
 for _, part in plot:GetDescendants() do
 	if part:IsA("BasePart") and part.Transparency < 0.98 then
-		table.insert(if part.Name == "Arch" then arch else rest, part)
+		if part.Parent.Name ~= "Arch" then
+			if part.Parent.Name ~= "Shell" and part.Parent.Name ~= "Front" then
+				table.insert(rest, part)
+			end
+		elseif session.plot.origin:PointToObjectSpace(part.Position).Z < 48 then
+			table.insert(arch, part)
+		end
 	end
 end
 for _, folder in Mock.workspace:GetChildren() do
@@ -311,7 +318,7 @@ for _, folder in Mock.workspace:GetChildren() do
 		end
 	end
 end
-check(#arch == 3, "a finished Arcade has its arch")
+check(#arch > 20, "a finished Arcade has its arch")
 for _, piece in arch do
 	local low, high = box(piece)
 	for _, other in rest do
