@@ -114,8 +114,11 @@ Settings.changed(function(id)
 		Lighting.GlobalShadows = Settings.on("shadows")
 	end
 end)
-Music.init()
-Fx.init()
+local MemorySwitches = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MemorySwitches"))
+if not MemorySwitches.skip("sounds") then
+	Music.init()
+	Fx.init()
+end
 TestLabel.start()
 
 -- the player stands still while the title screen's camera is away
@@ -139,15 +142,19 @@ Ui.onPress = function()
 		Fx.play("button")
 	end
 end
-Preload.start(Theme.Fonts)
+if not MemorySwitches.skip("pictures") then
+	Preload.start(Theme.Fonts)
+end
 Particles.sharpen(Preload.loaded)
 Hud.onShow = Guide.show
 Hud.init(send, Weapons.use)
 Map.init()
 SoundLab.init(send)
 BeltQueue.init()
-Book.warm()
-RewardsWindow.warm()
+if not MemorySwitches.skip("previews") then
+	Book.warm()
+	RewardsWindow.warm()
+end
 Actors.init()
 PlayerPlates.onTall = Chat.raise
 PlayerPlates.init()
