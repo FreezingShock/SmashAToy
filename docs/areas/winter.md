@@ -29,11 +29,12 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 ## Lessons
 
 - A bough or leaf drawn as one flat slab looks like a plank. Taper it in two or three lengths, and let snow lie broken along the top.
-- Turning `Winter.enabled` on by hand and running the other suites finds tests that expect the usual hall; `tests/winter_decor` and both halves of `tests/decor` cover the rest.
+- The season is on, so every suite runs in the snow. One that needs the usual hall sets `Winter.enabled = false` itself, before the game starts; `tests/winter_decor` and both halves of `tests/decor` cover the rest.
 - Snow round an Arcade's things: print a map of the floor from `tools/arcade/export` first. Rectangles guessed from the layout file missed a third of what stands there.
 - For icicles that look dense at the same count, use a small `gap` and a high `bunch`: tight clusters with bare stretches between.
 - A layer that ends exactly at the wall plane flickers with every skirting and pilaster along it (924 faces once). Stop a few hundredths inside the wall instead.
 - Taller layers cost nothing: the part count follows the outline, not the height. For thicker snow raise `WinterHall.Levels`.
+- Hanging snowflakes (`WinterFlake`) fade while the camera is within 11 studs: at 5 studs across, one filled the screen by the shops in Studio.
 - Mock players have "Reduce flashing" on, so a test of moving lights must set `calm` to 0 first.
 - To see both halves of a job, merge the other branch in a throwaway `git worktree` and render there.
 
