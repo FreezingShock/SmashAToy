@@ -10,7 +10,6 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Cannon = require(Shared.Cannon)
 local Drift = require(Shared.Drift)
-local Drop = require(Shared.Drop)
 local Pool = require(Shared.Pool)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
@@ -82,8 +81,14 @@ local function throw(session: any, at: (cards: { Drift.Card }) -> number): any
 	local set, cards = ClawGame.throw(session, "cannon", #toys)
 	return { set = set, cards = cards, rules = Cannon.rules(Economy, cards, at(cards)),
 		toys = ClawGame.turn(set, cards, Cannon.deal(toys, cards), function(toy, trait)
-			local any = Cannon.traitChance(Economy, toy.row, luck)
-			return if trait then any * Drop.starChance(Traits.get(trait) :: Traits.Trait) else 1 - any
+			if trait then
+				return Cannon.chanceOf(Economy, toy.row, Traits.get(trait) :: Traits.Trait, luck)
+			end
+			local plain = 1
+			for _, other in Traits.List do
+				plain -= Cannon.chanceOf(Economy, toy.row, other, luck)
+			end
+			return plain
 		end) }
 end
 
