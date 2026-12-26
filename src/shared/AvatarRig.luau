@@ -104,7 +104,7 @@ type Wardrobe = { from: Model?, waiting: { Model }, tried: number }
 local wardrobes: { [string]: Wardrobe } = {}
 
 local function keyOf(outfit: WorkerLooks.Outfit): string
-	return `{outfit.shirt},{outfit.pants},{outfit.face},{outfit.hat},{outfit.hair},{table.concat(outfit.faceWear, "+")},{outfit.neck},{outfit.back},{outfit.shoulders},{outfit.aura}`
+	return `{outfit.shirt},{outfit.pants},{outfit.face},{outfit.hat},{outfit.hair},{table.concat(outfit.faceWear, "+")},{outfit.neck},{outfit.back},{outfit.shoulders},{outfit.aura},{outfit.scarf}`
 end
 
 -- Gives each limb the attachments Roblox's own limbs have. On the server Roblox welds an accessory

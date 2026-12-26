@@ -10,6 +10,7 @@ The people of the arcade: buyers, shopkeepers, talkers, and their conversations.
 
 - One rig builder (`AvatarRig`) for everyone; one cast of talkers (`Cast`). Never make a second.
 - Every character is the workers' avatar (`AvatarRig`) in Roblox-made catalog clothes, hair and hats (Nate), named in a `look` in `Cast`; creator 1 only, no uploads.
+- Everyone dresses for winter while `Winter.dressed()`: the cast's `snow` outfit, and for workers a scarf (and a cap for bare heads) from `SNOW` in `WorkerLooks`. `Winter.outfits = false` puts the usual clothes back (Nate asked for the switch). A new character or kind needs both.
 - Penny, Rusty, Max and Tilly each have one prompt card, F talk over E sell or browse, wearing a job label (Nate). Their Talk prompt sits on the other prompt's point, not on them.
 - A new conversation is data only: a tree in `Dialogue.luau` under the character's `Cast` id, at most three answers a node.
 
