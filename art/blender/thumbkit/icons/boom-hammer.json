@@ -1,0 +1,746 @@
+{
+ "name": "BOOM HAMMER",
+ "idea": "The hammer that did it, and the toy flying apart.",
+ "camera": {
+  "target": [
+   0,
+   0,
+   0
+  ],
+  "dist": 90,
+  "lens": 80,
+  "el": 0
+ },
+ "light": "punchy",
+ "lights": 0.68,
+ "slots": {
+  "toy": {
+   "label": "Toy",
+   "options": {
+    "cat": {
+     "label": "Rainbow Cat",
+     "items": [
+      {
+       "kind": "broken",
+       "name": "milk_cat",
+       "eyes_at": [
+        0,
+        -6,
+        5
+       ],
+       "size": 2.35,
+       "turn": -6,
+       "face": "happy",
+       "look": [
+        0,
+        0
+       ],
+       "hit": [
+        0,
+        -2,
+        0.5
+       ],
+       "reach": 9.3,
+       "power": 11,
+       "drift": [
+        0,
+        0.9,
+        -0.05
+       ],
+       "seed": 5,
+       "paint": "rainbow"
+      },
+      {
+       "kind": "crumbs",
+       "colors": [
+        [
+         255,
+         70,
+         90
+        ],
+        [
+         255,
+         170,
+         30
+        ],
+        [
+         90,
+         225,
+         70
+        ],
+        [
+         50,
+         180,
+         255
+        ],
+        [
+         190,
+         90,
+         255
+        ]
+       ],
+       "seed": 4,
+       "spots": [
+        [
+         14,
+         -20,
+         -5,
+         3.0
+        ],
+        [
+         -13.5,
+         -22,
+         -9.5,
+         3.1
+        ],
+        [
+         6,
+         -26,
+         -15,
+         2.4
+        ]
+       ]
+      }
+     ]
+    },
+    "hamster": {
+     "label": "Rainbow Hamster",
+     "items": [
+      {
+       "kind": "broken",
+       "name": "horizon_hamster",
+       "eyes_at": [
+        0,
+        -6,
+        5
+       ],
+       "size": 2.25,
+       "turn": -6,
+       "face": "happy",
+       "look": [
+        0,
+        0
+       ],
+       "hit": [
+        0,
+        -2,
+        1
+       ],
+       "reach": 8.8,
+       "power": 11,
+       "drift": [
+        0,
+        0.9,
+        -0.05
+       ],
+       "seed": 5,
+       "shape": 0.35,
+       "paint": "rainbow"
+      },
+      {
+       "kind": "crumbs",
+       "colors": [
+        [
+         255,
+         70,
+         90
+        ],
+        [
+         255,
+         170,
+         30
+        ],
+        [
+         90,
+         225,
+         70
+        ],
+        [
+         50,
+         180,
+         255
+        ],
+        [
+         190,
+         90,
+         255
+        ]
+       ],
+       "seed": 4,
+       "spots": [
+        [
+         14,
+         -20,
+         -5,
+         3.0
+        ],
+        [
+         -13.5,
+         -22,
+         -9.5,
+         3.1
+        ],
+        [
+         6,
+         -26,
+         -15,
+         2.4
+        ]
+       ]
+      }
+     ]
+    },
+    "axolotl": {
+     "label": "Rainbow Axolotl",
+     "items": [
+      {
+       "kind": "broken",
+       "name": "boba_axolotl",
+       "eyes_at": [
+        0,
+        -6,
+        5
+       ],
+       "size": 2.35,
+       "turn": -6,
+       "face": "happy",
+       "look": [
+        0,
+        0
+       ],
+       "hit": [
+        0,
+        -1,
+        3
+       ],
+       "reach": 8.5,
+       "power": 11,
+       "drift": [
+        0,
+        0.9,
+        -0.05
+       ],
+       "seed": 5,
+       "shape": 0.35,
+       "paint": "rainbow"
+      },
+      {
+       "kind": "crumbs",
+       "colors": [
+        [
+         255,
+         70,
+         90
+        ],
+        [
+         255,
+         170,
+         30
+        ],
+        [
+         90,
+         225,
+         70
+        ],
+        [
+         50,
+         180,
+         255
+        ],
+        [
+         190,
+         90,
+         255
+        ]
+       ],
+       "seed": 4,
+       "spots": [
+        [
+         14,
+         -20,
+         -5,
+         3.0
+        ],
+        [
+         -13.5,
+         -22,
+         -9.5,
+         3.1
+        ],
+        [
+         6,
+         -26,
+         -15,
+         2.4
+        ]
+       ]
+      }
+     ]
+    },
+    "dino": {
+     "label": "Rainbow Dino",
+     "items": [
+      {
+       "kind": "broken",
+       "name": "dozer_dino",
+       "eyes_at": [
+        0,
+        -6,
+        5
+       ],
+       "size": 2.2,
+       "turn": -6,
+       "face": "happy",
+       "look": [
+        0,
+        0
+       ],
+       "hit": [
+        0,
+        -2,
+        2
+       ],
+       "reach": 8,
+       "power": 11,
+       "drift": [
+        0,
+        0.9,
+        -0.05
+       ],
+       "seed": 5,
+       "shape": 0.35,
+       "paint": "rainbow"
+      },
+      {
+       "kind": "crumbs",
+       "colors": [
+        [
+         255,
+         70,
+         90
+        ],
+        [
+         255,
+         170,
+         30
+        ],
+        [
+         90,
+         225,
+         70
+        ],
+        [
+         50,
+         180,
+         255
+        ],
+        [
+         190,
+         90,
+         255
+        ]
+       ],
+       "seed": 4,
+       "spots": [
+        [
+         14,
+         -20,
+         -5,
+         3.0
+        ],
+        [
+         -13.5,
+         -22,
+         -9.5,
+         3.1
+        ],
+        [
+         6,
+         -26,
+         -15,
+         2.4
+        ]
+       ]
+      }
+     ]
+    },
+    "pinkaxolotl": {
+     "label": "Boba Axolotl",
+     "items": [
+      {
+       "kind": "broken",
+       "name": "boba_axolotl",
+       "eyes_at": [
+        0,
+        -6,
+        5
+       ],
+       "size": 2.35,
+       "turn": -6,
+       "face": "happy",
+       "look": [
+        0,
+        0
+       ],
+       "hit": [
+        0,
+        -1,
+        3
+       ],
+       "reach": 8.5,
+       "power": 11,
+       "drift": [
+        0,
+        0.9,
+        -0.05
+       ],
+       "seed": 5
+      },
+      {
+       "kind": "crumbs",
+       "colors": [
+        [
+         255,
+         70,
+         90
+        ],
+        [
+         255,
+         170,
+         30
+        ],
+        [
+         90,
+         225,
+         70
+        ],
+        [
+         50,
+         180,
+         255
+        ],
+        [
+         190,
+         90,
+         255
+        ]
+       ],
+       "seed": 4,
+       "spots": [
+        [
+         14,
+         -20,
+         -5,
+         3.0
+        ],
+        [
+         -13.5,
+         -22,
+         -9.5,
+         3.1
+        ],
+        [
+         6,
+         -26,
+         -15,
+         2.4
+        ]
+       ]
+      }
+     ]
+    },
+    "whitecat": {
+     "label": "Milk Cat",
+     "items": [
+      {
+       "kind": "broken",
+       "name": "milk_cat",
+       "eyes_at": [
+        0,
+        -6,
+        5
+       ],
+       "size": 2.35,
+       "turn": -6,
+       "face": "happy",
+       "look": [
+        0,
+        0
+       ],
+       "hit": [
+        0,
+        -1,
+        1.5
+       ],
+       "reach": 8.5,
+       "power": 11,
+       "drift": [
+        0,
+        0.9,
+        -0.05
+       ],
+       "seed": 5
+      },
+      {
+       "kind": "crumbs",
+       "colors": [
+        [
+         255,
+         70,
+         90
+        ],
+        [
+         255,
+         170,
+         30
+        ],
+        [
+         90,
+         225,
+         70
+        ],
+        [
+         50,
+         180,
+         255
+        ],
+        [
+         190,
+         90,
+         255
+        ]
+       ],
+       "seed": 4,
+       "spots": [
+        [
+         14,
+         -20,
+         -5,
+         3.0
+        ],
+        [
+         -13.5,
+         -22,
+         -9.5,
+         3.1
+        ],
+        [
+         6,
+         -26,
+         -15,
+         2.4
+        ]
+       ]
+      }
+     ]
+    },
+    "panda": {
+     "label": "Rainbow Panda",
+     "items": [
+      {
+       "kind": "broken",
+       "name": "ramen_panda",
+       "eyes_at": [
+        0,
+        -6,
+        5
+       ],
+       "size": 2.2,
+       "turn": -6,
+       "face": "happy",
+       "look": [
+        0,
+        0
+       ],
+       "hit": [
+        0,
+        -2,
+        2
+       ],
+       "reach": 7.5,
+       "power": 11,
+       "drift": [
+        0,
+        0.9,
+        -0.05
+       ],
+       "seed": 5,
+       "shape": 0.35,
+       "paint": "rainbow"
+      },
+      {
+       "kind": "crumbs",
+       "colors": [
+        [
+         255,
+         70,
+         90
+        ],
+        [
+         255,
+         170,
+         30
+        ],
+        [
+         90,
+         225,
+         70
+        ],
+        [
+         50,
+         180,
+         255
+        ],
+        [
+         190,
+         90,
+         255
+        ]
+       ],
+       "seed": 4,
+       "spots": [
+        [
+         14,
+         -20,
+         -5,
+         3.0
+        ],
+        [
+         -13.5,
+         -22,
+         -9.5,
+         3.1
+        ],
+        [
+         6,
+         -26,
+         -15,
+         2.4
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "hammer": {
+   "label": "Hammer",
+   "options": {
+    "h0": {
+     "label": "Starter",
+     "from": "uh-oh/hammer-h0"
+    },
+    "h2": {
+     "label": "Upgraded",
+     "from": "uh-oh/hammer-h2"
+    },
+    "h5": {
+     "label": "Best",
+     "from": "uh-oh/hammer-h5"
+    }
+   }
+  },
+  "coins": {
+   "label": "Loot",
+   "options": {
+    "coins": {
+     "label": "Coins",
+     "from": "boom/coins-coins"
+    }
+   }
+  }
+ },
+ "design": {
+  "bg": {
+   "color": "6a22e8",
+   "light": 0.35,
+   "rays": 0.5,
+   "room": 0.3,
+   "dots": 0.9,
+   "x": 512,
+   "y": 470,
+   "shade": 0.45
+  },
+  "burst": {
+   "show": true,
+   "color": "ffd21a",
+   "x": 512,
+   "y": 500,
+   "r": 540
+  },
+  "order": [
+   "coins",
+   "toy",
+   "hammer"
+  ],
+  "slots": {
+   "toy": {
+    "pick": "cat",
+    "x": -120,
+    "y": 145,
+    "size": 0.88,
+    "turn": -6,
+    "line": "ffffff",
+    "width": 16,
+    "gap": 7,
+    "pop": 0.15,
+    "glow": "ff5cf0"
+   },
+   "coins": {
+    "pick": "coins",
+    "x": 0,
+    "y": 0,
+    "size": 1,
+    "turn": 0,
+    "line": "ffffff",
+    "width": 0,
+    "gap": 8,
+    "pop": 0.1
+   },
+   "hammer": {
+    "turn": 0,
+    "line": "ffffff",
+    "width": 20,
+    "gap": 7,
+    "pop": 0.15,
+    "pick": "h0",
+    "x": 120,
+    "y": -110,
+    "size": 0.9
+   }
+  },
+  "words": {
+   "show": true,
+   "text": "SMASH",
+   "style": "yellow",
+   "size": 255,
+   "x": 512,
+   "y": 878,
+   "tilt": -3,
+   "move": {
+    "toy": [
+     -15,
+     -90,
+     0.85
+    ],
+    "hammer": [
+     -5,
+     -5,
+     0.9
+    ],
+    "coins": [
+     0,
+     -60,
+     1
+    ]
+   }
+  },
+  "glints": [
+   [
+    110,
+    330,
+    40
+   ]
+  ]
+ }
+}
