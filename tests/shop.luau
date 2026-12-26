@@ -549,6 +549,10 @@ do
 	menu("shop")
 	press("Section_coins")
 	buyNow("coins_2")
+	-- a player who has sold before: a brand new one is offered nothing (PopupDeals.early)
+	local me = Mock.require(server:FindFirstChild("Sessions")).all[player]
+	me.data.sold, me.dirty = true, true
+	Mock.step(0.6)
 	menu("upgrades")
 	press("Section_gear")
 	press("Card_magnet")

@@ -63,7 +63,6 @@ export type Session = {
 	sent: { [string]: any }, -- what the screen has been told so far (shared/StateDelta)
 	hinted: number,
 	hitAt: number?, -- os.clock() of their last hit on any toy (Features/Smash)
-	soldHere: boolean?, -- this walk up to the counter has sold (server/Sales)
 	coming: number?, -- how many smashed toys' parts are on their way to the bag (Pickup.all)
 	resting: { [string]: boolean }?, -- the weapons too weak for the hotbar, as last worked out (Snapshot)
 	strongest: string?, -- what to hold in place of one of them

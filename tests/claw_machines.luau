@@ -217,6 +217,10 @@ local function buyNext()
 end
 
 check(look() == "claw_common_1", "a new player starts at Common stage 1")
+-- with a sale behind them: a brand new player is offered nothing (PopupDeals.early)
+local me = Mock.require(server:FindFirstChild("Sessions")).all[player]
+me.data.sold, me.dirty = true, true
+Mock.step(0.6)
 buyNext()
 Mock.step(0.5)
 check(look() == "claw_common_1" and not cubes() and claw.last.state.coins == 20, "too few coins buy nothing")
