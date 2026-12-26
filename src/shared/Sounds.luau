@@ -149,7 +149,7 @@ Sounds.Groups = {
 	{ id = "smash", name = "SMASHING", icon = "hammer", list = {
 		{ id = "swing", name = "Tool swing", about = "Hammer, bat and nunchucks cutting the air", old = {}, volume = 0.45 },
 		{ id = "swing_light", name = "Nunchucks swing", about = "Quicker and lighter than the hammer's", old = {}, stand = { "swing" }, volume = 0.45 },
-		{ id = "team_hit", name = "Hit together", about = "Two players' blows land at once", old = {}, stand = { "news_good", 1.35 }, volume = 0.35 },
+		{ id = "team_hit", name = "Hit together", about = "Two players' blows land at once", old = {}, stand = { "news_good", 1.35 }, volume = 0.42 },
 		{ id = "punch_air", name = "Punch thrown", about = "A puff of air before the hit", old = {}, volume = 0.3 },
 		{ id = "weapon_out", name = "Weapon taken out", about = "A knock of its handle", old = {}, volume = 0.4 },
 		{ id = "hit_hammer", name = "Hammer hit", about = "The hammer lands on a toy", old = { { "smash", 0.65 } }, volume = 1, under = { 0.6, 0.6 } },
