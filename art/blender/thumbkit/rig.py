@@ -155,6 +155,9 @@ def apply(P, rig):
         world = Matrix.Translation(P.P[name]) @ P.R[name].to_4x4() @ Matrix.Translation(-J[name])
         pb.matrix = world @ pb.bone.matrix_local
         bpy.context.view_layer.update()
+    for name in ("LeftLowerArm", "RightLowerArm", "LeftLowerLeg", "RightLowerLeg"):
+        rig.pose.bones[name].scale = (.975, 1, .975)  # a bent limb's halves overlap; equal widths flicker into stripes
+    bpy.context.view_layer.update()
 
 
 def grow_head(rig, factor):

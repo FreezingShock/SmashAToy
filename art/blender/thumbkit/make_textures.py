@@ -190,10 +190,15 @@ def jackets_from_red(library):
 def shirt_and_tie(im):
     """A white shirt and a red tie where the tee was, a gold pin on the lapel."""
     px = np.array(im)
-    area = px[215:602, 98:297]
-    r, g, b = (area[..., i].astype(int) for i in range(3))
-    tee = ~((r < 90) & (g < 90) & (b < 100)) & ~(np.abs(area[..., :3].astype(int) - [234, 184, 146]).sum(-1) < 45)
-    area[tee] = (244, 246, 252, 255)
+    front = px[215:602, 0:396]
+    rgb = front[..., :3].astype(int)
+    y, x = np.mgrid[215:602, 0:396]
+    skin = (np.abs(rgb - [234, 184, 146]).sum(-1) < 45) & (y < 246)  # the neck
+    front[~skin & (rgb.min(-1) > 110)] = (*JACKETS["suit"], 255)  # the old jacket's pale collar and pins
+    half = np.interp(y, [215, 602], [78, 104])  # a clean opening, a little wider at the belt
+    inside = (np.abs(x - 197) < half) & ~skin
+    front[inside] = (244, 246, 252, 255)
+    front[(np.abs(np.abs(x - 197) - half) < 4) & ~skin] = (16, 18, 30, 255)  # the lapel's edge
     im.paste(Image.fromarray(px))
     d = ImageDraw.Draw(im)
     d.polygon([(178, 236), (216, 236), (210, 268), (184, 268)], fill=(168, 14, 30, 255))

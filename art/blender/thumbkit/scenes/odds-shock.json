@@ -20,7 +20,7 @@
     230
    ],
    "amount": 0.85,
-   "level": 1.0
+   "level": 1.12
   },
   "edge": 0.35,
   "rays": [
@@ -105,6 +105,6 @@
   ],
   "front": []
  },
- "lights": 0.78,
+ "lights": 0.68,
  "light": "punchy"
 }

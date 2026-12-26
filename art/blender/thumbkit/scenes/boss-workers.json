@@ -20,7 +20,7 @@
     200
    ],
    "amount": 0.85,
-   "level": 0.9
+   "level": 1.01
   },
   "edge": 0.35,
   "glow": [
@@ -38,7 +38,7 @@
   ]
  },
  "light": "punchy",
- "lights": 0.78,
+ "lights": 0.68,
  "camera": {
   "target": [
    0,
