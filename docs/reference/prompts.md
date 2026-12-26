@@ -47,7 +47,7 @@ The SHOP's cards, in the shape of a small card: the picture on a starburst tile 
 
 ## A sign that becomes the card
 
-`PromptSign` (words) on a card's lead prompt puts a sign there instead of the beacon: the card itself, rolled up to its header. It is small from afar, widens within 24 studs for a plate (`PromptSignTag`, "7 LEFT"), and unrolls into the card in reach (Nate: "expand seamlessly into the prompt"). With `PromptSignStays` the words stay as the open card's title; without it the card shows its own name. The sell stands use it, written per player by `src/client/SellSign.luau`. Its color and icon may change while it is up. Preview: `tools/ui-preview/sell_sign`.
+`PromptSign` (words) on a card's lead prompt puts a sign there instead of the beacon: the card itself, rolled up to its header. It is small from afar, widens within 24 studs for a plate (`PromptSignTag`, "7 LEFT"), and unrolls into the card in reach (Nate: "expand seamlessly into the prompt"). With `PromptSignStays` the words stay as the open card's title; without it the card shows its own name. The sell stands use it, written per player by `src/client/SellSign.luau`. Its color and icon may change while it is up; when the words go, an open card stays until it closes, then the beacon is back. Preview: `tools/ui-preview/sell_sign`.
 
 ## Several prompts, one card
 

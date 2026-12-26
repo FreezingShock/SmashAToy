@@ -11,29 +11,27 @@ InstantSell.Leave = 12 -- this far away again before the next walk up sells
 export type View = {
 	on: boolean, -- walking up sells now
 	left: number?, -- free ones left; nil with the pass
-	taught: boolean, -- has sold by hand since the free ones ran out
 }
 
 -- `used` is how many free ones are gone. `unsure`: Roblox could not say whether the pass is theirs, so a sale is
 -- given instead of taken from the free ones, or from someone who paid.
-function InstantSell.view(used: number, owned: boolean, read: boolean, unsure: boolean, byHand: boolean): View
+function InstantSell.view(used: number, owned: boolean, read: boolean, unsure: boolean): View
 	local left = math.max(0, InstantSell.Free - used)
 	if owned or unsure then
-		return { on = true, taught = true }
+		return { on = true }
 	elseif not read then
-		return { on = left > 0, taught = true } -- a moment after joining: no count yet that might be wrong
+		return { on = left > 0 } -- a moment after joining: no count yet that might be wrong
 	end
-	return { on = left > 0, left = left, taught = byHand }
+	return { on = left > 0, left = left }
 end
 
--- what the sign over the stand says, and whether it stays the card's title once the card has opened
-function InstantSell.sign(view: View, press: string): (string, string?, boolean)
-	if view.on then
-		return "SELL INSTANTLY!", if view.left then `{view.left} LEFT` else nil, true
-	elseif not view.taught then
-		return press, nil, true
+-- What the sign over the stand says, and its plate. Nil while walking up sells nothing: then there is no sign, and the
+-- stand looks as if there were no Sell Instantly at all (Nate: "go back to the old gold").
+function InstantSell.sign(view: View): (string?, string?)
+	if not view.on then
+		return nil, nil
 	end
-	return "SELL", nil, false
+	return "SELL INSTANTLY!", if view.left then `{view.left} LEFT` else nil
 end
 
 -- under the coins of a sale that nobody pressed for

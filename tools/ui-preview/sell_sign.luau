@@ -1,7 +1,7 @@
 -- lune run tools/ui-preview/sell_sign <out folder> [phone]     then: node tools/ui-preview/world.mjs <out>/world.json <out>
 -- and node tools/ui-preview/render.mjs <out>/ui.json <out>/ui "" <out> 1, which lays the screen over the places (W=844 H=390
 -- in front of the first for a phone). The sign over the sell stand (client/SellSign) from across the Arcade to right at it:
--- with free instant sells left, unrolling, with the pass, when they have just run out, and plain.
+-- with free instant sells left, unrolling, with the pass, when they have just run out, and the gold card after that.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -58,7 +58,7 @@ local function shoot(name: string, studs: number, seconds: number, inReach: bool
 	local key = if phone then name .. "-phone" else name
 	local screen = write.gui(screenRoot)
 	for _, view in game.gui:GetChildren() do
-		if view.Name == "Prompt" and view.Adornee == point and view.Card.Visible then
+		if view.Name == "Prompt" and view.Adornee == point then
 			local at = Camera.CFrame:PointToObjectSpace(point.Position + view.StudsOffsetWorldSpace)
 			local x, y = size.X / 2 + at.X / -at.Z * size.Y / TALL, size.Y / 2 - at.Y / -at.Z * size.Y / TALL
 			local spot = Mock.Instance.new("Frame")
@@ -76,8 +76,8 @@ local function shoot(name: string, studs: number, seconds: number, inReach: bool
 	local at = write.round({ Camera.CFrame:GetComponents() })
 	table.insert(spots, { name = key, from = at, to = at, fov = 70, view = { size.X, size.Y } })
 end
-local function set(used: number, pass: boolean, taught: boolean)
-	session.data.instantSells, session.data.soldByHand = used, taught
+local function set(used: number, pass: boolean)
+	session.data.instantSells = used
 	session.passes.sell_instantly = pass or nil
 	session.dirty = true
 	Mock.step(0.4)
@@ -85,12 +85,12 @@ end
 
 session.data.offered.sell_instantly = nil
 Mock.step(8, 0.1) -- the welcome is over
-set(3, false, false)
+set(3, false)
 shoot("1-far", 36, 1.5, false, -30)
 shoot("2-middle", 20, 1.5, false)
 shoot("3-opening", 8.5, 0.18, true)
 shoot("4-near", 7, 1.5, true)
-set(10, false, false)
+set(10, false)
 shoot("5-used-up", 20, 3, false)
 Mock.step(0.5)
 Hud.closePanel()
@@ -100,11 +100,9 @@ for _, button in game.gui:GetDescendants() do
 		button.Activated:Fire()
 	end
 end
-shoot("5b-press", 20, 1.5, false)
-set(10, false, true)
 shoot("6-plain", 20, 1.5, false)
 shoot("7-plain-near", 7, 1.5, true)
-set(10, true, true)
+set(10, true)
 shoot("8-pass-near", 7, 1.5, true)
 fs.writeDir(folder)
 fs.writeFile(folder .. "/ui.json", serde.encode("json", { images = images, screens = screens }))

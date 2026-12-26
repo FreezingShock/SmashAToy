@@ -32,8 +32,8 @@ PromptStyles.Presets = {
 	chute = { face = "lime", icon = "worker_ticket", notice = 26, beaconLift = 0 },
 	-- no beacon: the stand has its own arrow, and a beacon would cover the stage
 	machine = { face = "lime", icon = "up", notice = 0 },
-	-- its beacon is a sign that unfolds into the card (PromptSign), seen from across the room
-	sell = { face = "yellow", icon = "bag", notice = 48, lift = 2.2, beaconLift = 4 },
+	-- while walking up sells it is a green sign instead (client/SellSign)
+	sell = { face = "yellow", icon = "bag" },
 	-- a toy on the collection cabinet: fifty of them, so no beacons
 	collection = { face = "violet", icon = "book", notice = 0, lift = 1.6 },
 	blueprint = { face = "cyan", icon = "blueprint", notice = 22, lift = 3 },
