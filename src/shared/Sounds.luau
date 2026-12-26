@@ -174,7 +174,7 @@ Sounds.Groups = {
 		{ id = "core_grab", name = "Core picked up", about = "It reaches the bag", old = {}, stand = { "coin_total" }, volume = 0.7 },
 		{ id = "finish_boom", name = "Finishing blow", about = "Under the slow motion", old = {}, stand = { "core", 0.45 }, volume = 1 },
 		{ id = "parts_land", name = "Parts land", about = "Once for each hit, however many fall", old = {}, stand = { "up_cubes" }, volume = 0.35 },
-		{ id = "parts_pile", name = "Parts pile up", about = "Loose parts gather into one", old = {}, volume = 0.3 },
+		{ id = "parts_pile", name = "Parts pile up", about = "Loose parts gather into one", old = {}, stand = { "up_cubes", 0.7 }, volume = 0.3 },
 	} },
 	{ id = "weapons", name = "WEAPONS", icon = "rocket", list = {
 		{ id = "blaster_fire", name = "Marble Blaster fires", about = "", old = { { "smash", 1.3 }, { "smash", 0.45, 0.02 } }, volume = 0.9 },

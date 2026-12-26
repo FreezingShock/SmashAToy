@@ -154,11 +154,11 @@ function Drift.open(setup: Setup)
 	live.folder.Name = "ClawDice"
 	live.folder.Parent = Workspace
 	live.slots, live.said = {}, {}
-	-- one row along the bottom, above the line of help, centred unless the SKIP button is in the way.
+	-- one row along the bottom, its name tags clear of the line of help (Controls.hint), centred unless the SKIP button is in the way.
 	-- The title stands to its left, or above it when many dice leave no room
 	local view = Workspace.CurrentCamera.ViewportSize / scale
 	local wide = count * (size + gap) - gap
-	local row = Vector2.new(math.min(view.X / 2, view.X - (if compact then 140 else 250) - wide / 2), view.Y - (if compact then 66 else 114) - size / 2)
+	local row = Vector2.new(math.min(view.X / 2, view.X - (if compact then 140 else 250) - wide / 2), view.Y - (if compact then 82 else 132) - size / 2)
 	local left = row.X - wide / 2
 	local above = left < (if compact then 145 else 260)
 	local title = Ui.clear({ Name = "Title", AnchorPoint = if above then Vector2.new(0, 1) else Vector2.new(1, 0.5), Size = UDim2.fromOffset(if compact then 120 else 210, if compact then 34 else 56),

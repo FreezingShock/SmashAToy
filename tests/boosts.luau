@@ -109,6 +109,10 @@ local two = Boosts.new(phone, small, true)
 two.sync({ store = store })
 local first = phone:FindFirstChild("Use_confetti", true)
 check(first.Position.X.Offset == -(small.width + small.gap) and first.Position.Y.Offset == 0, "a third card starts a second column on a phone")
+two.aside(true) -- a pop-up lies over the second column
+check(not first.Parent.Visible and phone:FindFirstChild("Use_nuke", true).Parent == phone, "only the columns after the first step aside")
+two.aside(false)
+check(first.Parent.Visible, "the second column comes back")
 store = { boosts = { power = 900, luck = 1 }, full = { power = 1800, luck = 1800 } }
 row.sync({ store = store })
 -- it counts down between states, and painting the same state again does not start over

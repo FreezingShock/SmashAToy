@@ -41,7 +41,7 @@ export type Actions = {
 	home: () -> (), -- back to the player's room
 	open: (window: string, focus: { tab: string, item: string }?) -> (),
 	play: () -> (), -- a turn on the claw, standing at it
-	opened: (() -> ())?, -- the drawer has opened
+	opened: ((on: boolean) -> ())?, -- the drawer has opened or shut
 }
 
 export type Quest = {
@@ -52,6 +52,7 @@ export type Quest = {
 	aside: (on: boolean) -> (), -- the road tucks away for a phone's open chat; the saved choice stays
 	close: () -> (),
 	drawerTop: () -> number?, -- where the open drawer begins, down from the top of the screen
+	roadTop: () -> number?, -- the same for the road, while it shows
 }
 
 local function plain(label: TextLabel)
@@ -349,8 +350,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			Anim.hide(drawer)
 		end
 		placeRoad()
-		if on and actions.opened then
-			actions.opened()
+		if actions.opened then
+			actions.opened(on)
 		end
 		for _, child in root:GetChildren() do
 			if child.Name == "Done" then -- two can be up at once
@@ -560,6 +561,10 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		drawerTop = function(): number?
 			local hint = layout.hint
 			return if open then layout.screen.h - hint.bottom - hint.height - 16 - drawerHeight else nil
+		end,
+		roadTop = function(): number?
+			local hint = layout.hint
+			return if roadUp and not open then layout.screen.h - hint.bottom - hint.height - rise else nil
 		end,
 	}
 end

@@ -42,7 +42,7 @@ for key, upgrade in Economy.Upgrades do
 	costs[key] = { level = 0, max = #upgrade.cost, cost = upgrade.cost[1] }
 end
 local state = { coins = 18358, bagValue = 312, toyBonus = 0, bagVoxels = 60, capacity = stats.bag, tier = 5, upgrades = costs, stats = stats, tiers = {},
-	bag = 3, bags = 3, stash = {}, stashMax = 9, tools = {}, diceKind = 1, diceWorn = 1, diceCount = 3, plot = 1, expansion = 0, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3,
+	clawStage = 1, bag = 3, bags = 3, stash = {}, stashMax = 9, tools = {}, diceKind = 1, diceWorn = 1, diceCount = 3, plot = 1, expansion = 0, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3,
 	keepers = {}, workers = {}, crew = {}, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, loose = 0, playing = false, toy = nil,
 	store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false } }
 for i, info in Economy.ToyTiers do

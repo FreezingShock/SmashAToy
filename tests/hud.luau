@@ -52,6 +52,8 @@ for _, view in {
 	-- the sprint bar's touch area may reach a little above its picture
 	local over = math.max(0, HudLayout.reach(l) - l.sprint.height) / 2
 	check(not view[3] or h - l.sprint.bottom - l.sprint.height - over >= column, `{at}: counts under the sprint bar`)
+	-- a phone's cards past the first column step aside for a pop-up instead (Boosts.aside)
+	check(w - boost.right - boost.width >= (w + l.pop.bannerWidth) / 2 or l.compact, `{at}: a banner lies over the boost cards`)
 	check(boost.top + tall <= h - l.bar.bottom - l.bar.height - 8, `{at}: boost cards reach the bottom`)
 	check(dock.top * l.factor >= 56, `{at}: menu tray under Roblox's buttons`)
 	check(dock.top + dock.height <= h - l.toolName.bottom - l.toolName.height - 8, `{at}: menu tray reaches the bottom`)

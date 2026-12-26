@@ -24,6 +24,7 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 ## Lessons
 
 - A click always shows something.
+- 2026-12-26: every toy is mostly plastic by volume, so what a hit sounds or looks like comes from the voxels it took off (`ToyStyle.breaks`), never from the toy.
 - R6 adds elbow angles: keep a punch's elbow low at the hit.
 - Before posing a body or placing a hit's burst, read [posing](../reference/posing.md).
 - Attacks near the toy aim themselves (client/AutoAim). Big toys score aims on 2x2x2 blocks (voxels cost 28 ms).
@@ -36,7 +37,6 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 
 ## Gaps
 
-- Glass, rubber, metal: no own breaking yet.
 - Only shared-face toys change eyes.
 - A stored half-smashed toy is cut from the top.
 

@@ -354,11 +354,10 @@ function Voxels.merge(data: any)
 		end
 	end
 	if joined > 0 then
-		click("up_cubes", 0.7)
+		if own then
+			Fx.play("parts_pile")
+		end
 		sorted = 0
-	end
-	if own and joined > 0 then
-		Fx.play("parts_pile")
 	end
 end
 

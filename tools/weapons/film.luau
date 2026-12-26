@@ -51,6 +51,7 @@ end
 -- a plain avatar ----------------------------------------------------------------
 local player = Mock.Instance.new("Player")
 rawget(player, "_props").UserId = 9
+rawget(player, "_props").Name, rawget(player, "_props").DisplayName = "Player", "Player"
 local character = Mock.Instance.new("Model", Mock.workspace)
 player.Character = character
 player.Parent = Mock.game:GetService("Players")
@@ -193,7 +194,8 @@ if hudOut then
 	Hud.init(function() end, function() end)
 	local data = Rules.newData()
 	state = { coins = 6200, bagValue = 312, sellRate = 1.5, toyBonus = 0, bagVoxels = 60, capacity = 330, tier = 1, upgrades = {}, stats = {}, tiers = {},
-		bag = 3, bags = 3, stash = {}, stashMax = 9, tools = {}, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3,
+		bag = 3, bags = 3, stash = {}, stashMax = 9, tools = {}, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3, plot = 1, expansion = 0, clawStage = 1,
+		keepers = {}, workers = {}, crew = {}, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4,
 		workers = {}, resting = {}, loose = 0, playing = false, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false } }
 	for key, upgrade in Economy.Upgrades do
 		state.stats[key] = Rules.stat(data, Economy, key)
