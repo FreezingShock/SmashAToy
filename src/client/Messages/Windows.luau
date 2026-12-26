@@ -12,6 +12,7 @@ local Deals = require(Client.Deals)
 local GearStands = require(Client.GearStands)
 local Plays = require(Client.Plays)
 local UpgradeCard = require(Client.UpgradeCard)
+local WorkerSigns = require(Client.WorkerSigns)
 local UpgradeStand = require(Client.UpgradeStand)
 local Hud = require(Client.Hud)
 local KeeperShow = require(Client.KeeperShow)
@@ -49,6 +50,7 @@ return {
 			SellSign.setState(data)
 		end
 		UpgradeCard.setState(data)
+		WorkerSigns.setState(data)
 		UpgradeStand.setState(data)
 		KeeperShow.setState(data)
 		Voxels.setState(data)
@@ -98,9 +100,11 @@ return {
 		Hud.open("upgrades", { tab = "tools", item = data and data.item })
 	end,
 	toast = function(data)
-		Hud.toast(data.text, data.tone, data.info)
-		-- the pop-up goes by; the chat keeps what everyone was told
 		local line = data.info and ChatNews.FromPopups[data.info.kind]
+		-- someone else's lucky win is the chat's news alone; the rest pop up, and the chat keeps what everyone was told
+		if line ~= "lucky" then
+			Hud.toast(data.text, data.tone, data.info)
+		end
 		if line then
 			Chat.news(line, data.text)
 		end

@@ -790,10 +790,13 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 	local prompt, style = view.prompt, view.style
 	local body, sign = view.body, view.sign
 	local before = body.open
-	if sign then
+	local signs = prompt:GetAttribute("PromptSign") ~= nil -- what it said may end while it is up: then it leaves as any card
+	if sign and (signs or wantOpen) then
 		-- far off or gone it folds up first where it stands
 		fold(view, sign, dt, wantOpen, away)
-		wantOpen, wantNear = wantOpen or wantNear, false
+		if signs then
+			wantOpen, wantNear = wantOpen or wantNear, false
+		end
 	end
 	PromptBody.step(body, dt, wantOpen, 0, -100 * stackIndex(prompt) + clearOfHud(view, style.lift), view.holding ~= nil)
 	view.near = math.clamp(view.near + if wantNear then dt / 0.35 else -dt / 0.22, 0, 1)
@@ -825,7 +828,7 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		local rim = rimOf(prompt, style, faceName)
 		-- a plate beside the name: the machine's rarity in front of it, or a custom label behind it
 		local rarity, label = prompt:GetAttribute("PromptRarity"), prompt:GetAttribute("PromptLabel")
-		local signed = sign ~= nil and (prompt:GetAttribute("PromptSignStays") == true or sign.open < 0.5)
+		local signed = sign ~= nil and signs and (prompt:GetAttribute("PromptSignStays") == true or sign.open < 0.5)
 		if signed then
 			rarity = nil -- the sign's words and plate are up (fold)
 		elseif rarity then
@@ -957,6 +960,18 @@ end
 -- true on the player's own things: not another player's room, nor an empty one
 function Prompts.mine(prompt: ProximityPrompt): boolean
 	return ownership(prompt) == "mine"
+end
+
+-- true while some other prompt of the game's reaches `at`: a tag that follows a walking worker
+-- (client/WorkerSigns) steps aside then, or it would take that prompt's key
+function Prompts.reaching(at: Vector3): boolean
+	for prompt in tracked do
+		local position = prompt.Enabled and positionOf(prompt)
+		if position and (position - at).Magnitude <= prompt.MaxActivationDistance + 1 and ownership(prompt) == "mine" then
+			return true
+		end
+	end
+	return false
 end
 
 -- true while a machine's upgrade card is in reach: it has the gamepad's Y
@@ -1092,7 +1107,10 @@ function Prompts.update(dt: number, quiet: boolean)
 	end
 	-- A nearer beacon draws over a farther card, and no billboard can be told to stay in front, so
 	-- there are no beacons while any card is up (an upgrade card's prompt is offered too).
-	local reading = next(offered) ~= nil
+	local reading = false
+	for prompt in offered do
+		reading = reading or prompt:GetAttribute("OwnTag") ~= true
+	end
 
 	local wantNear, away = {}, {}
 	for _, entry in nearby do
@@ -1112,7 +1130,10 @@ function Prompts.update(dt: number, quiet: boolean)
 	settleKeys()
 	for prompt, view in views do
 		-- a row that streamed in after its card was built: build it again with both
-		if view.body.age - view.painted >= REPAINT and (#view.rows ~= #membersOf(prompt) or (view.sign ~= nil) ~= (prompt:GetAttribute("PromptSign") ~= nil)) then
+		-- and one that became a sign; one that no longer is stays until it has closed, so it doesn't blink in your face
+		local signs = prompt:GetAttribute("PromptSign") ~= nil
+		local ended = view.sign ~= nil and not signs and view.body.open <= 0
+		if ended or (signs and not view.sign) or (view.body.age - view.painted >= REPAINT and #view.rows ~= #membersOf(prompt)) then
 			drop(prompt)
 			if shownIn(view) then
 				build(leadOf(view.rows[1].prompt))
@@ -1186,8 +1207,14 @@ function Prompts.init(triggered: (() -> ())?)
 			return
 		end
 		offered[prompt] = true
-		if prompt:GetAttribute("UpgradeCard") then
-			return -- UpgradeCard draws these
+		if prompt:GetAttribute("OwnTag") then
+			-- it goes with the worker it is on, and Roblox does not always say that it has
+			prompt.Destroying:Once(function()
+				offered[prompt] = nil
+			end)
+		end
+		if prompt:GetAttribute("UpgradeCard") or prompt:GetAttribute("OwnTag") then
+			return -- UpgradeCard and WorkerSigns draw these
 		end
 		if prompt.Style ~= Enum.ProximityPromptStyle.Custom then
 			return

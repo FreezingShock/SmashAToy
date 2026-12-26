@@ -48,7 +48,7 @@ function Snapshot.send(session: Session)
 	end
 	local waiting = Codex.waiting(data, book)
 	if waiting > session.waiting then
-		toast(session.player, "Set reward ready! Claim it in your BOOK.", "good", { kind = "reward" })
+		toast(session.player, "Claim it in your BOOK", "good", { kind = "reward" })
 	end
 	session.waiting = waiting
 	local stats, costs = {}, {}

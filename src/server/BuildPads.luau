@@ -45,7 +45,7 @@ function BuildPads.buy(session: Session, id: string): boolean
 	end
 	-- only a new station takes someone on, and one for the place it adds: the rest stay as the player left them
 	for _, worker in Workers.fillStations(data, Workers.places(data) - places) do
-		Sessions.toast(session.player, `{worker.name} started work at your new station!`, "good", { kind = "crewJoined" })
+		Sessions.toast(session.player, `{worker.name} is at work`, "good", { kind = "crewJoined" })
 	end
 	Room.refresh(session) -- also tells the clients
 	session.dirty = true

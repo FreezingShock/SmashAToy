@@ -234,6 +234,7 @@ do
 			prompt:SetAttribute("PromptSign", words)
 			prompt:SetAttribute("PromptSignTag", tag)
 			prompt:SetAttribute("PromptSignStays", stays)
+			prompt:SetAttribute("PromptNotice", if words then 48 else nil)
 		end
 	end
 	local function to(studs: number)
@@ -263,12 +264,38 @@ do
 	service.PromptHidden:Fire(sell)
 	Mock.step(1)
 	check(folded.Size.Y.Offset == far.Y.Offset and not folded.Face.Visible, "and rolls up again")
-	-- nothing instant left: it promises nothing, and opens as Penny's card
-	sign("SELL", nil, false)
-	rootPart.CFrame = CF.new(point.Position + V.new(0, 0, 5))
+	-- the last instant sale happens with the card open: it stays, as Penny's gold card, and closes as one
+	to(5)
+	service.PromptShown:Fire(sell, roblox.Enum.ProximityPromptInputType.Keyboard)
+	service.PromptShown:Fire(talk, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(1)
+	local green = cards()[1].Card
+	local lime = green.Heading.Title.Text
+	sign(nil, nil, nil)
+	for _ = 1, 30 do
+		Mock.step(1 / 60, 1 / 60)
+		check(#cards() == 1 and cards()[1].Card == green and green.Visible, "the card doesn't blink away")
+	end
+	check(lime == "SELL INSTANTLY!" and green.Heading.Title.Text == "PENNY", "and is Penny's again")
+	service.PromptHidden:Fire(talk)
+	service.PromptHidden:Fire(sell)
+	to(5)
+	service.PromptShown:Fire(sell, roblox.Enum.ProximityPromptInputType.Keyboard)
+	service.PromptShown:Fire(talk, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(1)
+	sign("SELL INSTANTLY!", nil, true) -- the pass is bought right at the stand
+	Mock.step(1)
+	check(#cards() == 1 and cards()[1].Card.Heading.Title.Text == "SELL INSTANTLY!" and cards()[1].Card.Face2.Visible, "bought at the stand, the open card is the new one")
+	sign(nil, nil, nil)
 	Mock.step(0.5)
-	check(#cards() == 1, "one sign for the two")
-	check(cards()[1].Card.Heading.Title.Text == "SELL" and not cards()[1].Card.Heading.Plate.Visible, "plain SELL")
+	service.PromptHidden:Fire(talk)
+	service.PromptHidden:Fire(sell)
+	-- without a sign: the small beacon, and none from across the room
+	to(5)
+	check(#cards() == 1 and cards()[1].Beacon.Visible and not cards()[1].Card.Visible, "a beacon again, not a sign")
+	to(44)
+	check(#cards() == 0, "nothing from afar")
+	to(5)
 	service.PromptShown:Fire(sell, roblox.Enum.ProximityPromptInputType.Keyboard)
 	service.PromptShown:Fire(talk, roblox.Enum.ProximityPromptInputType.Keyboard)
 	Mock.step(0.8)

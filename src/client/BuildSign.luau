@@ -26,12 +26,13 @@ BuildSign.Wide = WIDE
 local FULL, OPEN, SPARE = 15, 34, 3
 local MOVE = 0.28 -- seconds a sign takes to grow or shrink between two of them
 
--- the stage for a distance; `now` is the one it is in, which holds on a little past its edge
-function BuildSign.stageAt(distance: number, now: number): number
-	if distance < FULL + (if now == 3 then SPARE else 0) then
+-- the stage for a distance; `now` is the one it is in, which holds on a little past its edge. Other signs
+-- in stages (client/WorkerSigns) pass their own `full` and `open` distances
+function BuildSign.stageAt(distance: number, now: number, full: number?, open: number?): number
+	if distance < (full or FULL) + (if now == 3 then SPARE else 0) then
 		return 3
 	end
-	return if distance < OPEN + (if now >= 2 then SPARE else 0) then 2 else 1
+	return if distance < (open or OPEN) + (if now >= 2 then SPARE else 0) then 2 else 1
 end
 
 local function percent(share: number): string

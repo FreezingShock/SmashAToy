@@ -180,7 +180,7 @@ end
 -- whether there is a place for one more toy; tells the player when there is not
 function ClawGame.room(session: any): boolean
 	if session.pad and #session.data.stash >= Rules.StashMax then
-		host.toast(session.player, "Smash a toy to make room.", "warn", { kind = "shelfFull" })
+		host.toast(session.player, "Smash a toy first", "warn", { kind = "shelfFull" })
 		return false
 	end
 	return true
@@ -307,7 +307,7 @@ function ClawGame.play(session: any, tier: any)
 		return
 	end
 	if session.data.coins < fee then
-		host.toast(session.player, "To play, you still need", "warn", { kind = "broke", amount = math.ceil(fee - session.data.coins) })
+		host.toast(session.player, "You need", "warn", { kind = "broke", amount = math.ceil(fee - session.data.coins) })
 		return
 	end
 	local free = tier == 1 and fee == 0 and not ticket
@@ -375,7 +375,7 @@ end
 function ClawGame.alongside(session: any, prize: { id: string, trait: string?, size: string? }, mult: number, why: string)
 	local data, toy = session.data, host.toys[prize.id]
 	if #data.stash >= Rules.StashMax then
-		host.toast(session.player, "A second toy came along, but there was no room for it.", "warn", { kind = "shelfFull" })
+		host.toast(session.player, "No room for a second toy", "warn", { kind = "shelfFull" })
 		return
 	end
 	Rules.recordWin(data, toy.id, if prize.trait or prize.size then Traits.key(prize.trait, prize.size) else nil)
@@ -489,7 +489,7 @@ local function finish(session: any, round: Round, index: number, prize: Claw.Pri
 	ClawGame.award(session, won, { grade = grade, golden = round.golden })
 	ClawGame.shout(session, round.dice :: Drift.Set, round.cards, won.toy, won.trait)
 	if round.lucky then
-		host.toast(session.player, "Lucky Ticket! That one is still yours.", "good")
+		host.toast(session.player, "Lucky Ticket! Still yours", "good")
 	end
 	local tier, stage = levelOf(session, round.free)
 	local draw, luck = draws(session, tier, stage, false)
@@ -686,7 +686,7 @@ function ClawGame.refuse(session: any)
 	local round: Round? = session.game
 	if round and round.phase == "aim" then
 		ClawGame.cancel(session)
-		host.toast(session.player, "Your claw machine is still loading. Nothing was charged, try again in a moment.", "warn", { kind = "claw" })
+		host.toast(session.player, "Still loading. Nothing charged", "warn", { kind = "claw" })
 	end
 end
 
