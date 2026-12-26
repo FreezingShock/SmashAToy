@@ -118,7 +118,7 @@ end
 -- a price for a button's small plate: millions and hundreds of thousands are cut short, rounded up so
 -- the plate never says less than it costs (the big price above has every figure)
 function Ui.short(price: number): string
-	for _, step in { { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
+	for _, step in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
 		local size = step[1] :: number
 		if price >= size and price >= 1e5 then
 			local tenths = math.ceil(price / size * 10)

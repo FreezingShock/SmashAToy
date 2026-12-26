@@ -1,4 +1,4 @@
-"""One toy for each rarity past Divine (Astral to Singularity). Original designs, in the Toybox Chunk
+"""The first toys past Divine. Original designs, in the Toybox Chunk
 style (docs/reference/toy-style.md). The Core sits inside each body; the big props around it fall."""
 import math
 from voxlib import Vox
@@ -121,72 +121,4 @@ def trench_turtle():
     return surprise(v, "neoncyan", "neonviolet", "sky")
 
 
-def orbit_elephant():
-    v = Vox("orbit_elephant", "Orbit Elephant", "Cosmic", 22, 24, 20).plinth(1, 1, 20, 18)
-    v.use("navy", "dusk", "blue", "lilac", "purple", "pink", "blush", "white", "cream", "ink", "gold", "neoncyan", "neonpink", "neonyellow", "gemblue")
-    v.rbox(2, 1, 2, 19, 2, 17, "navy", r=4)
-    for x, z in ((3, 5), (6, 3), (16, 3), (18, 8), (4, 14), (15, 16), (9, 2)):
-        v.put(x, 2, z, "neoncyan")
-    # legs and round body with a saddle
-    for z in (11, 15):
-        v.box(6, 3, z, 8, 6, z + 2, "lilac", mx=True).box(6, 3, z, 8, 3, z + 2, "white", mx=True)
-    v.rbox(5, 6, 11, 16, 13, 18, "lilac", r=3.2)
-    v.box(10, 12, 10, 11, 13, 10, "lilac")
-    v.box(5, 11, 11, 16, 13, 15, "purple", only="lilac")
-    v.box(5, 10, 11, 16, 10, 15, "gold", only="lilac")
-    # head, ears and a raised trunk
-    v.rbox(6, 8, 3, 15, 16, 9, "lilac", r=2.8)
-    v.rbox(1, 9, 6, 5, 16, 7, "pink", r=1.6, mx=True)
-    v.box(2, 11, 5, 3, 14, 5, "blush", mx=True)
-    v.face(7, 12, blush=True)
-    v.box(8, 8, 2, 8, 9, 2, "cream", mx=True).box(8, 8, 1, 8, 8, 1, "cream", mx=True)
-    tube(v, [(11, 11, 3), (11, 8, 1.4), (11, 6, 1.4)], [1.3, 1.1, 1.0], "lilac")
-    tube(v, [(11, 16, 6), (11, 19, 6)], 1.2, "purple")
-    # the ringed planet balanced on top
-    v.ell(11, 19.8, 8, 4.2, 4.2, 4.2, "blue")
-    v.box(6, 21, 3, 15, 21, 13, "neonpink", only="blue")
-    ring(v, 11, 19.8, 8, 6.2, 0.8, "neonyellow")
-    v.box(5, 20, 8, 16, 20, 8, "gold", only="")
-    # two moons on arms from the saddle
-    tube(v, [(6, 13, 13), (3, 15, 14), (2.5, 18, 14)], 1.0, "gold")
-    v.ell(2.5, 19.5, 14, 2.0, 2.0, 2.0, "neoncyan")
-    tube(v, [(16, 13, 13), (19, 16, 14), (19, 19, 13)], 1.0, "gold")
-    v.ell(19, 20.5, 13, 1.7, 1.7, 1.7, "neonpink")
-    v.box(10, 9, 13, 11, 10, 14, "gemblue")
-    return surprise(v, "neonpink", "blue", "neoncyan")
-
-
-def horizon_hamster():
-    v = Vox("horizon_hamster", "Horizon Hamster", "Singularity", 22, 24, 20).plinth(1, 1, 20, 18)
-    v.use("ink", "tire", "orange", "amber", "gold", "cream", "peach", "white", "brown", "gunmetal", "purple", "neonyellow", "neonviolet", "neonpink", "gemgold")
-    v.rbox(3, 1, 4, 18, 2, 15, "tire", r=3)
-    # the event horizon: a black disc in a burning ring, on a stand
-    v.box(8, 2, 14, 13, 7, 15, "gunmetal")
-    v.cyl("z", 11, 13.5, 14, 14, 8.6, "ink")
-    ring(v, 11, 13.5, 14.5, 9.4, 1.0, "orange", axis="z")
-    ring(v, 11, 13.5, 13.8, 7.8, 0.6, "neonyellow", axis="z", only="ink")
-    # round hamster sitting in front of it
-    v.rbox(6, 3, 5, 15, 8, 12, "amber", r=2.4)
-    v.box(10, 9, 8, 11, 9, 9, "amber")
-    v.ell(11, 6, 5.4, 3.4, 3.4, 1.6, "cream")
-    v.box(6, 3, 3, 8, 4, 5, "peach", mx=True)
-    v.rbox(5, 10, 4, 16, 18, 11, "amber", r=3)
-    v.box(9, 12, 4, 12, 18, 4, "cream", only="amber")
-    v.rbox(5, 17, 6, 7, 20, 8, "orange", r=1, mx=True)
-    v.box(6, 18, 5, 6, 19, 6, "peach", mx=True)
-    v.face(7, 13, blush=True)
-    v.rbox(5, 11, 3, 8, 12, 4, "cream", r=0.8, mx=True)
-    v.box(10, 12, 3, 11, 12, 4, "brown")
-    # a star being pulled apart in its paws
-    star(v, 10, 6, 2, "neonyellow", 2)
-    v.box(10, 6, 3, 11, 7, 4, "neonyellow")
-    # things spiralling in, each on a thin arm
-    tube(v, [(6, 5, 12), (3, 7, 9), (2.5, 9, 7)], 1.0, "purple")
-    v.ell(2.5, 10.5, 7, 1.9, 1.9, 1.9, "neonviolet")
-    tube(v, [(15, 5, 12), (18, 6, 8), (19.5, 6, 6)], 1.0, "purple")
-    v.ell(19.5, 7.5, 6, 1.6, 1.6, 1.6, "neonpink")
-    v.box(10, 6, 9, 11, 7, 10, "gemgold")
-    return surprise(v, "neonviolet", "orange", "neonyellow")
-
-
-ALL = [zodiac_ram, magma_rex, trench_turtle, orbit_elephant, horizon_hamster]
+ALL = [zodiac_ram, magma_rex, trench_turtle]

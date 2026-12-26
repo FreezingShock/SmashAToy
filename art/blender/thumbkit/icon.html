@@ -79,21 +79,22 @@ const KEEP = new Map(); // cut-outs with their lines, remembered while other thi
 async function part(src, p) {
   const key = [src, p.dx, p.dy, p.size, p.turn, p.line, p.width, p.gap, p.pop].join();
   if (KEEP.has(key)) return KEEP.get(key);
-  const im = await load(src), cut = sheet(), g = cut.getContext("2d"), n = im.width * (S / 1024) * (p.size ?? 1);
-  g.translate(512 + (p.dx || 0), 512 + (p.dy || 0)); g.rotate((p.turn || 0) * Math.PI / 180); g.imageSmoothingQuality = "high"; g.drawImage(im, -n / 2, -n / 2, n, n); g.setTransform(1, 0, 0, 1, 0, 0);
+  const M = 80, B = S + 2 * M, big = () => { const c = document.createElement("canvas"); c.width = c.height = B; return c; }; // drawn past the edge, so a line does not fray where a part leaves the picture
+  const im = await load(src), cut = big(), g = cut.getContext("2d"), n = im.width * (S / 1024) * (p.size ?? 1);
+  g.translate(M + 512 + (p.dx || 0), M + 512 + (p.dy || 0)); g.rotate((p.turn || 0) * Math.PI / 180); g.imageSmoothingQuality = "high"; g.drawImage(im, -n / 2, -n / 2, n, n); g.setTransform(1, 0, 0, 1, 0, 0);
   if (p.pop) { // stronger color, without canvas filters (Safari has none)
-    const d = g.getImageData(0, 0, S, S), a = d.data, k = 1 + p.pop;
+    const d = g.getImageData(0, 0, B, B), a = d.data, k = 1 + p.pop;
     for (let i = 0; i < a.length; i += 4) if (a[i + 3]) { const l = .3 * a[i] + .59 * a[i + 1] + .11 * a[i + 2]; for (let j = 0; j < 3; j++) { const v = l + (a[i + j] - l) * k; a[i + j] = (v - 128) * (1 + p.pop * .25) + 128; } }
     g.putImageData(d, 0, 0);
   }
-  const flat = c => { const o = sheet(), q = o.getContext("2d"); q.drawImage(cut, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, S, S); return o; };
-  const out = sheet(), o = out.getContext("2d");
+  const flat = c => { const o = big(), q = o.getContext("2d"); q.drawImage(cut, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, B, B); return o; };
+  const out = big(), o = out.getContext("2d");
   const ring = (c, r) => { const f = flat(c); for (let q = r; q > 0; q -= 9) for (let i = 0; i < 96; i++) o.drawImage(f, Math.cos(i * Math.PI / 48) * q, Math.sin(i * Math.PI / 48) * q); };
   const gap = p.gap ?? 7;
   if (p.width) ring(hex(p.line), p.width + gap);
   if (gap) ring(hex("160a2b"), gap);
   o.drawImage(cut, 0, 0);
-  const made = { out, cut };
+  const trim = c => { const o = sheet(); o.getContext("2d").drawImage(c, -M, -M); return o; }, made = { out: trim(out), cut: trim(cut) };
   if (KEEP.size > 24) KEEP.delete(KEEP.keys().next().value);
   KEEP.set(key, made); return made;
 }

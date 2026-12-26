@@ -113,7 +113,9 @@ function ToyPad.spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vecto
 	local round = area(session)
 	Loose.settle(round.middle, round) -- what this hit left unsupported
 	-- the weapon's own count for a light hit; a big break makes as many as what came off calls for
-	local grown = math.max(1, view.scale / Config.VoxelSize)
+	local plain = Config.voxel(view.toy.grid)
+	-- a finer toy loses more voxels to the same hit, but no more toy: count them by how big they are
+	local grown = math.max(1, view.scale / plain) * (plain / Config.VoxelSize) ^ 3
 	local many = math.max(how.pieces, math.ceil(#voxels * grown / Config.Debris.VoxelsPerPiece))
 	many = math.min(many, math.ceil(#voxels / Config.Debris.LeastVoxels), Config.Debris.MaxPerPlayer)
 	local function drop(player: Player, pieces: number, value: number, space: number)
@@ -178,7 +180,7 @@ function ToyPad.set(session: Session, toy: any, mult: number, removed: number, t
 	end
 	local tier = Config.Rarity[toy.rarity].tier
 	local sizeInfo = Traits.size(size)
-	local scale = Traits.scale(toy.grid, Config.VoxelSize, if sizeInfo then sizeInfo.scale else 1,
+	local scale = Traits.scale(toy.grid, Config.voxel(toy.grid), if sizeInfo then sizeInfo.scale else 1,
 		Config.MaxToyWidth, Config.MaxToyHeight)
 	local view = ToyView.new(session.plot.toy, toy, session.plot.padCFrame, scale, true, { trait = trait, size = size }, "glow")
 	local worth = mult * Traits.value(trait, size)

@@ -142,24 +142,35 @@ def coat(item):
     """A trait's paint for a toy, with its eyes left dark and white so the face still reads.
     `light_eyes` = the color its eyes glow in, for a dark coat such as galaxy; the toy's own whites stay too.
     `shape` = 0 to 1.2, how much of the toy's own light and dark shows through the coat; `shape_light` = the coat's light color.
+    `cover_dark` = true paints black patches too, for a toy whose face is laid over its own (icon.py).
     `ramp` = [dark, middle, light] repaints the coat by brightness, for a deeper gold than the daylight washes out."""
     paint = sf.props()["toys"][f'{item["name"]}:{item["paint"]}']
     d = json.load(open(os.path.join(REPO, "src", "shared", "Toys", item["name"] + ".json")))
     eyes, dark, whites = set(), set(), set()
+    over = item.get("cover_dark")
     for x, y, z, bw, bh, bd, c in d["blocks"]:
         tint = d["palette"][c - 1]["color"]
         if min(tint) > 215:
             whites |= {f"{i},{j},{k}" for i in range(x, x + bw) for j in range(y, y + bh) for k in range(z, z + bd)}
-        if max(tint) < 90 or item.get("light_eyes") and min(tint) > 215:
+        if max(tint) < 90 and not over or item.get("light_eyes") and min(tint) > 215:
             cells = {f"{i},{j},{k}" for i in range(x, x + bw) for j in range(y, y + bh) for k in range(z, z + bd)}
             eyes |= cells
-            if max(tint) < 90:
+            if max(tint) < 90 and not over:
                 dark |= cells
     paint = {k: v for k, v in paint.items() if k not in eyes}
+    if over:  # brighter where the patches were, or they stay dim holes
+        for x, y, z, bw, bh, bd, c in d["blocks"]:
+            if max(d["palette"][c - 1]["color"]) < 90:
+                for k in (f"{i},{j},{l}" for i in range(x, x + bw) for j in range(y, y + bh) for l in range(z, z + bd)):
+                    if k in paint:
+                        up = 250 / max(1, *paint[k][:3])
+                        paint[k] = [min(255, round(v * up)) for v in paint[k][:3]] + list(paint[k][3:])
     if item.get("shape"):  # the toy's own light and dark show through the coat, so its face, ears and mane still read
         own = {}
         for x, y, z, bw, bh, bd, c in d["blocks"]:
             tint = d["palette"][c - 1]["color"]
+            if over and max(tint) < 90:
+                continue
             light = (.3 * tint[0] + .59 * tint[1] + .11 * tint[2]) / 255
             own.update({f"{i},{j},{k}": light for i in range(x, x + bw) for j in range(y, y + bh) for k in range(z, z + bd)})
         for k in [k for k, v in paint.items() if min(v[:3]) > 125 and sum(map(ord, k)) % 4]:  # three pale specks in four take their neighbours' color
