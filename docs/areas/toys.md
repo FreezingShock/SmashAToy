@@ -53,7 +53,7 @@ Toys a player buys once for coins and keeps. One stands on the pad while no won 
 | `art/source/toys_high.py` | Legendary to Divine toys |
 | `art/source/toys_astral.py`, `art/source/toys_primal.py`, `art/source/toys_abyssal.py` | The eight toys of each of those three |
 | `art/source/realms.py` | Scenery those share: star floors, lava, ferns, kelp, coral; eyes for pale faces |
-| `art/source/toys_beyond.py` | Sundial Golem, until Eternal's new batch replaces it |
+| `art/source/toys_eternal.py` | The eight Eternal toys: brass clockwork |
 | `art/source/toys_paradox.py` | The eight Paradox toys |
 | `art/source/toys_infinite.py` | The eight Infinite toys |
 | `art/source/forever.py` | Shapes those share: color ropes, hearts, blossoms, single eyes, cuts |

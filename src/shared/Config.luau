@@ -342,7 +342,7 @@ Config.Rarity = {
 	Astral = { tier = 8, color = Color3.fromRGB(255, 232, 140) },
 	Primal = { tier = 9, color = Color3.fromRGB(255, 70, 48) },
 	Abyssal = { tier = 10, color = Color3.fromRGB(0, 214, 178) },
-	Eternal = { tier = 11, color = Color3.fromRGB(255, 128, 168) },
+	Eternal = { tier = 11, color = Color3.fromRGB(214, 164, 92) },
 	Paradox = { tier = 12, color = Color3.fromRGB(232, 230, 250) },
 	Infinite = { tier = 13, color = Color3.fromRGB(170, 120, 255) },
 	Cosmic = { tier = 14, color = Color3.fromRGB(127, 168, 255) },

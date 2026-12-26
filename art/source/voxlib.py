@@ -40,7 +40,7 @@ PALETTE = {
 
 RARITY_COLOR = {"Common": "BEC4CC", "Uncommon": "60C878", "Rare": "5096FF", "Epic": "B464F0",
                 "Legendary": "FFB428", "Mythic": "FF55C8", "Divine": "55F0FF",
-                "Astral": "FFE88C", "Primal": "FF4630", "Abyssal": "00D6B2", "Eternal": "FF80A8",
+                "Astral": "FFE88C", "Primal": "FF4630", "Abyssal": "00D6B2", "Eternal": "D6A45C",
                 "Paradox": "E8E6FA", "Infinite": "AA78FF", "Cosmic": "7FA8FF", "Singularity": "FF9618"}
 # past Divine: the Divine's limits, and a plinth that glows
 BEYOND = ["Astral", "Primal", "Abyssal", "Eternal", "Paradox", "Infinite", "Cosmic", "Singularity"]
