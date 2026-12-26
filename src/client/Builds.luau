@@ -752,6 +752,12 @@ local function stepSell(now: number, body: Vector3?)
 	end
 end
 
+-- where its billboard is drawn from: the part it hangs on, not where the button was planned
+local function anchorOf(pad: Pad): Vector3
+	local on = pad.gui.Adornee :: BasePart?
+	return (if on then on.Position else pad.at.Position) + Vector3.new(0, pad.lift, 0)
+end
+
 local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Vector3?, covered: boolean, phone: number, step: number)
 	local age = now - pad.due
 	if age < 0 then
@@ -822,7 +828,7 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 	local scale = math.clamp(math.sqrt(REF / math.max(1, far)), SMALLEST, 1) * phone
 	-- the toy's health bar is up there, and the guide card or road down there: small enough to fit between
 	local camera = Workspace.CurrentCamera
-	local spot = camera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
+	local spot = camera:WorldToViewportPoint(anchorOf(pad))
 	local floor, halfHud = Hud.floor()
 	local lifted = spot.Y > floor and math.abs(spot.X - camera.ViewportSize.X / 2) < halfHud + BuildSign.Wide * scale / 2
 	if Hud.nearPad() or lifted then
@@ -870,7 +876,7 @@ local function stack()
 	local view = camera.ViewportSize
 	local taken: { Box } = {}
 	for _, pad in order do
-		local spot = camera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
+		local spot = camera:WorldToViewportPoint(anchorOf(pad))
 		if spot.Z <= 0 then
 			continue
 		end
