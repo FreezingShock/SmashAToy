@@ -244,11 +244,12 @@ def swings(hp_,u):
   return T-min(FRENZIES*FSEC*(1+.06*u['frenzy']),T*.4) if FRENZIES else T
 # the rarities past Divine, on a Divine machine: (value, one in, best, rebirths). `--no-beyond` leaves them out
 PAST=[] if '--no-beyond' in sys.argv else [tuple(float(x) for x in m) for m in re.findall(r'value = (\d+), health = \d+, voxels = \d+, rebirths = (\d+), oneIn = (\d+), best = (\d+)',LUAU)]
+FIND=2.5 # about three new toys enter the claw a win, and the player goes for the rarest: wins of one, beside its chance
 def past(r,number): # the value of the one a spot holds, or None
   x=r.random()
   for v,gate,one,best in PAST:
     if number<gate: break
-    x-=1/max(best,one/2**number)
+    x-=FIND/max(best,one/2**number)
     if x<0: return v
 def cycle(t,u,sd,r,pit,s,got=frozenset(),dry=0,even=False):
   T=WALK['claw']+7+(3.7 if DRIFTS else 0)+1+8 # walk, aim, cards, drop and grab, reveal
