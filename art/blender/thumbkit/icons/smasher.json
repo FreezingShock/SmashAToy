@@ -1,0 +1,299 @@
+{
+ "name": "SMASHER",
+ "idea": "You, the hammer, and one worried toy.",
+ "camera": {
+  "target": [
+   0,
+   0,
+   0
+  ],
+  "dist": 90,
+  "lens": 80,
+  "el": 0
+ },
+ "light": "punchy",
+ "lights": 0.68,
+ "slots": {
+  "player": {
+   "label": "Player",
+   "options": {
+    "grin": {
+     "label": "Evil grin",
+     "items": [
+      {
+       "kind": "person",
+       "id": "hero",
+       "at": [
+        7.5,
+        2,
+        -33
+       ],
+       "size": 9.6,
+       "turn": -12,
+       "pose": "victory",
+       "grip": "one_hand",
+       "look": {
+        "face": "angry",
+        "outfit": "bacon"
+       },
+       "game_hammer": 0,
+       "change": {
+        "handle": [
+         -0.35,
+         0.3,
+         0.9
+        ],
+        "free": [
+         0.1,
+         -1.9,
+         -1.3
+        ]
+       }
+      }
+     ]
+    },
+    "smug": {
+     "label": "Smug",
+     "items": [
+      {
+       "kind": "person",
+       "id": "hero",
+       "at": [
+        7.5,
+        2,
+        -33
+       ],
+       "size": 9.6,
+       "turn": -12,
+       "pose": "victory",
+       "grip": "one_hand",
+       "look": {
+        "face": "smug",
+        "outfit": "bacon"
+       },
+       "game_hammer": 0,
+       "change": {
+        "handle": [
+         -0.35,
+         0.3,
+         0.9
+        ],
+        "free": [
+         0.1,
+         -1.9,
+         -1.3
+        ]
+       }
+      }
+     ]
+    },
+    "red": {
+     "label": "Red jacket",
+     "items": [
+      {
+       "kind": "person",
+       "id": "hero",
+       "at": [
+        7.5,
+        2,
+        -33
+       ],
+       "size": 9.6,
+       "turn": -12,
+       "pose": "victory",
+       "grip": "one_hand",
+       "look": {
+        "face": "grin",
+        "outfit": "red"
+       },
+       "game_hammer": 0,
+       "change": {
+        "handle": [
+         -0.35,
+         0.3,
+         0.9
+        ],
+        "free": [
+         0.1,
+         -1.9,
+         -1.3
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  "toy": {
+   "label": "Toy",
+   "options": {
+    "axolotl": {
+     "label": "Boba Axolotl",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "boba_axolotl",
+       "eyes_at": [
+        -9,
+        -22,
+        -6.5
+       ],
+       "size": 1.5,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ]
+      }
+     ]
+    },
+    "cat": {
+     "label": "Milk Cat",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "milk_cat",
+       "eyes_at": [
+        -9,
+        -22,
+        -6.5
+       ],
+       "size": 1.5,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ]
+      }
+     ]
+    },
+    "frog": {
+     "label": "Burger Frog",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "burger_frog",
+       "eyes_at": [
+        -9,
+        -22,
+        -6.5
+       ],
+       "size": 1.5,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ]
+      }
+     ]
+    },
+    "chick": {
+     "label": "Popcorn Chick",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "popcorn_chick",
+       "eyes_at": [
+        -9,
+        -22,
+        -6.5
+       ],
+       "size": 1.5,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ]
+      }
+     ]
+    }
+   }
+  }
+ },
+ "design": {
+  "bg": {
+   "color": "1f8fff",
+   "light": 0.75,
+   "rays": 0.5,
+   "room": 0.35,
+   "dots": 0.8,
+   "x": 600,
+   "y": 380
+  },
+  "burst": {
+   "show": false,
+   "color": "ffd21a",
+   "x": 300,
+   "y": 300,
+   "r": 420
+  },
+  "order": [
+   "player",
+   "toy"
+  ],
+  "slots": {
+   "player": {
+    "pick": "grin",
+    "x": -5,
+    "y": 85,
+    "size": 1.13,
+    "turn": 0,
+    "line": "ffffff",
+    "width": 20,
+    "gap": 7,
+    "pop": 0.15
+   },
+   "toy": {
+    "pick": "axolotl",
+    "x": 0,
+    "y": 0,
+    "size": 1,
+    "turn": 0,
+    "line": "ff2a3c",
+    "width": 14,
+    "gap": 7,
+    "pop": 0.15
+   }
+  },
+  "words": {
+   "show": true,
+   "text": "SMASH",
+   "style": "yellow",
+   "size": 255,
+   "x": 512,
+   "y": 878,
+   "tilt": -3,
+   "move": {
+    "player": [
+     0,
+     -95,
+     0.95
+    ],
+    "toy": [
+     -10,
+     -175,
+     0.9
+    ]
+   }
+  },
+  "glints": [],
+  "sweat": [
+   [
+    28,
+    560,
+    24,
+    -28
+   ],
+   [
+    505,
+    590,
+    24,
+    28
+   ]
+  ]
+ }
+}

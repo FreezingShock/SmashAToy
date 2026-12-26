@@ -29,7 +29,7 @@ SoundMix.Types = {
 
 local GROUPS = {
 	smash = "hit", weapons = "hit", claw = "machine", arrows = "machine",
-	reveal = "reward", upgrade = "reward", menus = "reward",
+	reveal = "reward", world = "reward", upgrade = "reward", menus = "reward",
 }
 
 SoundMix.Kinds = {
@@ -52,12 +52,17 @@ SoundMix.Kinds = {
 	weapon_ready = "tick",
 	punch_air = "tick",
 	dice_tumble = "tick",
+	team_hit = "tick",
+	cannon_turn = "tick",
+	ride_wind = "tick",
 	clock_tick = "tap",
 	button = "tap",
 	prompt = "tap",
 	tab = "tap",
 	switch = "tap",
 	hover = "tap",
+	step = "tick",
+	talk = "tick",
 	page = "tap",
 	window_open = "tap",
 	window_shut = "tap",
@@ -86,6 +91,7 @@ SoundMix.Gaps = {
 	coin_tick = 0.1,
 	squeak = 0.3,
 	parts_land = 0.25, -- one for a hit, however many fall
+	step = 0.2,
 	hover = 0.08, -- a mouse swept across a row of buttons
 } :: { [string]: number }
 

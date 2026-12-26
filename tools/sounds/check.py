@@ -135,7 +135,7 @@ def tune():
 MUSIC = None
 
 
-FAINT = {"hover"}  # meant to be barely there
+FAINT = {"hover", "step"}  # meant to be barely there
 
 
 def levels():

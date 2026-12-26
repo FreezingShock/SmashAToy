@@ -57,6 +57,20 @@ Faces: `grin`, `smile`, `smug`, `wow`, `shocked`, `scared`, `sad`, `angry`, `bos
 
 `--pack <folder>` writes one self-contained `.blend` per layer plus `render_pack.py`; run that there with Blender 5.1 or newer (its first lines have the command), bring the pictures back and use `--plates <folder>` with the same scenes to finish the shots. The files hold Roblox items, so they travel through the shared files, never the repo. Two runs at once each need their own `--cache`.
 
+## Icons (`icon.py`): square, every part swappable
+
+```
+export LUNE=<lune>
+python icon.py render icons/uh-oh.json --library <thumb-kit> --out <layers> --draft   # 2 s a part; finals about 40 s on 4 cores
+python icon.py room --library <thumb-kit> --out <layers>                              # once: the grey Arcade behind them
+python icon.py page icons/*.json --out <layers> --page editor.html                    # the icon maker page
+node icon_export.js editor.html <folder> [changes.json]                               # PNGs, with words and without
+```
+
+`icons/<name>.json` has `slots` (toy, hammer, player, coins), each with options, and `design`: picks, places, lines, background, words. Each option is its own see-through layer, so a new color, word, toy or outline needs no render. A new toy is one more option, then `render --only toy:<id>`. `eyes_at` puts any toy's eyes on one spot, and `face` (`scared`, `wow`, `happy`, `none`) lays big blocky eyes and a mouth over its own. An option with `from` borrows another icon's layer, so a new idea is mostly placing old parts (the `boom-*` recipes). `words.second` is a second line, `ratio` its size. `width` is a part's outline and `words.rim` the word's (14 if absent). A toy whose eyes are not found goes in `KNOWN_EYES`.
+
+`icon.html` both draws the icon and is its editor, so the exported file is what the page shows. It has no canvas filters, because Safari has none. `/*THEME*/` and `/*KIT*/` are filled by Nate's artifact styling skill before publishing; without them the page works unstyled. Parts show Roblox items: layers, pages and finished icons stay out of this repo.
+
 ## Recipe (`thumb.py`, the single hammer picture)
 
 - `pose` (`poses.json`): `lunge_swing`, `windup`, `victory`, `swing`; without a tool `stand`, `hips`, `crossed`, `gasp`, `cheer`, `point`, `show`, `carry`, `slump`, `run`. Angles for hips, chest and head; hands and feet are targets and the limbs are solved to them.

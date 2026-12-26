@@ -15,6 +15,7 @@ local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Spr
 local Device = require(script.Parent.Device)
 local Anim = require(script.Parent.Anim)
 local CombatCam = require(script.Parent.CombatCam)
+local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local Theme = require(script.Parent.Theme)
@@ -27,10 +28,12 @@ local Sprint = {}
 
 local FOV, WIDER = 70, 8 -- the view opens up this much at a full run
 local WIDEN = 8 -- how quickly, per second
+local REST = 1.2 -- seconds without running before starting again is heard
 
 local state = Rules.new()
 local latched = false -- switched on by L3 or a tap, until it is pressed again or the bar empties
 local running = false
+local ran = -math.huge -- when they last ran
 local wide = 0 -- 0 to 1, how far the view has opened
 local view: any = nil -- the widget's parts
 local at: any = nil -- where it was built
@@ -161,6 +164,12 @@ function Sprint.update(dt: number)
 	local free = humanoid ~= nil and humanoid.WalkSpeed > 0
 	local moving = free and (humanoid :: Humanoid).MoveDirection.Magnitude > 0.1
 	running = Rules.step(state, dt, latched or holding(), moving)
+	if running then
+		if os.clock() - ran > REST then
+			Fx.play("sprint_on")
+		end
+		ran = os.clock()
+	end
 	if state.tired then
 		latched = false
 	end

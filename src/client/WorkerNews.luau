@@ -279,7 +279,7 @@ function WorkerNews.update()
 			if layer and target then
 				local made = make(layer, compact, table.remove(queue, 1) :: News)
 				flying[lane] = made
-				Fx.play(if lane == "toys" then "news_good" else "news_coins", 1, nil, 0.7)
+				Fx.play("courier")
 				move(made)
 			end
 		end

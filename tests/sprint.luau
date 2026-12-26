@@ -95,5 +95,38 @@ check(camera.FieldOfView == 70, "a left-over wide view is put back")
 Sprint.fit(HudLayout.get(1024, 768, true))
 check(page:FindFirstChild("SprintBar") and page:FindFirstChild("SprintBar") ~= button, "rebuilt for a tablet")
 
+-- the feet
+local Fx = Mock.require(client:FindFirstChild("Fx"))
+local Steps = Mock.require(client:FindFirstChild("Steps"))
+local heard: { [string]: number } = {}
+Fx.play = function(name: string)
+	heard[name] = (heard[name] or 0) + 1
+	return true
+end
+local V, Material = Roblox.Vector3, Roblox.Enum.Material
+local body = Mock.Instance.new("Part", character)
+body.Name, body.Position = "HumanoidRootPart", V.new(0, 3, 0)
+humanoid.Health, humanoid.WalkSpeed, humanoid.FloorMaterial = 100, 16, Material.Plastic
+local function go(seconds: number, velocity: any)
+	for _ = 1, math.floor(seconds * 20 + 0.5) do
+		body.Position += velocity * 0.05
+		Steps.update(0.05)
+	end
+end
+go(1, V.new(0, 0, 0))
+check(not heard.step, "standing still is silent")
+go(4, V.new(16, 0, 0))
+check(heard.step >= 9 and heard.step <= 12, `about three steps a second: {heard.step}`)
+humanoid.FloorMaterial = Material.Air
+go(0.3, V.new(0, 30, 0))
+go(0.3, V.new(0, -30, 0))
+humanoid.FloorMaterial = Material.Plastic
+go(0.1, V.new(0, 0, 0))
+check(heard.jump == 1 and heard.land == 1, "a jump is heard once, and its landing")
+local before = heard.step
+body.Position += V.new(500, 0, 0)
+go(0.1, V.new(0, 0, 0))
+check(heard.step == before, "a teleport is no step")
+
 print(`OK: {passed} checks passed`)
 process.exit(0)

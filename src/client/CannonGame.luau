@@ -633,6 +633,8 @@ end
 
 -- input -------------------------------------------------------------------------------------------------
 
+local NOTCH = math.rad(2.5) -- the barrel clicks each time it has turned this far
+
 -- where the barrel should point for a place on the screen, in pixels: the spot on the slope of toys under it
 local function aimAt(g: any, at: Vector2)
 	local ray = Workspace.CurrentCamera:ViewportPointToRay(at.X, at.Y)
@@ -782,6 +784,13 @@ local function stepAim(g: any, dt: number)
 		g.mouse = g.mouse or mouse
 	end
 	g.yaw = Motion.lerp(g.yaw, g.target, Motion.follow(18, dt))
+	local notch = math.floor(g.yaw / NOTCH + 0.5)
+	if notch ~= g.notch then
+		if g.notch then
+			Fx.play("cannon_turn", 0.95 + math.random() * 0.1)
+		end
+		g.notch = notch
+	end
 	if g.held then
 		local power = Cannon.power(g.rules, now() - g.held)
 		local tick = math.floor(power * 8)

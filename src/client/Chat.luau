@@ -25,6 +25,7 @@ local Device = require(script.Parent.Device)
 local Anim = require(script.Parent.Anim)
 local BookParts = require(script.Parent.BookParts)
 local ChatLine = require(script.Parent.ChatLine)
+local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local Pixel = require(script.Parent.Pixel)
@@ -602,6 +603,9 @@ local function received(message: any)
 	add(message.MessageId, { at = os.clock(), kind = if whispered then "whisper" else "player", from = source.UserId, text = plain,
 		sending = status == "Sending", failed = problem ~= nil,
 		mention = source.UserId ~= me.UserId and ChatLog.mentions(plain, { me.Name, me.DisplayName }) })
+	if whispered and not problem and source.UserId ~= me.UserId then
+		Fx.play("whisper")
+	end
 	if problem and source.UserId == me.UserId then
 		Chat.news("problem", problem)
 	end
