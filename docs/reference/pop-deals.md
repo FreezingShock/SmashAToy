@@ -4,13 +4,15 @@ A small card slides in while playing, stays 15 seconds and leaves; on a computer
 
 | Moment | Deal |
 |---|---|
-| First sale ever | First Smash Kit |
+| Second sale of a new player, after a claw win | First Smash Kit |
 | Toy needs 40 or more hits, Uncommon machine or better, no nuke held | One Mini Nuke |
 | An earned Frenzy just ended | Frenzy Now |
 | Third full bag this visit | Fizz Sip |
 | 10 sales this visit, Rare machine or better | Double Coins |
 | 10 minutes in | Warm-Up Toast |
 | 20 minutes in, Uncommon machine or better | A hot deal of the week, 199 Robux at most |
+
+A new player is offered nothing before their second sale, short on coins and away from the claw included (`PopupDeals.early`).
 
 Limits: 5 minutes apart, 4 a visit; a deal turned down, left alone or bought rests 30 minutes. They wait for a quiet screen, and never offer what can't be bought or holds an owned tool.
 

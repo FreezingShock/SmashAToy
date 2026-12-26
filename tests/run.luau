@@ -157,7 +157,13 @@ buttonNamed("TITLE SCREEN").Activated:Fire()
 check(findButton("^ PLAY$") and findButton("^ SETTINGS$"), "settings leads back to the title screen")
 buttonNamed("SHOP").Activated:Fire()
 check(findButton("BUNDLES") and not findButton("^ GEAR"), "SHOP on the title screen opens the Robux shop alone")
-buttonNamed("^ X$").Activated:Fire()
+-- the window's own X: a deal card put away under the title has one too
+for _, d in game.gui:FindFirstChild("Windows", true):GetDescendants() do
+	if d.ClassName == "TextButton" and d.Interactable ~= false and string.find(game.words(d), "^ X$") then
+		d.Activated:Fire()
+		break
+	end
+end
 Mock.step(0.5)
 buttonNamed("^ PLAY$").Activated:Fire()
 Mock.step(0.5)

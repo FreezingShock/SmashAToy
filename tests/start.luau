@@ -132,7 +132,7 @@ session.data.bagVoxels, session.data.bagValue = 10, 10
 before = session.data.coins
 Mock.step(0.5)
 check(session.data.coins == before and session.data.bagVoxels == 10, "standing there does not sell again")
-game.goTo(sellPoint.Position + Vector3.new(30, 0, 0))
+game.goTo(sellPoint.Position + roblox.Vector3.new(30, 0, 0))
 Mock.step(0.5)
 game.goTo(sellPoint.Position)
 Mock.step(0.5)
