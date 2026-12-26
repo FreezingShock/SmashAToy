@@ -142,7 +142,7 @@ def big_dipper_bear():
 
 def fortune_lemur():
     v = toy("fortune_lemur", "Fortune Lemur")
-    v.use("silver", "cloud", "slate", "purple", "plum", "neonorange", "neonlilac", "neonviolet", "pink", "amber", "gemviolet", "ash")
+    v.use("silver", "cloud", "slate", "purple", "plum", "neonorange", "neonviolet", "neonviolet", "pink", "amber", "gemviolet", "ash")
     star_floor(v, [(3, 14), (4, 8), (8, 4)])
     # fringed cushion
     v.rbox(5, 3, 7, 24, 5, 21, "plum", r=2.6)
@@ -180,12 +180,12 @@ def fortune_lemur():
     v.box(13, 25, 5, 16, 28, 6, "gold").box(14, 26, 4, 15, 27, 5, "neonorange")
     v.box(14, 29, 7, 15, 31, 7, "neonwhite").box(15, 31, 7, 17, 31, 7, "neonwhite")
     v.box(14, 1, 14, 16, 3, 16, "gemviolet")
-    return finish(v, "neonlilac", "amber", "pink")
+    return finish(v, "neonviolet", "amber", "pink")
 
 
 def dreamcatcher_llama():
     v = toy("dreamcatcher_llama", "Dreamcatcher Llama")
-    v.use("cream", "tan", "cloud", "pink", "purple", "orange", "teal", "aqua", "neonlilac", "neonrose", "gempink", "sand", "coral")
+    v.use("cream", "tan", "cloud", "pink", "purple", "orange", "teal", "aqua", "neonviolet", "neonpink", "gempink", "sand", "coral")
     star_floor(v, [(3, 5), (7, 8), (4, 13), (5, 19)])
     star_floor(v, [(26, 5), (23, 9), (26, 14)])
     # legs and woolly body
@@ -227,7 +227,7 @@ def dreamcatcher_llama():
     v.box(8, 23, 7, 8, 26, 8, "purple", mx=True).rbox(7, 21, 6, 8, 23, 8, "coral", r=0.6, mx=True)
     shade(v, "ivory", "cloud", None, 0.25, box=(8, 3, 7, 21, 16, 21))
     v.box(14, 1, 13, 16, 3, 15, "gempink")
-    return finish(v, "neonlilac", "aqua", "coral")
+    return finish(v, "neonviolet", "aqua", "coral")
 
 
 def starfall_squirrel():
@@ -270,7 +270,7 @@ def starfall_squirrel():
 
 def libra_flamingo():
     v = toy("libra_flamingo", "Libra Flamingo")
-    v.use("pink", "neonrose", "coral", "rose", "sky", "aqua", "amber", "gempink", "neoncyan", "bronze")
+    v.use("pink", "neonpink", "coral", "rose", "sky", "aqua", "amber", "gempink", "neoncyan", "bronze")
     # a pool that holds the sky
     v.rbox(5, 2, 4, 24, 2, 21, "sky", r=7, only="indigo")
     v.rbox(8, 2, 7, 21, 2, 18, "aqua", r=5, only="sky")
@@ -284,9 +284,9 @@ def libra_flamingo():
     # body, wings and tail feathers
     v.ell(15, 14, 14, 6.4, 4.4, 7.4, "pink")
     shade(v, "pink", "rose", None, 0.3)
-    v.rbox(7, 12, 10, 8, 17, 18, "neonrose", r=1.6, mx=True).rbox(6, 13, 13, 7, 16, 20, "coral", r=1.2, mx=True)
+    v.rbox(7, 12, 10, 8, 17, 18, "rose", r=1.6, mx=True).rbox(6, 13, 13, 7, 16, 20, "coral", r=1.2, mx=True)
     for x in (11, 14, 17):
-        rope(v, [(x + .8, 14, 20), (x + .8, 17.5, 23)], (1.4, 1.1), ("pink", "neonrose"))
+        rope(v, [(x + .8, 14, 20), (x + .8, 17.5, 23)], (1.4, 1.1), ("pink", "rose"))
     # curved neck
     rope(v, [(15, 15, 9), (15, 16, 6.5), (15, 18.5, 7), (15, 20, 9.5)], (1.7, 1.4), ("pink",))
     # head and the bent bill
@@ -304,7 +304,7 @@ def libra_flamingo():
     star(v, 3, 26, 8, "neonyellow", 2)
     v.ell(26, 23, 8.5, 2.3, 2.3, 1.6, "neonwhite")
     v.box(14, 1, 12, 16, 2, 14, "gempink")
-    return finish(v, "neonrose", "aqua", "starlight")
+    return finish(v, "neonpink", "aqua", "starlight")
 
 
 def starball_seal():
