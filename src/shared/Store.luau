@@ -76,7 +76,7 @@ Store.Passes = {
 	{ id = "roll_anywhere", name = "ROLL ANYWHERE", about = "on all your machines", price = 49, hue = "violet",
 		icon = "teleport", perk = { anywhere = 1 } },
 	-- does what server/InstantSell says; everyone tries it first (shared/InstantSell)
-	{ id = "sell_instantly", name = "Sell Instantly", about = "when you walk up", price = 99, hue = "lime", icon = "coins",
+	{ id = "sell_instantly", name = "Sell Instantly", about = "when you walk up", price = 99, hue = "lime", icon = "sell_instantly",
 		perk = { instant = 1 } },
 	-- brings a bag instead of a perk (Bags.Special).
 	{ id = "unlimited_bag", name = "Infinite Black Hole", about = "A bag that never fills up", price = 249, hue = "violet", icon = "blackhole" },

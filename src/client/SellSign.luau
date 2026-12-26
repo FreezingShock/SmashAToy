@@ -7,7 +7,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local InstantSell = require(Shared:WaitForChild("InstantSell"))
 local PromptStyles = require(Shared:WaitForChild("PromptStyles"))
 local Controls = require(script.Parent.Controls)
-local Icons = require(script.Parent.Icons)
 
 local SellSign = {}
 
@@ -23,7 +22,7 @@ local function write(prompt: Instance)
 	prompt:SetAttribute("PromptSignTag", count)
 	prompt:SetAttribute("PromptSignStays", stays)
 	prompt:SetAttribute("PromptFace", if view.on then "lime" else nil)
-	prompt:SetAttribute("PromptIcon", if view.on and Icons.ready("sell_instantly") then "sell_instantly" else nil)
+	prompt:SetAttribute("PromptIcon", if view.on then "sell_instantly" else nil)
 end
 
 function SellSign.setState(state: any)

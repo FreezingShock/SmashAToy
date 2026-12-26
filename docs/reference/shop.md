@@ -2,7 +2,7 @@
 
 What it sells, the rules it follows, and how to put something on sale. Catalog: `src/shared/Store.luau`. Roblox ids: `src/shared/StoreIds.luau`. Looks: [shop-art](shop-art.md).
 
-`Store.Open` turns all sales on or off. Off, the window says OPENING SOON and nothing can be bought. On, a finished item whose id is still 0 is left out (`hidden`), and one marked `soon` says COMING SOON. A pass Roblox has off sale is left out too (`Prices.sold`). In a Studio play test, finished items with id 0 can be "bought" for free to try them; one with an id opens Roblox's own window, which charges nothing in Studio.
+`Store.Open` turns all sales on or off. Off, the window says OPENING SOON. On, a finished item whose id is still 0 is left out (`hidden`), and one marked `soon` says COMING SOON. A pass Roblox has off sale is left out too (`Prices.sold`). In a Studio play test, finished items with id 0 can be "bought" for free to try them; one with an id opens Roblox's own window, which charges nothing in Studio.
 
 ## The page
 
@@ -52,7 +52,7 @@ Contents fit the friend: their tools and growth, no doubled first pack. A gifted
 
 A press opens, the next lands everything, the next ends (one less with one thing inside). Cards come from `DealFacts`, so a new kind of content only needs that. A content with `charge` adds USE NOW, which sends `useCharge`. Unbought things join with `PurchaseReveal.put(function(compact) return show end)`, a `LootReveal.Show`.
 
-Sell Instantly, the pass everyone tries first: [sell-instantly](sell-instantly.md).
+The pass tried first: [sell-instantly](sell-instantly.md).
 
 **Charges** are used once, when the player likes: Mini Nuke, Frenzy Now, Confetti Pop (`Store.Charges`). A purchase adds to `data.charges`; the card left of the top-right counts (`Boosts.luau`) sends `useCharge` to `src/server/Features/Charges.luau`.
 
@@ -61,7 +61,7 @@ Sell Instantly, the pass everyone tries first: [sell-instantly](sell-instantly.m
 - A bought Frenzy runs `Store.FrenzySeconds`: three minutes (an earned one starts at 6 seconds), and its parts pay `Store.FrenzyValue` more. Buying it gives no Toy Cannon fuse, because a fuse wins a random toy. Leaving the game ends it.
 - Charges can't be gifts, and a rebirth keeps them.
 
-Deals also pop up while playing: [pop-deals](pop-deals.md).
+Deals that pop up: [pop-deals](pop-deals.md).
 
 `Store.perk` adds up `sell`, `power`, `recharge`, `reach`, `sign`, and the looks-only `confetti` (`Coop.finish`) and `rainbow` (`Room.paintSign`). New payments must use `Sales.saleBonus(session)` in `src/server/Sales.luau`, not `toyBonus`.
 

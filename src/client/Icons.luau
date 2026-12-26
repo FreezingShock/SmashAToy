@@ -757,7 +757,7 @@ end
 Icons.Art = ART
 
 -- what to draw for a newer icon until its sheet is uploaded
-local STAND_IN = { shop = "deal", room = "machine", expand = "machine", brace = "claw" }
+local STAND_IN = { shop = "deal", room = "machine", expand = "machine", brace = "claw", sell_instantly = "coins" }
 
 -- whether anything can be drawn for this name yet
 function Icons.ready(name: string): boolean
