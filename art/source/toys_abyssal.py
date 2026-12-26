@@ -25,7 +25,7 @@ def bubbles(v, *places):
 
 def trench_turtle():
     v = toy("trench_turtle", "Trench Turtle")
-    v.use("mint", "jade", "pine", "navy", "cobalt", "purple", "cream", "lilac", "neonyellow", "neonrose", "coral", "gemaqua", "teal")
+    v.use("mint", "jade", "pine", "navy", "cobalt", "purple", "cream", "lilac", "neonyellow", "neonrose", "coral", "gemaqua", "teal", "azure")
     # one rock under the middle; everything else floats
     v.rbox(12, 3, 12, 17, 4, 17, "abyss", r=1).box(14, 5, 14, 15, 5, 16, "abyss")
     # flippers, spotted
@@ -33,31 +33,28 @@ def trench_turtle():
     rope(v, [(10, 7.4, 18), (5, 6.6, 20), (2.4, 6, 21)], (1.9, 1.3), ("mint",), mx=True)
     spots(v, "mint", "jade", ((4, 8, 11), (26, 8, 11), (2.4, 9, 7), (27.6, 9, 7), (5, 7, 21), (25, 7, 21)), 1.1)
     # shell: a deep dome of glowing plates over a pale rim
-    v.rbox(6, 6, 8, 23, 8, 23, "purple", r=4)
-    v.ell(15, 8, 15.5, 9.0, 9.0, 8.0, "navy", clip=(8, 18))
+    v.rbox(4, 6, 8, 25, 8, 23, "purple", r=5)
+    v.ell(15, 8, 15.5, 10.4, 14.4, 8.4, "navy", clip=(8, 23))
     x, y, z = np.indices(v.g.shape) + 0.5
-    for cx, cy, cz in ((15, 17, 15.5), (9.5, 14.4, 12), (20.5, 14.4, 12), (9.5, 14.4, 19), (20.5, 14.4, 19), (15, 14, 22), (7, 10.6, 15.5), (23, 10.6, 15.5)):
+    for cx, cy, cz in ((15, 22, 15), (15, 17.6, 9.4), (8.4, 17, 13), (21.6, 17, 13), (9.5, 18, 20), (20.5, 18, 20), (15, 14, 23), (5.4, 11, 16), (24.6, 11, 16), (8, 11.4, 9.6), (22, 11.4, 9.6)):
         near = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2
-        v._set(near <= 7.5, "neoncyan", "navy")
-        v._set(near <= 2.6, "cobalt", "neoncyan")
+        v._set(near <= 9.0, "neoncyan", "navy")
+        v._set(near <= 3.2, "azure", "neoncyan")
     # a coral garden on top, each on a thin stem
-    for sx, sz, h, c in ((10, 17, 24, "neonviolet"), (19, 17, 26, "neonrose"), (15, 20, 27, "neonviolet")):
-        v.box(sx, 14, sz, sx, h, sz, "lilac")
-        v.ell(sx + .5, h + 1.4, sz + .5, 2.7, 1.9, 2.7, c)
-        v.box(sx - 1, h, sz - 1, sx + 1, h, sz + 1, "lilac")
-    rope(v, [(9, 11.5, 19), (7, 13, 20), (5.5, 17, 20), (6.5, 21, 20)], (1.0, 0.8), ("coral", "coral", "neonrose"))
-    rope(v, [(21, 11.5, 19), (23, 13, 19.4), (25, 17, 19.6), (24, 21, 20)], (1.0, 0.8), ("coral", "coral", "neonrose"))
-    # the big sleepy head
-    v.box(6, 5, 0, 23, 22, 9, None)
-    v.box(14, 9, 8, 15, 10, 10, "mint")
-    v.rbox(7, 7, 1, 22, 18, 9, "mint", r=3.6)
-    shade(v, "mint", "jade", None, 0.2, box=(7, 7, 1, 22, 18, 9))
-    v.rbox(10, 7, 0, 19, 10, 3, "cream", r=1.6).box(13, 10, 0, 13, 10, 0, "jade", mx=True).box(13, 8, 0, 16, 8, 0, "jade")
-    face(v, 8, 11, "neonviolet", w=4, h=5)
-    spots(v, "mint", "jade", ((10, 18, 5), (18, 18, 6), (15, 18, 8)), 1.3)
-    # the lantern it hunts naps with
-    rope(v, [(15, 18, 6), (15, 22, 6.4), (15, 24.4, 4.6), (15, 23.8, 2.8)], (0.9, 0.8), ("teal",))
-    v.ell(15, 21.6, 2.6, 2.3, 2.3, 2.3, "neonyellow")
+    for sx, sz, h, c in ((9, 18, 24, "neonviolet"), (20, 19, 25, "neonrose"), (15, 19, 27, "neonviolet")):
+        v.box(sx, 17, sz, sx, h, sz, "lilac")
+        v.ell(sx + .5, h + 1.4, sz + .5, 2.5, 1.8, 2.5, c)
+    # a sleepy head out in front of the dome
+    v.box(7, 5, 0, 22, 14, 7, None)
+    v.box(14, 8, 6, 15, 9, 9, "mint")
+    v.rbox(8, 5, 0, 21, 13, 6, "mint", r=2.8)
+    shade(v, "mint", "jade", None, 0.2, box=(8, 5, 0, 21, 13, 6))
+    v.decal(11, 5, 18, 7, "cream").decal(13, 6, 16, 6, "jade")
+    face(v, 10, 8, "neonviolet", w=3, h=4, blush=None)
+    v.decal(9, 7, 10, 7, "blush", mx=True)
+    # the little lantern it hunts naps with
+    rope(v, [(15, 13.5, 4), (15, 16.4, 4), (15, 17.6, 2.4)], (0.8, 0.8), ("teal",))
+    v.ell(15, 16.2, 1.8, 1.6, 1.6, 1.6, "neonyellow")
     v.box(14, 1, 14, 16, 3, 16, "gemaqua")
     return finish(v, "neoncyan", "neonviolet", "neonyellow")
 
@@ -301,27 +298,29 @@ def treasure_moray():
     for x, z, h in ((5, 6, 1), (8, 5, 2), (4, 10, 2), (24, 5, 2), (21, 4, 1), (26, 8, 1), (6, 21, 1)):
         v.cyl("y", x + .5, z + .5, 3, 2 + h, 1.8, "gold").put(x, 2 + h, z, "neonyellow")
     v.box(11, 3, 4, 12, 4, 5, "neonrose").box(3, 3, 14, 4, 5, 15, "neoncyan")
-    # the eel: up out of the jar in one lazy S
-    body = [(17, 9, 14), (17, 15, 14), (21.6, 18, 15), (22.6, 22, 16), (18, 24, 16), (14, 23, 14)]
-    rope(v, body, (2.6, 2.5), ("lime",))
-    rope(v, [(17, 15.6, 16.4), (23, 17.6, 17.6), (25.2, 22, 18.4), (19, 27, 17.6), (15, 26, 16)], (1.4, 1.3), ("yellow", "neonmint"), bands=8)
-    spots(v, "lime", "green", ((16, 16, 11.6), (20, 17, 12.6), (23, 20, 13.6), (24.6, 22, 16), (21, 25.6, 15), (20, 20.4, 16), (17, 26, 14)), 1.4)
-    # head: long jaw, needle teeth, very pleased
-    v.box(3, 15, 0, 13, 31, 16, None).box(12, 19, 0, 17, 31, 10, None)
-    v.box(12, 22, 11, 14, 23, 12, "lime")
-    v.box(3, 15, 0, 13, 31, 12, None)
-    v.box(11, 22, 10, 13, 23, 12, "lime")
-    v.rbox(3, 20, 3, 14, 30, 12, "lime", r=3)
-    v.rbox(5, 17, 2, 12, 19, 10, "lime", r=1.3).box(5, 20, 3, 12, 20, 9, "crimson").box(6, 17, 2, 11, 18, 2, "yellow")
-    v.rbox(5, 21, 1, 12, 23, 6, "lime", r=1.4)
+    # the eel: smooth, thick and deep, up out of the jar in one lazy S
+    body = [(17, 9, 14), (17, 15, 14), (21, 18, 14.5), (22, 22, 15), (18, 24.4, 15), (13, 24, 14)]
+    fin = [(19.4, 14.6, 14.5), (24.4, 17, 15), (25.8, 22.6, 15.5), (20, 28, 15.5), (13, 28, 14.5), (9, 27.6, 10)]
+    rope(v, fin, (1.5, 1.4), ("neonmint",))
+    rope(v, body, (3.0, 2.8), ("lime",))
+    rope(v, [(15, 13.6, 11.6), (18.6, 18, 12), (19.4, 20.4, 12.6), (16, 21.8, 13), (12, 21.4, 12)], 1.5, ("yellow",), only="lime")
+    cut(v, 12, 14, 9, 22, 14, 19, (16, 13, 17, 14), "lime")
+    # head: long flat jaws hanging open, needle teeth
+    v.box(3, 14, 0, 13, 23, 13, None)
+    v.rbox(4, 22, 5, 13, 28, 15, "lime", r=2.6)
+    v.rbox(5, 21, 0, 12, 24, 10, "lime", r=1.6)
+    v.box(6, 20, 1, 11, 20, 11, "crimson")
+    v.rbox(5, 16, 1, 12, 17, 9, "yellow", r=1.2).box(6, 18, 2, 11, 18, 9, "crimson")
+    v.box(5, 17, 9, 12, 22, 11, "lime")
     for x in (5, 7, 10, 12):
-        v.put(x, 20, 2, "white")
-    v.box(6, 23, 0, 6, 24, 1, "yellow").box(11, 23, 0, 11, 24, 1, "yellow")
-    face_at(v, 9, 24, gap=2, w=3, h=5, iris="neonrose", blush=None)
-    rope(v, [(9, 30.6, 5), (9, 31, 10), (13, 29, 14)], (1.3, 1.3), ("yellow", "neonmint"), bands=5)
-    spots(v, "lime", "green", ((4, 26, 9), (14, 24, 8), (14, 27, 10), (12, 30, 7), (5, 30, 9)), 1.4)
-    # one gold hoop earring, taken
-    v.box(15, 20, 6, 15, 23, 6, "gold").box(15, 20, 8, 15, 23, 8, "gold").box(15, 20, 6, 15, 20, 8, "gold").box(15, 23, 6, 15, 23, 8, "gold")
+        v.box(x, 19, 1, x, 20, 1, "white")
+    for x in (6, 8, 9, 11):
+        v.put(x, 18, 2, "white")
+    for x in (5, 12):
+        for z in (4, 7):
+            v.put(x, 20, z, "white")
+    v.box(7, 24, 0, 7, 24, 1, "green").box(10, 24, 0, 10, 24, 1, "green")
+    face_at(v, 9, 25, gap=2, w=3, h=3, iris="orange", blush=None)
     kelp(v, 25, 19, 9)
     v.box(16, 1, 13, 18, 3, 15, "gemgreen")
     return finish(v, "neonyellow", "neonmint", "neonrose")

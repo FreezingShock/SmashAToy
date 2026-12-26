@@ -148,7 +148,7 @@ def sabertooth_cub():
 
 def lavaback_stego():
     v = toy("lavaback_stego", "Lavaback Stego")
-    v.use("plum", "purple", "lilac", "neonred", "neonrose", "gemviolet", "cream", "neonyellow")
+    v.use("plum", "purple", "lilac", "neonred", "neonrose", "gemviolet", "cream", "crimson")
     lava(v, "basalt", [(4, 4), (9, 7), (15, 4), (22, 6), (26, 3)], [(4, 21), (12, 23), (20, 21)])
     # body side on, so the plates make the outline
     for x in (13, 21):
@@ -157,21 +157,20 @@ def lavaback_stego():
     v.ell(18.5, 11.4, 14, 8.8, 7.0, 5.4, "purple")
     shade(v, "purple", "plum", None, 0.35, box=(9, 5, 0, 29, 18, 25))
     # tail with four spikes
-    rope(v, [(25, 11, 14), (27.4, 13.5, 14), (28, 18, 14)], (2.4, 1.2), ("purple",))
-    for y, z in ((18, 11), (18, 17), (21, 12), (21, 16)):
-        rope(v, [(28, y - 1.5, 14), (28, y + .5, z)], (0.9, 0.8), ("ivory",))
-    # leaves of cooling lava: two staggered rows, lit from inside, biggest in the middle
-    def leaf(cx, y, half, tall, z, edge, core):
+    rope(v, [(25, 9, 14), (28, 11, 16), (28.4, 18, 18)], (2.6, 1.2), ("purple",))
+    for y, z in ((17, 10), (17, 18), (20, 11), (20, 17)):
+        rope(v, [(28.4, y - 1.5, 18), (28.4, y + .5, z + 4)], (0.9, 0.8), ("ivory",))
+    # one row of pointed plates, a clear gap between each, their edges still molten
+    def plate(cx, y, half, tall):
         for k in range(tall):
-            t = (k + 0.5) / tall
-            w = max(0, round(half * min(1, t * 2.4 + 0.3, (1 - t) * 2.2)))
-            v.box(cx - w, y + k, z, cx + w, y + k, z + 1, edge)
-            if w > 0 and 0 < k < tall - 1:
-                v.box(cx - w + 1, y + k, z, cx + w - 1, y + k, z + 1, core)
-    for cx, y, half, tall in ((15, 17, 3, 11), (22, 16, 2, 9)):
-        leaf(cx, y, half, tall, 16, "ember", "neonred")
-    for cx, y, half, tall in ((11, 14, 2, 7), (18, 17, 3, 11), (25, 14, 2, 8)):
-        leaf(cx, y, half, tall, 12, "neonorange", "neonyellow")
+            t = k / (tall - 1)
+            w = round(half * (0.5 + 1.7 * t)) if t < 0.3 else round(half * (1 - (t - 0.3) / 0.7))
+            w = max(0, min(half, w))
+            v.box(cx - w, y + k, 13, cx + w, y + k, 14, "neonorange")
+            if w > 0:
+                v.box(cx - w + 1, y + k, 13, cx + w - 1, y + k, 14, "crimson")
+    for cx, y, half, tall in ((12, 14, 2, 8), (18, 17, 3, 11), (25, 14, 2, 9)):
+        plate(cx, y - 1, half, tall)
     # head low, turned to look at you
     v.box(0, 5, 0, 10, 21, 17, None).box(11, 5, 0, 13, 20, 6, None)
     v.box(9, 8, 9, 11, 9, 10, "purple")
@@ -180,7 +179,6 @@ def lavaback_stego():
     v.rbox(3, 5, 0, 8, 7, 4, "cream", r=1.2).box(4, 7, 0, 4, 7, 0, "plum").box(7, 7, 0, 7, 7, 0, "plum")
     face_at(v, 6, 8, gap=2, w=3, h=4, iris="neonrose", blush=None)
     v.box(1, 7, 4, 2, 7, 4, "blush", only="plum").box(9, 7, 4, 10, 7, 4, "blush", only="plum")
-    leaf(5, 14, 1, 4, 6, "neonorange", "neonyellow")
     fern(v, 5, 17, h=5)
     v.box(17, 1, 13, 19, 3, 15, "gemviolet")
     return finish(v, "neonorange", "neonrose", "lilac")
