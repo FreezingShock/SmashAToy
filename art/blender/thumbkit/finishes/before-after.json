@@ -1,0 +1,7 @@
+{
+  "look": "punchy",
+  "split": [{"centre": 480, "saturation": 0.35, "brightness": 0.72}, {"centre": 1420}],
+  "captions": [{"text": "NOOB", "style": "shout", "at": [480, 130], "tilt": 3, "size": 240, "max_width": 700, "behind": false},
+               {"text": "PRO", "style": "rainbow", "at": [1440, 130], "tilt": -3, "size": 260, "max_width": 700, "behind": false}],
+  "arrows": [{"from": [760, 930], "to": [1180, 900], "bend": -0.3, "width": 70}]
+}

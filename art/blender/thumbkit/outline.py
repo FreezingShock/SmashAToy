@@ -188,6 +188,16 @@ def cover(ids, depth, group, width, players_on_top=True):
     return halve(out)
 
 
+def subject_mask(ids, depth):
+    """The mask finish.py reads, at the picture's size: red = player and tool, green = the toy and its pieces,
+    blue = loose things (coins) that stand in front of the player or the toy."""
+    player = ids == PLAYER
+    obj = np.isin(ids, (TOY, CHUNKS, CUBES))
+    near = depth[player | obj]
+    front = (ids == OCCLUDER) & (depth < (np.median(near) if near.size else 1e6))
+    return np.dstack([halve(player), halve(obj), halve(front)])
+
+
 def draw(rgb, ids, depth, settings=None, only=None, protect=None):
     """Lays the lines on `rgb` (picture size). `protect` is coverage no line may paint over."""
     out = rgb.copy()

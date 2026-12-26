@@ -1,0 +1,7 @@
+{
+  "look": {"base": "bright", "brightness": 1.0, "bg_brightness": 0.98, "bg_blur": 7, "saturation": 1.1, "sharpen": 40},
+  "captions": [{"text": "YOU", "style": "shout", "at": [1650, 135], "tilt": -5, "size": 270, "max_width": 500, "behind": false}],
+  "arrows": [{"from": [1805, 250], "to": [1800, 480], "bend": -0.3, "width": 56}],
+  "coins": {"at": [[150, 150, 82, 20], [430, 250, 40, -15], [1150, 900, 58, 25], [1820, 760, 92, -20], [1290, 110, 36, 30]]},
+  "sparks": [{"at": [900, 250], "spread": 200, "count": 9}]
+}
