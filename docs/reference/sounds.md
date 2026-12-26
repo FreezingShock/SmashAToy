@@ -23,6 +23,8 @@ The Sound effects setting starts at 50%, the volume Nate liked (2026-12-26). At 
 
 `Fx.hold("drill")` starts a sound that goes on: `drill_start` once, `drill_loop` round and round, `drill_stop` when you call `stop()`. `set(pitch, loud)` changes it while it runs. It returns nil until the loop is uploaded, so keep the single sounds as the other branch. Each of the three has its own line in `Sounds.luau`; the loop's recipe says `loop=True`, which melts its end into its start.
 
+`Fx.loop("amb_hall", level)` is the background of a place: one at a time, two seconds to melt into the next, nil to stop. It has no start or stop file.
+
 `Fx.hit` and `Fx.finish` take what the toy is made of (`"metal"`, `"glass"`, `"rubber"`, nil for plastic) and play `break_<material>`, or `hit_toy` while that sound does not exist.
 
 ## Polished sounds

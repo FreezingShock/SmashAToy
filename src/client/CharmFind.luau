@@ -101,7 +101,7 @@ function CharmFind.show(data: { id: string, at: Vector3, found: number, coins: n
 	table.insert(finds, { charm = CharmArt.voxels(Workspace, data.id, SMALL, CFrame.new(data.at)), beam = light(data.at - Vector3.new(math.sin(face), 0, math.cos(face)) * BEHIND, color, 14, 0.7),
 		ring = light(data.at, color, 0.12, 0.45), at = data.at, face = face, color = color, age = 0, away = false })
 	Particles.play("unlock", data.at + Vector3.new(0, 1, 0), { color = color })
-	Fx.play("reveal_show")
+	Fx.play("charm_found")
 	local full = data.found >= #row.charms
 	local power = Charms.Powers[charm.perk]
 	local gives = `{Charms.says(charm.perk, charm.amount)} {power.label}`

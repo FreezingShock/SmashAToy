@@ -340,7 +340,7 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 			tick.AnchorPoint, tick.Position, tick.ZIndex = Vector2.new(0.5, 0.5), middle, 6
 			if ticked == at then
 				Anim.stamp(tick, 3, -24, 0.15)
-				Fx.play("reveal_land")
+				Fx.play("stamp")
 			end
 		end
 		if big and done then
@@ -348,7 +348,7 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 			tick.AnchorPoint, tick.Position, tick.ZIndex = Vector2.new(0.5, 0.5), middle, 6
 			if ticked == at then
 				Anim.stamp(tick, 3, -24, 0.15)
-				Fx.play("reveal_land")
+				Fx.play("stamp")
 			end
 		end
 		if not big then

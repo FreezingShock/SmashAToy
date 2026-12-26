@@ -43,6 +43,7 @@ type Wear = {
 	skin: Color3, torso: Color3, arms: Color3?, legs: Color3, -- body colors under the clothes; arms default to the skin
 	shirt: number?, pants: number?, face: number,
 	hat: number?, hair: number?, faceWear: { number }?, neck: number?, back: number?,
+	drop: number?, -- studs a neck item is worn lower, so a winter scarf leaves the face clear
 }
 
 local function outfit(wear: Wear): WorkerLooks.Outfit
@@ -50,7 +51,7 @@ local function outfit(wear: Wear): WorkerLooks.Outfit
 		skin = wear.skin, torso = wear.torso, arms = wear.arms or wear.skin, legs = wear.legs,
 		shirt = wear.shirt or 0, pants = wear.pants or 0, face = wear.face,
 		hat = wear.hat or 0, hair = wear.hair or 0, faceWear = wear.faceWear or {},
-		neck = wear.neck or 0, back = wear.back or 0, shoulders = 0, aura = 0, scarf = 0,
+		neck = wear.neck or 0, back = wear.back or 0, shoulders = 0, aura = 0, scarf = 0, drop = wear.drop,
 	}
 end
 
@@ -89,14 +90,14 @@ Cast.List = {
 		look = outfit({ skin = SKIN.deep, torso = RED, arms = RED, legs = INK,
 			shirt = 382538295, pants = 129458426, face = FACE.grin, hat = 17408283, faceWear = { 158066137 } }),
 		snow = outfit({ skin = SKIN.deep, torso = RED, arms = RED, legs = INK,
-			shirt = 382538295, pants = 129458426, face = FACE.grin, hat = 1098277, faceWear = { 158066137 }, neck = SCARF.plaid }), snowTall = 0.6 },
+			shirt = 382538295, pants = 129458426, face = FACE.grin, hat = 1098277, faceWear = { 158066137 }, neck = SCARF.plaid, drop = 0.45 }), snowTall = 0.6 },
 	-- pink pigtails, backpack, purple and teal top
 	keeper_bags = { name = "Tilly", title = "Bag shop", job = "bag_shop", role = "keeper", color = CYAN, icon = "bag",
 		look = outfit({ skin = SKIN.light, torso = CYAN, legs = VIOLET,
 			shirt = 4047886060, pants = 398634487, face = FACE.glee, hair = 321357970, back = 1744222336 }),
 		snow = outfit({ skin = SKIN.light, torso = CYAN, legs = VIOLET,
 			shirt = 398634295, pants = 398634487, face = FACE.glee, hat = 105345331, hair = 321357970, back = 1744222336,
-			neck = SCARF.frost }) },
+			neck = SCARF.frost, drop = 0.35 }) },
 	-- red spikes, pink headphones, shorts and a guide's pack
 	pip = { name = "Pip", title = "Arcade guide", role = "talker", color = PINK, icon = "map",
 		look = outfit({ skin = SKIN.light, torso = PINK, legs = SKIN.light,
@@ -110,8 +111,8 @@ Cast.List = {
 			shirt = 398634295, pants = 129459077, face = FACE.smile, hat = 461493088, hair = 2316755277, faceWear = { 22151904 },
 			neck = 56856817 }),
 		snow = outfit({ skin = SKIN.warm, torso = VIOLET, arms = VIOLET, legs = INK,
-			shirt = 398634295, pants = 129459077, face = FACE.smile, hat = 2226791400, hair = 2316755277, faceWear = { 22151904 },
-			neck = SCARF.purple }) },
+			shirt = 398634295, pants = 129459077, face = FACE.smile, hat = 461493088, hair = 2316755277, faceWear = { 22151904 },
+			neck = SCARF.purple, drop = 0.35 }) },
 	-- bald, long white beard, old glasses
 	gus = { name = "Old Gus", title = "Retired champion", role = "talker", color = GOLD, icon = "trophy",
 		look = outfit({ skin = SKIN.tan, torso = WHITE, arms = WHITE, legs = rgb(120, 126, 148),

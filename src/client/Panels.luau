@@ -232,7 +232,7 @@ function Panels.settings(parent: Instance, compact: boolean, actions: Actions, f
 			Parent = row })
 		buttons[setting.id] = {}
 		for j, choice in setting.choices do
-			local button = Ui.button({ parent = row, face = "grey", text = choice.label, glow = false,
+			local button = Ui.button({ parent = row, face = "grey", text = choice.label, glow = false, sound = "switch",
 				size = UDim2.fromOffset(width, height), anchor = Vector2.new(0, 0.5),
 				position = UDim2.new(1, -used + (j - 1) * (width + gap) - 4, 0.5, 0),
 				textSize = if compact then 17 else 22 }, function()

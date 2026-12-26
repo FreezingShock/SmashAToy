@@ -32,6 +32,7 @@ local BACK = 0.14 -- seconds to settle: short, so it reads as a blow and not as 
 local LAST = 0.45 -- of the toy-break sound under the hit that finishes a toy
 local CHUNK = 0.03 -- share of the toy in one hit that also cracks
 local FADE = 0.09 -- seconds a held sound takes to come, go or change
+local CROSS = 2 -- seconds one background takes to melt into the next
 local side = 1
 
 local function clip(address: string): Sound
@@ -273,6 +274,46 @@ function Fx.hold(id: string): Held?
 		end,
 	}
 end
+
+-- The background of a place, one at a time: the last one melts into it over CROSS seconds. nil: none.
+-- Quiet and always there, so SoundMix does not count it. Follows the Sound effects setting.
+local around: { id: string, sound: Sound, volume: number }? = nil
+
+local function backdrop(one: any, share: number, seconds: number)
+	TweenService:Create(one.sound, TweenInfo.new(seconds), { Volume = one.volume * share }):Play()
+end
+
+function Fx.loop(id: string?, level: number?)
+	local info = if id then Sounds.get(id) else nil
+	local from = if id then takeOf(id) else nil
+	local was = around
+	if was and was.id == id and info then
+		was.volume = info.volume * Sounds.Lift * (level or 1)
+		backdrop(was, Settings.get("sound"), CROSS)
+		return
+	end
+	if was then
+		around = nil
+		backdrop(was, 0, CROSS)
+		task.delay(CROSS + 0.1, was.sound.Destroy, was.sound)
+	end
+	if not id or not info or not from then
+		return -- not uploaded or not loaded: call again later
+	end
+	local loop = from:Clone()
+	loop.Name, loop.Looped, loop.Volume = id .. "_around", true, 0
+	loop.Parent = SoundService
+	loop:Play()
+	local now = { id = id, sound = loop, volume = info.volume * Sounds.Lift * (level or 1) }
+	around = now
+	backdrop(now, Settings.get("sound"), CROSS)
+end
+
+Settings.changed(function(id)
+	if id == "sound" and around then
+		backdrop(around, Settings.get("sound"), FADE)
+	end
+end)
 
 -- bits flying off a toy; `count` is how hard the hit was
 function Fx.burst(position: Vector3, color: Color3, count: number)

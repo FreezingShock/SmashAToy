@@ -30,6 +30,7 @@ local Coop = require(script.Parent.Coop)
 local Dock = require(script.Parent.Dock)
 local DropMenu = require(script.Parent.DropMenu)
 local Hotbar = require(script.Parent.Hotbar)
+local Fx = require(script.Parent.Fx)
 local Gains = require(script.Parent.Gains)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
@@ -255,6 +256,7 @@ end
 function Hud.closePanel()
 	shadeOn(false)
 	if openPanel then
+		Fx.play("window_shut")
 		Anim.close(openPanel.root)
 		openPanel = nil
 		-- back to the title screen, if the window was open over it
@@ -383,9 +385,12 @@ function Hud.open(name: string, focus: Windows.Focus?)
 		name = "workers"
 	end
 	Preload.first(name)
-	if openPanel then
+	if openPanel then -- one window to the next is a tab, not a shut and an open
+		Fx.play("tab")
 		Anim.close(openPanel.root)
 		openPanel = nil
+	else
+		Fx.play("window_open")
 	end
 	if menuOpen and name == "settings" then
 		focus = { tab = "title" } -- its button says BACK

@@ -55,6 +55,12 @@ SoundMix.Kinds = {
 	clock_tick = "tap",
 	button = "tap",
 	prompt = "tap",
+	tab = "tap",
+	switch = "tap",
+	hover = "tap",
+	page = "tap",
+	window_open = "tap",
+	window_shut = "tap",
 	core = "big",
 	finish_boom = "big",
 	boom = "big",
@@ -70,6 +76,7 @@ SoundMix.Kinds = {
 	news_win = "big",
 	news_frenzy = "big",
 	up_built = "big",
+	charm_found = "big",
 } :: { [string]: string }
 
 -- seconds between two of one sound, where its kind's gap is not right
@@ -79,6 +86,7 @@ SoundMix.Gaps = {
 	coin_tick = 0.1,
 	squeak = 0.3,
 	parts_land = 0.25, -- one for a hit, however many fall
+	hover = 0.08, -- a mouse swept across a row of buttons
 } :: { [string]: number }
 
 local RING = 0.3 -- seconds a sound counts as ringing, however long its tail
