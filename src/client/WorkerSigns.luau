@@ -5,8 +5,8 @@
 --   name, the level now and next and the price; in reach it goes into the upgrade card (UpgradeCard).
 --   Only the nearest zone says more than its badge, and none does while a card or a tag is up.
 --
---   a small tag over the nearest worker who is away from its zone: the level now and next, the price and
---   the key. It is a prompt of its own (attribute OwnTag, drawn here), and steps aside for any other.
+--   a small tag over the nearest worker who is away from its zone: its name, the level now and next, the
+--   price and the key. Its overhead name steps aside, so nothing is said twice. It is a prompt of its own (attribute OwnTag, drawn here), and steps aside for any other.
 --
 -- Both send the same "trainWorker" the WORKERS window does.
 local Players = game:GetService("Players")
@@ -38,7 +38,7 @@ local TAG = 9 -- studs within which a walking worker shows its tag
 local AWAY = 4 -- studs from its spot in the zone before a worker counts as walking about
 local LIFT = 4.2 -- studs the sign hangs over the zone's prompt point
 local BADGE, PLATE = Vector2.new(62, 62), Vector2.new(214, 92)
-local SMALL = Vector2.new(196, 46)
+local SMALL = Vector2.new(224, 50)
 local MOVE = 0.28
 
 type Sign = { gui: BillboardGui, root: Frame, badge: Frame, plate: Frame, stage: number, shown: boolean, key: string,
@@ -156,6 +156,7 @@ local function dropWalker()
 	local tag = walker
 	if tag then
 		walker = nil
+		WorkerView.hush(nil)
 		tag.prompt:Destroy()
 		tag.gui:Destroy()
 	end
@@ -185,8 +186,8 @@ local function follow(uid: string, root: BasePart): Walker
 	gui.MaxDistance = 80
 	local card = Ui.box({ Name = "Card", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, BackgroundTransparency = 0.1, Parent = frame }, 10)
 	local rim = Ui.rim(card, C.edge)
-	local step = words(card, "Step", UDim2.fromOffset(8, 3), UDim2.fromOffset(100, 22), 20, C.cream, Theme.Fonts.value)
-	local well = Ui.clear({ Name = "Cost", Position = UDim2.fromOffset(8, 24), Size = UDim2.fromOffset(100, 20), Parent = card })
+	local step = words(card, "Step", UDim2.fromOffset(8, 4), UDim2.fromOffset(166, 23), 21, C.cream, Theme.Fonts.value)
+	local well = Ui.clear({ Name = "Cost", Position = UDim2.fromOffset(8, 27), Size = UDim2.fromOffset(166, 20), Parent = card })
 	local _, amount, price = Amount.new(well, { unit = "coins", size = 17, icon = 18, align = Enum.HorizontalAlignment.Center, outline = 0.1 })
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local key = KeyCap.new({ parent = card, text = if touch then "TAP" else "E", kind = if touch then "touch" else "key", size = 36,
@@ -203,13 +204,13 @@ end
 
 local function write(tag: Walker, worker: Workers.Record, price: number)
 	local ready = state.coins >= price
-	local key = `{worker.level} {price} {ready}`
+	local key = `{worker.name} {worker.level} {price} {ready}`
 	if key == tag.key then
 		return
 	end
 	tag.key = key
 	tag.rim(if ready then C.green else C.edge)
-	tag.step.Text = `LV {worker.level} → {worker.level + 1}`
+	tag.step.Text = `{string.upper(worker.name)}  LV {worker.level} → {worker.level + 1}`
 	tag.amount(Ui.short(price), "coins")
 	tag.price.TextColor3 = if ready then C.green else C.red
 end
@@ -299,6 +300,7 @@ function WorkerSigns.update(quiet: boolean)
 	end
 	local now = tag :: Walker
 	now.gui.Enabled = true
+	WorkerView.hush(body.Parent :: Model)
 	write(now, best, price :: number)
 end
 
