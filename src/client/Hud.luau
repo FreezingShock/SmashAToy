@@ -1085,9 +1085,14 @@ resize = function()
 	local small = size.Y < 500
 	local factor = if small then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
 	factor = math.clamp(factor, 0.5, 1.6)
+	-- A claw game keeps the layout it started with. Should the window change kind under it (a desktop dragged
+	-- phone small), that layout is shrunk until it fits, or GRAB ends up off the screen.
+	if busy then
+		factor = if compact then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
+		factor = math.clamp(factor, 0.3, 1.6)
+	end
 	scaler.Scale = factor
 	root.Size = UDim2.fromScale(1 / factor, 1 / factor)
-	-- not in the middle of a claw game, which keeps the layout it started with
 	if busy then
 		return
 	end
