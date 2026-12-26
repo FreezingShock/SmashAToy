@@ -259,17 +259,27 @@ do
 			line = d
 		end
 	end
-	local white, rest = Mock.require(Arcade.client:FindFirstChild("Theme")).Colors.text, first.Position.Y.Offset
+	local white, rest: any = Mock.require(Arcade.client:FindFirstChild("Theme")).Colors.text, first:FindFirstChild("Words")
 	first.MouseEnter:Fire()
 	Mock.step(0.5)
-	check(first.Position.Y.Offset < rest and line:FindFirstChildOfClass("UIStroke").Color == white, "pointing at a share lifts it and lights its line")
+	check(rest.Position.Y.Offset < 0 and line:FindFirstChildOfClass("UIStroke").Color == white, "pointing at a share lights it and its line")
 	first.MouseLeave:Fire()
 	Mock.step(0.5)
-	check(first.Position.Y.Offset == rest and line:FindFirstChildOfClass("UIStroke").Color ~= white, "and leaving puts both back")
+	check(rest.Position.Y.Offset == 0 and line:FindFirstChildOfClass("UIStroke").Color ~= white, "and leaving puts both back")
 	line.MouseEnter:Fire()
 	Mock.step(0.5)
-	check(first.Position.Y.Offset < rest, "and its line lifts it too")
+	check(rest.Position.Y.Offset < 0, "and its line lights it too")
 	line.MouseLeave:Fire()
+	-- the pieces fill the inside of the border exactly, end to end
+	local inside, block, pieces = 0, first.Position.X.Offset // 2, 0
+	for _, d in bar:GetChildren() do
+		if string.find(d.Name, "^Share_") then
+			pieces += 1
+			inside += d.Size.X.Offset
+			check(d.Position.Y.Offset == block * 2 and d.Size.Y.Offset == -block * 4, `{d.Name}: the same border above and below`)
+		end
+	end
+	check(inside + (pieces - 1) * block == bar.Size.X.Offset - block * 4, "and the same at both ends")
 	local widths = Mock.require(Arcade.client:FindFirstChild("OddsShow")).widths({ 61, 22, 11, 5, 1, 0.05, 0.0009 }, 300, 20)
 	local sum = 0
 	for i, wide in widths do

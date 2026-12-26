@@ -1,5 +1,5 @@
-# ODDS: the share bar and the notes
+# ODDS: the share bar fits its border
 - Area: claw
 - Needs: desktop, phone, gamepad
-- Do: open ODDS; point at (tap on a phone) each piece of the colored bar under EVERY PLAY, then at the rows under it; go through the notes on TRAITS and DICE; with too few coins for a Rare claw, sell a toy with the window open and press RARE ODDS.
-- Look for: a piece lifts, gets a white edge and lights its row, with its card above it; a row lifts its piece; no words cut or running out of a note; the coin meter fills without the page jumping; RARE ODDS goes to EVERY PLAY. Most likely wrong: a sentence that needs one more line than its note has.
+- Do: open ODDS at the claw, Toy Drop and the cannon; look closely at the four corners of the colored bar under EVERY PLAY; point at (tap on a phone) each piece, the first and the last too, then at the rows under it. Do it in a small and a large window.
+- Look for: pieces touch the border on all four sides with no dark line between, and their end corners follow its steps; only thin dark lines part the pieces; a lit piece brightens and the others go dim without anything leaving the border; its row gets a white edge. The notes' left corners are stepped too. Most likely wrong: a 1 px line at an edge in some window size.
