@@ -88,8 +88,9 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 
 	-- A band across the window with its name on a tab in the middle of its top edge. It fades out at
 	-- both ends, so the eye stays in the middle. `tone` is its own color, or the rebirth's without one.
+	-- A `quiet` one has thin lines and a small tab: the lists matter less than what a rebirth gives.
 	local bands: { GuiObject } = {}
-	local function band(name: string, y: number, high: number, title: string?, tone: Color3?): (Frame, TextLabel?)
+	local function band(name: string, y: number, high: number, title: string, tone: Color3?, quiet: boolean?): (Frame, TextLabel)
 		local box = Ui.clear({ Name = name, Position = UDim2.fromOffset(edge, y), Size = UDim2.fromOffset(inner, high), ZIndex = 2, Parent = window })
 		local function fading(props: { [string]: any }): Frame
 			local strip = Ui.make("Frame", props)
@@ -99,29 +100,25 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 			}), Parent = strip })
 			return strip
 		end
+		local line = if quiet then size(1, 2) else size(2, 3)
 		local body = fading({ Name = "Back", Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = box })
-		local top = fading({ Name = "Top", Size = UDim2.new(1, 0, 0, size(2, 3)), ZIndex = 2, Parent = box })
-		local foot = fading({ Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, size(2, 3)), ZIndex = 2, Parent = box })
-		local tab: Frame?, said: TextLabel? = nil, nil
-		if title then
-			local wideTab, highTab = size(190, 310), size(17, 26)
-			local plate = Ui.box({ Name = "Tab", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0),
-				Size = UDim2.fromOffset(wideTab, highTab), ZIndex = 4, Parent = box }, 4)
-			Ui.border(plate, size(2, 3), C.ink)
-			local label = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.heading, TextSize = size(12, 18), Text = title, TextWrapped = false, ZIndex = 5, Parent = plate })
-			Theme.outline(label, nil, 0.14)
-			tab, said = plate, label
-		end
+		local top = fading({ Name = "Top", Size = UDim2.new(1, 0, 0, line), ZIndex = 2, Parent = box })
+		local foot = fading({ Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, line), ZIndex = 2, Parent = box })
+		local plate = Ui.box({ Name = "Tab", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0),
+			Size = UDim2.fromOffset(if quiet then size(128, 180) else size(190, 300), if quiet then size(15, 20) else size(16, 26)), ZIndex = 4, Parent = box }, 4)
+		Ui.border(plate, size(2, 3), C.ink)
+		local label = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.heading, TextSize = if quiet then size(12, 13) else size(12, 17),
+			Text = title, TextWrapped = false, ZIndex = 5, Parent = plate })
+		Theme.outline(label, nil, 0.14)
 		painted(function(colors)
 			local hue = tone or colors.main
-			body.BackgroundColor3 = if tone then colors.deep:Lerp(tone, 0.16) else colors.deep
+			body.BackgroundColor3 = C.well:Lerp(hue, if quiet then 0.05 else 0.11)
 			top.BackgroundColor3, foot.BackgroundColor3 = hue, hue
-			if tab then
-				tab.BackgroundColor3 = hue:Lerp(C.ink, 0.3)
-			end
+			top.BackgroundTransparency, foot.BackgroundTransparency = if quiet then 0.45 else 0, if quiet then 0.45 else 0
+			plate.BackgroundColor3 = hue:Lerp(C.ink, if quiet then 0.55 else 0.3)
 		end)
 		table.insert(bands, box)
-		return box, said
+		return box, label
 	end
 
 	-- a layer over a band for what stands on it
@@ -144,14 +141,14 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 	end
 
 	-- the title: which rebirth the player is on ------------------------------------------------------------
-	local crown = Ui.clear({ Name = "Crown", Position = UDim2.fromOffset(wide / 2, size(30, 58)), Size = UDim2.fromOffset(1, 1), ZIndex = 4, Parent = window })
+	local crown = Ui.clear({ Name = "Crown", Position = UDim2.fromOffset(wide / 2, size(26, 55)), Size = UDim2.fromOffset(1, 1), ZIndex = 4, Parent = window })
 	local title: RebirthTitle.Title? = nil
 	local function crownWith(number: number, colors: any)
 		if title then
 			title.stop()
 			title.root:Destroy()
 		end
-		local made = RebirthTitle.new(crown, `REBIRTH {number - 1}`, size(46, 92), 4,
+		local made = RebirthTitle.new(crown, `REBIRTH {number - 1}`, size(42, 90), 4,
 			{ stops = { Color3.new(1, 1, 1), colors.light, colors.main, colors.main:Lerp(colors.deep, 0.35) }, block = colors.deep, glow = colors.main })
 		title = made
 		for i, letter in made.letters do
@@ -164,62 +161,65 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 		end
 	end)
 
-	-- what it pays ------------------------------------------------------------------------------------
-	local hero, heroName = band("Pays", size(62, 118), size(42, 90), "NEXT REBIRTH", gold)
+	-- what it pays: two stacks alike, a big value over the words that say what it is ----------------------
 	local half = math.floor(inner / 2)
-	local starSide = on(hero, { Position = UDim2.fromOffset(0, size(2, 8)), Size = UDim2.fromOffset(half, size(40, 82)) })
-	local starRow = on(starSide, { Size = UDim2.fromScale(1, 1), ZIndex = 3 })
-	centered(starRow, size(8, 14))
-	local art = size(36, 72)
+	local hero, heroName = band("Pays", size(56, 112), size(47, 94), "NEXT REBIRTH", gold)
+	-- one side: the row of its value, and under it the row of its words
+	local function stack(x: number): (Frame, Frame)
+		local side = on(hero, { Position = UDim2.fromOffset(x, size(6, 16)), Size = UDim2.fromOffset(half, size(38, 74)) })
+		local value = on(side, { Size = UDim2.new(1, 0, 0, size(24, 50)) })
+		local caption = on(side, { Position = UDim2.fromOffset(0, size(24, 52)), Size = UDim2.new(1, 0, 0, size(14, 22)) })
+		centered(value, size(6, 12))
+		centered(caption, size(5, 8))
+		return value, caption
+	end
+	local starRow, starCaption = stack(0)
+	local art = size(24, 50)
 	local starBox = Ui.clear({ Size = UDim2.fromOffset(art, art), LayoutOrder = 1, ZIndex = 3, Parent = starRow })
-	rays(starBox, size(92, 180), 1, 0.4)
+	rays(starBox, size(64, 130), 1, 0.3)
 	local star = Icons.new("star", art, starBox)
 	star.ZIndex = 2
 	Anim.breathe(star, 1.12, 1.4)
-	shine.sparkles(starBox, { count = 6, color = gold, size = size(14, 22) })
-	local starCount = words(starRow, 2, Theme.Fonts.value, size(36, 68), C.cream, "+0")
-	local starWord = words(starRow, 3, Theme.Fonts.heading, size(17, 30), C.cream, "STARS")
+	shine.sparkles(starBox, { count = 6, color = gold, size = size(12, 20) })
+	local starCount = words(starRow, 2, Theme.Fonts.value, size(30, 58), C.cream, "+0")
+	local starWord = words(starRow, 3, Theme.Fonts.heading, size(15, 28), C.cream, "STARS")
+	words(starCaption, 1, Theme.Fonts.body, size(13, 17), C.soft, "to spend on new powers")
 
-	local forever = on(hero, { Position = UDim2.fromOffset(half, size(2, 16)), Size = UDim2.fromOffset(half, size(37, 74)) })
-	local jump = on(forever, { Size = UDim2.new(1, 0, 0.66, 0) })
-	centered(jump, size(6, 12))
-	Icons.new("coin", size(24, 48), jump).LayoutOrder = 1
-	local now = words(jump, 2, Theme.Fonts.value, size(24, 44), C.soft, "+0%")
-	Icons.new("next", size(18, 34), jump).LayoutOrder = 3
-	local then_ = words(jump, 4, Theme.Fonts.value, size(30, 56), C.green, "+25%")
+	local jump, saleCaption = stack(half)
+	local now = words(jump, 1, Theme.Fonts.value, size(24, 42), C.soft, "+0%")
+	Icons.new("next", size(16, 30), jump).LayoutOrder = 2
+	local then_ = words(jump, 3, Theme.Fonts.value, size(30, 58), C.green, "+25%")
 	Anim.breathe(then_, 1.08, 1.4)
-	Ui.text({ Position = UDim2.fromScale(0, 0.66), Size = UDim2.new(1, 0, 0.34, 0), FontFace = Theme.Fonts.body, TextSize = size(13, 17), TextColor3 = C.text,
-		Text = "coins from every sale, forever", TextWrapped = false, ZIndex = 3, Parent = forever })
-	local divide = on(hero, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), Size = UDim2.new(0, size(2, 3), 0.56, 0) })
-	divide.BackgroundTransparency, divide.BackgroundColor3 = 0.5, C.text
+	Icons.new("coin", size(14, 22), saleCaption).LayoutOrder = 1
+	words(saleCaption, 2, Theme.Fonts.body, size(13, 17), C.soft, "coins from every sale, forever")
+	local divide = on(hero, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, size(14, 22)), Size = UDim2.fromOffset(size(2, 3), size(28, 62)) })
+	divide.BackgroundTransparency, divide.BackgroundColor3 = 0.7, C.text
 
-	-- the run -----------------------------------------------------------------------------------------
-	local runHigh = size(40, 74)
-	local run = band("Run", size(115, 224), runHigh, "THIS RUN")
-	local icon, text = size(22, 36), size(13, 19)
-	local function goal(x: number, y: number, name: string, high: number): (TextLabel, Frame, Frame)
-		local side = on(run, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(half, high) })
-		local row = Ui.clear({ Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = side })
+	-- the run: two goals alike, its words over its bar -------------------------------------------------
+	local run = band("Run", size(110, 222), size(43, 78), "THIS RUN")
+	local icon, text = size(17, 28), size(13, 19)
+	local barWide, barHigh = size(270, 380), size(12, 20)
+	local function goal(x: number, name: string): (TextLabel, Frame, (number, string?) -> (), TextLabel)
+		local row = on(run, { Position = UDim2.fromOffset(x, size(5, 15)), Size = UDim2.fromOffset(half, size(17, 28)) })
 		centered(row, size(6, 10))
 		Icons.new(name, icon, row).LayoutOrder = 1
 		local said = words(row, 2, Theme.Fonts.name, text, C.text, "")
 		local tick = Ui.clear({ Size = UDim2.fromOffset(icon, icon), Visible = false, LayoutOrder = 3, ZIndex = 3, Parent = row })
 		Icons.new("check", icon, tick)
-		return said, tick, side
+		local bar, set = Ui.bar(run, UDim2.fromOffset(x + math.floor((half - barWide) / 2), size(23, 47)), UDim2.fromOffset(barWide, barHigh), "cyan")
+		bar.ZIndex = 3
+		local count = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value, TextSize = size(12, 18), Text = "", ZIndex = 5, Parent = bar })
+		Theme.outline(count)
+		return said, tick, set, count
 	end
-	local machineText, machineTick = goal(0, size(10, 22), "machine", size(19, 30))
-	local coinText, coinTick = goal(half, size(4, 14), "coin", size(19, 30))
-	local barWide, barHigh = size(270, 400), size(12, 20)
-	local bar, setBar = Ui.bar(run, UDim2.fromOffset(half + math.floor((half - barWide) / 2), runHigh - barHigh - size(2, 3)), UDim2.fromOffset(barWide, barHigh), "cyan")
-	bar.ZIndex = 3
-	local barText = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value, TextSize = size(12, 18), Text = "", ZIndex = 5, Parent = bar })
-	Theme.outline(barText)
+	local machineText, machineTick, setMachine, machineCount = goal(0, "machine")
+	local coinText, coinTick, setBar, barText = goal(half, "coin")
 
-	-- what goes and what stays --------------------------------------------------------------------------
-	local listHigh = size(52, 84)
+	-- what goes and what stays: five columns each, the picture over its words (beside them on a phone) ----
+	local listHigh = size(56, 88)
 	local lists = {
-		Over = (band("Over", size(167, 318), listHigh, "STARTS OVER", C.red)),
-		Stays = (band("Stays", size(231, 422), listHigh, "YOU KEEP", C.green)),
+		Over = (band("Over", size(162, 312), listHigh, "STARTS OVER", C.red, true)),
+		Stays = (band("Stays", size(227, 416), listHigh, "YOU KEEP", C.green, true)),
 	}
 	local function fill(name: string, rows: { Row })
 		local box = lists[name]
@@ -227,24 +227,31 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 		if old then
 			old:Destroy()
 		end
-		local holder = on(box, { Name = "Rows", Position = UDim2.fromOffset(0, size(7, 12)), Size = UDim2.new(1, 0, 1, -size(9, 15)) })
-		local picture = size(22, 42)
-		local each = inner / #rows
+		local holder = on(box, { Name = "Rows", Position = UDim2.fromOffset(0, size(7, 13)), Size = UDim2.new(1, 0, 1, -size(9, 17)) })
+		local picture = size(22, 34)
+		local each = math.floor((inner - size(0, 40)) / #rows)
 		for i, row in rows do
-			local place = Ui.clear({ Name = "Row", Position = UDim2.fromOffset(math.floor((i - 1) * each), 0), Size = UDim2.new(0, math.floor(each), 1, 0), ZIndex = 3, Parent = holder })
+			local place = Ui.clear({ Name = "Row", Position = UDim2.fromOffset(size(0, 20) + (i - 1) * each, 0), Size = UDim2.new(0, each, 1, 0), ZIndex = 3, Parent = holder })
 			local art = Icons.new(row.icon, picture, place)
-			art.AnchorPoint, art.Position, art.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, size(5, 12), 0.5, 0), 3
-			local left = picture + size(10, 22)
-			Ui.text({ Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - size(3, 8), 1, 0), FontFace = Theme.Fonts.body,
-				TextSize = size(13, 16), TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = row.text, ZIndex = 3, Parent = place })
+			art.ZIndex = 3
+			local said = Ui.text({ FontFace = Theme.Fonts.body, TextSize = size(13, 15), TextColor3 = C.soft, Text = row.text, ZIndex = 3, Parent = place })
+			if compact then
+				art.AnchorPoint, art.Position = Vector2.new(0, 0.5), UDim2.new(0, 6, 0.5, 0)
+				said.Position, said.Size = UDim2.fromOffset(picture + 12, 0), UDim2.new(1, -picture - 16, 1, 0)
+				said.TextXAlignment = Enum.TextXAlignment.Left
+			else
+				art.AnchorPoint, art.Position = Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0)
+				said.Position, said.Size = UDim2.fromOffset(12, picture + 2), UDim2.new(1, -24, 1, -picture - 2)
+				said.TextYAlignment = Enum.TextYAlignment.Top
+			end
 		end
 	end
 
 	-- the buttons ---------------------------------------------------------------------------------------
 	local last: any = nil
 	local sure = 0 -- until when a second press counts
-	local goWide, goHigh = size(340, 440), size(50, 74)
-	local middle = size(317, 558)
+	local goWide, goHigh = size(340, 440), size(50, 66)
+	local middle = size(316, 557)
 	local stage = Ui.clear({ Name = "Stage", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(wide / 2, middle),
 		Size = UDim2.fromOffset(goWide + size(12, 20), goHigh + size(12, 20)), ZIndex = 4, Parent = window })
 	local halo = rays(stage, size(150, 300), 0, 0.3)
@@ -329,20 +336,22 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 	end
 	shine.glint(go.body, { every = 2.6, zIndex = 4 })
 
-	local visit = Ui.button({ parent = window, face = "violet", text = "SPEND STARS", icon = "skill", size = UDim2.fromOffset(size(196, 270), size(50, 66)),
-		anchor = Vector2.new(0, 0.5), position = UDim2.fromOffset(edge, middle), textSize = size(17, 26) }, function()
+	local sideWide, sideHigh = size(176, 220), size(50, 52)
+	local purse = Ui.box({ Name = "Purse", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(edge + size(8, 24), middle),
+		Size = UDim2.fromOffset(sideWide, sideHigh), BackgroundColor3 = C.well, ZIndex = 4, Parent = window }, 8)
+	Ui.rim(purse, gold:Lerp(C.ink, 0.35))
+	local purseRow = Ui.clear({ Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = purse })
+	centered(purseRow, size(6, 10))
+	local amount = Ui.clear({ Size = UDim2.fromOffset(size(60, 80), size(28, 34)), LayoutOrder = 1, Parent = purseRow })
+	local _, setPurse = Amount.new(amount, { unit = "star", text = "0", size = size(22, 30), color = gold })
+	words(purseRow, 2, Theme.Fonts.hint, size(13, 14), C.soft, "TO SPEND")
+
+	local visit = Ui.button({ parent = window, face = "violet", text = "SPEND STARS", glow = false, size = UDim2.fromOffset(sideWide, sideHigh),
+		anchor = Vector2.new(1, 0.5), position = UDim2.fromOffset(wide - edge - size(8, 24), middle), textSize = size(18, 22) }, function()
 		actions.close()
 		actions.send("dive")
 	end)
 	visit.root.Name, visit.root.ZIndex = "Visit", 4
-	local purse = Ui.clear({ Name = "Purse", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromOffset(wide - edge, middle),
-		Size = UDim2.fromOffset(size(196, 270), size(50, 66)), ZIndex = 4, Parent = window })
-	local purseRow = Ui.clear({ Size = UDim2.fromScale(1, 0.66), Parent = purse })
-	centered(purseRow, 0)
-	local amount = Ui.clear({ Size = UDim2.fromOffset(size(90, 130), size(30, 44)), Parent = purseRow })
-	local _, setPurse = Amount.new(amount, { unit = "star", text = "0", size = size(24, 38), color = gold })
-	Ui.text({ Position = UDim2.fromScale(0, 0.68), Size = UDim2.fromScale(1, 0.3), FontFace = Theme.Fonts.hint, TextSize = size(13, 15),
-		TextColor3 = C.soft, Text = "TO SPEND", TextWrapped = false, Parent = purse })
 
 	-- the air: lights drifting up behind everything, in the rebirth's color
 	local air = Ui.clear({ Name = "Air", Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = window })
@@ -359,6 +368,9 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 		for _, child in window:GetChildren() do
 			if child.Name == "Art_tube" or child.Name == "Art_cap" or child.Name == "Art_rays" then
 				(child :: ImageLabel).ImageColor3 = colors.main
+				if child.Name == "Art_rays" then
+					(child :: ImageLabel).ImageTransparency = 0.45 -- at full strength gold turns olive on the carpet
+				end
 			elseif child:IsA("UIShadow") or child:IsA("UIStroke") then
 				(child :: any).Color = colors.main
 			end
@@ -392,6 +404,9 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 		coinText.Text = `Earn {Ui.number(want)} coins`
 		coinText.TextColor3 = if earned >= want then C.green else C.text
 		coinTick.Visible = earned >= want
+		local machine = math.clamp(state.tier, 1, Prestige.Tier)
+		setMachine(machine / Prestige.Tier, if has then "lime" else "cyan")
+		machineCount.Text = `{Economy.ToyTiers[machine].rarity}   {machine} / {Prestige.Tier}`
 		setBar(state.run / want, if earned >= want then "lime" else "cyan")
 		barText.Text = `{Ui.number(state.run)} / {Ui.number(want)}`
 		local reward = Prestige.reward(state.rebirths, state.run)
@@ -405,9 +420,7 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 		Anim.count(starCount, reward, plus, 0.4)
 		local bonus = math.round(Prestige.SaleBonus * 100)
 		now.Text, then_.Text = `+{state.rebirths * bonus}%`, `+{number * bonus}%`
-		if heroName then
-			heroName.Text = `REBIRTH {number} GIVES YOU`
-		end
+		heroName.Text = `REBIRTH {number} GIVES YOU`
 		visit.root.Visible = state.rebirths > 0
 		purse.Visible = state.rebirths > 0
 		setPurse(tostring(state.stars))
@@ -426,7 +439,7 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 			if Prestige.ready(state) then
 				task.delay(0.45, function()
 					if window.Parent then
-						Particles.screen("stars", window, UDim2.fromOffset(wide / 2, size(83, 163)), { color = look.main, z = 6 })
+						Particles.screen("stars", window, UDim2.fromOffset(wide / 2, size(78, 156)), { color = look.main, z = 6 })
 						Particles.screen("confetti", window, UDim2.fromOffset(wide / 2, middle), { color = look.main, accent = look.light, z = 6 })
 					end
 				end)
