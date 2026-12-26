@@ -118,7 +118,7 @@ end
 local rgb = Color3.new
 local DAY: Light = { shade = rgb(1.06, 1.03, 0.98), sun = 1.15, shafts = 1.15, tint = rgb(1, 0.99, 0.97) }
 local LOW: Light = { shade = rgb(1.02, 0.93, 0.97), sun = 0.9, shafts = 0.8, tint = rgb(1, 0.95, 0.94) }
-local NIGHT: Light = { shade = rgb(0.74, 0.8, 0.96), sun = 0.6, shafts = 0.5, tint = rgb(0.92, 0.95, 1) }
+local NIGHT: Light = { shade = rgb(0.86, 0.9, 1), sun = 0.75, shafts = 0.55, tint = rgb(0.96, 0.975, 1) }
 local LIGHTS = { { 0, NIGHT }, { 4.5, NIGHT }, { 6.75, LOW }, { 9, DAY }, { 15, DAY }, { 17.25, LOW }, { 19.5, NIGHT }, { 24, NIGHT } } :: { { any } }
 
 function DaySky.light(hour: number, shift: number?): Light
@@ -155,6 +155,22 @@ function DaySky.pictures(name: string): { [string]: string }?
 			return nil
 		end
 		out[face] = id
+	end
+	return out
+end
+
+-- Which face of a Roblox Sky looks the same way as each face here
+local SKY = { px = "Rt", nx = "Lf", py = "Up", ny = "Dn", pz = "Bk", nz = "Ft" }
+
+-- a time's pictures as a Sky's properties, for the real sky behind the cubes
+function DaySky.behind(name: string): { [string]: string }?
+	local pictures = DaySky.pictures(name)
+	if not pictures then
+		return nil
+	end
+	local out = {}
+	for face, image in pictures do
+		out["Skybox" .. SKY[face]] = image
 	end
 	return out
 end

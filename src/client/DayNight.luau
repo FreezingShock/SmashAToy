@@ -21,16 +21,19 @@ local HALF = 485 -- studs to the back cube: past the whole map from any corner, 
 local INNER, BODIES = 0.99, 0.9 -- the front cube, and the sun and moon, as a share of it
 local LAP = 1.002 -- faces overlap by a pixel, so no gap shows at the edges
 local PIXELS = 1024
+local GLOW = 1.5 -- of the sun and moon: at 1 the tone curve leaves white grey
 local CLEAR = 0.998 -- "unseen", but still drawn: Roblox may put off loading a picture that is fully clear
 local STEP = 1 / 200 -- a smaller change in a fade cannot be seen, and each change redraws the picture
 local MOVED = 0.1 -- studs the camera goes before the sky follows
 local SETTLE = 0.25 -- seconds between a picture being loaded and being trusted on screen
 local FRESH = 0.1 -- seconds after a change before IsLoaded is believed: it may still speak of the old picture
-local LATE = 20 -- seconds until pictures that did not come are asked for again
+local LATE, REFUSED = 20, 4 -- seconds until pictures that did not come are asked for again; the second after a failure
+local RISE = 1 -- seconds the sky takes to come up over the usual one
+local PATIENCE = 2 -- seconds someone who joins waits for the second picture before the first goes up alone
 local CATCH_UP = 0.15 -- of a fade a second, at most, when the sky is behind the clock
 local AWAY, UNDER = 3000, -50 -- the space room and the claw's prize chamber have a sky of their own
 
-type Layer = { name: string?, labels: { [string]: ImageLabel }, guis: { SurfaceGui }, asked: number, loaded: number?, clear: number }
+type Layer = { name: string?, labels: { [string]: ImageLabel }, guis: { SurfaceGui }, asked: number, failed: boolean, loaded: number?, clear: number }
 type Body = { part: Part, label: ImageLabel, clear: number, gui: SurfaceGui }
 
 local folder: Folder? = nil
@@ -40,6 +43,9 @@ local back: Layer, front: Layer
 local high: Body, low: Body, moon: Body
 local alpha = 0 -- how far the front cube has faded in
 local open = false -- the sky has come up
+local risen = 0 -- how far, 0 to 1
+local waited = 0 -- seconds the first picture has been ready alone
+local hung: string? = nil -- the time the real sky shows
 local hidden = false
 local at: Vector3? = nil
 local few = false
@@ -75,7 +81,7 @@ local function plate(name: string, frame: CFrame, size: number, order: number): 
 end
 
 local function cube(name: string, half: number, order: number): Layer
-	local layer: Layer = { labels = {}, guis = {}, asked = 0, clear = CLEAR }
+	local layer: Layer = { labels = {}, guis = {}, asked = 0, failed = false, clear = CLEAR }
 	for face, way in DaySky.Faces do
 		-- its front looks back at the camera
 		local frame = CFrame.lookAt(way.out * half, Vector3.zero, way.top)
@@ -92,6 +98,7 @@ local function body(picture: string, degrees: number): Body
 	local distance = HALF * INNER * BODIES
 	local part, gui, label = plate(picture, CFrame.identity, 2 * distance * math.tan(math.rad(degrees / 2)), 2)
 	label.Image = DaySky.picture(picture) or ""
+	gui.Brightness = GLOW
 	return { part = part, gui = gui, label = label, clear = CLEAR }
 end
 
@@ -113,14 +120,19 @@ local function fade(value: number)
 end
 
 local function ask(layer: Layer)
-	layer.asked, layer.loaded = os.clock(), nil
+	local began = os.clock()
+	layer.asked, layer.failed, layer.loaded = began, false, nil
 	local list = {}
 	for _, label in layer.labels do
 		table.insert(list, label)
 	end
 	task.spawn(function()
 		pcall(function()
-			ContentProvider:PreloadAsync(list)
+			ContentProvider:PreloadAsync(list, function(_, status: Enum.AssetFetchStatus)
+				if status ~= Enum.AssetFetchStatus.Success and layer.asked == began then
+					layer.failed = true
+				end
+			end)
 		end)
 	end)
 end
@@ -146,7 +158,15 @@ local function whole(layer: Layer): boolean
 	if not layer.loaded then
 		for _, label in layer.labels do
 			if not label.IsLoaded then
-				if now - layer.asked > LATE then
+				if now - layer.asked > (if layer.failed then REFUSED else LATE) then
+					-- nobody sees this layer now, so each missing picture can be put up afresh
+					for _, missing in layer.labels do
+						if not missing.IsLoaded then
+							local image = missing.Image
+							missing.Image = ""
+							missing.Image = image
+						end
+					end
 					ask(layer)
 				end
 				return false
@@ -158,15 +178,23 @@ local function whole(layer: Layer): boolean
 end
 
 -- One step toward showing `now` with `following` faded in by `part`
-local function turn(now: string, following: string, part: number, reach: number)
+local function turn(now: string, following: string, part: number, reach: number, dt: number)
 	if not open then
 		hang(back, now)
 		hang(front, following)
-		if whole(back) and whole(front) then
+		local first, second = whole(back), whole(front)
+		if first and (second or waited > PATIENCE) then
 			open = true
-			clearness(back, 0)
-			fade(part)
+			fade(if second then part else 0)
 		end
+		waited = if first then waited + dt else 0
+		return
+	end
+	if risen < 1 then
+		-- up over the usual sky. The front rises with the back, or it would be there at once
+		risen = math.min(1, risen + dt / RISE)
+		clearness(back, if risen >= 1 then 0 else 1 - risen)
+		clearness(front, math.min(CLEAR, 1 - alpha * risen))
 		return
 	end
 	if back.name == now and front.name == following then
@@ -222,6 +250,36 @@ local function far(a: DaySky.Light, b: DaySky.Light): boolean
 	return math.abs(a.sun - b.sun) + math.abs(a.shafts - b.shafts) + math.abs(a.shade.R - b.shade.R) + math.abs(a.shade.B - b.shade.B) > 0.004
 end
 
+-- The real sky follows once the cubes hide it, so glass and metal show the same time
+local function follow()
+	local name = back.name
+	if risen >= 1 and name and name ~= hung and whole(back) then
+		hung = name
+		Atmosphere.behind(DaySky.behind(name))
+	end
+end
+
+-- takes the sky down: the usual one is behind it
+local function lower()
+	open, risen, waited, alpha = false, 0, 0, 0
+	for _, layer in { back, front } do
+		clearness(layer, CLEAR)
+		layer.name = nil
+		for _, label in layer.labels do
+			label.Image = ""
+		end
+	end
+	for _, one in { high, low, moon } do
+		one.clear = 1
+		one.label.ImageTransparency = 1
+		one.gui.Enabled = false
+	end
+	if hung then
+		hung = nil
+		Atmosphere.behind(nil)
+	end
+end
+
 function DayNight.init()
 	if not DaySky.enabled then
 		return
@@ -271,17 +329,18 @@ function DayNight.update(dt: number)
 
 	local test = trying
 	if test then
-		turn(test.back, test.front or test.back, test.alpha, 1)
+		turn(test.back, test.front or test.back, test.alpha, 1, dt)
 	else
 		few = few or Pace.light()
 		local now, following, part = DaySky.at(hour, if few then DaySky.Fewer else DaySky.Times)
 		-- a test that runs the clock faster needs faster fades
-		turn(now.name, following.name, part, math.max(CATCH_UP, speed / DaySky.Length * 24 * 3) * math.min(dt, 0.1))
+		turn(now.name, following.name, part, math.max(CATCH_UP, speed / DaySky.Length * 24 * 3) * math.min(dt, 0.1), dt)
 	end
+	follow()
 
 	local sun = DaySky.sun(hour)
 	local up, setting, night = DaySky.bodies(sun)
-	local shown = if open and not test then 1 else 0
+	local shown = if test then 0 else risen
 	show(high, sun, eye, up * shown)
 	show(low, sun, eye, setting * shown)
 	show(moon, -sun, eye, night * shown)
@@ -290,14 +349,17 @@ end
 -- For Studio (client command `sky`): what is up now, and pictures of one time held still, such as the
 -- pack's named test faces: DayNight.try({ back = "test", front = "test", alpha = 0.5 }); false ends it
 function DayNight.try(what: any): any
-	if type(what) == "table" then
-		trying = { back = what.back or "test", front = what.front, alpha = what.alpha or 0 }
-		open = false
+	if type(what) == "table" and what.back then
+		lower()
+		trying = { back = what.back, front = what.front, alpha = what.alpha or 0 }
 	elseif what == false then
 		trying = nil
-		open = false
+		lower()
 	end
 	local hour, speed = DaySky.read(Workspace)
+	if type(what) == "table" and what.cubes ~= nil then
+		folder.Parent = if what.cubes then Workspace else nil -- to see the real sky behind them
+	end
 	return { hour = hour, speed = speed, back = back.name, front = front.name, faded = alpha, open = open, hidden = hidden, fewer = few, ready = DaySky.ready() }
 end
 

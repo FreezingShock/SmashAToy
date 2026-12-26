@@ -154,7 +154,7 @@ end
 
 -- a late joiner in the middle of a fade
 clock(9.5, 0)
-run(2, 1 / 30)
+run(4, 1 / 30)
 local first = seen()
 check(math.abs((first.morning_to_noon or 0) - 0.5) < 0.02, "someone who joins half way through a fade sees it half way at once")
 
@@ -201,6 +201,23 @@ run(1, 1 / 30)
 check(Lighting.Brightness == 0, "a scene with its own light keeps it")
 Reveal.off()
 check(math.abs(Lighting.Brightness - look.Brightness * DaySky.light(0).sun) < 0.02, "and night is back right after it")
+
+-- the real sky behind, for glass and metal
+clock(12.5, 0)
+run(40, 1 / 30)
+check(Lighting.ArcadeSky.SkyboxUp == DaySky.picture("noon_py") and Lighting.ArcadeSky.CelestialBodiesShown == false, "the real sky shows the same time")
+DayNight.try({ back = "night", front = "dusk", alpha = 0.5 })
+run(4, 1 / 30)
+check(math.abs((seen().dusk or 0) - 0.5) < 0.01, "Studio can hold two times half and half")
+DayNight.try(false)
+check(backs[1].ImageTransparency > 0.99 and fronts[1].ImageTransparency > 0.99 and backs[1].Image == "", "and ending that takes the cubes down")
+Ids.noon_px = 0
+run(1, 1 / 30)
+check(backs[1].Image == "" and Lighting.ArcadeSky.SkyboxUp ~= DaySky.picture("noon_py"), "without all the ids the usual sky is back")
+Ids.noon_px = 999
+was = nil
+run(6, 1 / 30)
+check((seen().noon or 0) > 0.98, "and the day comes up again")
 
 -- where another sky belongs
 camera.CFrame = CF.new(0, -160, 0)

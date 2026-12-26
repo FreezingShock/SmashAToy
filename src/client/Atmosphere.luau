@@ -70,6 +70,7 @@ end
 local haze: any, grade: any, depth: any, rays: any, dust: any, emitter: any
 local shown: Mood? = nil -- the mood on screen, once it has faded in all the way
 local hour: DaySky.Light? = nil -- how the time of day bends the light (client/DayNight)
+local daily: { [string]: string }? = nil -- the time of day's sky, while one is up
 local lent = false -- a scene of its own holds the lighting (client/RevealLight)
 local held = false -- a place with a fog of its own is on screen
 
@@ -157,7 +158,7 @@ local function hangSky()
 	local wanted = look
 	task.spawn(function()
 		local sky = Lighting:WaitForChild("ArcadeSky", 60)
-		if not sky or look ~= wanted then
+		if not sky or look ~= wanted or daily then
 			return
 		end
 		fill(sky, LightLooks.sky())
@@ -181,7 +182,7 @@ local function hangSky()
 					end
 				end)
 			end)
-			if look ~= wanted then
+			if look ~= wanted or daily then
 				return
 			end
 			if next(missing) == nil then
@@ -194,6 +195,18 @@ local function hangSky()
 			end
 		end
 	end)
+end
+
+-- The day's sky (client/DayNight) puts its picture on the real sky too, which shows in glass and on metal. Call it
+-- only while the cubes hide the change; nil hangs the look's own sky again
+function Atmosphere.behind(faces: { [string]: string }?)
+	daily = faces
+	local sky = Lighting:FindFirstChild("ArcadeSky")
+	if faces and sky then
+		fill(sky, LightLooks.sky(faces))
+	elseif not faces then
+		hangSky()
+	end
 end
 
 -- Another look, on this screen only and base lighting included: for comparing them in Studio
