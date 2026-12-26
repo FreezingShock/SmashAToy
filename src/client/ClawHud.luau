@@ -152,9 +152,9 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, onDrop: () 
 	grab, writePrice = button, nil
 	if first then
 		clockBox.Visible = false
-		local hand = TapHand.new(aimLayer, if compact then 4 else 6)
-		-- beside the button's word, its whole hand on the screen
-		hand.Position = UDim2.new(1, if compact then -156 else -290, 1, if compact then -70 else -100)
+		-- on the button, beside its word: whatever covers the button covers the hand
+		local hand = TapHand.new(button.root, if compact then 4 else 6)
+		hand.Position = UDim2.fromScale(0.04, 0.28)
 	else
 		Controls.badge(button, "action", { size = if compact then 34 else 38 }) -- the claw listens for it by itself
 		keys()

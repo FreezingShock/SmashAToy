@@ -408,10 +408,10 @@ end
 
 -- What draws over the world shows through walls and the goal trail's arrow. Only these may: the prompts,
 -- which hide their beacons themselves, the upgrade card, which is one of them and only opens within reach, the ring under the claw, which is there only during a claw game, and
--- the owner cards, which Nate wants in front of their Arcade's pillars and sign: they are put away wherever a wall stands between (tests/owner_boards).
+-- the owner cards, which Nate wants in front of their Arcade's pillars and sign: they are put away wherever a wall stands between (tests/owner_boards). And the new player's tapping hand, far off behind every other billboard (tests/pointers).
 do
 	local fs = require("@lune/fs")
-	local allowed = { ["Prompts.luau"] = true, ["ClawGame.luau"] = true, ["UpgradeCard.luau"] = true, ["OwnerBoards.luau"] = true }
+	local allowed = { ["Prompts.luau"] = true, ["ClawGame.luau"] = true, ["UpgradeCard.luau"] = true, ["OwnerBoards.luau"] = true, ["TapHand.luau"] = true }
 	local function scan(folder: string)
 		for _, name in fs.readDir(folder) do
 			local path = folder .. "/" .. name

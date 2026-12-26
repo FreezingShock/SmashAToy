@@ -1110,12 +1110,7 @@ function Prompts.update(dt: number, quiet: boolean)
 	end
 
 	settleKeys()
-	local signOverGoal = false
 	for prompt, view in views do
-		if view.sign and not quiet and (wantNear[prompt] or shownIn(view)) then
-			local at = positionOf(prompt)
-			signOverGoal = signOverGoal or (at ~= nil and GuideTrail.over(at))
-		end
 		-- a row that streamed in after its card was built: build it again with both
 		if view.body.age - view.painted >= REPAINT and (#view.rows ~= #membersOf(prompt) or (view.sign ~= nil) ~= (prompt:GetAttribute("PromptSign") ~= nil)) then
 			drop(prompt)
@@ -1130,7 +1125,6 @@ function Prompts.update(dt: number, quiet: boolean)
 			drop(prompt)
 		end
 	end
-	GuideTrail.makeWay(signOverGoal)
 	outline(quiet)
 end
 

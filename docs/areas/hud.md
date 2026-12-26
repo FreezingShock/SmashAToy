@@ -4,7 +4,7 @@ Coins, menu tray, health bar, guide card, hotbar, boosts, sprint, pop-ups, badge
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `bash tools/test.sh road owner_boards hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Draw it on desktop, tablet, phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh pointers road owner_boards hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Draw it on desktop, tablet, phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -75,7 +75,7 @@ Coins, menu tray, health bar, guide card, hotbar, boosts, sprint, pop-ups, badge
 | `src/client/RoadBar.luau` | The road as one bar |
 | `src/client/RoadWindow.luau` | PROGRESS, from the title or the bar |
 | `src/shared/Stages.luau` | Pure: what a new player sees yet |
-| `src/client/FirstView.luau` | A new player's toy dropping in, its phone view and tapping hand |
+| `src/client/FirstView.luau` | A new player's toy dropping in, phone view and tapping hand |
 | `src/client/TapHand.luau` | The new player's tapping hand |
 | `src/client/Popups.luau` | The ticket and the marquee |
 | `src/shared/Notices.luau` | Every kind of pop-up, as data |

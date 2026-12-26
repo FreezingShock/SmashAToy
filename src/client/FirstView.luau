@@ -94,7 +94,7 @@ end
 
 local LANDS = 1.2 -- seconds a toy is on the pad, or a step has stood, before the hand comes
 local ABOVE = 3 -- studs over a goal's spot on the floor, where the hand points
-local hand: Frame? = nil
+local hand: TapHand.Pointer? = nil
 local seen: any = nil
 local since = 0
 
@@ -112,10 +112,6 @@ local function untried(state: any, kind: string): boolean
 	return false
 end
 
-local function middleOf(gui: GuiObject, root: GuiObject, scale: number): Vector2
-	return (gui.AbsolutePosition + gui.AbsoluteSize / 2 - root.AbsolutePosition) / scale
-end
-
 local function shownOn(gui: GuiObject, root: GuiObject): boolean
 	local node: any = gui
 	while node and node ~= root do
@@ -127,18 +123,15 @@ local function shownOn(gui: GuiObject, root: GuiObject): boolean
 	return node ~= nil
 end
 
--- where the hand goes, in the play screen's own units, and what it is showing; nil to put it away
-local function aim(root: GuiObject, scale: number): (Vector2?, any)
+-- what the hand goes to, a button or a place in the world, and what that shows; nil to put it away
+local function aim(root: GuiObject): (any, any)
 	local state = Hud.state()
 	if not state then
 		return nil
 	end
-	local function onScreen(world: Vector3): Vector2?
-		local point, inside = Workspace.CurrentCamera:WorldToScreenPoint(world)
-		if not inside then
-			return nil
-		end
-		return (Vector2.new(point.X, point.Y) - root.AbsolutePosition) / scale
+	local function onScreen(world: Vector3): Vector3?
+		local _, inside = Workspace.CurrentCamera:WorldToScreenPoint(world)
+		return if inside then world else nil
 	end
 	local toy = React.toy()
 	-- the first toy of all, and the first one won, until it has been hit
@@ -166,44 +159,44 @@ local function aim(root: GuiObject, scale: number): (Vector2?, any)
 	if open then
 		-- at the claw's sign: its buy button
 		local buy = if goal.kind == "upgrade" and open == "clawpath" then root:FindFirstChild("Buy", true) :: any else nil
-		return if buy and shownOn(buy, root) then middleOf(buy, root, scale) else nil, "buy"
+		return if buy and shownOn(buy, root) then buy else nil, "buy"
 	end
 	local card = root:FindFirstChild("QuestButton", true) :: any
 	local press = card and shownOn(card, root)
 	-- the card's own button, once it does the step from here
 	for _, label in if press then card:GetDescendants() else {} do
 		if label:IsA("TextLabel") and (label.Text == "PLAY" or label.Text == "UPGRADE") then
-			return middleOf(card, root, scale), label.Text
+			return card, label.Text
 		end
 	end
 	local there = onScreen(goal.spot + Vector3.yAxis * ABOVE)
 	if there then
 		return there, goal.kind
 	end
-	return if press then middleOf(card, root, scale) else nil, "card"
+	return if press then card else nil, "card"
 end
 
 -- A hand taps wherever a new player should press or go next, the first time each step comes up.
 function FirstView.update()
 	local root, compact, scaler = Hud.stage()
-	local at: Vector2? = nil
+	local at: any = nil
 	local what: any = nil
 	if Hud.free() and not Panorama.active() then
-		at, what = aim(root, scaler.Scale)
+		at, what = aim(root)
 	end
 	if what ~= seen then
 		seen, since = what, os.clock()
-	end
-	if at and os.clock() - since > LANDS then
-		if hand and hand.Parent ~= root then
-			hand:Destroy()
+		if hand then
+			hand.stop()
 			hand = nil
 		end
-		local shown = hand or TapHand.new(root, if compact then 4 else 6)
-		hand = shown
-		shown.Position = UDim2.fromOffset(at.X, at.Y)
+	end
+	if at and os.clock() - since > LANDS then
+		local pointer = hand or TapHand.pointer(if compact then 4 else 6, scaler.Scale)
+		hand = pointer
+		pointer.point(at)
 	elseif hand then
-		hand:Destroy()
+		hand.stop()
 		hand = nil
 	end
 end
