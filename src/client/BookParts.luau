@@ -95,10 +95,10 @@ function BookParts.benefit(parent: Instance, position: UDim2, width: number, hei
 		FontFace = Theme.Fonts.button, TextSize = if small then 12 elseif large then 17 else 13, TextColor3 = color:Lerp(C.text, 0.45),
 		TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd,
 		Text = string.upper(info.label), ZIndex = 3, Parent = panel.root })
-	if small then
-		-- as large as the narrow phone row has room for
+	if not large then
+		-- as large as the narrow row has room for, and never cut
 		name.TextScaled = true
-		Ui.make("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 9, Parent = name })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = if small then 12 else 13, MinTextSize = 8, Parent = name })
 	end
 	value(panel.root, UDim2.fromOffset(left, top), UDim2.new(1, -left - 6, 1, -top - (if large then 10 else 4)), if small then 16 elseif large then 28 else 19, info.value)
 	return panel.root

@@ -172,7 +172,7 @@ function BookPage.drawer(parent: Instance, compact: boolean, spec: { name: strin
 		left += socket
 	end
 	left += if compact then 5 else 10
-	local lower = if spec.stack then math.floor(height * 0.42) else 0 -- the count's own line
+	local lower = if spec.stack then math.floor(height * 0.48) else 0 -- the count's own line
 	local tall = height - (if spec.stack then lower + block * 2 elseif spec.pips then (if compact then 15 else 24) else (if compact then 8 else 12))
 	local title = Ui.text({ Name = "Title", Position = UDim2.fromOffset(left, block), Size = UDim2.new(1, -left - (if spec.bare or spec.stack then 8 elseif compact then 27 else 48), 0, tall),
 		FontFace = Theme.Fonts.button, TextSize = if compact then 14 else 22, TextXAlignment = Enum.TextXAlignment.Left,
@@ -185,6 +185,7 @@ function BookPage.drawer(parent: Instance, compact: boolean, spec: { name: strin
 	if spec.stack then
 		count.AnchorPoint, count.Position, count.Size = Vector2.zero, UDim2.new(0, left, 1, -lower - block), UDim2.new(1, -left - 8, 0, lower - block)
 		count.TextXAlignment = Enum.TextXAlignment.Left
+		Ui.value(count, 17) -- a line of its own has room
 		title.Position += UDim2.fromOffset(0, block)
 	end
 	Theme.outline(count, nil, 0.1)
