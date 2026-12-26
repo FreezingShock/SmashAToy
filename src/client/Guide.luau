@@ -21,6 +21,7 @@ local Machine = require(script.Parent.Machine)
 local Panorama = require(script.Parent.Panorama)
 local Rebirth = require(script.Parent.Rebirth)
 local Settings = require(script.Parent.Settings)
+local Sight = require(script.Parent.Sight)
 local Talk = require(script.Parent.Talk)
 
 local player = Players.LocalPlayer
@@ -71,30 +72,6 @@ function Guide.show(spot: Vector3?)
 	shownAt, turnTo = os.clock(), spot
 end
 
--- where the camera can stand on the way from `focus` to `eye`: short of anything solid, as Roblox's own
--- camera would be (a scripted one goes straight into a roof)
-local function clear(focus: Vector3, eye: Vector3, body: Instance): Vector3
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	local skip = { body }
-	for _ = 1, 8 do
-		params.FilterDescendantsInstances = skip
-		local hit = Workspace:Raycast(focus, eye - focus, params)
-		if not hit then
-			break
-		end
-		local part = hit.Instance :: BasePart
-		-- glass, glows and small trim are looked past. A large part that stops a body is solid even unseen: the
-		-- sell booth's is, and the awning over it cannot be hit by a ray at all
-		local large = math.max(part.Size.X, part.Size.Y, part.Size.Z) >= 4
-		if (large and part.CanCollide) or (part.Transparency <= 0.25 and (large or part.CanCollide)) then
-			return focus + (eye - focus).Unit * math.max(2, (hit.Position - focus).Magnitude - 1)
-		end
-		table.insert(skip, part)
-	end
-	return eye
-end
-
 local SWERVE = { 0, 20, -20, 40, -40, 60, -60 } -- degrees either side of the goal
 
 local function lookAlong(heading: number, y: number): Vector3
@@ -110,7 +87,7 @@ local function turnFor(focus: Vector3, heading: number, wanted: number, y: numbe
 		local turn = wanted - heading + math.rad(off)
 		turn = math.atan2(math.sin(turn), math.cos(turn))
 		local eye = focus - lookAlong(heading + turn, y) * (far + 2) -- a little to spare
-		if clear(focus, eye, body) == eye then
+		if Sight.drawn(focus, eye, body) == eye then
 			return turn
 		end
 	end
@@ -160,7 +137,7 @@ local function stepShow()
 	local p = math.clamp((os.clock() - t.began) / TURN_SECONDS, 0, 1)
 	local look = lookAlong(t.heading + t.turn * p * p * (3 - 2 * p), t.y)
 	local focus = root.Position + t.focus -- goes with the player if they walk
-	camera.CFrame, camera.Focus = CFrame.lookAt(clear(focus, focus - look * t.far, root.Parent :: Instance), focus), CFrame.new(focus)
+	camera.CFrame, camera.Focus = CFrame.lookAt(Sight.drawn(focus, focus - look * t.far, root.Parent :: Instance), focus), CFrame.new(focus)
 	t.put = camera.CFrame
 	if p >= 1 then
 		release()

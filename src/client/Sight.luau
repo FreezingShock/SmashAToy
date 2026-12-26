@@ -168,6 +168,84 @@ end
 
 local holding = 0
 
+-- Where Roblox's camera ends up for someone whose head is at `focus`, wanting to stand at `eye` (PR 549): drawn
+-- in to whatever its own camera would not see past
+function Sight.drawn(focus: Vector3, eye: Vector3, body: Instance): Vector3
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip = { body }
+	for _ = 1, 8 do
+		params.FilterDescendantsInstances = skip
+		local hit = Workspace:Raycast(focus, eye - focus, params)
+		if not hit then
+			break
+		end
+		local part = hit.Instance :: BasePart
+		-- glass, glows and small trim are looked past. A large part that stops a body is solid even unseen: the
+		-- sell booth's is, and the awning over it cannot be hit by a ray at all
+		local large = math.max(part.Size.X, part.Size.Y, part.Size.Z) >= 4
+		if (large and part.CanCollide) or (part.Transparency <= 0.25 and (large or part.CanCollide)) then
+			return focus + (eye - focus).Unit * math.max(2, (hit.Position - focus).Magnitude - 1)
+		end
+		table.insert(skip, part)
+	end
+	return eye
+end
+
+-- degrees either side of the goal, nearest first, and how far down the view may look
+local OFF = { 0, 8, -8, 16, -16, 24, -24, 32, -32, 40, -40 }
+local TILT = { -14, -22, -30, -7 }
+local BODY = 2.5 -- studs from their head within which the sight to a toy goes through them
+
+-- The way to look for someone at `head`, zoomed `far` out, to have `toy` in view: the angle nearest to the line
+-- from them to it at which the camera stands all the way out, sees the toy and is not looking through them.
+-- nil where there is none.
+function Sight.toward(head: Vector3, toy: Instance, far: number, body: Instance, known: { Solid }?): Vector3?
+	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, part in toy:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < CLEAR then
+			low, high = low:Min(part.Position), high:Max(part.Position)
+		end
+	end
+	if low.X > high.X then
+		return nil
+	end
+	local target = (low + high) / 2
+	local solids = {}
+	for _, solid in known or Sight.solids() do
+		local part = solid.part
+		if solid.reach >= SMALL and not (part and (part:IsDescendantOf(toy) or part:IsDescendantOf(body))) then
+			table.insert(solids, solid)
+		end
+	end
+	local to = target - head
+	local heading = math.atan2(-to.X, -to.Z)
+	for _, off in OFF do
+		for _, tilt in TILT do
+			local way = (CFrame.Angles(0, heading + math.rad(off), 0) * CFrame.Angles(math.rad(tilt), 0, 0)).LookVector
+			local eye = head - way * far
+			local spare = head - way * (far + math.min(far, 2)) -- a little to spare
+			if Sight.drawn(head, spare, body) ~= spare then
+				continue
+			end
+			local line = target - eye
+			local nearest = eye + line.Unit * math.clamp((head - eye):Dot(line.Unit), 0, line.Magnitude)
+			if far > 3 and (nearest - head).Magnitude < BODY then
+				continue
+			end
+			local hidden = false
+			for _, solid in near(solids, eye, target) do
+				local met = meets(solid, eye, target, 0)
+				hidden = hidden or (met ~= nil and met > 0)
+			end
+			if not hidden then
+				return way
+			end
+		end
+	end
+	return nil
+end
+
 -- Brings a player zoomed `far` out in to `near` studs while `holds`, then puts their zoom back. Roblox keeps
 -- a zoom that was cut short, so it is pushed out again before the old limits return.
 function Sight.closer(near: number, far: number, holds: () -> boolean)

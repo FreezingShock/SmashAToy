@@ -43,6 +43,7 @@ local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
+local React = require(script.Parent.React)
 local Sight = require(script.Parent.Sight)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -526,6 +527,30 @@ local function putBack(g: any)
 	hide(g.hidden, false)
 end
 
+-- A first play ends at the pad, the toy a swing away, and so does a later one with no clear look at the toy
+-- from the machine: there the camera, sprung back to the player's zoom, ends up inside it.
+local function endAtPad(g: any, root: BasePart, pad: Vector3)
+	local spot = Delivery.standing(Layout.smashBay.padSize / 2 + Config.Attack.Edge)
+	if not spot then
+		return
+	end
+	root.CFrame = spot
+	root.AssemblyLinearVelocity = Vector3.zero
+	g.oldView = CFrame.lookAt(spot.Position + Vector3.new(0, 6, 0), pad + Vector3.new(0, 3, 0))
+	-- zoomed far out, the camera would stand outside the Arcade with a wall over the toy
+	if g.oldZoom > FAR_ZOOM then
+		local last = math.huge
+		Sight.closer(NEAR_ZOOM, g.oldZoom, function(): boolean
+			local state = Hud.state()
+			local toy = state and state.toy
+			local left = toy and toy.left or 0
+			local same = left > 0 and left <= last -- it is still the toy that was won
+			last = left
+			return same and (root.Position - pad).Magnitude < 30
+		end)
+	end
+end
+
 -- the reveal has been read: the claw takes the toy to its place, then the game is over
 local function deliver(g: any)
 	if game_ ~= g then
@@ -544,27 +569,18 @@ local function deliver(g: any)
 				Fx.play("claw_prize")
 				Motion.over(if g.first then LANDED_FIRST else LANDED, function() end)
 			end
-			g.oldView = Workspace.CurrentCamera.CFrame -- on later plays: the way the pad shot looked
+			g.oldView = Workspace.CurrentCamera.CFrame
 			local body = Players.LocalPlayer.Character
 			local root = body and body:FindFirstChild("HumanoidRootPart") :: BasePart?
-			-- a first play ends at the pad, the toy a swing away: from the machine it is out of reach, and the
-			-- camera, sprung back to the player's zoom, ends up inside the claw machine behind them
-			local spot = if g.first then Delivery.standing(Layout.smashBay.padSize / 2 + Config.Attack.Edge) else nil
-			if pad and root and spot then
-				root.CFrame = spot
-				root.AssemblyLinearVelocity = Vector3.zero
-				g.oldView = CFrame.lookAt(spot.Position + Vector3.new(0, 6, 0), pad + Vector3.new(0, 3, 0))
-				-- zoomed far out, the camera would stand outside the Arcade with a wall over the toy
-				if g.oldZoom > FAR_ZOOM then
-					local last = math.huge
-					Sight.closer(NEAR_ZOOM, g.oldZoom, function(): boolean
-						local state = Hud.state()
-						local toy = state and state.toy
-						local left = toy and toy.left or 0
-						local same = left > 0 and left <= last -- it is still the toy that was won
-						last = left
-						return same and (root.Position - pad).Magnitude < 30
-					end)
+			if pad and body and root then
+				-- later plays leave them at the machine, turned to the toy where that can be done at their zoom
+				local head = root.Position + Vector3.new(0, 1.5, 0)
+				local toy = React.toy()
+				local way = if not g.first and toy then Sight.toward(head, toy, g.oldZoom, body) else nil
+				if way then
+					g.oldView = CFrame.lookAt(head - way * g.oldZoom, head)
+				else
+					endAtPad(g, root, pad)
 				end
 			end
 		end
