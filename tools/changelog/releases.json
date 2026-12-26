@@ -27,7 +27,9 @@
     "efb6aad": "New chat and news buttons, and big banners for lucky wins and rebirths",
     "7de7a9d": "Weapons you have outgrown fly into the ITEMS button",
     "8e0c59e": "The progress bar is easier to read and can be hidden",
-    "03ebacc": "Livelier effects and smoother button prompts"
+    "03ebacc": "Livelier effects and smoother button prompts",
+    "19eaa0e": "Blue dusk light for winter",
+    "07cd7e3": "New winter light looks"
   },
   "hide": [
     "^Merge ", "^Studio ", "^Record ", "^Split ", "^Point ", "^Drop a row", "^Add the uploaded", "^Use the uploaded",
