@@ -53,6 +53,17 @@ def game_files(folder):
 
 # the player and other people ---------------------------------------------------------
 
+GAME_HEAD = 1.95  # studs from the hand's middle to the head's in shared/Models/Tools/hammer
+
+
+def game_hammer(tier, way, strike, head, size):
+    """The game's own hammer with its head's middle at `head`, `size` studs scale, `way` from the butt to the head."""
+    way = Vector(way).normalized()
+    ahead = Vector(strike)
+    ahead = (ahead - way * ahead.dot(way)).normalized()
+    sf.held(sf.props()["tools"]["hammer"][tier], Vector(head) - way * GAME_HEAD * size, ahead, ahead.cross(way), size)
+
+
 def character(spec, number):
     """One Roblox rig from the library, dressed and posed. Returns (meshes, head box corners, hands)."""
     want = ["Rig", "Hair", "Hair_puffs", "Hammer"]
@@ -76,7 +87,11 @@ def character(spec, number):
     rig.grow_head(armature, spec.get("head", 1.14))
     hammer = next(o for o in colls["Hammer"].all_objects if o.name.split(".")[0] == "Hammer")
     meshes = [*parts.values(), *hair]
-    if grip_name != "free" and spec.get("tool", "hammer") == "hammer":
+    if grip_name != "free" and "game_hammer" in spec:
+        game = way.normalized()
+    else:
+        game = None
+    if grip_name != "free" and spec.get("tool", "hammer") == "hammer" and game is None:
         rig.hold(hammer, butt, way, 5.5, spec.get("tool_size", .5))
         meshes += [o for o in hammer.children_recursive if o.type == "MESH"]
     else:
@@ -95,6 +110,10 @@ def character(spec, number):
         if kit.coll(key):
             kit.coll(key).name = f"{key}#{number}"
     world = root.matrix_world
+    if game is not None:
+        tool = spec.get("tool_size", .5)
+        turn = world.to_3x3().normalized()
+        game_hammer(spec["game_hammer"], turn @ game, turn @ Vector((0, 0, -1)), world @ (butt + game * 5.5 * tool), size * tool * 1.6)
     top = placed.P["Head"]
     up, side = placed.R["Head"] @ Vector((0, 0, 1)), .66 * spec.get("head", 1.14)
     head = [world @ (top + up * (side * z) + Vector((side * x, side * y, 0))) for x in (-1, 1) for y in (-1, 1) for z in (0, 2.1)]
@@ -223,6 +242,8 @@ def make(item, protos, models, people, number):
         parts = sf.props()["tools"][item["tool"]][item.get("tier", 0)]
         where = people[item["in"][0]][item["in"][1]] + Vector(item.get("nudge", (0, 0, 0))) if "in" in item else Vector(at)
         sf.held(parts, where, item.get("ahead", (-1, 0, 0)), item.get("right", (0, -1, 0)), item.get("size", 4))
+    elif kind == "hammer" and "game_hammer" in item:
+        game_hammer(item["game_hammer"], item["way"], item.get("strike", (0, 0, -1)), at, item.get("size", 2.3) * 1.6)
     elif kind == "hammer":
         with bpy.data.libraries.load(os.path.join(sf.OPT.library, "library.blend")) as (src, dst):
             dst.collections = ["Hammer"]
