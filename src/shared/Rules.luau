@@ -79,6 +79,8 @@ export type Data = {
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
 	starter: boolean, -- the free first toy has been given
 	sold: boolean,
+	instantSells: number, -- free Sell Instantly sales used (InstantSell)
+	soldByHand: boolean, -- has sold with a press since those ran out
 	crewOff: boolean, -- took every worker off, so joining leaves it that way
 	tickets: number, -- free claw plays (Economy.Tickets)
 	ticketClock: number, -- seconds in the game toward the next one
@@ -184,6 +186,8 @@ function Rules.newData(): Data
 		pinned = {}, -- weapons taken back onto the hotbar by hand, never put away again
 		starter = false,
 		sold = false, -- has sold parts at least once
+		instantSells = 0,
+		soldByHand = false,
 		crewOff = false,
 		tickets = Economy.Tickets.start,
 		ticketClock = 0,
@@ -353,7 +357,7 @@ for _, key in string.split("version coins tickets ticketClock bagCores bagValue 
 	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew crewOff workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
 	.. "purchases boosts boostFull charges receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons "
-	.. "playSeconds rewardDay rewardClock rewardClaimed dailyDay dailyStep dailyRow dailyToys friendsBrought keepers built diceKind diceWorn diceCount arcade", " ") do
+	.. "playSeconds rewardDay rewardClock rewardClaimed dailyDay dailyStep dailyRow dailyToys friendsBrought keepers built diceKind diceWorn diceCount arcade instantSells", " ") do
 	CHECKED[key] = true
 end
 
@@ -463,6 +467,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.starter = saved.starter == true
 	data.crewOff = saved.crewOff == true
 	data.sold = saved.sold == true
+	data.instantSells = whole(saved.instantSells, 0)
 	data.workers = Workers.sanitize(saved.workers)
 	data.crew = Workers.sanitizeCrew(saved.crew, data.workers)
 	data.workerNext = whole(saved.workerNext, 0)

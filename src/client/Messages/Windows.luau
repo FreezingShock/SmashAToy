@@ -17,6 +17,7 @@ local Hud = require(Client.Hud)
 local KeeperShow = require(Client.KeeperShow)
 local Rebirth = require(Client.Rebirth)
 local Settings = require(Client.Settings)
+local SellSign = require(Client.SellSign)
 local ShopStands = require(Client.ShopStands)
 -- a pass bag's stand shows the pass in the Robux SHOP, where Roblox's own window sells it
 ShopStands.openShop = function(item: string)
@@ -44,6 +45,9 @@ return {
 		Builds.setState(data)
 		Plays.setState(data)
 		ShopStands.setState(data)
+		if message.instant then
+			SellSign.setState(data)
+		end
 		UpgradeCard.setState(data)
 		UpgradeStand.setState(data)
 		KeeperShow.setState(data)

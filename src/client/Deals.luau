@@ -165,6 +165,16 @@ local AWAY: PopupDeals.Offer = {
 		{ icon = "worker_ticket", name = "WORKER CHUTE" } },
 	note = "Yours forever. Each play still costs what it did.",
 }
+-- the free instant sales have run out: said once ever, on the whole screen
+local KEEP: PopupDeals.Offer = {
+	id = "sell_instantly",
+	title = "10 FREE SELLS USED",
+	line = "Keep it: walk up to a sell stand and your bag is sold.",
+	free = "Or sell for free: walk up and press SELL.",
+	note = "Yours forever. Sells as often as you like.",
+}
+local kept = false -- it came this visit, before the save says so
+
 local met = false -- the whole screen came this visit, before the save says so
 
 -- PLAY was pressed away from the machine: the ROLL ANYWHERE pass. The first time ever on the whole screen, and `walk`
@@ -191,7 +201,7 @@ end
 function Deals.setState(s: any)
 	if not state then
 		state = s
-		sells("roll_anywhere") -- asks Roblox now whether the pass is on sale, so the first press has the answer
+		sells(AWAY.id) -- asks Roblox now whether the pass is on sale, so the first press has the answer
 	end
 	state = s
 	PopupDeals.bag(memory, s.bagVoxels, s.capacity)
@@ -270,6 +280,14 @@ function Deals.update(dt: number)
 		return
 	end
 	looked = os.clock()
+	if not kept and not state.instant.on and not (state.offered and state.offered[KEEP.id]) and Hud.canCover() and sells(KEEP.id) then
+		kept = true
+		send("sawDeal", KEEP.id)
+		memory.last = os.clock() -- no other card right behind it
+		openFull(KEEP)
+		Fx.play("news_good")
+		return
+	end
 	local offer = PopupDeals.next(memory, moment())
 	if offer then
 		PopupDeals.came(memory, offer, os.clock())
@@ -281,7 +299,7 @@ end
 
 function Deals.init(sender: (string, any?) -> ())
 	send = sender
-	memory, quiet, met = PopupDeals.new(os.clock()), 0, false
+	memory, quiet, met, kept = PopupDeals.new(os.clock()), 0, false, false
 	Hud.onShort = short
 	Hud.onAway = away
 end
