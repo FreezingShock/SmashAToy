@@ -87,16 +87,6 @@ check(bulbs > 100, "the string lights are there to twinkle")
 check(lights <= 12, `{lights} new lights, a phone can carry 12`)
 check(parts < 7500, `the hall's dressing is {parts} parts`)
 
-for id, hat in { gus = true, rusty = false, pip = false, nova = false } do
-	local model = hall:FindFirstChild("Character_" .. id, true)
-	local worn = model and model:FindFirstChild("WinterWear")
-	check(worn and worn:FindFirstChild("Scarf"), `{id} has a scarf`)
-	check((worn:FindFirstChild("Pompom") ~= nil) == hat, `{id}'s hat`)
-	for _, piece in worn:GetChildren() do
-		check(not piece.Anchored and piece.Massless and not piece.CanCollide, `{id}'s {piece.Name} rides along`)
-	end
-end
-
 -- with the meshes in: each prop is its meshes, one box to bump into and whatever glows -----------
 do
 	local Meshes = Mock.require(shared.Models:FindFirstChild("WinterMeshes"))

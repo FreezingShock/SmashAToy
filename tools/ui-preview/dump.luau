@@ -619,7 +619,7 @@ state.store.member, state.store.passes, state.store.purchases = true, { vip = tr
 shop("mine", nil)
 shop("mine-passes", "passes")
 Store.Open = false
-local rewardsNow = { clock = 1634, claimed = { change = true, stacks = true, crate = true, truck = true }, ready = 1, played = 45240, brought = 2, daily = { ready = true, opened = 2, toys = {} },
+local rewardsNow = { clock = 1634, claimed = { change = true, stacks = true, crate = true, truck = true }, ready = 1, played = 45240, brought = 2, daily = { ready = true, opened = 2, toys = { false, false, false, false, false, false, false } },
 	friends = { { id = 0, name = "Blockbeater" }, { id = 0, name = "Mina" } } }
 state.store.member = false
 for _, page in { "home", "timed", "premium", "friends" } do

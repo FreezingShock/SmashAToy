@@ -1,4 +1,5 @@
--- Dresses a character model for winter: a scarf, and a Santa hat where nothing else is on the head.
+-- Dresses an owner's statue for winter (the cast and workers have their own outfits, in shared/Cast
+-- and shared/WorkerLooks): a scarf, and a Santa hat where nothing else is on the head.
 -- The pieces are loose parts welded to the head, so idles and the player's size carry them along.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,15 +9,6 @@ local Winter = require(Shared.Winter)
 
 local WinterWear = {}
 
--- the hall's cast (shared/Cast): most of them have a hat of their own already
-local CAST: { [string]: { scarf: { number }, hat: boolean? } } = {
-	rusty = { scarf = Winter.RED },
-	pip = { scarf = Winter.CYAN },
-	nova = { scarf = Winter.GOLD },
-	gus = { scarf = Winter.RED, hat = true },
-	keeper_tools = { scarf = Winter.GOLD },
-	keeper_bags = { scarf = Winter.RED },
-}
 local STATUES = { Winter.RED, Winter.CYAN, Winter.GOLD }
 
 local function wear(model: Model, pieces: { Santa.Piece })
@@ -45,17 +37,6 @@ local function wear(model: Model, pieces: { Santa.Piece })
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0, weld.Part1 = head, part
 		weld.Parent = part
-	end
-end
-
-function WinterWear.cast(model: Model, id: string)
-	local look = Winter.enabled and CAST[id]
-	if not look then
-		return
-	end
-	wear(model, Santa.scarf(look.scarf))
-	if look.hat then
-		wear(model, Santa.Hat)
 	end
 end
 

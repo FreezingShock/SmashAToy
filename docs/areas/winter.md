@@ -38,8 +38,8 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 - No snow reaches into anything on a floor (Nate asked): `tests/winter_clip` measures it. The hall's snow is laid last, round every part that really stands there (`WinterKit.headroom`). An Arcade's comes from `KEEP` and `SPOTS`, so new things there need a line. Parts of the building it may bury are in `WinterHall.isBuilding`.
 - `Concourse` missing from that list once cleared the whole plaza, and every test passed: look at a picture.
 - Hanging snowflakes (`WinterFlake`) fade while the camera is within 11 studs: at 5 studs across, one filled the screen by the shops in Studio.
-- Mock players have "Reduce flashing" on, so a test of moving lights must set `calm` to 0 first.
-- To see both halves of a job, merge the other branch in a throwaway `git worktree` and render there.
+- Mock players have "Reduce flashing" on, so a test of moving lights sets `calm` to 0 first.
+- To see both halves of a job, merge the other branch in a throwaway `git worktree`.
 
 ## Files
 
@@ -58,5 +58,5 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 | `src/shared/Models/WinterProps.luau` | The winter props, from `Props/Winter*`, `Props/Frost` and `Props/Santa` |
 | `src/shared/Models/WinterMeshes.luau` | Made by the bake: each mesh's place and size |
 | `src/server/WinterMesh.luau` | A prop as its meshes, once they are imported |
-| `src/server/WinterWear.luau` | Scarves and Santa hats on the cast and the statues |
+| `src/server/WinterWear.luau` | Scarves and Santa hats on the statues; the cast and workers: [characters](characters.md) |
 | `tools/winter/` | Previews of the kit, props and hall; the mesh bake; `meshes.py` models the snowflake and icicle bunches |

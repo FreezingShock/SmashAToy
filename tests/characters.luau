@@ -57,6 +57,23 @@ do
 		check(model.Torso:FindFirstChild("BodyBackAttachment") and model.Head:FindFirstChild("HatAttachment"),
 			id .. " has the attachments its accessories sit by")
 	end
+	-- winter clothes, and the one switch back to the usual ones (Winter.outfits)
+	local Winter = Mock.require(Arcade.shared:FindFirstChild("Winter")) -- the copy Cast reads
+	local WorkerLooks = load("WorkerLooks")
+	local season = Winter.enabled
+	Winter.enabled = true
+	for _, on in { true, false } do
+		Winter.outfits = on
+		for id, info in Cast.List do
+			check(Cast.lookOf(id) == (if on then info.snow else info.look), `{id} dresses for the switch`)
+			check(info.snow.scarf == 0 and info.snow.neck > 0, `{id}'s winter outfit has a scarf`)
+		end
+		for kind in WorkerLooks.Kinds do
+			local outfit = WorkerLooks.outfit(kind, 1)
+			check((outfit.scarf > 0) == on, `the {kind} worker's scarf follows the switch`)
+		end
+	end
+	Winter.outfits, Winter.enabled = true, season
 	for id, tree in Dialogue.Trees do
 		check(Cast.List[id] and tree.hello, id .. " is a character with a greeting")
 		local reached = { hello = true }

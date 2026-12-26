@@ -6,6 +6,8 @@
 --   WorkerLooks.outfit(kind, look)      plain data: colors and asset ids (pure)
 --   WorkerLooks.describe(outfit, bare)  the HumanoidDescription for it; bare leaves the catalog items out
 -- client/WorkerRig turns that into a model.
+local Winter = require(script.Parent.Winter)
+
 local WorkerLooks = {}
 
 type Wear = {
@@ -21,6 +23,7 @@ export type Outfit = {
 	skin: Color3, torso: Color3, arms: Color3, legs: Color3,
 	shirt: number, pants: number, face: number,
 	hat: number, hair: number, faceWear: { number }, neck: number, back: number, shoulders: number, aura: number,
+	scarf: number, -- a second thing round the neck, for winter
 }
 
 local SKINS = { { 255, 219, 172 }, { 241, 194, 125 }, { 224, 172, 105 }, { 198, 134, 66 }, { 141, 85, 36 }, { 92, 58, 34 } }
@@ -64,6 +67,36 @@ WorkerLooks.Kinds = {
 	dragon = { shirt = 424457133, pants = 667684668, torso = INK, legs = INK, hat = 58912267, shoulders = 321570172, back = 2998365729, smile = DARING },
 } :: { [string]: Wear }
 
+-- Winter (Winter.dressed): every kind keeps its own clothes, so it still reads as itself, and puts a
+-- Roblox-made scarf on. The ones with bare hair get a winter cap, and bare arms and legs cover up.
+local SCARVES = { crimson = 99860652, purple = 323420663, orange = 1149617482, frost = 562257932, red = 1149615697, plaid = 57781259 }
+local CAPS = { blue = 1309918, pink = 1279019, snowflake = 42846005 }
+local JEANS = 382537569
+
+local SNOW: { [string]: { scarf: string, cap: string? } } = {
+	sweeper = { scarf = "orange" },
+	intern = { scarf = "red", cap = "blue" },
+	popcorn = { scarf = "frost" },
+	cashier = { scarf = "crimson" },
+	basher = { scarf = "plaid" },
+	skater = { scarf = "purple" },
+	stocker = { scarf = "red" },
+	mechanic = { scarf = "orange", cap = "snowflake" },
+	chef = { scarf = "crimson" },
+	boxer = { scarf = "frost" },
+	magnet = { scarf = "purple", cap = "pink" },
+	dj = { scarf = "frost" },
+	knight = { scarf = "crimson" },
+	ninja = { scarf = "red" },
+	pirate = { scarf = "plaid" },
+	wizard = { scarf = "purple" },
+	astronaut = { scarf = "orange" },
+	robot = { scarf = "red" },
+	king = { scarf = "frost" },
+	captain = { scarf = "crimson" },
+	dragon = { scarf = "orange" },
+}
+
 local function color(rgb: { number }): Color3
 	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
 end
@@ -78,7 +111,7 @@ function WorkerLooks.outfit(kind: string, look: number?): Outfit
 	local n = math.max(0, math.floor(look or 1) - 1)
 	local skin = color(wear.skin or pick(SKINS, n, 1))
 	local bare = wear.torso[1] + wear.torso[2] + wear.torso[3] == 0 -- a boxer's own chest and legs
-	return {
+	local out = {
 		skin = skin,
 		torso = if bare then skin else color(wear.torso),
 		arms = if wear.arms then color(wear.arms) else skin,
@@ -93,7 +126,20 @@ function WorkerLooks.outfit(kind: string, look: number?): Outfit
 		back = wear.back or 0,
 		shoulders = wear.shoulders or 0,
 		aura = wear.aura or 0,
+		scarf = 0,
 	}
+	if Winter.dressed() then
+		local snow = SNOW[kind] or SNOW.sweeper
+		out.scarf = SCARVES[snow.scarf]
+		if snow.cap then
+			out.hat, out.hair = CAPS[snow.cap], 0 -- old hair pokes through a cap
+		end
+		if bare then -- the boxer pulls a top and jeans on
+			out.torso, out.legs = color({ 196, 40, 28 }), color({ 40, 60, 110 })
+			out.arms, out.shirt, out.pants = out.torso, 382538295, JEANS
+		end
+	end
+	return out
 end
 
 -- looks that are really different: a new worker rolls one of these
@@ -115,7 +161,8 @@ function WorkerLooks.describe(outfit: Outfit, bare: boolean?): HumanoidDescripti
 	out.HatAccessory = if outfit.aura > 0 then `{outfit.hat},{outfit.aura}` else list(outfit.hat)
 	out.HairAccessory, out.ShouldersAccessory = list(outfit.hair), list(outfit.shoulders)
 	out.FaceAccessory = table.concat(outfit.faceWear, ",")
-	out.NeckAccessory, out.BackAccessory = list(outfit.neck), list(outfit.back)
+	out.NeckAccessory = if outfit.scarf > 0 and outfit.neck > 0 then `{outfit.neck},{outfit.scarf}` else list(math.max(outfit.neck, outfit.scarf))
+	out.BackAccessory = list(outfit.back)
 	return out
 end
 
@@ -136,8 +183,10 @@ function WorkerLooks.assets(): { number }
 			add(id)
 		end
 	end
-	for _, group in { FACES, HAIR } do
-		for _, id in group do
+	add(JEANS)
+	add(382538295) -- the boxer's winter top
+	for _, group in { FACES, HAIR, SCARVES, CAPS } do
+		for _, id in group :: any do
 			add(id)
 		end
 	end

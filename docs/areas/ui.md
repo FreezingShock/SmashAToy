@@ -21,9 +21,10 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 ## Lessons
 
+- Title bars are `Ui.titleBar`, under the frame art; inset ones float (Nate).
 - Square pieces hide stepped corners: `BookParts.panel` redraws over insides, `BookParts.corners` outsiders.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
-- Cameras: give back with `Sight.giveBack`, guard with `Lens` (raycasts miss stage looks).
+- Cameras: `Sight.giveBack`, `Lens` (raycasts miss stage looks).
 - Fade only what is on screen: all of SHOP froze the closing frame.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; on a page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
 - Title tests read only the first button of a name, so each needs its own (`Title_gear`).
@@ -34,7 +35,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - An `Anim.tile` body is white until you set its transparency.
 - Grey art times yellow turns olive: leave the face clear over a `Theme.Faces` gradient.
 - New icons never go on an uploaded sheet: they would count as ready and draw blank.
-- A long list draws 3D pictures as they near, two a frame (`BookPage`).
+- Long lists draw 3D as it nears (`BookPage`).
 
 ## Changelog
 
