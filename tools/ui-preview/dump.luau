@@ -255,6 +255,47 @@ for part, share in { [""] = 0, ["-mid"] = 0.45, ["-end"] = 1 } do
 		return { draw = function() end }
 	end)
 end
+-- the ends of the game and an empty purse: a new save, a finished machine, no ticket, too few coins
+do
+	local function claw(tier: number, stage: number, coins: number, tickets: number, cost: number): any
+		local one = table.clone(odds)
+		one.tier, one.clawStage, one.coins, one.tickets = tier, stage, coins, tickets
+		one.tiers = table.clone(state.tiers)
+		one.tiers[tier] = table.clone(state.tiers[tier])
+		one.tiers[tier].stage, one.tiers[tier].playCost, one.tiers[tier].ticket = stage, cost, tickets > 0
+		return one
+	end
+	local new = claw(1, 1, 0, 0, 0)
+	new.diceCount, new.diceKind, new.diceWorn, new.finds, new.toyBonus, new.dry = 3, 1, 0, {}, 0, {}
+	new.capsules, new.capsuleToys = 0, 0
+	for i, info in new.tiers do
+		local one, list = table.clone(info), {}
+		for n, toy in info.toys do
+			list[n] = table.clone(toy)
+			list[n].won = 0
+		end
+		one.toys = list
+		new.tiers[i] = one
+	end
+	local poor = claw(3, 2, 120, 0, 6000)
+	poor.tiers[1] = table.clone(poor.tiers[1])
+	poor.tiers[1].playCost = 0
+	for name, one in { new = new, done = claw(7, 3, 9e8, 0, 1500000), poor = poor, short = claw(3, 2, 120, 0, 6000), pay = claw(3, 2, 90000, 0, 6000) } do
+		shoot("odds-is-" .. name, function(root, compact)
+			local panel = screen("ClawMenu").panel(root, compact, actions)
+			panel.draw(one)
+			Mock.step(1)
+			return { draw = function() end }
+		end)
+	end
+end
+shoot("odds-toy", function(root, compact)
+	screen("ClawMenu").panel(root, compact, actions).draw(odds)
+	Mock.step(1)
+	root:FindFirstChild("Entry_" .. state.tiers[7].toys[1].id, true).Activated:Fire()
+	Mock.step(1)
+	return { draw = function() end }
+end)
 for name, file in { odds = "ClawMenu", ["odds-drop"] = "DropMenu", ["odds-cannon"] = "CannonMenu" } do
 	local function scrolled(root: any, share: number)
 		for _, d in root:GetDescendants() do

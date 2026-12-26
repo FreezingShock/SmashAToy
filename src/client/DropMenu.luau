@@ -37,11 +37,12 @@ local KIND: OddsWindow.Kind = {
 		return { trait = other, size = 1, rarity = other > 1 }
 	end,
 	intro = "Every drop wins the toy it lands on. All seven are on show before you let go, and one cup holds a toy you have not won yet, while the machine has one to give.",
+	path = "droppath",
 	offer = function(state, actions)
 		local have = state.capsules
 		local ready = have > 0
 		return { text = if ready then "PLAY" else "NO CAPSULE", face = if ready then "lime" else "grey", icon = "capsule", ready = ready,
-			count = { icon = "capsule", words = `{have} {if have == 1 then "CAPSULE" else "CAPSULES"}`, coming = `Next one: {state.capsuleToys} of {Economy.Drop.every} toys smashed`, tip = Tips.capsule },
+			count = { have = have, icon = "capsule", words = `{have} {if have == 1 then "CAPSULE" else "CAPSULES"}`, coming = `Next one: {state.capsuleToys} of {Economy.Drop.every} toys smashed`, tip = Tips.capsule },
 			press = function()
 				if ready then
 					actions.roll("drop", function()

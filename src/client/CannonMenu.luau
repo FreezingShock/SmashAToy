@@ -40,11 +40,12 @@ local KIND: OddsWindow.Kind = {
 		return { trait = other, size = 1, rarity = other > 1 }
 	end,
 	intro = `You win the first toy a ball touches, and one place holds a toy you have not won yet, while the machine has one to give. Without a hit in {rules.balls} balls you win a front row toy without a trait of its own.`,
+	path = "cannonpath",
 	offer = function(state, actions)
 		local have = state.fuses
 		local ready = have > 0
 		return { text = if ready then "PLAY" else "NO FUSE", face = if ready then "lime" else "grey", icon = "fuse", ready = ready,
-			count = { icon = "fuse", words = `{have} {if have == 1 then "FUSE" else "FUSES"}`, coming = "Every frenzy you start makes one", tip = Tips.fuse },
+			count = { have = have, icon = "fuse", words = `{have} {if have == 1 then "FUSE" else "FUSES"}`, coming = "Every frenzy you start makes one", tip = Tips.fuse },
 			press = function()
 				if ready then
 					actions.roll("cannon", function()

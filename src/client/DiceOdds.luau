@@ -25,7 +25,7 @@ export type Page = {
 
 local STARS = "Three stars put a trait on every toy or grab a second one, four scramble the toys, five do all of it."
 local GROUPS = {
-	{ id = "good", title = "Safe rolls", color = C.green, icon = "luck", of = { good = true, plain = true } },
+	{ id = "good", title = "Good rolls", color = C.green, icon = "luck", of = { good = true, plain = true } },
 	{ id = "rare", title = "Rare rolls", color = C.gold, icon = "star", of = { rare = true } },
 	{ id = "bad", title = "Bad rolls", color = C.red, icon = "scrap", of = { bad = true } },
 }
@@ -42,6 +42,19 @@ local function rollIcon(line: Odds.Line): string
 end
 local function traitIcon(line: Odds.Line): string
 	return "trait_" .. line.id :: string
+end
+
+-- a roll's hover card: what it does, and its chance
+local function tipFor(line: Odds.Line, chance: string, of: string): TooltipCard.Tip
+	local roll = rollOf(line)
+	return { title = roll.name, kicker = "Dice roll", icon = roll.icon, color = Color3.fromRGB(table.unpack(DiceKinds.bright(roll))), glow = if roll.rank then math.min(7, 2 + roll.rank) else 1,
+		text = roll.line .. ".", rows = { { icon = "luck", name = of, value = chance } } }
+end
+local function tipOf(line: Odds.Line, chance: string): TooltipCard.Tip
+	return tipFor(line, chance, "A play")
+end
+local function told(id: string): string
+	return (DiceKinds.roll(id) :: DiceKinds.Roll).line .. "."
 end
 
 -- `machine` is "claw", "drop" or "cannon", `when` the moment they roll and `what` what its own faces do
@@ -65,29 +78,26 @@ function DiceOdds.page(state: any, machine: string, when: string, what: string):
 	local divine = DiceKinds.roll("divine") :: DiceKinds.Roll
 	return {
 		title = `{set.count} {kind} DICE`,
-		note = `They roll {when}. Each card is the chance for one die. More and better dice are in UPGRADES.`,
+		note = `They roll {when}. Each die shows one of these. The cards say how often.`,
 		groups = groups,
 		parts = {
+			{ id = "work", title = "How dice work", color = C.blue, icon = "info", blocks = { { note = `{what} Steady does nothing.` } } },
 			{ id = "play", title = "Rare in a play", color = C.orange, icon = "luck", blocks = {
-				{ note = `The chance that at least one of your {set.count} dice shows it.{every}`, lines = Odds.rolls(set), icon = rollIcon } } },
+				{ note = `The chance that at least one of your {set.count} dice shows it.{every}`, lines = Odds.rolls(set), icon = rollIcon, tip = tipOf } } },
 			{ id = "enchant", title = "Enchantment", color = C.pink, icon = "shiny", blocks = {
-				{ note = `Which trait it brings. {kind} dice favor their own. A toy whose own trait is worth more keeps it.`, lines = Odds.rollTraits(set, "enchant"), icon = traitIcon } } },
+				{ note = `{told("enchant")} Which trait: {kind} dice favor their own. A toy whose own trait is worth more keeps it.`, lines = Odds.rollTraits(set, "enchant"), icon = traitIcon } } },
 			{ id = "bigbang", title = "Big Bang", color = Theme.Faces.violet[1], icon = "blackhole", blocks = {
-				{ note = "Which trait it brings.", lines = Odds.rollTraits(set, "bigbang"), icon = traitIcon } } },
+				{ note = `{told("bigbang")} Which trait:`, lines = Odds.rollTraits(set, "bigbang"), icon = traitIcon } } },
 			{ id = "divine", title = "Divine Roll", color = Color3.fromRGB(table.unpack(divine.color)), icon = divine.icon, blocks = {
-				{ note = "Which trait it brings.", lines = Odds.rollTraits(set, "divine"), icon = traitIcon } } },
+				{ note = `{told("divine")} Which trait:`, lines = Odds.rollTraits(set, "divine"), icon = traitIcon } } },
 			{ id = "stars", title = "Star traits", color = Theme.Faces.violet[2], icon = "star", blocks = {
 				{ note = `{STARS} This is which trait every toy gets. One whose own trait is worth more keeps it.`, lines = Odds.starTraits(), icon = traitIcon } } },
-			{ id = "work", title = "What they do", color = C.blue, icon = "info", blocks = { { note = `{what} Steady does nothing.` } } },
 		},
 	}
 end
 
--- a roll's hover card: what it does, and its chance
 function DiceOdds.tip(card: Card, said: (number) -> string): TooltipCard.Tip
-	local roll = rollOf(card.line)
-	return { title = roll.name, kicker = "Dice roll", icon = roll.icon, color = Color3.fromRGB(table.unpack(DiceKinds.bright(roll))), glow = if roll.rank then math.min(7, 2 + roll.rank) else 1,
-		text = roll.line .. ".", rows = { { icon = "luck", name = "One die", value = said(card.line.percent) } } }
+	return tipFor(card.line, said(card.line.percent), "One die")
 end
 
 return DiceOdds

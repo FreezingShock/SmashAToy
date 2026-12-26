@@ -36,7 +36,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 - With the Toy Line built a win goes to the line, never straight to the pad.
 - Take a quiet screen to a step (`onDrift`, `onRolls`).
 - PLAY starts a free or ticket play, else opens ODDS (`Hud.playMachine`): a paid play needs its chances first.
-- ODDS has three pages (Nate): RARITIES (all first, adding up to 100%), TRAITS, DICE.
+- ODDS has three pages (Nate): RARITIES, TRAITS, DICE. Every number has a hover card.
 - Set phase "done" before `Reveal.show`: a press mid-count starts a second one.
 
 ## Gaps
