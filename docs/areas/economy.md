@@ -8,13 +8,13 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 ## Money
 
-- `Economy.luau` is the truth. `design/economy_sim.py` keeps a copy; change both, run it (walking and every coin sink counted), and put the new pacing in [design](../reference/design.md).
+- `Economy.luau` is the truth. `design/economy_sim.py` keeps a copy; change both, run it (with walking and every sink), and put the new pacing in [design](../reference/design.md).
 - A whole toy pays `Economy.Worth` times its value (the Core's bonus). Use it wherever a toy's worth is shown.
 - The first two toys have their own pacing (`shared/Starter`), whatever Commons are tuned to: the free one about 7 hits (`Economy.Start.first`), the first Common won from the claw about 5 (`Economy.Start.prize`; it died in 2). "First won" is read from `data.won` (one win ever), not saved.
 - `Economy.Start` is what a new player gets. `tests/mock.luau` zeroes it for every suite; `tests/start.luau` covers it.
 - New payments go through `saleBonus(session)`, so boosts and passes count.
 - `Economy.Income` is a minute's hand earnings by rarity; prices, rewards and workers' pay follow it, so change it only on purpose.
-- A chance past Divine depends on the rebirths: ask `Pool.beyond(info, rebirths)`. It changes the "1 in N" in ads too.
+- A chance past Divine grows with rebirths: `Pool.beyond(info, rebirths)`. Ads quote it.
 - A play costs about a tenth of a typical sale; a machine step 1 to 20 minutes of the level before.
 - Scale per-item bonuses to the item count: one sized for 8 toys stacked to +344% with 50.
 - After adding anything, check the player can get it and that nothing advertises what does not exist.
