@@ -37,8 +37,9 @@ function Dock.new(parent: Frame, layout: HudLayout.Layout, compact: boolean, pre
 			order = i }, function()
 			press(info.opens)
 		end)
-		-- its letter on the corner the red number leaves free
-		Controls.badge(button, { key = info.key, pad = info.pad, codes = { (Enum.KeyCode :: any)[info.key] } }, { scale = 0.8 })
+		-- its letter in the corner the red number leaves free; inside the tile, or it covers the red number of the button beside it
+		Controls.badge(button, { key = info.key, pad = info.pad, codes = { (Enum.KeyCode :: any)[info.key] } },
+			{ scale = 0.8, inset = Vector2.new(16, 14) })
 		Tooltip.attach(button.root, function()
 			return Tips.menu(info)
 		end)

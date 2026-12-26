@@ -309,15 +309,8 @@ Economy.Weapon = {
 }
 
 -- Everything in GEAR, in the order it is listed. Tiers are a fifth of the levels each.
-Economy.GearOrder = { "claw", "bag", "buyer", "magnet", "core", "frenzy" }
+Economy.GearOrder = { "bag", "buyer", "magnet", "core", "frenzy" }
 Economy.Upgrades = {
-	-- each level polishes the dice: fewer bad rolls, and every rare roll more often (Economy.Drift)
-	claw = {
-		price = { { 1, 0.2 }, { 1, 0.3 }, { 1, 0.6 }, { 1, 1.2 }, { 1, 2 }, { 1, 4 }, { 2, 3.33 }, { 3, 2 },
-			{ 3, 5 }, { 4, 3.53 }, { 5, 2 }, { 5, 4.17 }, { 6, 2.5 }, { 6, 4.5 }, { 7, 2.29 } },
-		-- times how far off a toy's middle still counts (Economy.Qte)
-		reach = { 1, 1.06, 1.12, 1.18, 1.24, 1.3, 1.36, 1.42, 1.48, 1.53, 1.58, 1.63, 1.69, 1.75, 1.81, 1.87 },
-	},
 	-- 17 bags: each holds about 1.4 times the last and costs about 2 times as much, up to 14 million (Nate: further apart)
 	bag = {
 		price = { { 1, 0.4 }, { 1, 1 }, { 1, 2.4 }, { 1, 5 }, { 2, 3.33 }, { 3, 2 }, { 3, 4 }, { 4, 2.35 },
@@ -408,10 +401,12 @@ Economy.RoomExpansions = { open = false, cost = { 6000, 60000, 450000 } }
 Economy.Qte = {
 	aimTime = 20, -- the claw drops by itself after this
 	freshToys = 2, -- plain toys swapped for new ones after a win, besides the one won
-	-- How centred the claw comes down on the toy is the grade: studs from the toy's centre, before claw
-	-- upgrades (`reach`). The claw always keeps what it touches, so the lowest grade is still a win.
+	-- How centred the claw comes down on the toy is the grade: studs from the toy's centre, for the first
+	-- machine. Each of its steps up reaches a little further, evenly, up to `wide` times that at Divine III
+	-- (Claw.reachOf). The claw always keeps what it touches, so the lowest grade is still a win.
 	aimPerfect = 0.32,
 	aimGood = 0.7,
+	wide = 1.87,
 	points = { Perfect = 2, Good = 1, Miss = 0 },
 	-- share of the points needed, and the multiplier on part value
 	grades = {
@@ -432,9 +427,7 @@ Economy.Drift = {
 	divineValue = 3, -- a DIVINE ROLL also multiplies the worth by this; so does a roll for a rarity the toy already has
 	cap = 1000, -- the most one play can multiply a toy by
 	favor = 10, -- times as likely a kind's own trait is, against the others, when a die enchants
-	-- Luck runs from 0 (first kind, no polish) to 1 (last kind, all polish). `kinds` is the share of it that
-	-- comes from the best kind owned; the rest is the polish, which is the claw gear's level (Economy.Upgrades.claw).
-	kinds = 0.65,
+	-- Luck runs from 0 (first kind) to 1 (last kind): the best kind owned is all there is to it.
 	-- chances of one die at luck 0 and at luck 1. What is left over is a hold.
 	bad = { 0.44, 0.12 },
 	star = 0.12, -- the same at any luck

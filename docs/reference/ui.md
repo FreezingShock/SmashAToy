@@ -16,7 +16,7 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | Label | `Tag.new(parent, spec, textSize)` | pixel tag for every rarity, trait, size, bonus, name and badge; see [Labels](#labels) |
 | One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, the next step |
 | Small news | `Hud.toast(message, tone, { kind = ... })` | a prize ticket; see [Pop-ups](hud.md#pop-ups) |
-| Limit | `Ring.new(parent, size, color)` returns `root` and `set(share)` | a ring of blocks that empties clockwise: what is left of a whole. Boost badges (`Boosts.luau`); use it for cooldowns and caps |
+| Limit | `Ring.new(parent, size, color)` returns `root` and `set(share)` | a ring of blocks that empties clockwise: what is left of a whole. The claw's clock (`ClawHud.luau`); use it for cooldowns and caps |
 | "To continue" | `ContinuePanel.new(parent, compact, color, note?)` | `RevealCards` gives it to every machine |
 | Big moment | `Hud.banner({ kind = ... })` | a marquee with bulbs; see [Pop-ups](hud.md#pop-ups) |
 | Badge behind an icon | `Ticket.seal(parent, face, size, Badges.of({ ... }))` | the shape says what it is; see [Badges](hud.md#badges) |

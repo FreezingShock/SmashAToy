@@ -15,7 +15,7 @@ local Workers = require(script.Parent.Workers)
 local Rules = {}
 
 -- The save format. How to add a field or a version: docs/guides/saves.md.
-Rules.VERSION = 3
+Rules.VERSION = 4
 
 -- MIGRATIONS[n] turns a version n save into a version n + 1 save, in place. Never edit or remove a
 -- step once it is in the game. Add one only when a field is renamed, reshaped or changes meaning.
@@ -61,7 +61,7 @@ export type Data = {
 	coins: number,
 	bagValue: number,
 	bagVoxels: number,
-	upgrades: { claw: number, bag: number, buyer: number, magnet: number, core: number, frenzy: number },
+	upgrades: { bag: number, buyer: number, magnet: number, core: number, frenzy: number },
 	toolLevels: { [string]: number }, -- each owned weapon's own level, by tool id
 	usual: { number },
 	pinned: { [string]: boolean },
@@ -146,13 +146,14 @@ export type Data = {
 	keeperOut: string, -- the one that stands on the pad, "" for none
 	keeperClock: number, -- when it has rebuilt itself, in os.time seconds
 	charms: { [string]: boolean }, -- the ones found, by id (Charms.luau); a rebirth keeps them
+	gearBack: number, -- coins paid back for the claw gear that was taken out, until the player is told
 	built: { [string]: boolean }, -- what the buttons have built, by id (Builds.luau); a rebirth keeps it
 	funnel: { [string]: any }, -- how far down each analytics funnel (server/Funnels)
 }
 
 function Rules.newData(): Data
 	local start = Economy.Start
-	local upgrades = { claw = 0, bag = 0, buyer = 0, magnet = 0, core = 0, frenzy = 0 }
+	local upgrades = { bag = 0, buyer = 0, magnet = 0, core = 0, frenzy = 0 }
 	local built: { [string]: boolean } = {}
 	for _, id in start.built do
 		built[id] = true
@@ -250,6 +251,7 @@ function Rules.newData(): Data
 		keeperClock = 0,
 		built = built,
 		charms = {},
+		gearBack = 0,
 		funnel = {},
 	}
 end
@@ -279,6 +281,32 @@ end
 
 local function whole(value: any, fallback: number): number
 	return math.floor(number(value, fallback))
+end
+
+-- 3 to 4: the claw gear ("Dice polish") is gone. Every level bought comes back as the coins it cost, and
+-- `gearBack` keeps the sum until the player has been told. The prices are its last ones, written out: nobody
+-- ever paid more, not even before 2026-12-25 with those coins counted ten times.
+local CLAW_GEAR = { 1000, 1500, 3000, 6000, 10000, 20000, 50000, 100000, 250000, 600000, 1200000, 2500000, 5000000, 9000000,
+	16000000 }
+MIGRATIONS[3] = function(saved)
+	local upgrades = saved.upgrades
+	local level = if type(upgrades) == "table" then math.min(whole(upgrades.claw, 0), #CLAW_GEAR) else 0
+	local back = 0
+	for i = 1, level do
+		back += CLAW_GEAR[i]
+	end
+	if type(upgrades) == "table" then
+		upgrades.claw = nil
+	end
+	if saved.diceKind == nil then
+		saved.oldClaw = level -- a save from before dice had kinds: it picks the kind (sanitizeDice)
+	end
+	if back > 0 then
+		local coins = whole(saved.coins, 0)
+		saved.paidCoins = math.min(whole(saved.paidCoins, 0), coins)
+		saved.coins = coins + back
+		saved.gearBack = back
+	end
 end
 
 local function flags(saved: any): { [string]: boolean }
@@ -511,8 +539,9 @@ end
 function Rules.sanitizeDice(data: Data, saved: any, economy: any)
 	local rules = economy.Drift
 	local kind, count = 1, rules.start
+	;(data :: any).oldClaw = nil
 	if saved.diceKind == nil and whole(saved.grabs, 0) > 0 then
-		kind = rules.legacy.kinds[math.clamp(math.floor(data.upgrades.claw / 5) + 1, 1, #rules.legacy.kinds)]
+		kind = rules.legacy.kinds[math.clamp(math.floor(whole(saved.oldClaw, 0) / 5) + 1, 1, #rules.legacy.kinds)]
 		count = rules.legacy.dice
 	end
 	data.diceKind = math.clamp(whole(saved.diceKind, kind), 1, #rules.cost)
@@ -524,11 +553,8 @@ function Rules.sanitizeDice(data: Data, saved: any, economy: any)
 end
 
 -- the dice this player rolls (Drift.Set). Works on the save and on the state the screen gets.
-function Rules.diceSet(data: any, economy: any): { kind: number, worn: number, count: number, polish: number }
-	local claw = data.upgrades.claw
-	local level = if type(claw) == "table" then claw.level else claw
-	return { kind = data.diceKind, worn = if data.diceWorn > 0 then data.diceWorn else data.diceKind, count = data.diceCount,
-		polish = level / #economy.Upgrades.claw.cost }
+function Rules.diceSet(data: any): { kind: number, worn: number, count: number }
+	return { kind = data.diceKind, worn = if data.diceWorn > 0 then data.diceWorn else data.diceKind, count = data.diceCount }
 end
 
 -- the next kind of dice, or one more die: what it costs, nil when there is none
@@ -642,7 +668,7 @@ function Rules.restorePad(data: Data, known: (string) -> boolean)
 	end
 end
 
-local STAT_FIELD = { claw = "reach", bag = "capacity", buyer = "sellMultiplier", magnet = "pull", core = "coreValue", frenzy = "seconds" }
+local STAT_FIELD = { bag = "capacity", buyer = "sellMultiplier", magnet = "pull", core = "coreValue", frenzy = "seconds" }
 Rules.StatField = STAT_FIELD
 
 -- The bags that come with a pass or a membership (Bags.Special), for as long as the player has that. Never saved:
@@ -1336,6 +1362,8 @@ function Rules.storeStage(data: Data, stages: { number }): number
 			levels += level
 		end
 	end
+	-- the dice count as gear: a kind is a level, one more die is two
+	levels += data.diceKind - 1 + 2 * (data.diceCount - Economy.Drift.start)
 	-- what everyone starts with is not progress
 	for _, level in Economy.Start.weapons do
 		levels -= level

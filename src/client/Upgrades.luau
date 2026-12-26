@@ -247,12 +247,6 @@ end
 
 -- the lines beside each gear upgrade at a level; names and icons are in Shared/GearInfo
 local GEAR_ROWS: { [string]: (number, any) -> { { string } } } = {
-	claw = function(at, state)
-		local set = Rules.diceSet(state, Economy)
-		set.polish = at / #Economy.Upgrades.claw.cost
-		local bad, _, rare = diceShares(set)
-		return { { "Bad rolls", percent(bad) }, { "Rare roll a play", percent(rare) }, { "Dead center", times(Economy.Upgrades.claw.reach[at + 1]) } }
-	end,
 	bag = function(at, state)
 		local bag = Bags.List[at + 1]
 		return { { "Holds", Ui.number(Rules.lifted(state, "bag", bag.capacity)) .. " parts" }, { "Reach", bag.reach .. " studs" } }
@@ -270,6 +264,13 @@ local GEAR_ROWS: { [string]: (number, any) -> { { string } } } = {
 		return { { "Frenzy", seconds(Rules.lifted(state, "frenzy", Economy.Upgrades.frenzy.seconds[at + 1])) } }
 	end,
 }
+
+-- what the next kind of dice, or one more die, changes: for the card at the dice stand
+function Upgrades.diceRows(now: Drift.Set, after: Drift.Set): { Row }
+	local bad, _, rare = diceShares(now)
+	local badAfter, _, rareAfter = diceShares(after)
+	return { row("Bad rolls", percent(bad), percent(badAfter)), row("Rare roll a play", percent(rare), percent(rareAfter)) }
+end
 
 -- the same lines for the card at a gear stand: what it gives now, and after the next level
 function Upgrades.gearRows(id: string, level: number, state: any): { Row }
@@ -381,7 +382,7 @@ local function diceEntries(state: any, actions: Panels.Actions): { Entry }
 	local out = {}
 	local missing = not Builds.has(state, "claw")
 	local build: Press = { label = "BUILD THE CLAW", face = "grey", icon = "lock", act = nothing }
-	local mine = Rules.diceSet(state, Economy)
+	local mine = Rules.diceSet(state)
 	local function rows(after: Drift.Set): { Row }
 		local bad, good, rare, divine = diceShares(mine)
 		local badAfter, goodAfter, rareAfter, divineAfter = diceShares(after)

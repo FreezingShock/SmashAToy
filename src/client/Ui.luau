@@ -3,6 +3,7 @@ local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Theme = require(script.Parent.Theme)
 local Icons = require(script.Parent.Icons)
+local Road = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Road"))
 local C = Theme.Colors
 
 local Ui = {}
@@ -493,9 +494,16 @@ function Ui.coins(parent: Instance, textSize: number): (Frame, TextLabel)
 	return pill, value
 end
 
+-- the whole count up to 99,999, then 340.1K, 85.3M, 988.6B
+function Ui.shortCoins(n: number): string
+	return if n < 100000 then Ui.number(n) else Road.short(n)
+end
+
 -- rolls the number to its new value, and wobbles the coin when it grew
 function Ui.setCoins(label: TextLabel, coins: number)
-	if Anim.count(label, coins, Ui.number) then
+	-- in a window's header there is little room: 85.3M, and the whole count is in its hover card
+	local format = if label:GetAttribute("Short") then Ui.shortCoins else Ui.number
+	if Anim.count(label, coins, format) then
 		local icon = label.Parent and (label.Parent:FindFirstChildOfClass("ImageLabel") or label.Parent:FindFirstChildOfClass("ViewportFrame"))
 		if icon then
 			Anim.wiggle(icon)

@@ -255,7 +255,7 @@ local function draw(tip: any, about: string)
 end
 
 -- a real player's state, from the server
-saves.put(42, { Data = { version = Rules.VERSION, coins = 5e6, starter = true, tier = 4, won = { biscuit_bot = 3 }, upgrades = { claw = 1 },
+saves.put(42, { Data = { version = Rules.VERSION, coins = 5e6, starter = true, tier = 4, won = { biscuit_bot = 3 }, upgrades = { buyer = 1 },
 	toolLevels = { hammer = 2 } }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 Mock.run(Mock.game:GetService("ServerScriptService"):FindFirstChild("Game"))
 local events = Mock.game:GetService("ReplicatedStorage")
