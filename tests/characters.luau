@@ -308,6 +308,7 @@ do
 	-- the cart sells in the hall
 	rejoin(function(data)
 		data.bagValue, data.bagVoxels = 100, 20
+		data.instantSells = 10 -- the free walk-up sales are used, so this one is the press
 	end)
 	local point = hall:FindFirstChild("CartPoint", true)
 	goTo(point.Position)
