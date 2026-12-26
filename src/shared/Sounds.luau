@@ -149,6 +149,7 @@ Sounds.Groups = {
 	{ id = "smash", name = "SMASHING", icon = "hammer", list = {
 		{ id = "swing", name = "Tool swing", about = "Hammer, bat and nunchucks cutting the air", old = {}, volume = 0.45 },
 		{ id = "swing_light", name = "Nunchucks swing", about = "Quicker and lighter than the hammer's", old = {}, stand = { "swing" }, volume = 0.45 },
+		{ id = "team_hit", name = "Hit together", about = "Two players' blows land at once", old = {}, stand = { "news_good", 1.35 }, volume = 0.35 },
 		{ id = "punch_air", name = "Punch thrown", about = "A puff of air before the hit", old = {}, volume = 0.3 },
 		{ id = "weapon_out", name = "Weapon taken out", about = "A knock of its handle", old = {}, volume = 0.4 },
 		{ id = "hit_hammer", name = "Hammer hit", about = "The hammer lands on a toy", old = { { "smash", 0.65 } }, volume = 1, under = { 0.6, 0.6 } },
@@ -223,6 +224,11 @@ Sounds.Groups = {
 		{ id = "chute_whoosh", name = "Through the chute", about = "A toy leaves its machine", old = {}, stand = { "claw_lift" }, volume = 0.6 },
 		{ id = "chute_pop", name = "Out of the chute", about = "It pops out onto the rail", old = {}, stand = { "reveal_land" }, volume = 0.8 },
 		{ id = "rail_move", name = "Rail moves on", about = "Every toy goes one place further", old = {}, stand = { "claw_motor" }, volume = 0.45 },
+		{ id = "ride_wind", name = "Worker falls", about = "Worker Chute, between two floors", old = {}, volume = 0.4 },
+		{ id = "ride_land", name = "Worker lands on a door", about = "", old = {}, stand = { "claw_touch" }, volume = 0.55 },
+		{ id = "ride_fan", name = "Up on the fan", about = "", old = {}, stand = { "up_swirl" }, volume = 0.6 },
+		{ id = "ride_door", name = "The door opens", about = "", old = {}, stand = { "claw_open", 1.1 }, volume = 0.5 },
+		{ id = "ride_dive", name = "Down the pipe", about = "To the reveal", old = {}, stand = { "reveal_fall" }, volume = 0.6 },
 		{ id = "circle_in", name = "Toy changes", about = "Every toy of a scramble, or of a trait for all", old = { { "pickup", 1 } }, volume = 0.4 },
 		{ id = "beat_good", name = "Nice grab", about = "The claw comes down near the middle of a toy", old = { { "ping", 0.85 }, { "smash", 0.9 } }, volume = 0.7 },
 		{ id = "beat_perfect", name = "Dead center", about = "The claw comes down on the middle of a toy", old = { { "ping", 1 }, { "smash", 0.9 } }, volume = 0.8 },
@@ -234,6 +240,7 @@ Sounds.Groups = {
 		{ id = "cannon_charge", name = "Power building", about = "A step higher for each bit of power", old = {}, stand = { "claw_motor" }, volume = 0.45 },
 		{ id = "cannon_fire", name = "Toy Cannon fires", about = "", old = {}, stand = { "fist_slam" }, volume = 1 },
 		{ id = "cannon_bonk", name = "Ball hits the bumper", about = "", old = {}, stand = { "claw_touch", 1.4 }, volume = 0.7 },
+		{ id = "cannon_turn", name = "Cannon turns", about = "A click for each step of the barrel", old = {}, volume = 0.3 },
 	} },
 	{ id = "arrows", name = "ARROWS", icon = "up", list = {
 		{ id = "arrow_stop", name = "Card stops", about = "It lands on an arrow", old = { { "ping", 1.1 } }, volume = 0.6 },

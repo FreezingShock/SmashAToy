@@ -229,7 +229,7 @@ local function float(g: any, data: any)
 	local fromX, fromY = g.at.X, g.at.Y
 	-- up again on the fan's air, turning over
 	if again then
-		Fx.play("up_swirl")
+		Fx.play("ride_fan")
 		Particles.play("push", g.origin * g.at, { color = C.blue })
 		local high = y + K.Step + 0.6
 		over(g, K.Fan, function(t)
@@ -249,6 +249,7 @@ local function float(g: any, data: any)
 	elseif slides then
 		Fx.play("claw_motor", 0.8)
 	end
+	Fx.play("ride_wind", 0.95 + data.number * 0.03)
 	over(g, K.Drift, function(t)
 		-- first over the place they aim for, then the wind has its way
 		local aimed = Motion.lerp(fromX, startX, math.min(1, t * 2.5))
@@ -263,7 +264,7 @@ local function float(g: any, data: any)
 	place(g, endX, y)
 	g.actor:play("idle")
 	g.shake = 0.14
-	Fx.play("claw_touch", 1 + data.number * 0.08)
+	Fx.play("ride_land", 1 + data.number * 0.04)
 	Particles.play("drop", g.origin * Vector3.new(endX, y + 0.1, 0.4), { color = g.row.landed.color, scale = 0.6 })
 end
 
@@ -324,7 +325,7 @@ local function through(g: any, data: any)
 		Fx.play(if floor.door == "star" then "beat_perfect" else "beat_good", 1 + data.number * 0.05)
 		Particles.play("brace", at, { color = color })
 	end
-	Fx.play("claw_open", 1.1)
+	Fx.play("ride_door")
 	local x, y = g.at.X, g.row.y
 	over(g, K.Through, function(t)
 		landed.open = Motion.out(t)
@@ -374,7 +375,7 @@ local function dive(g: any)
 	local color, theme, tier, prize = prizeOf(g, g.done.worker)
 	local x, y = g.at.X, g.at.Y
 	g.actor:play("fall")
-	Fx.play("reveal_fall")
+	Fx.play("ride_dive")
 	over(g, K.Dive * 0.45, function(t)
 		place(g, Motion.lerp(x, 0, Motion.smooth(t)), Motion.lerp(y, 3.1, t * t), (1 - t) * math.sin(t * math.pi) * 0.8)
 		PlayStage.view(g, Vector3.new(0, 7.2, 6.4), Vector3.new(0, 2.6, 0), 58, 9)
