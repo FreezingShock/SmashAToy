@@ -82,8 +82,13 @@ check(gold == Drop.litPegs(Economy, 1), "the gold pegs are lit")
 -- a whole drop, watched and nudged ------------------------------------------------------------------------
 trigger(machine, "DropOdds")
 check(string.find(game.texts(), "CAPSULES", 1, true), "the menu counts capsules")
-check(string.find(game.texts(), "Gust left", 1, true) and string.find(game.texts(), "star cups", 1, true) and string.find(game.texts(), "Chances are rounded", 1, true),
-	"every chance is on show before a drop")
+check(string.find(game.texts(), "Chances are rounded", 1, true), "every chance is on show before a drop") -- behind three tabs
+game.click("Tab_dice")
+Mock.step(0.5)
+check(string.find(game.texts(), "Gust left", 1, true), "the dice's too")
+game.click("Tab_traits")
+Mock.step(0.5)
+check(string.find(game.texts(), "star cups", 1, true), "and the star cups'")
 open()
 check(last.dropAim and last.state.capsules == Economy.Drop.start - 1, "a drop takes one capsule")
 check(player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed == 0, "the character stands still")

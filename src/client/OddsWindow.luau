@@ -1,7 +1,7 @@
 -- The one window of a toy machine: the claw, Toy Drop or the Toy Cannon (each is a Kind: ClawMenu,
--- DropMenu, CannonMenu). Every toy the machine can put out, rarest first with its "1 in N", then the
--- traits, sizes and everything else that is rolled, each a part of its own. Beside the list: what the
--- next upgrade does to the odds, and PLAY. A pressed toy opens in that place, and the list stays.
+-- DropMenu, CannonMenu). Three pages behind the tabs at the top: RARITIES, every toy the machine can put out,
+-- rarest first; TRAITS, with the sizes; DICE, every roll. Beside the page, whichever it is: what the next
+-- upgrade does to the odds, and PLAY. A pressed toy opens in that place, and the list stays.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -10,12 +10,16 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
 local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
+local Rules = require(Shared:WaitForChild("Rules"))
 local Toys = Shared:WaitForChild("Toys")
 
 local Anim = require(script.Parent.Anim)
 local BookPage = require(script.Parent.BookPage)
 local BookParts = require(script.Parent.BookParts)
+local BookTraits = require(script.Parent.BookTraits)
 local BookView = require(script.Parent.BookView)
+local CardKit = require(script.Parent.CardKit)
+local DiceOdds = require(script.Parent.DiceOdds)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Tag = require(script.Parent.Tag)
@@ -38,8 +42,8 @@ export type Offer = {
 	count: { icon: string, words: string, coming: string, tip: () -> any }?, -- how many plays wait
 }
 
--- one block of chances under a heading, for a part that is not cards
-export type Block = { title: string?, color: Color3?, note: string?, lines: { Odds.Line }?, rows: { { string } }? }
+-- one block of chances under a heading, for a part that is not cards; `icon` names each line's picture
+export type Block = { icon: ((line: Odds.Line) -> string)?, title: string?, color: Color3?, note: string?, lines: { Odds.Line }?, rows: { { string } }? }
 
 export type Luck = { trait: number, size: number, rarity: boolean }
 
@@ -52,12 +56,12 @@ export type Kind = {
 	level: (state: any) -> (number, number), -- tier, stage
 	after: (state: any) -> { tier: number, stage: number, cost: number }?, -- the next upgrade
 	luck: (state: any) -> Luck,
-	intro: string, -- under the TOYS heading
+	intro: string, -- the machine's rules, near the end of RARITIES
 	offer: (state: any, actions: Panels.Actions) -> Offer,
 	roll: ((luck: Luck) -> { Odds.Line })?, -- the trait cards' chances, when they are not the usual roll
-	-- the parts after the toys, traits and sizes, which the window puts there itself
-	traits: (state: any, luck: Luck) -> { Block }?, -- what a trait roll is, under the trait cards
-	cards: ((state: any) -> ({ { id: string, name: string, icon: string, line: Odds.Line } }, { Block }))?,
+	traits: (state: any, luck: Luck) -> { Block }?, -- what a trait roll is, after the trait cards
+	dice: (state: any) -> DiceOdds.Page,
+	-- the last parts of RARITIES
 	parts: (state: any, luck: Luck) -> { { id: string, title: string, color: Color3, icon: string, blocks: { Block } } },
 }
 
@@ -90,6 +94,10 @@ function OddsWindow.said(percent: number): string
 	return `{Odds.text(percent)} · {OddsWindow.oneIn(percent)}`
 end
 
+local function percentOf(percent: number): string
+	return if percent > 0 then Odds.text(percent) else "0%"
+end
+
 -- nearly certain is not certain: 98% must not read "1 in 1"
 function OddsWindow.oneIn(percent: number): string
 	return if percent < 100 and percent > 100 / 1.05 then string.format("1 in %.2f", 100 / percent) else Pool.oneIn(percent / 100)
@@ -112,6 +120,16 @@ function OddsWindow.about(percent: number): string
 	return text .. "%"
 end
 local said = OddsWindow.said
+
+function OddsWindow.traitIcon(line: Odds.Line): string
+	return `trait_{line.id}`
+end
+local function shardIcon(line: Odds.Line): string
+	return `shard_{string.lower(line.name)}`
+end
+
+local ORDER = { "rarities", "traits", "dice" }
+local TABS = { { "rarities", "RARITIES", "cyan", "odds" }, { "traits", "TRAITS", "pink", "star" }, { "dice", "DICE", "violet", "luck" } }
 
 -- the chance of nothing in a roll: every outcome has to be on show, adding up to 100%
 function OddsWindow.without(lines: { Odds.Line }): string
@@ -142,8 +160,8 @@ end
 
 local function measure(compact: boolean)
 	return if compact
-		then { head = 20, note = 11, noteLine = 13, chip = 24, wide = 190, space = 5, name = 11, row = 24, text = 11 }
-		else { head = 28, note = 14, noteLine = 17, chip = 34, wide = 240, space = 7, name = 15, row = 34, text = 15 }
+		then { head = 22, note = 12, noteLine = 14, pad = 6, chip = 34, wide = 190, space = 6, name = 14, value = 15, small = 12, row = 26, text = 12 }
+		else { head = 32, note = 15, noteLine = 19, pad = 10, chip = 50, wide = 240, space = 8, name = 20, value = 23, small = 17, row = 38, text = 16 }
 end
 
 -- how tall a sentence is when it wraps in `width`
@@ -157,7 +175,7 @@ local function blocksHeight(blocks: { Block }, compact: boolean, width: number):
 	local y = 0
 	for _, block in blocks do
 		y += if block.title then M.head else 0
-		y += if block.note then wrapped(block.note, M.note, width, M.noteLine) + M.space else 0
+		y += if block.note then wrapped(block.note, M.note, width - M.pad * 3, M.noteLine) + M.pad * 2 + M.space else 0
 		if block.lines then
 			y += math.ceil(#block.lines / across) * (M.chip + M.space)
 		end
@@ -176,33 +194,55 @@ local function blocksDraw(blocks: { Block }, compact: boolean, parent: Frame, wi
 	for _, block in blocks do
 		local color = block.color or C.edge
 		if block.title then
-			local title = Ui.text({ Name = "BlockTitle", Position = UDim2.fromOffset(2, y), Size = UDim2.fromOffset(width - 4, M.head), FontFace = Theme.Fonts.heading,
-				TextSize = if compact then 13 else 19, TextScaled = true, TextWrapped = false, TextColor3 = color:Lerp(C.text, 0.65), TextXAlignment = Enum.TextXAlignment.Left,
+			-- a short bar of its color, then the words
+			Ui.box({ Position = UDim2.fromOffset(2, y + 4), Size = UDim2.fromOffset(if compact then 4 else 6, M.head - 10), BackgroundColor3 = color, ZIndex = 4, Parent = parent })
+			local title = Ui.text({ Name = "BlockTitle", Position = UDim2.fromOffset(if compact then 12 else 16, y), Size = UDim2.fromOffset(width - 20, M.head - 2), FontFace = Theme.Fonts.button,
+				TextSize = if compact then 16 else 24, TextScaled = true, TextWrapped = false, TextColor3 = color:Lerp(C.text, 0.6), TextXAlignment = Enum.TextXAlignment.Left,
 				Text = block.title, ZIndex = 4, Parent = parent })
-			Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 13 else 19, MinTextSize = 8, Parent = title })
-			Theme.shadow(title, C.ink, 0, 2, -1)
+			Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 16 else 24, MinTextSize = 8, Parent = title })
+			Theme.outline(title, nil, 0.12)
 			y += M.head
 		end
 		if block.note then
-			local high = wrapped(block.note, M.note, width, M.noteLine)
-			Ui.text({ Name = "Note", Position = UDim2.fromOffset(2, y), Size = UDim2.fromOffset(width - 4, high), FontFace = Theme.Fonts.body,
-				TextSize = M.note, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
-				Text = block.note, ZIndex = 4, Parent = parent })
+			local high = wrapped(block.note, M.note, width - M.pad * 3, M.noteLine) + M.pad * 2
+			local plate = Ui.box({ Name = "NotePlate", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(width, high), BackgroundColor3 = C.well, BackgroundTransparency = 0.25, ZIndex = 3, Parent = parent })
+			Ui.box({ Size = UDim2.new(0, if compact then 3 else 5, 1, 0), BackgroundColor3 = color, ZIndex = 4, Parent = plate })
+			Ui.text({ Name = "Note", Position = UDim2.fromOffset(M.pad * 2, 0), Size = UDim2.new(1, -M.pad * 3, 1, 0), FontFace = Theme.Fonts.body,
+				TextSize = M.note, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, Text = block.note, ZIndex = 4, Parent = plate })
 			y += high + M.space
 		end
 		for i, line in block.lines or {} do
+			-- a small card: its picture on a lit tile, its name over "1 in N", and the percentage at the right
 			local own = if line.color then rgb(line.color) else color
+			local faces = CardKit.faces(own)
 			local chip = Ui.box({ Name = "Chip", Position = UDim2.fromOffset((i - 1) % across * (each + M.space), y + (i - 1) // across * (M.chip + M.space)),
-				Size = UDim2.fromOffset(each, M.chip), BackgroundColor3 = own:Lerp(C.ink, 0.76), ZIndex = 3, Parent = parent }, if compact then 5 else 8)
+				Size = UDim2.fromOffset(each, M.chip), BackgroundColor3 = CardKit.body(own), ZIndex = 3, Parent = parent })
 			Ui.border(chip, 2, own)
-			local name = Ui.text({ Position = UDim2.fromOffset(7, 0), Size = UDim2.new(0.44, -7, 1, 0), FontFace = Theme.Fonts.button, TextSize = M.name,
-				TextScaled = true, TextWrapped = false, TextColor3 = own:Lerp(C.text, 0.55), TextXAlignment = Enum.TextXAlignment.Left, Text = line.name,
+			local left = 8
+			local name = block.icon and block.icon(line)
+			if name then
+				local tile = Ui.box({ Name = "Tile", Size = UDim2.new(0, M.chip, 1, 0), BackgroundColor3 = C.text, ZIndex = 3, Parent = chip })
+				Theme.gradient(tile, { faces[1], faces[3] })
+				local art = M.chip - (if compact then 4 else 6)
+				local picture: GuiObject = Icons.card(name, art, chip) or Icons.new(name, art, chip)
+				picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, M.chip / 2, 0.5, 0), 4
+				left = M.chip + (if compact then 6 else 9)
+			end
+			local wide = if compact then 72 else 100
+			local label = Ui.text({ Name = "ChipName", Position = UDim2.fromOffset(left, 1), Size = UDim2.new(1, -left - wide - 8, 0.54, 0), FontFace = Theme.Fonts.button, TextSize = M.name,
+				TextScaled = true, TextWrapped = false, TextColor3 = own:Lerp(C.text, 0.6), TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(line.name),
 				ZIndex = 4, Parent = chip })
-			Ui.make("UITextSizeConstraint", { MaxTextSize = M.name, MinTextSize = 8, Parent = name })
-			local value = Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 0), Size = UDim2.new(0.56, -4, 1, 0), FontFace = Theme.Fonts.value,
-				TextSize = M.name, TextScaled = true, TextWrapped = false, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right,
-				Text = said(line.percent), ZIndex = 4, Parent = chip })
-			Ui.make("UITextSizeConstraint", { MaxTextSize = M.name, MinTextSize = 8, Parent = value })
+			Ui.make("UITextSizeConstraint", { MaxTextSize = M.name, MinTextSize = 8, Parent = label })
+			Theme.outline(label, nil, 0.12)
+			local small = Ui.text({ Name = "ChipOneIn", Position = UDim2.new(0, left, 0.54, 0), Size = UDim2.new(1, -left - wide - 8, 0.42, 0), TextWrapped = false,
+				TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, Text = if line.percent > 0 then OddsWindow.oneIn(line.percent) else "Never", ZIndex = 4, Parent = chip })
+			Ui.value(small, M.small)
+			local value = Ui.text({ Name = "ChipPercent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 0), Size = UDim2.new(0, wide, 1, 0),
+				TextScaled = true, TextWrapped = false, TextColor3 = if line.percent > 0 then C.cream else C.muted, TextXAlignment = Enum.TextXAlignment.Right,
+				Text = percentOf(line.percent), ZIndex = 4, Parent = chip })
+			Ui.value(value, M.value)
+			Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.valueSize(M.value), MinTextSize = 8, Parent = value })
+			Theme.outline(value, nil, 0.1)
 		end
 		if block.lines then
 			y += math.ceil(#block.lines / across) * (M.chip + M.space)
@@ -252,46 +292,34 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 	local block = if compact then 2 else 3
 	local at = UDim2.fromOffset(pad + left + gap, top)
 
-	local pills = Ui.clear({ Name = "Pills", Size = UDim2.fromScale(1, 1), Parent = header })
+	-- every page lies in here, so one coming in from the side slides out from under the edge
+	local deck = Ui.clear({ Name = "Deck", Position = UDim2.fromOffset(pad - 10, top - 10), Size = UDim2.fromOffset(left + 20, tall + 20), ClipsDescendants = true, Parent = window })
 	local side = Ui.clear({ Name = "Side", Position = at, Size = UDim2.fromOffset(right, tall), Parent = window })
 	local card = Ui.clear({ Name = "Next", Size = UDim2.fromScale(1, 1), Parent = side })
 	local foot = Ui.clear({ Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), Parent = side })
 
 	local state: any = nil
-	local page: BookPage.Page? = nil
+	local page: BookPage.Page? = nil -- the one on screen
+	local pages: { [string]: BookPage.Page } = {} -- each is made the first time it is turned to
+	local tab = "rarities"
 	local view: BookView.View? = nil
 	local shown: string? = nil -- the toy open beside the list
 	local order: { string } = {} -- every toy, as the list has them
 	local entries: { [string]: any } = {}
+	local turn: (id: string) -> ()
+	local tabs: { [string]: { button: Ui.Button, face: string } } = {}
+	for i, entry in TABS do
+		local width, between = if compact then 128 else 168, if compact then 6 else 9
+		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false, icon = entry[4], size = UDim2.fromOffset(width, if compact then 44 else 54),
+			position = UDim2.fromOffset((if compact then 112 else 200) + (i - 1) * (width + between), if compact then 0 else 2), textSize = if compact then 17 else 25 }, function()
+			turn(entry[1])
+		end)
+		button.root.Name = "Tab_" .. entry[1]
+		tabs[entry[1]] = { button = button, face = entry[3] }
+	end
 	local changed = Panels.changes()
 	local play: Ui.Button? = nil
 	local offer: Offer
-
-	-- a few words and a picture on a pixel plate of the header
-	local function pill(x: number, width: number, icon: string, words: string, color: Color3)
-		local high = if compact then 32 else 46
-		local plate = BookParts.panel({ Name = "Pill", Position = UDim2.fromOffset(x, if compact then 6 else 7), Size = UDim2.fromOffset(width, high), Parent = pills },
-			color, color:Lerp(C.ink, 0.72), if compact then 4 else 6, block)
-		local size = high - 10
-		Icons.new(icon, size, plate.root).Position = UDim2.fromOffset(6, 4)
-		local label = Ui.text({ Position = UDim2.fromOffset(size + 12, 0), Size = UDim2.new(1, -size - 18, 1, -4), FontFace = Theme.Fonts.button,
-			TextSize = if compact then 13 else 19, TextScaled = true, TextWrapped = false, Text = words, TextColor3 = color:Lerp(C.text, 0.7), ZIndex = 4, Parent = plate.root })
-		Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 13 else 19, MinTextSize = 8, Parent = label })
-		Theme.outline(label, nil, 0.12)
-	end
-
-	local function drawPills(tier: number, stage: number)
-		kit.clear(pills)
-		local rarity = state.tiers[tier].rarity
-		local dry = (state.dry and state.dry[kind.dry]) or 0
-		local golden = if Pool.golden(Economy, dry) then "LUCKY PLAY!" else `LUCKY PLAY IN {Economy.Pool.pity - dry}`
-		local bonus = `+{math.round(state.toyBonus * 1000) / 10}%`
-		-- they end well short of the coins, whose box grows to the left with the amount
-		local x = if compact then { 112, 286, 412 } else { 192, 434, 610 }
-		pill(x[1], if compact then 166 else 234, kind.icon, `{string.upper(rarity)} {kind.machine} {string.rep("I", stage)}`, colorOf(rarity))
-		pill(x[2], if compact then 118 else 168, "star", golden, C.gold)
-		pill(x[3], if compact then 74 else 96, "up", bonus, C.green)
-	end
 
 	-- the next upgrade and what it does to each rarity's chance
 	local function drawNext(tier: number, stage: number, potion: boolean, high: number)
@@ -456,15 +484,40 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		return state.tiers[i] or (state.beyond and state.beyond[i - #state.tiers])
 	end
 
-	-- the list: built again only when the machine or the player's luck changes
-	local function build(tier: number, stage: number, luck: Luck)
-		if page then
-			page.root:Destroy()
+	-- one page of the window. Each is built again only when the machine, the player's luck or their dice change.
+	local builders: { [string]: (tier: number, stage: number, luck: Luck) -> (string, { BookPage.Section }) } = {}
+
+	-- a section of cards that are not toys
+	local function drawn(id: string, title: string, color: Color3, icon: string, list: { { id: string, name: string, icon: string, line: Odds.Line, sort: string?, does: string? } }, plain: boolean?): BookPage.Section
+		local items = {}
+		for n, one in list do
+			items[n] = { id = one.id, name = one.name, color = if one.line.color then rgb(one.line.color) else nil }
+			entries[one.id] = { line = one.line, icon = one.icon, sort = one.sort, does = one.does, key = string.gsub(one.id, "^%a+_", ""), card = one }
 		end
-		table.clear(entries)
-		table.clear(order)
+		return { id = id, plain = plain, title = title, color = color, icon = icon, items = items }
+	end
+	-- one with no cards, only what it writes itself
+	local function whole(id: string, title: string, color: Color3, icon: string, make: () -> { Block }, badge: string?): BookPage.Section
+		return { id = id, plain = true, title = title, color = color, icon = icon, badge = badge, items = {}, body = body(compact, make) }
+	end
+
+	builders.rarities = function(tier, stage, luck)
 		local odds = Pool.odds(Economy, tier, stage, { luck = luck.rarity, rebirths = state.rebirths })
-		local sections: { BookPage.Section } = {}
+		local own = state.tiers[tier].rarity
+		-- the answer first: every rarity, adding up to 100%
+		local all = whole("all", "Every play", C.blue, "odds", function()
+			local machineTier, machineStage = kind.level(state)
+			local lines = Odds.rarities(machineTier, machineStage, false, kind.luck(state).rarity, state.rebirths)
+			table.sort(lines, function(a, b)
+				return (table.find(Rarity.All, a.name) :: number) > (table.find(Rarity.All, b.name) :: number)
+			end)
+			return { { lines = lines, icon = shardIcon } }
+		end)
+		all.divider = `{string.upper(own)} {kind.machine} {string.rep("I", stage)}`
+		all.dividerNote = Odds.Note
+		all.dividerLook = { color = colorOf(own), icon = kind.icon, side = `TOYS PAY +{math.round(state.toyBonus * 1000) / 10}%` }
+		local sections: { BookPage.Section } = { all }
+		local never: { Odds.Line } = {}
 		for i = #Rarity.All, 1, -1 do
 			local rarity = tierInfo(i)
 			if rarity and (odds[i] or 0) > 0 then
@@ -475,99 +528,142 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 					table.insert(order, toy.id)
 				end
 				table.insert(sections, { id = rarity.rarity, title = rarity.rarity, color = colorOf(rarity.rarity), icon = `shard_{string.lower(rarity.rarity)}`, items = items })
+			elseif rarity then
+				table.insert(never, { name = rarity.rarity, percent = 0, color = Rarity.Info[rarity.rarity].trim })
 			end
 		end
-		local never: { Odds.Line } = {}
-		for i = #Rarity.All, 1, -1 do
-			local info = tierInfo(i)
-			if info and (odds[i] or 0) <= 0 then
-				local rarity = info.rarity
-				-- one past Divine says when it opens
-				local name = if not info.rebirths then rarity elseif info.rebirths > 0 then `{rarity} (Divine claw, rebirth {info.rebirths})` else `{rarity} (Divine claw)`
-				table.insert(never, { name = name, percent = 0, color = Rarity.Info[rarity].trim })
-			end
-		end
-		if #never > 0 then
-			table.insert(sections, { id = "never", plain = true, rail = false, title = "Not in this machine", color = C.edge, icon = "lock", items = {},
-				body = body(compact, function()
-					return { { lines = never } }
-				end) })
-		end
-		sections[1].divider = "TOYS"
-		sections[1].dividerNote = `{kind.intro} {Odds.Note}`
-
-		local function part(divider: string?, id: string, title: string, color: Color3, icon: string,
-			list: { { id: string, name: string, icon: string, line: Odds.Line, sort: string? } }, blocks: (() -> { Block })?, plain: boolean?)
-			local items = {}
-			for n, one in list do
-				items[n] = { id = one.id, name = one.name, color = if one.line.color then rgb(one.line.color) else nil }
-				entries[one.id] = { line = one.line, icon = one.icon, sort = one.sort, key = string.gsub(one.id, "^%a+_", "") }
-			end
-			table.insert(sections, { id = id, divider = divider, plain = plain, title = title, color = color, icon = icon, items = items,
-				body = if blocks then body(compact, blocks) else nil })
-		end
-		local function rolled(sort: string, lines: { Odds.Line })
-			local out = {}
-			for _, line in things(lines) do
-				table.insert(out, { id = `{sort}_{line.id}`, name = line.name, icon = `{sort}_{line.id}`, line = line, sort = sort })
-			end
-			return out
-		end
-		-- a roll's chances add up to 100%, so what it says for nothing is on show too
-		local roll = kind.roll
-		local function extra(): { Block }
-			local now = kind.luck(state)
-			local blocks: { Block } = { { title = `No trait: {OddsWindow.without(if roll then roll(now) else Odds.traits(now.trait))}` } }
-			for _, one in kind.traits(state, now) or {} do
-				table.insert(blocks, one)
-			end
-			return blocks
-		end
-		local traits = rolled("trait", if roll then roll(luck) else Odds.traits(luck.trait))
-		part("TRAITS", "trait", "Traits", Color3.fromRGB(255, 92, 190), "star", traits, extra)
-		part("SIZES", "size", "Sizes", Color3.fromRGB(63, 216, 200), "size_huge", rolled("size", Odds.sizes(luck.size)), function()
-			return { { title = `Normal size: {OddsWindow.without(Odds.sizes(kind.luck(state).size))}` } }
-		end)
-		local cards = kind.cards
-		if cards then
-			local list = (cards(state))
-			part("DICE", "cards", "Your dice", Color3.fromRGB(88, 140, 255), "luck", list, function()
-				local _, blocks = cards(state)
-				return blocks
-			end, true)
-		end
-		-- the rest are drawn whole, with no cards and no side button: the Lucky Play first
-		local function whole(id: string, title: string, color: Color3, icon: string, make: () -> { Block }): BookPage.Section
-			return { id = id, plain = true, rail = false, title = title, color = color, icon = icon, items = {}, body = body(compact, make) }
-		end
-		local lucky = whole("lucky", "Lucky Play", C.gold, "star", function()
+		local dry = (state.dry and state.dry[kind.dry]) or 0
+		table.insert(sections, whole("lucky", "Lucky Play", C.gold, "star", function()
 			local machineTier, machineStage = kind.level(state)
-			local dry = (state.dry and state.dry[kind.dry]) or 0
-			local counter, words = luckyPlay(machineTier, dry)
-			return { { title = counter, color = C.gold, note = words, lines = Odds.rarities(machineTier, machineStage, true, kind.luck(state).rarity, state.rebirths) } }
-		end)
-		lucky.divider = "MORE"
-		table.insert(sections, lucky)
+			local now = (state.dry and state.dry[kind.dry]) or 0
+			local counter, words = luckyPlay(machineTier, now)
+			return { { title = counter, color = C.gold, note = words, lines = Odds.rarities(machineTier, machineStage, true, kind.luck(state).rarity, state.rebirths), icon = shardIcon } }
+		end, if Pool.golden(Economy, dry) then "NOW" elseif compact then tostring(Economy.Pool.pity - dry) else `IN {Economy.Pool.pity - dry}`))
 		for n, one in kind.parts(state, luck) do
 			table.insert(sections, whole(one.id, one.title, one.color, one.icon, function()
 				return kind.parts(state, kind.luck(state))[n].blocks
 			end))
 		end
+		table.insert(sections, whole("rules", "Good to know", C.blue, "info", function()
+			return { { note = kind.intro } }
+		end))
+		if #never > 0 then
+			local blocks: { Block } = {}
+			-- one past Divine says when it opens
+			local rebirths = {}
+			for _, line in never do
+				local info = Rarity.Info[line.name]
+				local past = tierInfo(table.find(Rarity.All, line.name) :: number).rebirths
+				if info and past and past > 0 then
+					table.insert(rebirths, `{line.name} at rebirth {past}`)
+				end
+			end
+			table.insert(blocks, { note = if #rebirths > 0 then `The rarest come out of a Divine {string.lower(kind.machine)}. {table.concat(rebirths, ", ")}.` else "A better machine has these.", lines = never, icon = shardIcon })
+			table.insert(sections, whole("never", "Not here yet", C.edge, "lock", function()
+				return blocks
+			end))
+		end
+		return "TOYS WON", sections
+	end
 
-		local made = BookPage.new(window, compact, UDim2.fromOffset(pad, top), Vector2.new(left, tall), {
-			noun = "FOUND", sections = sections, columns = { 3, 3 }, lines = 3,
-			art = function(holder: Instance, item: BookPage.Item)
+	builders.traits = function(_, _, luck)
+		local roll = kind.roll
+		local lines = if roll then roll(luck) else Odds.traits(luck.trait)
+		local byId: { [string]: Odds.Line } = {}
+		for _, line in things(lines) do
+			byId[line.id :: string] = line
+		end
+		local sections: { BookPage.Section } = {}
+		for _, group in BookTraits.groups() do
+			local list = {}
+			for _, trait in group.traits do
+				local line = byId[trait.id]
+				if line then
+					table.insert(list, { id = "trait_" .. trait.id, name = trait.name, icon = `trait_{trait.id}`, line = line, sort = "trait" })
+				end
+			end
+			if #list > 0 then
+				table.insert(sections, drawn(group.id, group.title, group.color, group.icon, list))
+			end
+		end
+		sections[1].divider = "TRAITS"
+		sections[1].dividerNote = "A toy can have one. It multiplies what the toy pays."
+		sections[1].dividerLook = { color = C.pink, icon = "star" }
+		-- a roll's chances add up to 100%, so what it says for nothing is on show too
+		table.insert(sections, whole("plain", "No trait", Theme.Faces.grey[2], "toys", function()
+			local now = kind.luck(state)
+			local rolled = if roll then roll(now) else Odds.traits(now.trait)
+			local left = 100
+			for _, line in things(rolled) do
+				left -= line.percent
+			end
+			local blocks: { Block } = { { color = C.muted, lines = { { name = "No trait", percent = math.max(left, 0) }, { name = "Any trait", percent = 100 - math.max(left, 0), color = { 255, 79, 216 } } } } }
+			for _, one in kind.traits(state, now) or {} do
+				table.insert(blocks, one)
+			end
+			return blocks
+		end))
+		local sizes = {}
+		for _, line in things(Odds.sizes(luck.size)) do
+			table.insert(sizes, { id = `size_{line.id}`, name = line.name, icon = `size_{line.id}`, line = line, sort = "size" })
+		end
+		local sized = drawn("size", "Sizes", C.gold, "size_huge", sizes)
+		sized.divider = "SIZES"
+		sized.dividerNote = "Rolled on its own, so a toy can have a trait and a size. The two multiply."
+		sized.dividerLook = { color = C.gold, icon = "size_huge" }
+		sized.body = body(compact, function()
+			local left = 100
+			for _, line in things(Odds.sizes(kind.luck(state).size)) do
+				left -= line.percent
+			end
+			return { { color = C.muted, lines = { { name = "Normal size", percent = math.max(left, 0) }, { name = "Any other", percent = 100 - math.max(left, 0), color = { 255, 217, 46 } } } } }
+		end)
+		table.insert(sections, sized)
+		return "FOUND", sections
+	end
+
+	builders.dice = function()
+		local dice = kind.dice(state)
+		local sections: { BookPage.Section } = {}
+		for _, group in dice.groups do
+			if #group.cards > 0 then
+				table.insert(sections, drawn(group.id, group.title, group.color, group.icon, group.cards :: any, true))
+			end
+		end
+		sections[1].divider = string.upper(dice.title)
+		sections[1].dividerNote = dice.note
+		sections[1].dividerLook = { color = Theme.Faces.violet[1], icon = "luck" }
+		for n, one in dice.parts do
+			table.insert(sections, whole(one.id, one.title, one.color, one.icon, function()
+				return kind.dice(state).parts[n].blocks
+			end))
+		end
+		return "ROLLS", sections
+	end
+
+	local function build(id: string, tier: number, stage: number, luck: Luck): BookPage.Page
+		local noun, sections = builders[id](tier, stage, luck)
+		return BookPage.new(deck, compact, UDim2.fromOffset(10, 10), Vector2.new(left, tall), {
+			noun = noun, sections = sections, columns = { 3, 3 }, lines = 3, shop = true,
+			art = function(holder: Instance, item: BookPage.Item, size: number)
 				local entry = entries[item.id]
 				if entry.toy then
 					return ToyPreview.new(item.id, holder) :: GuiObject
 				end
+				local picture = Icons.card(entry.icon, size, holder)
+				if picture then
+					return picture
+				end
 				local box = Ui.make("ImageLabel", { BackgroundTransparency = 1, Parent = holder })
-				local icon = Icons.new(entry.icon, if compact then 56 else 90, box)
+				local icon = Icons.new(entry.icon, math.floor(size * 0.82), box)
 				icon.AnchorPoint, icon.Position, icon.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 3
 				return box
 			end,
 			tip = function(item: BookPage.Item)
 				local entry = entries[item.id]
+				if entry.does then
+					return DiceOdds.tip(entry.card, said)
+				end
 				local tip = if entry.sort then Tips.variant(entry.sort, entry.key) else nil
 				-- the chance the player has now, not the one with no potion or card
 				if tip and tip.rows then
@@ -575,15 +671,17 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 				end
 				return tip
 			end,
+			tapTip = function(item: BookPage.Item)
+				return entries[item.id].toy == nil
+			end,
 			press = function(item: BookPage.Item)
 				look(item.id)
 			end,
 		})
-		page = made
 	end
 
 	-- what each card says now
-	local function paint(tier: number, stage: number)
+	local function paint(current: BookPage.Page, tier: number, stage: number)
 		local had: { [string]: boolean } = {}
 		for _, finds in state.finds or {} do
 			for key in finds do
@@ -593,7 +691,6 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			end
 		end
 		local pay = Pool.pay(Economy, tier, stage)
-		local current = page :: BookPage.Page
 		current.draw(function(item)
 			local entry = entries[item.id]
 			if entry.toy then
@@ -609,6 +706,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			end
 			local lines = { { text = Odds.text(entry.line.percent), color = C.cream }, { text = OddsWindow.oneIn(entry.line.percent), color = C.soft } }
 			if not entry.sort then
+				table.insert(lines, { text = entry.does, color = C.gold })
 				return { found = true, lines = lines }
 			end
 			table.insert(lines, { text = `x{entry.line.value} value`, color = C.gold })
@@ -630,16 +728,35 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		Ui.setCoins(coins, state.coins)
 		offer = kind.offer(state, actions)
 
-		local fresh = changed("list", tier, stage, luck.trait, luck.size, luck.rarity)
-		if fresh then
-			build(tier, stage, luck)
-		end
-		paint(tier, stage)
-
 		local dry = (state.dry and state.dry[kind.dry]) or 0
-		if changed("pills", tier, stage, dry, state.toyBonus) then
-			drawPills(tier, stage)
+		local set = Rules.diceSet(state)
+		local fresh = changed("list", tier, stage, luck.trait, luck.size, luck.rarity, set.worn, set.count)
+		-- what a page says once: the machine's own plate and the Lucky Play's count
+		if changed("rarities", tier, stage, dry, state.toyBonus) or fresh then
+			for id, made in pages do
+				if fresh or id == "rarities" then
+					made.root:Destroy()
+					pages[id] = nil
+				end
+			end
+			if fresh then
+				table.clear(entries)
+			end
+			table.clear(order)
 		end
+		local made = pages[tab]
+		if not made then
+			made = build(tab, tier, stage, luck)
+			pages[tab] = made
+		end
+		page = made
+		paint(made, tier, stage)
+		for name, entry in tabs do
+			if changed("tab " .. name, name == tab) then
+				entry.button.setFace(if name == tab then entry.face else "grey")
+			end
+		end
+
 		local count = offer.count
 		local button = if compact then 54 else 86
 		local footTall = button + (if count then gap + (if compact then 46 else 76) else 0)
@@ -660,6 +777,24 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		elseif fresh then
 			look(nil)
 		end
+	end
+
+	turn = function(id: string)
+		if id == tab or not state then
+			return
+		end
+		look(nil)
+		local before = page
+		local way = if (table.find(ORDER, id) :: number) > (table.find(ORDER, tab) :: number) then 1 else -1
+		tab = id
+		draw(state)
+		local now = page :: BookPage.Page
+		if before then
+			before.root.Visible = false
+		end
+		now.root.Visible = true
+		Anim.slide(now.root, Vector2.new(way * (if compact then 70 else 110), 0))
+		now.arrive()
 	end
 
 	-- the header is full: news waits until the window closes, and only an answer to a press shows

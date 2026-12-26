@@ -50,13 +50,13 @@ local KIND: OddsWindow.Kind = {
 	traits = function(_, luck)
 		return {
 			{ note = `For the toys in the other cups. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` },
-			{ title = "In the two star cups, at the ends", color = C.gold, note = "A star cup's toy always has a trait.", lines = Odds.starTraits() },
+			{ title = "In the two star cups, at the ends", color = C.gold, note = "A star cup's toy always has a trait.", lines = Odds.starTraits(), icon = OddsWindow.traitIcon },
 		}
 	end,
 	-- the faces of this player's own dice, which better dice change
-	cards = function(state)
+	dice = function(state)
 		local rules = Economy.Drop
-		return DiceOdds.cards(state, "drop", "before the capsule falls",
+		return DiceOdds.page(state, "drop", "before the capsule falls",
 			`Without wind a bounce goes left or right as often, and each gust moves that by {math.round(rules.gust * 100)} points. A shuffle moves all toys one cup over, Gold Pegs lights {rules.dicePegs} more, and an Extra Push is one more nudge. A perfect nudge always works, a good one {math.round(rules.goodChance * 100)}% of the time.`)
 	end,
 	parts = function()
