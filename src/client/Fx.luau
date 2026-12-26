@@ -30,6 +30,7 @@ local KICK, MOST = 0.45, 0.5 -- studs of camera kick for a shake of 1, and the m
 local BACK = 0.14 -- seconds to settle: short, so it reads as a blow and not as a sway
 local LAST = 0.45 -- of the toy-break sound under the hit that finishes a toy
 local CHUNK = 0.03 -- share of the toy in one hit that also cracks
+local FADE = 0.09 -- seconds a held sound takes to come, go or change
 local side = 1
 
 local function clip(address: string): Sound
@@ -214,6 +215,53 @@ function Fx.play(name: string, pitch: number?, step: number?, loud: number?): bo
 	return true
 end
 
+export type Held = { set: (pitch: number?, loud: number?) -> (), stop: () -> () }
+
+-- A sound that goes on until it is told to stop, like a drill: <id>_start once, <id>_loop round and round,
+-- <id>_stop at the end. nil while its loop is not uploaded or loaded: play single sounds then, as before.
+-- Always call stop, also when the player leaves the toy or drops the tool.
+function Fx.hold(id: string): Held?
+	local from = takeOf(id .. "_loop")
+	local info = Sounds.get(id .. "_loop")
+	if not from or not info or Settings.get("sound") <= 0 then
+		return nil
+	end
+	local loop = from:Clone()
+	loop.Name, loop.Looped, loop.Volume = id .. "_held", true, 0
+	loop.Parent = SoundService
+	loop:Play()
+	local share, live = 1, true
+	local function fade(to: number, seconds: number)
+		TweenService:Create(loop, TweenInfo.new(seconds), { Volume = to }):Play()
+	end
+	local function level(): number
+		return info.volume * Sounds.Lift * Settings.get("sound") * share
+	end
+	fade(level(), FADE)
+	if Sounds.get(id .. "_start") then
+		Fx.play(id .. "_start")
+	end
+	return {
+		set = function(pitch: number?, loud: number?)
+			if live then
+				share = loud or share
+				loop.PlaybackSpeed = pitch or loop.PlaybackSpeed
+				fade(level(), FADE)
+			end
+		end,
+		stop = function()
+			if live then
+				live = false
+				fade(0, FADE)
+				task.delay(FADE + 0.05, loop.Destroy, loop)
+				if Sounds.get(id .. "_stop") then
+					Fx.play(id .. "_stop")
+				end
+			end
+		end,
+	}
+end
+
 -- bits flying off a toy; `count` is how hard the hit was
 function Fx.burst(position: Vector3, color: Color3, count: number)
 	Particles.play("chips", position, { color = color, amount = math.clamp(count, 6, 30) / 16 })
@@ -240,27 +288,32 @@ function Fx.shake(strength: number)
 	TweenService:Create(humanoid, TweenInfo.new(BACK, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CameraOffset = Fx.rest }):Play()
 end
 
+-- the toy breaking, by what it is mostly made of: "metal", "glass", "rubber", or nil for plastic
+local function breaking(material: string?): string
+	return if material and Sounds.get("break_" .. material) then "break_" .. material else "hit_toy"
+end
+
 -- One of the player's own blows landing on a toy: the kick and the sound. `share` is how much of the
 -- toy came off, `big` a double hit. `calm` is CombatCam.calm(): no kick, because a jolt with every
 -- blow of a combo the camera is showing made Nate sick. `watched` is any other fight camera: less.
-function Fx.hit(info: any, share: number?, big: boolean?, calm: boolean?, watched: boolean?)
+function Fx.hit(info: any, share: number?, big: boolean?, calm: boolean?, watched: boolean?, material: string?)
 	if not calm then
 		Fx.shake(info.shake * (if big then 1.3 else 1) * (if watched then 0.6 else 1))
 	end
-	local name = if Sounds.get("hit_" .. info.id) then "hit_" .. info.id else "hit_toy"
+	local name = if Sounds.get("hit_" .. info.id) then "hit_" .. info.id else breaking(material)
 	-- a heavier blow sounds lower
 	local pitch = (0.96 + math.random() * 0.08) * (if big then 0.9 else 1)
 	Fx.play(name, pitch, nil, if big then 1.2 else 1)
 	-- a real chunk coming off is heard as the toy breaking, under the weapon
-	if name ~= "hit_toy" and (big or (share or 0) >= CHUNK) then
-		Fx.play("hit_toy", pitch * 0.85, nil, 0.6)
+	if name ~= breaking(material) and (big or (share or 0) >= CHUNK) then
+		Fx.play(breaking(material), pitch * 0.85, nil, 0.6)
 	end
 end
 
 -- the blow that finishes a toy
-function Fx.finish()
+function Fx.finish(material: string?)
 	Fx.shake(1.2)
-	Fx.play("hit_toy", 0.72, nil, LAST * 2)
+	Fx.play(breaking(material), 0.72, nil, LAST * 2)
 	Fx.play("core")
 end
 

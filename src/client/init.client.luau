@@ -315,7 +315,7 @@ local frame = {
 	timed("auras", Auras.update),
 	timed("music", function(dt)
 		local diving, below = Rebirth.music()
-		Music.update(dt, { title = Panorama.active(), claw = ClawGame.playing(), window = Hud.isPanelOpen(), hush = SoundLab.showing() or diving, below = below })
+		Music.update(dt, { title = Panorama.active(), window = Hud.isPanelOpen(), hush = SoundLab.showing() or diving, below = below })
 	end),
 	timed("prompts", function(dt)
 		Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())

@@ -64,6 +64,9 @@ def row(x):
 
 def sound(name):
     new, old, bad = stack(name), before(name), []
+    if load()[name].loop:
+        seam = abs(new[0] - new[-1]) / np.abs(np.diff(new)).max()
+        return "\n".join([name, "  loop     " + row(new)] + (["  LOOK: a click where it goes round"] if seam > 1 else []))
     e = env(new)
     if attack(new) < 2.4:
         bad.append("starts too suddenly: raise `rise`")
