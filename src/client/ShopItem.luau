@@ -164,12 +164,12 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 
 	-- what is good to know before paying, on a plate at the bottom; returns the height it takes
 	local function notes(list: { string }): number
-		local line, size = if compact then 18 else 27, if compact then 13 else 18
-		local high = #list * line + (if compact then 10 else 22)
+		local line, size = if compact then 15 else 27, if compact then 12 else 18
+		local high = #list * line + (if compact then 8 else 22)
 		local board = BookParts.panel({ Name = "Notes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, if compact then -4 else -10), Size = UDim2.fromOffset(room, high),
 			ZIndex = 3, Parent = middle }, C.edge, C.well, if compact then 3 else 5, 2)
 		for i, text in list do
-			local y = (if compact then 4 else 8) + (i - 1) * line
+			local y = (if compact then 3 else 8) + (i - 1) * line
 			local mark = Icons.new("check", line - 4, board.root)
 			mark.Position, mark.ZIndex = UDim2.fromOffset(if compact then 7 else 12, y + 1), 3
 			Ui.text({ Position = UDim2.fromOffset(line + (if compact then 8 else 14), y), Size = UDim2.new(1, -line - 20, 0, line), TextSize = size,
