@@ -2,7 +2,7 @@
 
     python -I art/source/sky_day.py <unpacked folder>
 
-Writes art/sky/day/<time>_<face>.jpg, seen from inside the cube, and the sun and moon. JPEG at 94, because the
+Writes art/sky/day/<time>_<face>.jpg, seen from inside the cube, and the moon. JPEG at 94, because the
 pack's PNGs are 120 MB and Roblox packs a picture again anyway; the difference is under 1 step in 255 on average.
 
 Roblox's tone curve and the winter color grade darken what is dark and strengthen its color. Both were measured in
@@ -20,7 +20,6 @@ from PIL import Image
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sky", "day")
 FACES = ["px", "nx", "py", "ny", "pz", "nz"]
-BODIES = ["sun_glow", "sun_low_glow", "moon_glow"]
 
 CURVE = (1.53905777, 0.0272047, 1.32580232, 0.68069597, 0.14)  # Roblox's tone curve, in linear light
 CONTRAST, SATURATION, TINT = 0.02, 0.12, (240 / 255, 246 / 255, 1)  # `bluehour` in LightLooks
@@ -60,5 +59,8 @@ for name in names:
         if name != "test":
             picture = corrected(picture)
         picture.save(os.path.join(OUT, f"{name.replace('-', '_')}_{face}.jpg"), quality=94, subsampling=0)
-for name in BODIES:
-    shutil.copy(os.path.join(pack, "sun-and-moon", f"{name}.png"), OUT)
+        if face == "py":
+            # a Roblox Sky draws its top picture a quarter turn round (Studio, 2026-12-26), so it gets one turned back
+            turned = picture.transpose(Image.Transpose.ROTATE_270)  # clockwise
+            turned.save(os.path.join(OUT, f"{name.replace('-', '_')}_up.jpg"), quality=94, subsampling=0)
+shutil.copy(os.path.join(pack, "sun-and-moon", "moon_glow.png"), OUT)

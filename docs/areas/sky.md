@@ -10,14 +10,18 @@ The day and night cycle: sixteen pictures of Nate's Orvale sky that fade into ea
 
 - `DaySky.enabled` is the one switch. Off is the still sky of `LightLooks` and the old glass. It also stays the old sky until every picture has an id.
 - Nate likes the winter light (2026-12-26): its direction, `ClockTime` and paint stay. Only the numbers of `DaySky.light` lean with the hour, and `DaySky.Shift = 0` takes them off. A night `ClockTime` would also dim the real sky to black.
+- The sun is Roblox's own (Nate, 2026-12-26: "make sure the roblox sun is taken priority"): its picture, drawn at `GetSunDirection()`, with `ArcadeRays` round it. It stands still by day and fades out before dusk, because moving it means moving `ClockTime`, and with it every shadow, sun shaft and the light's strength.
+- The cubes cover the engine's sun, and a part sorted between them gets cut by a face at some camera angles. So the sun and moon are pictures on the faces of the front cube (`DaySky.onFace`), one `ZOffset` higher.
+- Roblox loads only pictures that are drawn: a face nobody has looked at never gets `IsLoaded`. The `DaySkyPictures` pixels on the player's screen load all six and say when they are there.
 - Nothing jumps. The front cube takes other pictures only while it is clear, the back one only while the front hides it, and neither is shown before all six are loaded (`turn` in `DayNight`). Any change of the clock goes through the same steps.
 - The real Sky shows in Glass parts and on metal. It takes the cubes' picture once they hide it (`follow`); until the first pictures are in, and after a failure, it is the look's dusk sky.
 - `sky_day.py` bends the pictures against Roblox's tone curve and the grade of `bluehour`. Change that grade and the sky shifts with it: measure the `test` faces again and run it anew.
 - A picture that fails is asked for again every 4 s.
 - Nothing over an opening to the sky may be `Glass`: Roblox hides see-through things behind it, and pictures on parts are. The skylights are clear `SmoothPlastic`.
 - The cubes hide where another place has a sky of its own: the prize chamber and the space room.
-- Phones and slow devices use the eight main times.
-- New pictures: `python -I art/source/sky_day.py <unpacked pack>`, upload, `ids.py apply`. The moon is always opposite the sun; the pack's own moon jumps at midnight.
+- A `Sky` has Lf at +X and Rt at -X, and draws Up a quarter turn round: hence the `<time>_up` pictures. Until those have ids the top of reflections is turned.
+- Phones, and devices slow for 20 s without a break, use the eight main times.
+- New pictures: `python -I art/source/sky_day.py <unpacked pack>`, upload, `ids.py apply`. The moon is always opposite the pictures' sun; the pack's own moon jumps at midnight.
 
 ## In Studio
 
@@ -29,6 +33,6 @@ Server `Kit.run`: `{ "sky", 19 }` holds seven in the evening, `{ "sky", { hour =
 |---|---|
 | `src/shared/DaySky.luau` | Pure: times, clock, sun, faces, light |
 | `src/shared/DaySkyIds.luau` | The pictures' ids |
-| `src/client/DayNight.luau` | The two cubes, sun and moon |
+| `src/client/DayNight.luau` | The two cubes, the sun and moon on them |
 | `art/source/sky_day.py` | Makes `art/sky/day/` from the pack |
 | `tests/day_sky.luau` | Clock, fades, late pictures, light |

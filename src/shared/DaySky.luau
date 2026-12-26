@@ -56,8 +56,27 @@ DaySky.Faces = {
 	nz = { out = Vector3.new(0, 0, -1), top = Vector3.new(0, 1, 0) },
 }
 
--- Widths of the sun's and moon's pictures in degrees, glow included
-DaySky.SunDegrees, DaySky.MoonDegrees = 44, 24
+DaySky.MoonDegrees = 24 -- the width of the moon's picture, its glow included
+
+export type Spot = { x: number, y: number, long: number, wide: number, turn: number }
+
+-- Where a round picture `degrees` wide, seen `toward` there, goes on a face: its middle from the face's middle, right
+-- and down, in shares of the face, its length and width, and its turn. A flat face stretches what is off its middle,
+-- outward most, so the picture is stretched the other way about and looks round. nil when it does not touch the face.
+function DaySky.onFace(face: string, toward: Vector3, degrees: number): Spot?
+	local way = DaySky.Faces[face]
+	local ahead = toward:Dot(way.out)
+	if ahead < 0.3 then
+		return nil
+	end
+	local x, y = toward:Dot(way.out:Cross(way.top)) / ahead / 2, -toward:Dot(way.top) / ahead / 2
+	local size = math.tan(math.rad(degrees / 2))
+	local long, wide = size / ahead ^ 2, size / ahead
+	if math.max(math.abs(x), math.abs(y)) > 0.5 + long / 2 then
+		return nil
+	end
+	return { x = x, y = y, long = long, wide = wide, turn = math.deg(math.atan2(y, x)) }
+end
 
 -- The clock ---------------------------------------------------------------------
 -- `DayZero` and `DaySpeed` on Workspace, set by the server (Dev's `sky`), move it for everyone in a test.
@@ -107,10 +126,10 @@ local function between(low: number, high: number, x: number): number
 	return t * t * (3 - 2 * t)
 end
 
--- how clearly each shows, 0 to 1: the high sun, the low sun, the moon
-function DaySky.bodies(sun: Vector3): (number, number, number)
-	local up, high = between(-0.08, 0.02, sun.Y), between(0.06, 0.25, sun.Y)
-	return up * high, up * (1 - high), between(-0.02, 0.12, -sun.Y)
+-- How clearly each shows, 0 to 1: the sun, the moon. The sun stands high (client/DayNight), so it is gone before the
+-- pictures turn to dusk
+function DaySky.bodies(sun: Vector3): (number, number)
+	return between(0.06, 0.25, sun.Y), between(-0.02, 0.12, -sun.Y)
 end
 
 -- Light -------------------------------------------------------------------------
@@ -159,8 +178,9 @@ function DaySky.pictures(name: string): { [string]: string }?
 	return out
 end
 
--- Which face of a Roblox Sky looks the same way as each face here
-local SKY = { px = "Rt", nx = "Lf", py = "Up", ny = "Dn", pz = "Bk", nz = "Ft" }
+-- Which face of a Roblox Sky looks the same way as each face here (seen in Studio, 2026-12-26). Roblox draws the top
+-- one a quarter turn round, so it has a turned picture of its own, <time>_up
+local SKY = { px = "Lf", nx = "Rt", py = "Up", ny = "Dn", pz = "Bk", nz = "Ft" }
 
 -- a time's pictures as a Sky's properties, for the real sky behind the cubes
 function DaySky.behind(name: string): { [string]: string }?
@@ -170,7 +190,7 @@ function DaySky.behind(name: string): { [string]: string }?
 	end
 	local out = {}
 	for face, image in pictures do
-		out["Skybox" .. SKY[face]] = image
+		out["Skybox" .. SKY[face]] = if face == "py" then DaySky.picture(name .. "_up") or image else image
 	end
 	return out
 end

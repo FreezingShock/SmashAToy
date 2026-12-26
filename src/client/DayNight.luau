@@ -1,16 +1,23 @@
 -- The day and night sky on this player's screen. A Roblox Sky can only snap from one picture to another, so the
 -- sky is two cubes of pictures round the camera: the back one shows the time it is, and the front one, a little
--- smaller, fades in the time that comes next. The sun and moon hang just inside. Times and clock: shared/DaySky.
+-- smaller, fades in the time that comes next. Times and clock: shared/DaySky.
+--
+-- The sun is Roblox's own (Nate, 2026-12-26): its picture, where Lighting says the sun is, so it sits at the end of the
+-- sun rays and shadows. The cubes would cover the engine's, so it is drawn again on the front cube, and the moon too.
+-- They are pictures in the faces themselves: a part of their own is sorted by the camera angle and gets cut by a face.
 --
 -- Nothing on screen ever changes at once. A cube takes other pictures only while it cannot be seen: the front one
 -- while it is clear, the back one while the front hides it. A picture that is late holds the sky as it is.
 local ContentProvider = game:GetService("ContentProvider")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DaySky = require(Shared:WaitForChild("DaySky"))
+local LightLooks = require(Shared:WaitForChild("LightLooks"))
 local Atmosphere = require(script.Parent.Atmosphere)
 local GodRays = require(script.Parent.GodRays)
 local Pace = require(script.Parent.Pace)
@@ -18,29 +25,40 @@ local Pace = require(script.Parent.Pace)
 local DayNight = {}
 
 local HALF = 485 -- studs to the back cube: past the whole map from any corner, and above -500, where Roblox deletes parts
-local INNER, BODIES = 0.99, 0.9 -- the front cube, and the sun and moon, as a share of it
+local INNER = 0.99 -- the front cube, as a share of the back one
 local LAP = 1.002 -- faces overlap by a pixel, so no gap shows at the edges
 local PIXELS = 1024
-local GLOW = 1.5 -- of the sun and moon: at 1 the tone curve leaves white grey
+local GLOW = { sun = 3, moon = 1.5 } -- at 1 the tone curve leaves white grey; past the bloom's threshold the sun shines
 local CLEAR = 0.998 -- "unseen", but still drawn: Roblox may put off loading a picture that is fully clear
 local STEP = 1 / 200 -- a smaller change in a fade cannot be seen, and each change redraws the picture
 local MOVED = 0.1 -- studs the camera goes before the sky follows
 local SETTLE = 0.25 -- seconds between a picture being loaded and being trusted on screen
+local SURE = 3 -- seconds until Roblox's word that a picture has arrived will do, though none was seen drawn
 local FRESH = 0.1 -- seconds after a change before IsLoaded is believed: it may still speak of the old picture
 local LATE, REFUSED = 20, 4 -- seconds until pictures that did not come are asked for again; the second after a failure
+local SLUGGISH = 20 -- seconds a device is slow, without a break, before it gets the short list of times
 local RISE = 1 -- seconds the sky takes to come up over the usual one
 local PATIENCE = 2 -- seconds someone who joins waits for the second picture before the first goes up alone
 local CATCH_UP = 0.15 -- of a fade a second, at most, when the sky is behind the clock
 local AWAY, UNDER = 3000, -50 -- the space room and the claw's prize chamber have a sky of their own
 
-type Layer = { name: string?, labels: { [string]: ImageLabel }, guis: { SurfaceGui }, asked: number, failed: boolean, loaded: number?, clear: number }
-type Body = { part: Part, label: ImageLabel, clear: number, gui: SurfaceGui }
+type Layer = {
+	name: string?,
+	labels: { [string]: ImageLabel },
+	-- The same six pictures, a pixel each on the player's screen. Roblox only loads what is drawn, so a face behind
+	-- the camera never would: these say when a picture is there, and keep it ready for when the player turns round
+	seeds: { [string]: ImageLabel },
+	arrived: { [string]: boolean },
+	guis: { SurfaceGui }, asked: number, failed: boolean, loaded: number?, clear: number,
+}
+type Body = { on: { [string]: { gui: SurfaceGui, label: ImageLabel } }, degrees: number, clear: number }
 
 local folder: Folder? = nil
 local parts: { BasePart } = {}
 local offsets: { CFrame } = {}
 local back: Layer, front: Layer
-local high: Body, low: Body, moon: Body
+local sun: Body, moon: Body
+local nursery: ScreenGui
 local alpha = 0 -- how far the front cube has faded in
 local open = false -- the sky has come up
 local risen = 0 -- how far, 0 to 1
@@ -49,21 +67,17 @@ local hung: string? = nil -- the time the real sky shows
 local hidden = false
 local at: Vector3? = nil
 local few = false
+local sluggish = 0 -- seconds this device has been slow
 local lit: DaySky.Light? = nil
 local trying: { back: string, front: string?, alpha: number }? = nil -- Studio's test pictures
 
-local function plate(name: string, frame: CFrame, size: number, order: number): (Part, SurfaceGui, ImageLabel)
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Anchored = true
-	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
-	part.Transparency = 1
-	part.Size = Vector3.new(size, size, 0.05)
-	part.CFrame = frame
+local function paper(part: BasePart, order: number): (SurfaceGui, ImageLabel)
 	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Paper"
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	gui.CanvasSize = Vector2.new(PIXELS, PIXELS)
+	gui.ClipsDescendants = true
 	gui.LightInfluence = 0
 	gui.MaxDistance = 0
 	gui.ZOffset = order
@@ -76,17 +90,31 @@ local function plate(name: string, frame: CFrame, size: number, order: number): 
 	label.ImageTransparency = CLEAR
 	label.Parent = gui
 	gui.Parent = part
-	part.Parent = folder
-	return part, gui, label
+	return gui, label
 end
 
 local function cube(name: string, half: number, order: number): Layer
-	local layer: Layer = { labels = {}, guis = {}, asked = 0, failed = false, clear = CLEAR }
+	local layer: Layer = { labels = {}, seeds = {}, arrived = {}, guis = {}, asked = 0, failed = false, clear = CLEAR }
 	for face, way in DaySky.Faces do
 		-- its front looks back at the camera
 		local frame = CFrame.lookAt(way.out * half, Vector3.zero, way.top)
-		local part, gui, label = plate(`{name}_{face}`, frame, half * 2 * LAP, order)
-		layer.labels[face] = label
+		local part = Instance.new("Part")
+		part.Name = `{name}_{face}`
+		part.Anchored = true
+		part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
+		part.Transparency = 1
+		part.Size = Vector3.new(half * 2 * LAP, half * 2 * LAP, 0.05)
+		part.CFrame = frame
+		local gui, label = paper(part, order)
+		part.Parent = folder
+		local seed = Instance.new("ImageLabel")
+		seed.Name = part.Name
+		seed.Size = UDim2.fromOffset(1, 1)
+		seed.Position = UDim2.fromOffset(#parts, 0)
+		seed.BackgroundTransparency = 1
+		seed.ImageTransparency = CLEAR
+		seed.Parent = nursery
+		layer.labels[face], layer.seeds[face] = label, seed
 		table.insert(layer.guis, gui)
 		table.insert(parts, part)
 		table.insert(offsets, frame)
@@ -94,12 +122,19 @@ local function cube(name: string, half: number, order: number): Layer
 	return layer
 end
 
-local function body(picture: string, degrees: number): Body
-	local distance = HALF * INNER * BODIES
-	local part, gui, label = plate(picture, CFrame.identity, 2 * distance * math.tan(math.rad(degrees / 2)), 2)
-	label.Image = DaySky.picture(picture) or ""
-	gui.Brightness = GLOW
-	return { part = part, gui = gui, label = label, clear = CLEAR }
+-- the sun or the moon: a picture on each face of the front cube, moved and shown where it is wanted
+local function body(name: string, picture: string, degrees: number, glow: number): Body
+	local one: Body = { on = {}, degrees = degrees, clear = 1 }
+	for face in DaySky.Faces do
+		local gui, label = paper((folder :: Folder):FindFirstChild("Front_" .. face) :: BasePart, 2)
+		gui.Name = name
+		gui.Brightness = glow
+		gui.Enabled = false
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Image = picture
+		one.on[face] = { gui = gui, label = label }
+	end
+	return one
 end
 
 local function clearness(layer: Layer, value: number)
@@ -122,14 +157,19 @@ end
 local function ask(layer: Layer)
 	local began = os.clock()
 	layer.asked, layer.failed, layer.loaded = began, false, nil
+	layer.arrived = {}
 	local list = {}
-	for _, label in layer.labels do
+	for _, label in layer.seeds do
 		table.insert(list, label)
 	end
 	task.spawn(function()
 		pcall(function()
-			ContentProvider:PreloadAsync(list, function(_, status: Enum.AssetFetchStatus)
-				if status ~= Enum.AssetFetchStatus.Success and layer.asked == began then
+			ContentProvider:PreloadAsync(list, function(id: string, status: Enum.AssetFetchStatus)
+				if layer.asked ~= began then
+					return
+				elseif status == Enum.AssetFetchStatus.Success then
+					layer.arrived[id] = true
+				else
 					layer.failed = true
 				end
 			end)
@@ -145,8 +185,15 @@ local function hang(layer: Layer, name: string)
 	layer.name = name
 	for face, label in layer.labels do
 		label.Image = pictures[face]
+		layer.seeds[face].Image = pictures[face]
 	end
 	ask(layer)
+end
+
+-- whether one face's picture can be shown
+local function here(layer: Layer, face: string): boolean
+	local seed = layer.seeds[face]
+	return seed.IsLoaded or layer.labels[face].IsLoaded or (layer.arrived[seed.Image] and os.clock() - layer.asked > SURE) or false
 end
 
 -- whether all six pictures are there and have had a moment to reach the screen
@@ -156,15 +203,17 @@ local function whole(layer: Layer): boolean
 		return false
 	end
 	if not layer.loaded then
-		for _, label in layer.labels do
-			if not label.IsLoaded then
+		for wanted in layer.labels do
+			if not here(layer, wanted) then
 				if now - layer.asked > (if layer.failed then REFUSED else LATE) then
 					-- nobody sees this layer now, so each missing picture can be put up afresh
-					for _, missing in layer.labels do
-						if not missing.IsLoaded then
-							local image = missing.Image
-							missing.Image = ""
-							missing.Image = image
+					for face, label in layer.labels do
+						if not here(layer, face) then
+							local image = label.Image
+							for _, missing in { label, layer.seeds[face] } do
+								missing.Image = ""
+								missing.Image = image
+							end
 						end
 					end
 					ask(layer)
@@ -220,18 +269,24 @@ local function turn(now: string, following: string, part: number, reach: number,
 	end
 end
 
-local function show(one: Body, toward: Vector3, eye: Vector3, much: number)
+-- Puts the sun or moon where it is seen looking `toward` it, on each face it touches
+local function show(one: Body, toward: Vector3, much: number)
 	-- a picture that has not come yet draws nothing, so it needs no waiting
 	local clear = if much <= 0 then 1 else math.floor((1 - much) / STEP + 0.5) * STEP
-	if clear ~= one.clear then
-		one.clear = clear
-		one.label.ImageTransparency = clear
-		one.gui.Enabled = not hidden and clear < 1
+	for face, on in one.on do
+		local spot = if clear < 1 and not hidden then DaySky.onFace(face, toward, one.degrees) else nil
+		if on.gui.Enabled ~= (spot ~= nil) then
+			on.gui.Enabled = spot ~= nil
+		end
+		if spot then
+			local label = on.label
+			label.ImageTransparency = clear
+			label.Position = UDim2.fromScale(0.5 + spot.x / LAP, 0.5 + spot.y / LAP)
+			label.Size = UDim2.fromScale(spot.long / LAP, spot.wide / LAP)
+			label.Rotation = spot.turn
+		end
 	end
-	if clear < 1 then
-		local spot = eye + toward * (HALF * INNER * BODIES)
-		one.part.CFrame = CFrame.lookAt(spot, eye)
-	end
+	one.clear = clear
 end
 
 local function hide(on: boolean)
@@ -241,8 +296,10 @@ local function hide(on: boolean)
 			gui.Enabled = not on
 		end
 	end
-	for _, one in { high, low, moon } do
-		one.gui.Enabled = not on and one.clear < 1
+	if on then
+		show(sun, Vector3.yAxis, 0)
+		show(moon, Vector3.yAxis, 0)
+		Atmosphere.sun(0)
 	end
 end
 
@@ -265,15 +322,13 @@ local function lower()
 	for _, layer in { back, front } do
 		clearness(layer, CLEAR)
 		layer.name = nil
-		for _, label in layer.labels do
-			label.Image = ""
+		for face, label in layer.labels do
+			label.Image, layer.seeds[face].Image = "", ""
 		end
 	end
-	for _, one in { high, low, moon } do
-		one.clear = 1
-		one.label.ImageTransparency = 1
-		one.gui.Enabled = false
-	end
+	show(sun, Vector3.yAxis, 0)
+	show(moon, Vector3.yAxis, 0)
+	Atmosphere.sun(0)
 	if hung then
 		hung = nil
 		Atmosphere.behind(nil)
@@ -288,12 +343,16 @@ function DayNight.init()
 	local home = Instance.new("Folder")
 	home.Name = "DaySky"
 	folder = home
+	nursery = Instance.new("ScreenGui")
+	nursery.Name = "DaySkyPictures"
+	nursery.ResetOnSpawn = false
+	nursery.DisplayOrder = -100
 	back = cube("Back", HALF, 0)
 	front = cube("Front", HALF * INNER, 1)
-	high = body("sun_glow", DaySky.SunDegrees)
-	low = body("sun_low_glow", DaySky.SunDegrees)
-	moon = body("moon_glow", DaySky.MoonDegrees)
+	sun = body("Sun", LightLooks.Sun.picture, LightLooks.Sun.degrees, GLOW.sun)
+	moon = body("Moon", DaySky.picture("moon_glow") or "", DaySky.MoonDegrees, GLOW.moon)
 	home.Parent = Workspace
+	nursery.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
 end
 
 function DayNight.update(dt: number)
@@ -331,19 +390,21 @@ function DayNight.update(dt: number)
 	if test then
 		turn(test.back, test.front or test.back, test.alpha, 1, dt)
 	else
-		few = few or Pace.light()
+		sluggish = if Pace.light() then sluggish + dt else 0
+		few = few or sluggish > SLUGGISH
 		local now, following, part = DaySky.at(hour, if few then DaySky.Fewer else DaySky.Times)
 		-- a test that runs the clock faster needs faster fades
 		turn(now.name, following.name, part, math.max(CATCH_UP, speed / DaySky.Length * 24 * 3) * math.min(dt, 0.1), dt)
 	end
 	follow()
 
-	local sun = DaySky.sun(hour)
-	local up, setting, night = DaySky.bodies(sun)
+	-- the sun stands where the light comes from, all day; the moon goes across the night, opposite the pictures' sun
+	local path = DaySky.sun(hour)
+	local day, night = DaySky.bodies(path)
 	local shown = if test then 0 else risen
-	show(high, sun, eye, up * shown)
-	show(low, sun, eye, setting * shown)
-	show(moon, -sun, eye, night * shown)
+	show(sun, Lighting:GetSunDirection(), day * shown)
+	show(moon, -path, night * shown)
+	Atmosphere.sun(day * shown)
 end
 
 -- For Studio (client command `sky`): what is up now, and pictures of one time held still, such as the

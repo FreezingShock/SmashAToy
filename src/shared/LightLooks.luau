@@ -237,10 +237,12 @@ LightLooks.Looks = {
 } :: { [string]: Look }
 
 local CLOUDS = "rbxassetid://6444884337"
+-- Roblox's sun: its picture and width in degrees. client/DayNight draws it over the day's sky
+LightLooks.Sun = { picture = "rbxassetid://6196665106", degrees = 11 }
 local SKY = {
 	SkyboxBk = CLOUDS, SkyboxDn = "rbxassetid://6444884785", SkyboxFt = CLOUDS, SkyboxLf = CLOUDS, SkyboxRt = CLOUDS,
-	SkyboxUp = "rbxassetid://6412503613", CelestialBodiesShown = true, SunAngularSize = 11, MoonAngularSize = 11, StarCount = 3000,
-	SunTextureId = "rbxassetid://6196665106", MoonTextureId = "rbxassetid://6444320592",
+	SkyboxUp = "rbxassetid://6412503613", CelestialBodiesShown = true, SunAngularSize = LightLooks.Sun.degrees, MoonAngularSize = 11, StarCount = 3000,
+	SunTextureId = LightLooks.Sun.picture, MoonTextureId = "rbxassetid://6444320592",
 }
 
 -- The six pictures of a look's own sky by Sky property; nil without one, or while one is not uploaded yet

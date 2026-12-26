@@ -100,8 +100,6 @@ return {
 	noon_to_afternoon_px = 79342207229649,
 	noon_to_afternoon_py = 134990283504421,
 	noon_to_afternoon_pz = 88345532214312,
-	sun_glow = 89708574574397,
-	sun_low_glow = 90623405700985,
 	midnight_to_dawn_nz = 73147219168719,
 	midnight_to_dawn_px = 114233711115196,
 	midnight_to_dawn_py = 115557414337514,

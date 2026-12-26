@@ -375,8 +375,6 @@
   {"path": "art/sky/day/noon_to_afternoon_px.jpg", "sha256": "1968fb0220e87a2ef8c52f2cc3b5d77767df599ea912b73f684947195d5a9c10", "asset": 79342207229649, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/sky/day/noon_to_afternoon_py.jpg", "sha256": "7a6fc95cd8933aecdf528a05e71ab445477032057c9c51425b8f9f8fd7335bbf", "asset": 134990283504421, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/sky/day/noon_to_afternoon_pz.jpg", "sha256": "71887b927160def1f6a73169a0328b6a02fc21a9d5dd2bf04487622f006200e5", "asset": 88345532214312, "type": "Image", "moderation": "Reviewing"},
-  {"path": "art/sky/day/sun_glow.png", "sha256": "05d816333ced37d9ed8237810e89d81da8a9e8904015464a0603869d2cb37d83", "asset": 89708574574397, "type": "Image", "moderation": "Reviewing"},
-  {"path": "art/sky/day/sun_low_glow.png", "sha256": "90233a0ccf08678994e79c6b715cc333f7ebe540f8137d8cba070f18c2213d89", "asset": 90623405700985, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/sky/day/midnight_to_dawn_nz.jpg", "sha256": "d53fb45d526ce83d88fe1c0ce412a7ad06f1670251712ffbb9ababc61bcbc14d", "asset": 73147219168719, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/sky/day/midnight_to_dawn_px.jpg", "sha256": "9d07d2aea54c8fa6481fb8155706caa73b75ad26869acd1956268a4ef4404497", "asset": 114233711115196, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/sky/day/midnight_to_dawn_py.jpg", "sha256": "736ff49a9ee419deab9ab9da8fa285eab8125865ffd285003ea4c10ca998a7eb", "asset": 115557414337514, "type": "Image", "moderation": "Reviewing"},

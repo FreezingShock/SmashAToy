@@ -40,8 +40,41 @@ for i = 1, 24 * 60 do
 end
 check(step < 0.02, `the sun moves smoothly all day, midnight too: {step}`)
 check(lightStep < 0.01, `so does the light: {lightStep}`)
-check(select(1, DaySky.bodies(DaySky.sun(12.5))) == 1 and select(3, DaySky.bodies(DaySky.sun(12.5))) == 0, "sun at noon, no moon")
-check(select(3, DaySky.bodies(DaySky.sun(0))) == 1 and select(1, DaySky.bodies(DaySky.sun(0))) == 0, "moon at midnight, no sun")
+for hour, wanted in { [12.5] = { 1, 0 }, [0] = { 0, 1 }, [17] = { 0, 0 } } do
+	local day, night = DaySky.bodies(DaySky.sun(hour))
+	check(day == wanted[1] and night == wanted[2], `at {hour} the sun shows {wanted[1]} and the moon {wanted[2]}`)
+end
+
+-- The sun and moon on the faces: seen from the middle they are round and where they should be, an edge between
+-- two faces included. Points on the rim of the picture are followed back to the eye.
+local function rim(face: string, spot: any, turn: number): Vector3
+	local way = DaySky.Faces[face]
+	local a, t = math.rad(turn), math.rad(spot.turn)
+	local along, across = math.cos(a) * spot.long / 2, math.sin(a) * spot.wide / 2
+	local x = spot.x + along * math.cos(t) - across * math.sin(t)
+	local y = spot.y + along * math.sin(t) + across * math.cos(t)
+	return (way.out + way.out:Cross(way.top) * x * 2 - way.top * y * 2).Unit
+end
+local out, met = 0, 0
+for i = 0, 24 * 12 - 1 do
+	local toward = -DaySky.sun(i / 12)
+	local faces = 0
+	for face, way in DaySky.Faces do
+		local spot = DaySky.onFace(face, toward, 2.4) -- the moon itself, without its glow
+		if spot then
+			faces += 1
+			if math.max(math.abs(spot.x), math.abs(spot.y)) <= 0.5 then
+				met += 1
+				for turn = 0, 330, 30 do
+					out = math.max(out, math.abs(math.deg(math.acos(math.min(1, rim(face, spot, turn):Dot(toward)))) - 1.2))
+				end
+			end
+		end
+	end
+	check(faces >= 1, "the moon is always on a face")
+end
+check(met >= 24 * 12 and out < 0.06, `the moon is round everywhere: {out} degrees off`)
+check(DaySky.onFace("ny", V.new(0, 1, 0), 11) == nil, "and never on the face behind")
 local still = DaySky.light(0, 0)
 check(still.sun == 1 and still.shafts == 1 and still.tint == roblox.Color3.new(1, 1, 1), "shift 0 leaves the winter light alone")
 
@@ -71,6 +104,11 @@ local Reveal = Mock.require(client:FindFirstChild("RevealLight"))
 local world = Mock.workspace
 local camera = world.CurrentCamera
 camera.CFrame = CF.new(20, 10, 30)
+local players = Mock.game:GetService("Players")
+local player = Mock.Instance.new("Player")
+Mock.Instance.new("PlayerGui", player)
+player.Parent = players
+rawget(players, "_props").LocalPlayer = player
 DayNight.init()
 local folder = world:FindFirstChild("DaySky")
 
@@ -86,21 +124,34 @@ end
 local function labels(name: string): { any }
 	local out = {}
 	for face in DaySky.Faces do
-		table.insert(out, folder:FindFirstChild(`{name}_{face}`):FindFirstChildWhichIsA("SurfaceGui").Picture)
+		table.insert(out, folder:FindFirstChild(`{name}_{face}`).Paper.Picture)
 	end
 	return out
 end
 local backs, fronts = labels("Back"), labels("Front")
+-- the same pictures, a pixel each on the screen, which say when one is there
+local function seeds(name: string): { any }
+	local list = {}
+	for face in DaySky.Faces do
+		table.insert(list, player.PlayerGui.DaySkyPictures:FindFirstChild(`{name}_{face}`))
+	end
+	return list
+end
+local backSeeds, frontSeeds = seeds("Back"), seeds("Front")
 -- setting another picture unloads a label, as in Roblox
 local images = {}
 local function unload()
-	for _, list in { backs, fronts } do
+	for _, list in { backSeeds, frontSeeds } do
 		for _, label in list do
 			if images[label] ~= label.Image then
 				images[label] = label.Image
 				label.IsLoaded = false
 			end
 		end
+	end
+	-- the faces themselves never say so here: in Roblox one that has not been on screen never does (Studio, 2026-12-26)
+	for i = 1, 6 do
+		check(backSeeds[i].Image == backs[i].Image and frontSeeds[i].Image == fronts[i].Image, "each face has its pixel")
 	end
 end
 -- the mix of times on screen: { name = share }
@@ -130,8 +181,8 @@ local function frame(dt: number)
 	end
 	local over = 1 - fronts[1].ImageTransparency
 	for i = 1, 6 do
-		check(backs[i].IsLoaded or over > 0.99, "a back picture is only changed behind the front one")
-		check(fronts[i].IsLoaded or over < 0.01, "a front picture is only changed while it is clear")
+		check(backSeeds[i].IsLoaded or over > 0.99, "a back picture is only changed behind the front one")
+		check(frontSeeds[i].IsLoaded or over < 0.01, "a front picture is only changed while it is clear")
 	end
 	local now = seen()
 	if was then
@@ -205,7 +256,14 @@ check(math.abs(Lighting.Brightness - look.Brightness * DaySky.light(0).sun) < 0.
 -- the real sky behind, for glass and metal
 clock(12.5, 0)
 run(40, 1 / 30)
-check(Lighting.ArcadeSky.SkyboxUp == DaySky.picture("noon_py") and Lighting.ArcadeSky.CelestialBodiesShown == false, "the real sky shows the same time")
+local disc = folder.Front_py.Sun
+local toSun = Lighting:GetSunDirection()
+-- a Front face is seen from its front, so its right is the part's left
+local paper, spot = folder.Front_py, disc.Picture.Position
+local out3 = (paper.Position - camera.CFrame.Position) - paper.CFrame.RightVector * (spot.X.Scale - 0.5) * paper.Size.X - paper.CFrame.UpVector * (spot.Y.Scale - 0.5) * paper.Size.Y
+check(disc.Enabled and out3.Unit:Dot(toSun) > 0.99999, "at noon Roblox's sun stands where the light comes from")
+check(Lighting.ArcadeRays.Enabled and Lighting.ArcadeSky.SunAngularSize == 11 and not folder.Front_py.Moon.Enabled, "with its rays, and no moon")
+check(Lighting.ArcadeSky.SkyboxUp == DaySky.picture("noon_py") and Lighting.ArcadeSky.StarCount == 0, "the real sky shows the same time")
 DayNight.try({ back = "night", front = "dusk", alpha = 0.5 })
 run(4, 1 / 30)
 check(math.abs((seen().dusk or 0) - 0.5) < 0.01, "Studio can hold two times half and half")
@@ -219,13 +277,19 @@ was = nil
 run(6, 1 / 30)
 check((seen().noon or 0) > 0.98, "and the day comes up again")
 
+clock(0, 0)
+run(40, 1 / 30)
+check(not disc.Enabled and not Lighting.ArcadeRays.Enabled and folder.Front_py.Moon.Enabled, "at midnight the moon is up, and no sun or rays")
+clock(12.5, 0)
+run(40, 1 / 30)
+
 -- where another sky belongs
 camera.CFrame = CF.new(0, -160, 0)
 frame(1 / 30)
-check(not folder.Back_px:FindFirstChildWhichIsA("SurfaceGui").Enabled, "gone in the prize chamber")
+check(not folder.Back_px.Paper.Enabled, "gone in the prize chamber")
 camera.CFrame = CF.new(20, 10, 30)
 frame(1 / 30)
-check(folder.Back_px:FindFirstChildWhichIsA("SurfaceGui").Enabled, "and back")
+check(folder.Back_px.Paper.Enabled, "and back")
 camera.CFrame = CF.new(-200, 12, -100)
 frame(1 / 30)
 check((folder.Back_px.Position - V.new(-200 + 485, 12, -100)).Magnitude < 0.01, "the sky goes with the camera")
