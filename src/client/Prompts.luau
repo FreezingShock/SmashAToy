@@ -1066,6 +1066,28 @@ local function noticeOf(prompt: ProximityPrompt): number
 end
 
 -- called every frame. `quiet` is true while a window or the claw game has the screen
+-- whether an open card lies over that piece of the screen, so what stands there can step aside for it
+function Prompts.covers(from: Vector2, to: Vector2): boolean
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return false
+	end
+	for _, view in views do
+		local at = positionOf(view.prompt)
+		-- not a sign read from afar: the buttons would blink as the camera turns
+		if at and view.card.Visible and view.body.open > 0.5 and (not view.sign or view.sign.open > 0.5) then
+			local point = camera:WorldToViewportPoint(at + view.gui.StudsOffsetWorldSpace)
+			local scale = view.card:FindFirstChildWhichIsA("UIScale")
+			local half = Vector2.new(view.card.Size.X.Offset, view.card.Size.Y.Offset) / 2 * (if scale then scale.Scale else 1)
+			local middle = Vector2.new(point.X + view.card.Position.X.Offset, point.Y + view.card.Position.Y.Offset)
+			if point.Z > 0 and middle.X - half.X < to.X and middle.X + half.X > from.X and middle.Y - half.Y < to.Y and middle.Y + half.Y > from.Y then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function Prompts.update(dt: number, quiet: boolean)
 	quiet = quiet or next(hidden) ~= nil
 	ProximityPromptService.Enabled = not quiet

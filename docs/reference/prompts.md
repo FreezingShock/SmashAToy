@@ -103,3 +103,5 @@ without the animation.
 - At most four beacons, the nearest first.
 - No beacons at all while any card is up: a nearer beacon would draw over it.
 - On a phone a card is moved up in screen pixels so the guide card and hotbar (`HudLayout`) never cover it.
+
+**On a phone the card wins the corner.** `Hud.giveWay` hides the chat, bell and menu buttons while an open card (`Prompts.covers`, `UpgradeCard.covers`) lies over them.

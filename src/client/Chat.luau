@@ -69,6 +69,7 @@ local whisperTo: TextChannel? = nil
 local native = false -- Roblox draws the messages itself
 local token, holdToken = 0, 0
 local onScreen = false
+local yielding = false -- aside for a card in the world
 
 -- the play screen sets this: the menu tray slides under the open chat, or steps aside on a phone
 Chat.onOpen = function(_open: boolean) end
@@ -449,6 +450,7 @@ arrange = function()
 	if not awake() then
 		wanted = PAGE
 	end
+	view.root.Visible = not yielding or isOpen()
 	draw()
 	if not awake() or view.stick then
 		toBottom()
@@ -1018,6 +1020,14 @@ function Chat.setVisible(on: boolean)
 	end
 	if view then
 		view.keys(view.state)
+	end
+end
+
+-- a card in the world needs the corner (Hud.giveWay): the buttons and lines step aside, never an open page
+function Chat.yield(on: boolean)
+	yielding = on
+	if view then
+		view.root.Visible = not on or isOpen()
 	end
 end
 

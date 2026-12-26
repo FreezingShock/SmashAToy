@@ -790,6 +790,17 @@ local function back(id: string, prompt: ProximityPrompt): Card?
 	return nil
 end
 
+-- the same for a phone's card, which lies on the screen itself
+function UpgradeCard.covers(from: Vector2, to: Vector2): boolean
+	local card = open
+	local home = card and card.compact and card.root.Parent :: any
+	if not card or not home then
+		return false
+	end
+	local at, size = card.root.AbsolutePosition - home.AbsolutePosition, card.root.AbsoluteSize
+	return at.X < to.X and at.X + size.X > from.X and at.Y < to.Y and at.Y + size.Y > from.Y
+end
+
 function UpgradeCard.update(dt: number)
 	local prompt = wanted()
 	local id = prompt and prompt:GetAttribute("UpgradeCard")
