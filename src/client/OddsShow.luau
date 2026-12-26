@@ -130,8 +130,8 @@ export type Share = {
 }
 
 local BAR = {
-	desktop = { tall = 66, block = 3, gap = 3, least = 33, icon = 26, small = 20, name = 20, value = 24, hop = 3, whole = 160, half = 80 },
-	phone = { tall = 44, block = 2, gap = 2, least = 20, icon = 17, small = 14, name = 14, value = 17, hop = 2, whole = 118, half = 58 },
+	desktop = { tall = 66, block = 3, gap = 3, least = 38, icon = 35, name = 22, value = 24, hop = 3 },
+	phone = { tall = 44, block = 2, gap = 2, least = 28, icon = 26, name = 16, value = 17, hop = 2 },
 }
 local HELD = 6 -- seconds a piece stays lit after a tap, as its card does
 
@@ -240,24 +240,28 @@ function OddsShow.bar(parent: Instance, y: number, width: number, compact: boole
 		local words = Ui.clear({ Name = "Words", Size = UDim2.fromScale(1, 1), ZIndex = 7, Parent = root })
 		local shade = Ui.box({ Name = "Shade", Position = face.Position, Size = face.Size, BackgroundColor3 = C.ink, BackgroundTransparency = 1, ZIndex = 8, Parent = root })
 
-		local whole, half = room >= L.whole, room >= L.half
-		local art = math.min(if half and not whole then L.small else L.icon, room - 4)
+		-- every picture is the same size. With room for all three, the name stands in the middle, its picture and
+		-- its number at the ends; with less, the picture and the number stand in the middle as a pair
+		local art, side = math.min(L.icon, room - 2), L.block * 2 + 2
+		local long, count = #share.name * L.name * 0.47, #share.said * L.value * 0.67
+		local whole = room >= (math.max(art, count) + side + 3) * 2 + long
+		local pair = art + 3 + count
+		local half = not whole and room >= pair + L.block
 		if share.icon then
 			local picture = Icons.new(share.icon, art, words)
 			picture.Name = "Picture"
 			picture.AnchorPoint, picture.ZIndex = Vector2.new(0.5, 0.5), 7
-			picture.Position = if half then UDim2.new(0, art / 2 + L.block + 3, 0.5, -L.block) else UDim2.new(0.5, 0, 0.5, -L.block)
+			picture.Position = if whole then UDim2.new(0, side + art / 2, 0.5, 0) elseif half then UDim2.new(0.5, (art - pair) / 2, 0.5, 0) else UDim2.fromScale(0.5, 0.5)
 		end
-		local left = L.block + art + (if whole then 9 else 4)
 		if whole then
-			local name = Ui.text({ Name = "ShareName", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(0.5, -left + 14, 1, -L.block * 2), FontFace = Theme.Fonts.button, TextSize = L.name, TextScaled = true, TextWrapped = false,
-				TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(share.name), ZIndex = 7, Parent = words })
+			local name = Ui.text({ Name = "ShareName", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, long + 8, 1, -L.block), FontFace = Theme.Fonts.button, TextSize = L.name, TextScaled = true, TextWrapped = false,
+				TextColor3 = C.text, Text = string.upper(share.name), ZIndex = 7, Parent = words })
 			Ui.make("UITextSizeConstraint", { MaxTextSize = L.name, MinTextSize = 8, Parent = name })
 			Theme.outline(name, nil, 0.14)
 		end
-		if half then
-			local number = Ui.text({ Name = "SharePercent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -L.block * 2 - 3, 0, 0), Size = UDim2.new(if whole then 0.5 else 1, if whole then -18 else -left - 4, 1, -L.block * 2), TextWrapped = false,
-				TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right, Text = share.said, ZIndex = 7, Parent = words })
+		if whole or half then
+			local number = Ui.text({ Name = "SharePercent", AnchorPoint = Vector2.new(1, 0), Position = if whole then UDim2.new(1, -side, 0, 0) else UDim2.new(0.5, pair / 2, 0, 0), Size = UDim2.new(0, count, 1, -L.block), TextWrapped = false,
+				TextColor3 = C.cream, TextXAlignment = if whole then Enum.TextXAlignment.Right else Enum.TextXAlignment.Center, Text = share.said, ZIndex = 7, Parent = words })
 			Ui.value(number, L.value)
 			Theme.outline(number, nil, 0.14)
 		end
