@@ -395,6 +395,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 	local play: Ui.Button? = nil
 	local offer: Offer
 
+	local upgrade: any = nil -- the button on NEXT
 	-- the next upgrade and what it does to each rarity's chance
 	local function drawNext(tier: number, stage: number, potion: boolean, high: number)
 		kit.clear(card)
@@ -449,11 +450,12 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		local costY = edge + (if compact then 20 else 34)
 		-- it opens the steps of this machine, where one buys: yellow once there are coins for it
 		local can = (state.coins or 0) >= following.cost
-		local price = Ui.button({ parent = plate.root, face = if can then "yellow" else "grey", icon = "coin", text = `UPGRADE {Ui.short(following.cost)}`, glow = can, textSize = if compact then 15 else 24,
+		local price = Ui.button({ parent = plate.root, face = if can then "yellow" else "grey", icon = "coin", text = `UPGRADE {Ui.short(following.cost)}`, glow = false, textSize = if compact then 15 else 24,
 			position = UDim2.fromOffset(edge, costY), size = UDim2.new(1, -edge * 2, 0, if compact then 28 else 44) }, function()
 			actions.open(kind.path)
 		end)
 		price.root.Name, price.root.ZIndex = "Upgrade", 3
+		upgrade = price
 		local y = costY + (if compact then 31 else 48)
 		-- what the "x2" at the end of each row counts
 		local caption = Ui.text({ Name = "Caption", Position = UDim2.fromOffset(edge, y), Size = UDim2.new(1, -edge * 2, 0, if compact then 14 else 20), FontFace = Theme.Fonts.body, TextSize = if compact then 12 else 16, TextWrapped = false,
@@ -1051,8 +1053,12 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		local button = if compact then 54 else 86
 		local footTall = button + (if count and not (compact and offer.ready) then gap + (if compact then 46 else 76) else 0)
 		local following = kind.after(state)
-		if changed("next", tier, stage, luck.rarity, footTall, state.rebirths, if following then following.cost else 0, following ~= nil and (state.coins or 0) >= following.cost) then
+		if changed("next", tier, stage, luck.rarity, footTall, state.rebirths, if following then following.cost else 0) then
 			drawNext(tier, stage, luck.rarity, tall - footTall - gap)
+		end
+		-- painted, never made anew: a finger may be on it as coins come in
+		if following and upgrade and changed("can", (state.coins or 0) >= following.cost, following.cost) then
+			upgrade.setFace(if (state.coins or 0) >= following.cost then "yellow" else "grey")
 		end
 		local footed = changed("foot", offer.text, offer.face, offer.icon, if count then count.words .. count.coming else "")
 		if footed then
