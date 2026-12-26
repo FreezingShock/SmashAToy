@@ -170,7 +170,7 @@ Mock.step(0.5)
 goTo(V.new(0, 3, 0))
 buttonNamed("ODDS").Activated:Fire()
 Mock.step(0.3) -- what a section writes itself comes a frame at a time
-check(string.find(texts(), "Lucky Play after", 1, true), "ODDS counts to the Lucky Play")
+check(string.find(texts(), "LUCKY PLAY AFTER", 1, true), "ODDS counts to the Lucky Play")
 table.clear(last)
 buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)

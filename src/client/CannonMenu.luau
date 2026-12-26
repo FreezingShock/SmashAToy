@@ -61,7 +61,7 @@ local KIND: OddsWindow.Kind = {
 	end,
 	-- a row has its own trait chances, so the cards say what a front row toy gets and these say the rest
 	traits = function(_, luck)
-		local blocks: { OddsWindow.Block } = { { note = `The cards are for the front row. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` } }
+		local blocks: { OddsWindow.Block } = { { head = "The front row", face = "fuse", color = C.pink, note = `The cards are for the front row. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` } }
 		for row = 2, #rules.rows do
 			local times = rules.rows[row].traits
 			local lines = Odds.rowTraits(row, luck.trait)

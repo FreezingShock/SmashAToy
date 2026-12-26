@@ -36,4 +36,5 @@ The collection window: TOYS, TOOLS, MACHINES, CHARMS and TRAITS. Every page is s
 | `src/client/BookTraits.luau` | TRAITS |
 | `src/client/BookModels.luau` | Tools at every tier and machines at every stage |
 | `src/client/BookParts.luau` | Pixel panels and benefit rows |
+| `src/client/OddsShow.luau` | ODDS: its note plates and the share bar |
 | `src/client/BookStage.luau` | The turning showcase |
