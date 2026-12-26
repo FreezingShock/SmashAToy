@@ -48,6 +48,7 @@ Toys a player buys once for coins and keeps. One stands on the pad while no won 
 | `art/source/toys_common_epic.py` | 32 Common to Epic toys |
 | `art/source/toys_high.py` | Legendary to Divine toys |
 | `art/source/toys_beyond.py` | One toy for each rarity past Divine |
+| `art/source/toys_eternal.py` | The eight Eternal toys: brass clockwork |
 | `art/source/toys_paradox.py` | The eight Paradox toys |
 | `art/source/toys_infinite.py` | The eight Infinite toys |
 | `art/source/forever.py` | Shapes those share: color ropes, hearts, blossoms, single eyes, cuts |
