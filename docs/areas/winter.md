@@ -36,7 +36,7 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 - A layer that ends exactly at the wall plane flickers with every skirting and pilaster along it (924 faces once). Stop a few hundredths inside the wall instead.
 - Taller layers cost nothing: the part count follows the outline, not the height. For thicker snow raise `WinterHall.Levels`.
 - No snow reaches into anything on a floor (Nate asked): `tests/winter_clip` measures it. The hall's snow is laid last, round every part that really stands there (`WinterKit.headroom`). An Arcade's comes from `KEEP` and `SPOTS`, so new things there need a line. Parts of the building it may bury are in `WinterHall.isBuilding`.
-- An entry with a name such as `Concourse` missing from that list once cleared the whole plaza, and every test still passed: look at a picture too.
+- `Concourse` missing from that list once cleared the whole plaza, and every test passed: look at a picture.
 - Hanging snowflakes (`WinterFlake`) fade while the camera is within 11 studs: at 5 studs across, one filled the screen by the shops in Studio.
 - Mock players have "Reduce flashing" on, so a test of moving lights must set `calm` to 0 first.
 - To see both halves of a job, merge the other branch in a throwaway `git worktree` and render there.
@@ -46,6 +46,7 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 | File | Job |
 |---|---|
 | `src/shared/Winter.luau` | Pure: the switch and the colors |
+| `src/shared/SkyIds.luau` | Uploaded skies |
 | `src/shared/WinterKit.luau` | Pure: snow caps, drifts, floor snow, icicles, fairy lights, snowflake lanterns |
 | `src/shared/WinterHall.luau` | Pure: where the hall's snow, ice, icicles and lights go; `ground()` says how deep the snow is at a spot |
 | `src/client/WinterFx.luau` | Falling snow, twinkling bulbs; leaves out tiny pieces on phones |

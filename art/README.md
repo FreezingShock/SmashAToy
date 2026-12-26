@@ -9,6 +9,7 @@ Everything here is drawn by scripts, so it can be made again. The output that Ro
 | `ui/` | Frames, figures, badges | `ui/build.py` | [ui](../docs/reference/ui.md) |
 | `traits/` | Trait and size cards | `traits/cards.py` | [traits](../docs/reference/traits.md) |
 | `particles/` | Particle pictures | `particles/build.py` | [particles](../docs/reference/particles.md) |
+| `sky/` | Skies over the glass roof, six faces each | `source/sky.py` | [map-style](../docs/reference/map-style.md) |
 | `shop/` | Passes, products and deals | `shop/build.py` | [shop-art](../docs/reference/shop-art.md) |
 | `sounds/` | Four versions of every sound | `../tools/sounds/make.py` | [sounds](../docs/reference/sounds.md) |
 | `store/` | Roblox page icon, thumbnail, description | `source/store.py` | [store-page](../docs/reference/store-page.md) |

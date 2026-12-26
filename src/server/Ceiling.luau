@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Layout = require(ReplicatedStorage.Shared.MapLayout)
 local Rooms = require(ReplicatedStorage.Shared.Rooms)
 local Build = require(script.Parent.Build)
+local LightLooks = require(ReplicatedStorage.Shared.LightLooks)
 local Lights = require(script.Parent.Lights)
 local Surfaces = require(script.Parent.Surfaces)
 local ArcadeColors = require(ReplicatedStorage.Shared.ArcadeColors)
@@ -15,11 +16,10 @@ local Ceiling = {}
 local THICK = Layout.wall.thickness
 -- the opening over each smash pad, so the tallest toys fit under a raised skylight
 local OPENING, LANTERN = 29, 34
-local SLAB = Color3.fromRGB(34, 29, 66)
-local BEAM = Color3.fromRGB(74, 55, 128)
-local FRAME = Color3.fromRGB(24, 24, 38)
-local WARM = Color3.fromRGB(255, 238, 214)
-local COOL = Color3.fromRGB(214, 224, 255)
+-- the paint of the rest of the year: `roof` swaps in the season's (shared/LightLooks)
+local Paint = LightLooks.Paint
+local SLAB, BEAM, FRAME = Paint.slab, Paint.beam, Paint.frame
+local WARM, COOL = Paint.lampWarm, Paint.lampCool
 local CYAN = Color3.fromRGB(75, 225, 225)
 local PINK = Color3.fromRGB(255, 100, 235)
 local YELLOW = Color3.fromRGB(255, 232, 90)
@@ -32,7 +32,7 @@ local function roof(parent: Instance, frame: CFrame, name: string, size: Vector3
 		Name = name,
 		Size = size,
 		CFrame = frame * CFrame.new(offset),
-		Color = color,
+		Color = LightLooks.paint(color),
 		CanCollide = false,
 		CanQuery = false,
 		CastShadow = false,
