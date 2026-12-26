@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PopupDeals = require(Shared:WaitForChild("PopupDeals"))
 local Store = require(Shared:WaitForChild("Store"))
+local Goals = require(Shared:WaitForChild("Goals"))
 
 local DailyWindow = require(script.Parent.DailyWindow)
 local DealCard = require(script.Parent.DealCard)
@@ -211,6 +212,12 @@ local function moment(): PopupDeals.Now
 		nukes = charges.nuke or 0, frenzies = charges.frenzy or 0, doubled = (state.store.boosts.double or 0) > 0, sells = sells }
 end
 
+-- a new player's first upgrade is being shown: on a phone a card would take the guide card's place, with the hand on it
+local function teaching(): boolean
+	local goal = Hud.goal()
+	return memory.first and goal ~= nil and goal.kind == "upgrade" and not Goals.upgraded(state)
+end
+
 local function updateSmall(one: any, dt: number)
 	if not sells(one.offer.id) then
 		dropSmall() -- bought meanwhile, or this week's deal is over
@@ -265,7 +272,8 @@ function Deals.update(dt: number)
 		updateSmall(small, dt)
 		return
 	end
-	quiet = if Hud.quiet() and undisturbed() and not UpgradeCard.open() and not Panorama.active() then quiet + dt else 0
+	quiet = if Hud.quiet() and undisturbed() and not UpgradeCard.open() and not Panorama.active()
+		and not teaching() then quiet + dt else 0
 	if quiet < CALM or os.clock() - looked < LOOK then
 		return
 	end

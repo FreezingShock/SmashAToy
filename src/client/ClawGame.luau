@@ -314,8 +314,31 @@ end
 
 local SHADE = 0.6 -- how dark the other toys go in a new player's first play
 
--- every toy but `index` steps back into the dark; nil brings all of them up again
+local spotlight: { Part } = {} -- the gold column and floor disc over that one toy
+
+local function beam(at: Vector3, high: number, wide: number, see: number)
+	local part = Instance.new("Part")
+	part.Name, part.Shape = "Spot", Enum.PartType.Cylinder
+	part.Anchored = true
+	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
+	part.Size = Vector3.new(high, wide, wide)
+	part.Color, part.Material, part.Transparency = Theme.Colors.gold, Enum.Material.Neon, see
+	part.CFrame = CFrame.new(at + Vector3.new(0, high / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	part.Parent = folder
+	table.insert(spotlight, part)
+end
+
+-- every toy but `index` steps back into the dark and a spotlight stands on that one; nil brings all of them up again
 local function shade(index: number?)
+	for _, part in spotlight do
+		part:Destroy()
+	end
+	table.clear(spotlight)
+	if index and shown[index] then
+		local at = shown[index].toy.cframe.Position
+		beam(at, 0.12, 3, 0.15)
+		beam(at, 7, 2.6, 0.82)
+	end
 	for i, slot in shown do
 		slot.toy:shade(if index and i ~= index then SHADE else 0)
 	end

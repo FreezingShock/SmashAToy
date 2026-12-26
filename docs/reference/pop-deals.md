@@ -12,7 +12,7 @@ A small card slides in while playing, stays 15 seconds and leaves; on a computer
 | 10 minutes in | Warm-Up Toast |
 | 20 minutes in, Uncommon machine or better | A hot deal of the week, 199 Robux at most |
 
-A new player is offered nothing before their second sale, short on coins and away from the claw included (`PopupDeals.early`).
+A new player is offered nothing before their second sale, short on coins and away from the claw included (`PopupDeals.early`). No card slides in while their first upgrade is being shown.
 
 Limits: 5 minutes apart, 4 a visit; a deal turned down, left alone or bought rests 30 minutes. They wait for a quiet screen, and never offer what can't be bought or holds an owned tool.
 
