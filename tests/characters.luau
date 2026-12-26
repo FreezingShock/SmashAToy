@@ -74,6 +74,19 @@ do
 		end
 	end
 	Winter.outfits, Winter.enabled = true, season
+	-- a scarf worn lower: moved by the point it holds on by and by the weld it arrived with
+	local item = Mock.Instance.new("Accessory")
+	local handle = Mock.Instance.new("Part", item)
+	handle.Name = "Handle"
+	local hold = Mock.Instance.new("Attachment", handle)
+	hold.Name, hold.CFrame = "NeckAttachment", CF.new()
+	handle.CFrame = CF.new()
+	local weld = Mock.Instance.new("Weld", handle)
+	weld.Part0, weld.C0 = handle, CF.new()
+	load("AvatarRig").lower(item, 0.35)
+	check(math.abs(handle.NeckAttachment.CFrame.Y - 0.35) < 0.001 and math.abs(weld.C0.Y - 0.35) < 0.001 and math.abs(handle.Position.Y + 0.35) < 0.001,
+		"a neck item sits lower, welded and by its attachment")
+	check(Cast.List.nova.snow.drop and Cast.List.nova.look.drop == nil, "only winter scarves are worn lower")
 	for id, tree in Dialogue.Trees do
 		check(Cast.List[id] and tree.hello, id .. " is a character with a greeting")
 		local reached = { hello = true }

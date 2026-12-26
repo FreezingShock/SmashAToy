@@ -24,6 +24,7 @@ export type Outfit = {
 	shirt: number, pants: number, face: number,
 	hat: number, hair: number, faceWear: { number }, neck: number, back: number, shoulders: number, aura: number,
 	scarf: number, -- a second thing round the neck, for winter
+	drop: number?, -- studs neck items are worn lower (shared/AvatarRig)
 }
 
 local SKINS = { { 255, 219, 172 }, { 241, 194, 125 }, { 224, 172, 105 }, { 198, 134, 66 }, { 141, 85, 36 }, { 92, 58, 34 } }

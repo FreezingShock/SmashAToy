@@ -7,6 +7,7 @@
 --   AvatarRig.build(outfit)   the model, unparented; PrimaryPart is its anchored HumanoidRootPart
 --   AvatarRig.body(outfit)    the same without ever being dressed
 --   AvatarRig.ready(outfit)   whether the clothes have arrived; a dressed model has the attribute "Dressed"
+--   AvatarRig.lower(item, n)  wears a neck accessory n studs lower
 --   AvatarRig.at(floor)       where that root goes for someone standing on `floor`, facing its look
 --
 -- An outfit is colors and catalog ids (shared/WorkerLooks.Outfit). Only the root is anchored: move a
@@ -123,6 +124,34 @@ local function attachments(model: Model, from: Model)
 	end
 end
 
+-- where an accessory made for the neck holds on; hats and backpacks use other points
+local NECK = { "NeckAttachment", "BodyFrontAttachment" }
+
+-- Wears a neck item `studs` lower: its own attachment moves up, which Roblox welds by on the server,
+-- and so does the weld it arrived with.
+function AvatarRig.lower(item: Instance, studs: number)
+	local handle = item:FindFirstChild("Handle")
+	if not handle or not handle:IsA("BasePart") then
+		return
+	end
+	for _, name in NECK do
+		local hold = handle:FindFirstChild(name)
+		if hold and hold:IsA("Attachment") then
+			local up = CFrame.new(0, studs, 0)
+			hold.CFrame = up * hold.CFrame
+			for _, weld in handle:GetChildren() do
+				if weld:IsA("Weld") and weld.Part0 == handle then
+					weld.C0 = up * weld.C0
+				elseif weld:IsA("Weld") and weld.Part1 == handle then
+					weld.C1 = up * weld.C1
+				end
+			end
+			handle.CFrame *= CFrame.new(0, -studs, 0)
+			return
+		end
+	end
+end
+
 -- copies what `from` wears onto `model`; the same parts, so everything fits where it was
 local function dress(model: Model, from: Model)
 	-- the clothes are brought to the body's size, never the other way round: scaling a body to 1 and back lost its head
@@ -150,6 +179,10 @@ local function dress(model: Model, from: Model)
 						end
 					end
 				end
+			end
+			local drop = model:GetAttribute("NeckDrop") :: number?
+			if drop then
+				AvatarRig.lower(copy, drop * scale)
 			end
 			copy.Parent = model
 		elseif item:IsA("Clothing") then
@@ -196,6 +229,7 @@ AvatarRig.body = body
 
 function AvatarRig.build(outfit: WorkerLooks.Outfit): Model
 	local model = body(outfit)
+	model:SetAttribute("NeckDrop", outfit.drop)
 	local key = keyOf(outfit)
 	local wardrobe = wardrobes[key]
 	if not wardrobe then
