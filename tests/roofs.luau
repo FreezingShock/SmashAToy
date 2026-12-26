@@ -24,6 +24,13 @@ end
 check(open, "nothing on a low roof stops the camera")
 check(roof:HasTag("LowRoof") and shop:FindFirstChild("RoofTrim"):HasTag("LowRoof"), "the shop's roof is one")
 check(not back:HasTag("LowRoof") and back.CanCollide, "its walls stay solid")
+for i = 1, 6 do
+	for _, part in Mock.workspace:FindFirstChild("Plot" .. i, true).Front:GetChildren() do
+		if part.Name == "FrontWall" then
+			check(part.CanCollide and part.CanQuery and not part:HasTag("LowRoof"), `Plot{i}'s door wall is solid`)
+		end
+	end
+end
 check(Mock.workspace:FindFirstChild("Plot1", true).Front:FindFirstChild("Lintel"):HasTag("LowRoof"), "so is a doorway's lintel")
 
 local Roofs = Mock.require(Arcade.client:FindFirstChild("Roofs"))
