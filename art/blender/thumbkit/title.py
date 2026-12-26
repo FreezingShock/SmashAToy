@@ -41,7 +41,18 @@ def word(text, font, s, scale):
 
     layer(s["rim"], ink + rim, depth)
     layer(s["ink"], ink, depth)
-    d.text(at, text, font=font, fill=tuple(s["fill"]))
+    fill = s["fill"]
+    if isinstance(fill[0], (list, tuple)):  # two colours, top to bottom
+        letters = Image.new("L", size)
+        ImageDraw.Draw(letters).text(at, text, font=font, fill=255)
+        ramp = Image.linear_gradient("L").resize((size[0], max(1, box[3] - box[1])))
+        shade = Image.new("L", size, 0)
+        shade.paste(255, (0, pad + ramp.height, size[0], size[1]))
+        shade.paste(ramp, (0, pad))
+        colour = Image.composite(Image.new("RGB", size, tuple(fill[1])), Image.new("RGB", size, tuple(fill[0])), shade)
+        im.paste(colour, (0, 0), letters)
+    else:
+        d.text(at, text, font=font, fill=tuple(fill))
     return im
 
 
@@ -49,6 +60,8 @@ def draw(picture, protect, settings, library=None):
     s = {**DEFAULTS, **settings}
     scale = picture.width / 1920
     path = s["font"] or os.path.join(library or os.environ.get("THUMBKIT_LIBRARY", "."), "fonts", "LuckiestGuy-Regular.ttf")
+    if not os.path.exists(path):  # the same font, kept here (fonts/)
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "LuckiestGuy-Regular.ttf")
     layer = Image.new("RGBA", picture.size)
     for w in s["words"]:
         font = ImageFont.truetype(path, round(w.get("size", s["size"]) * scale))
