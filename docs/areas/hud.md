@@ -31,7 +31,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 - The goal trail knows walls from data: something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).
 - Move a voxel shape as one, or it falls into loose dots (Nate).
 - A goal is reached where its prompt acts.
-- A gui put in PlayerGui by script sets `ResetOnSpawn = false`, or a death destroys it and whoever still holds it errors.
+- Guis in PlayerGui: `ResetOnSpawn = false`, or a death destroys them.
 - Phones may join tiny: rebuild width-sized parts (`tests/hud_grow`).
 - Park unused parts apart, or `tests/flicker` fails.
 - Step `CoinFly` films at 1/60: it reads 30 fps as a slow device.
