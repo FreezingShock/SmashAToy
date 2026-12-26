@@ -46,18 +46,33 @@ function Pickup.step(session: Session, root: BasePart?, from: number?): boolean
 	return full
 end
 
-local FIRST_WAIT = 3 -- seconds: the finishing shot is over and every part has landed
+-- seconds after a toy breaks until its parts come: the finishing shot is over and most have landed. A better
+-- Parts Magnet calls them sooner.
+function Pickup.wait(data: Rules.Data): number
+	return math.max(1.6, 3.2 - (Rules.stat(data, Economy, "magnet") - 1) * 1.2)
+end
+local LATE = 1.2 -- and once more, for what was still in the air
 local ROOM = 80 -- studs: anywhere in their own Arcade
 
--- The first toy's parts all fly into the bag by themselves, so a new player goes on to sell them
+-- A smashed toy's parts all fly into the bag by themselves, so whoever smashed it goes on to sell them
 -- instead of hunting the floor. What does not fit stays where it lies.
-function Pickup.first(session: Session)
-	task.delay(FIRST_WAIT, function()
+function Pickup.all(session: Session)
+	session.coming = (session.coming or 0) + 1
+	session.dirty = true
+	local function fetch()
 		local character = session.player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if session.player.Parent and root then
 			Pickup.step(session, root :: BasePart, ROOM)
 		end
+	end
+	task.delay(Pickup.wait(session.data), function()
+		fetch()
+		task.delay(LATE, function()
+			fetch()
+			session.coming = (session.coming or 1) - 1
+			session.dirty = true
+		end)
 	end)
 end
 

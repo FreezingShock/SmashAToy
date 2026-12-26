@@ -305,7 +305,7 @@ check(glow.Color == Looks.Goals.sell.main, "selling is green")
 check(asked and asked.colors == Looks.Goals.sell.colors, "whoever buys is lit in the colors of selling")
 
 -- loose parts are lit up as a pile, with nothing else lit
-tell({ bagVoxels = 5, bagValue = 5, loose = 9 })
+tell({ bagVoxels = 0, bagValue = 0, loose = 9 })
 Mock.step(0.5)
 check(not asked and pile, "loose parts glow stronger")
 tell({ bagVoxels = state.capacity, bagValue = 50, loose = 0 })

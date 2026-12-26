@@ -36,6 +36,8 @@ do
 	end }) == nil, "nothing that can't be bought")
 	PopupDeals.sold(memory, true)
 	check(which(memory, { hits = 0, won = false }) == nil, "the first sale's kit waits for the first claw win")
+	check(which(memory, { hits = 60 }) ~= "first_smash", "and for a second sale")
+	PopupDeals.sold(memory, false)
 	check(which(memory, { hits = 60 }) == "first_smash", "then it goes first")
 	PopupDeals.came(memory, { id = "first_smash" }, 0)
 	check(which(memory, { now = PopupDeals.Gap - 1, hits = 60 }) == nil, "a gap between two")
@@ -134,6 +136,9 @@ data.sold, data.bagValue, data.bagVoxels = false, 50, 10
 data.won = { sir_quackers = 1 } -- the kit waits for a claw win
 Sales.sell(me, home)
 Mock.step(0.5)
+data.bagValue, data.bagVoxels = 50, 10
+Sales.sell(me, home) -- the kit comes after the second sale
+Mock.step(0.5)
 check(not find("SmallDeal"), "not on top of the sale")
 Mock.step(9, 0.1)
 check(find("SmallDeal"), "the card slides in when the screen is quiet")
@@ -177,6 +182,7 @@ end
 check(Hud.free(), "the reveal is over")
 Deals.init(function() end)
 Deals.sold(true)
+Deals.sold(false)
 Mock.step(4, 0.1)
 check(find("SmallDeal"), "another visit, another card")
 -- at a machine its upgrade card has the corner: the deal steps aside, keeps its time and comes back
@@ -197,6 +203,7 @@ if find("DealPopup") then
 	press("NoThanks")
 	Deals.init(function() end)
 	Deals.sold(true)
+	Deals.sold(false)
 	Mock.step(4, 0.1)
 	check(not find("SmallDeal"), "and none starts at the machine")
 end

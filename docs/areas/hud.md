@@ -1,6 +1,6 @@
 # Play screen
 
-The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and prompts.
+Coins, menu tray, health bar, guide card, hotbar, boosts, sprint, pop-ups, badges and prompts.
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
@@ -8,15 +8,16 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 
 ## Rules
 
-- Coins, bag and every count: one column top right, all on `CounterPlate`, stacked top to bottom (Nate). Ten slots on keys 1 to 9 and 0, paging past ten (Nate).
+- Coins, bag and counts: one column top right, on `CounterPlate` (Nate). Ten slots on keys 1 to 9 and 0, paging past ten (Nate).
 - Pop-ups never cover the claw, prize or player.
-- Keep the play screen small and calm (Nate).
+- Keep the play screen calm (Nate).
 - `Ui.text` raises sentences to TextSize 13, for phones.
 - Write a number something else animates with `Anim.set`, so `Ui.setCoins` rolls from it.
-- Count timers down in the client.
+- Timers count down in the client.
 
 ## Lessons
 
+- Suites turn `guide` off (`game.enter`) and the mock lays nothing out: see `ui-preview/first_round`.
 - Keys come from `Controls.Actions` (SPACE go, F skip, X back, E use); never write "Click to skip" loose.
 - Chat changes in 2027: read [chat](../reference/chat.md) first.
 - An entrance moves a cell around a thing (`Anim.cell`), never a thing that may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
@@ -24,7 +25,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 - Text placed by drawn width: wait for scale 1, or every hit restarts it.
 - A badge reads by outline alone: judge at 42 px with its icon.
 - `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
-- Phones keep slots thumb-wide and page.
+- Phone slots stay thumb-wide and page.
 - Phone pop-ups stack under the toy bar with no spare room: 28 more units push the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
 - A phone window with foot buttons returns `notices = kit.notices(compact, x)`.
 - Every prompt and `UpgradeCard` move alike, in `PromptBody.luau` and `PromptAnim.luau`: [why](../reference/prompts.md#motion).
@@ -41,7 +42,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 
 ## Gaps
 
-- No tutorial but the guide card.
+- No tutorial.
 
 ## Files
 

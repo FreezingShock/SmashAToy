@@ -32,7 +32,7 @@ Badges.Kinds = {
 } :: { [string]: string }
 
 -- by id in Goals.Steps
-Badges.Steps = { win = "cabinet", smash = "impact", grab = "bag", sell = "coin" } :: { [string]: string }
+Badges.Steps = { win = "cabinet", smash = "impact", sell = "coin", upgrade = "rosette" } :: { [string]: string }
 
 export type About = { rarity: string?, character: string?, worker: string?, step: string?, kind: string?, [string]: any }
 

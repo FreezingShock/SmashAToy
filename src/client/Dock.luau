@@ -18,6 +18,7 @@ export type Dock = {
 	root: GuiObject,
 	badges: { [string]: (string?) -> () }, -- by the window it opens: what its badge says, nil for none
 	arrive: () -> (), -- the buttons pop in
+	show: (has: (opens: string?) -> boolean) -> (), -- which buttons are there; the tray fits them
 	tuck: (under: boolean) -> (), -- slides down under the open chat, and back
 }
 
@@ -32,11 +33,13 @@ function Dock.new(parent: Frame, layout: HudLayout.Layout, compact: boolean, pre
 	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(size, size), CellPadding = UDim2.fromOffset(gap, gap),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
 	local badges: { [string]: (string?) -> () } = {}
+	local buttons: { { root: GuiObject, opens: string? } } = {}
 	for i, info in Windows.Buttons do
 		local button, badge = Ui.sideButton({ parent = nav, face = info.face, size = size, icon = info.icon, text = info.text,
 			order = i }, function()
 			press(info.opens)
 		end)
+		table.insert(buttons, { root = button.root, opens = info.opens })
 		-- its letter on the corner the red number leaves free
 		Controls.badge(button, { key = info.key, pad = info.pad, codes = { (Enum.KeyCode :: any)[info.key] } }, { scale = 0.8 })
 		Tooltip.attach(button.root, function()
@@ -55,6 +58,10 @@ function Dock.new(parent: Frame, layout: HudLayout.Layout, compact: boolean, pre
 		end
 	end
 
+	local columns = math.max(1, math.floor((dock.width - pad * 2 + gap) / (size + gap)))
+	local height = dock.height
+	local drawn = false
+
 	-- its place is measured to its middle, which is also what it shrinks around
 	local rest = tray.Position
 	local under = layout.chat.tuck
@@ -65,10 +72,25 @@ function Dock.new(parent: Frame, layout: HudLayout.Layout, compact: boolean, pre
 				return
 			end
 			local scale = if on then under.scale else 1
-			Anim.moveTo(tray, if on then UDim2.fromOffset(dock.left, math.floor(under.top + dock.height * scale / 2)) else rest)
+			Anim.moveTo(tray, if on then UDim2.fromOffset(dock.left, math.floor(under.top + height * scale / 2)) else rest)
 			Anim.tween(Anim.scale(tray), Anim.Time.open, { Scale = scale })
 		end,
 		badges = badges,
+		show = function(has: (string?) -> boolean)
+			local count = 0
+			for _, button in buttons do
+				local there = has(button.opens)
+				if there and not button.root.Visible and drawn then
+					Anim.punch(button.root, 1.25)
+				end
+				button.root.Visible = there
+				count += if there then 1 else 0
+			end
+			drawn = true
+			local rows = math.ceil(count / columns)
+			height = math.min(dock.height, rows * (size + gap) - gap + pad * 2)
+			tray.Size = UDim2.fromOffset(dock.width, height)
+		end,
 		arrive = function()
 			Anim.stagger(bodies, { from = 0.4 })
 		end,

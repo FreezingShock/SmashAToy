@@ -47,8 +47,8 @@ end
 local WAY = {
 	win = { text = "ODDS", opens = "machine" },
 	smash = { text = "TOOLS", opens = "items", tab = "tools" },
-	grab = { text = "BAGS", opens = "items", tab = "bags" },
-	sell = { text = "UPGRADES", opens = "upgrades" },
+	sell = { text = "BAGS", opens = "items", tab = "bags" },
+	upgrade = { text = "UPGRADES", opens = "upgrades" },
 }
 
 local CONTROLS = {

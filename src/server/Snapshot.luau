@@ -163,6 +163,7 @@ function Snapshot.send(session: Session)
 		charms = data.charms,
 		grabs = data.grabs,
 		sold = data.sold,
+		coming = (session.coming or 0) > 0,
 		built = data.built, -- shared/Builds
 		arcade = data.arcade, -- shared/ArcadeStages
 		vip = Checkout.perk(session, "arch") > 1, -- the gold buttons are theirs

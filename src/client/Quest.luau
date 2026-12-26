@@ -211,7 +211,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	word.TextColor3 = C.cream
 
 	-- declared before the key that reads them: below it they were empty globals there, and V did nothing
-	local onRoad = false -- the road arrives with the first claw win
+	local onRoad = false -- the road arrives with the first upgrade
 	local roadUp: boolean? = nil -- nil until first drawn, which does not animate
 	local tucked = false -- a phone's chat is open over that side
 
@@ -431,7 +431,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		local moved = shownStep ~= new.step
 		if moved then
 			-- only the loop going round in order counts as finishing a step
-			local finished = shownStep and new.step == shownStep % #Goals.Steps + 1
+			-- (selling with nothing to upgrade yet goes straight back to winning)
+			local finished = shownStep and (new.step == shownStep % #Goals.Steps + 1 or (shownStep == 3 and new.step == 1))
 			if finished then
 				celebrate(Goals.Steps[shownStep :: number].name)
 				Anim.slide(body, Vector2.new(0, 10))
@@ -450,7 +451,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			setBar(new.progress)
 		end
 		local said = new.count or ""
-		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") then "coins" elseif string.match(said, "^BAG %d") then "bag"
+		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") or string.match(said, "TO UPGRADE$") then "coins" elseif string.match(said, "^BAG %d") then "bag"
 			elseif string.match(said, "TICKETS?$") then "ticket" else "")
 		-- with neither a bar nor a count, the words take the middle of the space
 		local alone = new.progress == nil and said == ""
@@ -489,8 +490,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			unlockButton.label.Text = if not unlock.focus then "SHOW ME" elseif unlock.ready then "BUY IT" else "LOOK"
 			unlockButton.setFace(if unlock.ready then "lime" else "grey")
 		end
-		-- the road arrives with the first claw win
-		onRoad = not Goals.unplayed(s) and Builds.has(s, "claw")
+		-- the road arrives with the first upgrade, so the four steps stay up until the loop has gone round once
+		onRoad = not Goals.unplayed(s) and Builds.has(s, "claw") and Goals.upgraded(s)
 		road.root.Visible, nextPlate.Visible = onRoad, onRoad
 		toggle.setFace(if Settings.on("road") then "yellow" else "violet")
 		placeRoad()

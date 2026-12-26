@@ -84,7 +84,7 @@ end
 local MOMENTS: { (Memory, Now) -> Offer? } = {
 	-- after the first claw win, not at the sale itself, when a new player is looking for what to do next (Nate)
 	function(memory, s)
-		return if memory.first and s.won then { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." } else nil
+		return if memory.first and memory.sales >= 2 and s.won then { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." } else nil
 	end,
 	function(_, s)
 		return if s.tier >= 2 and s.nukes == 0 and (s.hits or 0) >= HITS
