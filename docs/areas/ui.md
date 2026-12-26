@@ -36,8 +36,6 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - Grey art times yellow turns olive: leave the face clear over a `Theme.Faces` gradient.
 - New icons never go on an uploaded sheet: they would count as ready and draw blank.
 - Long lists draw 3D as it nears (`BookPage`).
-- `KeyCap` is never under 34 px, whatever size you ask: place what follows it from `cap.root.Size`.
-- The line of help (`Controls.hint`) fills the bottom 50 px on a phone, 78 on a computer: keep words out of there. Look at a changed screen with `BIG=1` too ([previews](../guides/previews.md)).
 
 ## Changelog
 

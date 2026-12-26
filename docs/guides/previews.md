@@ -181,6 +181,8 @@ Toys: `art/source/sheet.py`, or `python art/source/sheet_high.py toys_high2 <ren
 
 ## Lessons
 
+- `KeyCap` is never under 34 px, whatever size you ask: place what follows it from `cap.root.Size`.
+- The line of help (`Controls.hint`) fills the bottom 50 px on a phone, 78 on a computer: draw no words there, and look for it in films.
 - `render.mjs` opens every screen at once and can run out of memory: pass names.
 - A tablet preview needs `TouchEnabled` set on the mock and a resize through the phone size.
 - Judge brightness only from a Studio photo.
