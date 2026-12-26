@@ -348,7 +348,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 	local function burst(prizes: { Prize })
 		Anim.stop(hint)
 		hint.Visible = false
-		Fx.play("news_win")
+		Fx.play("chest_open")
 		if grand then
 			grand.burst()
 		elseif show.rarity then
@@ -531,6 +531,9 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		Fx.play("reveal_step")
 		Anim.shake(holder)
 		Particles.screen("tap", root, at, { color = color })
+		if not grand and not brisk and not Anim.reduced() then
+			Fx.play("chest_shake")
+		end
 		local wait = if Anim.reduced() then 0 elseif grand then grand.charge() elseif brisk then BRISK.rattle else RATTLE
 		task.delay(wait, function()
 			shaken = true

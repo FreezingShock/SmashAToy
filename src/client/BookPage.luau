@@ -9,6 +9,7 @@ local Art = require(script.Parent.Art)
 local BandCard = require(script.Parent.BandCard)
 local BookParts = require(script.Parent.BookParts)
 local CardKit = require(script.Parent.CardKit)
+local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Ring = require(script.Parent.Ring)
@@ -371,7 +372,7 @@ local function newCard(parent: Instance, L: any, compact: boolean, spec: Spec, s
 			end, { tap = spec.tapTip ~= nil and spec.tapTip(item) })
 		end
 		button.Activated:Connect(function()
-			Ui.onPress()
+			Ui.onPress("page")
 			spec.press(item, section)
 		end)
 		if status then
@@ -596,6 +597,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			-- a full section is stamped, over its count and blocks; see-through, so both still read
 			if found >= all and not stamped and not section.plain then
 				stamped = true
+				Fx.play("stamp", 1, nil, 0.6)
 				number.Visible = not spec.shop -- a ribbon has room for one of the two
 				local red = Theme.Faces.red[1]
 				local stamp = Ui.box({ Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),

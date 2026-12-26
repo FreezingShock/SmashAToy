@@ -10,7 +10,7 @@ local Ui = {}
 -- kept for the game scripts that color banners and beams
 Ui.Colors = C
 -- runs on every button press, for its sound (init.client.luau sets it)
-Ui.onPress = function() end
+Ui.onPress = function(_sound: string?) end -- a sound from Sounds.luau; the button's own when left out
 
 function Ui.make(class: string, props: { [string]: any }, children: { Instance }?): any
 	local object = Instance.new(class)
@@ -202,6 +202,7 @@ function Ui.button(props: {
 	radius: number?,
 	glow: boolean?,
 	icon: string?, -- drawn left of the text, or in the middle without any, once it has a picture
+	sound: string?, -- instead of the button's tap: "tab", "switch", "page"
 	together: boolean?, -- centers the icon and the text as one, for a wide button
 }, onClick: () -> ()): Button
 	local height = props.size.Y.Offset
@@ -327,7 +328,7 @@ function Ui.button(props: {
 	setFace(props.face)
 	Anim.button(root, body, { lift = 3, sink = 4 })
 	root.Activated:Connect(function()
-		Ui.onPress()
+		Ui.onPress(props.sound)
 		onClick()
 	end)
 	return { root = root, body = body, label = label, setFace = setFace, setIcon = setIcon }

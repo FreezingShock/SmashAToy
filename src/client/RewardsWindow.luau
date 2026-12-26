@@ -159,7 +159,7 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 	local timedBadge: (string?) -> ()
 	local dailyBadge: (string?) -> ()
 	for i, info in PAGES do
-		local button = Ui.button({ parent = header, face = "grey", text = info.text, glow = false, size = UDim2.fromOffset(tabWide, if compact then 44 else 52),
+		local button = Ui.button({ parent = header, face = "grey", text = info.text, glow = false, sound = "tab", size = UDim2.fromOffset(tabWide, if compact then 44 else 52),
 			position = UDim2.fromOffset((if compact then 208 else 366) + (i - 1) * (tabWide + tabGap), if compact then 2 else 4), textSize = if compact then 16 else 21 }, function()
 			if info.id == "daily" then
 				actions.open("daily")
