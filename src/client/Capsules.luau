@@ -10,6 +10,8 @@ local Tips = require(script.Parent.Tips)
 return PlayCounter.new({
 	name = "Capsules",
 	icon = "capsule",
+	title = "CAPSULES",
+	face = "pink",
 	color = Theme.Colors.pink,
 	tip = Tips.capsule,
 	dots = Economy.Drop.every,

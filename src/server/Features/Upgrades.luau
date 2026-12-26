@@ -102,6 +102,7 @@ local function dice(session: Session, what: string)
 		Buying.short(session, Rules.diceCost(session.data, Economy, what))
 		return
 	end
+	Room.refresh(session) -- they lie on the Workbench
 	session.dirty = true
 	send(session.player, "bought", { key = "dice", id = what })
 	toast(session.player, if what == "kind" then `{DiceKinds.get(session.data.diceKind).name} dice are yours!` else `You roll {session.data.diceCount} dice now!`, "good", { kind = "claw" })
@@ -119,6 +120,7 @@ end
 handlers.wearDice = function(session, kind)
 	if type(kind) == "number" and kind % 1 == 0 and kind >= 1 and kind <= session.data.diceKind and not Buying.playing(session) then
 		session.data.diceWorn = kind
+		Room.refresh(session)
 		session.dirty = true
 	end
 end

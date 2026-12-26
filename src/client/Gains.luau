@@ -39,19 +39,16 @@ end
 function Gains.make(parent: Instance, layout: HudLayout.Layout)
 	local spot = layout.gain
 	place = UDim2.new(1, -spot.right, 0, spot.top)
-	slide = if layout.compact then Vector2.new(0, -12) else Vector2.new(26, 0)
+	slide = Vector2.new(if layout.compact then 14 else 26, 0)
 	local frame = Ui.clear({ Name = "Gains", AnchorPoint = Vector2.new(1, 0), Position = place, ZIndex = 4,
 		Size = UDim2.fromOffset(spot.width, spot.height), Visible = false, Parent = parent })
 	root = frame
 	showing = false
 	table.clear(lines)
-	if layout.compact then -- side by side under the meter
-		line(frame, "GainSpace", "bag", C.text, 16, UDim2.new(), UDim2.fromScale(0.44, 1))
-		line(frame, "GainCoins", "coin", C.gold, 16, UDim2.fromScale(0.46, 0), UDim2.fromScale(0.54, 1))
-	else -- level with the meter's own two lines
-		line(frame, "GainSpace", "bag", C.text, 23, UDim2.new(), UDim2.fromScale(1, 0.48))
-		line(frame, "GainCoins", "coin", C.gold, 27, UDim2.fromScale(0, 0.48), UDim2.fromScale(1, 0.52))
-	end
+	-- level with the meter's own two lines
+	local small = layout.compact
+	line(frame, "GainSpace", "bag", C.text, if small then 15 else 23, UDim2.new(), UDim2.fromScale(1, 0.48))
+	line(frame, "GainCoins", "coin", C.gold, if small then 17 else 27, UDim2.fromScale(0, 0.48), UDim2.fromScale(1, 0.52))
 end
 
 -- parts set off for the bag

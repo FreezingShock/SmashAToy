@@ -51,5 +51,5 @@ The server rolls everything as the chute stops and sends it. The client works ou
 | `src/client/DropGame.luau` | The drop as played: chute, dice, fall, the way down, camera |
 | `src/client/DropHud.luau` | Its screen: chances, ring, push buttons |
 | `src/client/DropMenu.luau` | Its window: toys, how to play, odds, PLAY |
-| `src/client/Capsules.luau` | The capsule counter beside the tickets |
+| `src/client/Capsules.luau` | The capsule row under the tickets |
 | `src/client/PlayStage.luau` | What the three machines' games share: hiding things, the camera |

@@ -349,7 +349,7 @@ function ClawGame.play(session: any, tier: any)
 		fee = fee,
 		ticket = ticket,
 		item = if ticket then "ticket" else "coin", -- what the screen puts into the machine
-		dice = Rules.diceSet(session.data, Economy),
+		dice = Rules.diceSet(session.data),
 		bonus = machinePay(session, free),
 	})
 	-- the client drops by itself when time is up; this catches one that never does
@@ -428,7 +428,7 @@ end
 
 -- the player's dice, thrown at "drop" or "cannon" with so many toys on show
 function ClawGame.throw(session: any, machine: string, toys: number): (Drift.Set, { Drift.Card })
-	local set: Drift.Set = Rules.diceSet(session.data, Economy)
+	local set: Drift.Set = Rules.diceSet(session.data)
 	return set, Drift.roll(K, Economy, toys, math.random, set, nil, machine)
 end
 
@@ -534,7 +534,7 @@ function ClawGame.auto(session: any, luck: number): any
 			index = other
 		end
 	end
-	local set: Drift.Set = Rules.diceSet(data, Economy)
+	local set: Drift.Set = Rules.diceSet(data)
 	local cards = Drift.roll(K, Economy, #pit, math.random, set, pit[index])
 	local state = Drift.play(K, Economy, cards, #cards, pit[index].x, pit[index].z, pit)
 	index = Claw.settle(K, state.toys, shapesOf(state.toys), state.x, state.z)
@@ -588,13 +588,12 @@ end
 -- The cards are done (or skipped): the claw goes down where they left it, onto the nearest toy. The toy is
 -- won right here; the client plays the grab, the lift and the reveal.
 local function land(session: any, round: Round)
-	local level = session.data.upgrades.claw
 	local state, index, distance, slid = ending(session, round)
 	local x, z, toys = state.x, state.z, state.toys
 	if slid then
 		x, z = toys[index].x, toys[index].z
 	end
-	local aim = Claw.aim(Economy, distance, level)
+	local aim = Claw.aim(Economy, distance, session.data.tier, session.data.clawStage)
 	if aim == "Miss" and Prestige.perk(session.data, "forgive") > 0 then
 		aim = "Good"
 	end
@@ -648,7 +647,7 @@ function ClawGame.drop(session: any, payload: any)
 	local x, z = prize.x, prize.z
 	round.phase = "drift"
 	round.x, round.z = x, z
-	local set: Drift.Set = Rules.diceSet(session.data, Economy)
+	local set: Drift.Set = Rules.diceSet(session.data)
 	round.dice = set
 	round.cards = Drift.roll(K, Economy, #session.pit, math.random, set, prize)
 	if Drift.top(round.cards) > 0 then

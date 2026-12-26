@@ -93,7 +93,8 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	-- the same margin on both sides, so the name, the bar, the smash meter and the labels share one middle
 	local left = math.max(math.floor(tall / 2 + size.medal / 2) + (if phone then 3 else 6), edge + stub + (if phone then 6 else 8))
 	local column = width - left * 2
-	local small, nameSize = if phone then 10 else 13, if phone then 14 else 21
+	-- (12 is the least a phone's small words can be: at 640 wide the screen is drawn at three quarters)
+	local small, nameSize = if phone then 12 else 13, if phone then 14 else 21
 	local barHeight = if phone then 14 else 19
 	local barTop = tall - edge - barHeight - (if phone then 2 else 3)
 	local face = Theme.Faces.cyan

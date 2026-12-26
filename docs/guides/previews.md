@@ -22,6 +22,7 @@ node tools/ui-preview/render.mjs /tmp/ui.json /tmp/ui [screen,screen]
 
 Name the screens you changed: drawing all of them is slow. Useful ones: `hud-busy`, `hud-tablet`, `hud-page2`, `shop-deals`. Look at desktop and phone, and a tablet for anything on the play screen.
 
+- **Any screen size:** `SIZE=640,360,touch lune run tools/ui-preview/dump /tmp/s.json`, then `node tools/ui-preview/check.mjs /tmp/s.json /tmp/s` draws the play screen and every window at that size (`WINDOWS=items,shop` for some) and lists what spills, hangs off, is under 9 pixels or too small to tap. Worth running: `640,360`, `667,375`, `734,372` (a notch) and `932,430` with `touch`; `1024,768,touch`; `1366,768`; `1920,1080`; `2560,1080`.
 - **Cards over loose pieces:** `lune run tools/ui-preview/tags /tmp/tags.json`, then `render.mjs`: every rarity, piles, a Core, a full bag, far and phone sizes.
 - **Health bar arriving and leaving:** `lune run tools/ui-preview/healthbar /tmp/hb.json [phone]`, then `popups.mjs`.
 - **Player list, card and name plates:** `lune run tools/ui-preview/players <out>` with six players, then `world.mjs` on its `world.json` for the backgrounds and `render.mjs` on its `ui.json`.

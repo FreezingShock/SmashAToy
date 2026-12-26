@@ -159,7 +159,7 @@ function CannonGame.play(session: any)
 		fee = 0, ticket = false, fuse = true }
 	session.game, session.dirty = round, true
 	host.send(session.player, "cannonAim", { start = now, tier = session.range.tier, stage = data.cannonStage, toys = session.range.toys,
-		dice = Rules.diceSet(data, Economy) })
+		dice = Rules.diceSet(data) })
 	watch(session)
 end
 

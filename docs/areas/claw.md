@@ -51,7 +51,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 |---|---|
 | `src/client/Messages/Claw.luau` | Server messages: the claw game and its upgrade |
 | `src/server/Features/Claw.luau` | Messages: play, drop, skip; joins the claw to pad and queue |
-| `src/client/Tickets.luau` | The claw ticket counter and the Core chips under the bag count |
+| `src/client/Tickets.luau` | The column of counts under the bag: claw tickets, and the Core chips |
 | `src/server/PlayPrompts.luau` | PLAY and ODDS at each machine, and what a play costs |
 | `src/client/Plays.luau` | The ticket, coin, capsule or fuse floating at its opening, which `Insert` borrows |
 | `src/server/UpgradeStand.luau` | The stand beside each machine: its prompt, the next step and its price |

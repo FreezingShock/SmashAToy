@@ -283,7 +283,7 @@ do
 		end
 		return n
 	end
-	eye.CFrame = roblox.CFrame.lookAt(back + up * 7, at("bench") + up * 1)
+	eye.CFrame = roblox.CFrame.lookAt(back + up * 7, at("bench") - up * 3)
 	Mock.step(2)
 	check(shown() == 1, "with no room under the health bar only the nearer one shows")
 	eye.CFrame = roblox.CFrame.lookAt(back + up * 7, at("bench") + up * 9)
@@ -309,6 +309,48 @@ do
 	check(math.min(a.up, b.up) < 0.51, "the nearer one stays over its button")
 end
 
+-- a billboard: name and price from far, the line and rarity closer, the rest right by it, and a click buys
+local function billboard(title: string): (any, any)
+	for _, gui in game.gui:GetChildren() do
+		local label = gui.Name == "BuildSign" and gui:FindFirstChild("Title", true)
+		if label and label.Text == title then
+			return gui, gui.Card.Sign
+		end
+	end
+	return nil, nil
+end
+local function walkTo(id: string, studs: number)
+	local at = Builds.get(id).at
+	local spot = (origin * roblox.CFrame.new(at[1], 1, at[2])).Position
+	local toward = (origin.Position - spot) * roblox.Vector3.new(1, 0, 1)
+	game.goTo(spot + toward.Unit * studs)
+	eye.CFrame = roblox.CFrame.lookAt(spot + toward.Unit * (studs + 6) + roblox.Vector3.new(0, 30, 0), spot) -- over the toy
+	Mock.step(1)
+end
+do
+	local function seen(sign: any, name: string): boolean
+		return sign:FindFirstChild(name, true).Visible
+	end
+	walkTo("bench", 45)
+	local gui, sign = billboard("WORKBENCH")
+	check(gui.Enabled, "seen from across the room")
+	check(not seen(sign, "About") and not seen(sign, "ToGoRow"), "far off, only the name and the price")
+	local far = sign.Size.Y.Offset
+	walkTo("bench", 24)
+	check(seen(sign, "About") and not seen(sign, "ToGoRow"), "closer, what it is")
+	check(sign.Size.Y.Offset > far, "and it has grown")
+	walkTo("bench", 9)
+	check(seen(sign, "ToGoRow"), "right by it, what is missing")
+	walkTo("bench", 45)
+	check(not seen(sign, "About") and sign.Size.Y.Offset == far, "and it shrinks again on the way out")
+	sign.Press.Activated:Fire()
+	Mock.step(1)
+	check(not saved.built.bench and saved.coins == 100, "clicking a red one takes nothing")
+	check(seen(sign, "ToGoRow"), "but shows what is missing for a while")
+	Mock.step(5)
+	check(not seen(sign, "ToGoRow"), "then goes back")
+end
+
 standOn("bench")
 check(not saved.built.bench and saved.coins == 100, "a red button takes nothing")
 check(string.find(game.texts(), "TO GO"), "and says how much is missing")
@@ -316,6 +358,32 @@ saved.coins = 1e6
 session.dirty = true
 Mock.step(1)
 check(saved.built.bench, "until there are enough coins")
+do
+	walkTo("bags", 30)
+	local _, sign = billboard("BAG RACK")
+	local gui = billboard("BAG RACK")
+	check(not gui.AlwaysOnTop, "walls, machines and players cover a billboard")
+	-- your own name plate steps aside while it would lie over one
+	local Plates = Mock.require(Arcade.client:FindFirstChild("PlayerPlates"))
+	local head = Mock.Instance.new("Part", game.player.Character)
+	head.Name, head.Position = "Head", game.player.Character.HumanoidRootPart.Position + roblox.Vector3.new(0, 1.5, 0)
+	Mock.step(0.2)
+	if not head:FindFirstChild("PlayerPlate") then
+		Plates.init()
+	end
+	local plate = head:FindFirstChild("PlayerPlate")
+	Plates.update(false, function()
+		return false
+	end)
+	check(plate.Enabled, "your name is over your head")
+	Plates.update(false, function()
+		return true
+	end)
+	check(not plate.Enabled, "and steps aside from a billboard behind it")
+	sign.Press.Activated:Fire()
+	Mock.step(1)
+	check(saved.built.bags, "a click on a green billboard buys it from where you stand")
+end
 -- the arch without VIP
 for id in Builds.all() do
 	if id ~= "arch" and id ~= "cannon" then

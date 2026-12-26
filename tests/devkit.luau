@@ -13,7 +13,7 @@ for name, tier in DevPresets.Named do
 	local data = DevPresets.build(name)
 	check(data.tier == tier, `preset {name} stands on rarity {tier}`)
 	local same = Rules.sanitize(data, Economy)
-	check(same.coins == data.coins and same.upgrades.claw == data.upgrades.claw, `preset {name} is a save the game accepts`)
+	check(same.coins == data.coins and same.upgrades.bag == data.upgrades.bag, `preset {name} is a save the game accepts`)
 end
 check(DevPresets.build("tier3").tier == 3 and not DevPresets.build("tier9") and not DevPresets.build("nope"), "tierN works, others do not")
 local max = DevPresets.build("max")

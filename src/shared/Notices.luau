@@ -36,6 +36,8 @@ Notices.Kinds = {
 	-- something is in the way
 	broke = { face = "red", icon = "coin", label = "NOT ENOUGH COINS", sound = "news_no", no = true },
 	bagFull = { face = "orange", icon = "bag", label = "BAG FULL", sound = "news_no", no = true },
+	-- the same, from walking over parts: nobody pressed for it, so it keeps clear of an open window
+	bagFilled = { face = "orange", icon = "bag", label = "BAG FULL", sound = "news_no", no = true, later = true },
 	bagEmpty = { face = "orange", icon = "bag", label = "BAG EMPTY", sound = "news_no", no = true },
 	shelfFull = { face = "orange", icon = "toys", label = "SHELF FULL", sound = "news_no", no = true },
 	claw = { face = "orange", icon = "claw", label = "CLAW MACHINE", sound = "news_no", no = true },

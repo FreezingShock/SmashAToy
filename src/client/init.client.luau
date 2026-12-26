@@ -167,6 +167,7 @@ Prompts.init(function()
 	Fx.play("prompt")
 end)
 UpgradeCard.init(send)
+Builds.init(send)
 WorkerView.init()
 GearStands.init()
 KeeperShelf.init()
@@ -297,7 +298,7 @@ local frame = {
 		local root = me and me:FindFirstChild("HumanoidRootPart")
 		local floor = own and own:GetAttribute("Floor")
 		local atPad = floor ~= nil and root ~= nil and ((root :: BasePart).Position - floor.Position).Magnitude < 20
-		PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
+		PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active(), Builds.overlaps)
 	end),
 	timed("ownerBoards", function()
 		OwnerBoards.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active(), Hud.ceiling())
