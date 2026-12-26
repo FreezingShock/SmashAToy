@@ -138,7 +138,7 @@ handlers.buyKeeper = function(session, id)
 	ToyPad.changeKeeper(session, keeper.id)
 	session.dirty = true
 	send(session.player, "bought", { key = "keeper", id = keeper.id })
-	toast(session.player, `{keeper.name} is yours to keep!`, "good", { kind = "keeper", toy = keeper.id })
+	toast(session.player, keeper.name, "good", { kind = "keeper", toy = keeper.id })
 end
 
 -- which one stands on the pad; "" puts it away
@@ -219,7 +219,7 @@ function Upgrades.shop(session: Session, kind: string, id: string?, max: boolean
 		end
 	end
 	if not Builds.has(data, Builds.Gear.bag) then
-		toast(session.player, "Build the Bags stand in your Arcade first.", "warn")
+		toast(session.player, "Build the Bags stand first", "warn")
 		return
 	end
 	if owned >= #Bags.List then

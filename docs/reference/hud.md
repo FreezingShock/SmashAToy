@@ -44,7 +44,7 @@ Drawn by `src/client/Popups.luau`. Every kind (color, icon, heading, sound, spar
 - Tickets and signs are only as wide as their words. Keep messages to a few words.
 - **Ticket** (server `toast`, client `Hud.toast`): the seal stamps down, the ticket rolls out, and it rolls back up to leave. Two at once (one beside the banner); the rest wait. A repeat counts up, and sales add their coins together.
 - **Marquee** (`Hud.banner`): one at a time, under the health bar, so the player stays in view. `level` 1 to 3 sizes it; a sale works its own out from the coins already held. With a window open it becomes a ticket.
-- Until a new player's first sale there is one ticket at a time, none beside the banner, and kinds marked `sold` in `Notices` (finds: charms, worker tickets, book news) wait for the sale, so nothing covers the first smash. After it too, finds are said one at a time, never a find ticket beside a find on the marquee.
+- Until a new player's first sale there is one ticket at a time, none beside the banner, and kinds marked `sold` in `Notices` (finds: charms, worker tickets) wait for the sale, so nothing covers the first smash. After it too, finds are said one at a time, never a find ticket beside a find on the marquee.
 - News waits out the claw game. Times are `Config.Popups`, sizes `HudLayout.pop`, checks `tests/popups.luau`.
 
 ## Badges

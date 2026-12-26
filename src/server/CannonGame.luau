@@ -240,7 +240,7 @@ function CannonGame.refuse(session: any)
 	local round = session.game
 	if round and round.machine == "cannon" and round.phase == "load" then
 		ClawGame.cancel(session)
-		host.toast(session.player, "The Toy Cannon is still loading. You have your fuse back, try again in a moment.", "warn", { kind = "fuse" })
+		host.toast(session.player, "Still loading. Fuse returned", "warn", { kind = "fuse" })
 	end
 end
 

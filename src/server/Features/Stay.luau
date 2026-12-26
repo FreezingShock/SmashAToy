@@ -98,7 +98,7 @@ handlers.stayTake = function(session, kind)
 		return
 	end
 	if session.game then
-		toast(session.player, "Finish your game first, then take your gift.", "warn", { kind = "claw" })
+		toast(session.player, "Finish your game first", "warn", { kind = "claw" })
 		return
 	end
 	local won: any = nil
