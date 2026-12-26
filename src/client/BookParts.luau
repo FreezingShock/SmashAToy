@@ -67,6 +67,27 @@ function BookParts.corners(over: GuiObject, border: Color3, block: number, where
 	end
 end
 
+-- Draws a panel's border again over what fills its face from edge to edge, 1 px over it on every side. Scaled
+-- to a screen, two things that touch can round to a pixel apart: the border then hides the gap, and nothing
+-- square shows past its stepped corners.
+function BookParts.over(root: Frame, border: Color3, block: number, zIndex: number): Frame
+	local over = Ui.clear({ Name = "Over", Size = UDim2.fromScale(1, 1), ZIndex = zIndex, Parent = root })
+	for side = 0, 1 do
+		local dir = 1 - 2 * side
+		Ui.box({ Name = "Side", AnchorPoint = Vector2.new(side, 0), Position = UDim2.new(side, block * dir, 0, block * 3), Size = UDim2.new(0, block, 1, -block * 6), BackgroundColor3 = border, Parent = over })
+		Ui.box({ Name = "Side", AnchorPoint = Vector2.new(0, side), Position = UDim2.new(0, block * 3, side, block * dir), Size = UDim2.new(1, -block * 6, 0, block), BackgroundColor3 = border, Parent = over })
+		for down = 0, 1 do
+			-- the outline's own pixels outside each corner
+			local at = 1 - 2 * down
+			Ui.box({ Name = "Out", AnchorPoint = Vector2.new(side, down), Position = UDim2.new(side, block * dir, down, block * at), Size = UDim2.fromOffset(block * 2, block), BackgroundColor3 = C.ink, Parent = over })
+			Ui.box({ Name = "Out", AnchorPoint = Vector2.new(side, down), Position = UDim2.new(side, block * dir, down, block * 2 * at), Size = UDim2.fromOffset(block, block), BackgroundColor3 = C.ink, Parent = over })
+		end
+	end
+	local face = Ui.clear({ Name = "Corners", Position = UDim2.fromOffset(block * 2, block * 2), Size = UDim2.new(1, -block * 4, 1, -block * 4), Parent = over })
+	BookParts.corners(face, border, block, { "tl", "tr", "bl", "br" })
+	return over
+end
+
 -- a number that shrinks to stay inside its box, however long it gets
 local function value(parent: Instance, position: UDim2, size: UDim2, textSize: number, text: string)
 	local label = Ui.text({ Name = "Value", Position = position, Size = size, FontFace = Theme.Fonts.value, TextSize = textSize,

@@ -112,6 +112,7 @@ function OddsShow.note(parent: Instance, y: number, width: number, compact: bool
 		Anim.wiggle(picture)
 		Anim.punch(tile, 1.08)
 	end
+	BookParts.over(plate, color, L.block, 5)
 	plate.MouseEnter:Connect(hello)
 	return again
 end
@@ -129,10 +130,10 @@ export type Share = {
 }
 
 local BAR = {
-	desktop = { tall = 66, block = 3, gap = 3, least = 33, icon = 26, small = 20, name = 20, value = 24, lift = 5, whole = 160, half = 80 },
-	phone = { tall = 44, block = 2, gap = 2, least = 20, icon = 17, small = 14, name = 14, value = 17, lift = 3, whole = 118, half = 58 },
+	desktop = { tall = 66, block = 3, gap = 3, least = 33, icon = 26, small = 20, name = 20, value = 24, hop = 3, whole = 160, half = 80 },
+	phone = { tall = 44, block = 2, gap = 2, least = 20, icon = 17, small = 14, name = 14, value = 17, hop = 2, whole = 118, half = 58 },
 }
-local HELD = 6 -- seconds a piece stays up after a tap, as its card does
+local HELD = 6 -- seconds a piece stays lit after a tap, as its card does
 
 function OddsShow.barHeight(compact: boolean): number
 	return (if compact then BAR.phone else BAR.desktop).tall
@@ -159,14 +160,16 @@ function OddsShow.bar(parent: Instance, y: number, width: number, compact: boole
 	local L = if compact then BAR.phone else BAR.desktop
 	local plate = BookParts.panel({ Name = "Shares", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(width, L.tall), ZIndex = 3, Parent = parent }, color, C.ink, 0, L.block).root
 	plate:FindFirstChild("Lip").Visible = false
-	local edge = L.block * 3
+	plate:FindFirstChild("Shine").Visible = false
+	BookParts.over(plate, color, L.block, 9)
+	local edge = L.block * 2 -- the pieces fill the border to its edge, and only a dark line parts them
 	local percents = {}
 	for i, share in shares do
 		percents[i] = share.percent
 	end
 	local wide = width - edge * 2 - (#shares - 1) * L.gap
 	local widths = OddsShow.widths(percents, wide, L.least)
-	local pieces: { { root: Frame, rim: UIStroke, row: UIStroke?, was: Color3? } } = {}
+	local pieces: { { words: Frame, glow: Frame, shade: Frame, row: UIStroke?, was: Color3? } } = {}
 	local lit: number? = nil
 
 	local function light(which: number?)
@@ -176,15 +179,16 @@ function OddsShow.bar(parent: Instance, y: number, width: number, compact: boole
 		lit = which
 		for i, piece in pieces do
 			local on = i == which
-			Anim.tween(piece.root, 0.12, { Position = UDim2.fromOffset(piece.root.Position.X.Offset, edge - (if on then L.lift else 0)) }, Enum.EasingStyle.Back)
-			piece.root.ZIndex = if on then 9 else 4
-			piece.rim.Color = if on then C.text else shares[i].color:Lerp(C.text, 0.55)
+			-- it stays inside the border: it lights up, its words hop, and the others go dim
+			Anim.tween(piece.words, 0.14, { Position = UDim2.fromOffset(0, if on then -L.hop else 0) }, Enum.EasingStyle.Back)
+			Anim.tween(piece.glow, 0.12, { BackgroundTransparency = if on then 0.75 else 1 })
+			Anim.tween(piece.shade, 0.12, { BackgroundTransparency = if which and not on then 0.58 else 1 })
 			local row = piece.row
 			if row then
 				row.Color, row.Thickness = if on then C.text else piece.was :: Color3, if on then 3 else 2
 			end
 		end
-		local picture = which and pieces[which].root:FindFirstChild("Picture", true)
+		local picture = which and pieces[which].words:FindFirstChild("Picture", true)
 		if picture then
 			Anim.wiggle(picture :: GuiObject)
 		end
@@ -221,20 +225,25 @@ function OddsShow.bar(parent: Instance, y: number, width: number, compact: boole
 	local x = edge
 	for i, share in shares do
 		local own, room = share.color, widths[i]
-		local faces = CardKit.faces(own)
 		local root = Ui.clear({ Name = "Share_" .. share.name, Position = UDim2.fromOffset(x, edge), Size = UDim2.new(0, room, 1, -edge * 2), Selectable = true, ZIndex = 4, Parent = plate })
 		x += room + L.gap
-		-- a chunky block: a lit face, a bright line along the top and a dark foot
-		local face = Ui.box({ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, ClipsDescendants = true, ZIndex = 4, Parent = root })
-		Theme.gradient(face, { own:Lerp(C.text, 0.35), own, own:Lerp(C.ink, 0.35) })
-		Ui.box({ Name = "Top", Position = UDim2.fromOffset(L.block, L.block), Size = UDim2.new(1, -L.block * 2, 0, L.block), BackgroundColor3 = C.text, BackgroundTransparency = 0.35, ZIndex = 5, Parent = face })
-		Ui.box({ Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, L.block * 2), BackgroundColor3 = faces[3], ZIndex = 5, Parent = face })
-		local rim = Ui.border(face, 1, own:Lerp(C.text, 0.55))
+		-- a chunky block: a lit face, a bright line along the top and a dark foot. It reaches 1 px under the
+		-- border, and its top line keeps clear of the border's corners
+		local first, last = i == 1, i == #shares
+		local before, after = if first then 1 else 0, if last then 1 else 0
+		local face = Ui.box({ Name = "Face", Position = UDim2.fromOffset(-before, -1), Size = UDim2.new(1, before + after, 1, 2), BackgroundColor3 = C.text, ClipsDescendants = true, ZIndex = 4, Parent = root })
+		Theme.gradient(face, { own:Lerp(C.text, 0.35), own, own:Lerp(C.ink, 0.3) })
+		local from, to = if first then L.block * 3 + 1 else L.block, if last then L.block * 3 + 1 else L.block
+		Ui.box({ Name = "Top", Position = UDim2.fromOffset(from, L.block + 1), Size = UDim2.new(1, -from - to, 0, L.block), BackgroundColor3 = C.text, BackgroundTransparency = 0.35, ZIndex = 5, Parent = face })
+		Ui.box({ Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, L.block * 2 + 1), BackgroundColor3 = own:Lerp(C.ink, 0.42), ZIndex = 5, Parent = face })
+		local glow = Ui.box({ Name = "Glow", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, BackgroundTransparency = 1, ZIndex = 6, Parent = face })
+		local words = Ui.clear({ Name = "Words", Size = UDim2.fromScale(1, 1), ZIndex = 7, Parent = root })
+		local shade = Ui.box({ Name = "Shade", Position = face.Position, Size = face.Size, BackgroundColor3 = C.ink, BackgroundTransparency = 1, ZIndex = 8, Parent = root })
 
 		local whole, half = room >= L.whole, room >= L.half
 		local art = math.min(if half and not whole then L.small else L.icon, room - 4)
 		if share.icon then
-			local picture = Icons.new(share.icon, art, root)
+			local picture = Icons.new(share.icon, art, words)
 			picture.Name = "Picture"
 			picture.AnchorPoint, picture.ZIndex = Vector2.new(0.5, 0.5), 7
 			picture.Position = if half then UDim2.new(0, art / 2 + L.block + 3, 0.5, -L.block) else UDim2.new(0.5, 0, 0.5, -L.block)
@@ -242,27 +251,27 @@ function OddsShow.bar(parent: Instance, y: number, width: number, compact: boole
 		local left = L.block + art + (if whole then 9 else 4)
 		if whole then
 			local name = Ui.text({ Name = "ShareName", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(0.5, -left + 14, 1, -L.block * 2), FontFace = Theme.Fonts.button, TextSize = L.name, TextScaled = true, TextWrapped = false,
-				TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(share.name), ZIndex = 7, Parent = root })
+				TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(share.name), ZIndex = 7, Parent = words })
 			Ui.make("UITextSizeConstraint", { MaxTextSize = L.name, MinTextSize = 8, Parent = name })
 			Theme.outline(name, nil, 0.14)
 		end
 		if half then
 			local number = Ui.text({ Name = "SharePercent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -L.block * 2 - 3, 0, 0), Size = UDim2.new(if whole then 0.5 else 1, if whole then -18 else -left - 4, 1, -L.block * 2), TextWrapped = false,
-				TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right, Text = share.said, ZIndex = 7, Parent = root })
+				TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right, Text = share.said, ZIndex = 7, Parent = words })
 			Ui.value(number, L.value)
 			Theme.outline(number, nil, 0.14)
 		end
 		local row = share.row
 		local stroke = row and row:FindFirstChildOfClass("UIStroke")
-		pieces[i] = { root = root, rim = rim, row = stroke, was = if stroke then stroke.Color else nil }
+		pieces[i] = { words = words, glow = glow, shade = shade, row = stroke, was = if stroke then stroke.Color else nil }
 		Tooltip.attach(root, share.tip, { tap = true, side = "top" })
 		answers(root, i)
 		if row then
-			answers(row, i) -- and the other way round: a line lifts its piece
+			answers(row, i) -- and the other way round: a line lights its piece
 		end
 	end
 	if pieces[1] then
-		Shine.group(plate).glint(pieces[1].root:FindFirstChild("Face") :: GuiObject, { every = 6 })
+		Shine.group(plate).glint(pieces[1].glow.Parent :: GuiObject, { every = 6 })
 	end
 end
 
