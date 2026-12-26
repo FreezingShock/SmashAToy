@@ -11,7 +11,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - Workers are real Roblox R6 rigs with catalog clothes and Roblox's own animations (Nate, twice). `shared/AvatarRig` is the only builder (`WorkerRig` calls it); never draw one from our own parts, and never show Nate one that is not dressed.
 - Worker tickets are found by playing and never sold for Robux. The odds are in the Chute's menu, and every ride ends with a worker.
 - The server rolls one floor at a time (`WorkerChute`), so no client sees ahead. Leaving or skipping finishes the ride; there is no refund.
-- The tenth ride in a row below Rare is sure to reach it, and the tenth Core without a ticket is sure to have one.
+- The tenth ride in a row below Rare reaches it, and the tenth Core without a ticket has one.
 - Four work at once, one per Worker Station; new ones fill. Room 20–60.
 - A ride takes about 6 seconds; a click, tap or A skips it (Nate). Commoner workers reveal quicker (`PACE` in `ChuteGame`). A door's gift floats to its label at the top and only then counts; the door has the label's color.
 - A stat is kind x level x stars x trait. Add an effect as a stat, so the card and hover card show it by themselves.
