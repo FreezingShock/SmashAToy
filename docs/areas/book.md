@@ -18,7 +18,7 @@ The collection window: TOYS, TOOLS, MACHINES, CHARMS and TRAITS. Every page is s
 
 ## Lessons
 
-- `shop = true` in a `BookPage` spec gives name bands, ribbons and a side that shows it scrolls. Only ODDS has it so far.
+- `shop = true` in a `BookPage` spec gives name bands, ribbons, `dividerShow` (a part's heading drawn by its owner) and a side that shows it scrolls. Only ODDS has it so far; its chances stand in one column, all of a list in one size.
 - Two cards share a row while the panel is open: a line under a card's name has 126 pixels on a desktop. Split a long one in two lines.
 
 ## Files

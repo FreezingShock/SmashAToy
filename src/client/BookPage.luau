@@ -34,7 +34,8 @@ export type Body = {
 export type Section = {
 	divider: string?, -- a heading across the list before this section, for a new part of the page
 	dividerNote: string?, -- a sentence under that heading
-	dividerLook: { color: Color3, icon: string, side: string? }?, -- on a `shop` page: its color and picture, and a few words at its right
+	dividerLook: { color: Color3, icon: string }?, -- on a `shop` page: its color and picture
+	dividerShow: Body?, -- on a `shop` page: drawn in place of that heading
 	badge: string?, -- on its side button, in place of a count
 	plain: boolean?, -- nothing to find in it: no count, no blocks, not counted in the ring
 	rail: boolean?, -- false for no side button
@@ -94,8 +95,8 @@ local LAYOUT = {
 
 -- what a `shop` page has different
 local SHOP = {
-	desktop = { ring = 60, total = 76, between = 8, button = 56, least = 52, head = 48, lip = 34, line = 26, name = 21, pad = 12, apart = 24, title = 30 },
-	phone = { between = 6, button = 48, least = 46, head = 32, lip = 24, line = 19, name = 15, pad = 8, apart = 14, title = 18 },
+	desktop = { ring = 60, total = 76, between = 4, button = 48, least = 46, head = 48, lip = 34, line = 26, name = 21, pad = 12, apart = 24, title = 30 },
+	phone = { between = 3, button = 44, least = 42, head = 32, lip = 24, line = 19, name = 15, pad = 8, apart = 14, title = 18 },
 }
 for size, own in SHOP do
 	setmetatable(own :: any, { __index = (LAYOUT :: any)[size] })
@@ -143,9 +144,9 @@ export type Drawer = {
 }
 
 -- One side button: the picture in a socket of its color, the name, the count and its blocks. The one
--- you are at lights up and leans out towards the page.
+-- you are at lights up and leans out towards the page. `stack` puts the count under the name, with no blocks.
 function BookPage.drawer(parent: Instance, compact: boolean, spec: { name: string, title: string, color: Color3, icon: string?,
-	pips: number?, bare: boolean?, y: number, width: number, height: number }, press: () -> ()): Drawer
+	pips: number?, bare: boolean?, stack: boolean?, y: number, width: number, height: number }, press: () -> ()): Drawer
 	local block = if compact then 2 else 3
 	local lean = if compact then 4 else 8
 	local width, height, color = spec.width - lean, spec.height, spec.color
@@ -166,8 +167,9 @@ function BookPage.drawer(parent: Instance, compact: boolean, spec: { name: strin
 		left += socket
 	end
 	left += if compact then 5 else 10
-	local tall = height - (if spec.pips then (if compact then 15 else 24) else (if compact then 8 else 12))
-	local title = Ui.text({ Name = "Title", Position = UDim2.fromOffset(left, block), Size = UDim2.new(1, -left - (if spec.bare then 8 elseif compact then 27 else 44), 0, tall),
+	local lower = if spec.stack then math.floor(height * 0.42) else 0 -- the count's own line
+	local tall = height - (if spec.stack then lower + block * 2 elseif spec.pips then (if compact then 15 else 24) else (if compact then 8 else 12))
+	local title = Ui.text({ Name = "Title", Position = UDim2.fromOffset(left, block), Size = UDim2.new(1, -left - (if spec.bare or spec.stack then 8 elseif compact then 27 else 48), 0, tall),
 		FontFace = Theme.Fonts.button, TextSize = if compact then 14 else 22, TextXAlignment = Enum.TextXAlignment.Left,
 		TextScaled = true, TextWrapped = false, Text = string.upper(spec.title), ZIndex = 4, Parent = body })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 14 else 22, MinTextSize = 8, Parent = title })
@@ -175,6 +177,11 @@ function BookPage.drawer(parent: Instance, compact: boolean, spec: { name: strin
 	local count = Ui.text({ Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(if compact then 6 else 10), 0, block),
 		Size = UDim2.fromOffset(60, tall), FontFace = Theme.Fonts.value, TextSize = if compact then 12 else 19,
 		TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = "", ZIndex = 4, Parent = body })
+	if spec.stack then
+		count.AnchorPoint, count.Position, count.Size = Vector2.zero, UDim2.new(0, left, 1, -lower - block), UDim2.new(1, -left - 8, 0, lower - block)
+		count.TextXAlignment = Enum.TextXAlignment.Left
+		title.Position += UDim2.fromOffset(0, block)
+	end
 	Theme.outline(count, nil, 0.1)
 	local fill = if spec.pips then pips(body, UDim2.new(0, left, 1, -(if compact then 13 else 22)), width - left - (if compact then 7 else 11),
 		if compact then 7 else 11, spec.pips, color) else nil
@@ -447,6 +454,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			-- a wide bar beside the buttons, and arrows: it has to be plain that there are more
 			drawerWide = L.rail - (if compact then 13 else 18)
 			ScrollCue.new(shelf :: ScrollingFrame, compact, spec.sections[1].dividerLook and spec.sections[1].dividerLook.color or C.blue, buttoned * (tall + L.between) - L.between + 16) -- the scroller's own padding
+			shelfTall = shelf.Size.Y.Offset -- the arrows took their strips
 		end
 	else
 		shelf = Ui.clear({ Name = "Sets", Position = UDim2.fromOffset(0, above), Size = UDim2.fromOffset(L.rail, size.Y - above), Parent = rail })
@@ -598,7 +606,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		if section.rail ~= false then
 			railed += 1
 			drawers[s] = BookPage.drawer(shelf, compact, { name = "Set_" .. section.id, title = section.title, color = color, icon = section.icon,
-				pips = if section.plain then nil else all, bare = spec.shop and section.plain and not section.badge, y = (railed - 1) * (tall + L.between), width = drawerWide, height = tall }, function()
+				pips = if section.plain or spec.shop then nil else all, bare = spec.shop and section.plain and not section.badge, stack = spec.shop and compact and not (section.plain and not section.badge), y = (railed - 1) * (tall + L.between), width = drawerWide, height = tall }, function()
 				jump(section.id)
 			end)
 		end
@@ -612,11 +620,21 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 	local listWide, listAcross = wide, columns
 	-- the same on a `shop` page: a wide plate with its picture, its name and the sentence
 	local function divideShop(s: number, section: Section, y: number, inner: number): number
+		local show = section.dividerShow
+		if show then
+			if parts[s] then
+				parts[s]:Destroy()
+			end
+			local tall = show.height(inner)
+			parts[s] = Ui.clear({ Name = "Divider_" .. section.id, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(inner, tall), Parent = list })
+			show.draw(parts[s], inner)
+			return tall + L.apart * 0.6
+		end
 		local look = section.dividerLook or { color = section.color, icon = section.icon }
 		local faces = CardKit.faces(look.color)
 		local note, size = section.dividerNote, if compact then 12 else 16
 		local art = if compact then 36 else 58
-		local left, right = art + (if compact then 18 else 30), if look.side then (if compact then 92 else 150) else 12
+		local left, right = art + (if compact then 18 else 30), 12
 		local head = if compact then 24 else 38
 		local words = if note then math.ceil(#note * size * 0.52 / math.max(1, inner - left - 14)) * (size + 3) else 0
 		local gap = if compact then 6 else 10
@@ -639,12 +657,6 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 20 else 32, MinTextSize = 10, Parent = title })
 		Theme.gradient(title, { C.text, faces[2] })
 		Theme.outline(title)
-		if look.side then
-			local side = Ui.text({ Name = "PartSide", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, if compact then -10 else -16, 0, gap), Size = UDim2.fromOffset(right - 10, head), FontFace = Theme.Fonts.button,
-				TextSize = if compact then 14 else 21, TextScaled = true, TextWrapped = false, TextColor3 = C.green, TextXAlignment = Enum.TextXAlignment.Right, Text = look.side, ZIndex = 4, Parent = plate })
-			Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 14 else 21, MinTextSize = 8, Parent = side })
-			Theme.outline(side, nil, 0.12)
-		end
 		if note then
 			Ui.text({ Name = "PartNote", Position = UDim2.fromOffset(left, gap + head), Size = UDim2.fromOffset(inner - left - 10, words), FontFace = Theme.Fonts.body, TextSize = size,
 				TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = note, ZIndex = 4, Parent = plate })

@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Machines = require(Shared:WaitForChild("Models"):WaitForChild("DropMachines"))
 local Drop = require(Shared:WaitForChild("Drop"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
@@ -23,6 +24,10 @@ local KIND: OddsWindow.Kind = {
 	dry = "drop",
 	level = function(state)
 		return state.dropTier, state.dropStage
+	end,
+	made = Machines,
+	cost = function()
+		return { value = "1 CAPSULE", icon = "capsule" }
 	end,
 	after = function(state)
 		return Drop.upgradePath(state, Economy)[1]

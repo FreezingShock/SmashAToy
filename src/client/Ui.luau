@@ -462,8 +462,14 @@ function Ui.hug(frame: GuiObject, content: GuiObject, height: number)
 	local function fit()
 		-- on-screen pixels; the content is `height` tall in the screen's own units
 		local real = content.AbsoluteSize
-		if real.Y > 0 then
-			frame.Size = UDim2.fromOffset(math.ceil(real.X * height / real.Y - 0.01), height)
+		if real.Y <= 0 then
+			return
+		end
+		local wide, size = math.ceil(real.X * height / real.Y - 0.01), frame.Size
+		-- A pixel of rounding is this many units here. Following it would set the size, which moves the
+		-- content's by a pixel again, until Roblox gives up ("event re-entrancy depth", seen in Studio)
+		if size.Y.Offset ~= height or math.abs(size.X.Offset - wide) > math.ceil(height / real.Y) then
+			frame.Size = UDim2.fromOffset(wide, height)
 		end
 	end
 	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)

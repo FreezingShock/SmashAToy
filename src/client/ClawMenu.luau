@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Machines = require(Shared:WaitForChild("Models"):WaitForChild("ClawMachines"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
@@ -22,6 +23,11 @@ local KIND: OddsWindow.Kind = {
 	dry = "claw",
 	level = function(state)
 		return state.tier, state.tiers[state.tier].stage or 1
+	end,
+	made = Machines,
+	cost = function(state)
+		local cost = state.tiers[state.tier].playCost
+		return { value = if cost == 0 then "FREE" else require(script.Parent.Ui).number(cost), icon = "coin" }
 	end,
 	after = function(state)
 		return Rules.nextClawStep(state, Economy)
