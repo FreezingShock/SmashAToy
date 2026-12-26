@@ -58,7 +58,7 @@ return {
 		data.tint, data.second, data.stage = Attack.glow((data.who or Players.LocalPlayer).Character, info.id)
 		Impact.hit(info, data)
 		if data.team then
-			Fx.play("news_good", 1.35)
+			Fx.play("team_hit")
 		end
 		if not data.who then
 			AutoAim.hit(data.count)
