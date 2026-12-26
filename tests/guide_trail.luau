@@ -328,6 +328,50 @@ do
 	camera.CFrame = was
 end
 
+-- the sell stand's own sign shows from across the room on the very first walk: the big arrow makes way for it
+do
+	local camera, home, was = Mock.workspace.CurrentCamera, game.rootPart.CFrame, Mock.workspace.CurrentCamera.CFrame
+	local point = game.find("SellPoint")
+	local out = point.Parent:GetAttribute("Origin"):VectorToWorldSpace(V.new(0, 0, 1))
+	local function arrow(): boolean
+		for _, d in trail().GoalArrow:GetChildren() do
+			if d.Position.Y < 1000 then
+				return true
+			end
+		end
+		return false
+	end
+	local function sign(): boolean
+		for _, d in game.player.PlayerGui:GetDescendants() do
+			if d.Name == "Title" and d.ClassName == "TextLabel" and d.Text == "SELL INSTANTLY!" then
+				return true
+			end
+		end
+		return false
+	end
+	local function from(studs: number)
+		game.rootPart.CFrame = roblox.CFrame.new(point.Position + out * studs)
+		camera.CFrame = roblox.CFrame.lookAt(point.Position + out * (studs + 12) + V.new(0, 6, 0), point.Position)
+		Mock.step(1.5)
+	end
+	from(60)
+	check(arrow() and not sign(), "from far off the arrow says where")
+	for _, studs in { 40, 30, 20, 14 } do
+		from(studs)
+		check(sign(), `the sign shows from {studs} studs`)
+		check(not arrow(), `and the arrow is out of its way from {studs}`)
+		check(trail():FindFirstChild("GoalGlow").Position.Y < 1000, "the light on the goal stays")
+		for _ = 1, 30 do
+			Mock.step(1 / 30, 1 / 30)
+			check(sign() and not arrow(), "neither flickers")
+		end
+	end
+	from(60)
+	check(arrow() and not sign(), "and the arrow is back when the sign is gone")
+	game.rootPart.CFrame, camera.CFrame = home, was
+	Mock.step(1)
+end
+
 -- the big arrow keeps off the SMASH ZONE sign, from wherever a player looks at the pad
 do
 	local sign = game.plot:FindFirstChild("Banner", true)

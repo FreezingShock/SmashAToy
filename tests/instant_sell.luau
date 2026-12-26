@@ -40,6 +40,7 @@ check(item.price == 99 and item.kind == "pass" and not item.soon and not item.hi
 local buyer = { passes = {}, purchases = {}, restricted = false, testing = false }
 check(Store.status(item, buyer :: any, { passes = { [PASS] = 0 } }, 0) == "hidden", "left out of the open shop until it has an id")
 
+Mock.game:GetService("ServerStorage"):SetAttribute("LiveShop", true) -- the shop as in the live game, not as in a Studio test
 local game = Arcade.start()
 game.enter()
 local function module(name: string): any
@@ -207,6 +208,39 @@ end
 local function offered(): boolean
 	return me().data.offered[PASS] == true
 end
+-- live, a pass that isn't made yet or is off sale is nowhere: no offer, no card, no button that does nothing
+do
+	local Deals, Prices = Mock.require(Arcade.client:FindFirstChild("Deals")), Mock.require(Arcade.client:FindFirstChild("Prices"))
+	local Hud, DealCard = Mock.require(Arcade.client:FindFirstChild("Hud")), Mock.require(Arcade.client:FindFirstChild("DealCard"))
+	check(Deals ~= nil and not game.last.state.store.testing, "as in the live game")
+	local function nowhere(why: string)
+		Mock.step(40)
+		check(not offered() and not string.find(game.texts(), "10 FREE SELLS USED", 1, true), "no offer " .. why)
+		local seen = { now = 0, store = game.last.state.store } :: any
+		check(DealCard.status(item, seen) == "hidden", "left out of the shop " .. why)
+		Hud.open("shop", { tab = "passes", item = PASS })
+		Mock.step(1.5)
+		local screen = game.player.PlayerGui
+		check(screen:FindFirstChild("Row_title_passes", true) ~= nil, "the shop opens at the passes " .. why)
+		check(screen:FindFirstChild("Deal_" .. PASS, true) == nil, "without its card " .. why)
+		Hud.closePanel()
+		Mock.step(1)
+	end
+	StoreIds.passes[PASS] = 0
+	nowhere("without an id")
+	Checkout.request(me(), PASS)
+	check(#Mock.account.prompts == 0, "and the server opens no window for it")
+	StoreIds.passes[PASS] = REAL
+	local sold = Prices.sold
+	Prices.sold = function(what)
+		if what.id == PASS then
+			return false
+		end
+		return sold(what)
+	end
+	nowhere("while Roblox has it off sale")
+	Prices.sold = sold
+end
 for _ = 1, 40 do
 	if offered() then
 		break
@@ -217,6 +251,48 @@ check(offered(), "the pass was offered once the free ones were gone")
 local words = game.texts()
 check(string.find(string.upper(words), "SELL INSTANTLY", 1, true) ~= nil, "by name")
 check(#Mock.account.prompts == 0, "and Roblox's window only opens on a press")
+do -- SEE IN SHOP lands on the pass, not only on its section
+	local screen = game.player.PlayerGui
+	local more: any = nil
+	for _, d in screen:GetDescendants() do
+		if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and d.Text == "SEE IN SHOP" then
+			more = d
+		end
+	end
+	check(more, "it can be seen in the shop")
+	while more.ClassName ~= "TextButton" do
+		more = more.Parent
+	end
+	local Prices = Mock.require(Arcade.client:FindFirstChild("Prices"))
+	local sold = Prices.sold
+	Prices.sold = function() -- every pass is made and on sale, so there are rows above this one
+		return true
+	end
+	local ids = table.clone(StoreIds.passes) -- the tests start with none
+	for i, one in Store.Passes do
+		StoreIds.passes[one.id] = if one.id == PASS then REAL else 800000 + i
+	end
+	more.Activated:Fire()
+	Mock.step(2)
+	Prices.sold = sold
+	local card = screen:FindFirstChild("Deal_" .. PASS, true)
+	check(card, "the shop shows it")
+	local list, row = screen:FindFirstChild("Page", true), card
+	while row.Parent ~= list do
+		row = row.Parent
+	end
+	local at = list.CanvasPosition.Y
+	local title = screen:FindFirstChild("Row_title_passes", true)
+	check(at > title.Position.Y.Offset + 50, "past the section's name")
+	local down, last = row.Position.Y.Offset - at, list.CanvasSize.Y.Offset - list.Size.Y.Offset
+	check(down >= 0 and (down < 60 or at >= last - 1), `its row is on top, or the page has ended, not {down} down`)
+	check(down + row.Size.Y.Offset <= list.Size.Y.Offset, "and all of it can be seen")
+	Mock.require(Arcade.client:FindFirstChild("Hud")).closePanel()
+	for id, real in ids do
+		StoreIds.passes[id] = real
+	end
+	Mock.step(1)
+end
 
 -- buying it then: selling by walking up is back at once
 Checkout.request(me(), PASS)
