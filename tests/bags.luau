@@ -187,6 +187,32 @@ end)
 	Mock.step(0.3)
 	check(state().bag == 2 and findButton("WEARING"), "an owned bag can be worn")
 	check(character:FindFirstChild("BagOnBack"), "the bag shows on the back")
+	-- a frame longer than the fill's longest step (a slow phone, a window being resized) once threw
+	local worn = character:FindFirstChild("BagOnBack")
+	Mock.workspace.CurrentCamera.CFrame = roblox.CFrame.new(game.rootPart.Position)
+	character.PrimaryPart = game.rootPart
+	Mock.step(0.2, 0.05) -- it takes the bag up as it is
+	local session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
+	local carried = session.data.bagVoxels
+	session.data.bagVoxels, session.dirty = 100, true -- then its load changes
+	worn:SetAttribute("Fill", 0.5)
+	Mock.step(0.5, 0.5) -- the game calls it with the whole frame
+	for _, problem in Mock.errors do
+		check(false, tostring(problem))
+	end
+	for _, said in Mock.warnings do
+		check(not string.find(said, "clamp") and not string.find(said, "max must"), said)
+	end
+	session.data.bagVoxels, session.dirty = carried, true
+	-- the guide card's step names shrink to fit: beside their pictures they once broke in two
+	local names = 0
+	for _, d in gui:GetDescendants() do
+		if d.Name == "StepName" then
+			names += 1
+			check(d.TextScaled and not d.TextWrapped, `{d.Text} can break in two`)
+		end
+	end
+	check(names == 8, "the card's steps have their names")
 	for _, name in { "TOOLS", "TOYS" } do
 		buttonNamed(name).Activated:Fire()
 	end

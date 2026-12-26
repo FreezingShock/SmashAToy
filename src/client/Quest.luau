@@ -57,6 +57,12 @@ local function plain(label: TextLabel)
 	return label
 end
 
+-- one line, shrunk to its box if need be: a name never breaks in two
+local function oneLine(label: TextLabel, size: number)
+	label.TextWrapped, label.TextScaled, label.TextSize = false, true, size
+	Ui.make("UITextSizeConstraint", { MaxTextSize = size, Parent = label })
+end
+
 local function setIcon(holder: Frame, name: string)
 	if holder:GetAttribute("Icon") ~= name then
 		holder:SetAttribute("Icon", name)
@@ -163,8 +169,9 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		local tick = iconHolder(pip, slot - 4, UDim2.new(0, 4, 0.5, 0), Vector2.new(0, 0.5))
 		setIcon(tick, "check")
 		tick.ZIndex = 6
-		Ui.text({ Position = UDim2.fromOffset(slot, 0), Size = UDim2.new(1, -slot - 3, 1, 0), FontFace = Theme.Fonts.button,
-			TextSize = if compact then 14 else 18, TextColor3 = C.ink, Text = step.name, ZIndex = 5, Parent = pip })
+		oneLine(Ui.text({ Name = "StepName", Position = UDim2.fromOffset(slot, 0), Size = UDim2.new(1, -slot - 3, 1, 0),
+			FontFace = Theme.Fonts.button, TextColor3 = C.ink, Text = step.name, ZIndex = 5, Parent = pip }),
+			if compact then 14 else 18)
 		Tooltip.attach(pip, function()
 			return Tips.step(i)
 		end, { side = "top" })
@@ -256,10 +263,12 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		-- the same stamped plates and faces as the ticket's steps
 		local tile, face = plaque({ Name = `Step{i}`, Position = UDim2.fromOffset(8 + (i - 1) * (tileWidth + 6), 8),
 			Size = UDim2.fromOffset(tileWidth, tileHeight), Parent = drawer })
-		local size = tileHeight - (if compact then 8 else 14)
-		setIcon(iconHolder(tile, size, UDim2.new(0, 6, 0.5, 0), Vector2.new(0, 0.5)), step.icon)
-		plain(Ui.text({ Position = UDim2.fromOffset(size + 10, 0), Size = UDim2.new(1, -size - 14, 1, 0),
-			FontFace = Theme.Fonts.button, TextSize = if compact then 15 else 23, Text = step.name, Parent = tile }))
+		-- picture over name: beside it, the longest names broke in two
+		local size, wordHeight = if compact then 19 else 30, if compact then 13 else 20
+		setIcon(iconHolder(tile, size, UDim2.new(0.5, 0, 0, if compact then 1 else 2), Vector2.new(0.5, 0)), step.icon)
+		oneLine(plain(Ui.text({ Name = "StepName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -1),
+			Size = UDim2.new(1, -6, 0, wordHeight), FontFace = Theme.Fonts.button, Text = step.name, Parent = tile })),
+			if compact then 13 else 19)
 		local tick = iconHolder(tile, if compact then 16 else 22, UDim2.fromScale(0.96, 0.08), Vector2.new(0.5, 0.5))
 		setIcon(tick, "check")
 		Tooltip.attach(tile, function()
