@@ -1,6 +1,7 @@
 -- lune run tests/road            (from the game folder)
 -- The road: its increments, what it says is next, the bar over the guide card and the PROGRESS window.
 local Arcade = require("./arcade")
+local Mock = require("./mock")
 local check, load = Arcade.check, Arcade.load
 
 local Road, Economy, Prestige = load("Road"), load("Economy"), load("Prestige")
@@ -52,5 +53,40 @@ local function find(name: string): any
 	return nil
 end
 check(find("Road") ~= nil and not find("Road").Visible, "no road before the first claw win")
+
+-- the REBIRTH card of PROGRESS leads to the rebirth window
+local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
+Hud.open("progress")
+Mock.step(1)
+check(find("GoRebirth"), "the REBIRTH card can be pressed")
+find("GoRebirth").Activated:Fire()
+Mock.step(1)
+check(find("Rebirth") and find("GoRebirth") == nil, "it opens the rebirth window")
+
+-- SHOW ME turns the camera, and a roof or wall behind the player stops it short (it went into the bank's roof)
+Hud.closePanel()
+local roblox = require("@lune/roblox")
+local V = roblox.Vector3
+local Guide = Mock.require(Arcade.client:FindFirstChild("Guide"))
+local camera = Mock.workspace.CurrentCamera
+game.goTo(V.new(0, 200, 0))
+local at = game.rootPart.Position
+local function look(): number
+	camera.CameraType = roblox.Enum.CameraType.Custom
+	camera.CFrame = roblox.CFrame.lookAt(at + V.new(0, 4, 14), at + V.new(0, 2, 0))
+	camera.Focus = roblox.CFrame.new(at + V.new(0, 2, 0))
+	Guide.show(at + V.new(0, 0, 40))
+	for _ = 1, 20 do
+		Mock.step(0.05)
+	end
+	return camera.CFrame.Position.Z - at.Z
+end
+local open = look()
+check(open < -10, `with nothing behind, the camera goes right round: {open}`)
+local wall = Mock.Instance.new("Part", Mock.workspace)
+wall.Size, wall.CFrame, wall.Anchored, wall.CanCollide = V.new(30, 30, 1), roblox.CFrame.new(at + V.new(0, 3, -6)), true, true
+local short = look()
+check(short > -6 and short < -1, `it stops this side of the wall: {short}`)
+wall:Destroy()
 
 Arcade.done("road")
