@@ -429,7 +429,7 @@ local function playCards(g: any, count: number, quick: boolean)
 			if still then
 				finishSlide(g)
 			else
-				Fx.play("claw_motor", 0.8)
+				Fx.play("drop_cups")
 			end
 		elseif card.id == "trait" then
 			finishSlide(g)
@@ -491,7 +491,7 @@ local function startFall(g: any)
 	g.nudges, g.left = table.create(Drop.Rows, 0), pushes
 	g.fell, g.rush = 0, 1
 	g.ball.trail.Enabled = true
-	Fx.play("claw_open", 1.2)
+	Fx.play("drop_out")
 end
 
 -- The player will not wait: the fall as it stands, heavier with every moment until the capsule is down.
@@ -687,7 +687,7 @@ local function bounce(g: any, row: number)
 		Particles.play("push_gold", at, { scale = 0.6 })
 		Fx.play("arrow_gold", 1 + g.touched * 0.12)
 	else
-		Fx.play("claw_touch", 1.1 + row * 0.09)
+		Fx.play("drop_peg", 1.1 + row * 0.09)
 	end
 	if part then
 		local own = if painted[part] then GOLD else part.Color

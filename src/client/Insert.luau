@@ -82,10 +82,20 @@ local function clear(run: any)
 	end
 end
 
+-- the sound of each kind on its way in; it starts with the push and clunks as it ends
+local SOUNDS = { ticket = "ticket_in", coin = "ticket_in", capsule = "capsule_in", fuse = "fuse_in" }
+
+local function goesIn(run: any)
+	if not run.sounded then
+		run.sounded = true
+		Fx.play(SOUNDS[run.kind] or "ticket_in")
+	end
+end
+
 -- it is in: the clunk, the sparks and the light
 local function taken(g: any, run: any)
 	run.inside = true
-	Fx.play("coin_total", 1.6)
+	goesIn(run)
 	Particles.play("brace", g.origin * run.way.mouth, { color = GOLD, scale = 0.5 })
 	g.shake = 0.25
 	glow(g, run.way)
@@ -111,7 +121,7 @@ end
 -- its opening, for the game to destroy.
 function Insert.start(g: any, kind: string, done: (Model?) -> ())
 	local way = Intake.Ways[kind]
-	local run: any = { way = way, began = os.clock(), done = done, inside = false }
+	local run: any = { kind = kind, way = way, began = os.clock(), done = done, inside = false }
 	g.insert = run
 	run.model, run.from = Plays.take(way.from, kind)
 	run.id = if run.model then way.from else nil
@@ -144,6 +154,9 @@ function Insert.step(g: any)
 		if not run.lined then
 			run.lined = true
 			Fx.play("claw_touch", 1.4)
+		end
+		if t >= INTAKE then
+			goesIn(run)
 		end
 		local back = math.sin(math.clamp((t - T.Fly) / T.Line, 0, 1) * math.pi) * WINDUP
 		local f = Motion.into(math.clamp((t - INTAKE) / T.Push, 0, 1))

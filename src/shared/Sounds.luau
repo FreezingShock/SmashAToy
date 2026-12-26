@@ -15,6 +15,7 @@ export type Sound = {
 	old: { Layer }, -- none: it was silent
 	volume: number, -- of the new versions
 	once: boolean?, -- played as a row of notes before; a new version is the whole row in one file
+	stand: { any }?, -- { id, pitch, loudness }: the sound this one replaced, which plays until it is uploaded
 	under: { number }?, -- { pitch, loudness } of a second, lower copy played with it, as shares of the first
 }
 export type Group = { id: string, name: string, icon: string, list: { Sound } }
@@ -147,6 +148,9 @@ Sounds.Trip = {
 Sounds.Groups = {
 	{ id = "smash", name = "SMASHING", icon = "hammer", list = {
 		{ id = "swing", name = "Tool swing", about = "Hammer, bat and nunchucks cutting the air", old = {}, volume = 0.45 },
+		{ id = "swing_light", name = "Nunchucks swing", about = "Quicker and lighter than the hammer's", old = {}, stand = { "swing" }, volume = 0.45 },
+		{ id = "punch_air", name = "Punch thrown", about = "A puff of air before the hit", old = {}, volume = 0.3 },
+		{ id = "weapon_out", name = "Weapon taken out", about = "A knock of its handle", old = {}, volume = 0.4 },
 		{ id = "hit_hammer", name = "Hammer hit", about = "The hammer lands on a toy", old = { { "smash", 0.65 } }, volume = 1, under = { 0.6, 0.6 } },
 		{ id = "hit_fists", name = "Punch", about = "Knuckles on a toy", old = { { "smash", 1.2 } }, volume = 0.75, under = { 0.7, 0.45 } },
 		{ id = "fist_slam", name = "Double fist slam", about = "The punching combo's last blow", old = { { "smash", 0.4 } }, volume = 1, under = { 0.65, 0.55 } },
@@ -154,10 +158,23 @@ Sounds.Groups = {
 		{ id = "bat_crack", name = "Bat hit", about = "The crack of the bat", old = { { "smash", 1.5 } }, volume = 1, under = { 0.65, 0.45 } },
 		{ id = "hit_drill", name = "Drill bite", about = "Each bite while you hold it", old = { { "smash", 0.65 } }, volume = 0.6 },
 		{ id = "hit_saw", name = "Saw bite", about = "Each slice while you hold it", old = { { "smash", 0.65 } }, volume = 0.55 },
+		{ id = "drill_start", name = "Drill starts", about = "It spins up", old = {}, volume = 0.6 },
+		{ id = "drill_loop", name = "Drill runs", about = "Round and round while the button is held", old = {}, volume = 0.6 },
+		{ id = "drill_stop", name = "Drill stops", about = "It winds down", old = {}, volume = 0.6 },
+		{ id = "saw_start", name = "Saw starts", about = "It spins up", old = {}, volume = 0.55 },
+		{ id = "saw_loop", name = "Saw runs", about = "Round and round while the button is held", old = {}, volume = 0.55 },
+		{ id = "saw_stop", name = "Saw stops", about = "It winds down", old = {}, volume = 0.55 },
 		{ id = "hit_toy", name = "Toy breaks", about = "Blocks come off after a bat or a shot", old = { { "smash", 0.65 } }, volume = 0.9, under = { 0.7, 0.45 } },
+		{ id = "break_metal", name = "Metal breaks", about = "A chunk of a metal toy comes off", old = {}, stand = { "hit_toy" }, volume = 0.9 },
+		{ id = "break_glass", name = "Glass breaks", about = "A chunk of a glass toy comes off", old = {}, stand = { "hit_toy" }, volume = 0.9 },
+		{ id = "break_rubber", name = "Rubber breaks", about = "A chunk of a rubber toy comes off", old = {}, stand = { "hit_toy" }, volume = 0.9 },
 		{ id = "squeak", name = "Scared squeak", about = "The toy squeaks when hit, higher as it breaks", old = { { "ping", 1.9 } }, volume = 0.4 },
 		{ id = "pickup", name = "Pick up a part", about = "A loose part goes in the bag", old = { { "pickup", 1.8 } }, volume = 0.4 },
 		{ id = "core", name = "Core drops", about = "The toy is finished and its Core pops out", old = { { "ping", 0.7 } }, volume = 0.8 },
+		{ id = "core_grab", name = "Core picked up", about = "It reaches the bag", old = {}, stand = { "coin_total" }, volume = 0.7 },
+		{ id = "finish_boom", name = "Finishing blow", about = "Under the slow motion", old = {}, stand = { "core", 0.45 }, volume = 1 },
+		{ id = "parts_land", name = "Parts land", about = "Once for each hit, however many fall", old = {}, stand = { "up_cubes" }, volume = 0.35 },
+		{ id = "parts_pile", name = "Parts pile up", about = "Loose parts gather into one", old = {}, stand = { "up_cubes", 0.7 }, volume = 0.3 },
 	} },
 	{ id = "weapons", name = "WEAPONS", icon = "rocket", list = {
 		{ id = "blaster_fire", name = "Marble Blaster fires", about = "", old = { { "smash", 1.3 }, { "smash", 0.45, 0.02 } }, volume = 0.9 },
@@ -185,6 +202,7 @@ Sounds.Groups = {
 		{ id = "nuke_alarm", name = "Nuke alarm", about = "", old = { { "ping", 1.1 } }, volume = 0.6, once = true },
 		{ id = "nuke_fall", name = "Nuke falling", about = "", old = { { "ping", 2.4 } }, volume = 0.5, once = true },
 		{ id = "nuke_boom", name = "Nuke explosion", about = "", old = { { "smash", 0.25 }, { "smash", 0.16, 0.06 } }, volume = 1, under = { 0.65, 0.6 } },
+		{ id = "weapon_ready", name = "Weapon ready", about = "Its wait is over", old = {}, volume = 0.35 },
 	} },
 	{ id = "claw", name = "CLAW MACHINE", icon = "claw", list = {
 		{ id = "claw_start", name = "Game starts", about = "", old = { { "ping", 1.5 } }, volume = 0.6 },
@@ -198,10 +216,24 @@ Sounds.Groups = {
 		{ id = "claw_lift", name = "Lifting", about = "Clicks that rise with the toy", old = { { "pickup", 0.7 } }, volume = 0.4 },
 		{ id = "claw_open", name = "Claw lets go", about = "", old = { { "smash", 1.1 } }, volume = 0.8 },
 		{ id = "claw_prize", name = "Toy drops in the hole", about = "", old = { { "ping", 0.6 } }, volume = 0.8 },
+		{ id = "ticket_in", name = "Ticket goes in", about = "", old = {}, stand = { "coin_total", 1.6 }, volume = 0.6 },
+		{ id = "capsule_in", name = "Capsule goes in", about = "", old = {}, stand = { "coin_total", 1.6 }, volume = 0.6 },
+		{ id = "fuse_in", name = "Fuse goes in", about = "", old = {}, stand = { "coin_total", 1.6 }, volume = 0.6 },
+		{ id = "shaft_ride", name = "Up the shaft", about = "The camera rides with the toy", old = {}, volume = 0.5 },
+		{ id = "chute_whoosh", name = "Through the chute", about = "A toy leaves its machine", old = {}, stand = { "claw_lift" }, volume = 0.6 },
+		{ id = "chute_pop", name = "Out of the chute", about = "It pops out onto the rail", old = {}, stand = { "reveal_land" }, volume = 0.8 },
+		{ id = "rail_move", name = "Rail moves on", about = "Every toy goes one place further", old = {}, stand = { "claw_motor" }, volume = 0.45 },
 		{ id = "circle_in", name = "Toy changes", about = "Every toy of a scramble, or of a trait for all", old = { { "pickup", 1 } }, volume = 0.4 },
 		{ id = "beat_good", name = "Nice grab", about = "The claw comes down near the middle of a toy", old = { { "ping", 0.85 }, { "smash", 0.9 } }, volume = 0.7 },
 		{ id = "beat_perfect", name = "Dead center", about = "The claw comes down on the middle of a toy", old = { { "ping", 1 }, { "smash", 0.9 } }, volume = 0.8 },
 		{ id = "beat_miss", name = "Got an edge", about = "The claw takes a toy by its edge", old = { { "smash", 0.4 } }, volume = 0.8 },
+		{ id = "clock_tick", name = "Time running out", about = "The last three seconds of any machine", old = {}, volume = 0.45 },
+		{ id = "drop_out", name = "Capsule let go", about = "Toy Drop", old = {}, stand = { "claw_open", 1.2 }, volume = 0.6 },
+		{ id = "drop_peg", name = "Capsule hits a peg", about = "Higher with each row", old = {}, stand = { "claw_touch" }, volume = 0.5 },
+		{ id = "drop_cups", name = "Cups slide", about = "A die moves the toys along", old = {}, stand = { "claw_motor", 0.8 }, volume = 0.6 },
+		{ id = "cannon_charge", name = "Power building", about = "A step higher for each bit of power", old = {}, stand = { "claw_motor" }, volume = 0.45 },
+		{ id = "cannon_fire", name = "Toy Cannon fires", about = "", old = {}, stand = { "fist_slam" }, volume = 1 },
+		{ id = "cannon_bonk", name = "Ball hits the bumper", about = "", old = {}, stand = { "claw_touch", 1.4 }, volume = 0.7 },
 	} },
 	{ id = "arrows", name = "ARROWS", icon = "up", list = {
 		{ id = "arrow_stop", name = "Card stops", about = "It lands on an arrow", old = { { "ping", 1.1 } }, volume = 0.6 },
@@ -210,6 +242,8 @@ Sounds.Groups = {
 		{ id = "arrow_fizzle", name = "X fizzles", about = "", old = { { "pickup", 0.6 } }, volume = 0.6 },
 		{ id = "arrow_fly", name = "Arrow flies", about = "It leaves for the claw", old = { { "pickup", 1.5 } }, volume = 0.5 },
 		{ id = "arrow_push", name = "Arrow pushes the claw", about = "", old = { { "smash", 0.8 } }, volume = 0.8 },
+		{ id = "dice_tumble", name = "Dice tumble", about = "Rattling in the air", old = {}, volume = 0.45 },
+		{ id = "roll_charge", name = "Rare roll charges", about = "Before it bursts open", old = {}, stand = { "circle_in" }, volume = 0.6 },
 		{ id = "brace_good", name = "Braced", about = "A ball pushed in time in Toy Drop", old = { { "ping", 1.2 } }, volume = 0.7 },
 		{ id = "brace_perfect", name = "Rock solid", about = "Pushed at the perfect moment, or a magnet card", old = { { "ping", 1.5 } }, volume = 0.8 },
 		{ id = "brace_early", name = "Pushed too soon", about = "", old = { { "smash", 0.5 } }, volume = 0.7 },
@@ -219,7 +253,13 @@ Sounds.Groups = {
 		{ id = "reveal_land", name = "Toy lands", about = "", old = { { "smash", 0.35 } }, volume = 1 },
 		{ id = "reveal_step", name = "Rarity climbs", about = "One note for each rarity", old = { { "ping", 0.6 } }, volume = 0.7 },
 		{ id = "reveal_dark", name = "Lights go out", about = "", old = { { "smash", 0.22 } }, volume = 0.9 },
-		{ id = "reveal_show", name = "The big reveal", about = "", old = { { "ping", 1 }, { "ping", 1.26, 0.07 }, { "ping", 1.5, 0.14 }, { "ping", 2, 0.21 }, { "smash", 0.3 } }, volume = 1 },
+		{ id = "reveal_show", name = "The big reveal", about = "Epic, and any big moment; the other rarities have their own", old = { { "ping", 1 }, { "ping", 1.26, 0.07 }, { "ping", 1.5, 0.14 }, { "ping", 2, 0.21 }, { "smash", 0.3 } }, volume = 1 },
+		{ id = "reveal_1", name = "Reveal: Common", about = "", old = {}, stand = { "reveal_show", 1.02 }, volume = 1 },
+		{ id = "reveal_2", name = "Reveal: Uncommon", about = "", old = {}, stand = { "reveal_show", 1.04 }, volume = 1 },
+		{ id = "reveal_3", name = "Reveal: Rare", about = "", old = {}, stand = { "reveal_show", 1.06 }, volume = 1 },
+		{ id = "reveal_5", name = "Reveal: Legendary", about = "", old = {}, stand = { "reveal_show", 1.1 }, volume = 1 },
+		{ id = "reveal_6", name = "Reveal: Mythic", about = "", old = {}, stand = { "reveal_show", 1.12 }, volume = 1 },
+		{ id = "reveal_7", name = "Reveal: Divine and up", about = "", old = {}, stand = { "reveal_show", 1.14 }, volume = 1 },
 		{ id = "card_traits", name = "Trait and size appear", about = "", old = { { "ping", 1.26 } }, volume = 0.6 },
 		{ id = "card_in", name = "Card slides in", about = "", old = { { "smash", 0.9 } }, volume = 0.6 },
 		{ id = "card_count", name = "Value counting up", about = "", old = { { "pickup", 1.2 } }, volume = 0.35 },
@@ -258,6 +298,9 @@ Sounds.Groups = {
 		{ id = "news_coins", name = "News: coins earned", about = "", old = { { "ping", 1.6 } }, volume = 0.65 },
 		{ id = "news_win", name = "News: big win", about = "New tool, bigger room, new worker", old = { { "ping", 1.4 } }, volume = 0.8 },
 		{ id = "news_frenzy", name = "Frenzy starts", about = "", old = { { "ping", 1.4 } }, volume = 0.9 },
+		{ id = "meter_hot", name = "Almost a frenzy", about = "The smash meter is nearly full", old = {}, volume = 0.5 },
+		{ id = "frenzy_tick", name = "Frenzy's last seconds", about = "Three ticks", old = {}, volume = 0.45 },
+		{ id = "frenzy_over", name = "Frenzy over", about = "", old = {}, volume = 0.55 },
 	} },
 } :: { Group }
 

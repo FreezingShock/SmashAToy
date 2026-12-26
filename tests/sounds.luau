@@ -99,6 +99,18 @@ for name, kind in Notices.Kinds do
 end
 for _, tool in load("Tools").List do
 	used["hit_" .. tool.id] = true
+	if ids[tool.id .. "_loop"] then -- a motor: Fx.hold(tool.id)
+		used[tool.id .. "_start"], used[tool.id .. "_loop"], used[tool.id .. "_stop"] = true, true, true
+	end
+end
+for _, material in { "metal", "glass", "rubber" } do -- ToyStyle.breaks
+	used["break_" .. material] = true
+end
+for _, group in Sounds.Groups do
+	for _, sound in group.list do
+		local stand = sound.stand
+		check(not stand or #sound.old == 0 and ids[stand[1]] and not Sounds.get(stand[1]).stand, `{sound.id}: its stand-in is no sound of its own`)
+	end
 end
 for id in ids do
 	check(used[id], `{id} is never played`)
@@ -182,6 +194,34 @@ check(not Fx.ready("core") and string.find(list[1].id, "electronicping"), "a fil
 Mock.noSounds = false
 Mock.game:GetService("SoundService"):FindFirstChild("core_D.ogg").IsLoaded = true -- found after all
 check(Sounds.address("core", "A", false) == nil, "live servers never look for a file on the player's computer")
+
+-- a sound that replaced another one's: that one is heard until the new file is there, and counts as the new sound
+Fx.pick("claw_touch", "C")
+Mock.step(2)
+list = heard(function()
+	Fx.play("cannon_bonk")
+	Fx.play("cannon_bonk")
+end)
+check(#list == 1 and string.find(list[1].id, "claw_touch_C") and math.abs(list[1].speed - 1.4) < 1e-6, "until a new sound is uploaded its stand-in plays, once")
+SoundIds.cannon_bonk_P1 = 990
+Fx.init()
+Mock.step(2)
+list = heard(function()
+	Fx.play("cannon_bonk")
+end)
+check(#list == 1 and string.find(list[1].id, "990") and list[1].speed == 1, "and then the new one, at its own pitch")
+
+-- what a hit broke off
+local ToyStyle = load("ToyStyle")
+local toy = { palette = { { color = { 1, 2, 3 }, kind = "Plastic" }, { color = { 1, 2, 3 }, kind = "Metal" }, { color = { 1, 2, 3 }, kind = "Glass" } }, grid = { 9, 9, 9 } }
+local function off(...: number): string?
+	local voxels = {}
+	for i, p in { ... } do
+		table.insert(voxels, { x = i, y = 1, z = 1, p = p })
+	end
+	return ToyStyle.breaks(toy, voxels)
+end
+check(off(1, 1, 1, 1, 1, 2) == nil and off(1, 1, 2, 2) == "metal" and off(3, 3, 2) == "glass" and off() == nil, "a break sounds like metal or glass when a third of what came off is")
 
 -- polished takes: they take turns, louder than they are drawn, with no second copy under them
 for take = 1, 3 do

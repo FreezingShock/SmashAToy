@@ -25,6 +25,7 @@ local studio = RunService:IsStudio()
 local mix = SoundMix.new() -- what plays when many want to
 local takes: { [string]: { Sound } } = {} -- the polished files of a sound
 local turns: { [string]: number } = {}
+local held: { [string]: number } = {} -- how many of a held sound are running
 
 local KICK, MOST = 0.45, 0.5 -- studs of camera kick for a shake of 1, and the most one ever is
 local BACK = 0.14 -- seconds to settle: short, so it reads as a blow and not as a sway
@@ -185,6 +186,15 @@ function Fx.play(name: string, pitch: number?, step: number?, loud: number?): bo
 	if not share then
 		return false
 	end
+	if sound.stand and not heard then
+		-- not uploaded or loaded yet: the sound it replaced plays, counted above as this one
+		local stand = sound.stand
+		sound = Sounds.get(stand[1]) :: Sounds.Sound
+		polished = takeOf(stand[1])
+		new = polished or versionOf(stand[1])
+		heard = new ~= nil and new.IsLoaded
+		speed, louder = speed * (stand[2] or 1), louder * (stand[3] or 1)
+	end
 	louder *= share
 	local volume, under = sound.volume * louder, sound.under
 	if Settings.get("sound") > 0 and (loud or 1) >= 0.5 then
@@ -231,6 +241,7 @@ function Fx.hold(id: string): Held?
 	loop.Parent = SoundService
 	loop:Play()
 	local share, live = 1, true
+	held[id] = (held[id] or 0) + 1
 	local function fade(to: number, seconds: number)
 		TweenService:Create(loop, TweenInfo.new(seconds), { Volume = to }):Play()
 	end
@@ -252,6 +263,7 @@ function Fx.hold(id: string): Held?
 		stop = function()
 			if live then
 				live = false
+				held[id] -= 1
 				fade(0, FADE)
 				task.delay(FADE + 0.05, loop.Destroy, loop)
 				if Sounds.get(id .. "_stop") then
@@ -288,7 +300,7 @@ function Fx.shake(strength: number)
 	TweenService:Create(humanoid, TweenInfo.new(BACK, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CameraOffset = Fx.rest }):Play()
 end
 
--- the toy breaking, by what it is mostly made of: "metal", "glass", "rubber", or nil for plastic
+-- the toy breaking, by what came off it (ToyStyle.breaks): "metal", "glass", "rubber", or nil for plastic
 local function breaking(material: string?): string
 	return if material and Sounds.get("break_" .. material) then "break_" .. material else "hit_toy"
 end
@@ -303,7 +315,9 @@ function Fx.hit(info: any, share: number?, big: boolean?, calm: boolean?, watche
 	local name = if Sounds.get("hit_" .. info.id) then "hit_" .. info.id else breaking(material)
 	-- a heavier blow sounds lower
 	local pitch = (0.96 + math.random() * 0.08) * (if big then 0.9 else 1)
-	Fx.play(name, pitch, nil, if big then 1.2 else 1)
+	if (held[info.id] or 0) == 0 then -- a drill that runs has its bites in its own sound
+		Fx.play(name, pitch, nil, if big then 1.2 else 1)
+	end
 	-- a real chunk coming off is heard as the toy breaking, under the weapon
 	if name ~= breaking(material) and (big or (share or 0) >= CHUNK) then
 		Fx.play(breaking(material), pitch * 0.85, nil, 0.6)

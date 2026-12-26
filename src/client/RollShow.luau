@@ -28,6 +28,7 @@ local RollShow = {}
 
 local DEPTH = 3 -- studs ahead of the camera: nearer than the machine, so nothing of it stands in front
 local IN, LEAVE = 0.45, 0.5 -- seconds the die takes to come up, and to go into the claw at the end
+local CLIMB = 0.95 -- seconds the charging sound climbs before the burst
 local FADE = 0.2 -- the words stay while it leaves, and are gone in this
 local MIDDLE, RAISED = 0.04, 0.2 -- how far over the middle of the screen the die hangs, in half screen heights; higher over an odds plate
 local WHITE = Color3.new(1, 1, 1)
@@ -204,8 +205,11 @@ function RollShow.start(setup: Setup): Show
 	-- sparks run into the die while it charges
 	local charge: Particles.Handle? = Particles.attach("charge", setup.die.body, { color = colors[1], accent = colors[2], scale = 0.2 })
 	setup.die.glow(colors[1], 3)
-	Fx.play(if grand then "reveal_dark" else "circle_in")
 	local burst, seconds = scene.burst, setup.seconds
+	if grand then
+		Fx.play("reveal_dark")
+	end
+	local climbing = task.delay(math.max(0, burst - CLIMB), Fx.play, "roll_charge")
 	local said, ticked, read = false, 0, 0
 	local over = false
 	local quick = math.max(0.5, burst - 0.12) -- the shortest scenes land it a moment after their burst
@@ -255,11 +259,8 @@ function RollShow.start(setup: Setup): Show
 			Particles.play("reveal", at.Position, { color = colors[1], accent = colors[2], trait = card.trait, tier = (roll.rank or 1) + 1, scale = unit / 8 })
 		end
 		Fx.play(if grand then "reveal_show" else "beat_perfect", 1)
-		if scene.count or card.id == "sweet" then
+		if not grand and (scene.count or card.id == "sweet") then
 			Fx.play("coin_total")
-		end
-		if grand then
-			Fx.play("up_cheer")
 		end
 	end
 
@@ -417,6 +418,7 @@ function RollShow.start(setup: Setup): Show
 		step = step,
 		stop = function()
 			over = true
+			pcall(task.cancel, climbing)
 			if charge then
 				charge:stop()
 				charge = nil

@@ -242,7 +242,7 @@ function FinalSmash.play(data: any): boolean
 		return true
 	end
 	PileGlow.blaze(SHINE)
-	Fx.play("core", 0.45) -- a deep boom that goes with the slow motion
+	Fx.play("finish_boom") -- goes with the slow motion
 	local standing, thin = around(position, root.Position.Y - 3)
 	local filmed = CombatCam.final(position, function(pad, scene)
 		return choose(standing, pad, scene)

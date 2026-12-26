@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 
 local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
 local Anim = require(script.Parent.Anim)
+local Fx = require(script.Parent.Fx)
 local ClawCard = require(script.Parent.ClawCard)
 local ClawOdds = require(script.Parent.ClawOdds)
 local Controls = require(script.Parent.Controls)
@@ -31,6 +32,7 @@ local card: ClawCard.Card
 local plates: ({ ClawOdds.Spot }, number) -> ()
 local clockFull, clockSaid = 1, -1 -- the most seconds seen, and the number on it
 local clockRim: (Color3) -> ()
+local clockBox: Frame
 local word: TextLabel, tip: Controls.Hint, flash: Frame
 local finger: InputObject? = nil -- held down
 local pointed: Vector2? = nil -- where on the page that is
@@ -131,7 +133,6 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, onDrop: () 
 
 	local wide, high = if compact then 92 else 150, if compact then 48 else 66
 	local edge = if compact then 16 else 22
-	local clockBox
 	clockBox, clockRim = Ui.card({ Name = "Clock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge, 0, if compact then 10 else 18),
 		Size = UDim2.fromOffset(wide, high), BackgroundColor3 = C.window, Parent = aimLayer }, C.gold)
 	-- the time left is a ring of blocks round the clock, which empties
@@ -218,6 +219,9 @@ function ClawHud.aim(secondsLeft: number, info: ClawCard.Info, keep: number?)
 		if clock.TextColor3 ~= tone then
 			clock.TextColor3 = tone
 			clockRim(tone)
+		end
+		if left > 0 and left <= 3 and clockBox.Visible then
+			Fx.play("clock_tick", 1 + 0.06 * (3 - left))
 		end
 		if left <= 5 then
 			Anim.punch(clock, 1.25)

@@ -6,6 +6,7 @@
 -- Everything mirrors around the middle: a socket at each end is the same width, so the word stays centered.
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
+local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Particles = require(script.Parent.Particles)
 local Pixel = require(script.Parent.Pixel)
@@ -156,6 +157,9 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 		Anim.stop(count)
 		rest()
 		if new == "hot" then
+			if before == "filling" then
+				Fx.play("meter_hot")
+			end
 			setRim(Theme.Faces.yellow[1])
 			Anim.breathe(word, 1.08, 0.5)
 			Anim.breathe(left, 1.2, 0.5)
@@ -180,6 +184,7 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 		if before == "frenzy" and new ~= "frenzy" then
 			if new == "filling" then
 				overUntil = os.clock() + OVER
+				Fx.play("frenzy_over")
 				word.Text = "FRENZY OVER"
 				word.TextColor3 = Theme.Faces.yellow[2]
 				setRim(Theme.Faces.grey[1])
@@ -236,6 +241,9 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 					second = whole
 					count.Text = if whole >= 60 then string.format("%d:%02d", whole // 60, whole % 60) else `{whole}s`
 					if whole <= HURRY then
+						if whole > 0 then
+							Fx.play("frenzy_tick", 1 + 0.06 * (HURRY - whole))
+						end
 						Anim.punch(count, 1.6)
 						Anim.punch(root, 1.08)
 						if not calm and not Anim.reduced() then

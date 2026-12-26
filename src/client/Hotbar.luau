@@ -21,6 +21,7 @@ local WorkerJobs = require(Shared:WaitForChild("WorkerJobs"))
 
 local Device = require(script.Parent.Device)
 local Anim = require(script.Parent.Anim)
+local Fx = require(script.Parent.Fx)
 local BagMeter = require(script.Parent.BagMeter)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
@@ -178,12 +179,17 @@ local function drawTag()
 	Anim.punch(tag.root, 1.1)
 end
 
+local WAITED = 3 -- seconds of recharging before a weapon says that it is ready
+
 local function drawCooldowns()
 	local now = os.clock()
 	for id, slot in slots do
 		local left = (coolUntil[id] or 0) - now
 		if slot.cool.Visible and left <= 0 then
 			Anim.punch(slot.face, 1.2) -- recharged
+			if (coolTotal[id] or 0) >= WAITED then
+				Fx.play("weapon_ready")
+			end
 		end
 		slot.cool.Visible = left > 0
 		if left > 0 then
@@ -713,7 +719,9 @@ end
 
 function Hotbar.setCooldown(id: string, seconds: number)
 	coolUntil[id] = os.clock() + seconds
-	coolTotal[id] = seconds
+	if seconds > 0 then
+		coolTotal[id] = seconds
+	end
 	drawCooldowns()
 	drawTag()
 end

@@ -134,6 +134,8 @@ local function floater(text: string, color: Color3, at: Vector2)
 	end)
 end
 
+local RATTLE = 0.5 -- seconds between two starts of the rattle, which lasts a little longer
+
 -- the dice tumble from the moment the claw is let go, before the server has said what they show
 function Drift.open(setup: Setup)
 	Drift.close()
@@ -438,6 +440,12 @@ function Drift.step()
 		while s.hits[s.landed + 1] and time >= s.hits[s.landed + 1] do
 			hit(s.landed + 1)
 		end
+	end
+	-- the rattle, for as long as one still tumbles
+	local clock = os.clock()
+	if clock >= (s.rattle or 0) and not s.slots[#s.slots].locked then
+		s.rattle = clock + RATTLE
+		Fx.play("dice_tumble", 0.95 + math.random() * 0.1)
 	end
 	for i, slot in s.slots do
 		local left: number? = nil
