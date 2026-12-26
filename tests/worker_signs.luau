@@ -133,10 +133,21 @@ if tagged then
 	local prompt = tag.Adornee:FindFirstChild("WorkerTag")
 	local uid = prompt:GetAttribute("OwnTag")
 	local level = session().data.workers[uid].level
-	check(part(tag, "Step").Text == `LV {level} → {level + 1}`, "the level now and next")
+	local worker = session().data.workers[uid]
+	check(part(tag, "Step").Text == `{string.upper(worker.name)}  LV {level} → {level + 1}`, "its name, the level now and next")
+	local plate = tag.Adornee.Parent.Head.WorkerPlate
+	check(plate.MaxDistance < 1, "its overhead name steps aside")
 	prompts.PromptTriggered:Fire(prompt)
 	Mock.step(0.3)
 	check(session().data.workers[uid].level == level + 1, "its key levels them up")
+	goTo(at + V.new(200, 0, 0))
+	Mock.step(0.3)
+	game.goTo(at + V.new(0, 3, 16))
+	Mock.step(1)
+	local model = WorkerView.model(session().plot.index, uid)
+	local said = model and model.Head.WorkerPlate
+	check(said and said.MaxDistance > 1, "and its name is back")
+	check(said and said:FindFirstChildOfClass("TextLabel").Text == `{worker.name}  Lv {level + 1}`, "saying the new level")
 end
 goTo(at + V.new(200, 0, 0))
 check(#find("WorkerTag") == 0, "nothing follows you across the hall")
