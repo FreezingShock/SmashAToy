@@ -104,6 +104,39 @@ for id in ids do
 	check(used[id], `{id} is never played`)
 end
 
+-- many at once -----------------------------------------------------------------------
+local SoundMix = load("SoundMix")
+for id, name in SoundMix.Kinds do
+	check(ids[id] and SoundMix.Types[name], `SoundMix.Kinds: {id} = {name}`)
+end
+for id in SoundMix.Gaps do
+	check(ids[id], `SoundMix.Gaps: no sound {id}`)
+end
+local mix = SoundMix.new()
+local function row(id: string, every: number, seconds: number, from: number): { number }
+	local out = {}
+	for i = 0, math.floor(seconds / every) - 1 do
+		local loud = mix.ask(id, from + i * every, 0.3)
+		if loud then
+			table.insert(out, loud)
+		end
+	end
+	return out
+end
+local parts = row("pickup", 0.05, 2, 0)
+check(#parts >= 12 and #parts <= 20, `forty parts in two seconds make a run and not a rattle: {#parts} notes`)
+check(parts[1] == 1 and parts[#parts] < 0.7 and parts[#parts] >= 0.6, "and the run gets quieter as it goes")
+check(row("pickup", 1, 1, 10)[1] == 1, "after a rest a part is as loud as ever")
+check(#row("hit_hammer", 0.3, 6, 20) == 20, "the player's own blows are always heard")
+check(#row("swing", 0.55, 5.5, 30) == 5, "every other swing is heard")
+for i = 1, 6 do
+	check(mix.ask("claw_grab", 40 + i * 0.05, 0.5), "a machine's one-time sounds are never left out")
+end
+check((mix.ask("claw_open", 40.32, 0.5) or 0) < 1, "but play softer in a crowd")
+mix.ask("nuke_boom", 50, 3)
+check((mix.ask("pickup", 50.4, 0.3) or 0) <= 0.5 and mix.ask("hit_hammer", 50.4, 0.7) == 1, "a big moment hushes the small ones and not the blows")
+check(mix.ask("pickup", 52, 0.3) == 1, "for a second")
+
 table.clear(Sounds.Picks) -- the rest starts from nothing picked
 table.clear(SoundIds) -- and nothing uploaded, so the files' names show which one plays
 
@@ -149,6 +182,25 @@ check(not Fx.ready("core") and string.find(list[1].id, "electronicping"), "a fil
 Mock.noSounds = false
 Mock.game:GetService("SoundService"):FindFirstChild("core_D.ogg").IsLoaded = true -- found after all
 check(Sounds.address("core", "A", false) == nil, "live servers never look for a file on the player's computer")
+
+-- polished takes: they take turns, louder than they are drawn, with no second copy under them
+for take = 1, 3 do
+	SoundIds[`fist_slam_P{take}`] = 900 + take
+end
+Fx.init()
+Mock.step(0.1)
+local turns = {}
+for _ = 1, 4 do
+	Mock.step(2)
+	for _, one in heard(function()
+		Fx.play("fist_slam")
+	end) do
+		table.insert(turns, one)
+	end
+end
+check(#turns == 4 and turns[1].id ~= turns[2].id and turns[2].id ~= turns[3].id and turns[1].id == turns[4].id, "three takes go round, one sound each")
+check(math.abs(turns[1].volume - Sounds.get("fist_slam").volume * Sounds.Lift * 0.5) < 1e-6, "at the default volume, 50%")
+table.clear(SoundIds)
 
 -- a blow on a toy: the weapon, then the toy breaking under it when a real chunk comes off
 local hammer = load("Tools").get("hammer")

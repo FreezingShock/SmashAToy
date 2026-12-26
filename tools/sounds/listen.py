@@ -7,7 +7,7 @@ Needs numpy and ffmpeg. Publish index.html, sounds.wav and music.mp3 together.
 """
 import argparse, html, json, os, re, subprocess
 import numpy as np
-from polish import GAME, HERE, QUIET, ROOT, SCENES, SR, STEPS, before, load, stack
+from polish import GAME, HERE, QUIET, ROOT, SCENES, SR, STEPS, asked, before, heard, load, stack
 
 args = argparse.ArgumentParser()
 args.add_argument("out")
@@ -29,33 +29,36 @@ def put(key, x):
         at += len(x) + gap
 
 
-def both(events, down=down):
-    """The same events before and after, takes going round, as [seconds, clip, pitch, loudness]."""
+def both(events, thinned, down=down):
+    """The events before and the thinned ones after, takes going round, as [seconds, clip, pitch, loudness]."""
     now, new, turn = [], [], {}
     for t, name, pitch, gain in events:
-        old = before(name)
-        if old is not None:
-            put(name + ":now", old)
+        if before(name) is not None:
+            put(name + ":now", before(name))
             now.append([round(t, 4), name + ":now", round(pitch, 4), round(gain, 4)])
+    for t, name, pitch, gain in thinned:
         if name in recipes:
             take = turn[name] = (turn.get(name, -1) + 1) % recipes[name].takes
-            put(f"{name}:new{take}", stack(name, take))
-            new.append([round(t, 4), f"{name}:new{take}", round(pitch, 4), round(gain * down, 4)])
-        elif old is not None:
-            new.append(now[-1][:3] + [round(gain * down, 4)])
+            clip = f"{name}:new{take}"
+            put(clip, stack(name, take))
+        elif before(name) is not None:
+            clip = name + ":now"
+        else:
+            continue
+        new.append([round(t, 4), clip, round(pitch, 4), round(gain * down, 4)])
     return now, new
 
 
 cards, scenes, layered = [], {}, args.layers.split(",")
 for name in args.names:
     if name in SCENES:
-        now, new = both(sorted(SCENES[name]()))
+        now, new = both(asked(SCENES[name]()), heard(SCENES[name]()))
         scenes[name.replace("_", " ").capitalize()] = {"now": now, "new": new}
         continue
     p = recipes[name]
     assert name in GAME, f"{name} has no line in Sounds.luau"
     times = [(i * 0.5, name, r, 1) for i, r in enumerate((1, 0.97, 1.03, 0.985) if p.takes > 1 else (1, 1))]
-    now, new = both(times, 1)
+    now, new = both(times, times, 1)
     card = {"id": name, "name": about[name][0], "what": about[name][1], "old": bool(now), "g": 1, "rows": [now, new]}
     if name in layered:
         for i in range(1, len(STEPS)):

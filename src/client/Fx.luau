@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local SoundMix = require(Shared:WaitForChild("SoundMix"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 
 local Anim = require(script.Parent.Anim)
@@ -21,6 +22,9 @@ local Fx = {}
 local clips: { [string]: Sound } = {} -- by address
 local picks: { [string]: string } = table.clone(Sounds.Picks)
 local studio = RunService:IsStudio()
+local mix = SoundMix.new() -- what plays when many want to
+local takes: { [string]: { Sound } } = {} -- the polished files of a sound
+local turns: { [string]: number } = {}
 
 local KICK, MOST = 0.45, 0.5 -- studs of camera kick for a shake of 1, and the most one ever is
 local BACK = 0.14 -- seconds to settle: short, so it reads as a blow and not as a sway
@@ -60,6 +64,21 @@ local function versionOf(id: string): Sound?
 	return if address then clip(address) else nil
 end
 
+-- the polished take whose turn it is, or nil while the sound has none that can be heard
+local function takeOf(id: string): Sound?
+	local list = takes[id]
+	if not list or picks[id] ~= Sounds.Picks[id] then -- the picker in Studio is trying another version
+		return nil
+	end
+	for _ = 1, #list do
+		turns[id] = (turns[id] or 0) % #list + 1
+		if list[turns[id]].IsLoaded then
+			return list[turns[id]]
+		end
+	end
+	return nil
+end
+
 -- Blocks being set down somewhere in the world (a room building itself in): quiet, heard from where they
 -- land and gone with distance. A few voices and a gap between them, however many land, so it never turns
 -- into a rattle.
@@ -95,11 +114,12 @@ function Fx.block(position: Vector3)
 		voice = { part = part, sound = s, free = 0 }
 		table.insert(voices, voice)
 	end
-	local new = versionOf(BLOCK)
+	local polished = takeOf(BLOCK)
+	local new = polished or versionOf(BLOCK)
 	local old = Sounds.Clips[sound.old[1][1]]
 	voice.part.Position = position
 	voice.sound.SoundId = if new and new.IsLoaded then new.SoundId else old[1]
-	voice.sound.Volume = sound.volume * 0.3 * level
+	voice.sound.Volume = sound.volume * 0.3 * level * (if polished then Sounds.Lift else 1)
 	voice.sound.PlaybackSpeed = 1.15 + math.random() * 0.5 -- never the same knock twice in a row
 	voice.free, placed = now + 0.3, now
 	voice.sound:Play()
@@ -111,6 +131,21 @@ function Fx.init()
 	end
 	for id in picks do
 		versionOf(id)
+	end
+	local function polish(sound: Sounds.Sound)
+		local list = {}
+		for _, version in Sounds.takes(sound.id) do
+			table.insert(list, clip(Sounds.address(sound.id, version, studio) :: string))
+		end
+		takes[sound.id] = if #list > 0 then list else nil
+	end
+	for _, group in Sounds.Groups do
+		for _, sound in group.list do
+			polish(sound)
+		end
+	end
+	for _, sound in Sounds.Trip do
+		polish(sound)
 	end
 end
 
@@ -129,29 +164,40 @@ end
 -- `name` is from Shared/Sounds.luau. `pitch` 1 is as recorded, 2 twice as high. `step` is which note
 -- of a row this is.
 -- `loud` multiplies the sound's own volume: 0.3 is a third as loud, and one that quiet leaves the music
--- be. A sound with `under` plays twice, the second copy lower, which is the weight under a hit.
-function Fx.play(name: string, pitch: number?, step: number?, loud: number?)
+-- be. A sound with `under` plays twice, the second copy lower, which is the weight under a hit; a polished
+-- one has that in its file. False when it was left out, because it came too fast or too much is playing
+-- (Shared/SoundMix.luau): callers never limit sounds themselves.
+function Fx.play(name: string, pitch: number?, step: number?, loud: number?): boolean
 	local speed, louder = pitch or 1, loud or 1
 	local sound = Sounds.get(name)
 	if not sound then
 		warn(`[Fx] no sound called {name}`)
-		return
+		return false
 	end
+	local polished = takeOf(name)
+	local new = polished or versionOf(name)
+	local heard = new ~= nil and new.IsLoaded
+	if heard and sound.once and (step or 1) > 1 then
+		return false -- the first note played the whole row
+	end
+	local share = mix.ask(name, os.clock(), if heard and (new :: Sound).TimeLength > 0 then (new :: Sound).TimeLength / speed else 0.3)
+	if not share then
+		return false
+	end
+	louder *= share
 	local volume, under = sound.volume * louder, sound.under
-	if Settings.get("sound") > 0 and louder >= 0.5 then
+	if Settings.get("sound") > 0 and (loud or 1) >= 0.5 then
 		Music.heard(name) -- big ones push the music down
 	end
-	local new = versionOf(name)
-	if new and new.IsLoaded then
-		if not sound.once then
-			if under then
-				start(new.SoundId, volume * under[2], speed * under[1])
-			end
-			start(new.SoundId, volume, speed)
-		elseif (step or 1) == 1 then
-			start(new.SoundId, volume, 1)
+	if polished then
+		start(polished.SoundId, volume * Sounds.Lift, if sound.once then 1 else speed)
+		return true
+	elseif heard and new then
+		if under and not sound.once then
+			start(new.SoundId, volume * under[2], speed * under[1])
 		end
-		return
+		start(new.SoundId, volume, if sound.once then 1 else speed)
+		return true
 	end
 	local first = sound.old[1]
 	if under and first then
@@ -165,6 +211,7 @@ function Fx.play(name: string, pitch: number?, step: number?, loud: number?)
 			start(info[1], info[2] * louder, layer[2] * speed)
 		end
 	end
+	return true
 end
 
 -- bits flying off a toy; `count` is how hard the hit was
