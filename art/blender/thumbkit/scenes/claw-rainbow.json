@@ -1,0 +1,78 @@
+{
+ "about": "No words: the claw lifts a Rainbow toy, the only bright thing in the picture.",
+ "back": {
+  "kind": "arcade",
+  "stage": 4,
+  "spot": [
+   0,
+   14
+  ],
+  "toward": [
+   0,
+   -30
+  ],
+  "blur": 0.006,
+  "near": 0.72,
+  "tone": {
+   "color": [
+    80,
+    40,
+    230
+   ],
+   "amount": 0.85,
+   "level": 0.8
+  },
+  "edge": 0.35,
+  "glow": [
+   [
+    0.5,
+    0.3,
+    0.3,
+    [
+     255,
+     240,
+     200
+    ],
+    0.8
+   ]
+  ]
+ },
+ "light": "punchy",
+ "camera": {
+  "target": [
+   0,
+   0,
+   21
+  ],
+  "dist": 80,
+  "lens": 75,
+  "el": 2
+ },
+ "layers": {
+  "toy": [
+   {
+    "kind": "claw",
+    "at": [
+     0,
+     0,
+     28.6
+    ],
+    "size": 0.74
+   },
+   {
+    "kind": "toy",
+    "name": "milk_cat",
+    "paint": "rainbow",
+    "at": [
+     0,
+     0,
+     8.4
+    ],
+    "size": 1.12,
+    "turn": 0,
+    "lean": 0
+   }
+  ]
+ },
+ "lights": 0.75
+}

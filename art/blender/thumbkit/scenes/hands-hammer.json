@@ -1,0 +1,119 @@
+{
+ "about": "No words: your own hands raise the hammer over a green dino, just before it lands. Red hammer, green toy, orange room: three colors that cannot run together.",
+ "back": {
+  "kind": "arcade",
+  "stage": 4,
+  "spot": [
+   0,
+   14
+  ],
+  "toward": [
+   -6,
+   -30
+  ],
+  "blur": 0.006,
+  "near": 0.72,
+  "tone": {
+   "color": [
+    255,
+    150,
+    20
+   ],
+   "amount": 0.85,
+   "level": 1.1
+  },
+  "edge": 0.35,
+  "scale": 3,
+  "glow": [
+   [
+    0.42,
+    0.25,
+    0.36,
+    [
+     255,
+     240,
+     190
+    ],
+    0.7
+   ]
+  ]
+ },
+ "camera": {
+  "target": [
+   0,
+   0,
+   13.4
+  ],
+  "dist": 56,
+  "lens": 40,
+  "el": 15
+ },
+ "layers": {
+  "toy": [
+   {
+    "kind": "toy",
+    "name": "dozer_dino",
+    "at": [
+     -7,
+     8,
+     -1
+    ],
+    "size": 1.25,
+    "turn": 22
+   }
+  ],
+  "player": [
+   {
+    "kind": "hammer",
+    "at": [
+     3.6,
+     -3,
+     21.6
+    ],
+    "way": [
+     -0.72,
+     0.4,
+     0.56
+    ],
+    "size": 2.2,
+    "strike": [
+     -0.6,
+     0.1,
+     -0.8
+    ]
+   },
+   {
+    "kind": "hands",
+    "size": 3.0,
+    "arms": [
+     [
+      [
+       11.39,
+       -7.33,
+       15.54
+      ],
+      [
+       7.39,
+       -16.33,
+       3.54
+      ]
+     ],
+     [
+      [
+       14.57,
+       -9.1,
+       13.06
+      ],
+      [
+       21.57,
+       -17.1,
+       4.06
+      ]
+     ]
+    ]
+   }
+  ]
+ },
+ "light": "punchy",
+ "lights": 0.78
+}

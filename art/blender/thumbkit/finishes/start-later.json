@@ -1,0 +1,39 @@
+{
+ "look": {
+  "base": "none",
+  "contrast": 1.05,
+  "bloom": 0.2,
+  "sharpen": 40
+ },
+ "captions": [
+  {
+   "text": "START",
+   "style": "white",
+   "at": [
+    480,
+    140
+   ],
+   "size": 230,
+   "max_width": 720
+  },
+  {
+   "text": "LATER",
+   "at": [
+    1440,
+    140
+   ],
+   "size": 230,
+   "max_width": 720
+  }
+ ],
+ "sparks": [
+  {
+   "at": [
+    1760,
+    820
+   ],
+   "spread": 150,
+   "count": 7
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "look": {
+  "base": "punchy",
+  "bg_blur": 3,
+  "saturation": 1.1,
+  "contrast": 1.04,
+  "sharpen": 40
+ },
+ "sparks": [
+  {
+   "at": [
+    950,
+    330
+   ],
+   "spread": 160,
+   "count": 6
+  }
+ ]
+}
