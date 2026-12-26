@@ -20,6 +20,8 @@ Designing and generating breakable toys, and the random traits and sizes they ro
 - Two pieces one voxel apart still touch if they share a face anywhere: brims, ears and raised hands beside a head held up three heads at once. Keep a clear column between them.
 - Past Divine, colors decide the block count: a second tone in tilted or dithered patterns took toys over 900 blocks, flat bands did not.
 - Pale eyes or a dark body hide the face. Put ink eyes on a mid or light color, and nothing in front of them.
+- Build a figure bigger than about 5,000 voxels with `cut` between body and head as you go: a tail, sleeve or muzzle that reaches across the seam brings `biggest drop` to 0% without changing how it looks.
+- Neon on a pale toy washes out: give eyes and glows a mid tone behind them, and a colored body.
 
 ## Keepers
 
@@ -46,6 +48,10 @@ Toys a player buys once for coins and keeps. One stands on the pad while no won 
 | `art/source/toys.py` | Builds every toy; the first batch |
 | `art/source/toys_common_epic.py` | 32 Common to Epic toys |
 | `art/source/toys_high.py` | Legendary to Divine toys |
+| `art/source/toys_eternal.py` | The eight Eternal toys: brass clockwork |
+| `art/source/toys_paradox.py` | The eight Paradox toys |
+| `art/source/toys_infinite.py` | The eight Infinite toys |
+| `art/source/forever.py` | Shapes those share: color ropes, hearts, blossoms, single eyes, cuts |
 | `art/source/toys_beyond.py` | The first toys past Divine, being redrawn by rarity |
 | `art/source/toys_cosmic.py`, `art/source/toys_singularity.py` | The end-game pets of those two |
 | `art/source/fine.py` | Drawing helpers for toys past Divine |
