@@ -271,12 +271,22 @@ do
 	local set = (project.tree.Lighting and project.tree.Lighting["$properties"]) or {}
 	for _, name in {
 		"Ambient", "OutdoorAmbient", "ClockTime", "TimeOfDay", "Brightness", "GeographicLatitude",
-		"ExposureCompensation", "EnvironmentSpecularScale", "EnvironmentDiffuseScale",
+		"ExposureCompensation", "EnvironmentSpecularScale", "EnvironmentDiffuseScale", "ShadowSoftness", "ColorShift_Top", "ColorShift_Bottom",
 	} do
 		check(set[name] == nil, `only Lights sets the lighting numbers, not the project file: {name}`)
 	end
-	local sun = Lights.Looks[Lights.Look]
-	check(Lighting.Brightness == sun.Brightness and Lighting.ClockTime == sun.ClockTime, "the running arcade has Lights' numbers")
+	local LightLooks = load("LightLooks")
+	for key, value in LightLooks.current().light do
+		check(Lighting[key] == value, `the running arcade has the look's {key}`)
+	end
+	for name, look in LightLooks.Looks do
+		-- the sun rays need a sun at least 30 degrees up, and snow must not melt into the glow
+		check(look.light.ClockTime >= 10 and look.light.ClockTime <= 16 and look.bloom.Threshold >= 1.5, `{name} keeps the sun rays and the snow`)
+		for _, channel in { "R", "G", "B" } do
+			check(look.hall.tint[channel] > 0.9, `{name} leaves toy colors alone`)
+			check(look.light.Ambient[channel] <= look.light.OutdoorAmbient[channel], `{name} is not darker outdoors than in`)
+		end
+	end
 	local stray = Mock.Instance.new("BloomEffect", Lighting)
 	Lights.apply(Lighting)
 	local blooms, grades = 0, 0
@@ -298,11 +308,22 @@ do
 	check(math.abs(hall.R - room.R) + math.abs(hall.G - room.G) + math.abs(hall.B - room.B) > 0.05, "a room has its own mood")
 	local accents = Collection:GetTagged("MoodLight")
 	check(#accents > 0, "there are accent lights")
+	-- a faded-in mood is left alone, exactly on its numbers
+	tintAt(V.new(0, 3, 0))
+	check(grade.TintColor == LightLooks.current().hall.tint, "the mood arrives")
+	local rest = grade.Saturation
+	grade.Saturation = 0.9
+	Mock.step(1)
+	check(grade.Saturation == 0.9, "a settled mood sends nothing")
+	grade.Saturation = rest
 	local choices = Mock.require(client:FindFirstChild("Settings"))
 	for _, value in { 0, 1 } do
 		choices.set("mood", value)
 		Mock.step(0.3)
 		local follows = grade.Enabled == (value == 1)
+		local wants = LightLooks.current()
+		follows = follows and Lighting.DepthOfField.Enabled == (value == 1 and wants.depth ~= nil)
+		follows = follows and Lighting.ArcadeRays.Enabled == (value == 1 and wants.rays ~= nil)
 		for _, light in accents do
 			follows = follows and light.Enabled == (value == 1)
 		end

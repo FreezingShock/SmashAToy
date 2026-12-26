@@ -65,8 +65,7 @@
         "LightingStyle": "Realistic",
         "PrioritizeLightingQuality": true,
         "Technology": "ShadowMap",
-        "GlobalShadows": true,
-        "ShadowSoftness": 0.2
+        "GlobalShadows": true
       },
       "Sky": {
         "$className": "Sky",
@@ -98,15 +97,6 @@
           "SunAngularSize": 21,
           "MoonAngularSize": 11,
           "StarCount": 3000
-        }
-      },
-      "DepthOfField": {
-        "$className": "DepthOfFieldEffect",
-        "$properties": {
-          "FarIntensity": 0.1,
-          "FocusDistance": 0.05,
-          "InFocusRadius": 30,
-          "NearIntensity": 0.75
         }
       }
     }

@@ -92,6 +92,12 @@ run(server, "win", {})
 run(server, "goto", "pad")
 run(server, "goto", "hall")
 
+run(client, "light", { look = "golden", light = { Brightness = 2.1 } })
+local lighting = Mock.game:GetService("Lighting")
+check(lighting.Brightness == 2.1 and lighting.ArcadeRays.Enabled, "a look can be tried on, with a number changed")
+run(client, "light", "before")
+check(lighting.ArcadeRays.Enabled == false and lighting.DepthOfField.Enabled, "and changed for another")
+
 run(client, "open", "upgrades")
 check(game.findButton("^ GEAR"), "a window opens by name")
 check(string.find(run(client, "where", "GEAR"), "@", 1, true), "buttons can be found on screen")

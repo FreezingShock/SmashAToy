@@ -12,6 +12,9 @@ Nate liked this look; match it.
 ## Light
 
 - Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
+- Every number is in `shared/LightLooks`, as whole looks: `usual` (Nate's bright one) and the winter ones. `LightLooks.Winter` names the one in use. Compare on one screen in Studio, client side, any number changed: `Kit.run({ { "light", { look = "golden", light = { Brightness = 2.4 } } } })`.
+- Phones and low graphics levels drop bloom, blur and sun glare. `Ambient` and `Brightness` alone must leave a scene readable.
+- Contrast above about 0.1 crushes the walls and roof to black.
 - Sun rays: [sunlight](sunlight.md).
 - Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`.
 - Previews draw no light but sun rays: judge brightness in Studio photos.
