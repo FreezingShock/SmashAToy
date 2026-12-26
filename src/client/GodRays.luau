@@ -41,6 +41,7 @@ local look: Sunlight.Look
 local shafts: LightLooks.Shafts = LightLooks.current().shafts
 local units: { [string]: Unit } = {}
 local direction, daylight = Vector3.new(0, -1, 0), 0 -- the way sunlight travels, and how strong
+local hourly = 1 -- how much of the light this time of day leaves (client/DayNight)
 local measured = Vector3.zero -- toward the sun, when the light was last laid out
 local waited, clock, looked = STEP, 0, -1 -- `looked` counts down to the next search for skylights
 local filled = "" -- the Look the other attributes were last set from
@@ -254,6 +255,10 @@ function GodRays.wear(new: LightLooks.Shafts)
 	clear()
 end
 
+function GodRays.day(much: number)
+	hourly = much
+end
+
 -- how far the camera is from a ray, so one it stands in does not fill the screen
 local function away(eye: Vector3, ray: Sunlight.Ray): number
 	local along = ray.to - ray.from
@@ -306,10 +311,10 @@ function GodRays.update(dt: number)
 			if ray.haze then
 				-- the air clears round you, so you see through the light you stand in
 				local near = math.clamp((distance - 1) / 16, 0, 1)
-				glow(one, math.min(1, AIR * thin * ray.haze * look.wide * open * near * facing * daylight))
+				glow(one, math.min(1, AIR * thin * ray.haze * look.wide * open * near * facing * daylight * hourly))
 			else
 				local near = if far and i % 2 == 0 then 0 else math.clamp(distance / 6, 0, 1)
-				glow(one, math.min(1, 0.75 * look.strength * open * near * facing * daylight))
+				glow(one, math.min(1, 0.75 * look.strength * open * near * facing * daylight * hourly))
 			end
 			if math.abs(one.goal - one.reach) > 0.05 then
 				one.reach += (one.goal - one.reach) * 0.5

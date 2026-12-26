@@ -12,6 +12,7 @@ local Ablate = require(script.Parent.Ablate)
 local Anim = require(script.Parent.Anim)
 local CamTrace = require(script.Parent.CamTrace)
 local Film = require(script.Parent.Film)
+local DayNight = require(script.Parent.DayNight)
 local Highlighter = require(script.Parent.Highlighter)
 local Hud = require(script.Parent.Hud)
 local LightTry = require(script.Parent.LightTry)
@@ -36,7 +37,7 @@ local commands: { [string]: (any) -> any } = {}
 
 function commands.help()
 	return "open NAME or {name=,tab=,item=} (shop, upgrades, machine, book, items, settings, bags; a wrong tab lists the right ones), close, title, windows, "
-		.. "shot {view=pad|claw|1..n} or {from=,at=,fov=}, cut=HEIGHT hides what is above, free, hud true|false, light LOOK or {look=,light={},hall={},air={},bloom={},depth={},rays={},shafts={},paint={},lamps=}, "
+		.. "shot {view=pad|claw|1..n} or {from=,at=,fov=}, cut=HEIGHT hides what is above, free, hud true|false, light LOOK or {look=,light={},hall={},air={},bloom={},depth={},rays={},shafts={},paint={},lamps=}, sky (what is up) or {back=TIME,front=TIME,alpha=} or false, "
 		.. "phone [id|false] (Kit.run does this one itself), where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}, ablate {seconds=,rounds=,only={},hold=}, frames {name=,hide={}}, closing {name=,without={}}, outlines true|false, hudparts {depth=,seconds=}, camtrace start|stop|{from=,count=}, cost {seconds=}"
 end
 
@@ -275,6 +276,7 @@ function commands.shot(info: any)
 end
 
 commands.light = LightTry.on
+commands.sky = DayNight.try
 
 function commands.free()
 	uncut()

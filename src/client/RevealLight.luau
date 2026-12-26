@@ -66,6 +66,7 @@ end
 
 function RevealLight.on(name: string?)
 	RevealLight.off()
+	Atmosphere.lend(true)
 	local scene = RevealLight.Scenes[name or "reveal"]
 	local l = Lighting :: any
 	local before = {}
@@ -124,6 +125,7 @@ function RevealLight.off(keepGlow: boolean?)
 	end
 	table.clear(made)
 	Atmosphere.hold(false)
+	Atmosphere.lend(false)
 end
 
 return RevealLight
