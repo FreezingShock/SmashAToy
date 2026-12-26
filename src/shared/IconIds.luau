@@ -14,5 +14,5 @@ return {
 	108449278690411, -- icons_11.png: the 8 traits of 2026-12-22
 	128461943125872, -- icons_12.png: bags 12 to 17 and the three special ones
 	134717834525595, -- icons_13.png: Snowcapped
-	0, -- icons_14.png: Sell Instantly
+	95794327456373, -- icons_14.png: Sell Instantly
 }
