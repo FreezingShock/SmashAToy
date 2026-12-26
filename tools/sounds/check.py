@@ -7,7 +7,7 @@ Limits come from the seven sounds Nate approved and the earlier rounds they turn
 import sys, warnings
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from polish import GAME, QUIET, SCENES, SR, before, core, fall, fast, load, loud, mix, stack
+from polish import QUIET, SCENES, SR, before, core, fall, fast, heard, load, loud, mix, stack
 warnings.filterwarnings("ignore")
 try:
     from mosqito.sq_metrics import loudness_zwtv, sharpness_din_from_loudness
@@ -94,12 +94,13 @@ def play(events, now=False):
 
 
 def scene(name):
-    events = SCENES[name]()
+    wanted = SCENES[name]()
+    events = heard(wanted)
     x = play(events)
     e = env(x, 30)
     busiest = max(sum(t <= at < t + 1 for t, *_ in events) for at in (t for t, *_ in events))
-    text = f"scene {name}: {len(events)} sounds, at most {busiest} in a second, loudest {loud(x, 0.4):.1f} dB, harsh {share(x, 2000, 5500):.1f}%, peak {np.abs(x).max():.2f}, quietest quarter {20 * np.log10(np.percentile(e, 25) / e.max() + 1e-9):.0f} dB down{sones(x)}"
-    return text + ("\n  LOOK: hectic" if busiest > 12 else "") + ("\n  LOOK: clips" if np.abs(x).max() > 0.95 else "")
+    text = f"scene {name}: {len(events)} of {len(wanted)} sounds, at most {busiest} in a second, loudest {loud(x, 0.4):.1f} dB, harsh {share(x, 2000, 5500):.1f}%, peak {np.abs(x).max():.2f}, quietest quarter {20 * np.log10(np.percentile(e, 25) / e.max() + 1e-9):.0f} dB down{sones(x)}"
+    return text + ("\n  LOOK: hectic" if busiest > 15 else "") + ("\n  LOOK: clips" if np.abs(x).max() > 0.95 else "")
 
 
 def job(name): return scene(name) if name in SCENES else sound(name)

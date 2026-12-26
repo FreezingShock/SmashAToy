@@ -4,9 +4,20 @@ Every sound is a line in `src/shared/Sounds.luau`: an id, what is happening, wha
 
 Each sound has four new versions, all drawn by `tools/sounds/make.py` from sines and noise, so they are ours: A Arcade (chip beeps), B Toybox (wood, plastic, mallets), C Punchy (deep, clean), D Silly (rubber, slides). The files are `art/sounds/<id>_<style>.ogg`.
 
-A sound with no pick, or whose file did not load, plays `old`. So nothing changes for players until a version is picked and uploaded.
+A sound with polished takes in `SoundIds` plays those in turn. Without them it plays its pick, and with no pick, or while the file has not loaded, `old`. So nothing changes for players until something is uploaded.
 
 A sound with `under = { pitch, loudness }` plays twice, the second copy lower: the weight under a hit. It works on the old sound and the picked one. `Fx.hit` (a blow on a toy) and `Fx.finish` (the last one) layer the sounds.
+
+## Many at once
+
+`src/shared/SoundMix.luau` decides what is heard when many sounds want to play; `Fx.play` asks it every time and returns false for one it leaves out. So call `Fx.play` for everything that happens and add no limit of your own.
+
+- Every sound is a kind: `big` (rare, hushes the small ones), `hit`, `reward`, `machine`, `tick` (comes in rows) or `tap` (a button). It follows from its group in `Sounds.luau`; the exceptions are lines in `SoundMix.Kinds`. A new sound that comes in rows needs its line there.
+- Only ticks are left out: too fast, too many, or in a crowd. A blow, a button or a machine's sound just plays softer.
+- A row gets quieter as it goes, and is fresh again after a short rest.
+- A row that climbs takes its next step only when `Fx.play` returned true, or the climb races ahead of what is heard.
+
+The Sound effects setting starts at 50%, the volume Nate liked (2026-12-26). At 100% it is about as loud as before.
 
 ## Polished sounds
 
@@ -27,7 +38,7 @@ Needs `pip install numpy scipy mosqito` (the last two only add loudness as an ea
 2. **Levels.** Body 9 to 13 dB under the core, texture 12 to 18, tail 11 to 14. `rise` 4 to 7 ms for a knock or note, 12 for air. `trim` makes it louder or softer than it was: frequent small things -1 to -2, rare big ones 0 to +2.
 3. **A new action.** Add its line to `Sounds.luau` with `old = {}`, give the recipe a `core=lambda s: s.hit(...)` in make.py's instruments and a `style`: `"B"` wood or `"C"` punchy, never chip or silly.
 4. **Check.** `python3 tools/sounds/check.py <ids>`: no `LOOK` lines. "No longer the sound Nate likes" means turn layers down, not explain it away.
-5. **Scene.** Write the busiest real moment of your area in `SCENES`, as the game plays it, with the approved sounds around yours. Nobody gets past about 12 sounds in a second.
+5. **Scene.** Write the busiest real moment of your area in `SCENES`: every sound the game asks for, with the approved sounds around yours. The check and the page thin it out with the game's own `SoundMix` (needs `lune`), and at most 15 a second should be left.
 6. **Listen.** `python3 tools/sounds/listen.py <folder> "<title>" <ids and scenes> --layers <the two hardest>`, then publish the three files. Nate judges by ear; the numbers only catch faults.
 7. **Files.** `python3 tools/sounds/polish.py <ids>`, commit, and upload only what Nate liked, by [the upload run](../guides/uploading.md). `SoundIds` and how sounds are played belong to the effects area.
 
