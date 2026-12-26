@@ -62,7 +62,7 @@ local state = {
 	bag = 1, bags = 1, stash = {}, stashMax = Rules.StashMax, tools = data.tools, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = data.toolLevels, settings = {}, won = { [toy.id] = 1 }, seen = { claw = true }, claimed = {},
 	grabs = 3, plot = 1, expansion = 0, workers = {}, crew = {}, workerRoom = 0, workerTickets = 0, workerSince = 0, workerRolls = 0, loose = 0, playing = false, sold = 3,
 	toy = { id = toy.id, name = toy.name, number = 1, power = power, mult = 1, rarity = toy.rarity, left = 820, total = 1000 },
-	keepers = {}, store = { boosts = {}, full = {}, charges = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, tier = 1 },
+	keepers = {}, instant = { on = false }, offered = { sell_instantly = true }, store = { boosts = {}, full = {}, charges = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, tier = 1 },
 }
 local actions = { send = function() end, equip = function() end, held = function()
 	return "hammer"
@@ -92,6 +92,8 @@ local offers = {
 	kit = { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." },
 	nuke = { id = "mini_nuke", title = "THAT'S A BIG ONE!", line = "Blow up the whole toy and keep the parts." },
 	pass = { id = "double_coins", title = "YOU SELL A LOT!", line = "That's 10 sales this visit already." },
+	bang = { id = "big_bang", title = "BIG ONE!", line = "Everything at once." },
+	vip = { id = "vip", title = "LOOKING GOOD!", line = "Be a VIP Smasher." },
 	anywhere = { id = "roll_anywhere", title = "ROLL FROM ANYWHERE", line = "No walking back: press PLAY wherever you are and it starts.",
 		free = "Or walk there for free: just follow the arrow.", note = "Yours forever. Each play still costs what it did.",
 		works = { { icon = "claw_common", name = "CLAW" }, { icon = "capsule", name = "TOY DROP" }, { icon = "fuse", name = "TOY CANNON" },

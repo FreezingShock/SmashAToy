@@ -1,4 +1,4 @@
--- YOU GET on an item's page: a ribbon, then a tile for each thing, the picture big, the amount the loudest
+-- YOU GET on an item's page and on a pop-up deal's whole screen: a ribbon, then a tile for each thing, the picture big, the amount the loudest
 -- words on it and a few small ones on the bar under it. How long it lasts is said once, on the ribbon.
 local Anim = require(script.Parent.Anim)
 local BookParts = require(script.Parent.BookParts)
@@ -30,6 +30,52 @@ local function line(parent: Instance, name: string, position: UDim2, size: UDim2
 	return label
 end
 
+-- "The whole toy" over two lines is twice as big in a narrow tile: broken at the space that leaves the longer
+-- line shortest
+local function stack(text: string): string
+	if utf8.len(text) :: number <= 6 then
+		return text
+	end
+	local best, longest = text, math.huge
+	for at in string.gmatch(text, "() ") do
+		local first, second = string.sub(text, 1, (at :: any) - 1), string.sub(text, (at :: any) + 1)
+		local long = math.max(#first, #second)
+		if long < longest then
+			best, longest = first .. "\n" .. second, long
+		end
+	end
+	return best
+end
+
+-- words that are levelled with the same words on the other tiles, and the room they have
+type Words = { label: TextLabel, width: number, height: number }
+
+-- One size for all of them: the largest at which the longest still fits its own box. `advance` is how wide the
+-- font's letters are next to their size; `value` is for the amounts' font, which Ui.value sizes and sits.
+local function level(list: { Words }, advance: number, value: boolean?): number
+	local size = math.huge
+	for _, words in list do
+		local lines = string.split(words.label.Text, "\n")
+		local long = 0
+		for _, one in lines do
+			long = math.max(long, utf8.len(one) :: number)
+		end
+		size = math.min(size, if #lines > 1 then words.height * 0.48 else words.height, words.width / (long * advance))
+	end
+	for _, words in list do
+		local label = words.label
+		label.TextScaled, label.TextWrapped = false, false;
+		(label:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint):Destroy()
+		if value then
+			Ui.value(label, math.max(8, math.floor(size)))
+		else
+			label.TextSize = math.max(8, math.floor(size))
+		end
+		label.LineHeight = 0.85
+	end
+	return math.floor(size)
+end
+
 -- the heading: the words, a gold rule out to the right, and the tag at its end
 local function ribbon(holder: Frame, width: number, height: number, text: string, info: BookParts.Benefit?)
 	local block = if height < 24 then 2 else 3
@@ -59,12 +105,12 @@ end
 
 -- One tile. A tall one stacks picture, amount and words; a wide one puts the picture at the left, and one that
 -- is `alone` centers the two as a group, bigger.
-local function tile(parent: Instance, x: number, y: number, width: number, height: number, info: BookParts.Benefit, alone: boolean, shine: Shine.Group, order: number): Frame
+local function tile(parent: Instance, x: number, y: number, width: number, height: number, info: BookParts.Benefit, alone: boolean, shine: Shine.Group, order: number, amounts: { Words }, names: { Words }): Frame
 	local face = Theme.Faces[info.hue]
 	local hue = face[1]
 	local small = height < 80
 	local block = if small then 2 else 3
-	local tall = height >= 130 or width < height * 1.5
+	local tall = height >= 130 or width < height * 2
 	local caption = math.clamp(math.floor(height * (if tall then 0.2 else 0.3)), 13, if tall then 34 else 40)
 	local panel = BookParts.panel({ Name = "Benefit_" .. info.label, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(width, height), ZIndex = 3, Parent = parent },
 		hue, hue:Lerp(C.ink, 0.74), caption, block)
@@ -81,12 +127,13 @@ local function tile(parent: Instance, x: number, y: number, width: number, heigh
 		local amount = math.clamp(math.floor(body * 0.8), 22, 120)
 		iconSize = math.floor(math.min(body * 0.9, width * 0.32))
 		local gap = block * 5
-		local words = math.min(width - edge * 2 - iconSize - gap * 3, math.ceil(#info.value * amount * 0.45))
+		local words = math.min(width - edge * 2 - iconSize - gap * 3, math.ceil(#info.value * amount * 0.55))
 		local left = (width - iconSize - gap - words) // 2
 		iconAt = UDim2.fromOffset(left, edge + (body - iconSize) // 2)
 		amountAt, amountArea = UDim2.fromOffset(left + iconSize + gap, edge + (body - amount) // 2), UDim2.fromOffset(words, amount)
 	elseif tall then
-		local amount = math.clamp(math.floor(body * 0.42), 18, 86)
+		local two = string.find(stack(info.value), "\n") ~= nil
+		local amount = math.clamp(math.floor(body * (if two then 0.55 else 0.42)), 18, if two then 112 else 86)
 		iconSize = math.floor(math.min(body - amount * 0.82, width * 0.82))
 		local used = iconSize + math.floor(amount * 0.82)
 		local top = edge + math.max(0, (body - used) // 2)
@@ -108,10 +155,12 @@ local function tile(parent: Instance, x: number, y: number, width: number, heigh
 	local picture = Icons.new(info.icon, iconSize, root)
 	picture.Position, picture.ZIndex = iconAt, 4
 
-	local value = line(root, "Value", amountAt, amountArea, Theme.Fonts.value, Ui.valueSize(math.floor(amountArea.Y.Offset / 1.05)), C.text, info.value)
+	local value = line(root, "Value", amountAt, amountArea, Theme.Fonts.value, amountArea.Y.Offset, C.text, if tall and not alone then stack(info.value) else info.value)
+	table.insert(amounts, { label = value, width = amountArea.X.Offset, height = math.floor(amountArea.Y.Offset * 0.82) })
 	Theme.gradient(value, { C.text, C.text, face[2] })
-	line(root, "Name", UDim2.new(0, edge + block, 1, -edge - caption + block // 2), UDim2.new(1, -(edge + block) * 2, 0, caption - block), Theme.Fonts.button,
+	local name = line(root, "Name", UDim2.new(0, edge + block, 1, -edge - caption + block // 2), UDim2.new(1, -(edge + block) * 2, 0, caption - block), Theme.Fonts.button,
 		math.floor(caption * 0.82), face[2], string.upper(info.label))
+	table.insert(names, { label = name, width = width - (edge + block) * 2, height = math.floor(caption * 0.82) })
 
 	shine.glint(root, { every = 4.2, delay = order * 0.25, zIndex = 5, strength = 0.35 })
 	if not small and width > 200 then
@@ -149,11 +198,18 @@ function Loot.draw(parent: Instance, y: number, width: number, space: number, he
 	local height = math.min(tallest, (space - top - gap * (rows - 1)) // rows)
 	local each = (width - gap * (across - 1)) // across
 	local tiles: { GuiObject } = {}
+	local amounts: { Words }, names: { Words } = {}, {}
 	for i, info in things do
 		local column, row = (i - 1) % across, (i - 1) // across
 		local wide = if i == count then width - column * (each + gap) else each
-		table.insert(tiles, tile(holder, column * (each + gap), top + row * (height + gap), wide, height, info, count == 1, shine, i))
+		table.insert(tiles, tile(holder, column * (each + gap), top + row * (height + gap), wide, height, info, count == 1, shine, i, amounts, names))
 	end
+	local amount = level(amounts, 0.66, true)
+	-- the words under an amount stay well under it
+	for _, words in names do
+		words.height = math.min(words.height, math.max(11, math.floor(amount * Theme.Value.size * 0.55)))
+	end
+	level(names, 0.47)
 	Anim.stagger(tiles, { delay = 0.1 })
 	local taken = top + rows * (height + gap) - gap
 	holder.Size = UDim2.fromOffset(width, taken)

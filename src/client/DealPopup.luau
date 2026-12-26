@@ -12,6 +12,7 @@ local Anim = require(script.Parent.Anim)
 local BookParts = require(script.Parent.BookParts)
 local DealCard = require(script.Parent.DealCard)
 local Icons = require(script.Parent.Icons)
+local Loot = require(script.Parent.Loot)
 local Prices = require(script.Parent.Prices)
 local Shine = require(script.Parent.Shine)
 local Struck = require(script.Parent.Struck)
@@ -132,12 +133,9 @@ function DealPopup.new(parent: Instance, compact: boolean, state: any, now: numb
 		Anim.stagger(tiles, { delay = 0.15 })
 		words(card, "Note", UDim2.fromOffset(left, y + look.art - lineTall), UDim2.fromOffset(room, lineTall), look.line - 3, C.soft, Theme.Fonts.body, offer.note or "")
 	else
-		-- a benefit panel's words have a fixed size, so the whole panel is enlarged: on a big screen, and when it is alone
-		local grow = (if compact then 1 else 1.2) * (if #inside == 1 then 1.6 else 1)
-		local across = if #inside > 3 then 2 else 1
-		local list = Ui.clear({ Name = "Inside", Position = UDim2.fromOffset(left, y), Size = UDim2.fromOffset(room / grow, look.art / grow), ZIndex = 3, Parent = card })
-		Ui.make("UIScale", { Scale = grow, Parent = list })
-		DealCard.panels(inside, list, 0, 0, math.floor(room / grow), DealCard.fill(math.floor(look.art / grow), math.ceil(#inside / across)), across)
+		local holder = Ui.clear({ Name = "Inside", Position = UDim2.fromOffset(left, y), Size = UDim2.fromOffset(room, look.art), ZIndex = 3, Parent = card })
+		local heading = if #(DealCard.contents(item, view)) > 0 then "YOU GET" else "WHAT IT DOES"
+		Loot.draw(holder, 0, room, look.art, heading, inside, compact)
 	end
 	y += look.art
 
