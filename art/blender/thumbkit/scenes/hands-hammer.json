@@ -1,5 +1,5 @@
 {
- "about": "No words: your own hands raise the hammer over a green dino, just before it lands. Red hammer, green toy, orange room: three colors that cannot run together.",
+ "about": "No words: your own hands raise the hammer over a Galaxy Magma Rex, just before it lands. Red hammer, purple toy, green room: three colors that cannot run together.",
  "back": {
   "kind": "arcade",
   "stage": 4,
@@ -15,12 +15,12 @@
   "near": 0.72,
   "tone": {
    "color": [
-    255,
-    150,
+    70,
+    225,
     20
    ],
-   "amount": 0.85,
-   "level": 1.23
+   "amount": 0.97,
+   "level": 1.2
   },
   "edge": 0.35,
   "scale": 3,
@@ -30,9 +30,9 @@
     0.25,
     0.36,
     [
+     230,
      255,
-     240,
-     190
+     170
     ],
     0.7
    ]
@@ -52,14 +52,20 @@
   "toy": [
    {
     "kind": "toy",
-    "name": "dozer_dino",
+    "name": "magma_rex",
     "at": [
-     -7,
+     -9.4,
      8,
      -1
     ],
-    "size": 1.25,
-    "turn": 22
+    "size": 1.12,
+    "turn": 26,
+    "paint": "galaxy",
+    "light_eyes": [
+     150,
+     255,
+     250
+    ]
    }
   ],
   "player": [

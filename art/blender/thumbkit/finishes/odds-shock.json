@@ -22,21 +22,32 @@
  "glow": {
   "around": "object",
   "color": [
-   255,
-   240,
-   140
+   140,
+   0,
+   255
   ],
-  "width": 26,
-  "soft": 44
+  "width": 52,
+  "soft": 26,
+  "strength": 1.3
  },
  "sparks": [
   {
    "at": [
-    1500,
-    760
+    1470,
+    640
    ],
-   "spread": 400,
-   "count": 5
+   "spread": 420,
+   "count": 9
   }
- ]
+ ],
+ "outlines": {
+  "object": {
+   "color": [
+    222,
+    84,
+    255
+   ],
+   "width": 26
+  }
+ }
 }

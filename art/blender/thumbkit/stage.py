@@ -120,14 +120,43 @@ def worker(spec):
 
 def coat(item):
     """A trait's paint for a toy, with its eyes left dark and white so the face still reads.
+    `light_eyes` = the color its eyes glow in, for a dark coat such as galaxy; the toy's own whites stay too.
     `ramp` = [dark, middle, light] repaints the coat by brightness, for a deeper gold than the daylight washes out."""
     paint = sf.props()["toys"][f'{item["name"]}:{item["paint"]}']
     d = json.load(open(os.path.join(REPO, "src", "shared", "Toys", item["name"] + ".json")))
-    eyes = set()
+    eyes, dark = set(), set()
     for x, y, z, bw, bh, bd, c in d["blocks"]:
-        if max(d["palette"][c - 1]["color"]) < 90:
-            eyes.update(f"{i},{j},{k}" for i in range(x, x + bw) for j in range(y, y + bh) for k in range(z, z + bd))
+        tint = d["palette"][c - 1]["color"]
+        if max(tint) < 90 or item.get("light_eyes") and min(tint) > 215:
+            cells = {f"{i},{j},{k}" for i in range(x, x + bw) for j in range(y, y + bh) for k in range(z, z + bd)}
+            eyes |= cells
+            if max(tint) < 90:
+                dark |= cells
     paint = {k: v for k, v in paint.items() if k not in eyes}
+    if item.get("light_eyes"):  # glowing eyes, deep darks and fewer pale specks, so the face reads out of a busy coat
+        cells = {tuple(map(int, k.split(","))) for k in dark}
+        patches = []
+        while cells:  # touching dark voxels; the small patches are the eyes, the large ones a base or a hood
+            patch, edge = set(), [cells.pop()]
+            while edge:
+                x, y, z = edge.pop()
+                patch.add((x, y, z))
+                for n in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)):
+                    if n in cells:
+                        cells.remove(n)
+                        edge.append(n)
+            patches.append(patch)
+        near = set()
+        for patch in patches:
+            eye = len(patch) <= 24
+            paint.update({f"{x},{y},{z}": [*(item["light_eyes"] if eye else (7, 6, 16)), "Neon" if eye else "SmoothPlastic"] for x, y, z in patch})
+            if eye:
+                near.update(f"{x + i},{y + j},{z + k}" for x, y, z in patch for i in range(-3, 4) for j in range(-3, 4) for k in (-1, 0, 1))
+        calm = [v for k, v in paint.items() if k not in dark and min(v[:3]) < 120]
+        for k in paint.keys() - dark:
+            n = sum(map(ord, k)) * 7 + ord(k[0])
+            if min(paint[k][:3]) > 150 and (k in near or n % 2):
+                paint[k] = calm[n % len(calm)]
     if item.get("ramp"):
         light = {k: .3 * v[0] + .59 * v[1] + .11 * v[2] for k, v in paint.items()}
         low, high = min(light.values()), max(light.values())

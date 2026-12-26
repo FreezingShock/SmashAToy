@@ -1,5 +1,5 @@
 {
- "about": "SMASH: the hammer in the player's hands, the toy bursting from the hit.",
+ "about": "SMASH: the hammer in the player's hands, a Galaxy Magma Rex bursting from the hit.",
  "back": {
   "kind": "arcade",
   "stage": 4,
@@ -15,12 +15,12 @@
   "near": 0.72,
   "tone": {
    "color": [
-    190,
-    50,
-    235
+    255,
+    150,
+    30
    ],
-   "amount": 0.85,
-   "level": 1.12
+   "amount": 0.95,
+   "level": 1.3
   },
   "edge": 0.35,
   "glow": [
@@ -30,8 +30,8 @@
     0.34,
     [
      255,
-     150,
-     240
+     245,
+     190
     ],
     0.7
    ]
@@ -59,13 +59,13 @@
   "toy": [
    {
     "kind": "broken",
-    "name": "dozer_dino",
+    "name": "magma_rex",
     "at": [
      10.6,
      0,
      -1
     ],
-    "size": 1.1,
+    "size": 0.92,
     "turn": -14,
     "hit": [
      -6.6,
@@ -92,30 +92,36 @@
       18,
       -8
      ]
+    ],
+    "paint": "galaxy",
+    "light_eyes": [
+     150,
+     255,
+     250
     ]
    },
    {
     "kind": "crumbs",
     "colors": [
      [
-      72,
-      210,
-      72
+      120,
+      40,
+      220
      ],
      [
-      190,
-      245,
-      90
+      230,
+      60,
+      200
      ],
      [
-      255,
-      140,
-      40
+      50,
+      90,
+      240
      ],
      [
-      255,
-      214,
-      60
+      230,
+      200,
+      255
      ]
     ],
     "spots": [

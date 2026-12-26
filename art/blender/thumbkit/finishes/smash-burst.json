@@ -37,11 +37,32 @@
  "sparks": [
   {
    "at": [
-    1240,
-    420
+    1330,
+    640
    ],
-   "spread": 170,
-   "count": 5
+   "spread": 240,
+   "count": 7
   }
- ]
+ ],
+ "outlines": {
+  "object": {
+   "color": [
+    222,
+    84,
+    255
+   ],
+   "width": 26
+  }
+ },
+ "glow": {
+  "around": "object",
+  "color": [
+   140,
+   0,
+   255
+  ],
+  "width": 52,
+  "soft": 26,
+  "strength": 1.3
+ }
 }
