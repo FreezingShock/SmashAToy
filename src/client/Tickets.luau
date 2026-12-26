@@ -110,7 +110,7 @@ local function drawChips()
 end
 
 -- a new one for a new screen build
-function Tickets.make(parent: Instance, newLayout: HudLayout.Layout, over: Instance)
+function Tickets.make(parent: Instance, newLayout: HudLayout.Layout, over: Instance, open: () -> ())
 	layout, layer = newLayout, over
 	for _, one in flying do
 		one.icon:Destroy()
@@ -129,12 +129,12 @@ function Tickets.make(parent: Instance, newLayout: HudLayout.Layout, over: Insta
 	local column = Ui.clear({ Name = "Counts", AnchorPoint = Vector2.new(1, 0), ZIndex = 4,
 		Position = UDim2.new(1, -corner.right, 0, spot.top), Size = UDim2.fromOffset(spot.width, spot.height), Parent = parent })
 	box = column
-	local one = CountRow.new(column, "Tickets", "TICKETS", "ticket", Theme.Faces.yellow, spot.width, spot.height)
+	local one = CountRow.new(column, "Tickets", "TICKETS", "ticket", Theme.Faces.yellow, spot.width, spot.height, open)
 	local frame = one.root
 	picture, glint, count, clock = one.picture, one.glint, one.count, one.note
 	Tooltip.attach(frame, function()
 		return Tips.ticket(left - (os.clock() - stamped))
-	end, { side = "left", tap = true })
+	end, { side = "left" })
 	paint()
 	drawChips()
 end

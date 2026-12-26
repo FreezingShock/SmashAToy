@@ -19,11 +19,13 @@ local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Store = require(Shared:WaitForChild("Store"))
+local Supplies = require(Shared:WaitForChild("Supplies"))
 local TicketModels = require(Shared:WaitForChild("Models"):WaitForChild("TicketModels"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModels"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Traits = require(Shared:WaitForChild("Traits"))
+local Workspace = game:GetService("Workspace")
 local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
 
 local Amount = require(script.Parent.Amount)
@@ -75,6 +77,7 @@ type Entry = {
 	word: string, -- spelled when it is put to use
 	main: Press,
 	extra: Press?,
+	more: Press?, -- beside `extra`, when there are three things to do
 }
 type Section = {
 	id: string,
@@ -485,44 +488,105 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 	return out
 end
 
--- tickets are things you hold: how many, what one does, and where more come from
-local function ticketEntries(state: any, actions: Panels.Actions): { Entry }
+-- Supplies are what the machines and the Worker Chute take: how many you have, what one does, and the
+-- shelf they are bought from with coins (shared/Supplies). ODDS shows the chances before a coin is spent.
+local SUPPLY = {
+	ticket = { model = "claw", color = rgb({ 255, 92, 190 }), about = "One free go at your newest claw machine, used when you press PLAY.", window = "machine" },
+	capsule = { model = "capsule", color = rgb({ 255, 176, 64 }), about = "One drop on Toy Drop, the peg board beside the claw.", window = "drop" },
+	fuse = { model = "fuse", color = rgb({ 235, 64, 84 }), about = "One round of the Toy Cannon.", window = "cannon" },
+	worker = { model = "worker", color = rgb({ 80, 232, 255 }), about = "One ride down the Worker Chute for a new worker.", window = "chute" },
+}
+
+local function clock(seconds: number): string
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+local function alsoFrom(state: any, id: string): string
+	if id == "ticket" then
+		local every = (state.ticketEvery or Economy.Tickets.every) / 60
+		return `every {math.floor(every * 10 + 0.5) / 10} min`
+	end
+	return if id == "capsule" then `every {Economy.Drop.every} toys` elseif id == "fuse" then "a frenzy" else "Cores"
+end
+
+local function supplyEntries(state: any, actions: Panels.Actions): { Entry }
 	local out: { Entry } = {}
-	local function add(id: string, name: string, icon: string, color: Color3, held: number, about: string, rows: { Row }, main: Press)
-		table.insert(rows, 1, { name = "You have", value = Ui.number(held) })
+	local now = Workspace:GetServerTimeNow()
+	local restricted = state.store ~= nil and state.store.restricted == true
+	local spend = Supplies.spendable(state, restricted)
+	for _, item in Supplies.List do
+		local look = SUPPLY[item.id]
+		local held = Supplies.held(state, item.id)
+		local open = Supplies.open(state, item.id)
+		local why = Supplies.blocked(state, item.id, now, spend)
+		local left = Supplies.left(state, item.id, now)
+		local price = Supplies.price(state, item.id)
+
+		local rows: { Row } = { { name = "You have", value = `{Ui.number(held)} of {Supplies.hold(item.id)}` } }
+		if open then
+			table.insert(rows, { name = "On the shelf", value = if left > 0 then `{left} left` else "SOLD OUT" })
+			table.insert(rows, { name = "Refills in", value = clock(Supplies.refillIn(now)) })
+		end
+		table.insert(rows, { name = "Also from", value = alsoFrom(state, item.id) })
+		if restricted and (state.paidCoins or 0) > 0 then
+			table.insert(rows, { name = "Buy with", value = "earned coins" })
+		end
+
+		local function missing()
+			actions.warn(item.missing .. " first.", { kind = "locked" })
+		end
+		-- looked at again when pressed: the shelf may have turned over since this was drawn
+		local function buy()
+			local at = Workspace:GetServerTimeNow()
+			local blocked = Supplies.blocked(state, item.id, at, Supplies.spendable(state, restricted))
+			if not blocked then
+				actions.send("buySupply", item.id)
+			elseif blocked == "coins" and state.coins < Supplies.price(state, item.id) then
+				actions.warn("You still need", { kind = "broke", amount = math.ceil(Supplies.price(state, item.id) - state.coins) })
+			elseif blocked == "coins" then
+				actions.warn("Only coins you earned by playing work here.", { kind = "locked" })
+			elseif blocked == "closed" then
+				missing()
+			elseif blocked == "full" then
+				actions.warn("You have enough of those. Use some first.", { kind = "locked" })
+			else
+				actions.warn("Sold out. The shelf fills again soon.", { kind = "locked" })
+			end
+		end
+		local main: Press
+		if why == nil or why == "coins" then
+			main = { label = "BUY 1", face = "lime", price = price, afford = why == nil, act = buy }
+		else
+			main = { label = if why == "closed" then "LOCKED" elseif why == "full" then "FULL" else "SOLD OUT", face = "grey",
+				icon = if why == "soldOut" then "timer" else "lock", act = buy }
+		end
+
+		local odds: Press = { label = "ODDS", face = "violet", act = function()
+			if open then
+				actions.open(look.window, if item.id == "worker" then { tab = "odds", item = "" } else nil)
+			else
+				missing()
+			end
+		end }
+		-- the claw is always there to play; the others once built
+		local play: Press = { label = "PLAY", face = if open or item.id == "ticket" then "cyan" else "grey", act = function()
+			if open or item.id == "ticket" then
+				actions.open(look.window)
+			else
+				missing()
+			end
+		end }
+
 		table.insert(out, {
-			key = id, name = name, about = about, icon = icon, color = color, light = color, note = `x{Ui.number(held)}`, used = false,
-			owned = held > 0, status = if held > 0 then `YOU HAVE {Ui.number(held)}` else "NONE RIGHT NOW", tags = {}, rows = rows,
-			look = id, style = "swirl", word = "",
+			key = item.id, name = item.name, about = if open then look.about else `{item.missing} to use these.`, icon = item.icon,
+			color = look.color, light = look.color, note = `x{Ui.number(held)}`, used = false, owned = held > 0,
+			status = `YOU HAVE {Ui.number(held)}`, tags = {}, rows = rows, look = item.id, style = "swirl", word = "",
 			parts = function()
-				return UpgradeShow.fit(UpgradeShow.fromSpecs(TicketModels.List[id]()))
+				return UpgradeShow.fit(UpgradeShow.fromSpecs(TicketModels.List[look.model]()))
 			end,
-			main = main,
+			main = main, extra = play, more = odds,
 		})
 	end
-	local close: Press = { label = "GOT IT", face = "cyan", icon = "check", act = actions.close }
-	-- PLAY opens a machine's window, with its odds, once the machine is built
-	local function play(build: string, window: string, icon: string): Press
-		return if Builds.has(state, build) then { label = "PLAY", face = "lime", icon = icon, act = function()
-			actions.open(window)
-		end } else close
-	end
-	local every = (state.ticketEvery or Economy.Tickets.every) / 60
-	add("claw", "Claw Ticket", "ticket", rgb({ 255, 92, 190 }), state.tickets or 0,
-		"One free play on your newest claw machine. It is used by itself when you press PLAY.",
-		{ { name = "One arrives every", value = `{math.floor(every * 10 + 0.5) / 10} min` }, { name = "Also from", value = "Cores" } },
-		{ label = "PLAY", face = "lime", icon = "claw", act = function()
-			actions.open("machine")
-		end })
-	add("capsule", "Drop Capsule", "capsule", rgb({ 255, 176, 64 }), state.capsules or 0,
-		"One go on Toy Drop, the peg board beside the claw.",
-		{ { name = "Comes from", value = `every {Economy.Drop.every} toys` } }, play("drop", "drop", "capsule"))
-	add("fuse", "Cannon Fuse", "fuse", rgb({ 235, 64, 84 }), state.fuses or 0,
-		"One round at the Toy Cannon, which you build later.",
-		{ { name = "Comes from", value = "a frenzy" } }, play("cannon", "cannon", "fuse"))
-	add("worker", "Worker Ticket", "worker_ticket", rgb({ 80, 232, 255 }), state.workerTickets or 0,
-		"One ride on the Worker Chute for a new worker.",
-		{ { name = "Comes from", value = "Cores" } }, play("chute", "chute", "worker_ticket"))
 	return out
 end
 
@@ -532,7 +596,7 @@ Inventory.Sections = {
 	end },
 	{ id = "bags", label = "BAGS", face = "orange", icon = "bag", list = bagEntries },
 	{ id = "tools", label = "TOOLS", face = "lime", icon = "hammer", list = toolEntries },
-	{ id = "tickets", label = "TICKETS", face = "yellow", icon = "ticket", list = ticketEntries },
+	{ id = "supplies", label = "SUPPLIES", face = "yellow", icon = "ticket", list = supplyEntries },
 } :: { Section }
 
 -- the pieces of the window -------------------------------------------------------------------
@@ -541,7 +605,7 @@ Inventory.Sections = {
 local ROW_ICONS = { ["Its Core"] = "core", ["Hits to smash"] = "hammer", Toughness = "power", ["Left to smash"] = "heart", ["Grip bonus"] = "brace",
 	["Ticket chance"] = "ticket", ["Sell bonus"] = "deal", ["Times won"] = "trophy", ["Full load"] = "coin", Bag = "level", Reach = "magnet", ["With magnet"] = "magnet",
 	["Per second"] = "speed", Level = "level", ["Hits for this toy"] = "toys", Recharge = "timer", ["Double hits"] = "double", Speed = "speed", ["Room left"] = "bag",
-	["Lands after"] = "timer", ["Breaks off"] = "scrap", Special = "star", ["Next level"] = "up", ["It adds"] = "plus", ["Starts at level"] = "level", ["Works from"] = "map" }
+	["Lands after"] = "timer", ["On the shelf"] = "bag", ["Refills in"] = "timer", ["Also from"] = "gift", ["Buy with"] = "coin", ["Breaks off"] = "scrap", Special = "star", ["Next level"] = "up", ["It adds"] = "plus", ["Starts at level"] = "level", ["Works from"] = "map" }
 local UNIT_ICONS = { coins = "coin", bag = "bag", damage = "power" }
 local TIP_ROWS = 5
 local TIP_ROOM = 18 -- letters beside a row's name; a comparison that is too long is left to the page
@@ -640,6 +704,13 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		end
 	end)
 	extra.root.Name, extra.root.Visible = "Extra", extras
+	local more = Ui.button({ parent = parent, face = "violet", text = "", glow = false, size = UDim2.new(0.5, -pad - 3, 0, small), anchor = Vector2.new(1, 1),
+		position = UDim2.new(1, -pad, 1, -pad), textSize = if compact then 14 else 20 }, function()
+		if current.more then
+			current.more.act()
+		end
+	end)
+	more.root.Name, more.root.Visible = "More", false
 	local act = Ui.button({ parent = parent, face = "lime", text = "", icon = "up", size = UDim2.new(1, -pad * 2, 0, big), anchor = Vector2.new(0, 1),
 		position = UDim2.new(0, pad, 1, -pad - (if extras then small + (if compact then 5 else 9) else 0)), textSize = if compact then 18 else 27 }, function()
 		current.main.act()
@@ -683,6 +754,12 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		if entry.extra then
 			extra.label.Text = entry.extra.label
 			extra.setFace(entry.extra.face)
+		end
+		extra.root.Size = if entry.more then UDim2.new(0.5, -pad - 3, 0, small) else UDim2.new(1, -pad * 2, 0, small)
+		more.root.Visible = entry.more ~= nil
+		if entry.more then
+			more.label.Text = entry.more.label
+			more.setFace(entry.more.face)
 		end
 		return function()
 			Anim.punch(act.body, 1.12)
@@ -783,7 +860,7 @@ local function newPage(section: Section, body: Frame, compact: boolean, actions:
 		Padding = UDim.new(0, if compact then 6 else 10), Parent = tags })
 	local card, setCard = Ui.card({ Name = "Detail", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 8),
 		Size = UDim2.new(0, side, 1, -16), BackgroundColor3 = C.dark, Parent = body }, C.blue)
-	local describe = newDetail(Ui.clear({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = card }), compact, section.id == "tools")
+	local describe = newDetail(Ui.clear({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = card }), compact, section.id == "tools" or section.id == "supplies")
 	-- instead of all that, while there is nothing to show
 	local none = Ui.clear({ Name = "None", Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 6, Parent = stage.root })
 	Ui.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.new(1, -24, 0, if compact then 60 else 90), FontFace = Theme.Fonts.name,
@@ -894,10 +971,12 @@ function Inventory.tabs(): { string }
 	return ids
 end
 
--- "toys", "bags", "tools" or "tickets": the page the next window opens on
-function Inventory.show(id: string)
+local asked: string? = nil -- the entry the next window shows
+
+-- "toys", "bags", "tools" or "supplies": the page the next window opens on, and what is picked on it
+function Inventory.show(id: string, item: string?)
 	if table.find(Inventory.tabs(), id) then
-		tab = id
+		tab, asked = id, item
 	end
 end
 
@@ -915,15 +994,19 @@ function Inventory.shownBy(state: any): string
 	return table.concat(parts, ",")
 end
 
-function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+-- `back` is the window its X goes back to
+function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actions, back: string?): Panels.Panel
 	table.clear(chosen) -- it opens on what is in use
+	chosen[tab], asked = asked :: any, nil
 	local last: any = nil
 	local drawn: string? = nil
 	local page: (({ Entry }, any) -> ())? = nil
 	local draw: (any) -> ()
 	-- the window wears its dock button's color, like every other window
 	local window = SectionWindow.new(parent, compact, { title = "ITEMS", color = Theme.Faces.orange[1], sections = Inventory.Sections,
-		foot = if compact then 96 else 204, close = actions.close,
+		foot = if compact then 96 else 204, close = if back then function()
+			actions.open(back)
+		end else actions.close,
 		pick = function(id)
 			tab = id
 			draw(last)
@@ -950,6 +1033,15 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			end
 		end
 	end
+	-- the shelf's clock and refill move on their own
+	task.spawn(function()
+		while window.root.Parent do
+			task.wait(1)
+			if tab == "supplies" and window.root.Parent then
+				draw(last)
+			end
+		end
+	end)
 	return { name = "items", root = window.root, draw = draw }
 end
 

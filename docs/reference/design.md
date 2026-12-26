@@ -33,9 +33,10 @@ A new player has 500 coins, 3 claw tickets, a Steel hammer (level 4, so a plain 
 - Every toy has a **breaking power** (`src/shared/Breaking.luau`): rarity's base health x what it is built from (`Economy.Materials`) x trait x size. A hit takes the weapon's own damage (its level, x the tool's power) off it, so weak tools are slow, never useless.
 - Toys break where hit. Anything cut off from the ground falls.
 - A hidden Core holds 20% of the toy's value and pays 2.5 times that (`Economy.CoreBonus`), so finishing pays. A bagged Core can drop a claw ticket: 35% Common, then 40, 46, 54, 62, 72 and 85% Divine.
-- Claw tickets: one is a free play on the newest machine, used automatically. A save starts with 3 and gets one every 3 minutes in the game, every minute with Roblox Plus or the older Premium. Never sold.
-- Capsules: one is a drop at Toy Drop ([card](../areas/drop.md)). A save starts with 2 and gets one for every third toy the player smashes, up to 99. Never sold.
-- Fuses: one is a round at the Toy Cannon ([card](../areas/cannon.md)), built for 440,000 coins once the claw machine is Mythic. Three come with it, then one for every frenzy started, up to 99. Never sold.
+- Claw tickets (never sold for Robux, like the two below): one is a free play on the newest machine, used automatically. A save starts with 3 and gets one every 3 minutes in the game, every minute with Roblox Plus or the older Premium.
+- Capsules: one is a drop at Toy Drop ([card](../areas/drop.md)). A save starts with 2 and gets one for every third toy the player smashes, up to 99.
+- Fuses: one is a round at the Toy Cannon ([card](../areas/cannon.md)), built for 440,000 coins once the claw machine is Mythic. Three come with it, then one for every frenzy started, up to 99.
+- SUPPLIES in ITEMS: these for coins, and worker tickets ([card](../areas/supplies.md)).
 - Keepers ([card](../areas/toys.md#keepers)): four toys bought for 50,000 to 1.5 million coins that rebuild 60 seconds after each smash and pay 25% of a plain toy. `python design/economy_sim.py --keepers`.
 - The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. The 17 bags hold 450 to 80,000 parts, each about 1.4 times the last and about 2 times its price, 200 coins to 14 million (Nate). VIP's holds 25% and the members' 15% more than the best bag bought; the Infinite Black Hole pass never fills. Selling happens at the counter in your own plot.
 

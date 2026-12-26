@@ -51,7 +51,7 @@ local function owns(state: any, tool: any): boolean
 end
 
 -- How many things in UPGRADES can be bought right now, for the side button's badge, and how many in
--- each section. Weapon levels count as one, for the best weapon: fourteen cheap levels are not news.
+-- each section; `workers` is for the WORKERS button, not UPGRADES. Weapon levels count as one, for the best weapon: fourteen cheap levels are not news.
 function Panels.affordable(state: any): (number, { [string]: number })
 	local counts = { tools = 0, gear = 0, arcade = 0, dice = 0, keepers = 0, workers = 0 }
 	for _, tool in Tools.List do
@@ -91,7 +91,7 @@ function Panels.affordable(state: any): (number, { [string]: number })
 			counts.workers += 1
 		end
 	end
-	return counts.tools + counts.gear + counts.arcade + counts.dice + counts.keepers + counts.workers, counts
+	return counts.tools + counts.gear + counts.arcade + counts.dice + counts.keepers, counts
 end
 
 -- a phone's window sits a little low, under Roblox's buttons

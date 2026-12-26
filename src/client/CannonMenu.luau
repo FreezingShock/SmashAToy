@@ -76,7 +76,7 @@ local KIND: OddsWindow.Kind = {
 				{ "cannon", "Hold where you want to shoot. The power swings up and down." },
 				{ "play", "Let go to fire. You win the first toy you hit." },
 				{ "star", "Rows at the back have more traits. The gold one always does." },
-				{ "fuse", `One fuse is {rules.balls} balls, and you always win a toy. Fuses are never sold.` },
+				{ "fuse", `One fuse is {rules.balls} balls, and you always win a toy. SUPPLIES in ITEMS sells them for coins.` },
 				{ "drop_wind_right", `{math.round(rules.calm * 100)}% of balls have no wind, the others any strength up to full, left or right as often, and the gusts you rolled on top. It is shown before you fire.` },
 			} } } },
 		}

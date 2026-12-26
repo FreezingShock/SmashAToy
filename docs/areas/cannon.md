@@ -9,7 +9,7 @@ The third machine that gives toys, late in the game: toys slide past on five she
 ## Rules
 
 - Nate: hold where you want to shoot, the power swings up and down, letting go fires. Five rows, and most shots should hit something. Very late game, because it gives toys fast. Keep all of these.
-- Paid with fuses only. A frenzy started once the cannon is built makes one. Never sold, no coins in or out, and every round wins a toy ([why](drop.md#rules)).
+- Paid with fuses only. A frenzy started once the cannon is built makes one. The Supply Counter sells one for coins (Nate, 2026-12-25); never sold for Robux, and every round wins a toy.
 - Built from a Mythic claw machine on (`Economy.Cannon.needs`), Legendary to Divine only, never a better rarity than the claw. Its toys draw from the pool at its level ([claw](claw.md)); the rarer ones stand on the back rows.
 - All toys, traits and the wind show before a shot. Chances are behind ODDS (`Odds.luau`).
 

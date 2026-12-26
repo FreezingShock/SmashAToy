@@ -106,6 +106,8 @@ export type Data = {
 	workerDry: number, -- Cores broken since the last ticket
 	workerRolls: number, -- rides taken
 	workerSince: number, -- rides since one ended Rare or better
+	supplyWindow: number, -- which fill of the Supply Counter's shelf `supplyBought` counts (Supplies.luau)
+	supplyBought: { [string]: number },
 	lastSeen: number, -- when the player was last here, in os.time seconds; 0 before the first time
 	seenVersion: string, -- the newest changelog version this player was told about (Welcome.luau)
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
@@ -213,6 +215,8 @@ function Rules.newData(): Data
 		workerDry = 0,
 		workerRolls = 0,
 		workerSince = 0,
+		supplyWindow = 0,
+		supplyBought = {},
 		lastSeen = 0,
 		seenVersion = "",
 		settings = {},
@@ -357,7 +361,7 @@ for _, key in string.split("version coins tickets ticketClock bagCores bagValue 
 	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew crewOff workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
 	.. "purchases boosts boostFull charges receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons "
-	.. "playSeconds rewardDay rewardClock rewardClaimed dailyDay dailyStep dailyRow dailyToys friendsBrought keepers built diceKind diceWorn diceCount arcade instantSells", " ") do
+	.. "playSeconds rewardDay rewardClock rewardClaimed dailyDay dailyStep dailyRow dailyToys friendsBrought keepers built diceKind diceWorn diceCount arcade instantSells supplyWindow supplyBought", " ") do
 	CHECKED[key] = true
 end
 
@@ -481,6 +485,14 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.workerDry = whole(saved.workerDry, 0)
 	data.workerRolls = whole(saved.workerRolls, 0)
 	data.workerSince = whole(saved.workerSince, 0)
+	data.supplyWindow = whole(saved.supplyWindow, 0)
+	if type(saved.supplyBought) == "table" then
+		for id, count in saved.supplyBought do
+			if type(id) == "string" then
+				data.supplyBought[id] = whole(count, 0)
+			end
+		end
+	end
 	data.lastSeen = whole(saved.lastSeen, 0)
 	data.bag = whole(saved.bag, 0)
 	if data.bag > data.upgrades.bag + 1 and (data.bag < Bags.FirstSpecial or not Bags.get(data.bag)) then
