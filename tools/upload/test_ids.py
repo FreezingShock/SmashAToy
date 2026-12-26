@@ -58,6 +58,8 @@ class Ids(unittest.TestCase):
         self.apply(f"art/icons/sheets/icons_{count + 1}.png", "art/ui/out/brand_new.png")
         self.assertEqual(ids.read(self.text("IconIds"), "list", str(count + 1)), 777)
         self.assertEqual(ids.read(self.text("ArtIds"), "names", "brand_new"), 778)
+        self.apply("art/sounds/brand_P1.ogg")
+        self.assertIn("\tbrand_P1 = 777,\n} :: {", self.text("SoundIds"))
         self.assertIn("ParticleIds.luau yourself", self.apply("art/particles/png/brand_new.png")[0])
 
     def test_records_once(self):

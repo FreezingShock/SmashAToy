@@ -35,5 +35,22 @@
   {"path": "art/sky/night_ft.png", "sha256": "4a24ad423b7adb1d1efac1ee36df0d34d4d2c79c21d0975d22c3ad3cb593a705", "asset": 102900847513584, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/sky/night_lf.png", "sha256": "b845527ba87f1b668cf70479c152b64849cd5602adbfeed45d46bd404471f14f", "asset": 111563964719503, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/sky/night_rt.png", "sha256": "8a39dfed785322b40460f4bff777649c0c040756d22c9adca97341d286f7db6e", "asset": 136051449563282, "type": "Image", "moderation": "Reviewing"},
-  {"path": "art/sky/night_up.png", "sha256": "90e83c1ef9697664d095dfa31ddfe98f8eae9bf8526d9e063abb72b789d8b251", "asset": 136172597371039, "type": "Image", "moderation": "Reviewing"}
+  {"path": "art/sky/night_up.png", "sha256": "90e83c1ef9697664d095dfa31ddfe98f8eae9bf8526d9e063abb72b789d8b251", "asset": 136172597371039, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sounds/bought_P1.ogg", "sha256": "a76d62bc5784517de191aa9a26cad46cc33b2d9f4aed5310cd4366d34f7fd2c9", "asset": 80609613382767, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/button_P1.ogg", "sha256": "270167173f044ec6529d5a2217dfc131d756a416ad50283abe1b72ff143fe34f", "asset": 75214425474979, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/coin_tick_P1.ogg", "sha256": "7b08deefbe9c3aa6eb7718d571a1beb5f343769ba51e3aec8283acf6723a21e9", "asset": 113186510143158, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/coin_tick_P2.ogg", "sha256": "4e9284f3d365efdda037d63cb50c5e77920034b7b17608e6d1f6e6d9a3270665", "asset": 105628217323731, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/coin_tick_P3.ogg", "sha256": "2828881b0c49e779aa7fda28a243729cb97cb884381aa0c68171f684b21adfeb", "asset": 71270759393024, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/hit_hammer_P1.ogg", "sha256": "b38f1677fd0187414ca5c9f295642978b461f798b5db7b00aee6b7f5200c4e32", "asset": 80849577238993, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/hit_hammer_P2.ogg", "sha256": "f060cba09b6861f815b3216ade7e8eef68b4d384c31e1b4553db65dc2b5eb05a", "asset": 110573450478340, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/hit_hammer_P3.ogg", "sha256": "cce017f842ae873e212721c561756c6e0653b428048f5967008c5b4de547e2ff", "asset": 82135144831978, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/hit_toy_P1.ogg", "sha256": "fff200f3d27e54ed9e2748c4a47cb2d0a35f2f68b6a0cbcd5a07eec9cb4da454", "asset": 121046430908464, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/hit_toy_P2.ogg", "sha256": "e1a46ec6904f9ed360d2871f6e8d5d2b745376ca769e5d6ea3cdcc7f14504788", "asset": 119623041379185, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/hit_toy_P3.ogg", "sha256": "83120dc5dcad14f7d1b7e1135b54c777ac446a2ee5b960beae11c84863814078", "asset": 78104133863619, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/pickup_P1.ogg", "sha256": "710915bd30271c8f49bc6ce6f5530da6bf7daf65c542db585d696db0d1c3e3bb", "asset": 97527869922383, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/pickup_P2.ogg", "sha256": "a4e44c5696e82a5051e812db7810a6e4f6bdcbbfdd420d0e09ef69923e0def8e", "asset": 75202393007591, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/pickup_P3.ogg", "sha256": "83a367d634178f95f92218a085ba8e8febc076f6e9001d5477f4415f26966daf", "asset": 73618839511965, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/swing_P1.ogg", "sha256": "0b4530b284dc2d8789412900cbf56dec07003423cb886e4c0f8702caf165393f", "asset": 133604203169746, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/swing_P2.ogg", "sha256": "7aa6e574f8ebd9c09f48695d5f80ed51590ea64ff1f0ea1f7a7228a6c06a6e15", "asset": 139465864314569, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sounds/swing_P3.ogg", "sha256": "0cc9ed298d93e601b0740145e8e2be9271b902caa2a33fdb8779cd4082225e14", "asset": 90369389429194, "type": "Audio", "moderation": "Reviewing"}
 ]
