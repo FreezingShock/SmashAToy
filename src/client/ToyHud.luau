@@ -326,6 +326,12 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		end
 	end
 
+	-- whether anything hangs on the row under the ticket
+	local tagged = false
+	local function hanging(): boolean
+		return queue.Visible or variant.Visible or crew.Visible
+	end
+
 	local function setWaiting(count: number)
 		if count == waitingShown then
 			return
@@ -900,6 +906,10 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		queue.Visible = (waiting or 0) > 0 -- nothing waiting is nothing to say
 		setWaiting(waiting or 0)
 		showTeam(team or 0)
+		if hanging() ~= tagged then
+			tagged = hanging()
+			changed() -- the pop-ups below move to suit
+		end
 		if party then
 			local held = party.next
 			if not toy then
@@ -1022,7 +1032,9 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			if not up or shown == nil then
 				return size.top
 			end
-			return size.top + height() + size.tag
+			-- under the lowest thing showing, so pop-ups move up when there is no meter or label
+			-- (the seal reaches a little past a ticket with neither)
+			return size.top + (if hanging() then height() + size.tag else math.max(height(), (size.height + size.medal) // 2))
 		end,
 	}
 end

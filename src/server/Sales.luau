@@ -52,7 +52,7 @@ function Sales.sell(session: Session, at: Vector3?, instant: { left: number? }?)
 	elseif session.instantAt and os.clock() - session.instantAt < JUST then
 		return 0 -- pressed E out of habit: walking up has sold it already
 	else
-		toast(session.player, "Smash a toy and collect the parts.", "warn", { kind = "bagEmpty", bag = Rules.equippedBag(session.data) })
+		toast(session.player, "Smash a toy first", "warn", { kind = "bagEmpty", bag = Rules.equippedBag(session.data) })
 	end
 	session.dirty = true
 	return earned

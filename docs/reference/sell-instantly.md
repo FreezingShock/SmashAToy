@@ -6,4 +6,4 @@ The count and the sale change in one step on the server, so no save holds one wi
 
 The sign over the stand: [a sign that becomes the card](prompts.md#a-sign-that-becomes-the-card). With free sales or the pass it is green and says SELL INSTANTLY!. When they run out the pass is offered once on the whole screen, and the sign says PRESS TO SELL! until the player has sold by hand; then plain SELL.
 
-Until `StoreIds.passes.sell_instantly` has an id, an open shop leaves the pass out and nothing offers it, on or off sale; the free sales work all the same.
+The pass is 2133734608. While Roblox has it off sale, an open shop leaves the pass out and nothing offers it; the free sales work all the same.

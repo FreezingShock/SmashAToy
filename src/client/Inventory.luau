@@ -327,7 +327,7 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 			end }
 		elseif owned and holds(bag) < state.bagVoxels then
 			main = { label = "SELL FIRST", face = "grey", icon = "lock", act = function()
-				actions.warn("That bag is too small for what you carry. Sell first.", { kind = "bagFull", bag = i })
+				actions.warn("Too small. Sell first", { kind = "bagFull", bag = i })
 			end }
 		elseif owned then
 			main = { label = "WEAR", face = "cyan", icon = "bag", act = function()
