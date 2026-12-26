@@ -328,6 +328,12 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		roadUp = up
 	end
 
+	-- where a "DONE!" stamp stands: over the strip or the road, and over the drawer while that is open
+	local function stampAt(): UDim2
+		local over = if open then drawerHeight + 16 elseif roadUp then rise else bare
+		return UDim2.new(0, medal / 2 + 20, 0, -over - 4)
+	end
+
 	local function setOpen(on: boolean)
 		if open == on then
 			return
@@ -339,6 +345,11 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			Anim.hide(drawer)
 		end
 		placeRoad()
+		for _, child in root:GetChildren() do
+			if child.Name == "Done" then -- two can be up at once
+				(child :: any).Position = stampAt()
+			end
+		end
 	end
 
 	local unlockButton = Ui.button({ parent = row, face = "grey", size = UDim2.fromOffset(buttonWidth, math.min(rowHeight, buttonHeight)),
@@ -402,7 +413,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	end
 
 	local function celebrate(done: string)
-		local stamp, face = plaque({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, medal / 2 + 20, 0, -(if roadUp then rise else bare) - 4),
+		local stamp, face = plaque({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = stampAt(),
 			Size = UDim2.fromOffset(if compact then 96 else 130, if compact then 24 else 32), ZIndex = 6, Parent = root })
 		face(Theme.Faces.lime)
 		plain(Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 18,

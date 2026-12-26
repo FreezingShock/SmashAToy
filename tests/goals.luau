@@ -234,6 +234,17 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 
 	quest.draw(state({ toy = { name = "Biscuit Bot", left = 900, total = 1000 } }))
 	check(find("Done") ~= nil, "no celebration for winning a toy")
+	-- opened over a stamp, the drawer keeps its lines: the stamp steps above it
+	local function stampBottom(): number
+		return find("Done").Position.Y.Offset
+	end
+	local under = stampBottom()
+	find("Card").Activated:Fire()
+	Mock.step(0.1)
+	check(find("Drawer").Visible and stampBottom() <= -(find("Drawer").Size.Y.Offset + 16), "the DONE! stamp covers the open drawer")
+	find("Card").Activated:Fire()
+	Mock.step(0.1)
+	check(stampBottom() == under, "the stamp does not come back down")
 	check(string.find(find("Words").Text, if layout.compact then "Smash" else "Biscuit Bot", 1, true), "words: " .. find("Words").Text)
 	Mock.step(3)
 	check(find("Done") == nil, "the stamp stays")
