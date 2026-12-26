@@ -23,5 +23,17 @@
   {"path": "art/traits/sheets/cards_4.png", "sha256": "b7835b1d1e438f605b2423a3ac11c02df88307750e38721f83d02c658bcfe1d2", "asset": 88041325527537, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/icons/sheets/icons_14.png", "sha256": "77b4749e6b2d7806f85497b9540d28ff0ee214832c10be6ccc277f5d9fde5ceb", "asset": 95794327456373, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/shop/sheets/shop_12.png", "sha256": "5f910e63d76a714b7498072634d60ce3130bc5fdcd64d2e6b2fb58610fe6ffe2", "asset": 118129403607667, "type": "Image", "moderation": "Reviewing"},
-  {"path": "art/shop/sheets/shop_12.png", "sha256": "3405a46c8d05acd1c61d8b3cf583b6c2f22fa0064a12cb943afb742cbca5ca88", "asset": 74911504312575, "type": "Image", "moderation": "Reviewing"}
+  {"path": "art/shop/sheets/shop_12.png", "sha256": "3405a46c8d05acd1c61d8b3cf583b6c2f22fa0064a12cb943afb742cbca5ca88", "asset": 74911504312575, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/dusk_bk.png", "sha256": "cfbd92b2903d61dc357bf9ccb41c864bbd92daf12f53d42c8acd95e96ff81047", "asset": 139864729705720, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/dusk_dn.png", "sha256": "bab1cbc888771bdded241b134cdc7b2a3f2788aa988b45179d90275728550171", "asset": 71844479829586, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/dusk_ft.png", "sha256": "c8a6f518cd7bfa428a687b0309ad134bf8d9997014a600fcb1b90ae7aeed8bfe", "asset": 138575981072394, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/dusk_lf.png", "sha256": "b650aaf6aff07101aaef3aeeb3c8c8e93039668cdc7e96f2f8dfbef892bba50d", "asset": 72798300190813, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/dusk_rt.png", "sha256": "58125688c405494c21c6b524762e1cd47217aeef7ce61319eeee4b75398ec026", "asset": 101791725009656, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/dusk_up.png", "sha256": "4387e937eb3629b7aea4c8e4b64ae208eb8cfeb39298506bee551652a70add1a", "asset": 108537595590008, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/night_bk.png", "sha256": "f89eddb666b313077ec1877b9e45a8a9080d0646a2ecd56c2841a5233f1cbdcd", "asset": 126248100959586, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/night_dn.png", "sha256": "7acd86e558731d8f4de27826d85a0cc2e4685e811db2f424d9b7093c5fafaccb", "asset": 107092085269590, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/night_ft.png", "sha256": "4a24ad423b7adb1d1efac1ee36df0d34d4d2c79c21d0975d22c3ad3cb593a705", "asset": 102900847513584, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/night_lf.png", "sha256": "b845527ba87f1b668cf70479c152b64849cd5602adbfeed45d46bd404471f14f", "asset": 111563964719503, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/night_rt.png", "sha256": "8a39dfed785322b40460f4bff777649c0c040756d22c9adca97341d286f7db6e", "asset": 136051449563282, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/night_up.png", "sha256": "90e83c1ef9697664d095dfa31ddfe98f8eae9bf8526d9e063abb72b789d8b251", "asset": 136172597371039, "type": "Image", "moderation": "Reviewing"}
 ]
