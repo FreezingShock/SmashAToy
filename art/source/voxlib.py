@@ -22,6 +22,13 @@ PALETTE = {
     "gold": ("FFC23A", "Metal"), "copper": ("D9824B", "Metal"),
     "glass": ("9BE3FF", "Glass"), "amberglass": ("FFD97A", "Glass"), "roseglass": ("FFA8D8", "Glass"),
     "neoncyan": ("35F2D0", "Neon"), "neonpink": ("FF4FB0", "Neon"), "neonyellow": ("FFF04D", "Neon"), "neonviolet": ("B45CFF", "Neon"),
+    # added for the end-game toys (art/source/fine.py): shades to pair with the ones above, and softer glows
+    "rose": ("E8788F", "Plastic"), "wine": ("7A2145", "Plastic"), "plum": ("5B2A86", "Plastic"), "ivory": ("FFF8E7", "Plastic"),
+    "sage": ("A9C99A", "Plastic"), "honey": ("FFDC8A", "Plastic"), "rust": ("C4562B", "Plastic"), "cocoa": ("6E4630", "Plastic"),
+    "aqua": ("7FE6E0", "Plastic"), "azure": ("2E9BE6", "Plastic"), "cobalt": ("2549B8", "Plastic"), "midnight": ("1B2150", "Plastic"),
+    "void": ("141320", "Rubber"), "ash": ("4A4C5E", "Plastic"), "silver": ("D5DCE8", "Metal"), "bronze": ("A8662F", "Metal"),
+    "neonorange": ("FF8A1F", "Neon"), "neonblue": ("4AA8FF", "Neon"), "neonwhite": ("FFF6DC", "Neon"), "neonmint": ("8CFFC8", "Neon"),
+    "neonred": ("FF4A4A", "Neon"), "neonlilac": ("D9B0FF", "Neon"), "neonrose": ("FFA6C9", "Neon"),
     # the Core: exactly one gem colour per toy
     "gempink": ("FF3D81", "Gem"), "gemblue": ("4F8BFF", "Gem"), "gemgreen": ("37D67A", "Gem"),
     "gemgold": ("FFB020", "Gem"), "gemviolet": ("C04DFF", "Gem"), "gemaqua": ("38F0C0", "Gem"),
@@ -40,7 +47,9 @@ LIMITS = {
     "Epic": ((18, 20, 18), 2400, 420), "Legendary": ((20, 22, 20), 2600, 450), "Mythic": ((20, 22, 20), 3000, 500),
     "Divine": ((22, 24, 22), 3400, 550),
 }
-LIMITS.update({name: LIMITS["Divine"] for name in BEYOND})
+# everything past Divine is built from finer voxels: the same size in the world (Config.voxel), far more detail
+FINE = BEYOND
+LIMITS.update({name: ((30, 32, 27), 9000, 900) for name in FINE})
 MIN_VOXELS = 200
 
 class Vox:
@@ -268,7 +277,9 @@ class Vox:
         assert all(a <= b for a, b in zip(self.g.shape, grid)) and MIN_VOXELS <= n <= most and len(blocks) <= parts, \
             f"{self.id}: grid {self.g.shape} (max {grid}), {n} voxels ({MIN_VOXELS}-{most}), {len(blocks)} blocks (max {parts})"
         return {"format": 1, "id": self.id, "name": self.name, "category": self.category, "rarity": self.rarity,
-                "grid": list(self.g.shape), "palette": self.palette, "blocks": blocks, "links": sorted(map(list, links))}
+                "grid": list(self.g.shape), "palette": self.palette, "blocks": blocks,
+                # the game never reads them, and on toys this fine they would be half the file
+                **({} if self.rarity in FINE else {"links": sorted(map(list, links))})}
 
     def save(self, folder, max_edge=MAX_EDGE):
         d = self.data(max_edge)

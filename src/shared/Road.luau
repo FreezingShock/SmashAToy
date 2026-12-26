@@ -34,7 +34,7 @@ export type Road = {
 
 local function short(n: number): string
 	-- rounded down to one decimal, so it never reads as more than it is
-	for _, unit in { { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
+	for _, unit in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
 		local size, letter = unit[1] :: number, unit[2] :: string
 		if n >= size then
 			return (string.gsub(string.format("%.1f", math.floor(n / size * 10) / 10), "%.0$", "")) .. letter
