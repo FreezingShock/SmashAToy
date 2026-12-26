@@ -168,6 +168,24 @@ end
 
 local holding = 0
 
+-- Brings a player zoomed `far` out in to `near` studs while `holds`, then puts their zoom back. Roblox keeps
+-- a zoom that was cut short, so it is pushed out again before the old limits return.
+function Sight.closer(near: number, far: number, holds: () -> boolean)
+	local player = Players.LocalPlayer
+	local most, least = player.CameraMaxZoomDistance, player.CameraMinZoomDistance
+	player.CameraMaxZoomDistance = math.max(least, near)
+	task.spawn(function()
+		repeat
+			task.wait(0.2)
+		until not holds()
+		local back = math.min(far, most)
+		player.CameraMaxZoomDistance = most
+		player.CameraMinZoomDistance = back
+		task.wait(0.2)
+		player.CameraMinZoomDistance = least
+	end)
+end
+
 -- Puts Roblox's camera at `view`. It is held for a moment, because Roblox's own camera script may
 -- still be settling. On a touch screen that camera is switched off meanwhile: its follow camera
 -- undoes a turn it did not make, and switched back on it starts from wherever it is. A scene that

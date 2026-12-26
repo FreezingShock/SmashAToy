@@ -314,6 +314,7 @@ local function shapes(): { Claw.Shape }
 end
 
 local LANDED, LANDED_FIRST = 0.3, 1.2 -- seconds the camera stays on a toy that has landed on the pad
+local FAR_ZOOM, NEAR_ZOOM = 22, 16 -- studs: past the first, a first play's end is brought in to the second
 local SHADE = 0.6 -- how dark the other toys go in a new player's first play
 
 local spotlight: { Part } = {} -- the gold column and floor disc over that one toy
@@ -543,19 +544,28 @@ local function deliver(g: any)
 				Fx.play("claw_prize")
 				Motion.over(if g.first then LANDED_FIRST else LANDED, function() end)
 			end
-			g.oldView = Workspace.CurrentCamera.CFrame
+			g.oldView = Workspace.CurrentCamera.CFrame -- on later plays: the way the pad shot looked
 			local body = Players.LocalPlayer.Character
 			local root = body and body:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if pad and root then
-				-- a first play ends at the pad, the toy a swing away: from the machine it is out of reach, and the
-				-- camera, sprung back to the player's zoom, ends up inside the claw machine behind them
-				local spot = g.first and Delivery.standing(Layout.smashBay.padSize / 2 + Config.Attack.Edge)
-				if spot then
-					root.CFrame = spot
-					root.AssemblyLinearVelocity = Vector3.zero
+			-- a first play ends at the pad, the toy a swing away: from the machine it is out of reach, and the
+			-- camera, sprung back to the player's zoom, ends up inside the claw machine behind them
+			local spot = if g.first then Delivery.standing(Layout.smashBay.padSize / 2 + Config.Attack.Edge) else nil
+			if pad and root and spot then
+				root.CFrame = spot
+				root.AssemblyLinearVelocity = Vector3.zero
+				g.oldView = CFrame.lookAt(spot.Position + Vector3.new(0, 6, 0), pad + Vector3.new(0, 3, 0))
+				-- zoomed far out, the camera would stand outside the Arcade with a wall over the toy
+				if g.oldZoom > FAR_ZOOM then
+					local last = math.huge
+					Sight.closer(NEAR_ZOOM, g.oldZoom, function(): boolean
+						local state = Hud.state()
+						local toy = state and state.toy
+						local left = toy and toy.left or 0
+						local same = left > 0 and left <= last -- it is still the toy that was won
+						last = left
+						return same and (root.Position - pad).Magnitude < 30
+					end)
 				end
-				local from = if spot then spot.Position else root.Position
-				g.oldView = CFrame.lookAt(from + Vector3.new(0, 6, 0), pad + Vector3.new(0, 3, 0))
 			end
 		end
 		local first = g.first
@@ -1262,6 +1272,7 @@ local function open(data: any, machine: Model)
 		stick = Vector2.zero, pressed = 0, shake = 0, sag = 0, tipX = 0, tipZ = 0,
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = look, fov = camera.FieldOfView or 70,
 		oldFov = camera.FieldOfView or 70, oldView = camera.CFrame,
+		oldZoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude,
 	}
 	game_ = g
 	Delivery.hold()

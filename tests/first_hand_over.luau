@@ -31,6 +31,10 @@ for _ = 1, 60 do
 end
 Mock.step(6)
 local claws = ClawPlayer.new(game.player, game.plot)
+-- zoomed as far out as it goes
+local camera = Mock.workspace.CurrentCamera
+game.goTo(game.find("ClawMachine"):FindFirstChild("PromptPoint", true).Position)
+camera.Focus = roblox.CFrame.new(camera.CFrame.Position + camera.CFrame.LookVector * 128)
 claws:play(1)
 Mock.step(1)
 
@@ -38,7 +42,6 @@ local flat = V.new(root.Position.X - pad.X, 0, root.Position.Z - pad.Z)
 check(math.abs(flat.Magnitude - (Layout.smashBay.padSize / 2 + Config.Attack.Edge)) < 0.5, `the player ends at the pad, {flat.Magnitude} from its middle`)
 check(flat.Magnitude <= Config.Attack.Stand, "inside a swing of the toy")
 
-local camera = Mock.workspace.CurrentCamera
 local head = root.Position + V.new(0, 1.5, 0)
 local way = camera.CFrame.LookVector
 check(way:Dot((pad - head).Unit) > 0.8, "the camera faces the toy")
@@ -87,9 +90,21 @@ local prompt = claw:FindFirstChild("PromptPoint", true)
 local asked = prompt:FindFirstChildOfClass("ProximityPrompt")
 check((root.Position - prompt.Position).Magnitude > asked.MaxActivationDistance, "the claw's prompt card is left behind")
 
+check(game.player.CameraMaxZoomDistance == 16, "zoomed far out, the view is brought in for the first hit")
+
 local before = game.last.state.toy.left
 game.toServer:FireServer("swing", { tool = "hammer", aim = target })
 Mock.step(1.5)
 check(game.last.state.toy.left < before, "the first swing lands")
+
+-- walking away gives the zoom back
+game.goTo(pad + V.new(60, 0, 0))
+local pushed = 0
+for _ = 1, 8 do
+	Mock.step(0.1)
+	pushed = math.max(pushed, game.player.CameraMinZoomDistance)
+end
+check(pushed > 100, "the camera is pushed back out to their own zoom")
+check(game.player.CameraMaxZoomDistance == 128 and game.player.CameraMinZoomDistance == 0.5, "and their limits are as they were")
 
 Arcade.done("first play hand-over")
