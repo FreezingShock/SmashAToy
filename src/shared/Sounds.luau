@@ -232,6 +232,12 @@ Sounds.Groups = {
 	} },
 	{ id = "menus", name = "COINS AND MENUS", icon = "coins", list = {
 		{ id = "button", name = "Button press", about = "Every button in the menus", old = {}, volume = 0.35 },
+		{ id = "window_open", name = "Window opens", about = "", old = {}, volume = 0.31 },
+		{ id = "window_shut", name = "Window shuts", about = "", old = {}, volume = 0.25 },
+		{ id = "tab", name = "Changing tabs", about = "", old = {}, volume = 0.25 },
+		{ id = "switch", name = "Setting on or off", about = "", old = {}, volume = 0.27 },
+		{ id = "hover", name = "Hovering", about = "Computer only, barely there", old = {}, volume = 0.06 },
+		{ id = "sale_pour", name = "Bag empties", about = "Blocks tumble onto the counter", old = {}, volume = 0.44 },
 		{ id = "prompt", name = "Walk-up button", about = "Using a sign, a shop or a person", old = { { "ping", 1.35 } }, volume = 0.5 },
 		{ id = "coin_tick", name = "Coins counting", about = "Coins landing in the counter", old = { { "pickup", 1.5 } }, volume = 0.4 },
 		{ id = "coin_total", name = "Coins done", about = "The last coin lands", old = { { "ping", 1.9 } }, volume = 0.7 },
