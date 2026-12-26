@@ -26,6 +26,9 @@ local KIND: OddsWindow.Kind = {
 	end,
 	made = Machines,
 	cost = function(state)
+		if state.tiers[state.tier].ticket then
+			return { value = "1 TICKET", icon = "ticket" }
+		end
 		local cost = state.tiers[state.tier].playCost
 		return { value = if cost == 0 then "FREE" else require(script.Parent.Ui).number(cost), icon = "coin" }
 	end,
@@ -38,6 +41,7 @@ local KIND: OddsWindow.Kind = {
 	end,
 	intro = `You always win the toy you touch, and one spot holds a toy you have not won yet. Toys rarer than your machine stand in the hardest spots, leave after {Economy.Pool.stay} plays and are tougher to smash.`,
 	-- the machine's own play, or a free Common I one for a player who cannot pay it
+	path = "clawpath",
 	offer = function(state, actions)
 		local mine = state.tiers[state.tier]
 		local function play(text: string, icon: string, tier: number, ready: boolean): OddsWindow.Offer
@@ -46,11 +50,14 @@ local KIND: OddsWindow.Kind = {
 			end }
 		end
 		if mine.ticket then
-			return play(`TICKET x{state.tickets}`, "ticket", state.tier, true)
+			return play("USE TICKET", "ticket", state.tier, true)
 		elseif mine.playCost == 0 then
 			return play("PLAY FREE", "play", state.tier, true)
 		elseif state.coins < mine.playCost and state.tiers[1].playCost == 0 then
-			return play("PLAY FREE", "play", 1, true)
+			-- too few coins: the free play is on a Common I machine, so its chances are on show first
+			local offer = play("FREE COMMON", "play", 1, true)
+			offer.common = true
+			return offer
 		end
 		return play(`PLAY {require(script.Parent.Ui).number(mine.playCost)}`, "coin", state.tier, state.coins >= mine.playCost)
 	end,

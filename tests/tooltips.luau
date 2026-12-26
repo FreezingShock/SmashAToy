@@ -212,11 +212,20 @@ local chip = target("Frame")
 Tooltip.attach(chip, function()
 	return { title = "Chip" }
 end, { tap = true })
-chip.InputBegan:Fire(touch(Enum.UserInputState.Begin))
-Mock.step(0.3)
+local function tap(slide: number?)
+	local at = touch(Enum.UserInputState.Begin)
+	chip.InputBegan:Fire(at)
+	Mock.step(0.05)
+	at.Position += Roblox.Vector3.new(0, slide or 0, 0)
+	Mock.step(0.05)
+	at.UserInputState = Enum.UserInputState.End
+	Mock.step(0.3)
+end
+tap(60)
+check(not title(), "a swipe that starts on it only scrolls")
+tap()
 check(title() == "Chip" and chip.Active, "a tap opens what is no button")
-chip.InputBegan:Fire(touch(Enum.UserInputState.Begin))
-Mock.step(0.3)
+tap()
 check(not title(), "and another puts it away")
 
 -- every tip can be drawn, with pictures that exist -----------------------------------------

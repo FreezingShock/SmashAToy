@@ -225,4 +225,92 @@ for _, scale in { 0.5, 0.92 } do
 	home:Destroy()
 end
 
+-- the numbers explain themselves, and the button never promises another machine's chances
+do
+	local home = Mock.Instance.new("Frame")
+	local opened = nil
+	local act = table.clone(actions) :: any
+	act.open = function(name: string)
+		opened = name
+	end
+	local poor = table.clone(state)
+	poor.coins, poor.tickets, poor.luck = 5, 0, nil
+	poor.tiers = table.clone(state.tiers)
+	poor.tiers[1], poor.tiers[3] = table.clone(state.tiers[1]), table.clone(state.tiers[3])
+	poor.tiers[1].playCost, poor.tiers[1].ticket = 0, false
+	poor.tiers[3].playCost, poor.tiers[3].ticket = 6000, false
+	local window = Mock.require(Arcade.client:FindFirstChild("ClawMenu")).panel(home, true, act)
+	window.draw(poor)
+	Mock.step(1)
+	check(words(home)["FREE COMMON"], "too few coins: the button names the machine the free play is on")
+	check(math.abs(whole(home, "free") - 100) < 0.01, "and that machine's chances are on show, adding up to 100%")
+	home:FindFirstChild("Upgrade", true).Activated:Fire()
+	check(opened == "clawpath", "UPGRADE opens the machine's steps")
+	local rich = table.clone(poor)
+	rich.coins = 1e6
+	window.draw(rich)
+	Mock.step(1)
+	check(not words(home)["FREE COMMON"] and not home:FindFirstChild("Section_free", true), "with the coins it is this machine again")
+	home:Destroy()
+end
+
+-- everything that can be pointed at or tapped, on every page of every machine, has something to say
+do
+	local Tooltip = Mock.require(Arcade.client:FindFirstChild("Tooltip"))
+	local Drawn, Sheet = Mock.require(Arcade.client:FindFirstChild("Icons")), Mock.require(Arcade.shared:FindFirstChild("IconSheet")).Icons
+	local attach, makes = Tooltip.attach, {}
+	Tooltip.attach = function(object: any, make: any, options: any)
+		makes[object] = make
+		return attach(object, make, options)
+	end
+	for _, file in { "ClawMenu", "DropMenu", "CannonMenu" } do
+		local home = Mock.Instance.new("Frame")
+		local window = Mock.require(Arcade.client:FindFirstChild(file)).panel(home, true, actions)
+		window.draw(state)
+		Mock.step(1)
+		for _, page in { "rarities", "traits", "dice" } do
+			turn(home, page)
+			local told = 0
+			for _, d in home:GetDescendants() do
+				local make = makes[d]
+				local tip = make and make()
+				if tip then
+					told += 1
+					check(tip.title and tip.title ~= "" and (not tip.icon or Sheet[tip.icon] or Drawn.Art[tip.icon]), `{file} {page}: {d.Name} has a title and a picture that exists`)
+					if d.Name == "Chip" or string.find(d.Name, "^Benefit_") then
+						check(#(tip.text or "") > 10 or #(tip.rows or {}) > 0, `{file} {page}: {d.Name} is explained`)
+					end
+				end
+			end
+			check(told >= 8, `{file} {page}: {told} things explain themselves`)
+		end
+		home:Destroy()
+	end
+	Tooltip.attach = attach
+end
+
+-- a plate that hugs its words settles, whatever a pixel of rounding does while its window is small
+do
+	local Ui = Mock.require(Arcade.client:FindFirstChild("Ui"))
+	local V = require("@lune/roblox").Vector2
+	local plate, row = Mock.Instance.new("Frame"), Mock.Instance.new("Frame")
+	plate.Size = require("@lune/roblox").UDim2.new()
+	row.AbsoluteSize = V.new(20, 3)
+	Ui.hug(plate, row, 40)
+	local asked, small = 0, true
+	plate:GetPropertyChangedSignal("Size"):Connect(function()
+		asked += 1
+		if small and asked < 200 then
+			row.AbsoluteSize = V.new(if asked % 2 == 0 then 20 else 23, 3)
+		end
+	end)
+	row.AbsoluteSize = V.new(23, 3)
+	check(asked < 10, `it answers a few times a frame, not {asked}`)
+	Mock.step(0.5)
+	small = false
+	row.AbsoluteSize = V.new(100, 40)
+	Mock.step(0.2)
+	check(plate.Size.X.Offset == 100, "and still ends as wide as its words")
+end
+
 Arcade.done("odds window")

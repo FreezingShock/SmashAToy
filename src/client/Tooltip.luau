@@ -34,6 +34,7 @@ local PAD_REST = 0.4
 local WARM = 0.35 -- after one closes, the next opens at once
 local HOLD = 0.4 -- a finger
 local STAY = 3 -- how long a card opened by touch stays after the finger lifts
+local READ = 6 -- and one that a tap opened, which is there to be read
 local FRESH = 0.2 -- between looking up its numbers again
 
 local GAP, MARGIN = 14, 8 -- from what it belongs to, and from the edge of the screen
@@ -51,6 +52,7 @@ local shown: { entry: Entry, card: TooltipCard.Card, spot: Frame, side: Side, at
 local closedAt = -math.huge
 local fading: Frame? = nil -- the card on its way out
 local pinned: { entry: Entry, untilTime: number }? = nil -- opened by touch
+local tapped: { entry: Entry, input: InputObject, from: Vector2, was: boolean }? = nil -- a finger on something with `tap`: a tap once it lifts, unless it swiped
 local finger: { entry: Entry, input: InputObject, from: Vector2, since: number, held: boolean }? = nil
 
 -- whether it can still be seen: nothing around it was hidden or taken away, and no list scrolled it out of sight
@@ -224,6 +226,16 @@ local function step()
 			table.remove(over, i)
 		end
 	end
+	local tap = tapped
+	if tap then
+		local state = tap.input.UserInputState
+		if (Vector2.new(tap.input.Position.X, tap.input.Position.Y) - tap.from).Magnitude > WANDER or state == Enum.UserInputState.Cancel then
+			tapped = nil -- it scrolls the list
+		elseif state == Enum.UserInputState.End then
+			tapped = nil
+			pinned = if tap.was then nil else { entry = tap.entry, untilTime = now + READ }
+		end
+	end
 	local press = finger
 	if press then
 		local input = press.input
@@ -350,9 +362,7 @@ function Tooltip.attach(object: GuiObject, make: () -> TooltipCard.Tip?, options
 			local from = Vector2.new(input.Position.X, input.Position.Y)
 			if entry.tap then
 				local was = pinned ~= nil and pinned.entry == entry
-				task.defer(function() -- after the touch has put away what was open
-					pinned = if was then nil else { entry = entry, untilTime = os.clock() + STAY }
-				end)
+				tapped = { entry = entry, input = input, from = from, was = was }
 			elseif not finger or object:IsDescendantOf(finger.entry.object) then
 				finger = { entry = entry, input = input, from = from, since = os.clock(), held = false }
 			end
@@ -363,7 +373,7 @@ end
 -- puts away whatever is up, for a screen that takes over
 function Tooltip.hide()
 	table.clear(over)
-	pinned = nil
+	pinned, tapped = nil, nil
 	close()
 end
 

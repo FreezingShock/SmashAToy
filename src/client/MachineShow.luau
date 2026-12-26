@@ -4,6 +4,8 @@ local BookModels = require(script.Parent.BookModels)
 local BookParts = require(script.Parent.BookParts)
 local BookStage = require(script.Parent.BookStage)
 local CardKit = require(script.Parent.CardKit)
+local Tooltip = require(script.Parent.Tooltip)
+local TooltipCard = require(script.Parent.TooltipCard)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -18,7 +20,8 @@ export type Spec = {
 	color: Color3,
 	stage: number,
 	stages: number,
-	stats: { BookParts.Benefit }, -- three
+	stats: { BookParts.Benefit }, -- three, and
+	tips: { () -> TooltipCard.Tip? }, -- what each of them means, and last what the stages are
 }
 
 local LAYOUT = {
@@ -73,12 +76,16 @@ function MachineShow.draw(parent: Frame, width: number, compact: boolean, spec: 
 			Theme.outline(said, nil, 0.1)
 		end
 	end
+	local steps = Ui.clear({ Name = "Stages", Position = UDim2.fromOffset(width - L.pad - chips, L.pad), Size = UDim2.fromOffset(chips, L.chip.Y), ZIndex = 6, Parent = plate })
+	Tooltip.attach(steps, spec.tips[#spec.stats + 1], { tap = true })
 	local name = Ui.text({ Name = "MachineName", Position = UDim2.fromOffset(left, L.pad - 2 + L.title), Size = UDim2.fromOffset(room, L.name), FontFace = Theme.Fonts.button, TextSize = L.nameSize,
 		TextWrapped = false, TextColor3 = color:Lerp(C.text, 0.6), TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(spec.name), ZIndex = 4, Parent = plate })
 	Theme.outline(name, nil, 0.12)
 	local each = math.floor((room - (#spec.stats - 1) * L.gap) / #spec.stats)
 	for i, stat in spec.stats do
-		BookParts.benefit(plate, UDim2.fromOffset(left + (i - 1) * (each + L.gap), L.tall - L.pad - L.stat), each, L.stat, stat).ZIndex = 4
+		local tile = BookParts.benefit(plate, UDim2.fromOffset(left + (i - 1) * (each + L.gap), L.tall - L.pad - L.stat), each, L.stat, stat)
+		tile.ZIndex = 4
+		Tooltip.attach(tile, spec.tips[i], { tap = true })
 	end
 end
 

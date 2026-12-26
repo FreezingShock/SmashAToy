@@ -458,7 +458,29 @@ end
 -- past the plate and is sized from it, so Roblox counts the art as content and the plate only grows.
 -- The width comes from `content` alone, a row that fills the frame's height and sizes itself.
 function Ui.hug(frame: GuiObject, content: GuiObject, height: number)
-	local function fit()
+	-- Setting the size can move the content's by a pixel, which asks again. While a window pops in small, a pixel is
+	-- a tenth of the height, and that never settled: so only a few answers a frame, and never back and forth
+	local answers, late, before = 0, false, -1
+	local fit: () -> ()
+	local function set(wide: number)
+		before = frame.Size.X.Offset
+		answers += 1
+		if answers == 1 then
+			task.delay(0, function()
+				answers = 0
+				if late then
+					late = false
+					fit()
+				end
+			end)
+		end
+		frame.Size = UDim2.fromOffset(wide, height)
+	end
+	fit = function()
+		if answers >= 3 then
+			late = true
+			return
+		end
 		-- on-screen pixels; the content is `height` tall in the screen's own units
 		local real = content.AbsoluteSize
 		if real.Y <= 0 then
@@ -468,7 +490,10 @@ function Ui.hug(frame: GuiObject, content: GuiObject, height: number)
 		-- A pixel of rounding is this many units here. Following it would set the size, which moves the
 		-- content's by a pixel again, until Roblox gives up ("event re-entrancy depth", seen in Studio)
 		if size.Y.Offset ~= height or math.abs(size.X.Offset - wide) > math.ceil(height / real.Y) then
-			frame.Size = UDim2.fromOffset(wide, height)
+			if wide == before and wide < size.X.Offset and answers > 0 then
+				return -- it was this wide a moment ago: the wider of the two holds the words
+			end
+			set(wide)
 		end
 	end
 	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
