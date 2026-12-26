@@ -135,6 +135,9 @@ def tune():
 MUSIC = None
 
 
+FAINT = {"hover"}  # meant to be barely there
+
+
 def levels():
     global MUSIC
     MUSIC = tune()
@@ -144,7 +147,7 @@ def levels():
     middle = np.median([db for db, _ in got.values()])
     print(f"music {MUSIC[0]:.1f} dB, middle sound {middle:.1f} dB")
     for name, (db, over) in sorted(got.items(), key=lambda g: -g[1][0]):
-        note = "  LOOK: too loud beside the others" if db > middle + 11 else "  LOOK: lost under the music" if over < 6 else ""
+        note = "  LOOK: too loud beside the others" if db > middle + 11 else "  LOOK: lost under the music" if over < 6 and name not in FAINT else ""
         print(f"{name:18} {db:6.1f} dB  {over:5.1f} over the music{note}")
 
 

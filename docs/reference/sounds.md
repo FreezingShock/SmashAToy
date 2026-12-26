@@ -13,7 +13,7 @@ A sound with `under = { pitch, loudness }` plays twice, the second copy lower: t
 `src/shared/SoundMix.luau` decides what is heard when many sounds want to play; `Fx.play` asks it every time and returns false for one it leaves out. So call `Fx.play` for everything that happens and add no limit of your own.
 
 - Every sound is a kind: `big` (rare, hushes the small ones), `hit`, `reward`, `machine`, `tick` (comes in rows) or `tap` (a button). It follows from its group in `Sounds.luau`; the exceptions are lines in `SoundMix.Kinds`. A new sound that comes in rows needs its line there.
-- Only ticks are left out: too fast, too many, or in a crowd. A blow, a button or a machine's sound just plays softer.
+- Only ticks are left out: too fast, too many, or while three other sounds ring. A blow, a button or a machine's sound just plays softer.
 - A row gets quieter as it goes, and is fresh again after a short rest.
 - A row that climbs takes its next step only when `Fx.play` returned true, or the climb races ahead of what is heard.
 
@@ -44,7 +44,7 @@ Needs `pip install numpy scipy mosqito` (the last two only add loudness as an ea
 2. **Levels.** Body 9 to 13 dB under the core, texture 12 to 18, tail 11 to 14. `rise` 4 to 7 ms for a knock or note, 12 for air. A second knock inside a core needs its own `rise()`. `trim` makes it louder or softer than it was: frequent small things -1 to -2, rare big ones 0 to +2.
 3. **A new action.** Add its line to `Sounds.luau` with `old = {}`, give the recipe a `core=lambda s: s.hit(...)` in make.py's instruments and a `style`: `"B"` wood or `"C"` punchy, never chip or silly. If it takes over from a borrowed sound, `stand = { id, pitch, loudness }` names that one: it plays until the new file is uploaded and loaded, so nothing goes silent on the way.
    A sound that is held (drill, saw) is three ids, `<id>_start`, `_loop` and `_stop`, played with `Fx.hold`. Its loop has `loop=True` and whole turns of every tone in one round (`motor` in `recipes/smash.py`).
-4. **Check.** `python3 tools/sounds/check.py <ids>`, then `check.py levels` for all sounds beside each other and the music: no `LOOK` lines. "No longer the sound Nate likes" means turn layers down, not explain it away.
+4. **Check.** `python3 tools/sounds/check.py <ids>`, then `check.py levels` for all sounds beside each other and the music, and the scenes `everything_at_once` and `normal_play` (`recipes/mixed.py`) for all areas at once: no `LOOK` lines. "No longer the sound Nate likes" means turn layers down, not explain it away.
 5. **Scene.** Write the busiest real moment of your area in `SCENES`: every sound the game asks for, with the approved sounds around yours. The check and the page thin it out with the game's own `SoundMix` (needs `lune`), and at most 15 a second should be left.
 6. **Listen.** `python3 tools/sounds/listen.py <folder> "<title>" <ids and scenes> --layers <the two hardest>`, then publish the three files. Nate judges by ear; the numbers only catch faults.
 7. **Files.** `python3 tools/sounds/polish.py <ids>`, commit, and upload only what Nate liked, by [the upload run](../guides/uploading.md). `SoundIds` and how sounds are played belong to the effects area.
