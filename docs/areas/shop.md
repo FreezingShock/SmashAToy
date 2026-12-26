@@ -2,9 +2,9 @@
 
 The SHOP window (Robux only), the UPGRADES window (coins only), passes, products, bundles, deals and receipts.
 
-**Read:** [shop](../reference/shop.md); [pop-deals](../reference/pop-deals.md) for deals that pop up; [upgrades-window](../reference/upgrades-window.md) for UPGRADES and gear; [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
+**Read:** [shop](../reference/shop.md); [pop-deals](../reference/pop-deals.md) for deals that pop up; [sell-instantly](../reference/sell-instantly.md); [upgrades-window](../reference/upgrades-window.md) for UPGRADES and gear; [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
 
-**Check:** `bash tools/test.sh shop deal_facts deals gifts charges passes pass_hits pass_effects reveal claw upgrades gear_stands buy_words run`
+**Check:** `bash tools/test.sh shop deal_facts deals gifts charges passes pass_hits pass_effects instant_sell prompts reveal claw upgrades gear_stands buy_words run`
 
 ## Rules
 
@@ -62,6 +62,9 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/shared/PopupDeals.luau` | Pure: which deal pops up at which moment, and how often |
 | `src/client/Deals.luau` | Pop-up deals: watches the moment, shows the card, opens the whole screen |
 | `src/client/DealPopup.luau` | Draws both: the small card and the whole screen |
+| `src/shared/InstantSell.luau` | Pure: Sell Instantly: the free sales, when it is on, its words |
+| `src/server/InstantSell.luau` | Walking up to a sell stand sells; counts the free ones |
+| `src/client/SellSign.luau` | What the sign over a sell stand says to this player |
 | `src/server/Reach.luau` | ROLL ANYWHERE: playing from far off |
 | `src/client/RainbowClaw.luau` | The Rainbow Claw pass: colors on every marked claw |
 | `src/client/Shop.luau` | The SHOP window: the long page, its drawers, what opens over it |

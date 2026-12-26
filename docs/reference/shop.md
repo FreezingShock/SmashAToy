@@ -52,6 +52,8 @@ Contents fit the friend: their tools and growth, no doubled first pack. A gifted
 
 A press opens, the next lands everything, the next ends (one less with one thing inside). Cards come from `DealFacts`, so a new kind of content only needs that. A content with `charge` adds USE NOW, which sends `useCharge`. Unbought things join with `PurchaseReveal.put(function(compact) return show end)`, a `LootReveal.Show`.
 
+Sell Instantly, the pass everyone tries first: [sell-instantly](sell-instantly.md).
+
 **Charges** are used once, when the player likes: Mini Nuke, Frenzy Now, Confetti Pop (`Store.Charges`). A purchase adds to `data.charges`; the card left of the top-right counts (`Boosts.luau`) sends `useCharge` to `src/server/Features/Charges.luau`.
 
 - A Mini Nuke takes the whole toy on your pad for the usual parts and Core. Not the very first toy. It is spent only when it lands.

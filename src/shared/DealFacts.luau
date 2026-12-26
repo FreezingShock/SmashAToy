@@ -58,6 +58,9 @@ local function perks(perk: { [string]: number }): { Fact }
 	if perk.anywhere then
 		add("teleport", "Play", "anywhere", "violet")
 	end
+	if perk.instant then
+		add("coins", "Auto", "sell", "lime")
+	end
 	return out
 end
 
@@ -213,6 +216,9 @@ local function pass(item: any): { Panel }
 	end
 	if perk.anywhere then
 		add("Play your machines", "Anywhere", "teleport", "violet")
+	end
+	if perk.instant then
+		add("Walk up to a stand", "It sells", "coins", "lime")
 	end
 	if item.id == "unlimited_bag" then
 		add("Your bag", "Never full", "blackhole", "violet")
