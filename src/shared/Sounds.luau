@@ -281,6 +281,17 @@ Sounds.Groups = {
 		{ id = "up_built", name = "Machine finished", about = "", old = { { "ping", 1.2 } }, volume = 0.9 },
 		{ id = "up_cheer", name = "Extra cheers", about = "For the bigger upgrades", old = { { "ping", 1.2 } }, volume = 0.6 },
 	} },
+	{ id = "world", name = "WORLD", icon = "map", list = {
+		{ id = "step", name = "Footstep", about = "Barely there", old = {}, volume = 0.078 },
+		{ id = "jump", name = "Jump", about = "", old = {}, volume = 0.14 },
+		{ id = "land", name = "Landing", about = "", old = {}, volume = 0.2 },
+		{ id = "sprint_on", name = "Start sprinting", about = "", old = {}, volume = 0.17 },
+		{ id = "talk", name = "Someone talks", about = "A small hum every few letters", old = {}, volume = 0.13 },
+		{ id = "teleport_out", name = "Teleport away", about = "", old = {}, volume = 0.42 },
+		{ id = "teleport_in", name = "Teleport arrives", about = "", old = {}, volume = 0.42 },
+		{ id = "courier", name = "Worker delivers", about = "Two knocks and two notes", old = {}, volume = 0.3 },
+		{ id = "whisper", name = "Private message", about = "", old = {}, volume = 0.3 },
+	} },
 	{ id = "menus", name = "COINS AND MENUS", icon = "coins", list = {
 		{ id = "button", name = "Button press", about = "Every button in the menus", old = {}, volume = 0.35 },
 		{ id = "window_open", name = "Window opens", about = "", old = {}, volume = 0.31 },

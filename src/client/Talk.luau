@@ -19,6 +19,7 @@ local Declutter = require(script.Parent.Declutter)
 local Actors = require(script.Parent.Actors)
 local Anim = require(script.Parent.Anim)
 local CombatCam = require(script.Parent.CombatCam)
+local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local Prompts = require(script.Parent.Prompts)
@@ -33,6 +34,8 @@ local Talk = {}
 
 local WALK_AWAY = 5 -- studs walked from where the conversation began
 local TYPE_SPEED = 60 -- letters a second
+local HUM = 6 -- letters to a hum of their voice
+local TUNE = { 0.9, 1, 0.95, 1.06, 0.97 } -- the hums of a sentence go up and down
 local PAUSE = { [","] = 0.1, ["."] = 0.22, ["!"] = 0.22, ["?"] = 0.22 } -- seconds more, before the next word
 local KEYS = {
 	{ Enum.KeyCode.One, Enum.KeyCode.KeypadOne, Enum.KeyCode.ButtonA },
@@ -58,6 +61,7 @@ type Open = {
 	shownAt: number,
 	typed: boolean,
 	answered: boolean,
+	voice: number, -- the pitch they hum at
 }
 type Bar = { root: Frame, line: TextLabel, seal: Frame, answers: Frame, walked: (number) -> () }
 
@@ -507,6 +511,15 @@ local function begin(data: any)
 	end, false, 3100, table.unpack(bound))
 end
 
+-- each character has a pitch of their own, the same every time
+local function voiceOf(id: string): number
+	local sum = 0
+	for i = 1, #id do
+		sum = (sum * 7 + string.byte(id, i)) % 97
+	end
+	return 0.88 + 0.34 * sum / 96
+end
+
 -- a line from the server
 function Talk.show(data: any)
 	if not data.model or not data.model.Parent then
@@ -534,6 +547,7 @@ function Talk.show(data: any)
 		shownAt = os.clock(),
 		typed = false,
 		answered = false,
+		voice = voiceOf(data.id),
 	}
 	frameShot(data.model, data.shot)
 	local now = bar :: Bar
@@ -561,6 +575,10 @@ function Talk.update()
 		local since, shown = os.clock() - current.shownAt, math.max(0, bar.line.MaxVisibleGraphemes)
 		while current.times[shown + 1] and current.times[shown + 1] <= since do
 			shown += 1
+		end
+		local hum = shown // HUM
+		if hum > math.max(0, bar.line.MaxVisibleGraphemes) // HUM then
+			Fx.play("talk", current.voice * TUNE[hum % #TUNE + 1])
 		end
 		bar.line.MaxVisibleGraphemes = shown
 		if shown >= #current.times then
