@@ -59,7 +59,7 @@ Hover cards: [tooltips](tooltips.md).
 
 ## Title screen
 
-`Menu.luau`: logo, PLAY, the STORE and MY STUFF shelves, the title's own pages (`PAGES`). All but PLAY open over the title (gamepad B backs out). PLAY flies the camera into the character. A newcomer gets PLAY and SETTINGS only. `Panorama.luau` tours `src/shared/Tour.luau`.
+`Menu.luau`: logo, a very big PLAY, SHOP and REWARDS (`MAIN`), then small violet tiles for the title's own pages (`PAGES`). UPGRADES, ODDS, ITEMS and BOOK are on the play screen's tray only. All but PLAY open over the title (gamepad B backs out). PLAY flies the camera into the character. A newcomer gets the logo, PLAY with a tapping hand and a SETTINGS gear. `Panorama.luau` tours `src/shared/Tour.luau`.
 
 ## Fonts
 
