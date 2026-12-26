@@ -4,6 +4,7 @@
 -- Workers further than Config.Workers.See from the camera are not there at all.
 --
 --   WorkerView.model(plot, id)   the avatar of a worker, or nil while it is not drawn
+--   WorkerView.hush(model)       puts one worker's name away while its level-up tag says it (client/WorkerSigns)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -57,6 +58,7 @@ type Pop = {
 }
 
 local views: { [Instance]: View } = {}
+local hushed: Model? = nil -- the one whose name a tag is saying instead
 local pops: { Pop } = {}
 local folder: Folder
 local statues: Folder -- the little figures in the zones
@@ -395,6 +397,10 @@ local function place(view: View, state: Instance, now: number, dt: number)
 	end
 end
 
+function WorkerView.hush(model: Model?)
+	hushed = model
+end
+
 function WorkerView.model(plot: number, id: string): Model?
 	local states = ReplicatedStorage:FindFirstChild("WorkerState")
 	local room = states and states:FindFirstChild("Plot" .. plot)
@@ -465,7 +471,7 @@ function WorkerView.update(clear: boolean?)
 				dress(one, state)
 			end
 			stand(one, state, plot)
-			NameTags.cover(one.plate, clear == true)
+			NameTags.cover(one.plate, clear == true or one.model == hushed)
 			local unseen = not onScreen(camera, one.root.Position)
 			if unseen ~= one.unseen then
 				one.unseen = unseen

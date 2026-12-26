@@ -2,10 +2,10 @@
 -- Everything here is seen by this player's own client, so no message travels between players.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local ChatNews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ChatNews"))
 
+local Device = require(script.Parent.Device)
 local Chat = require(script.Parent.Chat)
 
 local ChatFeed = {}
@@ -57,7 +57,7 @@ function ChatFeed.start()
 		while true do
 			task.wait(ChatNews.TipSeconds)
 			if greeted and Chat.quietFor() >= ChatNews.QuietSeconds then
-				local tips = ChatNews.tips(UserInputService.TouchEnabled)
+				local tips = ChatNews.tips(Device.current() == "touch")
 				Chat.news("tip", tips[nextTip % #tips + 1])
 				nextTip += 1
 			end

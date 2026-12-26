@@ -6,10 +6,11 @@
 --   hint.set({ { "skip", "skip to the prize" } })              -- [F] skip to the prize
 --   hint.set(function(device) return if device == "touch" then "Tap to let go" else { { "action", "let go" } } end)
 --
--- The device follows whatever was used last: keys and mouse, a gamepad (round colored caps) or touch
--- (no caps on buttons; a hint's cap says TAP).
+-- The device follows what the player is using (Device.luau): keys and mouse, a gamepad (round colored caps) or
+-- touch (no caps on buttons; a hint's cap says TAP).
 local UserInputService = game:GetService("UserInputService")
 
+local Device = require(script.Parent.Device)
 local KeyCap = require(script.Parent.KeyCap)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -45,44 +46,9 @@ Controls.Shortcuts = {
 	{ Controls.Menu.rewards, "Rewards" }, { Controls.Menu.home, "Home" }, { "V", "Road" },
 }
 
-local function deviceOf(input: any): Device?
-	if not input then
-		return nil
-	end
-	local name: string = input.Name
-	if string.find(name, "Gamepad") then
-		return "pad"
-	elseif name == "Touch" then
-		return "touch"
-	elseif name == "Keyboard" or string.find(name, "Mouse") then
-		return "key"
-	end
-	return nil
-end
-
-function Controls.device(): Device
-	local ok, last = pcall(function()
-		return UserInputService:GetLastInputType()
-	end)
-	return deviceOf(if ok then last else nil)
-		or (if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch" else "key")
-end
-
--- calls `changed` now and each time the player takes up another device, until `root` is destroyed
-function Controls.watch(root: Instance, changed: (Device) -> ())
-	local device = Controls.device()
-	changed(device)
-	local link = UserInputService.LastInputTypeChanged:Connect(function(input)
-		local now = deviceOf(input)
-		if now and now ~= device then
-			device = now
-			changed(now)
-		end
-	end)
-	root.Destroying:Connect(function()
-		link:Disconnect()
-	end)
-end
+-- the one rule is in Device.luau
+Controls.device = Device.current
+Controls.watch = Device.watch
 
 -- badges -----------------------------------------------------------------------------------------------
 
