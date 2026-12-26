@@ -59,7 +59,7 @@ Each toy can also roll a trait and a size, see [traits](traits.md).
 
 Pacing (`design/economy_sim.py --quick`, 2026-12-25 rebalance, simulated, not played): an average player buys the first upgrade at once, reaches the Uncommon machine in about 3 to 5 minutes, Rare in about 10, Epic 25, Legendary 60, Mythic 100, Divine in about 3 hours and has everything after about 5. A first rebirth takes about 4 hours, the next ones 2.5, down to about 1.7 by the seventh (`--rebirths`; without toys past Divine: `--no-beyond`). `--levels` prints every level of all three machines: odds, average rarity, typical and average sale, play cost and profit. The script counts walking, frenzies, workers, Toy Drop, Toy Cannon and the collection book, but not double hits; walking times are assumed.
 
-The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 1%, Mythic 1.25%, Divine 1.5% (about +59% for all 63 toys; adding toys to a rarity lowers its share, so the whole set stays worth the same). Past Divine it is 2 to 3% a toy, eight toys a rarity. Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
+The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 1%, Mythic 1.25%, Divine 1.5% (about +59% for all 63 toys; adding toys to a rarity lowers its share, so the whole set stays worth the same). Past Divine: 2 to 3% a toy. Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 
 ## Collection book
 
