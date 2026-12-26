@@ -72,9 +72,9 @@ function Boosts.new(parent: Instance, spot: Spot, compact: boolean, use: ((strin
 		local room = width - left - (if compact then 5 else 9)
 		local top, line = if compact then 4 else 5, if compact then 14 else 15
 		local title = Ui.text({ Name = "CardName", Position = UDim2.fromOffset(left, top), Size = UDim2.fromOffset(room, line),
-			FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 15, TextScaled = true, TextWrapped = false,
+			FontFace = Theme.Fonts.button, TextSize = if compact then 12 else 15, TextScaled = true, TextWrapped = false,
 			TextXAlignment = Enum.TextXAlignment.Left, Text = NAMES[id] or string.upper(id), Parent = plate.body })
-		Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 11 else 15, Parent = title })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 12 else 15, Parent = title })
 		table.insert(cards, button)
 		return button, body, plate, { left = left, room = room, top = top + line, height = height - top - line - (if compact then 5 else 6) }
 	end
