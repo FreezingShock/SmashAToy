@@ -29,9 +29,10 @@ for _, entry in Pictures.list() do
 	groupsOf[entry.image] = entry.groups
 end
 do
-	-- numbers that are not pictures: fonts, sounds, songs, 3D models (the server fetches those), and what is sold for Robux
+	-- not for the preloader: fonts, sounds, songs, 3D models (the server fetches those), skies (Lighting loads the
+	-- one in use, and the other would only cost memory), and what is sold for Robux
 	local other = {}
-	for _, name in { "SoundIds", "SongIds", "ModelIds" } do
+	for _, name in { "SoundIds", "SongIds", "ModelIds", "SkyIds" } do
 		for _, id in load(name) do
 			other[tostring(id)] = true
 		end

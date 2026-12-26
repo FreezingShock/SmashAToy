@@ -301,7 +301,27 @@ do
 	for _, child in Lighting:GetChildren() do
 		skies += if child:IsA("Sky") then 1 else 0
 	end
-	check(skies == 1 and Lighting:FindFirstChild("ArcadeSky"), "one sky, and it is the look's")
+	check(skies == 1 and Lighting:FindFirstChild("ArcadeSky"), "one sky, and it is ours")
+	-- a face that never loads would be a black hole over the glass roof
+	local Air = Mock.require(client:FindFirstChild("Atmosphere"))
+	local own, clouds = LightLooks.faces(LightLooks.Looks.bluehour), LightLooks.sky().SkyboxUp
+	check(Lighting.ArcadeSky.SkyboxUp == clouds, "the server hangs the clouds")
+	Mock.pictures.broken[own.SkyboxUp] = true
+	Air.wear(LightLooks.Looks.bluehour)
+	Mock.step(5)
+	check(Lighting.ArcadeSky.SkyboxBk == LightLooks.sky().SkyboxBk and Lighting:GetAttribute("OwnSky") == false, "one face missing: clouds all round")
+	Mock.pictures.broken[own.SkyboxUp] = nil
+	Mock.step(12)
+	local whole = Lighting:GetAttribute("OwnSky") == true
+	for face, id in own do
+		whole = whole and Lighting.ArcadeSky[face] == id
+	end
+	check(whole, "all six faces in: our own sky")
+	Air.wear(LightLooks.Looks.before)
+	Mock.step(1)
+	check(Lighting.ArcadeSky.SkyboxUp == clouds, "a look without a sky brings the clouds back")
+	Air.wear(LightLooks.current())
+	Mock.step(1)
 	local stray = Mock.Instance.new("BloomEffect", Lighting)
 	Lights.apply(Lighting)
 	local blooms, grades = 0, 0
