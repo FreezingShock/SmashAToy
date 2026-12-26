@@ -2,6 +2,7 @@
 -- the next one.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Builds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Builds"))
 local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"))
 local PlayCounter = require(script.Parent.PlayCounter)
 local Theme = require(script.Parent.Theme)
@@ -17,6 +18,7 @@ return PlayCounter.new({
 	dots = Economy.Drop.every,
 	place = 1,
 	read = function(state)
-		return state.capsules or 0, state.capsuleToys or 0, true
+		-- not before there is a Toy Drop to use them on
+		return state.capsules or 0, state.capsuleToys or 0, Builds.has(state, "drop")
 	end,
 })

@@ -164,6 +164,7 @@ function Snapshot.send(session: Session)
 		charms = data.charms,
 		grabs = data.grabs,
 		sold = data.sold,
+		coming = (session.coming or 0) > 0,
 		instant = InstantSell.view(session), -- walking up to a sell stand sells (shared/InstantSell)
 		built = data.built, -- shared/Builds
 		arcade = data.arcade, -- shared/ArcadeStages

@@ -123,10 +123,26 @@ local function roomFrame(): CFrame?
 	return nil
 end
 
+-- the middle of this player's smash pad, on the floor
+function Delivery.pad(): Vector3?
+	local frame = roomFrame()
+	return frame and frame.Position
+end
+
+-- where someone stands `back` studs from the pad's middle, on the Arcade's door side, facing it
+function Delivery.standing(back: number): CFrame?
+	local frame = roomFrame()
+	if not frame then
+		return nil
+	end
+	local up = Vector3.new(0, 3.5, 0) -- a root's height, as World stands a new player
+	return CFrame.lookAt(frame:PointToWorldSpace(Vector3.new(0, 0, back) + up), frame:PointToWorldSpace(up))
+end
+
 -- `leaving` is called behind the wall, when the prize chamber is out of sight; `home` is where the
 -- camera was before the game. Yields until the toy is in its place. True if the camera is left facing
 -- the pad.
-function Delivery.run(result: any, leaving: () -> (), home: CFrame): boolean
+function Delivery.run(result: any, leaving: () -> (), home: CFrame, first: boolean?): boolean
 	local gentle = Anim.reduced()
 	local full = Plan.full(result.tier, result.won) and not gentle
 	local cover = if gentle then fade else pass
@@ -168,7 +184,7 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame): boolean
 	Motion.over(Plan.Clear, function(t)
 		cover(1 + t)
 	end)
-	if not gentle then
+	if not gentle and not first then
 		ClawHud.tip({ { "action", "to skip" } })
 	end
 	local watch = if gentle and place == "line" then 0.8 else Plan.watch(place, full)

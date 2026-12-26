@@ -31,6 +31,7 @@ local holder: Frame? = nil
 local above: Frame? = nil -- where a phone's list goes: over the coins and everything else in the corner
 local root: Frame? = nil -- the list
 local chip: TextButton? = nil -- a phone's button
+local met = true -- false while a new player has not got as far as the list (shared/Stages)
 local list: Frame
 local count: TextLabel
 local arrow: TextLabel?
@@ -201,7 +202,7 @@ local function setOpen(on: boolean)
 end
 
 function Leaderboard.toggle()
-	if root then
+	if root and met then
 		setOpen(not open[at.kind])
 	end
 end
@@ -274,7 +275,24 @@ function Leaderboard.make(parent: Frame, layout: any, over: Frame?)
 		Tooltip.attach(header, Tips.players, { side = "left" })
 		list.Visible = open[layout.kind]
 	end
+	Leaderboard.show(met)
 	Leaderboard.refresh()
+end
+
+function Leaderboard.show(on: boolean)
+	local came = on and not met
+	met = on
+	if not root then
+		return
+	end
+	if chip then
+		chip.Visible, root.Visible = on, on and open[at.kind]
+	else
+		root.Visible = on
+	end
+	if came then
+		Leaderboard.arrive()
+	end
 end
 
 -- the window changed shape
@@ -315,7 +333,7 @@ end
 
 -- how far it reaches from the right edge and from the bottom, and how far up when folded to its header
 function Leaderboard.reach(): (number, number, number)
-	if not root or not at or at.players.chip then
+	if not root or not met or not at or at.players.chip then
 		return 0, 0, 0
 	end
 	local spot = at.players

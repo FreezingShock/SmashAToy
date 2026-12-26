@@ -144,6 +144,11 @@ local function showHud()
 	Popups.pause(busy or covered ~= nil)
 end
 
+-- the name of the window that is open, if any
+function Hud.panelName(): string?
+	return if openPanel then openPanel.name else nil
+end
+
 function Hud.isPanelOpen(): boolean
 	return openPanel ~= nil or menuOpen or talking or covered ~= nil
 end
@@ -572,25 +577,30 @@ end
 
 -- what a new player has not met yet stays off the screen
 local dockRoot: GuiObject
+local dockShow: (has: (opens: string?) -> boolean) -> ()
 local beenOut = false
 local menuShown = true
 
 local function reveal(s: any)
-	local shown = Stages.of(s, beenOut)
+	local shown = Stages.of(s)
 	Purse.show(shown.money)
 	Hotbar.showBag(shown.money)
 	if shown.menu and not menuShown then
 		Anim.slide(dockRoot, Vector2.new(-320, 0))
 	end
+	dockShow(function(opens: string?)
+		return Stages.button(s, opens)
+	end)
 	menuShown, dockRoot.Visible = shown.menu, shown.menu and not ((chatOpen or taken) and compact)
 	local tickets = Tickets.frame()
 	if tickets then
-		if shown.tickets and not tickets.Visible then
+		if shown.chips and not tickets.Visible then
 			Anim.slide(tickets, Vector2.new(0, -48)) -- drops in with a bounce
 		end
-		tickets.Visible = shown.tickets
+		tickets.Visible = shown.chips
 	end
 	Sprint.show(shown.sprint)
+	Leaderboard.show(shown.players)
 end
 
 local function paintToy(s: any)
@@ -674,7 +684,7 @@ function Hud.goal(): { spot: Vector3, kind: string, target: string, build: strin
 	if not goal or not spot then
 		return nil
 	end
-	return { spot = spot, kind = if goal.target == "door" then "door" else Goals.Steps[goal.step].id, target = goal.target, build = goal.build, room = state.plot, level = state.expansion }
+	return { spot = spot, kind = if goal.target == "door" then "door" elseif goal.grab then "grab" else Goals.Steps[goal.step].id, target = goal.target, build = goal.build, room = state.plot, level = state.expansion }
 end
 
 -- pop-ups ----------------------------------------------------------------------
@@ -1012,7 +1022,7 @@ local function build()
 		end
 	end)
 	upgradesBadge, bookBadge, rewardsBadge = side.badges.upgrades, side.badges.book, side.badges.rewards
-	dockRoot = side.root
+	dockRoot, dockShow = side.root, side.show
 
 	-- the toy being smashed
 	toyHud = ToyHud.new(hud, layout, function()

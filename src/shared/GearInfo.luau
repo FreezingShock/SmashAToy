@@ -16,7 +16,7 @@ GearInfo.List = {
 	dice = { name = "Dice", about = "They roll at every machine", icon = "luck" },
 	bag = { name = "Bag", about = "", icon = "bag" },
 	buyer = { name = "Buyer deal", about = "Every sale pays more", icon = "deal" },
-	magnet = { name = "Parts magnet", about = "Loose parts jump into your bag from further off", icon = "magnet" },
+	magnet = { name = "Parts magnet", about = "Parts fly into your bag sooner and from further off", icon = "magnet" },
 	core = { name = "Core cracker", about = "The Core inside every toy sells for more", icon = "core" },
 	frenzy = { name = "Frenzy battery", about = "A frenzy of fast smashing lasts longer", icon = "power" },
 } :: { [string]: { name: string, about: string, icon: string } }

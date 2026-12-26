@@ -123,6 +123,40 @@ function ClawOdds.dice(parent: Instance, compact: boolean, position: UDim2, line
 	return root
 end
 
+-- A first play's dice: one picture of what they can bring and one short line. Nothing to read a number off.
+function ClawOdds.bonus(parent: Instance, compact: boolean, position: UDim2, dice: any): Frame
+	local color = rgb(DiceKinds.get(dice.worn).color)
+	local wide, band, tile, pad = 288, 46, 78, 12
+	if compact then
+		wide, band, tile, pad = 190, 30, 50, 8
+	end
+	local note = if compact then 24 else 34
+	local root = Ui.clear({ Name = "Dice", AnchorPoint = Vector2.new(1, 0), Position = position,
+		Size = UDim2.fromOffset(wide, band + pad + tile + 6 + note + pad), Parent = parent })
+	local face = Ui.card({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = root }, C.gold)
+	Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(C.ink, 0.55), C.window), Parent = face })
+	local head = CardKit.band(face, band)
+	head.paint(color)
+	head.label.Text = "BONUS DICE"
+	local limit = head.label:FindFirstChildOfClass("UITextSizeConstraint")
+	if limit then
+		limit.MaxTextSize = if compact then 18 else 28
+	end
+	local gap = (wide - tile * 3) / 4
+	for i, icon in { "gold_up", "star", "luck" } do
+		local box = Ui.box({ Name = "Bonus", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(gap * i + tile * (i - 0.5), band + pad + tile / 2),
+			Size = UDim2.fromOffset(tile, tile), BackgroundColor3 = C.well, ZIndex = 2, Parent = root }, 8)
+		Ui.border(box, 3, C.gold)
+		local picture = Icons.new(icon, tile - 14, box)
+		picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 3
+		Anim.sway(box, 7, 0.9 + i * 0.2)
+	end
+	local words = Ui.text({ Name = "Line", Position = UDim2.fromOffset(0, band + pad + tile + 6), Size = UDim2.new(1, 0, 0, note), FontFace = Theme.Fonts.button,
+		TextSize = if compact then 18 else 27, TextWrapped = false, TextColor3 = C.gold, Text = "MORE COINS!", ZIndex = 2, Parent = root })
+	Theme.outline(words, nil, 0.14)
+	return root
+end
+
 -- plates over the toys ---------------------------------------------------------------------------------------
 
 export type Spot = { at: Vector2, chance: number, picked: boolean, rarity: number, worth: number, trait: string?, size: string? }

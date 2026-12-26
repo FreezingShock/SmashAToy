@@ -96,7 +96,7 @@ end
 
 -- one window from another stays over the title
 press("Title_howto")
-press("Go_grab")
+press("Go_upgrade")
 check(not shown("Title_play"), "a page's button opens its window")
 game.findButton("^ ?X$").Activated:Fire()
 Mock.step(0.6)

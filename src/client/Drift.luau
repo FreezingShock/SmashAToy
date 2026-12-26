@@ -189,7 +189,7 @@ function Drift.open(setup: Setup)
 	if setup.hud then
 		live.skip = { root = setup.hud }
 	elseif setup.first then
-		ClawHud.tip("The dice push the claw. You win the toy it ends on.")
+		ClawHud.tip("The dice add to your toy. It is yours!")
 	else
 		ClawHud.tip({ { "skip", "skip to the grab" } })
 		live.skip = Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = if compact then UDim2.fromOffset(104, 50) else UDim2.fromOffset(150, 66),

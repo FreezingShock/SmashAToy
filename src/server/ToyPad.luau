@@ -355,6 +355,8 @@ function ToyPad.clear(session: Session)
 	Loose.settle(session.plot.padPosition)
 end
 
+local SMASHING = 30 -- seconds since a player's last hit that still make a broken toy theirs to collect
+
 -- Every ordinary voxel is gone: pop the core and clear the pad. The Core is always the owner's.
 -- `helpers` are the visitors who smashed enough of it, with what their bonus piece is worth of the Core.
 function ToyPad.finish(session: Session, helpers: { { player: Player, name: string, share: number, value: number, voxels: number } }?)
@@ -383,6 +385,9 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 		session.keeperCut = 0
 		session.data.keeperClock = os.time() + Economy.Keepers.rebuild
 		session.dirty = true
+		if session.hitAt and os.clock() - session.hitAt < SMASHING then
+			Pickup.all(session)
+		end
 		Loose.settle(session.plot.padPosition)
 		return
 	end
@@ -414,8 +419,19 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, size = info.size, rarity = view.toy.rarity,
 		name = Traits.title(view.toy.name, info.trait, info.size), twin = twin, first = info.first,
 		helpers = if helpers and #helpers > 0 then Coop.names(helpers) else nil })
+	-- the parts fly to whoever smashed it; a worker's finish leaves them for the player who is not there
+	local function fetch(one: Session?)
+		if one and one.hitAt and os.clock() - one.hitAt < SMASHING then
+			Pickup.all(one)
+		end
+	end
 	if info.first and not session.data.sold then
-		Pickup.first(session)
+		Pickup.all(session) -- a new player's first, however it broke
+	else
+		fetch(session)
+	end
+	for _, helper in helpers or {} do
+		fetch(Sessions.all[helper.player])
 	end
 	if Drop.smashed(session.data, Economy) then
 		send(session.player, "capsule", { position = position.Position, count = session.data.capsules })

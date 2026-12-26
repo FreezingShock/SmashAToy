@@ -119,6 +119,16 @@ local function winning(spot: number)
 	claw:lift()
 	claw:press()
 	Mock.step(0.9)
+	-- a first play can't be skipped, so it is watched out to the end of its reveal
+	if not string.find(claw:texts(), "Smash Value", 1, true) then
+		for _ = 1, 200 do
+			if string.find(claw:texts(), "TO CONTINUE", 1, true) then
+				break
+			end
+			Mock.step(0.1)
+		end
+		Mock.step(0.6)
+	end
 	check(string.find(claw:texts(), "Smash Value", 1, true), "the reveal is up")
 end
 local function wall()

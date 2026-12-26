@@ -233,11 +233,18 @@ function ClawPlayer.play(self, tier: number): any
 	assert(self.last.grab and self.last.grab.index == spot, "the claw takes the toy that was picked")
 	self:lift()
 	assert(self.last.result.id == prize.id, "the toy that was grabbed is the toy that is won")
-	-- skip the flight, then leave. A short reveal may already be over, and then one press would leave.
+	-- skip the flight, then leave. A first play can't be skipped, so it is watched out. A short reveal may already be over, and then one press would leave.
 	if not string.find(self:texts(), "TO CONTINUE", 1, true) then
 		self:press()
 		Mock.step(0.8)
 	end
+	for _ = 1, 100 do
+		if string.find(self:texts(), "TO CONTINUE", 1, true) then
+			break
+		end
+		Mock.step(0.1)
+	end
+	Mock.step(0.6)
 	assert(string.find(self:texts(), "Smash Value", 1, true), "the reveal says what the toy is worth")
 	self:press()
 	-- the claw takes the toy to its place first

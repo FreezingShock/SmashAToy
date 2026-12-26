@@ -25,6 +25,7 @@ local page: Frame? = nil
 local compact = false
 local grab: Ui.Button? = nil
 local writePrice: ((text: string, color: Color3) -> ())? = nil -- once a price is on it
+local simple = false -- a first play: the card and the dice say one thing each
 local aimLayer: Frame, clock: TextLabel, clockRing: Ring.Ring
 local card: ClawCard.Card
 local plates: ({ ClawOdds.Spot }, number) -> ()
@@ -87,7 +88,7 @@ local function keys()
 end
 
 -- onDrop is the button, onTap any press outside it and where. A `first`
--- play, a new player's very first, is one green button with a hand tapping it and nothing else to read.
+-- play, a new player's very first, has a green button with a hand tapping it, and no clock or keys to read.
 function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, onDrop: () -> (),
 	onTap: (Vector2) -> (), first: boolean?)
 	ClawHud.close()
@@ -125,7 +126,8 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, onDrop: () 
 	-- at the left, since the claw hangs across the top middle; Roblox's buttons are in that corner
 	local under = HudLayout.underBar(scale.Scale)
 	-- a rare toy's card wears a crest, which stands over its top edge by up to 60 (38 on a phone)
-	card = ClawCard.new(aimLayer, compact, if compact then UDim2.fromOffset(20, math.max(40, under - 4)) else UDim2.fromOffset(26, math.max(66, under)))
+	card = ClawCard.new(aimLayer, compact, if compact then UDim2.fromOffset(20, math.max(40, under - 4)) else UDim2.fromOffset(26, math.max(66, under)), first)
+	simple = first == true
 
 	local wide, high = if compact then 92 else 150, if compact then 48 else 66
 	local edge = if compact then 16 else 22
@@ -149,10 +151,10 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, onDrop: () 
 		textSize = if compact then 26 else 42 }, onDrop)
 	grab, writePrice = button, nil
 	if first then
-		card.root.Visible, clockBox.Visible = false, false
-		local hand = TapHand.new(aimLayer, if compact then 4 else 6)
-		-- beside the button's word, its whole hand on the screen
-		hand.Position = UDim2.new(1, if compact then -156 else -290, 1, if compact then -70 else -100)
+		clockBox.Visible = false
+		-- on the button, beside its word: whatever covers the button covers the hand
+		local hand = TapHand.new(button.root, if compact then 4 else 6)
+		hand.Position = UDim2.fromScale(0.04, 0.28)
 	else
 		Controls.badge(button, "action", { size = if compact then 34 else 38 }) -- the claw listens for it by itself
 		keys()
@@ -176,6 +178,15 @@ function ClawHud.close()
 	if page then
 		page:Destroy()
 		page = nil
+	end
+end
+
+-- a first play's hand on the "continue" panel under the reveal's card (client/ContinuePanel)
+function ClawHud.nudge()
+	local panel = if page then page.Parent:FindFirstChild("Continue", true) :: GuiObject? else nil
+	if panel then
+		local hand = TapHand.new(panel, if compact then 4 else 6)
+		hand.Position, hand.ZIndex = UDim2.new(0.5, if compact then 60 else 110, 1, -22), 8
 	end
 end
 
@@ -232,8 +243,15 @@ function ClawHud.dice(lines: { any }, rolls: { any }, dice: any, specials: any)
 	if not aimLayer or aimLayer:FindFirstChild("Dice") then
 		return
 	end
-	ClawOdds.dice(aimLayer, compact, if compact then UDim2.new(1, -16, 0, 64) else UDim2.new(1, -22, 0, 92), lines, rolls, dice)
-	ClawOdds.stars(aimLayer, compact, specials)
+	local at = if compact then UDim2.new(1, -16, 0, 64) else UDim2.new(1, -22, 0, 92)
+	if simple then
+		ClawOdds.bonus(aimLayer, compact, at, dice)
+	else
+		ClawOdds.dice(aimLayer, compact, at, lines, rolls, dice)
+	end
+	if specials then
+		ClawOdds.stars(aimLayer, compact, specials)
+	end
 end
 
 -- A paid play: under GRAB what it takes, with its picture ("{coin} 1,000"), and BACK, which leaves without paying.

@@ -18,8 +18,8 @@ local Goals = {}
 Goals.Steps = {
 	{ id = "win", name = "WIN", icon = "claw", face = "cyan", tip = "Play your claw machine. The prize lands on your smash pad." },
 	{ id = "smash", name = "SMASH", icon = "hammer", face = "orange", tip = "Hit the toy until only its Core is left." },
-	{ id = "grab", name = "GRAB", icon = "bag", face = "violet", tip = "Walk over loose parts to put them in your bag." },
-	{ id = "sell", name = "SELL", icon = "coin", face = "lime", tip = "Sell at your counter. Coins buy the next unlock." },
+	{ id = "sell", name = "SELL", icon = "coin", face = "lime", tip = "Sell your parts at your counter for coins." },
+	{ id = "upgrade", name = "UPGRADE", icon = "up", face = "violet", tip = "Spend coins to win better toys and hit harder." },
 }
 
 -- no claw play yet: the free first toy's round
@@ -28,10 +28,33 @@ local function unplayed(s: any): boolean
 end
 Goals.unplayed = unplayed
 
+-- whether they have bought anything that makes them stronger: until then a hand shows where (client/FirstView)
+function Goals.upgraded(s: any): boolean
+	if (s.rebirths or 0) > 0 or (s.tier or 1) > 1 or (s.clawStage or 1) > 1 then
+		return true
+	end
+	for id, level in s.toolLevels or {} do
+		if level > (Economy.Start.weapons[id] or 0) then
+			return true
+		end
+	end
+	for key, upgrade in s.upgrades or {} do
+		if (upgrade.level or 0) > ((Economy.Start.upgrades :: any)[key] or 0) then
+			return true
+		end
+	end
+	for id in s.built or {} do
+		if id ~= "claw" and not table.find(Economy.Start.built, id) then
+			return true
+		end
+	end
+	return false
+end
+
 -- The order the steps are shown in. The free toy comes first, so until the first claw play the claw
 -- is the last step of the round, not one already done.
 function Goals.order(s: any): { number }
-	return if unplayed(s) then { 2, 3, 4, 1 } else { 1, 2, 3, 4 }
+	return if unplayed(s) then { 2, 3, 1, 4 } else { 1, 2, 3, 4 }
 end
 
 export type Goal = {
@@ -40,6 +63,7 @@ export type Goal = {
 	short: string, -- for phones
 	target: string?, -- "claw", "clawUp", "pad", "sell", "cart", "door" or "build": where the trail leads
 	build: string?, -- which button, for "build" (shared/Builds)
+	grab: boolean?, -- parts are lying where they will not come by themselves
 	progress: number?, -- 0 to 1, when there is something to fill
 	count: string?, -- beside the progress bar
 	action: string?, -- what the card's button does: opens "items", goes "home", or "upgrade" (the sign's window, once there)
@@ -59,19 +83,9 @@ local function coins(n: number): string
 	return text
 end
 
-local FEW, SCRAPS = 5, 0.25 -- pieces, and share of the bag
-
 -- what counts as a full load: for a bag that never fills up, the best one bought with coins
 local function room(s: any): number
 	return math.max(1, if s.endless then s.load else s.capacity)
-end
-
--- A few parts missed before a sale are not worth going back for: they stay on the floor and are
--- picked up in passing. A Core always is, and so is anything while the next toy cannot be had.
-local function scraps(s: any): boolean
-	local tier = s.tiers and s.tiers[s.tier]
-	local onward = s.stash and #s.stash > 0 or s.coins >= (if tier then tier.playCost else 0)
-	return onward and s.loose <= FEW and not s.looseCore and s.bagVoxels + (s.looseVoxels or math.huge) < room(s) * SCRAPS
 end
 
 -- The next step at the sign beside the claw machine (a stage, then the next rarity), or nil at the top.
@@ -91,7 +105,7 @@ end
 local function loop(s: any): Goal
 	local bag = math.clamp(s.bagVoxels / room(s), 0, 1)
 	if s.bagVoxels >= s.capacity then
-		return { step = 4, words = "Your bag is full. Sell at your counter.", short = "Bag full. Go sell!",
+		return { step = 3, words = "Your bag is full. Sell at your counter.", short = "Bag full. Go sell!",
 			target = "sell", progress = 1, count = "BAG FULL" }
 	end
 	if s.toy and not s.toy.keeper then
@@ -103,13 +117,22 @@ local function loop(s: any): Goal
 	-- after the first sale a new player goes on to the claw: what is left on the floor or in the bag
 	-- waits for the next time round. A Core is still worth going back for.
 	local onward = unplayed(s) and s.sold == true and not s.looseCore
-	if s.loose > 0 and not scraps(s) and not onward then
-		return { step = 3, words = "Grab the loose parts before you sell.", short = "Grab the parts!",
-			target = "pad", count = if Stages.firstRound(s) then nil else `{s.loose} LEFT` }
+	-- a smashed toy's parts fly to whoever smashed it (server/Pickup), so there is only something to fetch
+	-- when the bag is empty or a Core was left behind
+	if s.loose > 0 and not s.coming and not onward and (s.looseCore or s.bagValue < 1) then
+		return { step = 2, words = if s.looseCore then "Grab the Core you left behind!" else "Grab your parts!",
+			short = if s.looseCore then "Grab the Core!" else "Grab the parts!", target = "pad", grab = true,
+			count = if Stages.firstRound(s) then nil else `{s.loose} LEFT` }
 	end
-	if s.bagValue >= 1 and not onward then
+	if (s.bagValue >= 1 or s.coming) and not onward then
 		local held = math.floor(s.bagVoxels + 1e-6) -- a part's space is rarely a whole number
-		return { step = 4, words = if s.sold then "Sell your parts at your counter." else "Walk to your counter to sell.", short = "Sell your parts",
+		return { step = 3, words = if not s.sold then "Walk to your counter to sell."
+				elseif s.instant and s.instant.on then "Walk up to your counter to sell." -- Sell Instantly: no press
+				elseif not Goals.upgraded(s) then "Go to your counter and press SELL."
+				else "Sell your parts at your counter.",
+			-- a phone shows only this: until the first upgrade it says to walk up too
+			short = if not s.sold or (s.instant and s.instant.on) then "Walk up to sell!"
+				elseif not Goals.upgraded(s) then "Walk up and press SELL" else "Sell your parts",
 			-- a bag that never fills has no share to show: it says how many parts are in it, as the one on their back does
 			target = "sell", progress = if s.endless then nil else bag,
 			count = if s.endless then `{coins(held)} {if held == 1 then "PART" else "PARTS"}` else `BAG {percent(bag)}` }
@@ -130,7 +153,7 @@ local function loop(s: any): Goal
 		for _, thing in Builds.offers(s) do
 			if not thing.vip and Builds.ready(s, thing.id, false) and Builds.price(s, thing.id) <= (step or math.huge) * 0.3
 				and s.coins - Builds.price(s, thing.id) >= (if tierNow then tierNow.playCost else 0) then
-				return { step = 1, words = `Step on the button to build: {thing.name}.`, short = `Build: {thing.name}!`,
+				return { step = 4, words = `Step on the button to build: {thing.name}.`, short = `Build: {thing.name}!`,
 					target = "build", build = thing.id, progress = 1, count = "READY TO BUILD" }
 			end
 		end
@@ -138,7 +161,7 @@ local function loop(s: any): Goal
 	local _, price = clawStep(s)
 	-- play before upgrading: a new player meets the claw first
 	if price and s.coins >= price and not unplayed(s) then
-		return { step = 1, words = "Upgrade your claw at the sign beside it.", short = "Upgrade your claw!",
+		return { step = 4, words = "Upgrade your claw at the sign to win better toys.", short = "Upgrade your claw!",
 			target = "clawUp", progress = 1, count = `UPGRADE {coins(price)}`, action = "upgrade" }
 	end
 	local tier = s.tiers and s.tiers[s.tier]
@@ -159,6 +182,11 @@ local function loop(s: any): Goal
 		local held = s.tickets or 0
 		return { step = 1, words = "Win a toy from your claw machine.", short = "Win a toy!", target = "claw",
 			count = `FREE PLAY, {coins(held)} {if held == 1 then "TICKET" else "TICKETS"}` }
+	end
+	-- not enough for the next upgrade yet: the bar says how much is left, and a win earns it
+	if price and cost > 0 and s.coins >= cost and s.coins < price and not unplayed(s) then
+		return { step = 1, words = "Win a toy to earn your next upgrade.", short = "Win a toy!", target = "claw",
+			progress = math.clamp(s.coins / price, 0, 1), count = `{coins(math.ceil(price - s.coins))} TO UPGRADE` }
 	end
 	return { step = 1, words = "Win a toy from your claw machine.", short = "Win a toy!", target = "claw",
 		progress = if cost > 0 then math.clamp(s.coins / cost, 0, 1) else 1,

@@ -141,6 +141,15 @@ callOff("ClawGame")
 check(data.tickets == tickets and Plays.shown("claw") == "ticket", "called off on the way: the ticket floats at the machine again")
 cleared("called off")
 
+-- a new player's first play is never skipped (client/ClawGame)
+begin("claw", "play", 6)
+Mock.step(T.Skip)
+claw:press()
+check(games.ClawGame.phase() == "insert" and flying(), "a press on a first play skips nothing")
+callOff("ClawGame")
+cleared("first play")
+data.grabs = 1
+
 -- a press skips it, and does nothing else
 begin("claw", "play", 6)
 Mock.step(T.Skip)

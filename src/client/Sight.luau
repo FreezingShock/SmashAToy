@@ -168,6 +168,48 @@ end
 
 local holding = 0
 
+-- Where Roblox's camera ends up for someone whose head is at `focus`, wanting to stand at `eye` (PR 549): drawn
+-- in to whatever its own camera would not see past
+function Sight.drawn(focus: Vector3, eye: Vector3, body: Instance): Vector3
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip = { body }
+	for _ = 1, 8 do
+		params.FilterDescendantsInstances = skip
+		local hit = Workspace:Raycast(focus, eye - focus, params)
+		if not hit then
+			break
+		end
+		local part = hit.Instance :: BasePart
+		-- glass, glows and small trim are looked past. A large part that stops a body is solid even unseen: the
+		-- sell booth's is, and the awning over it cannot be hit by a ray at all
+		local large = math.max(part.Size.X, part.Size.Y, part.Size.Z) >= 4
+		if (large and part.CanCollide) or (part.Transparency <= 0.25 and (large or part.CanCollide)) then
+			return focus + (eye - focus).Unit * math.max(2, (hit.Position - focus).Magnitude - 1)
+		end
+		table.insert(skip, part)
+	end
+	return eye
+end
+
+-- Brings a player zoomed `far` out in to `near` studs while `holds`, then puts their zoom back. Roblox keeps
+-- a zoom that was cut short, so it is pushed out again before the old limits return.
+function Sight.closer(near: number, far: number, holds: () -> boolean)
+	local player = Players.LocalPlayer
+	local most, least = player.CameraMaxZoomDistance, player.CameraMinZoomDistance
+	player.CameraMaxZoomDistance = math.max(least, near)
+	task.spawn(function()
+		repeat
+			task.wait(0.2)
+		until not holds()
+		local back = math.min(far, most)
+		player.CameraMaxZoomDistance = most
+		player.CameraMinZoomDistance = back
+		task.wait(0.2)
+		player.CameraMinZoomDistance = least
+	end)
+end
+
 -- Puts Roblox's camera at `view`. It is held for a moment, because Roblox's own camera script may
 -- still be settling. On a touch screen that camera is switched off meanwhile: its follow camera
 -- undoes a turn it did not make, and switched back on it starts from wherever it is. A scene that

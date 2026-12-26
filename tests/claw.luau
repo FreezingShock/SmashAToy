@@ -345,7 +345,7 @@ do
 end
 claw:press()
 Mock.step(2.5)
-check(string.find(claw:texts(), "The dice push the claw", 1, true) and not string.find(claw:texts(), "SKIP", 1, true),
+check(string.find(claw:texts(), "The dice add to your toy", 1, true) and not string.find(claw:texts(), "SKIP", 1, true),
 	"the first play says what the cards do")
 claw:press("F")
 claw:press()

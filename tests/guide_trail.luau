@@ -305,7 +305,7 @@ check(glow.Color == Looks.Goals.sell.main, "selling is green")
 check(asked and asked.colors == Looks.Goals.sell.colors, "whoever buys is lit in the colors of selling")
 
 -- loose parts are lit up as a pile, with nothing else lit
-tell({ bagVoxels = 5, bagValue = 5, loose = 9 })
+tell({ bagVoxels = 0, bagValue = 0, loose = 9 })
 Mock.step(0.5)
 check(not asked and pile, "loose parts glow stronger")
 tell({ bagVoxels = state.capacity, bagValue = 50, loose = 0 })
@@ -328,7 +328,7 @@ do
 	camera.CFrame = was
 end
 
--- the sell stand's own sign shows from across the room on the very first walk: the big arrow makes way for it
+-- the sell stand's own sign shows from across the room on the very first walk: the big arrow stays, behind it
 do
 	local camera, home, was = Mock.workspace.CurrentCamera, game.rootPart.CFrame, Mock.workspace.CurrentCamera.CFrame
 	local point = game.find("SellPoint")
@@ -359,15 +359,15 @@ do
 	for _, studs in { 40, 30, 20, 14 } do
 		from(studs)
 		check(sign(), `the sign shows from {studs} studs`)
-		check(not arrow(), `and the arrow is out of its way from {studs}`)
+		check(arrow(), `and the arrow stays behind it from {studs}`)
 		check(trail():FindFirstChild("GoalGlow").Position.Y < 1000, "the light on the goal stays")
 		for _ = 1, 30 do
 			Mock.step(1 / 30, 1 / 30)
-			check(sign() and not arrow(), "neither flickers")
+			check(sign() and arrow(), "neither flickers")
 		end
 	end
 	from(60)
-	check(arrow() and not sign(), "and the arrow is back when the sign is gone")
+	check(arrow() and not sign(), "and the sign goes as it came")
 	game.rootPart.CFrame, camera.CFrame = home, was
 	Mock.step(1)
 end

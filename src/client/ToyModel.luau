@@ -123,6 +123,13 @@ function ToyModel.paint(self, color: Color3?)
 	end
 end
 
+-- its own colors, `by` (0 to 1) of the way to black: the toys round the one to look at
+function ToyModel.shade(self, by: number)
+	for i, look in self.looks do
+		self.parts[i].Color = look.color:Lerp(Color3.new(0, 0, 0), by)
+	end
+end
+
 -- a lit plate under the toy in a rarity's color, `wide` studs across: it says at a glance which toys of a
 -- machine are rarer than the rest, or not won yet
 function ToyModel.base(self, color: Color3, wide: number)

@@ -58,6 +58,7 @@ function Smash.burst(session: Session)
 	local removed, fallen = view:carve(view.grid:ordinary())
 	table.move(fallen, 1, #fallen, #removed + 1, removed)
 	ToyPad.spill(session, removed, view.cframe.Position, { pieces = 40, fling = 1.6 })
+	session.hitAt = os.clock()
 	Coop.took(session, session.player, #removed)
 	Coop.finish(session)
 	session.dirty = true
@@ -74,6 +75,7 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 		Loose.gather(session.player, toward)
 	end
 	Funnels.hit(session)
+	session.hitAt = os.clock()
 	local data = session.data
 	local big = math.random() < Rules.toolPerk(Economy, tool, Rules.toolLevel(data, tool.id)) + Prestige.perk(data, "bigHit")
 	-- the first hit on a toy nobody has touched yet

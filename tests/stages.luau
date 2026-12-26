@@ -8,17 +8,22 @@ local Goals, Stages = load("Goals"), load("Stages")
 local s = { grabs = 0, won = {}, sold = false, bagVoxels = 0, loose = 0 }
 local shown = Stages.of(s)
 check(not (shown.money or shown.menu or shown.tickets or shown.sprint), "a new player starts with a bare screen")
-check(table.concat(Goals.order(s), "") == "2341", "and the claw comes last in their first round")
+check(table.concat(Goals.order(s), "") == "2314", "and the claw comes after the sale in their first round")
 s.loose = 4
 check(Stages.of(s).money and not Stages.of(s).menu, "the first break brings the coins and bag")
-check(Stages.of(s, true).sprint, "walking out brings sprint")
 s.loose, s.sold = 0, true
 shown = Stages.of(s)
-check(shown.money and shown.sprint and shown.tickets and not shown.menu, "the first sale brings the tickets, not the menu yet")
+check(shown.money and shown.tickets and not shown.menu, "the first sale brings the tickets, not the menu yet")
+check(not shown.sprint and not shown.players, "the sprint bar and player list wait")
+check(Stages.of({ grabs = 3 }).sprint and Stages.of({ grabs = 3 }).players and not Stages.of({ grabs = 2 }).players, "they come with the third claw play")
 s.grabs = 1
 check(Stages.of(s).menu, "the first claw win brings the menu")
+check(not Stages.of({ sold = true, built = { pad = true } }).chips and Stages.of({ sold = true, built = { claw = true } }).chips, "no ticket counter before the claw machine stands")
 check(table.concat(Goals.order(s), "") == "1234", "after the first claw play the claw leads the round")
 check(Stages.of({ won = { biscuit_bot = 1 } }).menu, "a returning player sees everything")
+check(Stages.button(s, "upgrades") and Stages.button(s, nil) and not Stages.button(s, "book") and not Stages.button(s, "shop"), "the first win brings UPGRADES and the way home")
+check(Stages.button({ grabs = 2 }, "book") and not Stages.button({ grabs = 2 }, "rewards"), "BOOK next")
+check(Stages.button({ grabs = 4 }, "shop") and Stages.button({ rebirths = 1 }, "workers") and Stages.button({ won = { a = 1, b = 1, c = 1, d = 1 } }, "shop"), "a returning player has them all")
 
 -- on the real screen
 local game = Arcade.start()
