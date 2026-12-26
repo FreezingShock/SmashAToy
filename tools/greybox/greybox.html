@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Smash a Toy map greybox</title>
+<meta name="claude:search" content="A walkable 3D greybox of the Smash a Toy arcade hall with six player rooms. Walk or fly over it with touch or keyboard, time the claw, smash, sell and upgrade loop, and check sizes in Roblox studs.">
+<style>
+/*THEME*/
+</style>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud-top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px) 0 calc(env(safe-area-inset-left) + 8px);display:flex;justify-content:space-between;gap:8px;align-items:flex-start;pointer-events:none}
+.hud-top>*{pointer-events:auto}
+.where{background:var(--panel);border:2px solid var(--gold);padding:6px 10px;font-size:var(--fs-xs);min-width:0}
+.where b{color:var(--yellow);display:block;font-size:var(--fs-s)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.hud-top .btn{background:var(--panel)}
+#sheet{position:fixed;right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 92px);width:min(300px,calc(100vw - 16px));max-height:calc(100% - 190px);overflow:auto;background:var(--panel);border:2px solid var(--gold);padding:10px;touch-action:pan-y}
+#sheet[hidden]{display:none}
+#sheet h3{margin:8px 0 6px;font-size:var(--fs-xs);color:var(--gold);text-transform:uppercase}
+#sheet .chips{margin:0}
+#sheet p{margin:4px 0;font-size:var(--fs-xs)}
+.task{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 8px);background:var(--panel);border:2px solid var(--green);color:var(--green);padding:6px 12px;font-size:var(--fs-xs);text-align:center;width:max-content;max-width:calc(100vw - 32px)}
+.task[hidden]{display:none}
+#stick{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border:2px solid var(--white);opacity:.45;pointer-events:none}
+#stick i{position:absolute;left:33px;top:33px;width:40px;height:40px;background:var(--white)}
+#stick[hidden]{display:none}
+.hint[hidden]{display:none}
+.hint{position:fixed;left:calc(env(safe-area-inset-left) + 8px);bottom:calc(env(safe-area-inset-bottom) + 56px);font-size:var(--fs-xs);color:var(--white);background:var(--panel);padding:4px 8px;pointer-events:none;max-width:70vw}
+#fail{position:fixed;inset:30% 16px auto;text-align:center}
+</style>
+</head><body>
+<canvas id="view"></canvas>
+<div class="hud-top">
+  <div class="where"><b id="area">Loading</b><span id="pos">studs</span></div>
+  <div class="btns">
+    <button class="btn btn-sm c-aqua" id="bMode">Map view</button>
+    <button class="btn btn-sm c-yellow" id="bMenu">Menu</button>
+  </div>
+</div>
+<div id="sheet" hidden>
+  <h3>Go to</h3><div class="chips" id="goto"></div>
+  <h3>Play test</h3><div class="chips"><button class="chip c-green" id="bRun">Time the loop</button></div>
+  <p id="result" class="c-green"></p>
+  <h3>Show</h3><div class="chips" id="show"></div>
+  <h3>Sizes in studs</h3>
+  <p>Building 272 x 248 plus walls. Center hall 104 wide. Belts move 10 per second. Room 72 x 72, walls 24. Door 16 x 14. Room machines are their real sizes, up to 12 wide and 18 tall. Smash bay 36 x 36. You are 5 tall and walk 16 per second.</p>
+</div>
+<div class="task" id="task" hidden></div>
+<div class="hint" id="hint"></div>
+<div id="stick" hidden><i></i></div>
+<div id="fail" class="panel c-red" hidden><div class="panel-title">3D did not load</div>Check your connection and reload.</div>
+<script>
+/*KIT*/
+</script>
+<script type="module">
+const L = /*LAYOUT*/null;
+let THREE;
+try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js'); }
+catch (e) { document.getElementById('fail').hidden = false; throw e; }
+const $ = id => document.getElementById(id);
+const PAL = { white: 0xffffff, green: 0x55ff55, blue: 0x5555ff, 'dark-purple': 0xaa00aa, gold: 0xffaa00, 'light-purple': 0xff55ff, aqua: 0x55ffff, red: 0xff5555, yellow: 0xffff55 };
+const G = { floor: 0x8d8d8d, room: 0xa4a4a4, wall: 0xc9c9c9, block: 0x777777, prop: 0x6a6a6a, dark: 0x3a3a3a };
+
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b2430);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 2.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(60, 120, 40); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(70, 1, 0.3, 1200);
+
+const solids = [];                       // {x0,x1,z0,z1,y0,y1} in world studs
+const layers = { labels: new THREE.Group(), beams: new THREE.Group(), grid: new THREE.Group(), blast: new THREE.Group(), locked: [] };
+scene.add(layers.labels, layers.beams, layers.grid, layers.blast);
+const mats = new Map();
+function mat(color, opacity = 1) {
+  const key = color + ':' + opacity;
+  if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity === 1 }));
+  return mats.get(key);
+}
+const unit = new THREE.BoxGeometry(1, 1, 1);
+const edgeGeo = new THREE.EdgesGeometry(unit);
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x333333 });
+// box by centre x/z and bottom y; solid boxes block the player and camera
+function box(x, y, z, w, h, d, color, { solid = false, opacity = 1, parent = scene, edges = true } = {}) {
+  const m = new THREE.Mesh(unit, mat(color, opacity));
+  m.scale.set(w, h, d); m.position.set(x, y + h / 2, z);
+  if (edges) m.add(new THREE.LineSegments(edgeGeo, edgeMat));
+  parent.add(m);
+  if (solid) solids.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0: y, y1: y + h });
+  return m;
+}
+function label(text, x, y, z, { color = '#FFFFFF', size = 3, parent = layers.labels } = {}) {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  const font = 'bold 44px Minecraft, monospace';
+  g.font = font;
+  c.width = Math.ceil(g.measureText(text).width) + 28; c.height = 64;
+  g.fillStyle = '#000000'; g.fillRect(0, 0, c.width, c.height);
+  g.font = font; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(text, 14, 34);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex }));
+  s.scale.set(size * c.width / c.height, size, 1); s.position.set(x, y, z);
+  parent.add(s); return s;
+}
+const hex = n => '#' + n.toString(16).padStart(6, '0').toUpperCase();
+
+const R = L.roomSize / 2, T = L.wall.thickness, WH = L.wall.height, HW = L.hall.concourseHalfWidth;
+const toWorld = (room, x, z) => room.yaw === 180 ? { x: room.x - x, z: room.z - z } : { x: room.x + x, z: room.z + z };
+const LOT = L.roomLevels[L.roomLevels.length - 1];
+const zEdge = Math.abs(L.rooms[0].z) - R + LOT.d + T;
+const roomEdge = Math.max(...L.rooms.map(r => Math.abs(r.x))) + LOT.w / 2 + T;
+// room n -> expansion level. All 0 while expansions are off (Economy.RoomExpansions.open)
+const SHOWN = [0, 0, 0, 0, 0, 0];
+const levelOf = room => SHOWN[room.n - 1] ?? 0;
+// the same rules as src/shared/Rooms.luau: fixtures on a wall move with it
+function sized(item, level) {
+  const { w, d } = L.roomLevels[level];
+  let { x, z, w: iw } = item;
+  if (item.wall === 'back') z -= d - L.roomSize;
+  else if (item.wall === 'left') x -= (w - L.roomSize) / 2;
+  else if (item.wall === 'right') { x += (w - L.roomSize) / 2; iw += level * L.shelfGrowth; z -= (iw - item.w) / 2; }
+  return { ...item, x, z, w: iw };
+}
+const HALL = { x: 0, z: 0, yaw: 0, color: 'yellow' };
+const rooms = [], spots = [];
+
+function build() {
+  // hall floor and outer shell
+  box(0, -1, 0, L.hall.maxX - L.hall.minX + 2 * T, 1, 2 * HW, G.floor, { edges: false });
+  for (const s of [-1, 1]) box(0, -1, s * (HW + zEdge) / 2, 2 * roomEdge, 1, zEdge - HW, G.floor, { edges: false });
+  // close the hall where it runs past the end rooms
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const len = L.hall.maxX - roomEdge;
+    if (len > 0) box(sx * (roomEdge + len / 2), 0, sz * (HW + T / 2), len + T, WH, T, G.wall, { solid: true });
+  }
+  for (const sx of [-1, 1]) {
+    const x = sx * (L.hall.maxX + T / 2);
+    box(x, 0, 0, T, WH, 2 * HW, G.wall, { solid: true });
+  }
+  // fill the 2-stud slivers between neighbouring rooms
+  const xs = [...new Set(L.rooms.map(r => r.x))].sort((a, b) => a - b);
+  for (let i = 1; i < xs.length; i++) for (const s of [-1, 1]) box((xs[i - 1] + xs[i]) / 2, 0, s * (HW + zEdge) / 2, xs[i] - xs[i - 1] - LOT.w - 2 * T, WH, zEdge - HW, G.block, { solid: true });
+
+  for (const room of L.rooms) buildRoom(room);
+
+  // atrium
+  const a = L.atrium.spawnSize;
+  box(0, 0, 0, a, 0.3, a, PAL.white);
+  // entry facade (-X) and leaderboard (+X)
+  const west = L.hall.minX, east = L.hall.maxX;
+  for (const z of [-16, 16]) box(west + 1.5, 0, z, 3, 18, 3, G.block, { solid: true });
+  box(west + 1.5, 18, 0, 3, 6, 35, G.prop);
+  label('SMASH A TOY', west + 4, 21, 0, { color: '#FFFF55', size: 5.5 });
+  label('ENTRY', west + 6, 9, 0);
+  box(east - 0.6, 6, 0, 1, 16, 40, G.dark);
+  label('LEADERBOARD', east - 2, 20, 0, { color: '#FFAA00' });
+  for (const item of L.hallItems) buildItem(HALL, item);
+  for (const belt of belts) buildBelt(belt);
+  // open roof beams, no collisions
+  for (let x = L.hall.minX + 4; x <= L.hall.maxX - 4; x += 36) box(x, WH + 2, 0, 1.5, 1.5, 2 * zEdge, G.dark, { parent: layers.beams });
+  // 4-stud floor grid
+  const pts = [];
+  for (let x = L.hall.minX; x <= L.hall.maxX; x += 4) pts.push(x, 0.06, -zEdge, x, 0.06, zEdge);
+  for (let z = -zEdge + 1; z <= zEdge - 1; z += 4) pts.push(L.hall.minX, 0.06, z, L.hall.maxX, 0.06, z);
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  layers.grid.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0x666666 })));
+}
+
+const beltTextures = [];
+// the four straight runs of the loop: `along` is the axis they travel, `dir` the way along it
+const LOOP = L.beltLoop;
+const belts = [
+  { along: 'x', from: LOOP.x0, to: LOOP.x1, at: LOOP.z0, dir: 1 },
+  { along: 'z', from: LOOP.z0, to: LOOP.z1, at: LOOP.x1, dir: 1 },
+  { along: 'x', from: LOOP.x0, to: LOOP.x1, at: LOOP.z1, dir: -1 },
+  { along: 'z', from: LOOP.z0, to: LOOP.z1, at: LOOP.x0, dir: -1 },
+].map(b => ({ ...b, width: LOOP.width, speed: LOOP.speed }));
+function buildBelt(b) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000000'; g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = '#FFFF55'; g.lineWidth = 8; g.beginPath();
+  const tip = b.dir > 0 ? 44 : 20, tail = b.dir > 0 ? 24 : 40;
+  g.moveTo(tail, 8); g.lineTo(tip, 32); g.lineTo(tail, 56); g.stroke();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const length = b.to - b.from, mid = (b.from + b.to) / 2, x = b.along === 'x';
+  tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(length / b.width, 1);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(length, b.width), new THREE.MeshBasicMaterial({ map: tex }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = x ? 0 : -Math.PI / 2;
+  m.position.set(x ? mid : b.at, x ? 0.12 : 0.13, x ? b.at : mid); scene.add(m);
+  for (const s of [-1, 1]) {
+    const off = b.at + s * (b.width / 2 + 0.3);
+    box(x ? mid : off, 0, x ? off : mid, x ? length : 0.6, 0.4, x ? 0.6 : length, G.dark);
+  }
+  beltTextures.push({ tex, b });
+}
+// the belt under this spot, if any
+const beltAt = (x, z) => belts.find(b => {
+  const [u, v] = b.along === 'x' ? [x, z] : [z, x];
+  return u >= b.from && u <= b.to && Math.abs(v - b.at) <= b.width / 2;
+});
+
+function buildRoom(room) {
+  const color = PAL[room.color], f = room.yaw === 180 ? -1 : 1;
+  const wall = (x, z, w, d, y = 0, h = WH) => { const p = toWorld(room, x, z); box(p.x, y, p.z, w, h, d, G.wall, { solid: true }); };
+  const level = levelOf(room), { w: W, d: D } = L.roomLevels[level];
+  const half = W / 2, back = R - D, mid = (back + R) / 2;
+  const floor = toWorld(room, 0, mid);
+  box(floor.x, 0, floor.z, W, 0.05, D, G.room, { edges: false });
+  wall(0, back - T / 2, W + 2 * T, T);
+  wall(-half - T / 2, mid, T, D);
+  wall(half + T / 2, mid, T, D);
+  const side = LOT.w / 2 + T - L.door.width / 2;
+  wall(-(L.door.width / 2 + side / 2), R + T / 2, side, T);
+  wall(L.door.width / 2 + side / 2, R + T / 2, side, T);
+  wall(0, R + T / 2, L.door.width, T, L.door.height, WH - L.door.height);
+  const door = toWorld(room, 0, R + T + 0.3);
+  box(door.x, L.door.height, door.z, L.door.width, 1, 0.4, color);
+  const sign = toWorld(room, 0, R + 3);
+  label(`ROOM ${room.n}  ${W} x ${D}`, sign.x, L.door.height + 4, sign.z, { color: hex(color), size: 3.5 });
+  for (const s of [-1, 1]) { const p = toWorld(room, s * (half - 0.2), mid); box(p.x, 20, p.z, 0.4, 1.4, D, color); }
+
+  const info = { room, items: {} };
+  rooms.push(info);
+  for (const item of L.items) info.items[item.id] = buildItem(room, sized(item, level));
+  buildBay(info);
+  for (const s of L.stations) { const at = sized({ ...s, w: 10, d: 10 }, level); const p = toWorld(room, at.x, at.z); box(p.x, 0, p.z, 10, 0.4, 10, color, { opacity: 0.35 }); }
+}
+
+// local helper: a box in an item's own frame (front is +Z), rotated by the item and room yaw
+function itemFrame(room, item) {
+  const p = toWorld(room, item.x, item.z);
+  const yaw = (item.yaw + room.yaw) % 360, r = yaw * Math.PI / 180;
+  const c = Math.round(Math.cos(r)), s = Math.round(Math.sin(r));
+  const at = (dx, dz) => ({ x: p.x + dx * c + dz * s, z: p.z - dx * s + dz * c });
+  const put = (dx, y, dz, w, h, d, color, opts) => { const q = at(dx, dz); return box(q.x, y, q.z, yaw % 180 ? d : w, h, yaw % 180 ? w : d, color, opts); };
+  return { p, at, put };
+}
+function buildItem(room, item) {
+  const { p, at, put } = itemFrame(room, item);
+  const { w, d, h, kind } = item;
+  const near = at(0, d / 2 + 3);
+  if (kind === 'machine' || kind === 'claw') {
+    put(0, 0, 0, w, 4, d, G.prop, { solid: true });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(sx * (w / 2 - 0.2), 4, sz * (d / 2 - 0.2), 0.4, 9, 0.4, G.dark);
+    put(0, 4, -d / 2 + 0.2, w - 0.8, 9, 0.3, G.block);
+    put(0, 4, 0, w - 0.4, 9, d - 0.4, 0xbfe6ff, { opacity: 0.14, edges: false });
+    put(0, 13, 0, w, 1, d, G.prop);
+    put(0, 14, d / 2 - 0.3, w, h - 14, 0.5, G.dark);
+    solids.push({ ...solids[solids.length - 1], y0: 4, y1: 14 });
+    if (kind === 'claw') {
+      put(0, 10.6, 0, 1.4, 0.8, 1.4, PAL.white); put(0, 11.4, 0, 0.2, 1.6, 0.2, PAL.white);
+      for (const sx of [-0.7, 0.7]) put(sx, 9, 0, 0.3, 1.6, 0.6, PAL.white);
+    } else put(0, 5.5, 0, 2.5, 3, 2.5, PAL[item.rarity]);
+    put(0, 13.15, d / 2 + 0.05, w, 0.7, 0.2, PAL[item.rarity] ?? PAL[room.color]);
+    if (room.n && item.rarity && !['common', 'uncommon'].includes(item.id)) {
+      const cover = put(0, 4, 0, w + 0.2, 9, d + 0.2, 0x222222, { opacity: 0.88 });
+      cover.visible = false; layers.locked.push(cover);
+    }
+    label(item.label.toUpperCase(), at(0, d / 2 + 0.5).x, h + 1.8, at(0, d / 2 + 0.5).z, { color: hex(PAL[item.rarity] ?? PAL.white), size: 2.4 });
+  } else if (kind === 'counter') {
+    put(0, 0, 0, w, 3.4, d, G.prop, { solid: true }); put(0, 3.4, 0, w + 0.6, 0.4, d + 0.6, G.dark);
+    put(0, 0, -3.5, 2.6, 4.4, 1.4, G.block, { solid: true }); put(0, 4.4, -3.5, 1.8, 1.8, 1.8, G.wall);
+    label('SELL', p.x, 9, p.z, { color: '#55FF55', size: 2.6 });
+  } else if (kind === 'board') {
+    put(0, 2, 0, w, h - 2, 0.6, G.dark, { solid: true });
+    for (const sx of [-3.5, 3.5]) put(sx, 0, 0, 0.6, 2, 0.6, G.dark, { solid: true });
+    label('UPGRADES', p.x, h + 2, p.z, { color: '#FFFF55', size: 2.6 });
+  } else if (kind === 'gear') {
+    put(0, 0, 0, w, 2.6, d, G.prop, { solid: true });
+    item.gear.forEach((id, i) => {
+      const x = (i - (item.gear.length - 1) / 2) * 6;
+      put(x, 2.6, 0, 4, 4, 4, G.block); label(id.toUpperCase(), at(x, 0).x, h + 1, at(x, 0).z, { color: '#FFFF55', size: 1.6 });
+    });
+  } else if (kind === 'shop') {
+    const c = PAL[item.color];
+    put(0, 0, d / 2 - 1.5, w, 3.4, 3, G.prop, { solid: true });
+    put(0, 0, -d / 2 + 0.5, w, h, 1, G.wall, { solid: true });
+    for (const sx of [-1, 1]) put(sx * (w / 2 - 0.5), 0, d / 2 - 0.5, 1, h, 1, G.dark);
+    put(0, h, 0, w + 1, 1, d + 1, c);
+    put(0, 0, -1, 2.6, 4.4, 1.4, G.block);
+    label(item.label.toUpperCase(), p.x, h + 3, p.z, { color: hex(c), size: 3 });
+  } else if (kind === 'display') {
+    put(0, 0, 0, w, 3, d, G.prop, { solid: true });
+    label(item.label.toUpperCase(), p.x, h + 1, p.z, { color: hex(PAL[item.color]), size: 3 });
+  } else if (kind === 'drum') {
+    put(0, 0, 0, w, 2, d, G.prop, { solid: true });
+    for (const sx of [-1, 1]) put(sx * (w / 2 - 0.6), 2, 0, 1, 7, 2, G.dark);
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 6, 12), mat(PAL.gold));
+    wheel.rotation.z = Math.PI / 2; wheel.position.set(p.x, 9, p.z); scene.add(wheel);
+    label('PRIZE DRUM', p.x, h + 3, p.z, { color: '#FFAA00', size: 3 });
+  } else if (kind === 'bench') {
+    put(0, 0, 0, w, h, d, G.block, { solid: true });
+  } else if (kind === 'statue') {
+    put(0, 0, 0, w, 3, d, G.prop, { solid: true }); put(0, 3, 0, 4, 8, 4, PAL.gold, { solid: true });
+    label('RARE TOY STATUE', p.x, 14, p.z);
+  } else if (kind === 'shelves') {
+    for (const y of [3, 7, 11]) put(0, y, 0, w, 0.4, d, G.prop);
+    for (let sx = -w / 2; sx <= w / 2; sx += 12) put(sx, 0, 0, 0.6, h, d, G.block, { solid: true });
+    label('TROPHIES', at(0, 3).x, h + 2.5, at(0, 3).z, { size: 2.6 });
+  }
+  return { item, ...near };
+}
+function buildBay(info) {
+  const s = L.smashBay, room = info.room, color = PAL[room.color];
+  const c = toWorld(room, s.x, s.z - (L.roomLevels[levelOf(room)].d - L.roomSize) / 2);
+  box(c.x, 0.05, c.z, s.size, 0.05, s.size, color, { opacity: 0.18, edges: false });
+  box(c.x, 0, c.z, s.padSize, s.padTop, s.padSize, G.block);
+  box(c.x, s.padTop, c.z, 2.5, 3.5, 2.5, PAL.yellow);
+  for (const d of [-1, 1]) {
+    box(c.x, 0, c.z + d * s.fenceD / 2, s.fenceW, s.fenceH, 0.5, color, { opacity: 0.16 });
+    box(c.x + d * s.fenceW / 2, 0, c.z, 0.5, s.fenceH, s.fenceD, color, { opacity: 0.16 });
+  }
+  label('SMASH PAD', c.x, 9, c.z, { color: '#FF5555', size: 2.6 });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(s.blastDiameter / 2, 24, 16), new THREE.MeshBasicMaterial({ color: PAL.red, wireframe: true, transparent: true, opacity: 0.25 }));
+  ball.position.set(c.x, s.padTop + 3, c.z); layers.blast.add(ball);
+  info.items.smash = { x: c.x, z: c.z };
+}
+
+// ---- player and camera ----
+const me = new THREE.Group();
+function body(y, w, h, d, color, x = 0, z = 0) { box(x, y, z, w, h, d, color, { parent: me }); }
+body(0, 0.9, 2, 1, G.dark, -0.5); body(0, 0.9, 2, 1, G.dark, 0.5);
+body(2, 2, 2, 1, PAL.aqua); body(4, 1.2, 1.2, 1.2, PAL.yellow);
+body(2.1, 0.8, 1.8, 0.9, PAL.yellow, -1.4); body(2.1, 0.8, 1.8, 0.9, PAL.yellow, 1.4);
+body(4.5, 0.2, 0.2, 0.1, G.dark, -0.25, 0.62); body(4.5, 0.2, 0.2, 0.1, G.dark, 0.25, 0.62);
+scene.add(me);
+
+const state = { x: 0, z: 0, face: 0, yaw: 0, pitch: 0.38, dist: 18, map: false, mx: 0, mz: 0, mapH: 0 };
+const RADIUS = 1.2, SPEED = 16;
+function collide() {
+  for (let pass = 0; pass < 2; pass++) for (const b of solids) {
+    if (b.y0 >= 5.2) continue;
+    const nx = Math.max(b.x0, Math.min(state.x, b.x1)), nz = Math.max(b.z0, Math.min(state.z, b.z1));
+    const dx = state.x - nx, dz = state.z - nz, d = Math.hypot(dx, dz);
+    if (d >= RADIUS) continue;
+    if (d > 1e-6) { state.x = nx + dx / d * RADIUS; state.z = nz + dz / d * RADIUS; }
+    else {
+      const out = [[state.x - b.x0, 'x', b.x0 - RADIUS], [b.x1 - state.x, 'x', b.x1 + RADIUS], [state.z - b.z0, 'z', b.z0 - RADIUS], [b.z1 - state.z, 'z', b.z1 + RADIUS]].sort((p, q) => p[0] - q[0])[0];
+      state[out[1]] = out[2];
+    }
+  }
+}
+// how far along head->camera before a solid is hit (mimics Roblox camera snapping in)
+function clip(o, dir, max) {
+  let best = max;
+  for (const b of solids) {
+    let t0 = 0, t1 = best, miss = false;
+    for (const [k, lo, hi] of [['x', b.x0, b.x1], ['y', b.y0, b.y1], ['z', b.z0, b.z1]]) {
+      if (Math.abs(dir[k]) < 1e-8) { if (o[k] < lo || o[k] > hi) { miss = true; break; } continue; }
+      let a = (lo - o[k]) / dir[k], c = (hi - o[k]) / dir[k];
+      if (a > c) [a, c] = [c, a];
+      t0 = Math.max(t0, a); t1 = Math.min(t1, c);
+      if (t0 > t1) { miss = true; break; }
+    }
+    if (!miss) best = Math.min(best, t0);
+  }
+  return Math.max(0, best - 0.4);
+}
+function placeCamera() {
+  if (state.map) {
+    // portrait screens look along the concourse so the long side of the building runs up the screen
+    const tall = innerHeight > innerWidth;
+    cam.position.set(state.mx - (tall ? state.mapH * 0.3 : 0), state.mapH, state.mz + (tall ? 0 : state.mapH * 0.42));
+    cam.lookAt(state.mx, 0, state.mz);
+    me.visible = true; return;
+  }
+  const head = new THREE.Vector3(state.x, 4.8, state.z);
+  const dir = new THREE.Vector3(Math.sin(state.yaw) * Math.cos(state.pitch), Math.sin(state.pitch), Math.cos(state.yaw) * Math.cos(state.pitch));
+  const d = clip(head, dir, state.dist);
+  cam.position.copy(head).addScaledVector(dir, d);
+  if (d < 0.6) cam.lookAt(head.clone().addScaledVector(dir, -5)); else cam.lookAt(head);
+  me.visible = d > 2.5;
+}
+
+function go(x, z, lookX, lookZ) {
+  state.x = x; state.z = z;
+  state.face = Math.atan2(lookX - x, lookZ - z);
+  state.yaw = state.face + Math.PI; state.pitch = 0.38; state.dist = 18;
+  setMap(false);
+}
+function fitMap() {
+  const a = innerWidth / innerHeight, t = Math.tan(cam.fov * Math.PI / 360);
+  const hx = L.hall.maxX, hz = zEdge;
+  state.mapH = a < 1 ? Math.max((hz + 20) / (t * a), (hx + 28) / t) : Math.max((hx + 12) / (t * a), (hz + 22) / t);
+}
+function setMap(on) {
+  state.map = on; $('bMode').textContent = on ? 'Walk view' : 'Map view';
+  if (on) { state.mx = 0; state.mz = 0; fitMap(); }
+  hint();
+}
+
+// ---- play test ----
+const arrow = new THREE.Mesh(new THREE.ConeGeometry(1.2, 2.6, 4), new THREE.MeshBasicMaterial({ color: PAL.green }));
+arrow.rotation.x = Math.PI; arrow.visible = false; scene.add(arrow);
+const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.5, 40, 0.5), new THREE.MeshBasicMaterial({ color: PAL.green, transparent: true, opacity: 0.5 }));
+beacon.visible = false; scene.add(beacon);
+const STEPS = [['claw', 'Win a toy at the claw'], ['smash', 'Smash it on the pad'], ['sell', 'Sell the parts'], ['upgrades', 'Buy an upgrade']];
+let run = null;
+function startRun() {
+  const info = rooms[1], s = L.spawn;
+  const p = toWorld(info.room, s.x, s.z), t = info.items.claw;
+  go(p.x, p.z, info.room.x - 32, t.z);
+  run = { info, step: 0, time: 0, studs: 0 };
+  $('result').textContent = ''; $('sheet').hidden = true;
+}
+function updateRun(dt, moved) {
+  if (!run) { arrow.visible = beacon.visible = false; $('task').hidden = true; return; }
+  run.time += dt; run.studs += moved;
+  let target = run.info.items[STEPS[run.step][0]];
+  const reach = STEPS[run.step][0] === 'smash' ? 10 : 4;
+  if (Math.hypot(state.x - target.x, state.z - target.z) < reach) {
+    run.step++;
+    if (run.step === STEPS.length) {
+      const msg = `Loop walked: ${Math.round(run.studs)} studs in ${run.time.toFixed(1)} s`;
+      $('result').textContent = msg; $('task').textContent = msg; run = null;
+      setTimeout(() => { if (!run) $('task').hidden = true; }, 6000);
+      arrow.visible = beacon.visible = false; return;
+    }
+    target = run.info.items[STEPS[run.step][0]];
+  }
+  $('task').hidden = false;
+  $('task').textContent = `${run.step + 1}/4 ${STEPS[run.step][1]} - ${Math.round(Math.hypot(state.x - target.x, state.z - target.z))} studs`;
+  arrow.visible = beacon.visible = true;
+  arrow.position.set(target.x, 8 + Math.sin(run.time * 4) * 0.6, target.z);
+  beacon.position.set(target.x, 29, target.z);
+}
+
+// ---- menu ----
+function chip(parent, text, cls, onClick) {
+  const b = document.createElement('button');
+  b.className = 'chip ' + cls; b.textContent = text; b.onclick = () => onClick(b);
+  $(parent).append(b); return b;
+}
+const goTo = (text, fn) => chip('goto', text, 'c-aqua', () => { run = null; fn(); $('sheet').hidden = true; });
+function toggle(text, on, apply) {
+  const b = chip('show', text, 'c-yellow', el => apply(el.classList.toggle('is-active')));
+  b.classList.toggle('is-active', on); apply(on);
+}
+let hintTimer = 0;
+function hint() {
+  $('hint').hidden = false; clearTimeout(hintTimer); hintTimer = setTimeout(() => $('hint').hidden = true, 7000);
+  const touch = matchMedia('(pointer: coarse)').matches;
+  $('hint').textContent = state.map ? (touch ? 'Drag to pan, pinch to zoom, tap to walk there' : 'Drag to pan, scroll to zoom, click to walk there')
+    : (touch ? 'Left side moves, right side looks, pinch zooms' : 'WASD moves, drag looks, scroll zooms, M for map');
+}
+
+// ---- input ----
+const keys = new Set(), pointers = new Map();
+let stick = null, pinch = 0;
+addEventListener('keydown', e => { if (e.code === 'KeyM') setMap(!state.map); else keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+const view = $('view');
+view.addEventListener('contextmenu', e => e.preventDefault());
+view.addEventListener('pointerdown', e => {
+  view.setPointerCapture(e.pointerId); $('sheet').hidden = true;
+  const p = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, far: 0, stick: false };
+  if (!state.map && e.pointerType === 'touch' && !stick && e.clientX < innerWidth * 0.45) {
+    p.stick = true; stick = { id: e.pointerId, x: 0, y: 0 };
+    $('stick').hidden = false; $('stick').style.left = p.x + 'px'; $('stick').style.top = p.y + 'px';
+    $('stick').firstElementChild.style.transform = '';
+  }
+  pointers.set(e.pointerId, p); pinch = 0;
+});
+view.addEventListener('pointermove', e => {
+  const p = pointers.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY; p.far = Math.max(p.far, Math.hypot(p.x - p.sx, p.y - p.sy));
+  if (p.stick) {
+    let x = (p.x - p.sx) / 50, y = (p.y - p.sy) / 50; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+    stick.x = x; stick.y = y; $('stick').firstElementChild.style.transform = `translate(${x * 35}px,${y * 35}px)`; return;
+  }
+  const free = [...pointers.values()].filter(q => !q.stick);
+  if (free.length >= 2) {
+    const d = Math.hypot(free[0].x - free[1].x, free[0].y - free[1].y);
+    if (pinch) zoom(pinch / d);
+    pinch = d; free.forEach(q => q.far = 99); return;
+  }
+  if (state.map) { const k = state.mapH / innerHeight * 1.5; panMap(-dx * k, -dy * k); }
+  else { state.yaw -= dx * 0.006; state.pitch = Math.max(-0.5, Math.min(1.4, state.pitch + dy * 0.005)); }
+});
+function release(e) {
+  const p = pointers.get(e.pointerId); if (!p) return;
+  pointers.delete(e.pointerId); pinch = 0;
+  if (p.stick) { stick = null; $('stick').hidden = true; return; }
+  if (state.map && e.type === 'pointerup' && p.far < 8) {
+    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(p.x / innerWidth * 2 - 1, 1 - p.y / innerHeight * 2), cam);
+    const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    if (hit && Math.abs(hit.x) < L.hall.maxX && Math.abs(hit.z) < zEdge && (Math.abs(hit.z) < HW || Math.abs(hit.x) < roomEdge)) { state.x = hit.x; state.z = hit.z; state.pitch = 0.6; collide(); setMap(false); }
+  }
+}
+view.addEventListener('pointerup', release); view.addEventListener('pointercancel', release);
+// right/down are screen directions on the map
+function panMap(right, down) {
+  if (innerHeight > innerWidth) { state.mx -= down; state.mz += right; }
+  else { state.mx += right; state.mz += down; }
+}
+function zoom(k) {
+  if (state.map) state.mapH = Math.max(50, Math.min(900, state.mapH * k));
+  else state.dist = k < 1 && state.dist < 3 ? 0 : Math.max(k > 1 && state.dist === 0 ? 3 : 0, Math.min(60, state.dist * k));
+}
+view.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+
+function area() {
+  for (const { room } of rooms) if (Math.abs(state.x - room.x) <= LOT.w / 2 && Math.abs(state.z) > HW && Math.sign(state.z) === Math.sign(room.z)) return 'Room ' + room.n;
+  const belt = beltAt(state.x, state.z);
+  if (belt) return `Belt going ${belt.along === 'x' ? (belt.dir > 0 ? 'east' : 'west') : (belt.dir > 0 ? 'south' : 'north')}`;
+  if (state.x > L.hall.maxX - 30) return 'Showcase';
+  if (state.x < L.hall.minX + 24) return 'Entry';
+  return Math.abs(state.x) < 20 ? 'Spawn plaza' : 'Center hall';
+}
+let last = 0, shownArea = '';
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+  let fwd = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+  let right = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+  if (stick) { fwd -= stick.y; right += stick.x; }
+  let moved = 0;
+  const m = Math.hypot(fwd, right);
+  if (m > 0.05 && !state.map) {
+    const k = SPEED * dt / Math.max(1, m);
+    const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+    const ox = state.x, oz = state.z;
+    state.x += (fx * fwd - fz * right) * k; state.z += (fz * fwd + fx * right) * k;
+    state.face = Math.atan2(state.x - ox, state.z - oz);
+    collide();
+    moved = Math.hypot(state.x - ox, state.z - oz);
+  } else if (m > 0.05) panMap(right * dt * state.mapH * 0.6, -fwd * dt * state.mapH * 0.6);
+  const belt = state.map ? null : beltAt(state.x, state.z);
+  if (belt) { const k = belt.along, old = state[k]; state[k] += belt.dir * belt.speed * dt; collide(); moved += Math.abs(state[k] - old); }
+  for (const { tex, b } of beltTextures) tex.offset.x -= b.dir * b.speed * dt / b.width;
+  me.position.set(state.x, 0, state.z); me.rotation.y = state.face;
+  me.scale.setScalar(state.map ? 2.2 : 1);
+  placeCamera(); updateRun(dt, moved);
+  const a = (state.map ? 'Whole map' : area()) + '|' + Math.round(state.x) + ', ' + Math.round(state.z);
+  if (a !== shownArea) { shownArea = a; const [n, p] = a.split('|'); $('area').textContent = n; $('pos').textContent = 'x, z: ' + p + ' studs'; }
+  renderer.render(scene, cam);
+}
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+  if (state.map) fitMap();
+}
+
+await Promise.race([document.fonts.load('bold 44px Minecraft').catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+build();
+goTo('Spawn', () => go(0, 0, 0, -20));
+for (const info of rooms) goTo('Room ' + info.room.n, () => { const p = toWorld(info.room, 0, R - 5); go(p.x, p.z, info.room.x, info.room.z); });
+goTo('Spawn', () => { const i = rooms[1], p = toWorld(i.room, L.spawn.x, L.spawn.z), q = toWorld(i.room, L.spawn.x, -48); go(p.x, p.z, q.x, q.z); });
+goTo('Shops', () => go(-66, 20, -66, 7));
+goTo('Hall machines', () => go(30, 20, 36, 5));
+goTo('Belts', () => go(-130, 30, -188, 30));
+goTo('Showcase', () => go(180, 16, 198, 0));
+toggle('Labels', true, v => layers.labels.visible = v);
+toggle('Locked rarities', false, v => layers.locked.forEach(c => c.visible = v));
+toggle('Roof beams', true, v => layers.beams.visible = v);
+toggle('4-stud grid', false, v => layers.grid.visible = v);
+toggle('Nuke blast 40', false, v => layers.blast.visible = v);
+$('bMenu').onclick = () => { $('sheet').hidden = !$('sheet').hidden; $('hint').hidden = true; };
+$('bMode').onclick = () => setMap(!state.map);
+$('bRun').onclick = startRun;
+addEventListener('resize', resize);
+resize(); go(0, 0, 0, -20); setMap(true);
+window.greybox = { state, go, setMap, startRun, renderer, solids, rooms, frame, toWorld, collide };
+renderer.setAnimationLoop(frame);
+</script>
+</body></html>

@@ -1,0 +1,543 @@
+-- The roll on screen: the player's dice tumble, land one by one, then all fly into the claw right after each other and do what
+-- their faces say; a rare roll gets a scene of its own (client/RollShow) first. The rules are in Shared/Drift
+-- and the dice's looks in client/Dice; ClawGame owns the claw and the toys and hears of each hit through `onHit`.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Claw = require(Shared:WaitForChild("Claw"))
+local Config = require(Shared:WaitForChild("Config"))
+local Rules = require(Shared:WaitForChild("Drift"))
+local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local Traits = require(Shared:WaitForChild("Traits"))
+
+local Anim = require(script.Parent.Anim)
+local ClawHud = require(script.Parent.ClawHud)
+local Controls = require(script.Parent.Controls)
+local Dice = require(script.Parent.Dice)
+local Fx = require(script.Parent.Fx)
+local Icons = require(script.Parent.Icons)
+local Particles = require(script.Parent.Particles)
+local RollShow = require(script.Parent.RollShow)
+local StatRow = require(script.Parent.StatRow)
+local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
+local C = Theme.Colors
+
+local K = Config.Claw
+local PACE = K.Drift
+local DEPTH = 7 -- studs ahead of the camera the dice hang: in front of the whole machine
+local SETTLE = 0.2 -- seconds a die takes to come to rest on its face
+local DROP = 0.3 -- seconds the dice take to fall into their row
+local TILT = CFrame.Angles(math.rad(7), math.rad(-8), 0) -- a resting die looks at the player; just enough to see it is a cube
+-- Every other face's words are in DiceKinds. `shout` is over the claw when it hits, `rare` across the screen,
+-- `word` under the die instead of the roll's own.
+local LOOKS: { [string]: { word: string?, shout: string?, rare: string? } } = {
+	push = { shout = "SLIPPED!" },
+	-- Toy Drop
+	gust_left = { shout = "GUST LEFT!" },
+	gust_right = { shout = "GUST RIGHT!" },
+	shift = { shout = "TOYS MOVED!" },
+	pegs = { shout = "GOLD PEGS!" },
+	nudge = { shout = "+1 PUSH!" },
+	-- the Toy Cannon
+	fuse = { shout = "FAST FUSE!" },
+	bigball = { shout = "BIG BALL!" },
+	slow = { shout = "SLOW TOYS!" },
+	extra = { shout = "+1 BALL!" },
+	none = {},
+	star = {},
+	chip = { shout = `-{math.round(Economy.Drift.chipValue * 100)}% VALUE` },
+	gold = { shout = `+{math.round(Economy.Drift.goldValue * 100)}% VALUE!` },
+	pull = { shout = "PULLED BACK!" },
+	twin = { word = "TWIN", rare = "TWO TOYS!" },
+	trait = { word = "ALL %s", rare = "ALL %s!" },
+	scramble = { word = "SCRAMBLE", rare = "SCRAMBLE!" },
+}
+-- the six pictures a die tumbles with, before its front takes the one it rolled
+local TUMBLE = { "divine", "jackpot", "star", "vault", "enchant", "gold", "bigbang", "rankup", "pull", "mythic", "sweet" }
+
+local Drift = {}
+
+export type Setup = {
+	dice: Rules.Set, -- the player's
+	tier: number,
+	x: number, -- where the claw was let go
+	z: number,
+	claw: () -> Vector3, -- where it hangs now, in the world
+	toys: { Claw.Prize },
+	-- what the machine is like now that the first `count` cards have hit
+	onHit: (state: Rules.State, card: Rules.Card, color: Color3, count: number) -> (),
+	onSkip: () -> (),
+	-- Toy Drop and the Toy Cannon, which have a SKIP button and a line of help of their own:
+	hud: GuiObject?, -- their screen, out of sight during a huge roll. `x`, `z` and `toys` are not used then
+	words: Vector2?, -- where on the screen the dice shout, clear of the toys
+	first: boolean?, -- the player's first claw play: the dice are explained and cannot be skipped
+}
+
+local live: any = nil
+
+local function now(): number
+	return Workspace:GetServerTimeNow()
+end
+
+-- the face a die shows for its card
+local function faceOf(card: Rules.Card): string
+	return if card.id == "push" then card.way :: string elseif card.id == "none" then "hold"
+		elseif DiceKinds.roll(card.id) then card.id else "star" -- its specials too
+end
+
+local function colorOf(card: Rules.Card): Color3
+	if card.trait and card.id ~= "divine" then -- that one is always the color of a Divine
+		local rgb = (Traits.get(card.trait) :: any).color
+		return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	end
+	return Dice.color(faceOf(card))
+end
+
+-- the claw's place on the page
+local function clawAt(): Vector2
+	local seen = Workspace.CurrentCamera:WorldToViewportPoint(live.claw())
+	return Vector2.new(seen.X, seen.Y) / live.scale
+end
+
+local function centred(name: string, size: number, layer: number, parent: Instance): Frame
+	return Ui.clear({ Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(size, size), ZIndex = layer, Parent = parent })
+end
+
+-- what a die did, over the claw. The dice hit faster than words can be read, so a new one lifts those before it
+local function floater(text: string, color: Color3, at: Vector2)
+	local line = if live.compact then 26 else 42
+	for _, old in live.said do
+		old.up += line -- the claw has moved since: they stay one column
+		old.label.Position = UDim2.fromOffset(at.X, at.Y - old.up)
+	end
+	local label = Ui.text({ Name = "Push", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(at.X, at.Y),
+		Size = UDim2.fromOffset(420, 60), FontFace = Theme.Fonts.hit, TextSize = if live.compact then 26 else 40, TextWrapped = false,
+		TextColor3 = color, Text = text, ZIndex = 9, Parent = live.layer })
+	Theme.outline(label, nil, 0.12)
+	Anim.punch(label, 1.3)
+	local one = { label = label, up = 0 }
+	local words = live.said
+	table.insert(words, one)
+	if #words > 3 then
+		table.remove(words, 1).label:Destroy()
+	end
+	task.delay(0.8, function()
+		local i = table.find(words, one)
+		if i then
+			table.remove(words, i)
+			label:Destroy()
+		end
+	end)
+end
+
+-- the dice tumble from the moment the claw is let go, before the server has said what they show
+function Drift.open(setup: Setup)
+	Drift.close()
+	local page, compact, scale = ClawHud.page()
+	if not page then
+		return
+	end
+	local count = setup.dice.count
+	local size, gap = if compact then 56 else 104, if compact then 12 else 26
+	live = setup :: any
+	live.compact, live.scale, live.size = compact, scale, size
+	live.landed, live.since, live.show = 0, os.clock(), nil
+	live.shoutAt = if setup.words then setup.words * Workspace.CurrentCamera.ViewportSize / scale else nil
+	live.layer = Ui.clear({ Name = "Drift", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = page })
+	live.folder = Instance.new("Folder")
+	live.folder.Name = "ClawDice"
+	live.folder.Parent = Workspace
+	live.slots, live.said = {}, {}
+	-- one row along the bottom, above the line of help, centred unless the SKIP button is in the way.
+	-- The title stands to its left, or above it when many dice leave no room
+	local view = Workspace.CurrentCamera.ViewportSize / scale
+	local wide = count * (size + gap) - gap
+	local row = Vector2.new(math.min(view.X / 2, view.X - (if compact then 140 else 250) - wide / 2), view.Y - (if compact then 66 else 114) - size / 2)
+	local left = row.X - wide / 2
+	local above = left < (if compact then 145 else 260)
+	local title = Ui.clear({ Name = "Title", AnchorPoint = if above then Vector2.new(0, 1) else Vector2.new(1, 0.5), Size = UDim2.fromOffset(if compact then 120 else 210, if compact then 34 else 56),
+		Position = if above then UDim2.fromOffset(math.max(12, left - gap), row.Y - size * 0.85) else UDim2.fromOffset(left - gap, row.Y), Parent = live.layer })
+	live.title = title
+	local mark = Icons.new(if setup.hud then "luck" else "claw", if compact then 34 else 60, title)
+	mark.AnchorPoint, mark.Position = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5)
+	local words = Ui.text({ Position = UDim2.fromScale(0.34, 0), Size = UDim2.fromScale(0.66, 1), FontFace = Theme.Fonts.button, TextWrapped = false,
+		TextSize = if compact then 22 else 38, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, Text = `{count} DICE!`, Parent = title })
+	Theme.outline(words, nil, 0.1)
+	Anim.slide(title, Vector2.new(-60, 0))
+	local kind = DiceKinds.get(setup.dice.worn)
+	for i = 1, count do
+		local at = Vector2.new(left + size / 2 + (i - 1) * (size + gap), row.Y)
+		local holder = centred("Die" .. i, size, 4, live.layer)
+		holder.Position = UDim2.fromOffset(at.X, at.Y)
+		local random = Random.new(i * 7 + math.floor(os.clock() * 100))
+		local faces = {}
+		for side = 1, 6 do
+			faces[side] = TUMBLE[random:NextInteger(1, #TUMBLE)]
+		end
+		local die = Dice.new(setup.dice.worn, faces, live.folder)
+		-- every other die leaves its kind's trail on a phone
+		local aura = if Particles.phone() and i % 2 == 0 then nil else Particles.attach("dice_" .. kind.id, die.body, { scale = if compact then 0.8 else 1 })
+		live.slots[i] = {
+			holder = holder, at = at, die = die, aura = aura,
+			spin = Vector3.new(random:NextNumber(5, 9), random:NextNumber(6, 11), random:NextNumber(2, 5)),
+		}
+	end
+	if setup.hud then
+		live.skip = { root = setup.hud }
+	elseif setup.first then
+		ClawHud.tip("The dice add to your toy. It is yours!")
+	else
+		ClawHud.tip({ { "skip", "skip to the grab" } })
+		live.skip = Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = if compact then UDim2.fromOffset(104, 50) else UDim2.fromOffset(150, 66),
+			anchor = Vector2.new(1, 1), position = UDim2.new(1, if compact then -26 else -44, 1, if compact then -22 else -44),
+			textSize = if compact then 22 else 32 }, setup.onSkip)
+		Controls.badge(live.skip, "skip")
+	end
+	Drift.step()
+end
+
+-- the server's cards and when each one hits
+function Drift.deal(cards: { Rules.Card }, hits: { number })
+	if live then
+		live.cards, live.hits = cards, hits
+	end
+end
+
+-- the trait a card gives, for its words
+local function nameOf(card: Rules.Card): string
+	local trait = Traits.get(card.trait)
+	return if trait then string.upper(trait.name) else ""
+end
+
+local function screen(name: string, at: Vector2, options: any)
+	Particles.screen(name, live.layer, UDim2.fromOffset(at.X, at.Y), options)
+end
+
+-- a die comes to rest showing its face
+local function lock(i: number)
+	local slot, card = live.slots[i], live.cards[i]
+	local look, color, rank = LOOKS[card.id] or {}, colorOf(card), Rules.rank(card)
+	local roll = DiceKinds.roll(faceOf(card)) :: DiceKinds.Roll
+	local bad, plain = roll.group == "bad", card.id == "none"
+	if slot.aura then
+		slot.aura.rate(0.35) -- its result is what matters now
+	end
+	slot.locked, slot.rank = os.clock(), rank
+	slot.die.land(faceOf(card))
+	slot.from = slot.turned
+	slot.die.glow(color, if rank > 0 or look.rare then 6 elseif plain then 1 else 3.5)
+	Fx.play(if plain then "arrow_none" elseif bad then "arrow_stop" else "arrow_gold", (if rank > 0 or look.rare then 0.75 else 1) + (i - 1) * 0.07)
+	-- a tag under it says it in words: red for a bad roll, grey when nothing happens, else in the roll's color
+	local compact = live.compact
+	local hue = if bad then C.red elseif plain then C.edge else color
+	local wide, high = live.size + (if compact then 9 else 20), if compact then 21 else 38
+	local tag = StatRow.frame({ Name = "Name", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, if compact then 5 else 8),
+		Size = UDim2.fromOffset(wide, high), Parent = slot.holder }, hue, if compact then 1 else 2)
+	local word = Ui.text({ Name = "Word", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, if compact then -8 else -14, 1, if compact then -5 else -8),
+		ZIndex = 3, FontFace = Theme.Fonts.button, TextWrapped = false, TextScaled = true, TextColor3 = if plain then C.soft else hue:Lerp(C.text, 0.55),
+		Text = if look.word then string.format(look.word, nameOf(card)) else roll.short, Parent = tag })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 15 else 26, Parent = word })
+	Theme.outline(word, nil, 0.12)
+	Anim.punch(tag, if plain then 1.25 else 1.6)
+	Particles.play(if bad then "dice_bad" elseif plain then "dice_land" else "dice_good", (slot.where or Vector3.zero) + Workspace.CurrentCamera.CFrame.LookVector * slot.side, -- behind it: its front stays clear
+		
+		{ color = color, accent = color:Lerp(C.text, 0.5), scale = (if live.compact then 0.8 else 1) * (if rank > 0 or look.rare then 1.7 else 1) })
+	if rank > 0 or look.rare then
+		screen("tierup", slot.at, { color = color, scale = if live.compact then 0.5 else 0.9 })
+	end
+end
+
+-- a used die
+local function spend(slot: any)
+	slot.spent = true
+	if slot.aura then
+		slot.aura:stop()
+	end
+	slot.die.destroy()
+	slot.holder.Visible = false
+end
+
+local function state(count: number): Rules.State
+	if live.hud then
+		return { x = 0, z = 0, toys = {}, twin = false } -- these machines keep their own
+	end
+	return Rules.play(K, Economy, live.cards, count, live.x, live.z, live.toys)
+end
+
+-- a rare die's turn: its scene, which ends with the die in the claw
+-- a huge roll has the screen to itself: the other dice, SKIP and the line of help step aside
+local function clear(on: boolean)
+	for i, slot in live.slots do
+		if not slot.spent then
+			slot.holder.Visible = not on and not slot.shown
+		end
+	end
+	if live.skip then
+		live.skip.root.Visible = not on
+	end
+	ClawHud.quiet(on)
+end
+
+-- is a rare roll's scene on: the rings on the machine's floor are drawn over everything, so they hide for it
+function Drift.showing(): boolean
+	return live ~= nil and live.show ~= nil
+end
+
+local function startShow(i: number)
+	local slot, card = live.slots[i], live.cards[i]
+	local alone = (DiceKinds.roll(card.id) :: DiceKinds.Roll).big == true
+	slot.holder.Visible, slot.shown = false, true
+	live.title.Visible = false -- the scene has the screen
+	for _, old in live.said do
+		old.label:Destroy()
+	end
+	table.clear(live.said)
+	if slot.aura then
+		slot.aura.rate(2)
+	end
+	live.show = { at = now(), card = card, slot = slot, index = i, alone = alone, seconds = Rules.show(K, card),
+		scene = RollShow.start({
+			card = card, chance = Rules.chance(Economy, live.dice, card.id), seconds = Rules.show(K, card), die = slot.die,
+			from = CFrame.new(slot.where or live.claw()), size = slot.side or 1, turn = slot.die.turn(1), claw = live.claw,
+			layer = live.layer, folder = live.folder, compact = live.compact, crowded = not alone,
+		}) }
+	if alone then
+		clear(true)
+	end
+end
+
+local function endShow()
+	local show = live.show
+	live.show = nil
+	show.scene.stop()
+	if show.alone then
+		clear(false)
+	end
+	live.title.Visible = show.index < #live.cards
+	spend(show.slot)
+	local color, at = colorOf(show.card), clawAt()
+	screen("tierup", at, { color = color, scale = 1.2 })
+	live.onHit(state(show.index), show.card, color, show.index)
+end
+
+local function hit(i: number)
+	local slot, card = live.slots[i], live.cards[i]
+	live.landed = i
+	if Rules.rank(card) > 0 then
+		if live.show then
+			endShow()
+		end
+		startShow(i)
+		return
+	end
+	if not slot.spent then
+		spend(slot)
+	end
+	if card.id == "none" then
+		screen("miss", clawAt(), nil)
+		Fx.play("arrow_fizzle")
+		return
+	end
+	local look, color, at = LOOKS[card.id] or {}, colorOf(card), clawAt()
+	screen(if look.rare then "tierup" elseif look.shout then "good" else "tap", at, { color = color, scale = 1.2 })
+	if look.rare then
+		ClawHud.pop(string.format(look.rare, nameOf(card)), color:Lerp(C.text, 0.25), math.max(0.9, Rules.show(K, card)))
+	elseif look.shout then
+		floater(look.shout, color, if live.shoutAt then live.shoutAt else at + Vector2.new(0, if live.compact then 44 else 84))
+	end
+	if card.id ~= "star" then
+		live.onHit(state(i), card, color, i)
+	end
+end
+
+-- where die `i` is now: falling in, tumbling, settling on its face, or flying into the claw
+local function move(i: number, left: number?)
+	local slot = live.slots[i]
+	if slot.spent or slot.shown then
+		return
+	end
+	if live.show and live.show.alone then
+		slot.die.set(Workspace.CurrentCamera.CFrame * CFrame.new(0, 0, 20), 0.5) -- behind the camera while a huge roll plays
+		return
+	end
+	local clock = os.clock()
+	local rest, pixel = Dice.at(slot.at.X * live.scale, slot.at.Y * live.scale, DEPTH)
+	local size = live.size * live.scale * pixel
+	local turn: CFrame
+	local lift = 0
+	if not slot.locked then
+		local t = clock - live.since
+		turn = CFrame.Angles(t * slot.spin.X, t * slot.spin.Y, t * slot.spin.Z)
+		slot.turned = turn
+		-- dropping in, then bouncing on the spot
+		local f = math.clamp(t / DROP, 0, 1)
+		lift = if Anim.reduced() then 0 else (1 - f * f) * 6 + f * math.abs(math.sin(clock * 9 + i)) * 0.35
+	else
+		local f = math.clamp((clock - slot.locked) / SETTLE, 0, 1)
+		local eased = 1 - (1 - f) ^ 3
+		local rested = TILT * slot.die.turn(1)
+		turn = slot.from:Lerp(rested, eased)
+		-- a punch as it lands, then a slow breathing wobble
+		size *= 1 + 0.35 * math.sin(f * math.pi)
+		if f >= 1 then
+			turn = CFrame.Angles(math.sin(clock * 2.4 + i) * 0.04, math.sin(clock * 1.7 + i * 2) * 0.05, 0) * rested
+			lift = math.sin(clock * 3 + i) * 0.04
+			-- the next one to go is a rare roll: it rattles harder and harder until it does
+			local wait = if slot.rank > 0 and i == live.landed + 1 and not live.show then 1 - math.clamp((live.hits[i] - now()) / Rules.gap(K, live.cards[i], #live.cards), 0, 1) else 0
+			if wait > 0 and not Anim.reduced() then
+				turn *= CFrame.Angles(math.sin(clock * 47) * 0.22 * wait, math.sin(clock * 39) * 0.22 * wait, math.cos(clock * 53) * 0.22 * wait)
+				size *= 1 + 0.25 * wait
+				lift += 0.35 * wait
+			end
+		end
+	end
+	local cf = (rest * CFrame.new(0, lift * size, 0)).Position
+	-- it faces the player, wherever in the row it is
+	local camera = Workspace.CurrentCamera.CFrame
+	local rotation = CFrame.lookAt(Vector3.zero, cf - camera.Position, camera.UpVector).Rotation
+	if left then
+		local card = live.cards[i]
+		if not slot.flew then
+			slot.flew = true
+			slot.holder.Visible = false
+			Fx.play("arrow_fly")
+		end
+		local t = 1 - math.clamp(left / PACE.Fly, 0, 1)
+		-- a small wind-up away from the claw, then in, spinning and shrinking
+		local f = t * t * (2.6 * t - 1.6)
+		cf = cf:Lerp(live.claw(), f)
+		turn = CFrame.Angles(t * 7, t * 9, 0) * turn
+		size *= 1 - 0.6 * t
+		local seen = Workspace.CurrentCamera:WorldToViewportPoint(cf)
+		screen("trail", Vector2.new(seen.X, seen.Y) / live.scale, { color = colorOf(card), amount = 0.5 })
+	end
+	slot.where, slot.side = cf, size
+	slot.die.set(CFrame.new(cf) * rotation * turn, size)
+end
+
+function Drift.step()
+	local s = live
+	if not s then
+		return
+	end
+	local time = now()
+	if s.cards then
+		for i, slot in s.slots do
+			-- they stop one by one, the last a moment before the first one leaves
+			if not slot.locked and time >= s.hits[1] - Rules.gap(K, s.cards[1], #s.cards) - PACE.Wait - PACE.Stop * (#s.slots - i) / math.max(#s.slots - 1, 1) then
+				lock(i)
+			end
+		end
+		if s.show and time >= s.show.at + s.show.seconds then
+			endShow()
+		end
+		while s.hits[s.landed + 1] and time >= s.hits[s.landed + 1] do
+			hit(s.landed + 1)
+		end
+	end
+	for i, slot in s.slots do
+		local left: number? = nil
+		local card = s.cards and s.cards[i]
+		if i > s.landed and card and slot.locked and slot.rank == 0 and s.hits[i] - time <= PACE.Fly then
+			left = s.hits[i] - time
+		end
+		move(i, left)
+	end
+	if s.show then
+		s.show.scene.step(time - s.show.at)
+	end
+	Dice.flush()
+end
+
+-- A press: true when the rest may be skipped. A huge roll is always seen: with one still to come, the dice
+-- before it are taken as read and its scene starts right away.
+function Drift.skip(): boolean
+	local s = live
+	if not s or not s.cards then
+		return false
+	end
+	local function big(card: Rules.Card): boolean
+		local roll = DiceKinds.roll(card.id)
+		return roll ~= nil and roll.big == true
+	end
+	if s.show and big(s.show.card) then
+		return false
+	end
+	for i = s.landed + 1, #s.cards do
+		if big(s.cards[i]) then
+			local sooner = s.hits[i] - now() - 0.6
+			if sooner <= 0 then
+				return false
+			end
+			if s.show then
+				endShow()
+			end
+			for k = s.landed + 1, i - 1 do
+				if not s.slots[k].spent then
+					spend(s.slots[k])
+				end
+			end
+			for k = i, #s.cards do
+				if not s.slots[k].locked then
+					lock(k)
+				end
+			end
+			s.landed = i - 1
+			s.hits = table.clone(s.hits)
+			for k = i, #s.hits do
+				s.hits[k] -= sooner
+			end
+			if i > 1 then
+				s.onHit(state(i - 1), s.cards[i - 1], colorOf(s.cards[i - 1]), i - 1)
+			end
+			return false
+		end
+	end
+	return true
+end
+
+function Drift.done(): boolean
+	return live == nil or (live.cards ~= nil and live.landed >= #live.cards and now() >= live.hits[#live.hits] + Rules.show(K, live.cards[#live.cards]) + PACE.Settle)
+end
+
+-- the machine once every card has hit
+function Drift.finish(): Rules.State
+	return state(#live.cards)
+end
+
+-- the whole throw, for a machine whose scene waits for it. False when the server's word never came
+function Drift.run(lost: number): boolean
+	local waited = os.clock()
+	while live and not Drift.done() do
+		if not live.cards and os.clock() - waited > lost then
+			return false
+		end
+		Drift.step()
+		RunService.RenderStepped:Wait()
+	end
+	return true
+end
+
+function Drift.close()
+	if live then
+		if live.show then
+			live.show.scene.stop()
+		end
+		for _, slot in live.slots do
+			if slot.aura and not slot.spent then
+				slot.aura:stop()
+			end
+		end
+		live.folder:Destroy()
+		live.layer:Destroy()
+		live = nil
+		ClawHud.quiet(false)
+		ClawHud.tip("")
+	end
+end
+
+return Drift

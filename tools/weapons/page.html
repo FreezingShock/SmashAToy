@@ -1,0 +1,118 @@
+<!doctype html><meta charset="utf-8"><title>Weapons</title><style>@font-face{font-family:Teko;font-weight:700;src:url(/m/@fontsource/teko/files/teko-latin-700-normal.woff2)}@font-face{font-family:Bangers;src:url(/m/@fontsource/bangers/files/bangers-latin-400-normal.woff2)}*{margin:0}body{background:#0b0718;overflow:hidden}</style>
+<script type="module">
+import * as THREE from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+const query = new URLSearchParams(location.search), W = +query.get('w'), H = +query.get('h')
+const glow = (query.get('bloom') || '.4,.5,.95').split(',').map(Number) // strength, radius, threshold
+const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true })
+renderer.setSize(W, H); renderer.shadowMap.enabled = true; document.body.append(renderer.domElement)
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#1a1238'); scene.fog = new THREE.Fog('#1a1238', 60, 140)
+const camera = new THREE.PerspectiveCamera(50, W / H, .5, 300)
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { samples: 4, stencilBuffer: true, type: THREE.HalfFloatType }))
+composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 4, H / 4), ...glow)); composer.addPass(new OutputPass())
+const sun = new THREE.DirectionalLight('#fff6e6', 1.9); sun.position.set(24, 40, -20); sun.castShadow = true
+sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = .05
+Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -24, near: 1, far: 120 })
+scene.add(new THREE.HemisphereLight('#e2dcff', '#8f80c0', 1.9), sun)
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: '#2b2350', roughness: .7 }))
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground)
+const grid = new THREE.GridHelper(120, 30, '#4a3a8a', '#3a2d70'); grid.position.y = .02; scene.add(grid)
+const box = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.SphereGeometry(.5, 24, 16), tube = new THREE.CylinderGeometry(.5, .5, 1, 28).rotateZ(Math.PI / 2)
+const m4 = new THREE.Matrix4(), sc = new THREE.Matrix4(), srgb = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace)
+// a list of parts as instanced meshes, one per look and see-through step
+function build(parts) {
+  const group = new THREE.Group(), kinds = new Map()
+  for (const p of parts) { const key = [p.shape, ['Neon', 'Metal', 'ForceField'].includes(p.material) ? p.material : '', p.transparency || 0].join(); kinds.has(key) || kinds.set(key, []); kinds.get(key).push(p) }
+  for (const list of kinds.values()) {
+    const { shape, material, transparency: clear = 0 } = list[0], field = material === 'ForceField', neon = material === 'Neon' || field, metal = material === 'Metal'
+    const props = { transparent: clear > 0, opacity: (1 - clear) * (field ? .3 : 1), depthWrite: !clear }
+    const mesh = new THREE.InstancedMesh(shape === 'Ball' ? ball : shape === 'Cylinder' ? tube : box, neon ? new THREE.MeshBasicMaterial(props) : new THREE.MeshStandardMaterial({ ...props, roughness: metal ? .35 : .6, metalness: metal ? .1 : 0 }), list.length)
+    list.forEach((p, i) => { const m = p.matrix, a = p.pos, c = p.color; m4.set(m[0], m[1], m[2], a[0], m[3], m[4], m[5], a[1], m[6], m[7], m[8], a[2], 0, 0, 0, 1).multiply(sc.makeScale(...p.size)); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, srgb(c[0] / 255, c[1] / 255, c[2] / 255).multiplyScalar(neon ? 1.15 : 1)) })
+    mesh.castShadow = !neon && clear < .5; mesh.receiveShadow = !neon; mesh.frustumCulled = false; group.add(mesh)
+  }
+  // outlines: a grown copy kept outside the shape by the stencil, one line round everything, like Roblox's Highlight
+  const lined = parts.filter(p => p.outline)
+  if (lined.length) for (const grow of [0, .16]) {
+    const stencil = grow ? { stencilFunc: THREE.NotEqualStencilFunc } : { stencilZPass: THREE.ReplaceStencilOp, colorWrite: false }
+    const mesh = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, stencilWrite: true, stencilRef: 1, ...stencil }), lined.length)
+    lined.forEach((p, i) => { const m = p.matrix, a = p.pos; m4.set(m[0], m[1], m[2], a[0], m[3], m[4], m[5], a[1], m[6], m[7], m[8], a[2], 0, 0, 0, 1).multiply(sc.makeScale(...p.size.map(s => s + grow))); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, srgb(...p.outline)) })
+    mesh.renderOrder = grow ? 6 : 5; mesh.frustumCulled = false; group.add(mesh)
+  }
+  return group
+}
+const image = src => new Promise(done => { const i = new Image(); i.onload = () => done(i); i.src = src })
+const [icons1, icons2] = await Promise.all([image('/i/icons_1.png'), image('/i/icons_2.png')])
+await Promise.all([document.fonts.load('60px Teko'), document.fonts.load('60px Bangers')]).catch(() => {})
+// the card over a loose piece, close to client/PriceTag: its rim, the coins, the bag space, the pile and the Core
+function tag({ at, wide, tall, value, space, stack, core, rim }) {
+  const c = document.createElement('canvas'); c.width = 420; c.height = 286; const g = c.getContext('2d'); g.scale(2, 2)
+  const plate = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y + 7, w, h - 14); g.fillRect(x + 7, y, w - 14, h) }
+  const text = (words, x, y, size, color) => { g.font = `700 ${size}px Teko, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round'; g.lineWidth = size * .2; g.strokeStyle = '#17102e'; g.strokeText(words, x, y); g.fillStyle = color; g.fillText(words, x, y) }
+  const row = (sheet, sx, sy, words, color, y, h) => { g.font = `700 ${h * 1.15}px Teko, sans-serif`; const all = h + 5 + g.measureText(words).width, x = 105 - all / 2; g.drawImage(sheet, sx * 204, sy * 204, 204, 204, x, y, h, h); text(words, x + h + 5, y + h * .58, h * 1.15, color) }
+  const top = space ? 33 : 65, x = space ? 0 : 14, w = space ? 210 : 182, h = 143 - top
+  plate(x, top, w, h, '#17102e'); plate(x + 4, top + 4, w - 8, h - 8, `rgb(${rim})`); plate(x + 11, top + 11, w - 22, h - 22, '#1b1538')
+  if (space) { g.fillStyle = '#0f0b22'; g.fillRect(11, 87, 188, 38); row(icons1, 0, 0, value, '#ffd92e', 43, 44); row(icons2, 1, 2, space, '#fff', 89, 35) } else row(icons1, 0, 0, value, '#ffd92e', top + 13, h - 26)
+  if (stack) { plate(132, top - 32, 80, 46, '#17102e'); plate(136, top - 28, 72, 38, `rgb(${rim.map(v => v * .75)})`); g.font = '700 46px Teko'; text(stack, 172 - g.measureText(stack).width / 2, top - 7, 46, '#fff') }
+  if (core) { plate(12, top - 29, 96, 38, '#17102e'); plate(16, top - 25, 88, 30, '#ffd92e'); g.font = '900 24px sans-serif'; g.fillStyle = '#17102e'; g.textAlign = 'center'; g.fillText('CORE', 60, top - 9) }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false })); s.position.set(...at); s.scale.set(wide, tall, 1); s.renderOrder = 10
+  return s
+}
+const loader = new THREE.TextureLoader(), textures = {}
+for (const name of ['coin', 'confetti', 'cube', 'glow', 'puff', 'ring', 'star', 'streak']) { textures[name] = await loader.loadAsync(`/s/${name}.png`); textures[name].colorSpace = THREE.SRGBColorSpace }
+const sheet = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), a = new THREE.Vector3(), b = new THREE.Vector3()
+// one particle: [picture, x, y, z, size, clear, r, g, b, glows, 1 along or 2 flat, turn, vx, vy, vz]
+function picture([name, x, y, z, size, clear, r, g, bl, glows, way, turn, vx, vy, vz]) {
+  const props = { map: textures[name], transparent: true, depthWrite: false, opacity: 1 - clear, blending: glows ? THREE.AdditiveBlending : THREE.NormalBlending, color: srgb(r, g, bl) }
+  const s = way === 2 ? new THREE.Mesh(sheet, new THREE.MeshBasicMaterial({ ...props, side: 2 })) : new THREE.Sprite(new THREE.SpriteMaterial(props))
+  s.position.set(x, y, z); s.scale.setScalar(Math.max(.01, size))
+  if (way === 1) { a.copy(s.position).project(camera); b.set(x + vx * .02, y + vy * .02, z + vz * .02).project(camera); s.material.rotation = Math.atan2(b.y - a.y, (b.x - a.x) * W / H) } else if (!way) s.material.rotation = turn
+  return s
+}
+// a glowing picture of a shot, by its middle and half its two sides: [picture, at, across, up, color, clear, shine, over]
+const quad = new THREE.PlaneGeometry(2, 2)
+function glowing([name, at, x, y, c, clear, shine, over]) {
+  const s = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: textures[name], transparent: true, depthWrite: false, depthTest: !over, side: 2, opacity: 1 - clear, blending: shine > .5 ? THREE.AdditiveBlending : THREE.NormalBlending, color: srgb(...c), fog: shine <= .5 }))
+  s.matrixAutoUpdate = false; s.matrix.set(x[0], y[0], 0, at[0], x[1], y[1], 0, at[1], x[2], y[2], 0, at[2], 0, 0, 0, 1); s.position.set(...at); s.renderOrder = 1
+  return s
+}
+// the numbers of a hit are drawn over everything, in screen pixels (the game's screen is taken as 720 high)
+const paper = document.createElement('canvas'); paper.width = W; paper.height = H; const ink = paper.getContext('2d')
+const css = c => `rgb(${c})`
+function numbers(list) {
+  ink.globalAlpha = 1; ink.drawImage(renderer.domElement, 0, 0)
+  for (const n of list) {
+    a.set(...n.at).project(camera); if (a.z > 1) continue
+    const k = H / 720, coin = n.tall * .56
+    ink.save(); ink.translate((a.x + 1) / 2 * W, (1 - a.y) / 2 * H + n.up * k); ink.rotate(n.lean * Math.PI / 180); ink.scale(n.scale * k, n.scale * k)
+    ink.globalAlpha = 1 - n.clear; ink.textAlign = 'center'; ink.textBaseline = 'middle'; ink.lineJoin = 'round'; ink.strokeStyle = '#17102e'
+    const line = (text, x, y, size, font, fill) => { ink.font = `${size}px ${font}`; ink.lineWidth = size * .28; ink.strokeText(text, x, y); ink.fillStyle = fill; ink.fillText(text, x, y) }
+    const fade = ink.createLinearGradient(0, -n.tall / 2, 0, n.tall / 2); fade.addColorStop(0, css(n.top)); fade.addColorStop(1, css(n.bottom))
+    line(n.text, 0, 0, n.tall, 'Bangers', fade)
+    if (n.extra) line(n.extra, 0, -n.tall * .72, coin, 'Bangers', css(n.blue))
+    if (n.coins) { const wide = n.coins.length * coin * .46, left = (coin - wide) / 2; ink.drawImage(icons1, 0, 0, 204, 204, left - coin, n.tall * .76 - coin / 2, coin, coin); ink.textAlign = 'left'; line(n.coins, left + 4, n.tall * .76 + coin * .08, coin * 1.4, 'Teko', css(n.gold)) }
+    ink.restore()
+  }
+  return paper.toDataURL('image/jpeg', .92)
+}
+const lamp = new THREE.PointLight('#fff', 0, 40, 1.4); scene.add(lamp); let shown = null
+// streaks behind swings: quads with a see-through that runs along them
+function streaks(list, lit) {
+  const at = [], tint = [], add = (c, i, rgb, clear) => { at.push(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]); const k = srgb(...rgb); tint.push(k.r, k.g, k.b, 1 - clear) }
+  for (const [c, rgb, old, fresh] of list) for (const [i, clear] of [[0, old], [1, old], [2, fresh], [1, old], [3, fresh], [2, fresh]]) add(c, i, rgb, clear)
+  const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); shape.setAttribute('color', new THREE.Float32BufferAttribute(tint, 4))
+  const mesh = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: 2, blending: lit ? THREE.AdditiveBlending : THREE.NormalBlending })); mesh.frustumCulled = false
+  mesh.dispose = () => shape.dispose(); return mesh
+}
+window.draw = ({ parts, cam, sprites, sheets, lamp: lit, tags, numbers: hits, bands }) => {
+  camera.fov = cam.fov || 40; camera.position.set(...cam.at); camera.up.set(...(cam.up || [0, 1, 0])); camera.lookAt(...cam.look); camera.updateProjectionMatrix(); camera.updateMatrixWorld()
+  if (shown) { scene.remove(shown); shown.children.forEach(m => { if (m.renderOrder === 10) m.material.map.dispose(); m.material.dispose(); m.dispose?.() }) }
+  shown = build(parts); if (sprites?.length) sprites.forEach(p => shown.add(picture(p))); if (sheets?.length) sheets.forEach(p => shown.add(glowing(p))); if (tags?.length) tags.forEach(t => shown.add(tag(t))); if (bands?.length) for (const lit of [true, false]) { const some = bands.filter(b => ((b[4] ?? 1) >= .5) === lit); if (some.length) shown.add(streaks(some, lit)) }; scene.add(shown)
+  lamp.intensity = lit ? lit.bright * 22 : 0; if (lit) { lamp.color.setRGB(...lit.color); lamp.position.set(lit.pos[0], lit.pos[1] + 3, lit.pos[2]) }
+  composer.render(); if (hits?.length) return numbers(hits); return renderer.domElement.toDataURL('image/jpeg', .92)
+}
+window.ready = true
+</script>

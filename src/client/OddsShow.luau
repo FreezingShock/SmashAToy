@@ -1,0 +1,269 @@
+-- The two showpieces of an ODDS page: the plate that says something in a sentence, and the bar that shows how
+-- a play's 100% is shared out. Both answer the pointer, a finger and a gamepad.
+local Anim = require(script.Parent.Anim)
+local BookParts = require(script.Parent.BookParts)
+local CardKit = require(script.Parent.CardKit)
+local Icons = require(script.Parent.Icons)
+local Shine = require(script.Parent.Shine)
+local Theme = require(script.Parent.Theme)
+local Tooltip = require(script.Parent.Tooltip)
+local TooltipCard = require(script.Parent.TooltipCard)
+local Ui = require(script.Parent.Ui)
+local C = Theme.Colors
+
+local OddsShow = {}
+
+export type Note = {
+	text: string, -- *words* between stars stand out
+	head: string?, -- a few words over it, in capitals
+	icon: string,
+	color: Color3,
+	meter: (() -> (number, number))?, -- a bar of coins under the head: have, and need
+	button: { text: string, press: () -> () }?, -- at the right
+}
+
+local NOTE = {
+	desktop = { tile = 78, icon = 60, block = 3, pad = 11, head = 30, headSize = 28, text = 17, line = 22, meter = 28, value = 20, button = Vector2.new(150, 50), gap = 6 },
+	phone = { tile = 46, icon = 36, block = 2, pad = 7, head = 19, headSize = 18, text = 14, line = 16, meter = 18, value = 14, button = Vector2.new(92, 34), gap = 4 },
+}
+
+local function plain(text: string): string
+	return (string.gsub(text, "%*", ""))
+end
+local function rich(text: string, color: Color3): string
+	return (string.gsub(text, "%*(.-)%*", `<font color="#{color:ToHex()}">%1</font>`))
+end
+
+local function room(note: Note, L: any, width: number): number
+	return width - L.block * 4 - L.tile - L.pad * 2 - (if note.button then L.button.X + L.pad else 0)
+end
+local function textHeight(note: Note, L: any, width: number): number
+	-- Nunito Bold is a little over half as wide as it is tall
+	return math.max(1, math.ceil(#plain(note.text) * L.text * 0.53 / math.max(1, room(note, L, width)))) * L.line
+end
+
+function OddsShow.noteHeight(note: Note, compact: boolean, width: number): number
+	local L = if compact then NOTE.phone else NOTE.desktop
+	local words = (if note.head then L.head else 0) + (if note.meter then L.meter + L.gap * 2 else 0) + textHeight(note, L, width)
+	return math.max(words, L.icon) + L.pad * 2 + L.block * 4
+end
+
+-- returns what to call when the coins of its meter changed
+function OddsShow.note(parent: Instance, y: number, width: number, compact: boolean, note: Note): (() -> ())?
+	local L = if compact then NOTE.phone else NOTE.desktop
+	local high = OddsShow.noteHeight(note, compact, width)
+	local color, faces, edge = note.color, CardKit.faces(note.color), L.block * 2
+	local plate = BookParts.panel({ Name = "NotePlate", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(width, high), ZIndex = 3, Parent = parent }, color, color:Lerp(C.ink, 0.66), 0, L.block).root
+	plate:FindFirstChild("Lip").Visible = false
+	local fade = Ui.box({ Name = "Fade", Position = UDim2.fromOffset(edge, edge), Size = UDim2.new(1, -edge * 2, 1, -edge * 2), BackgroundColor3 = C.text, ZIndex = 2, Parent = plate })
+	Theme.gradient(fade, { color:Lerp(C.ink, 0.5), color:Lerp(C.ink, 0.82) }, 0)
+
+	-- its picture on a lit tile, with a step down to the words
+	local tile = Ui.box({ Name = "Tile", Position = UDim2.fromOffset(edge, edge), Size = UDim2.new(0, L.tile, 1, -edge * 2), BackgroundColor3 = C.text, ZIndex = 3, Parent = plate })
+	Theme.gradient(tile, { faces[2], color, faces[3] })
+	Ui.box({ Name = "Side", Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, L.block, 1, 0), BackgroundColor3 = faces[2], ZIndex = 3, Parent = tile })
+	for _, bit in { { 0.12, 0.12 }, { 0.78, 0.2 }, { 0.16, 0.8 }, { 0.8, 0.78 } } do
+		Ui.box({ Name = "Bit", Position = UDim2.fromScale(bit[1], bit[2]), Size = UDim2.fromOffset(L.block * 2, L.block * 2), BackgroundColor3 = C.text, BackgroundTransparency = 0.45, ZIndex = 3, Parent = tile })
+	end
+	local picture = Icons.new(note.icon, L.icon, tile)
+	picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 5
+
+	local left, wide = edge + L.tile + L.pad, room(note, L, width)
+	local down = textHeight(note, L, width)
+	local at = math.floor((high - down - (if note.head then L.head else 0) - (if note.meter then L.meter + L.gap * 2 else 0)) / 2)
+	if note.head then
+		local head = Ui.text({ Name = "NoteHead", Position = UDim2.fromOffset(left, at), Size = UDim2.fromOffset(wide, L.head), FontFace = Theme.Fonts.button, TextSize = L.headSize, TextScaled = true, TextWrapped = false,
+			TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(note.head), ZIndex = 5, Parent = plate })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = L.headSize, MinTextSize = 10, Parent = head })
+		Theme.gradient(head, { C.text, faces[2] })
+		Theme.outline(head, nil, 0.13)
+		at += L.head
+	end
+	local again: (() -> ())? = nil
+	local meter = note.meter
+	if meter then
+		at += L.gap
+		local well = Ui.box({ Name = "Meter", Position = UDim2.fromOffset(left, at), Size = UDim2.fromOffset(wide, L.meter), BackgroundColor3 = C.ink, ZIndex = 4, Parent = plate })
+		Ui.border(well, L.block, C.gold)
+		local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.text, ZIndex = 5, Parent = well })
+		Theme.gradient(fill, { C.gold:Lerp(C.text, 0.5), C.gold, C.orange })
+		local coin = Icons.new("coin", L.meter - 4, well)
+		coin.Position, coin.ZIndex = UDim2.fromOffset(3, 2), 7
+		local count = Ui.text({ Name = "MeterCount", Size = UDim2.fromScale(1, 1), TextWrapped = false, TextColor3 = C.text, ZIndex = 7, Parent = well })
+		Ui.value(count, L.value)
+		Theme.outline(count, nil, 0.14)
+		again = function()
+			local have, need = meter()
+			fill.Size = UDim2.fromScale(math.clamp(have / math.max(1, need), 0, 1), 1)
+			count.Text = `{Ui.number(have)} / {Ui.number(need)}`
+		end;
+		(again :: () -> ())()
+		at += L.meter + L.gap
+	end
+	Ui.text({ Name = "Note", Position = UDim2.fromOffset(left, at), Size = UDim2.fromOffset(wide, down), FontFace = Theme.Fonts.body, TextSize = L.text, RichText = true,
+		TextColor3 = C.text:Lerp(color, 0.12), TextXAlignment = Enum.TextXAlignment.Left, Text = rich(note.text, C.gold:Lerp(C.text, 0.15)), ZIndex = 5, Parent = plate })
+	local button = note.button
+	if button then
+		Ui.button({ parent = plate, face = "violet", text = string.upper(button.text), textSize = if compact then 14 else 21, size = UDim2.fromOffset(L.button.X, L.button.Y), anchor = Vector2.new(1, 0.5),
+			position = UDim2.new(1, -edge - L.pad, 0.5, 0) }, button.press).root.ZIndex = 6
+	end
+
+	local function hello()
+		Anim.wiggle(picture)
+		Anim.punch(tile, 1.08)
+	end
+	plate.MouseEnter:Connect(hello)
+	return again
+end
+
+-- the bar ------------------------------------------------------------------------------------------
+
+export type Share = {
+	name: string,
+	percent: number,
+	said: string, -- its chance in few letters: "7.5%"
+	color: Color3,
+	icon: string?,
+	row: Frame?, -- its line in the list under the bar, which lights up with it
+	tip: () -> TooltipCard.Tip?,
+}
+
+local BAR = {
+	desktop = { tall = 66, block = 3, gap = 3, least = 33, icon = 26, small = 20, name = 20, value = 24, lift = 5, whole = 160, half = 80 },
+	phone = { tall = 44, block = 2, gap = 2, least = 20, icon = 17, small = 14, name = 14, value = 17, lift = 3, whole = 118, half = 58 },
+}
+local HELD = 6 -- seconds a piece stays up after a tap, as its card does
+
+function OddsShow.barHeight(compact: boolean): number
+	return (if compact then BAR.phone else BAR.desktop).tall
+end
+
+-- how wide each piece is. The rarest would be thinner than a line, so all start with room for a picture and
+-- share out only the rest: a likelier one is never narrower
+function OddsShow.widths(percents: { number }, wide: number, least: number): { number }
+	local start = math.min(least, math.floor(wide * 0.6 / math.max(1, #percents)))
+	local rest, total, out, used = wide - start * #percents, 0, {}, 0
+	for _, percent in percents do
+		total += percent
+	end
+	for i, percent in percents do
+		out[i] = start + math.floor(rest * percent / math.max(total, 1e-9))
+		used += out[i]
+	end
+	out[1] += wide - used -- what rounding left goes to the widest
+	return out
+end
+
+-- `shares` from the likeliest to the rarest
+function OddsShow.bar(parent: Instance, y: number, width: number, compact: boolean, color: Color3, shares: { Share })
+	local L = if compact then BAR.phone else BAR.desktop
+	local plate = BookParts.panel({ Name = "Shares", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(width, L.tall), ZIndex = 3, Parent = parent }, color, C.ink, 0, L.block).root
+	plate:FindFirstChild("Lip").Visible = false
+	local edge = L.block * 3
+	local percents = {}
+	for i, share in shares do
+		percents[i] = share.percent
+	end
+	local wide = width - edge * 2 - (#shares - 1) * L.gap
+	local widths = OddsShow.widths(percents, wide, L.least)
+	local pieces: { { root: Frame, rim: UIStroke, row: UIStroke?, was: Color3? } } = {}
+	local lit: number? = nil
+
+	local function light(which: number?)
+		if which == lit then
+			return
+		end
+		lit = which
+		for i, piece in pieces do
+			local on = i == which
+			Anim.tween(piece.root, 0.12, { Position = UDim2.fromOffset(piece.root.Position.X.Offset, edge - (if on then L.lift else 0)) }, Enum.EasingStyle.Back)
+			piece.root.ZIndex = if on then 9 else 4
+			piece.rim.Color = if on then C.text else shares[i].color:Lerp(C.text, 0.55)
+			local row = piece.row
+			if row then
+				row.Color, row.Thickness = if on then C.text else piece.was :: Color3, if on then 3 else 2
+			end
+		end
+		local picture = which and pieces[which].root:FindFirstChild("Picture", true)
+		if picture then
+			Anim.wiggle(picture :: GuiObject)
+		end
+	end
+	local function answers(object: GuiObject, i: number)
+		object.MouseEnter:Connect(function()
+			light(i)
+		end)
+		object.MouseLeave:Connect(function()
+			if lit == i then
+				light(nil)
+			end
+		end)
+		object.SelectionGained:Connect(function()
+			light(i)
+		end)
+		object.SelectionLost:Connect(function()
+			if lit == i then
+				light(nil)
+			end
+		end)
+		object.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch then
+				light(i)
+				task.delay(HELD, function()
+					if lit == i and plate.Parent then
+						light(nil)
+					end
+				end)
+			end
+		end)
+	end
+
+	local x = edge
+	for i, share in shares do
+		local own, room = share.color, widths[i]
+		local faces = CardKit.faces(own)
+		local root = Ui.clear({ Name = "Share_" .. share.name, Position = UDim2.fromOffset(x, edge), Size = UDim2.new(0, room, 1, -edge * 2), Selectable = true, ZIndex = 4, Parent = plate })
+		x += room + L.gap
+		-- a chunky block: a lit face, a bright line along the top and a dark foot
+		local face = Ui.box({ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, ClipsDescendants = true, ZIndex = 4, Parent = root })
+		Theme.gradient(face, { own:Lerp(C.text, 0.35), own, own:Lerp(C.ink, 0.35) })
+		Ui.box({ Name = "Top", Position = UDim2.fromOffset(L.block, L.block), Size = UDim2.new(1, -L.block * 2, 0, L.block), BackgroundColor3 = C.text, BackgroundTransparency = 0.35, ZIndex = 5, Parent = face })
+		Ui.box({ Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, L.block * 2), BackgroundColor3 = faces[3], ZIndex = 5, Parent = face })
+		local rim = Ui.border(face, 1, own:Lerp(C.text, 0.55))
+
+		local whole, half = room >= L.whole, room >= L.half
+		local art = math.min(if half and not whole then L.small else L.icon, room - 4)
+		if share.icon then
+			local picture = Icons.new(share.icon, art, root)
+			picture.Name = "Picture"
+			picture.AnchorPoint, picture.ZIndex = Vector2.new(0.5, 0.5), 7
+			picture.Position = if half then UDim2.new(0, art / 2 + L.block + 3, 0.5, -L.block) else UDim2.new(0.5, 0, 0.5, -L.block)
+		end
+		local left = L.block + art + (if whole then 9 else 4)
+		if whole then
+			local name = Ui.text({ Name = "ShareName", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(0.5, -left + 14, 1, -L.block * 2), FontFace = Theme.Fonts.button, TextSize = L.name, TextScaled = true, TextWrapped = false,
+				TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(share.name), ZIndex = 7, Parent = root })
+			Ui.make("UITextSizeConstraint", { MaxTextSize = L.name, MinTextSize = 8, Parent = name })
+			Theme.outline(name, nil, 0.14)
+		end
+		if half then
+			local number = Ui.text({ Name = "SharePercent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -L.block * 2 - 3, 0, 0), Size = UDim2.new(if whole then 0.5 else 1, if whole then -18 else -left - 4, 1, -L.block * 2), TextWrapped = false,
+				TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right, Text = share.said, ZIndex = 7, Parent = root })
+			Ui.value(number, L.value)
+			Theme.outline(number, nil, 0.14)
+		end
+		local row = share.row
+		local stroke = row and row:FindFirstChildOfClass("UIStroke")
+		pieces[i] = { root = root, rim = rim, row = stroke, was = if stroke then stroke.Color else nil }
+		Tooltip.attach(root, share.tip, { tap = true, side = "top" })
+		answers(root, i)
+		if row then
+			answers(row, i) -- and the other way round: a line lifts its piece
+		end
+	end
+	if pieces[1] then
+		Shine.group(plate).glint(pieces[1].root:FindFirstChild("Face") :: GuiObject, { every = 6 })
+	end
+end
+
+return OddsShow

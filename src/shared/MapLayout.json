@@ -1,0 +1,69 @@
+{
+  "note": "Arcade hall greybox layout. hallItems and beltLoop use world x/z; the belt loop runs toward +X on its z0 side. Studs, Y up, origin in the spawn atrium, concourse along X. Item x/z are room-local (door on +Z). yaw is degrees about Y; an item's front faces +Z at yaw 0. w is width, d is depth, h is height.",
+  "hall": { "minX": -212, "maxX": 212, "concourseHalfWidth": 52 },
+  "wall": { "height": 24, "thickness": 1 },
+  "door": { "width": 16, "height": 12 },
+  "roomSize": 96,
+  "roomLevels": [
+    { "w": 96, "d": 96 },
+    { "w": 112, "d": 112 },
+    { "w": 128, "d": 128 },
+    { "w": 128, "d": 152 }
+  ],
+  "shelfGrowth": 12,
+  "rooms": [
+    { "n": 1, "x": -132, "z": -100, "yaw": 0, "color": "red" },
+    { "n": 2, "x": 0, "z": -100, "yaw": 0, "color": "blue" },
+    { "n": 3, "x": 132, "z": -100, "yaw": 0, "color": "gold" },
+    { "n": 4, "x": -132, "z": 100, "yaw": 180, "color": "green" },
+    { "n": 5, "x": 0, "z": 100, "yaw": 180, "color": "light-purple" },
+    { "n": 6, "x": 132, "z": 100, "yaw": 180, "color": "aqua" }
+  ],
+  "items": [
+    { "id": "claw", "label": "Claw", "kind": "claw", "x": -41, "z": 22.5, "w": 12, "d": 8, "h": 17, "yaw": 90, "wall": "left" },
+    { "id": "claw-stand", "label": "Claw upgrade stand", "kind": "upgrade", "x": -35.6, "z": 13.4, "w": 4.2, "d": 2.6, "h": 9.4, "yaw": 90, "wall": "left" },
+    { "id": "drop-stand", "label": "Toy Drop upgrade stand", "kind": "upgrade", "x": -37.9, "z": -9.9, "w": 4.2, "d": 2.6, "h": 9.4, "yaw": 90, "wall": "left" },
+    { "id": "cannon-stand", "label": "Toy Cannon upgrade stand", "kind": "upgrade", "x": -31.9, "z": -32.35, "w": 4.2, "d": 2.6, "h": 9.4, "yaw": 90, "wall": "left" },
+    { "id": "drop", "label": "Toy Drop", "kind": "drop", "x": -41, "z": 0, "w": 15, "d": 8, "h": 23, "yaw": 90, "wall": "left" },
+    { "id": "keepers", "label": "Keepers", "kind": "keepers", "x": -44, "z": 39.5, "w": 10.4, "d": 5, "h": 15.5, "yaw": 90, "wall": "left" },
+    { "id": "cannon", "label": "Toy Cannon", "kind": "cannon", "x": -38, "z": -22.5, "w": 14, "d": 14, "h": 20, "yaw": 90, "wall": "left" },
+    { "id": "chute", "label": "Worker Chute", "kind": "chute", "x": 31, "z": -42.8, "w": 14, "d": 9, "h": 22.5, "yaw": 0, "wall": "back" },
+    { "id": "sell", "label": "Sell", "kind": "counter", "x": 36.5, "z": 36.5, "w": 20, "d": 12, "h": 22, "yaw": 225, "wall": "front-right" },
+    { "id": "upgrades", "label": "Upgrades", "kind": "board", "x": -15, "z": 47, "w": 10, "d": 1, "h": 9, "yaw": 180 },
+    { "id": "gear-bench", "label": "Workbench", "kind": "gear", "gear": ["dice", "magnet", "core", "frenzy"], "x": -29.75, "z": 45, "w": 19.5, "d": 5, "h": 9, "yaw": 180 },
+    { "id": "gear-bag", "label": "Bag rack", "kind": "gear", "gear": ["bag"], "x": 14.3, "z": 45, "w": 8, "d": 5, "h": 9, "yaw": 180 },
+    { "id": "gear-buyer", "label": "Buyer deal", "kind": "gear", "gear": ["buyer"], "x": 21.7, "z": 45, "w": 5.5, "d": 5, "h": 8, "yaw": 180 },
+    { "id": "trophies", "label": "Trophies", "kind": "shelves", "x": 45.5, "z": 0, "w": 48, "d": 5, "h": 22, "yaw": 270, "wall": "right" },
+    { "id": "charms", "label": "Charms", "kind": "charms", "x": 46.4, "z": -34.6, "w": 11.6, "d": 2.8, "h": 18.5, "yaw": 270, "wall": "back-right" },
+    { "id": "blueprint", "label": "Blueprint Table", "kind": "table", "x": 30, "z": 13.5, "w": 6.4, "d": 4.4, "h": 7.5, "yaw": 180 }
+  ],
+  "wallSigns": [
+    { "id": "workbench", "title": "WORKBENCH", "icon": "hammer", "x": -24, "y": 17, "z": 47.4, "w": 18, "h": 5, "yaw": 180 },
+    { "id": "bags", "title": "BAGS", "icon": "bag", "x": 18.5, "y": 17, "z": 47.4, "w": 11, "h": 5, "yaw": 180 },
+    { "id": "workers", "title": "WORKERS", "icon": "friends", "x": -6, "y": 17, "z": -47.4, "w": 16, "h": 5, "yaw": 0, "wall": "back" }
+  ],
+  "statuePedestals": { "note": "one per room, at its x, this far from the hall's middle on its side: inside the belt, facing the Arcade", "z": 18.5, "size": 9, "wide": 16.8 },
+  "hallItems": [
+    {"id": "centerpiece", "label": "The big smash", "kind": "centerpiece", "x": 44, "z": 0, "w": 24, "d": 32, "h": 22, "yaw": 0},
+    {"id": "shop-tools", "label": "Tool shop", "kind": "shop", "stock": "tools", "x": -73, "z": 10, "w": 40, "d": 20, "h": 15, "yaw": 0},
+    {"id": "shop-bags", "label": "Bag shop", "kind": "shop", "stock": "bags", "x": -73, "z": -10, "w": 40, "d": 20, "h": 15, "yaw": 180},
+    {"id": "fizz-bar", "label": "Fizz bar", "kind": "display", "show": "fizz", "color": "aqua", "x": 88, "z": 7, "w": 20, "d": 12, "h": 12, "yaw": 0},
+    {"id": "toy-showcase", "label": "Toy showcase", "kind": "display", "show": "toys", "color": "green", "x": 88, "z": -7, "w": 20, "d": 12, "h": 12, "yaw": 180},
+    {"id": "bench1", "label": "Seating", "kind": "bench", "x": -170, "z": 8, "w": 10, "d": 4, "h": 2, "yaw": 180},
+    {"id": "bench2", "label": "Seating", "kind": "bench", "x": -170, "z": -8, "w": 10, "d": 4, "h": 2, "yaw": 0},
+    {"id": "bench3", "label": "Seating", "kind": "bench", "x": -158, "z": 0, "w": 10, "d": 4, "h": 2, "yaw": 270},
+    {"id": "statue", "label": "Rare toy statue", "kind": "statue", "x": 194, "z": 0, "w": 8, "d": 8, "h": 11, "yaw": 0}
+  ],
+  "beltLoop": { "x0": -184, "x1": 184, "z0": -30, "z1": 30, "width": 8, "speed": 18 },
+  "smashBay": { "x": 0, "z": 0, "size": 36, "padSize": 28, "padTop": 1.2, "fenceW": 32, "fenceD": 34, "fenceH": 6, "blastDiameter": 40 },
+  "rebirthStand": { "note": "the gate at the smash pad that opens the way down to the rebirth area, its front turned to where players walk in", "x": 24, "z": -14, "w": 8, "d": 6, "yaw": -31 },
+  "queueLine": { "screenX": -15.5, "screenZ": -30, "rail": 21.3, "hang": 6.7, "x": -17.8, "first": 0, "spacing": 5.4, "shown": 5, "corner": 3, "path": [[-26, 25.5], [-26, -31], [-17.8, -31], [-17.8, 2.6]] },
+  "stations": [
+    { "x": -27, "z": -43, "yaw": 0, "wall": "back" },
+    { "x": -13, "z": -43, "yaw": 0, "wall": "back" },
+    { "x": 1, "z": -43, "yaw": 0, "wall": "back" },
+    { "x": 15, "z": -43, "yaw": 0, "wall": "back" }
+  ],
+  "spawn": { "x": 0, "z": 26 },
+  "atrium": { "spawnSize": 8 }
+}

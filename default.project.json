@@ -1,0 +1,72 @@
+{
+  "name": "SmashAToy",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "Shared": { "$path": "src/shared" },
+      "Assets": { "$path": "assets/models" }
+    },
+    "ReplicatedFirst": {
+      "$ignoreUnknownInstances": true,
+      "First": { "$path": "src/first" }
+    },
+    "ServerScriptService": {
+      "$ignoreUnknownInstances": true,
+      "Game": { "$path": "src/server" }
+    },
+    "StarterGui": {
+      "$ignoreUnknownInstances": true,
+      "$properties": { "ScreenOrientation": "LandscapeSensor" }
+    },
+    "StarterPlayer": {
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "EnableMouseLockOption": false,
+        "CameraMaxZoomDistance": 128,
+        "CharacterUseJumpPower": false,
+        "CharacterBreakJointsOnDeath": false,
+        "AvatarJointUpgrade": "Enabled"
+      },
+      "StarterPlayerScripts": {
+        "$ignoreUnknownInstances": true,
+        "Client": { "$path": "src/client" }
+      }
+    },
+    "Workspace": {
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamOutBehavior": "Opportunistic",
+        "StreamingIntegrityMode": "PauseOutsideLoadedArea",
+        "SignalBehavior": "Deferred",
+        "PlayerCharacterDestroyBehavior": "Enabled",
+        "PlayerScriptsUseInputActionSystem": "Enabled"
+      }
+    },
+    "Players": {
+      "$properties": { "RespawnTime": 3, "MaxPlayers": 30, "PreferredPlayers": 30 }
+    },
+    "SoundService": {
+      "$ignoreUnknownInstances": true,
+      "$properties": { "RespectFilteringEnabled": true, "DefaultListenerLocation": "Camera" }
+    },
+    "VoiceChatService": {
+      "$ignoreUnknownInstances": true,
+      "$properties": { "UseAudioApi": "Enabled" }
+    },
+    "TextChatService": {
+      "$ignoreUnknownInstances": true,
+      "$properties": { "ChatVersion": "TextChatService" }
+    },
+    "Lighting": {
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true,
+        "Technology": "ShadowMap",
+        "GlobalShadows": true
+      }
+    }
+  }
+}

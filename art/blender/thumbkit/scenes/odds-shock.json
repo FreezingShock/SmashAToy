@@ -1,0 +1,110 @@
+{
+ "about": "1 in 25,000,000: shocked, hands on cheeks, beside the Singularity toy.",
+ "back": {
+  "kind": "arcade",
+  "stage": 4,
+  "spot": [
+   0,
+   14
+  ],
+  "toward": [
+   24,
+   -30
+  ],
+  "blur": 0.006,
+  "near": 0.72,
+  "tone": {
+   "color": [
+    0,
+    120,
+    230
+   ],
+   "amount": 0.85,
+   "level": 1.12
+  },
+  "edge": 0.35,
+  "rays": [
+   0.68,
+   0.29,
+   [
+    190,
+    240,
+    255
+   ],
+   90
+  ],
+  "glow": [
+   [
+    0.68,
+    0.29,
+    0.34,
+    [
+     170,
+     235,
+     255
+    ],
+    0.85
+   ]
+  ]
+ },
+ "camera": {
+  "target": [
+   0,
+   0,
+   18.6
+  ],
+  "dist": 108,
+  "lens": 75,
+  "el": 3
+ },
+ "words_room": [
+  [
+   60,
+   20,
+   1860,
+   250
+  ]
+ ],
+ "layers": {
+  "toy": [
+   {
+    "kind": "toy",
+    "name": "horizon_hamster",
+    "at": [
+     13,
+     8,
+     1
+    ],
+    "size": 1.15,
+    "turn": -18
+   }
+  ],
+  "player": [
+   {
+    "kind": "person",
+    "id": "hero",
+    "at": [
+     -13,
+     -12,
+     0
+    ],
+    "size": 4.6,
+    "turn": 16,
+    "pose": "gasp",
+    "look": {
+     "face": "shocked"
+    },
+    "change": {
+     "head": [
+      14,
+      -3,
+      4
+     ]
+    }
+   }
+  ],
+  "front": []
+ },
+ "lights": 0.68,
+ "light": "punchy"
+}

@@ -1,0 +1,39 @@
+{
+  "first": "The first build",
+  "releases": [
+    { "from": "1004d8b", "name": "Prize toys" },
+    { "from": "86c73b6", "name": "The arcade opens" },
+    { "from": "d7c78d0", "name": "Shop and claw makeover" },
+    { "from": "f520b6f", "name": "Smash it for real" },
+    { "from": "d013735", "name": "A whole new look" },
+    { "from": "2ccf05c", "name": "Arrows and combos" },
+    { "from": "a4a9fd1", "name": "Fifteen rarities and grander Arcades" },
+    { "from": "57e128d", "name": "Winter Arcades" }
+  ],
+  "rename": {
+    "a4d769a": "The first Smash a Toy",
+    "f131158": "The first playable version is finished",
+    "a6fbc1e": "Fix the blank coin symbol",
+    "d69b05d": "Weapons remade, and neater row corners",
+    "31df28f": "The camera stays clear of your Arcade's decorations while you smash",
+    "15a137a": "The name signs at Arcade doors are bigger and open as you get close",
+    "9189060": "Fix: the V key and the right stick button show and hide the progress bar",
+    "6317828": "Worker pop-ups no longer cover the chat and menu buttons",
+    "9abc54d": "Room decorations no longer block the camera in cutscenes",
+    "a09bcb4": "Arcade entrances have one long carpet and neater lines",
+    "ebff242": "The game uses less memory after you close the BOOK",
+    "2de6b68": "Button prompts spin more gently and no longer stay hidden",
+    "e2f04ab": "The camera no longer gets stuck after cutscenes or on the title screen",
+    "efb6aad": "New chat and news buttons, and big banners for lucky wins and rebirths",
+    "7de7a9d": "Weapons you have outgrown fly into the ITEMS button",
+    "8e0c59e": "The progress bar is easier to read and can be hidden",
+    "03ebacc": "Livelier effects and smoother button prompts",
+    "19eaa0e": "Blue dusk light for winter",
+    "07cd7e3": "New winter light looks"
+  },
+  "hide": [
+    "^Merge ", "^Studio ", "^Record ", "^Split ", "^Point ", "^Drop a row", "^Add the uploaded", "^Use the uploaded",
+    "^Fill in the uploaded", "^Name every sound", "^Apply lessons", "^Label test-save", "^Docs: ", "^studio-status: ", "^Faster checks and clearer", "^Add a throwaway save",
+    "^Internal: ", "^Film kit", "^Add a one-call Studio check", "^Give Studio its own save", "^Stop redrawing outlines", "^Ten analytics funnels", "^The game page's video", "^Owner cards hang"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+ "look": {
+  "base": "punchy",
+  "bg_blur": 3,
+  "saturation": 1.1,
+  "contrast": 1.04,
+  "sharpen": 40
+ },
+ "captions": [
+  {
+   "text": "SMASH",
+   "at": [
+    600,
+    150
+   ],
+   "tilt": -4,
+   "size": 300,
+   "max_width": 940
+  }
+ ],
+ "bursts": [
+  {
+   "kind": "spikes",
+   "at": [
+    1130,
+    600
+   ],
+   "radius": 560,
+   "color": [
+    255,
+    240,
+    150
+   ],
+   "alpha": 0.95
+  }
+ ],
+ "sparks": [
+  {
+   "at": [
+    1240,
+    420
+   ],
+   "spread": 170,
+   "count": 5
+  }
+ ]
+}

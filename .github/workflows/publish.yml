@@ -1,0 +1,124 @@
+# Puts one tested commit on the live place. Started by hand only, never by a push or a merge.
+# Guide: docs/guides/publishing.md
+name: publish
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full id of the commit on integration that passed tests and Studio
+        required: true
+        type: string
+      live_version:
+        description: Version published now, from Version History (optional)
+        required: false
+        type: string
+      rollback:
+        description: This commit is older than the live one, and that is meant
+        type: boolean
+        default: false
+      robux_ok:
+        description: Nate approved the change to what is sold for Robux
+        type: boolean
+        default: false
+permissions:
+  contents: read
+# two publishes never run at once, and one under way is never cut off
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  # no key in this job: it decides whether the commit may go live, and builds it
+  build:
+    if: github.ref == 'refs/heads/integration' && github.actor == 'FreezingShock'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
+    outputs:
+      before: ${{ steps.gate.outputs.before }}
+      before_source: ${{ steps.gate.outputs.before_source }}
+    steps:
+      # the scripts come from integration; the game comes from the named commit
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: game
+          ref: integration
+          fetch-depth: 0
+          persist-credentials: false
+      - id: gate
+        run: python3 tools/publish/publish.py gate
+        env:
+          COMMIT: ${{ inputs.commit }}
+          LIVE_VERSION: ${{ inputs.live_version }}
+          ROLLBACK: ${{ inputs.rollback }}
+          ROBUX_OK: ${{ inputs.robux_ok }}
+          GAME_DIR: ${{ github.workspace }}/game
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Build the place
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          git -C game checkout -q --detach "$COMMIT"
+          # the changelog players read is made here, from the commit's history, with integration's
+          # list of what to leave out
+          python3 tools/changelog/build.py game
+          curl -sSfLo rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip
+          unzip -q rojo.zip -d "$RUNNER_TEMP/tools"
+          chmod +x "$RUNNER_TEMP/tools/rojo"
+          "$RUNNER_TEMP/tools/rojo" build game -o "$RUNNER_TEMP/place.rbxl"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: place
+          path: ${{ runner.temp }}/place.rbxl
+          retention-days: 7
+
+  # the only job that sees the key; it runs nothing from the named commit
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: publish
+    outputs:
+      version: ${{ steps.upload.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: place
+          path: ${{ runner.temp }}
+      - id: upload
+        run: python3 tools/publish/publish.py upload
+        env:
+          PLACE_FILE: ${{ runner.temp }}/place.rbxl
+          ROBLOX_PUBLISH_KEY: ${{ secrets.ROBLOX_PUBLISH_KEY }}
+
+  # notes what went live: a published/vN tag on the commit, and a summary on the run
+  record:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Tag and summarise
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+          BEFORE: ${{ needs.build.outputs.before }}
+          SOURCE: ${{ needs.build.outputs.before_source }}
+          AFTER: ${{ needs.publish.outputs.version }}
+        run: |
+          {
+            echo "## Published version $AFTER"
+            echo "- Commit: $COMMIT"
+            echo "- Live before: version $BEFORE ($SOURCE)"
+            echo "- To go back: docs/guides/publishing.md, \"Roll back\""
+          } >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/published/v$AFTER" -f sha="$COMMIT"
