@@ -33,6 +33,7 @@ A new player's Arcade starts empty. Stepping on a button on the floor buys a thi
 - Tiles fill a block exactly, so the real part replaces them without a visible change. Neon parts keep their tiles, dark, until the lamps come on: that way the real part's color is never touched.
 - A move is cheap; a new size or color is not. Tiles change both in five steps.
 - Two shows at once share the pool of tiles. Whatever lies on the floor must clear the neon lines there (`flicker` finds it).
+- A billboard hangs on its own upright `SignHook`, not on the button's tipped collar (lessons, 12-26).
 - The billboards may not be AlwaysOnTop (`prompts` checks it): walls and the goal arrow have to cover them. Roblox itself drops a press where something solid covers one; do not raycast from a billboard button's `input.Position`, which is local to the billboard. And your own name plate steps aside while it would lie over one (`BuildButtons.overlaps`).
 - A billboard grows in three steps by walking distance (`BuildSign.stageAt`): name and price; then the line and rarity; then BUILD, saving bar, VIP perks. It shrinks with camera distance, pops in and out, and a click buys (Nate). `stack` moves a farther billboard up when a nearer one would cover it, or hides it when that would put it under the health bar.
 - White pictures wash out on a lit cap without a dark edge.

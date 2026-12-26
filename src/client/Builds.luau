@@ -626,7 +626,11 @@ local function add(thing: Builds.Build, plot: Instance, frame: CFrame, wait: num
 	local button = BuildButton.new(home(), thing.cap)
 	local marks = outline(plot, thing.id, frame)
 	Unbuilt.mark(plot, thing.id, #marks > 0)
-	gui.Adornee = button.model:FindFirstChild("Collar") :: any
+	-- the billboard hangs on a part of its own that stands upright. A world offset is applied along the
+	-- adornee's own axes (seen in Studio), and the button's collar lies on its side: a lift went sideways
+	local hook = Ui.make("Part", { Name = "SignHook", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false,
+		CastShadow = false, Transparency = 1, Size = Vector3.one * 0.2, CFrame = at, Parent = home() }) :: BasePart
+	gui.Adornee = hook
 	playerGui = playerGui or Players.LocalPlayer:WaitForChild("PlayerGui")
 	gui.Parent = playerGui :: Instance
 	local inner = Ui.clear({ Name = "Card", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(BuildSign.Wide, TALL), Parent = gui })
@@ -640,6 +644,10 @@ local function remove(id: string)
 	local pad = pads[id]
 	pads[id] = nil
 	pad.button.destroy()
+	local hook = pad.gui.Adornee
+	if hook then
+		hook:Destroy()
+	end
 	pad.gui:Destroy()
 	if not pad.bought then
 		Unbuilt.mark(pad.plot, id, false) -- a bought one is about to stand there
@@ -792,6 +800,10 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 		pad.stood = on
 	end
 	pad.button.pose(pad.at, press, size)
+	local hook, collar = pad.gui.Adornee :: BasePart?, pad.button.model:FindFirstChild("Collar") :: BasePart?
+	if hook and collar then
+		hook.CFrame = CFrame.new(collar.Position) -- the button sinks and grows under it
+	end
 	local view = pad.view
 	if view then
 		pad.button.paint(view.face, if bought or (on and view.state ~= "short") then press else press * 0.5, if view.state == "ready" or view.state == "free" or view.state == "vip" then 1 else 0.3, now)
