@@ -13,3 +13,4 @@ Newest first. Format: `- date: what to do, because what happened.` A lesson abou
 - 2026-12-22: wrap each step of a player leaving in `leaveStep`, because a Roblox call that errors for a player already gone stopped the cleanup and kept their room taken for good.
 - 2026-12-22: time a slow test run by section before living with it, because a 6 minute suite was only the mock re-reading Roblox's class database.
 - 2026-12-22: count what a test stand-in costs when the world grows, because the mock walked every part for each ray cast and the play-through went from 3 to 9 minutes; it now lists parts once and rules out far ones first (`tests/mock.luau`).
+- `Ceiling.low` takes everything above its box out of collision: a tall wall's middle counts too, so it now skips what reaches the ground. Roblox's camera ignores transparent parts, so a scripted view must end clear at the player's own zoom or it springs into them.
