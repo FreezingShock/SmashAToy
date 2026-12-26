@@ -26,7 +26,7 @@ How several Claude threads work on this repo without waiting for or overwriting 
 
 ## Merging
 
-`integration` only takes pull requests, and the `checks` run must be green. Builders merge their own, so no one waits in a queue (skill `handoff`).
+`integration` only takes pull requests, and the `checks` run must be green. A run that a newer push replaced shows as cancelled: it is not a failure, and nothing needs doing. Builders merge their own, so no one waits in a queue (skill `handoff`).
 
 Leave it to the integrator, with a message, when:
 
