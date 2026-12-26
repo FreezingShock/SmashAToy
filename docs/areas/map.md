@@ -102,6 +102,6 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `tests/roofs.luau` | Its checks |
 | `src/shared/Sunlight.luau` | Pure: leaves, gaps, rays, looks |
 | `src/client/GodRays.luau` | Sun rays |
-| `src/client/Atmosphere.luau` | Haze, colour, dust |
+| `src/client/Atmosphere.luau` | Haze, colour |
 | `tools/greybox/` | The three.js greybox and layout check |
 | `tools/studio-preview/` | Plugin: the map in Studio's edit view |
