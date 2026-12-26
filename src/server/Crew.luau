@@ -5,6 +5,7 @@
 --
 -- ReplicatedStorage.WorkerState.Plot<n>.<uid> (Configuration):
 --   Kind, Outfit, Name, Level, Stars, Rarity, Trait   who it is (shared/Workers, shared/WorkerLooks)
+--   Zone                    which smash zone is its own, 1 to 4
 --   Weapon, WeaponTier      the tool in its hand ("fists" for none)
 --   From, To, Start, Time   the current walk, in server time (To is where it stands after)
 --   Act                     "idle", "walk", "fight", "play" (a machine), "sweep", or an emote:
@@ -578,6 +579,7 @@ function Crew.step(session: any)
 			session.crew[member.id] = bot
 		end
 		describe(session, bot, record, tool)
+		set(bot, "Zone", index)
 		local stats = statsOf(data, record, job.id)
 		bot.speed = K.Walk * stats.speed
 		states[index] = bot

@@ -959,6 +959,18 @@ function Prompts.mine(prompt: ProximityPrompt): boolean
 	return ownership(prompt) == "mine"
 end
 
+-- true while some other prompt of the game's reaches `at`: a tag that follows a walking worker
+-- (client/WorkerSigns) steps aside then, or it would take that prompt's key
+function Prompts.reaching(at: Vector3): boolean
+	for prompt in tracked do
+		local position = prompt.Enabled and positionOf(prompt)
+		if position and (position - at).Magnitude <= prompt.MaxActivationDistance + 1 and ownership(prompt) == "mine" then
+			return true
+		end
+	end
+	return false
+end
+
 -- true while a machine's upgrade card is in reach: it has the gamepad's Y
 function Prompts.upgrading(): boolean
 	for prompt in offered do
@@ -1092,7 +1104,10 @@ function Prompts.update(dt: number, quiet: boolean)
 	end
 	-- A nearer beacon draws over a farther card, and no billboard can be told to stay in front, so
 	-- there are no beacons while any card is up (an upgrade card's prompt is offered too).
-	local reading = next(offered) ~= nil
+	local reading = false
+	for prompt in offered do
+		reading = reading or prompt:GetAttribute("OwnTag") ~= true
+	end
 
 	local wantNear, away = {}, {}
 	for _, entry in nearby do
@@ -1192,8 +1207,14 @@ function Prompts.init(triggered: (() -> ())?)
 			return
 		end
 		offered[prompt] = true
-		if prompt:GetAttribute("UpgradeCard") then
-			return -- UpgradeCard draws these
+		if prompt:GetAttribute("OwnTag") then
+			-- it goes with the worker it is on, and Roblox does not always say that it has
+			prompt.Destroying:Once(function()
+				offered[prompt] = nil
+			end)
+		end
+		if prompt:GetAttribute("UpgradeCard") or prompt:GetAttribute("OwnTag") then
+			return -- UpgradeCard and WorkerSigns draw these
 		end
 		if prompt.Style ~= Enum.ProximityPromptStyle.Custom then
 			return
