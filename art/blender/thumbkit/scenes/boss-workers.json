@@ -131,10 +131,32 @@
     ],
     "size": 3.8,
     "turn": 0,
-    "pose": "hips",
+    "pose": "stand",
     "look": {
      "face": "boss",
      "outfit": "suit"
+    },
+    "change": {
+     "right": [
+      0,
+      1.25,
+      -1.7
+     ],
+     "left": [
+      0,
+      -1.25,
+      -1.7
+     ],
+     "right_elbow": [
+      -1,
+      0.35,
+      0
+     ],
+     "left_elbow": [
+      1,
+      0.35,
+      0
+     ]
     }
    }
   ]

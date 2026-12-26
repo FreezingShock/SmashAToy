@@ -10,11 +10,12 @@
   "around": "object",
   "color": [
    255,
-   255,
-   255
+   214,
+   90
   ],
-  "width": 10,
-  "soft": 50
+  "width": 8,
+  "soft": 40,
+  "strength": 0.8
  },
  "sparks": [
   {

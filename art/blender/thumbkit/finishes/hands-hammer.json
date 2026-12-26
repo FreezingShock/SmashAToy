@@ -9,11 +9,27 @@
  "sparks": [
   {
    "at": [
-    900,
+    880,
     250
    ],
-   "spread": 120,
+   "spread": 150,
    "count": 4
+  }
+ ],
+ "bursts": [
+  {
+   "kind": "spikes",
+   "at": [
+    880,
+    330
+   ],
+   "radius": 430,
+   "color": [
+    255,
+    250,
+    200
+   ],
+   "alpha": 0.95
   }
  ]
 }
