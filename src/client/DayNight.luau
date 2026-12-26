@@ -26,7 +26,10 @@ local DayNight = {}
 
 local HALF = 485 -- studs to the back cube: past the whole map from any corner, and above -500, where Roblox deletes parts
 local INNER = 0.99 -- the front cube, as a share of the back one
-local LAP = 1.002 -- faces overlap by a pixel, so no gap shows at the edges
+-- The back faces overlap by a pixel, so no gap shows at the edges. The front ones only touch: an overlap is drawn twice,
+-- which showed as a line through the moon (Studio, 2026-12-26), and behind any gap is the back cube
+local LAP = 1.002
+local THICK = 0.05
 local PIXELS = 1024
 local GLOW = { sun = 3, moon = 1.5 } -- at 1 the tone curve leaves white grey; past the bloom's threshold the sun shines
 local CLEAR = 0.998 -- "unseen", but still drawn: Roblox may put off loading a picture that is fully clear
@@ -93,7 +96,7 @@ local function paper(part: BasePart, order: number): (SurfaceGui, ImageLabel)
 	return gui, label
 end
 
-local function cube(name: string, half: number, order: number): Layer
+local function cube(name: string, half: number, lap: number, order: number): Layer
 	local layer: Layer = { labels = {}, seeds = {}, arrived = {}, guis = {}, asked = 0, failed = false, clear = CLEAR }
 	for face, way in DaySky.Faces do
 		-- its front looks back at the camera
@@ -103,7 +106,9 @@ local function cube(name: string, half: number, order: number): Layer
 		part.Anchored = true
 		part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
 		part.Transparency = 1
-		part.Size = Vector3.new(half * 2 * LAP, half * 2 * LAP, 0.05)
+		-- the side that is seen lies half the thickness nearer, where the cube is that much smaller
+		local wide = (half - THICK / 2) * 2 * lap
+		part.Size = Vector3.new(wide, wide, THICK)
 		part.CFrame = frame
 		local gui, label = paper(part, order)
 		part.Parent = folder
@@ -281,8 +286,8 @@ local function show(one: Body, toward: Vector3, much: number)
 		if spot then
 			local label = on.label
 			label.ImageTransparency = clear
-			label.Position = UDim2.fromScale(0.5 + spot.x / LAP, 0.5 + spot.y / LAP)
-			label.Size = UDim2.fromScale(spot.long / LAP, spot.wide / LAP)
+			label.Position = UDim2.fromScale(0.5 + spot.x, 0.5 + spot.y)
+			label.Size = UDim2.fromScale(spot.long, spot.wide)
 			label.Rotation = spot.turn
 		end
 	end
@@ -347,8 +352,8 @@ function DayNight.init()
 	nursery.Name = "DaySkyPictures"
 	nursery.ResetOnSpawn = false
 	nursery.DisplayOrder = -100
-	back = cube("Back", HALF, 0)
-	front = cube("Front", HALF * INNER, 1)
+	back = cube("Back", HALF, LAP, 0)
+	front = cube("Front", HALF * INNER, 1, 1)
 	sun = body("Sun", LightLooks.Sun.picture, LightLooks.Sun.degrees, GLOW.sun)
 	moon = body("Moon", DaySky.picture("moon_glow") or "", DaySky.MoonDegrees, GLOW.moon)
 	home.Parent = Workspace

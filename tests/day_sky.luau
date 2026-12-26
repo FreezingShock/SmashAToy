@@ -118,6 +118,12 @@ for face, way in DaySky.Faces do
 	local frame = part.CFrame
 	check(frame.LookVector:Dot(way.out) < -0.999 and frame.UpVector:Dot(way.top) > 0.999, `{face} hangs the right way round`)
 	check(part.Anchored and not part.CanCollide and not part.CanTouch and not part.CanQuery and not part.CastShadow, "the sky touches nothing")
+	local near = folder:FindFirstChild("Front_" .. face)
+	-- how much wider than its cube is there, on the side that is seen
+	local function over(one: any): number
+		return one.Size.X - (one.Position.Magnitude * 2 - one.Size.Z)
+	end
+	check(over(part) > 1 and math.abs(over(near)) < 0.001, `back faces overlap, the front ones, which carry the moon, only touch: {over(near)}`)
 	check(part.Position.Y > -500 or face ~= "ny", "the floor of the sky is above the height where parts are deleted")
 end
 
