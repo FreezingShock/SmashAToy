@@ -201,6 +201,11 @@ do
 	local point = camera:WorldToViewportPoint(stand.Position + view.StudsOffsetWorldSpace)
 	local bottom = point.Y + view.Card.Position.Y.Offset + view.Card.Size.Y.Offset / 2 * view.Card.UIScale.Scale
 	check(bottom <= floor, `the card ends at {bottom}, the guide card starts at {floor}`)
+	-- the buttons at the screen's edge learn that the card is over them, and only then
+	local Prompts = Mock.require(client:FindFirstChild("Prompts"))
+	local middle = roblox.Vector2.new(point.X, bottom - 10)
+	check(Prompts.covers(middle - roblox.Vector2.one, middle + roblox.Vector2.one), "an open card does not say what it covers")
+	check(not Prompts.covers(roblox.Vector2.new(0, 389), roblox.Vector2.new(1, 390)), "a card says it covers the far corner")
 	service.PromptHidden:Fire(stand.ShopBuy)
 	rootPart.CFrame = CF.new(stand.Position + V.new(0, 500, 0))
 	Mock.step(0.8)

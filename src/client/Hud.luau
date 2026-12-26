@@ -102,6 +102,7 @@ local arriveHud: () -> () = function() end
 local quest: Quest.Quest
 local dealing = false -- a small deal card is on screen
 local chatOpen = false
+local taken = false -- a card in the world has the buttons' corner (Hud.giveWay)
 local layout: HudLayout.Layout
 local resize: () -> ()
 
@@ -590,7 +591,7 @@ local function reveal(s: any)
 	dockShow(function(opens: string?)
 		return Stages.button(s, opens)
 	end)
-	menuShown, dockRoot.Visible = shown.menu, shown.menu and not (chatOpen and compact)
+	menuShown, dockRoot.Visible = shown.menu, shown.menu and not ((chatOpen or taken) and compact)
 	local tickets = Tickets.frame()
 	if tickets then
 		if shown.chips and not tickets.Visible then
@@ -889,6 +890,29 @@ function Hud.dealing(on: boolean)
 	end
 end
 
+-- On a phone a card at a thing reaches the corner where the chat and menu buttons stand, and the screen would
+-- draw over it. The buttons step aside for as long as it does.
+function Hud.giveWay(covers: (Vector2, Vector2) -> boolean)
+	local on = false
+	if compact and not chatOpen then
+		local f, dock, chat = layout.factor, layout.dock, layout.chat
+		local spare = Vector2.one * (if taken then 16 else 0) -- it bobs, so it has to clear by more than it came
+		local function over(left: number, top: number, right: number, bottom: number): boolean
+			return covers(Vector2.new(left, top) * f - spare, Vector2.new(right, bottom) * f + spare)
+		end
+		on = over(chat.left, 0, (layout.screen.w - layout.toy.width) / 2, chat.bar)
+			or (menuShown and over(dock.left, dock.top, dock.left + dock.width, dock.top + dock.height))
+	end
+	if on == taken then
+		return
+	end
+	taken = on
+	if dockRoot then
+		dockRoot.Visible = menuShown and not (compact and (chatOpen or taken))
+	end
+	Chat.yield(taken)
+end
+
 -- an UPGRADE card is open or gone: the guide card makes room for it
 function Hud.guideAside(on: boolean)
 	if on == stepped then
@@ -1016,7 +1040,7 @@ local function build()
 	Chat.onOpen = function(open: boolean)
 		chatOpen = open
 		side.tuck(open)
-		side.root.Visible = menuShown and not (open and compact)
+		side.root.Visible = menuShown and not ((open or taken) and compact)
 		if compact and state then
 			drawHint(state)
 		end

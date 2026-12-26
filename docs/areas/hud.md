@@ -1,36 +1,35 @@
 # Play screen
 
-Coins, menu tray, health bar, guide card, hotbar, boosts, sprint, pop-ups, badges and prompts.
+The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and prompts.
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `bash tools/test.sh pointers road owner_boards hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Draw it on desktop, tablet, phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh pointers road owner_boards hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages device`. Draw it on desktop, tablet, phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
-- Coins, bag and counts: one column top right, on `CounterPlate` (Nate). Ten slots on keys 1 to 9 and 0, paging past ten (Nate).
+- Coins, bag and every count: one column top right, all on `CounterPlate`, stacked top to bottom (Nate). Ten slots on keys 1 to 9 and 0, paging past ten (Nate).
 - Pop-ups never cover the claw, prize or player.
-- Keep the play screen calm (Nate).
+- Keep the play screen small and calm (Nate).
 - `Ui.text` raises sentences to TextSize 13, for phones.
 - Write a number something else animates with `Anim.set`, so `Ui.setCoins` rolls from it.
-- Timers count down in the client.
+- Count timers down in the client.
 
 ## Lessons
 
-- Suites turn `guide` off (`game.enter`) and the mock lays nothing out: see `ui-preview/first_round`.
-- Keys come from `Controls.Actions` (SPACE go, F skip, X back, E use); never write "Click to skip" loose.
+- Keys come from `Controls.Actions`. Before naming one ask `Device`, never screen size or `TouchEnabled`: touch sees none (Nate, `tests/device`).
 - Chat changes in 2027: read [chat](../reference/chat.md) first.
 - An entrance moves a cell around a thing (`Anim.cell`), never a thing that may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
 - After touching `Ticket.luau`, preview all rarities.
-- Text placed by drawn width: wait for scale 1, or every hit restarts it.
-- A badge reads by outline alone: judge at 42 px with its icon.
-- `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
-- Phone slots stay thumb-wide and page.
-- Phone pop-ups stack under the toy bar with no spare room: 28 more units push the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
+- Text placed by drawn width: wait for scale 1.
+- A badge reads by outline alone: judge it at 42 px.
+- `HudLayout` units are not pixels (45 were 40 on a phone): give a small button `Ui.reach`.
+- Phones keep slots thumb-wide and page.
+- Phone pop-ups have no spare room under the toy bar: run `tests/popups` after changing its or the guide card's height.
 - A phone window with foot buttons returns `notices = kit.notices(compact, x)`.
 - Every prompt and `UpgradeCard` move alike, in `PromptBody.luau` and `PromptAnim.luau`: [why](../reference/prompts.md#motion).
-- The goal trail knows walls from data: something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).
-- Move a voxel shape as one, or it falls into loose dots (Nate).
+- Something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).
+- Move a voxel shape as one, or it falls apart (Nate).
 - A goal is reached where its prompt acts.
 - PlayerGui guis need `ResetOnSpawn = false`.
 - Phones may join tiny: rebuild width-sized parts (`tests/hud_grow`).
@@ -42,7 +41,7 @@ Coins, menu tray, health bar, guide card, hotbar, boosts, sprint, pop-ups, badge
 
 ## Gaps
 
-- No tutorial.
+- No tutorial but the guide card.
 
 ## Files
 
@@ -75,7 +74,7 @@ Coins, menu tray, health bar, guide card, hotbar, boosts, sprint, pop-ups, badge
 | `src/client/RoadBar.luau` | The road as one bar |
 | `src/client/RoadWindow.luau` | PROGRESS, from the title or the bar |
 | `src/shared/Stages.luau` | Pure: what a new player sees yet |
-| `src/client/FirstView.luau` | A new player's toy dropping in, phone view and tapping hand |
+| `src/client/FirstView.luau` | A new player's toy dropping in, its phone view and tapping hand |
 | `src/client/TapHand.luau` | The new player's tapping hand |
 | `src/client/Popups.luau` | The ticket and the marquee |
 | `src/shared/Notices.luau` | Every kind of pop-up, as data |
@@ -93,6 +92,7 @@ Coins, menu tray, health bar, guide card, hotbar, boosts, sprint, pop-ups, badge
 | `src/shared/PromptStyles.luau` | Their look per object |
 | `src/client/KeyCap.luau` | The key that clicks down |
 | `src/client/Controls.luau` | Which key does what; caps on buttons, the help plate |
+| `src/client/Device.luau` | Keys, gamepad or touch: what the player is using right now |
 | `src/shared/Sprint.luau` | Sprint speed, bar and refill numbers |
 | `src/client/Sprint.luau` | Sprinting and its bar |
 | `src/shared/PlayerTag.luau` | Who a player is: name, OWNER, rebirth, where they stand. Anything that shows a player reads it |

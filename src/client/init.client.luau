@@ -315,6 +315,11 @@ local frame = {
 		Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	end),
 	timed("upgradeCard", UpgradeCard.update),
+	timed("giveWay", function()
+		Hud.giveWay(function(from, to)
+			return Prompts.covers(from, to) or UpgradeCard.covers(from, to)
+		end)
+	end),
 	timed("workerSigns", function()
 		WorkerSigns.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or Prompts.quiet())
 	end),
