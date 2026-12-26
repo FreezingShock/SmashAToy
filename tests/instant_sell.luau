@@ -16,15 +16,15 @@ local PASS, REAL = Look.Pass, 777001
 
 -- the rules, plain
 check(Look.Free == 10, "ten free ones")
-local view = Look.view(3, false, true, false, false)
-check(view.on and view.left == 7 and not view.taught, "seven left after three")
-check(Look.view(10, false, true, false, false).on == false and Look.view(99, false, true, false, false).left == 0, "none after ten, never below")
-check(Look.view(10, true, true, false, false).on and Look.view(4, true, true, false, false).left == nil, "the pass has no count")
-check(Look.view(2, false, false, false, false).left == nil, "no count before Roblox has said who owns what")
-check(Look.view(10, false, true, true, false).on, "no answer from Roblox: a buyer is not refused")
-check(Look.sign(Look.view(3, false, true, false, false), "PRESS") == "SELL INSTANTLY!", "the sign says it")
-check(Look.sign(Look.view(10, false, true, false, false), "PRESS") == "PRESS", "then teaches the press")
-check(Look.sign(Look.view(10, false, true, false, true), "PRESS") == "SELL", "then promises nothing")
+local view = Look.view(3, false, true, false)
+check(view.on and view.left == 7, "seven left after three")
+check(Look.view(10, false, true, false).on == false and Look.view(99, false, true, false).left == 0, "none after ten, never below")
+check(Look.view(10, true, true, false).on and Look.view(4, true, true, false).left == nil, "the pass has no count")
+check(Look.view(2, false, false, false).left == nil, "no count before Roblox has said who owns what")
+check(Look.view(10, false, true, true).on, "no answer from Roblox: a buyer is not refused")
+check(Look.sign(Look.view(3, false, true, false)) == "SELL INSTANTLY!", "the sign says it")
+check(Look.sign(Look.view(10, true, true, false)) == "SELL INSTANTLY!" and Look.sign(Look.view(10, false, false, true)) ~= nil, "to whoever owns the pass, or may")
+check(Look.sign(Look.view(10, false, true, false)) == nil and Look.sign(Look.view(10, false, false, false)) == nil, "and there is none once they are used, nor before the pass was read")
 check(Look.said(1) == "1 free instant sell left", "one is one")
 
 -- the save
@@ -172,6 +172,7 @@ check(game.last.state.instant.on and game.last.state.instant.left == nil, "and n
 -- an owner who joins: sales before Roblox answers are not taken from anything
 game.rejoin()
 me().passes[PASS], me().passesRead = nil, false
+sell = game.find("SellPoint"):FindFirstChild("Sell") -- a new room, a new stand
 check(visit() > 0 and used() == 3, "not counted before the passes are read")
 me().passesRead, me().unsure = true, { [PASS] = true }
 check(visit() > 0 and used() == 3, "nor when Roblox gave no answer")
@@ -185,10 +186,22 @@ check(used() == 10, "ten used")
 check(visit() == 0 and used() == 10 and me().data.bagVoxels == 10, "the eleventh waits for a press")
 Mock.step(0.3)
 local instant = game.last.state.instant
-check(not instant.on and instant.left == 0 and not instant.taught, "the sign has to teach the press")
+check(not instant.on and instant.left == 0, "the client knows")
+local function looks(): string -- what makes the stand and the cart look different from the gold card they always had
+	local found = {}
+	for _, prompt in { sell, Mock.workspace:FindFirstChild("CartPoint", true):FindFirstChild("Sell") } do
+		for _, name in { "PromptSign", "PromptSignTag", "PromptSignStays", "PromptFace", "PromptIcon", "PromptNotice", "PromptBeaconLift" } do
+			if prompt:GetAttribute(name) ~= nil then
+				table.insert(found, name)
+			end
+		end
+	end
+	return table.concat(found, " ")
+end
+check(looks() == "", "nothing of the green sign is left: " .. looks())
 sell.Triggered:Fire(game.player)
 Mock.step(0.3)
-check(me().data.bagVoxels == 0 and game.last.state.instant.taught, "E sells, and was learned")
+check(me().data.bagVoxels == 0, "E sells")
 
 -- through the text of a save and back
 check(Rules.sanitize(me().data, Economy).instantSells == 10 and Rules.sanitize(me().data, Economy).soldByHand, "both are kept")
@@ -301,6 +314,7 @@ Mock.game:GetService("MarketplaceService").PromptGamePassPurchaseFinished:Fire(g
 Mock.step(1)
 check(me().passes[PASS] and game.last.state.instant.on, "theirs")
 check(visit() > 0 and used() == 10, "and it sells")
+check(sell:GetAttribute("PromptSign") == "SELL INSTANTLY!" and sell:GetAttribute("PromptFace") == "lime" and not sell:GetAttribute("PromptSignTag"), "the green sign is back, without a count")
 for _ = 1, 12 do
 	check(visit() > 0, "every time")
 end

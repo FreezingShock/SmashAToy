@@ -16,7 +16,7 @@ local InstantSell = {}
 function InstantSell.view(session: Session): Look.View
 	local data = session.data
 	return Look.view(data.instantSells, session.passes[Look.Pass] == true, session.passesRead == true,
-		session.unsure ~= nil and session.unsure[Look.Pass] == true, data.soldByHand)
+		session.unsure ~= nil and session.unsure[Look.Pass] == true)
 end
 
 -- Ten times a second. Once a visit: standing there does not sell again until they have stepped away.

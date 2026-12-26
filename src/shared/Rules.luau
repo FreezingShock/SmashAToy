@@ -80,7 +80,7 @@ export type Data = {
 	starter: boolean, -- the free first toy has been given
 	sold: boolean,
 	instantSells: number, -- free Sell Instantly sales used (InstantSell)
-	soldByHand: boolean, -- has sold with a press since those ran out
+	soldByHand: boolean, -- has sold with a press since those ran out; nothing reads it now
 	crewOff: boolean, -- took every worker off, so joining leaves it that way
 	tickets: number, -- free claw plays (Economy.Tickets)
 	ticketClock: number, -- seconds in the game toward the next one
