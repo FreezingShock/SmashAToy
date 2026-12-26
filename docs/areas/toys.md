@@ -18,6 +18,7 @@ Designing and generating breakable toys, and the random traits and sizes they ro
 - Read the printed `biggest drop`: a neck that looks thin can be held by one stray voxel.
 
 - Two pieces one voxel apart still touch if they share a face anywhere: brims, ears and raised hands beside a head held up three heads at once. Keep a clear column between them.
+- Past Divine, colors decide the block count: a second tone in tilted or dithered patterns took toys over 900 blocks, flat bands did not.
 - Pale eyes or a dark body hide the face. Put ink eyes on a mid or light color, and nothing in front of them.
 
 ## Keepers

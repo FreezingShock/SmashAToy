@@ -14,6 +14,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 - `Economy.Start` is what a new player gets. `tests/mock.luau` zeroes it for every suite; `tests/start.luau` covers it.
 - New payments go through `saleBonus(session)`, so boosts and passes count.
 - `Economy.Income` is a minute's hand earnings by rarity; prices, rewards and workers' pay follow it, so change it only on purpose.
+- A chance past Divine depends on the rebirths: ask `Pool.beyond(info, rebirths)`, never `info.oneIn`. More toys, or a new chance, change any "1 in N" an ad uses (a toy's own chance is its rarity's divided by eight).
 - A play costs about a tenth of a typical sale; a machine step 1 to 20 minutes of the level before.
 - Judge pacing with walking and every coin sink counted.
 - Scale per-item bonuses to the item count: one sized for 8 toys stacked to +344% with 50.
