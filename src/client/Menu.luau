@@ -298,7 +298,7 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 
 	-- a newcomer's SETTINGS is only a gear in the top right corner, where the coins will be
 	local corner = Ui.clear({ Name = "Corner", Size = UDim2.fromScale(1, 1), Parent = content })
-	local gearSize = if compact then 48 else 64
+	local gearSize = if compact then 58 else 64
 	local gear = Ui.button({ parent = corner, face = "violet", icon = "gear", anchor = Vector2.new(1, 0),
 		position = UDim2.new(1, if compact then -16 else -36, 0, if compact then 12 else 28),
 		size = UDim2.fromOffset(gearSize, gearSize) }, function()
