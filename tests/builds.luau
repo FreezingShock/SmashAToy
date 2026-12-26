@@ -291,7 +291,7 @@ do
 	local signs = {}
 	for _, gui in game.gui:GetChildren() do
 		if gui.Name == "BuildSign" and gui.Enabled then
-			local spot = eye:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace)
+			local spot = eye:WorldToViewportPoint(Mock.billboardAnchor(gui))
 			local card = gui:FindFirstChild("Card")
 			local size = card:FindFirstChildOfClass("UIScale").Scale
 			local foot = spot.Y - (gui.SizeOffset.Y - 0.5) * gui.Size.Y.Offset
@@ -310,6 +310,15 @@ do
 	local layout = HudLayout.get(eye.ViewportSize.X, eye.ViewportSize.Y, false)
 	local floor = eye.ViewportSize.Y - (layout.hint.bottom + layout.hint.height + layout.hint.strip) * layout.factor
 	check(math.min(a.up, b.up) < 0.51 or math.max(a.foot, b.foot) <= floor + 3, "the nearer one stays over its button, or on the guide card")
+end
+
+-- "up" must be up: a billboard with a world offset never hangs on a tipped part
+for _, gui in game.gui:GetChildren() do
+	if gui.Name == "BuildSign" then
+		check(gui.Adornee.CFrame.UpVector.Y > 0.999, "the billboard's part stands upright")
+		local lifted = Mock.billboardAnchor(gui) - gui.Adornee.Position
+		check(math.abs(lifted.X) < 0.01 and math.abs(lifted.Z) < 0.01, "its lift goes straight up")
+	end
 end
 
 -- a billboard low on the screen keeps over the hotbar and guide card, which are drawn on top of it
@@ -338,7 +347,7 @@ do
 	local seen = false
 	for _, gui in game.gui:GetChildren() do
 		if gui.Name == "BuildSign" and gui.Enabled then
-			local at = eye:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace)
+			local at = eye:WorldToViewportPoint(Mock.billboardAnchor(gui))
 			local foot = at.Y - (gui.SizeOffset.Y - 0.5) * gui.Size.Y.Offset
 			if math.abs(at.X - view.X / 2) < 100 then
 				seen = true
@@ -380,7 +389,7 @@ do
 				eye.CFrame = roblox.CFrame.lookAt(from, rail + roblox.Vector3.new(0, up, 0))
 				Mock.step(0.6)
 				for _, gui in game.gui:GetChildren() do
-					local at = gui.Name == "BuildSign" and gui.Enabled and eye:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace)
+					local at = gui.Name == "BuildSign" and gui.Enabled and eye:WorldToViewportPoint(Mock.billboardAnchor(gui))
 					if not at or math.abs(at.X - size[1] / 2) > 100 or at.Y <= floor then
 						continue
 					end

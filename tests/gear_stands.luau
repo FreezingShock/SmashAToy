@@ -177,7 +177,7 @@ do
 		local root = card()
 		local gui, face = root.Parent, root:FindFirstChild("Card")
 		check(gui.ClassName == "BillboardGui" and gui.Adornee == stand(id).PromptPoint, "it faces the camera at its thing, as every prompt does")
-		local hung = lens:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace + eye.RightVector * gui.StudsOffset.X)
+		local hung = lens:WorldToViewportPoint(Mock.billboardAnchor(gui) + eye.RightVector * gui.StudsOffset.X)
 		local size = root.Size
 		local x, y = hung.X + face.Position.X.Offset, hung.Y + face.Position.Y.Offset
 		local edge = x - size.X.Offset / 2 + 4 -- it sways

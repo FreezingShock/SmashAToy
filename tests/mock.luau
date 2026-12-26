@@ -1471,4 +1471,12 @@ function Mock.step(seconds: number, frame: number?)
 	end
 end
 
+-- where a BillboardGui is drawn from. As Studio does it (seen 2026-12-26), StudsOffsetWorldSpace goes along
+-- the adornee's own axes, despite its name: on a part lying on its side, "up" goes sideways
+function Mock.billboardAnchor(gui: any): any
+	local on = gui.Adornee or gui.Parent
+	local at = if on.ClassName == "Attachment" then on.WorldCFrame else on.CFrame
+	return at.Position + at:VectorToWorldSpace(gui.StudsOffsetWorldSpace)
+end
+
 return Mock
