@@ -150,7 +150,7 @@ function CannonGame.play(session: any)
 		return
 	end
 	if data.fuses < 1 then
-		host.toast(session.player, "Start a frenzy for a fuse: smash without stopping.", "warn", { kind = "fuse" })
+		host.toast(session.player, "Smash nonstop for a fuse", "warn", { kind = "fuse" })
 		return
 	end
 	data.fuses -= 1
@@ -240,7 +240,7 @@ function CannonGame.refuse(session: any)
 	local round = session.game
 	if round and round.machine == "cannon" and round.phase == "load" then
 		ClawGame.cancel(session)
-		host.toast(session.player, "The Toy Cannon is still loading. You have your fuse back, try again in a moment.", "warn", { kind = "fuse" })
+		host.toast(session.player, "Still loading. Fuse returned", "warn", { kind = "fuse" })
 	end
 end
 

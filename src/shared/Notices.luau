@@ -36,6 +36,8 @@ Notices.Kinds = {
 	-- something is in the way
 	broke = { face = "red", icon = "coin", label = "NOT ENOUGH COINS", sound = "news_no", no = true },
 	bagFull = { face = "orange", icon = "bag", label = "BAG FULL", sound = "news_no", no = true },
+	-- the same, from walking over parts: nobody pressed for it, so it keeps clear of an open window
+	bagFilled = { face = "orange", icon = "bag", label = "BAG FULL", sound = "news_no", no = true, later = true },
 	bagEmpty = { face = "orange", icon = "bag", label = "BAG EMPTY", sound = "news_no", no = true },
 	shelfFull = { face = "orange", icon = "toys", label = "SHELF FULL", sound = "news_no", no = true },
 	claw = { face = "orange", icon = "claw", label = "CLAW MACHINE", sound = "news_no", no = true },
@@ -50,7 +52,6 @@ Notices.Kinds = {
 	timed = { face = "mint", icon = "gift", label = "REWARD READY", sound = "news_win", effect = "good", win = true, later = true },
 	friendGift = { face = "mint", icon = "friends", label = "FRIEND REWARD", sound = "news_win", effect = "coins", win = true },
 	reward = { face = "violet", icon = "book", label = "SET COMPLETE", sound = "news_win", effect = "stars", win = true, sold = true },
-	found = { face = "violet", icon = "book", label = "NEW IN YOUR BOOK", sound = "news_good", effect = "good", later = true, sold = true },
 	charm = { face = "yellow", icon = "star", label = "NEW CHARM", sound = "news_win", effect = "gems", win = true, low = true, later = true, sold = true },
 	rested = { face = "grey", icon = "bag", label = "TOO WEAK NOW", sound = "news_info", later = true, sold = true },
 	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", sound = "news_win", effect = "perfect", win = true },

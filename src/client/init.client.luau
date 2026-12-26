@@ -72,6 +72,7 @@ local Walk = require(script.Walk)
 local Weapons = require(script.Weapons)
 local WorkerNews = require(script.WorkerNews)
 local WorkerView = require(script.WorkerView)
+local WorkerSigns = require(script.WorkerSigns)
 local ZoneClaws = require(script.ZoneClaws)
 
 local player = Players.LocalPlayer
@@ -167,6 +168,7 @@ Prompts.init(function()
 	Fx.play("prompt")
 end)
 UpgradeCard.init(send)
+WorkerSigns.init(send)
 Builds.init(send)
 WorkerView.init()
 GearStands.init()
@@ -313,6 +315,9 @@ local frame = {
 		Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	end),
 	timed("upgradeCard", UpgradeCard.update),
+	timed("workerSigns", function()
+		WorkerSigns.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or Prompts.quiet())
+	end),
 	timed("guide", Guide.update),
 	timed("firstHand", FirstView.update),
 	timed("teleport", Teleport.update), -- after everything that moves the camera

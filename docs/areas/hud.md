@@ -17,20 +17,19 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 
 ## Lessons
 
-- Keys come from `Controls.Actions` (SPACE go, F skip, X back, E use); never write "Click to skip" loose.
-- Ask `Device` what the player is using before naming a key, never screen size or `TouchEnabled`; a touch player sees none (Nate). `tests/device` catches new ones.
+- Keys come from `Controls.Actions`. Before naming one ask `Device`, never screen size or `TouchEnabled`: touch sees none (Nate, `tests/device`).
 - Chat changes in 2027: read [chat](../reference/chat.md) first.
 - An entrance moves a cell around a thing (`Anim.cell`), never a thing that may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
 - After touching `Ticket.luau`, preview all rarities.
-- Text placed by drawn width: wait for scale 1, or every hit restarts it.
-- A badge reads by outline alone: judge at 42 px with its icon.
-- `HudLayout` units are not pixels: on a real phone 45 were 40. Give a small button `Ui.reach` with `HudLayout.reach`.
+- Text placed by drawn width: wait for scale 1.
+- A badge reads by outline alone: judge it at 42 px.
+- `HudLayout` units are not pixels (45 were 40 on a phone): give a small button `Ui.reach`.
 - Phones keep slots thumb-wide and page.
-- Phone pop-ups stack under the toy bar with no spare room: 28 more units push the big banner into the guide. Run `tests/popups` after changing the bar or guide card height.
+- Phone pop-ups have no spare room under the toy bar: run `tests/popups` after changing its or the guide card's height.
 - A phone window with foot buttons returns `notices = kit.notices(compact, x)`.
 - Every prompt and `UpgradeCard` move alike, in `PromptBody.luau` and `PromptAnim.luau`: [why](../reference/prompts.md#motion).
-- The goal trail knows walls from data: something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).
-- Move a voxel shape as one, or it falls into loose dots (Nate).
+- Something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).
+- Move a voxel shape as one, or it falls apart (Nate).
 - A goal is reached where its prompt acts.
 - PlayerGui guis need `ResetOnSpawn = false`.
 - Phones may join tiny: rebuild width-sized parts (`tests/hud_grow`).

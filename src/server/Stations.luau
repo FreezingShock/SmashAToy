@@ -3,7 +3,8 @@
 -- has the motion, client/ZoneClaws draws it). This module only builds them and switches their lights:
 --
 --   Stations.get(plot)                      the room's zones, in MapLayout.stations order
---   Stations.setState(plot, i, state, name) "locked" (nobody works here), "idle" or "working"; whose it is
+--   Stations.setState(plot, i, state, name) "locked" (nobody works here), "idle" or "working"; whose it is.
+--                                           While somebody does, the zone's prompt levels them up
 --   Stations.scaleFor(toy)                  ToyView scale that fits a toy on a zone's pad
 --   Stations.reset(plot)                    empties every zone when the room is freed
 --   Stations.setLevel(plot, level)          keeps them on the back wall of a room that has grown
@@ -144,15 +145,27 @@ local function buildOne(parent: Instance, frame: CFrame, accent: Color3, number:
 	decor("ClawRail", Vector3.new(12.6, 0.6, 1.1), 0, rail + 0.35, PAD_Z, STEEL, Enum.Material.Metal)
 	decor("Glow", Vector3.new(12.6, 0.16, 0.2), 0, rail + 0.35, PAD_Z + 0.62, accent, Neon)
 	local lens = decor("LampLens", Vector3.new(1.6, 0.12, 0.5), PAD_X, rail - 0.02, PAD_Z - 0.2, LAMP, Neon)
-	local point = Instance.new("PointLight")
-	point.Range = 16
-	point.Color = LAMP
-	point.Shadows = false
-	point.Parent = lens
+	local lamp = Instance.new("PointLight")
+	lamp.Range = 16
+	lamp.Color = LAMP
+	lamp.Shadows = false
+	lamp.Parent = lens
 
 	-- high enough that the worker's name tag, in front of it, never covers it (tests/characters looks)
 	local sign = PixelSign.new(model, { name = "Sign", at = frame * CFrame.new(0, rail + 1.7, PAD_Z + 0.2), size = Vector3.new(9, 1.5, 0.3), title = `ZONE {number}`, rim = accent,
 		step = 0.12, back = "panel" })
+
+	-- in reach of it the client opens the upgrade card for whoever works here (client/UpgradeCard)
+	local point = part("PromptPoint", Vector3.one, PAD_X, 1.6, PAD_Z + PAD_SIZE / 2 + 0.6, DARK,
+		{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
+	local prompt = Build.prompt(point, "WorkerUpgrade", "Upgrade", "Worker", "machine",
+		{ UpgradeCard = "worker:" .. number })
+	prompt.MaxActivationDistance = 6 -- close up, so walking past a zone brings no card
+	prompt.Enabled = false
+
+	-- whose zone it is: a little figure of the worker stands on this (client/WorkerView)
+	part("StatuePlinth", Vector3.new(2.6, 0.8, 2.6), -5.1, 0.4, 3.2, DARK, { CanCollide = false })
+	decor("Glow", Vector3.new(2.3, 0.14, 2.3), -5.1, 0.84, 3.2, accent, Neon)
 
 	local toy = Instance.new("Folder")
 	toy.Name = "StationToy"
@@ -182,6 +195,8 @@ local function paint(station: Station, accent: Color3, number: number)
 		elseif d.Name == "LampLens" and d:IsA("BasePart") then
 			d.Material = if state == "locked" then Enum.Material.SmoothPlastic else Enum.Material.Neon
 			d.Color = if state == "locked" then OFF else LAMP
+		elseif d:IsA("ProximityPrompt") then
+			d.Enabled = state ~= "locked" -- nobody works here, so there is nobody to level up
 		elseif d:IsA("PointLight") then
 			d.Enabled = state ~= "locked"
 			d.Brightness = if state == "working" then 2 else 0.6

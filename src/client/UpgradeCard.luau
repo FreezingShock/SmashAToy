@@ -1,5 +1,5 @@
 -- The card that upgrades whatever the player walks up to: the stands beside the claw machine, Toy Drop and
--- the Toy Cannon, and every gear stand by the workbench. The thing's own prompts (attribute UpgradeCard) say it is in
+-- the Toy Cannon, every gear stand by the workbench, and each worker's smash zone, which levels them up. The thing's own prompts (attribute UpgradeCard) say it is in
 -- reach, and Prompts leaves them to this. One layout for all of them. On a computer it hangs in the world beside
 -- the thing, as the prompt that plays a machine does, and points at it; on a phone it lies along the bottom and points
 -- up at it. It moves as every prompt does (PromptBody): what it is and what the next step makes it, what you get for it,
@@ -22,6 +22,7 @@ local PromptStyles = require(Shared:WaitForChild("PromptStyles"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
+local Workers = require(Shared:WaitForChild("Workers"))
 local ToyMachines = require(Shared:WaitForChild("ToyMachines"))
 local UpgradeStandModels = require(Shared:WaitForChild("Models"):WaitForChild("UpgradeStandModels"))
 
@@ -42,6 +43,7 @@ local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local Upgrades = require(script.Parent.Upgrades)
+local WorkerCard = require(script.Parent.WorkerCard)
 local C = Theme.Colors
 
 local UpgradeCard = {}
@@ -50,6 +52,7 @@ local UpgradeCard = {}
 local ARM = 0.4
 local TAIL = 24 -- pixels between the card and the thing's edge, for its pointer
 local STAND, GEAR = UpgradeStandModels.Wide / 2 + 0.2, 1.8 -- studs from the middle of a stand, or of a piece of gear, to where the pointer ends
+local ZONE = 3.4 -- and from the middle of a worker's pad
 local RISE = 1.5 -- studs over the prompt that it points at
 local BODY = 60 -- pixels at each side of the player's middle it would rather not cover
 local STAY = 120 -- pixels better the other side must be before it changes sides, so it never hops back and forth
@@ -73,6 +76,7 @@ type Facts = {
 	note: string?, -- instead of the buttons, when there is nothing to buy
 	buy: Press?,
 	max: Press?,
+	worker: Workers.Record?, -- their portrait is the picture, in place of `icon`
 }
 
 local send: (string, any?) -> () = function() end
@@ -117,7 +121,7 @@ local function spend(price: number, act: () -> ())
 		return
 	end
 	if state.coins < price then
-		Hud.toast("This upgrade still needs", "warn", { kind = "broke", amount = math.ceil(price - state.coins) })
+		Hud.toast("You need", "warn", { kind = "broke", amount = math.ceil(price - state.coins) })
 		return
 	end
 	Fx.play("bought")
@@ -297,7 +301,58 @@ local function diceFacts(): Facts
 	}
 end
 
+-- a worker's smash zone: whoever works there, the i-th of the crew (as server/Crew places them)
+local LEVELED = { "pay", "power" } -- the two that grow most with a level (shared/Workers)
+local function workerFacts(zone: number): Facts?
+	local member = Workers.crew(state)[zone]
+	if not member then
+		return nil
+	end
+	local uid, worker = member.id, member.worker
+	local level, max = worker.level, Workers.MaxLevel
+	local step = Workers.step(state, uid)
+	local price = step.cost(level)
+	local now: any = Workers.stats(worker)
+	local after: any = if price then Workers.stats(setmetatable({ level = level + 1 }, { __index = worker }) :: any) else nil
+	local rows: { Row } = {}
+	for _, stat in LEVELED do
+		table.insert(rows, { name = Workers.StatInfo[stat].name, now = WorkerCard.times(now[stat]),
+			next = if after then WorkerCard.times(after[stat]) else nil, unit = if stat == "pay" then "coins" else nil })
+	end
+	local function tag(at: number): Tag.Spec
+		local tier = Tiers.of(at, max)
+		return { tag = "tier", text = Tiers.get(tier).name, value = `LV {at}`, color = tierColor(tier) }
+	end
+	local facts: Facts = {
+		title = string.upper(worker.name),
+		icon = "up",
+		worker = worker,
+		rim = WorkerCard.color(worker.kind),
+		now = tag(level),
+		after = if price then tag(level + 1) else nil,
+		rows = rows,
+		at = level, steps = max,
+		note = if price then nil else "Max level!",
+	}
+	if price then
+		facts.buy = { label = "LEVEL UP", price = price, ready = state.coins >= price, act = function()
+			send("trainWorker", uid)
+		end }
+		local count, total = Rules.reach(state.coins, step, "all")
+		if count > 1 and total then
+			facts.max = { label = `MAX +{count}`, price = total, ready = true, act = function()
+				send("trainWorker", { id = uid, all = true })
+			end }
+		end
+	end
+	return facts
+end
+
 local function facts(id: string): Facts?
+	local zone = tonumber(string.match(id, "^worker:(%d+)$"))
+	if zone then
+		return workerFacts(zone)
+	end
 	local gear = string.match(id, "^gear:(.+)$")
 	if gear == "dice" then
 		return diceFacts()
@@ -460,7 +515,8 @@ local function draw()
 		return
 	end
 	local buy, max = said.buy, said.max
-	local key = `{said.title} {said.at} {buy and buy.price} {buy and buy.ready} {max and max.label} {max and max.price} {device} {said.note}`
+	local who = said.worker
+	local key = `{who and who.kind} {who and who.look} {said.title} {said.at} {buy and buy.price} {buy and buy.ready} {max and max.label} {max and max.price} {device} {said.note}`
 	for _, one in said.rows do
 		key ..= ` {one.now} {one.next}`
 	end
@@ -503,8 +559,12 @@ local function draw()
 	art.root.Rotation = -6
 	art.well.Size = UDim2.fromScale(1, 1)
 	art.paint(CardKit.faces(said.rim))
-	local picture = Icons.new(said.icon, math.floor(size.art * 0.74), art.well)
-	picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 5
+	if said.worker then
+		WorkerCard.portrait(art.well, said.worker, false).ZIndex = 5
+	else
+		local picture = Icons.new(said.icon, math.floor(size.art * 0.74), art.well)
+		picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 5
+	end
 	card.art = art
 
 	local start = high + 13
@@ -711,7 +771,8 @@ local function make(id: string, prompt: ProximityPrompt): Card
 	end
 	local holder = Ui.clear({ Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = root.Size, Parent = root })
 	return { id = id, prompt = prompt, root = root, body = PromptBody.new(holder, C.text), tail = PromptBody.tail(holder, C.text),
-		compact = compact, since = os.clock(), gui = gui, scale = scale, reach = if string.sub(id, 1, 5) == "gear:" then GEAR else STAND,
+		compact = compact, since = os.clock(), gui = gui, scale = scale,
+		reach = if string.sub(id, 1, 5) == "gear:" then GEAR elseif string.sub(id, 1, 7) == "worker:" then ZONE else STAND,
 		side = 0, turned = 0, x = 0, y = 0 }
 end
 

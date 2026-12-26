@@ -223,6 +223,14 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	check(find("Variant").Visible, "no trait tag")
 	check(bar.bottom() == layout.toy.top + layout.toy.height + layout.toy.tag, "pop-ups are not under the tags")
 	check(find("Power").Visible, "power not shown")
+	-- with no labels and nothing waiting, pop-ups move up into the row's place
+	toy.trait, toy.size = nil, nil
+	bar.draw(nil)
+	Mock.step(1)
+	bar.draw(toy)
+	Mock.step(1)
+	check(bar.bottom() < layout.toy.top + layout.toy.height + layout.toy.tag, "pop-ups leave a gap for labels that are not there")
+	toy.trait, toy.size = "golden", "huge"
 	toy.power = 200000
 	bar.draw(nil)
 	Mock.step(1)
