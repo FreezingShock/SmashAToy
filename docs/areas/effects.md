@@ -12,6 +12,7 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 - A loud new sound gets a line in `Songs.Ducks`, so the music makes way for it.
 - To light something up, call `Highlighter.set`. Never make a Roblox `Highlight`.
 - Neon close to the camera blooms to white in Studio. Keep outlines on small things thin and dim, and leave white out of their colors.
+- Studio shows Neon about 4 times as bright, so light greens turn aqua, then white: for green start near `rgb(10, 130, 45)`. Beams: `LightEmission` 1 whitens.
 - Everything here reads the player's settings (sound, shake, particles, reduce flashing). Callers do not check them.
 - Nate's taste in sounds: punchy and wooden, few chip or silly ones. Refine a sound, never replace it ([how](../reference/sounds.md#polished-sounds)).
 - Upload audio and particle pictures with [the upload run](../guides/uploading.md), never from Studio: it uses the group that owns the game, and sounds on a personal account stay silent in it. Only sounds Nate picked.

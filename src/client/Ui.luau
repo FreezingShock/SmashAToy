@@ -455,6 +455,21 @@ function Ui.window(props: { [string]: any }, rim: Color3, radius: number): Frame
 	return frame
 end
 
+--- A title bar that is part of a window's cabinet: as wide as the window and lying under the frame's art, so
+--- the frame cuts its edges and corners. Returns the bar, to color, and how far down the frame covers it.
+function Ui.titleBar(window: Frame, height: number): (Frame, number)
+	local small = window.Size.Y.Offset < 400 -- as in `cabinet`
+	local lip = if small then 7 else 11
+	local block = if small then 2 else 3
+	local bar = Ui.box({ Name = "TitleBar", Size = UDim2.new(1, 0, 0, height), BackgroundColor3 = C.text, ZIndex = 0, Parent = window }, 4)
+	-- a light line under the frame, and a dark ledge where the bar ends
+	Ui.box({ Name = "Shine", Position = UDim2.fromOffset(0, lip), Size = UDim2.new(1, 0, 0, block), BackgroundColor3 = C.text,
+		BackgroundTransparency = 0.45, ZIndex = 2, Parent = bar }, 0)
+	Ui.box({ Name = "Ledge", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, block * 2),
+		BackgroundColor3 = C.ink, ZIndex = 2, Parent = bar }, 0)
+	return bar, lip
+end
+
 -- Makes a plate as wide as what is written on it. Never AutomaticSize here: the drawn art sticks out
 -- past the plate and is sized from it, so Roblox counts the art as content and the plate only grows.
 -- The width comes from `content` alone, a row that fills the frame's height and sizes itself.
