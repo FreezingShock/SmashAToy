@@ -26,6 +26,27 @@ for tier = 1, 7 do
 	check(Supplies.price(data, "worker") > 2 * farewell, `letting a bought worker go never pays it back (rarity {tier})`)
 end
 
+-- a capsule follows Toy Drop's upgrades and nothing else
+do
+	local Drop = load("Drop")
+	local data = player(7)
+	data.dropTier, data.dropStage = 1, 1
+	local last = 0
+	repeat
+		local price = Supplies.price(data, "capsule")
+		check(price == S.plays * Pool.price(Economy, data.dropTier, data.dropStage), "three plays at Toy Drop's level")
+		check(price > last, "dearer with every Toy Drop upgrade")
+		last = price
+		local path = Drop.upgradePath(data, Economy)
+	until #path == 0 or Drop.upgradeTo(data, Economy, path[1].index) == nil
+	check(data.dropTier == 7 and data.dropStage == 3, "walked every step of Toy Drop")
+	local claw = player(3)
+	claw.dropTier, claw.dropStage = 1, 1
+	local before = Supplies.price(claw, "capsule")
+	claw.tier, claw.clawStage = 7, 3
+	check(Supplies.price(claw, "capsule") == before, "the claw machine's upgrades leave it alone")
+end
+
 -- the shelf
 do
 	local data, now = player(3), 6000
