@@ -44,7 +44,7 @@ Every back takes `blur`, `tone` {color, amount, level: one color behind the subj
 |---|---|
 | `person` | `at`, `size`, `turn`, `pose`, `grip` (`free` for none), `head` (size, 1.14), `look` {face, outfit, hair, hair_color, skin} |
 | `worker` | `worker` "kind:look" (as `chef:1`), `at`, `size`, `turn`, `pose` (stand, raise, hit, carry), `tool`, `tool_size`: a worker in its in-game catalog clothes, downloaded once into `<library>/catalog` |
-| `toy` | `name`, `at`, `size`, `turn`, `paint` (a trait, such as `golden` or `rainbow`), `light_eyes` (a color its eyes glow in, for a dark coat such as `galaxy`), `shape` (0 to 1.2: calms a busy coat so the toy's own light and dark show; 1 suits `galaxy` and `rainbow`), `shape_light` (the color of its lightest parts, white if left out) |
+| `toy` | `name`, `at`, `size`, `turn`, `paint` (a trait, such as `golden` or `rainbow`), `light_eyes` (a color its eyes glow in, for a dark coat such as `galaxy`), `shape` (0 to 1.2: calms a busy coat so the toy's own light and dark show; 1 suits `galaxy` and `rainbow`), `shape_light` (the color of its lightest parts, white if left out), `base` (4 on toys past Divine: leaves out that many bottom rows and anything then loose, so only the animal shows) |
 | `broken` | a toy plus `hit`, `reach`, `power`, `drift`, `lift` |
 | `tool` | `tool`, `tier`, `at` or `in` [person id, `Right`], `ahead`, `right`, `size` |
 | `model` | `id` from `tools/dump_models` (machines, props), `at`, `size`, `turn` |

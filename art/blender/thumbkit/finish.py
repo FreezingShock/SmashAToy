@@ -54,6 +54,8 @@ STYLES = {
     "shout": {"fill": (255, 255, 255), "ink": (8, 6, 14), "rim": (8, 6, 14), "rim_width": 6},
     "rainbow": {"fill": (255, 255, 255), "ink": (8, 6, 14), "rim": (255, 255, 255), "rainbow": True},
     "yellow": {"fill": (255, 226, 26), "ink": INK, "rim": (255, 255, 255), "ink_width": 14, "rim_width": 10, "depth": 14},  # Nate's approved words
+    # the game icon's word: gold from top to bottom, a thick dark line, a thick white one
+    "icon": {"fill": [[255, 240, 60], [255, 176, 20]], "ink": INK, "rim": (255, 255, 255), "ink_width": 20, "rim_width": 20, "depth": 12},
     "money": {"fill": [[170, 255, 90], [24, 190, 40]], "ink": (6, 46, 20), "rim": (255, 255, 255)},
     "white": {"fill": (255, 255, 255), "ink": INK, "rim": INK, "rim_width": 4},
     "red": {"fill": [[255, 90, 70], [214, 8, 20]], "ink": (60, 0, 10), "rim": (255, 255, 255)},
@@ -425,9 +427,15 @@ def compose(shot, recipe):
     lines = {k: {**v, **recipe.get("outlines", {}).get(k, {})} for k, v in OUTLINES.items()}
     glow = recipe.get("glow")
     if glow and masked:
-        halo = grow(union("player" if glow.get("around", "player") == "player" else "toy"), glow.get("width", 26))
+        around = {"player": ("player",), "both": ("player", "toy")}.get(glow.get("around", "player"), ("toy",))
+        halo = grow(union(*around), glow.get("width", 26))
         halo = halo.filter(ImageFilter.GaussianBlur(glow.get("soft", 28)))
         paint(canvas, glow.get("color", (255, 240, 120)), halo.point(lambda v: min(255, int(v * glow.get("strength", 1.5)))))
+    if recipe.get("shadow") and masked:  # a soft one under the whole sticker, as on the game icon
+        drop = recipe["shadow"]
+        reach = max(lines["player"]["width"], lines["object"]["width"])
+        cast = ImageChops.offset(grow(union("player", "toy"), reach), 0, drop.get("down", 16)).filter(ImageFilter.GaussianBlur(drop.get("soft", 14)))
+        paint(canvas, drop.get("color", INK), cast.point(lambda v: int(v * drop.get("strength", .55))))
     front = union("front")
     for role, picture, alpha in cuts:  # back to front, so a nearer line lies over what is behind it
         style = lines.get({"player": "player", "toy": "object"}.get(role))

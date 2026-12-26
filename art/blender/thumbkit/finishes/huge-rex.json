@@ -1,0 +1,55 @@
+{
+ "look": {
+  "base": "none",
+  "saturation": 1.12,
+  "contrast": 1.05,
+  "bloom": 0.12,
+  "sharpen": 40
+ },
+ "captions": [
+  {
+   "style": "icon",
+   "behind": false,
+   "text": "HUGE",
+   "at": [
+    410,
+    180
+   ],
+   "size": 270,
+   "max_width": 760,
+   "tilt": 4
+  }
+ ],
+ "outlines": {
+  "player": {
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "width": 26,
+   "gap": 8
+  },
+  "object": {
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "width": 28,
+   "gap": 8
+  }
+ },
+ "shadow": {},
+ "glow": {
+  "around": "both",
+  "color": [
+   255,
+   240,
+   120
+  ],
+  "width": 58,
+  "soft": 30,
+  "strength": 1.1
+ }
+}
