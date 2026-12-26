@@ -75,7 +75,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 | `src/client/ClawMenu.luau` | The claw's ODDS window |
 | `src/client/OddsWindow.luau` | Every ODDS window |
 | `src/client/MachineShow.luau` | Your machine, in it |
-| `src/client/ClawPath.luau` | SEE EVERY STEP: the whole path, and each machine's rules |
+| `src/client/ClawPath.luau` | SEE EVERY STEP: path and rules |
 | `src/client/Reveal.luau` | The reveal scene |
 | `src/client/ContinuePanel.luau` | "To continue" at the bottom of every reveal |
 | `src/client/Delivery.luau` | A won toy's trip from the reveal to the pad or line |

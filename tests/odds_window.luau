@@ -246,6 +246,37 @@ do
 	check(math.abs(whole(home, "free") - 100) < 0.01, "and that machine's chances are on show, adding up to 100%")
 	home:FindFirstChild("Upgrade", true).Activated:Fire()
 	check(opened == "clawpath", "UPGRADE opens the machine's steps")
+	local bar, meter = home:FindFirstChild("Shares", true), home:FindFirstChild("Meter", true)
+	check(bar and meter and words(home)["5 / 6,000"], "a bar of shares, and how far the coins are")
+	local saving = table.clone(poor)
+	saving.coins = 1500
+	window.draw(saving)
+	Mock.step(0.5)
+	check(home:FindFirstChild("Meter", true) == meter and words(home)["1,500 / 6,000"] and meter:FindFirstChild("Fill").Size.X.Scale == 0.25, "coins fill the meter without drawing the page again")
+	local first, line = bar:FindFirstChild("Share_Common"), nil
+	for _, d in home:FindFirstChild("Section_free", true):GetDescendants() do
+		if d.Name == "Chip" and words(d)["COMMON"] then
+			line = d
+		end
+	end
+	local white, rest = Mock.require(Arcade.client:FindFirstChild("Theme")).Colors.text, first.Position.Y.Offset
+	first.MouseEnter:Fire()
+	Mock.step(0.5)
+	check(first.Position.Y.Offset < rest and line:FindFirstChildOfClass("UIStroke").Color == white, "pointing at a share lifts it and lights its line")
+	first.MouseLeave:Fire()
+	Mock.step(0.5)
+	check(first.Position.Y.Offset == rest and line:FindFirstChildOfClass("UIStroke").Color ~= white, "and leaving puts both back")
+	line.MouseEnter:Fire()
+	Mock.step(0.5)
+	check(first.Position.Y.Offset < rest, "and its line lifts it too")
+	line.MouseLeave:Fire()
+	local widths = Mock.require(Arcade.client:FindFirstChild("OddsShow")).widths({ 61, 22, 11, 5, 1, 0.05, 0.0009 }, 300, 20)
+	local sum = 0
+	for i, wide in widths do
+		sum += wide
+		check(wide >= 20 and (i == 1 or wide <= widths[i - 1]), `share {i} is wide enough, and no wider than a likelier one`)
+	end
+	check(sum == 300, "the shares fill the bar exactly")
 	local rich = table.clone(poor)
 	rich.coins = 1e6
 	window.draw(rich)

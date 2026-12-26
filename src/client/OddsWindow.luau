@@ -22,6 +22,7 @@ local CardKit = require(script.Parent.CardKit)
 local DiceOdds = require(script.Parent.DiceOdds)
 local Icons = require(script.Parent.Icons)
 local MachineShow = require(script.Parent.MachineShow)
+local OddsShow = require(script.Parent.OddsShow)
 local Panels = require(script.Parent.Panels)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
@@ -47,7 +48,7 @@ export type Offer = {
 
 -- one block of chances under a heading, for a part that is not cards; `icon` names each line's picture, and `bar`
 -- draws all of them as one strip, each as wide as its share. `tip` is what a rested pointer or a tap on a line says
-export type Block = { bar: boolean?, tip: ((line: Odds.Line, chance: string) -> TooltipCard.Tip?)?,  icon: ((line: Odds.Line) -> string)?, title: string?, color: Color3?, note: string?, lines: { Odds.Line }?, rows: { { string } }? }
+export type Block = { bar: boolean?, tip: ((line: Odds.Line, chance: string) -> TooltipCard.Tip?)?,  icon: ((line: Odds.Line) -> string)?, title: string?, color: Color3?, note: string?, head: string?, face: string?, meter: (() -> (number, number))?, button: { text: string, press: () -> () }?, lines: { Odds.Line }?, rows: { { string } }? }
 
 export type Luck = { trait: number, size: number, rarity: boolean }
 
@@ -168,15 +169,15 @@ local function luckyPlay(tier: number, dry: number): (string, string)
 	local left = Economy.Pool.pity - dry
 	return if Pool.golden(Economy, dry) then "Lucky Play ready: better toys!"
 			else `Lucky Play after {left} more {if left == 1 then "win" else "wins"} with nothing rarer`,
-		`{Economy.Pool.pity} wins in a row with nothing rarer than your machine, and the next play is lucky: {gives}. Its chances:`
+		`*{Economy.Pool.pity} wins* in a row with nothing rarer than your machine, and the next play is lucky: {gives}. Its chances:`
 end
 
 -- blocks of chances ---------------------------------------------------------------------------------
 
 local function measure(compact: boolean)
 	return if compact
-		then { head = 22, note = 15, noteLine = 17, pad = 6, chip = 28, pair = 34, space = 4, bar = 14, name = 15, value = 17, small = 15, row = 26, text = 12, percent = 112, oneIn = 92 }
-		else { head = 32, note = 17, noteLine = 22, pad = 10, chip = 42, pair = 50, space = 6, bar = 24, name = 22, value = 26, small = 20, row = 38, text = 16, percent = 170, oneIn = 132 }
+		then { head = 22, pad = 6, chip = 28, pair = 34, space = 4, name = 15, value = 17, small = 15, row = 26, text = 12, percent = 112, oneIn = 92 }
+		else { head = 32, pad = 10, chip = 42, pair = 50, space = 6, name = 22, value = 26, small = 20, row = 38, text = 16, percent = 170, oneIn = 132 }
 end
 
 -- Chances stand one under the other, so their numbers can be compared. A list longer than this goes in two columns.
@@ -196,19 +197,21 @@ local function sizeFor(texts: { string }, most: number, room: number): number
 	return math.min(most, math.floor(room / (longest * 0.37 * Theme.Value.size)))
 end
 
--- how tall a sentence is when it wraps in `width`
-local function wrapped(text: string, size: number, width: number, line: number): number
-	return math.max(1, math.ceil(#text * size * 0.55 / math.max(1, width))) * line
+-- a page's section, for the notes in it that bring no picture or color of their own
+type Look = { icon: string, color: Color3 }
+
+local function noteOf(block: Block, look: Look): OddsShow.Note
+	return { text = block.note :: string, head = block.head or block.title, icon = block.face or look.icon, color = block.color or look.color, meter = block.meter, button = block.button }
 end
 
-local function blocksHeight(blocks: { Block }, compact: boolean, width: number): number
+local function blocksHeight(blocks: { Block }, compact: boolean, width: number, look: Look): number
 	local M = measure(compact)
 	local y = 0
 	for _, block in blocks do
 		local across, chip = shape(block, M)
-		y += if block.bar then M.bar + M.space + 2 else 0
-		y += if block.title then M.head else 0
-		y += if block.note then wrapped(block.note, M.note, width - M.pad * 3, M.noteLine) + M.pad * 2 + M.space else 0
+		y += if block.bar then OddsShow.barHeight(compact) + M.space + 2 else 0
+		y += if block.title and not block.note then M.head else 0
+		y += if block.note then OddsShow.noteHeight(noteOf(block, look), compact, width) + M.space + 2 else 0
 		if block.lines then
 			y += math.ceil(#block.lines / across) * (chip + M.space)
 		end
@@ -228,14 +231,14 @@ local function variantTip(line: Odds.Line, chance: string): TooltipCard.Tip?
 	return tip
 end
 
-local function blocksDraw(blocks: { Block }, compact: boolean, parent: Frame, width: number)
+local function blocksDraw(blocks: { Block }, compact: boolean, parent: Frame, width: number, look: Look, live: { [Instance]: () -> () })
 	local M = measure(compact)
 	local y = 0
 	for _, block in blocks do
 		local across, tall = shape(block, M)
 		local each = math.floor((width - (across - 1) * M.space) / across)
 		local color = block.color or C.edge
-		if block.title then
+		if block.title and not block.note then
 			-- a short bar of its color, then the words
 			Ui.box({ Position = UDim2.fromOffset(2, y + 4), Size = UDim2.fromOffset(if compact then 4 else 6, M.head - 10), BackgroundColor3 = color, ZIndex = 4, Parent = parent })
 			local title = Ui.text({ Name = "BlockTitle", Position = UDim2.fromOffset(if compact then 12 else 16, y), Size = UDim2.fromOffset(width - 20, M.head - 2), FontFace = Theme.Fonts.button,
@@ -246,27 +249,19 @@ local function blocksDraw(blocks: { Block }, compact: boolean, parent: Frame, wi
 			y += M.head
 		end
 		if block.note then
-			local high = wrapped(block.note, M.note, width - M.pad * 3, M.noteLine) + M.pad * 2
-			local plate = Ui.box({ Name = "NotePlate", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(width, high), BackgroundColor3 = C.well, BackgroundTransparency = 0.25, ZIndex = 3, Parent = parent })
-			Ui.box({ Size = UDim2.new(0, if compact then 3 else 5, 1, 0), BackgroundColor3 = color, ZIndex = 4, Parent = plate })
-			Ui.text({ Name = "Note", Position = UDim2.fromOffset(M.pad * 2, 0), Size = UDim2.new(1, -M.pad * 3, 1, 0), FontFace = Theme.Fonts.body,
-				TextSize = M.note, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, Text = block.note, ZIndex = 4, Parent = plate })
-			y += high + M.space
+			local note = noteOf(block, look)
+			local again = OddsShow.note(parent, y, width, compact, note)
+			if again then
+				live[parent] = again
+			end
+			y += OddsShow.noteHeight(note, compact, width) + M.space + 2
 		end
 		local lines = block.lines or {}
+		local barAt, shares = 0, {} :: { OddsShow.Share }
 		if block.bar then
-			-- the whole 100% as one strip, the common ones as wide as they are likely
-			local strip = Ui.box({ Name = "Shares", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(width, M.bar), BackgroundColor3 = C.well, ZIndex = 3, Parent = parent })
-			Ui.border(strip, 2, C.ink)
-			local from = 0
-			for i = #lines, 1, -1 do
-				local share = lines[i].percent / 100
-				local own = if lines[i].color then rgb(lines[i].color :: any) else color
-				local part = Ui.box({ Name = "Share", Position = UDim2.fromScale(from, 0), Size = UDim2.new(share, 0, 1, 0), BackgroundColor3 = C.text, ZIndex = 4, Parent = strip })
-				Theme.gradient(part, { own:Lerp(C.text, 0.25), own:Lerp(C.ink, 0.15) })
-				from += share
-			end
-			y += M.bar + M.space + 2
+			-- the whole 100% as one bar, drawn once its rows are there to light up with it
+			barAt = y
+			y += OddsShow.barHeight(compact) + M.space + 2
 		end
 		local percents, ones = {}, {}
 		for i, line in lines do
@@ -292,6 +287,11 @@ local function blocksDraw(blocks: { Block }, compact: boolean, parent: Frame, wi
 			end
 			local left = if compact then 8 else 12
 			local name = block.icon and block.icon(line)
+			if block.bar and line.percent > 0 then
+				table.insert(shares, { name = line.name, percent = line.percent, said = OddsWindow.about(line.percent), color = own, icon = name, row = chip, tip = function()
+					return if tip then tip(line, said(line.percent)) else nil
+				end })
+			end
 			if name then
 				local tile = Ui.box({ Name = "Tile", Size = UDim2.new(0, tall, 1, 0), BackgroundColor3 = C.text, ZIndex = 3, Parent = chip })
 				Theme.gradient(tile, { faces[1], faces[3] })
@@ -315,6 +315,12 @@ local function blocksDraw(blocks: { Block }, compact: boolean, parent: Frame, wi
 			Ui.value(number, value)
 			Theme.outline(number, nil, 0.1)
 		end
+		if #shares > 0 then
+			table.sort(shares, function(a, b)
+				return a.percent > b.percent
+			end)
+			OddsShow.bar(parent, barAt, width, compact, look.color, shares)
+		end
 		if #lines > 0 then
 			y += math.ceil(#lines / across) * (tall + M.space)
 		end
@@ -328,13 +334,13 @@ local function blocksDraw(blocks: { Block }, compact: boolean, parent: Frame, wi
 end
 
 -- a part's blocks as the body of a section; `mark` says when they changed
-local function body(compact: boolean, make: () -> { Block }): BookPage.Body
+local function body(compact: boolean, look: Look, live: { [Instance]: () -> () }, make: () -> { Block }): BookPage.Body
 	return {
 		height = function(width: number)
-			return blocksHeight(make(), compact, width)
+			return blocksHeight(make(), compact, width, look)
 		end,
 		draw = function(parent: Frame, width: number)
-			blocksDraw(make(), compact, parent, width)
+			blocksDraw(make(), compact, parent, width, look, live)
 		end,
 		mark = function()
 			local words = {}
@@ -707,6 +713,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			{ icon = "toys", name = "You have won", value = `{won} of {#info.toys}` },
 		} }
 	end
+	local live: { [Instance]: () -> () } = {} -- the notes that show how many coins there are
 	local repay: (() -> ())? = nil -- says anew what a play costs, on the machine's plate
 	local builders: { [string]: (tier: number, stage: number, luck: Luck) -> (string, { BookPage.Section }) } = {}
 
@@ -721,7 +728,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 	end
 	-- one with no cards, only what it writes itself
 	local function whole(id: string, title: string, color: Color3, icon: string, make: () -> { Block }, badge: string?): BookPage.Section
-		return { id = id, plain = true, title = title, color = color, icon = icon, badge = badge, items = {}, body = body(compact, make) }
+		return { id = id, plain = true, title = title, color = color, icon = icon, badge = badge, items = {}, body = body(compact, { icon = icon, color = if color == C.edge then Theme.Faces.violet[2] else color }, live, make) }
 	end
 
 	builders.rarities = function(tier, stage, luck)
@@ -734,7 +741,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			table.sort(lines, function(a, b)
 				return (table.find(Rarity.All, a.name) :: number) > (table.find(Rarity.All, b.name) :: number)
 			end)
-			return { { note = `Every play wins one toy, each rarity this often. {more}` }, { lines = lines, icon = shardIcon, bar = true, tip = rarityTip }, { note = Odds.Note } }
+			return { { head = "One play, one toy", face = "gift", note = `You always win. The bar shows *how often* each rarity comes. {more}` }, { lines = lines, icon = shardIcon, bar = true, tip = rarityTip }, { head = "Rounded", face = "info", color = C.blue, note = Odds.Note } }
 		end)
 		local named = `{string.upper(own)} {kind.machine} {string.rep("I", stage)}`
 		all.divider = named
@@ -768,7 +775,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			if not free then
 				table.insert(tips, function()
 					local _, words = luckyPlay(tier, dryNow)
-					return { title = "Lucky Play", icon = "star", face = "yellow", text = string.gsub(words, " Its chances:$", "") }
+					return { title = "Lucky Play", icon = "star", face = "yellow", text = string.gsub(string.gsub(words, " Its chances:$", ""), "%*", "") }
 				end)
 			end
 			table.insert(tips, function()
@@ -796,8 +803,13 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		if offer.common then
 			-- PLAY is not on this machine now: the chances it does have come first
 			local free = whole("free", "Your free play", C.green, "play", function()
-				return { { note = `You need {kind.cost(state).value} coins to play your {own} {string.lower(kind.machine)}. Until then this Common one is free. Its chances:`,
-					lines = {} }, { lines = Odds.rarities(1, 1, false, kind.luck(state).rarity, state.rebirths), icon = shardIcon, bar = true, tip = rarityTip } }
+				return { { head = `Save up for your {own} {string.lower(kind.machine)}`, face = "coin_bag", color = colorOf(own), note = `This *Common {string.lower(kind.machine)} is free* until then.`, meter = function()
+					return state.coins or 0, state.tiers[tier].playCost
+				end, button = { text = `{own} odds`, press = function()
+					if page then
+						page.jump("all")
+					end
+				end } }, { lines = Odds.rarities(1, 1, false, kind.luck(state).rarity, state.rebirths), icon = shardIcon, bar = true, tip = rarityTip } }
 			end)
 			free.divider, free.dividerShow = "COMMON I", showcase(1, 1, true)
 			sections = { free, all }
@@ -832,7 +844,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			end))
 		end
 		table.insert(sections, whole("rules", "Good to know", C.blue, "info", function()
-			return { { note = kind.intro } }
+			return { { head = "How it works", note = kind.intro } }
 		end))
 		if #never > 0 then
 			-- the ones a better machine has, and past them the ones a rebirth opens, each saying which
@@ -845,10 +857,10 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			end
 			local blocks: { Block } = {}
 			if #better > 0 then
-				table.insert(blocks, { note = `Upgrade to a Divine {string.lower(kind.machine)} to win every one of these.`, lines = better, icon = shardIcon })
+				table.insert(blocks, { head = "Upgrade first", face = "up", color = C.green, note = `A *Divine {string.lower(kind.machine)}* can win every one of these.`, lines = better, icon = shardIcon })
 			end
 			if #reborn > 0 then
-				table.insert(blocks, { note = `These also need rebirths: start over for a big bonus. Then a Divine {string.lower(kind.machine)} has them.`, lines = reborn, icon = shardIcon })
+				table.insert(blocks, { head = "Then rebirth", face = "star", color = C.pink, note = `A rebirth starts you over with a *big bonus*. After it, a Divine {string.lower(kind.machine)} has these too.`, lines = reborn, icon = shardIcon })
 			end
 			table.insert(sections, whole("never", "Not here yet", C.edge, "lock", function()
 				return blocks
@@ -902,7 +914,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		sized.divider = "HOW BIG IT IS"
 		sized.dividerNote = "Every toy has a size too. A trait and a size multiply: x2 and x3 make x6."
 		sized.dividerLook = { color = C.gold, icon = "size_huge" }
-		sized.body = body(compact, function()
+		sized.body = body(compact, { icon = "size_huge", color = C.gold }, live, function()
 			local left = 100
 			for _, line in things(Odds.sizes(kind.luck(state).size)) do
 				left -= line.percent
@@ -1048,6 +1060,15 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		if again then
 			made.go(places[tab]) -- the player stays where they were reading
 			places[tab] = nil
+		end
+		if changed("coins", state.coins) then
+			for parent, count in live do
+				if parent.Parent then
+					count()
+				else
+					live[parent] = nil
+				end
+			end
 		end
 		-- a ticket comes or goes: only the plate that says what a play costs changes
 		if changed("cost", kind.cost(state).value, kind.cost(state).icon) and repay and not again then

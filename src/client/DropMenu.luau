@@ -55,7 +55,7 @@ local KIND: OddsWindow.Kind = {
 	end,
 	traits = function(_, luck)
 		return {
-			{ note = `For the toys in the other cups. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` },
+			{ head = "The other cups", face = "capsule", color = C.pink, note = `For the toys in the other cups. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` },
 			{ title = "In the two star cups, at the ends", color = C.gold, note = "A star cup's toy always has a trait.", lines = Odds.starTraits(), icon = OddsWindow.traitIcon },
 		}
 	end,

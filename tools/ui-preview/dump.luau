@@ -289,6 +289,13 @@ do
 		end)
 	end
 end
+shoot("odds-lit", function(root, compact) -- a share under the pointer
+	screen("ClawMenu").panel(root, compact, actions).draw(odds)
+	Mock.step(1)
+	root:FindFirstChild("Share_Uncommon", true).MouseEnter:Fire()
+	Mock.step(1)
+	return { draw = function() end }
+end)
 shoot("odds-toy", function(root, compact)
 	screen("ClawMenu").panel(root, compact, actions).draw(odds)
 	Mock.step(1)

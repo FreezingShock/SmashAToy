@@ -23,7 +23,7 @@ export type Page = {
 	parts: { any }, -- as a Kind's `parts` (OddsWindow.luau)
 }
 
-local STARS = "Three stars put a trait on every toy or grab a second one, four scramble the toys, five do all of it."
+local STARS = "*Three stars* put a trait on every toy or grab a second one, four scramble the toys, five do all of it."
 local GROUPS = {
 	{ id = "good", title = "Good rolls", color = C.green, icon = "luck", of = { good = true, plain = true } },
 	{ id = "rare", title = "Rare rolls", color = C.gold, icon = "star", of = { rare = true } },
@@ -81,17 +81,17 @@ function DiceOdds.page(state: any, machine: string, when: string, what: string):
 		note = `They roll {when}. Each die shows one of these. The cards say how often.`,
 		groups = groups,
 		parts = {
-			{ id = "work", title = "How dice work", color = C.blue, icon = "info", blocks = { { note = `{what} Steady does nothing.` } } },
+			{ id = "work", title = "How dice work", color = C.blue, icon = "info", blocks = { { head = "What each face does", note = `{what} Steady does nothing.` } } },
 			{ id = "play", title = "Rare in a play", color = C.orange, icon = "luck", blocks = {
-				{ note = `The chance that at least one of your {set.count} dice shows it.{every}`, lines = Odds.rolls(set), icon = rollIcon, tip = tipOf } } },
+				{ head = "All your dice together", note = `The chance that at least one of your {set.count} dice shows it.{every}`, lines = Odds.rolls(set), icon = rollIcon, tip = tipOf } } },
 			{ id = "enchant", title = "Enchantment", color = C.pink, icon = "shiny", blocks = {
-				{ note = `{told("enchant")} Which trait: {kind} dice favor their own. A toy whose own trait is worth more keeps it.`, lines = Odds.rollTraits(set, "enchant"), icon = traitIcon } } },
+				{ head = "A free trait", note = `{told("enchant")} *{kind} dice* favor their own. A toy whose own trait is worth more keeps it.`, lines = Odds.rollTraits(set, "enchant"), icon = traitIcon } } },
 			{ id = "bigbang", title = "Big Bang", color = Theme.Faces.violet[1], icon = "blackhole", blocks = {
-				{ note = `{told("bigbang")} Which trait:`, lines = Odds.rollTraits(set, "bigbang"), icon = traitIcon } } },
+				{ head = "Huge and rare", note = `{told("bigbang")} The list shows which.`, lines = Odds.rollTraits(set, "bigbang"), icon = traitIcon } } },
 			{ id = "divine", title = "Divine Roll", color = Color3.fromRGB(table.unpack(divine.color)), icon = divine.icon, blocks = {
-				{ note = `{told("divine")} Which trait:`, lines = Odds.rollTraits(set, "divine"), icon = traitIcon } } },
+				{ head = "The best roll there is", note = `{told("divine")} The list shows which trait.`, lines = Odds.rollTraits(set, "divine"), icon = traitIcon } } },
 			{ id = "stars", title = "Star traits", color = Theme.Faces.violet[2], icon = "star", blocks = {
-				{ note = `{STARS} This is which trait every toy gets. One whose own trait is worth more keeps it.`, lines = Odds.starTraits(), icon = traitIcon } } },
+				{ head = "Collect three stars", note = `{STARS} This is which trait every toy gets. One whose own trait is worth more keeps it.`, lines = Odds.starTraits(), icon = traitIcon } } },
 		},
 	}
 end
