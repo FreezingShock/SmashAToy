@@ -72,6 +72,7 @@ end
 export type Band = {
 	label: TextLabel,
 	paint: (color: Color3) -> (), -- the card's rim color
+	fit: (tall: number, closed: boolean) -> (), -- `closed`: the header is all there is, so the rim ends it and no rail does
 }
 
 local CORNER = 9 -- the window's, which the header's top corners follow
@@ -107,6 +108,11 @@ function CardKit.band(window: GuiObject, height: number): Band
 			shine.BackgroundColor3 = faces[2]
 			line.BackgroundColor3 = color
 			ink.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.text), ColorSequenceKeypoint.new(0.5, C.text), ColorSequenceKeypoint.new(1, faces[2]) })
+		end,
+		fit = function(tall, closed)
+			head.Size = UDim2.new(1, 0, 0, tall)
+			foot.Position, rail.Position = UDim2.fromOffset(0, tall - CORNER), UDim2.fromOffset(0, tall - 3)
+			foot.Visible, rail.Visible = not closed, not closed
 		end,
 	}
 end
