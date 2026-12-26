@@ -15,6 +15,7 @@ local Walkways = require(Shared:WaitForChild("Walkways"))
 
 local Anim = require(script.Parent.Anim)
 local Particles = require(script.Parent.Particles)
+local SellArea = require(script.Parent.SellArea)
 local Settings = require(script.Parent.Settings)
 
 local T = Looks.Trail
@@ -24,6 +25,7 @@ local FAR = CFrame.new(0, 3000, 0) -- where unused cubes wait, each in a place o
 local WHITE = Color3.new(1, 1, 1)
 local FEET = 3.2 -- studs left free in front of the player
 local LAST = 1.3 -- studs before the end where one arrowhead stays put, so there is always one to walk up to
+local HEAD = 2.2 -- studs from an arrowhead's middle to its farthest corner
 local BIG, BIG_STEP = CUBE * Looks.BIG, STEP * Looks.BIG
 local HALF = BIG_STEP * #Looks.Arrow / 2 + 0.1 -- of the big arrow's height
 local ARROW_Y = 6
@@ -185,17 +187,30 @@ function GuideTrail.swell(on: boolean)
 	boost = if on then 1 else 0
 end
 
+-- studs before the end where the planted arrowhead goes: the last place on the way that is clear of the sell area
+local function lastPlace(way: Walkways.Route): number
+	local left = LAST
+	while left < way.length and left < 24 do
+		if SellArea.gap((Walkways.at(way, left))) >= HEAD then
+			return left
+		end
+		left += 0.25
+	end
+	return LAST
+end
+
 local function stepTrail(way: Walkways.Route, dt: number, now: number, still: boolean, scale: number)
 	local calm = still or Settings.on("calm")
 	local glide = 1 - math.exp(-14 * dt)
-	local first = math.max(2.2, way.length - length)
+	local plant = lastPlace(way)
+	local first = math.max(plant + 0.9, way.length - length)
 	local id = math.ceil((first + march) / T.gap)
 	local hint: number? = nil
 	for n = 0, #groups do
 		-- the planted one first, since places are looked up from the goal outward
 		local planted = n == 0
 		local group = if planted then last else groups[id % #groups + 1]
-		local left = if planted then LAST else id * T.gap - march
+		local left = if planted then plant else id * T.gap - march
 		local number = if planted then 0 else id
 		local walked = way.length - left -- from the player's feet
 		local place, dir, seg = Walkways.at(way, math.max(0, left), hint)
@@ -203,7 +218,8 @@ local function stepTrail(way: Walkways.Route, dt: number, now: number, still: bo
 		-- small at the feet and at both ends of what is shown, and only as far as it has grown.
 		-- The marching ones shrink away behind the planted one.
 		local size = if planted then math.min(walked, (length - walked) / 14, 1)
-			else math.min((walked - FEET) / 3, (left - 4) / 2, (length - walked) / 14, 1)
+			else math.min((walked - FEET) / 3, (left - plant - 2.7) / 2, (length - walked) / 14, 1)
+		size = math.min(size, SellArea.gap(place) / HEAD) -- none on the sell area, also on the way past it
 		size = if size <= 0 then 0 else size * pop((grown - walked) / 12) * scale
 		local yaw = math.atan2(dir.X, dir.Z)
 		place += Vector3.new(0, Walkways.floor(place.X, place.Z), 0)
