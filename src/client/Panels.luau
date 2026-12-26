@@ -118,7 +118,7 @@ local function frame(parent: Instance, compact: boolean, rim: Color3, title: str
 	Theme.neon(sign, rim)
 	Anim.flicker(sign)
 	if Art.ready("rays") then
-		local edge, bottom = if compact then 8 else 12, if compact then 58 else 90
+		local edge, bottom = if compact then 5 else 8, if compact then 58 else 90 -- tucked under the frame
 		Art.new("rays", { Position = UDim2.fromOffset(edge, edge), Size = UDim2.new(1, -edge * 2, 0, bottom - edge),
 			ScaleType = Enum.ScaleType.Crop, ImageColor3 = rim, ZIndex = 0, Parent = window })
 	end
