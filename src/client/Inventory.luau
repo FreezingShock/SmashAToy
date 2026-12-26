@@ -725,6 +725,10 @@ local function newFoot(foot: Frame, compact: boolean): (any) -> ()
 			Size = UDim2.new(1, -12, 0, if compact then 20 else 34) } })
 	local cores = line(if compact then 70 else 164, if compact then 22 else 34, if compact then 9 else 13, C.soft, Theme.Fonts.body)
 	cores.Name = "Cores"
+	if compact then -- two short lines in the little room there is: at its usual size the second is cut off
+		cores.TextScaled, cores.TextWrapped = true, true
+		Ui.make("UITextSizeConstraint", { MaxTextSize = 11, Parent = cores })
+	end
 	local worn = 0
 	return function(state)
 		local share = if state.endless then BagPose.endless(state.bagVoxels) else math.clamp(state.bagVoxels / state.capacity, 0, 1)
