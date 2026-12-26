@@ -127,6 +127,7 @@ local function loop(s: any): Goal
 	if (s.bagValue >= 1 or s.coming) and not onward then
 		local held = math.floor(s.bagVoxels + 1e-6) -- a part's space is rarely a whole number
 		return { step = 3, words = if not s.sold then "Walk to your counter to sell."
+				elseif s.instant and s.instant.on then "Walk up to your counter to sell." -- Sell Instantly: no press
 				elseif not Goals.upgraded(s) then "Go to your counter and press SELL."
 				else "Sell your parts at your counter.", short = "Sell your parts",
 			-- a bag that never fills has no share to show: it says how many parts are in it, as the one on their back does

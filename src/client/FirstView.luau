@@ -102,7 +102,7 @@ local since = 0
 -- machine to build before it) and the first upgrade
 local function untried(state: any, kind: string): boolean
 	if kind == "sell" then
-		-- the first sale is made by walking up, later ones by a press: shown until the loop has gone round
+		-- walking up sells while Sell Instantly is on, else SELL is pressed: shown until the loop has gone round
 		return not state.sold or not Goals.upgraded(state)
 	elseif kind == "win" then
 		return Goals.unplayed(state)

@@ -16,4 +16,6 @@ A new player is offered nothing before their second sale, short on coins and awa
 
 Limits: 5 minutes apart, 4 a visit; a deal turned down, left alone or bought rests 30 minutes. They wait for a quiet screen, and never offer what can't be bought or holds an owned tool.
 
+**Sell Instantly:** when a player's ten free walk-up sales are gone, its pass comes on the whole screen, once ever (`data.offered`), and never as a small card. It waits for a quiet screen, and for the pass to be on sale.
+
 **Short on coins:** every "You still need" notice (`kind = "broke"`) first asks `Hud.onShort`. The whole screen opens with the cheapest coin pack that covers what is missing, 199 Robux at most, and names the free way. Every 2 minutes at most; otherwise the notice shows as before. A notice about coins that must be earned sets `earn = true`.

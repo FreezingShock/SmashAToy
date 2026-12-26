@@ -18,6 +18,7 @@ local Server = script.Parent
 local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
 local Conveyor = require(Server.Conveyor)
+local InstantSell = require(Server.InstantSell)
 local Rewards = require(Server.Features.Rewards)
 local KeeperShelf = require(Server.KeeperShelf)
 local Loose = require(Server.Loose)
@@ -164,6 +165,7 @@ function Snapshot.send(session: Session)
 		grabs = data.grabs,
 		sold = data.sold,
 		coming = (session.coming or 0) > 0,
+		instant = InstantSell.view(session), -- walking up to a sell stand sells (shared/InstantSell)
 		built = data.built, -- shared/Builds
 		arcade = data.arcade, -- shared/ArcadeStages
 		vip = Checkout.perk(session, "arch") > 1, -- the gold buttons are theirs

@@ -73,6 +73,10 @@ export type Session = {
 	passes: { [string]: boolean }, -- owned game passes, by Store id
 	trials: { [string]: boolean }, -- those of them that are only a free trial (Checkout)
 	passesRead: boolean?, -- Roblox has said which passes they own
+	unsure: { [string]: boolean }?, -- the passes it gave no answer about
+	soldAt: Vector3?, -- the stand that sold to them by itself on this visit (server/InstantSell)
+	instantAt: number?, -- os.clock() of that sale
+	filming: boolean?, -- Studio is recording them (server/Film)
 	focus: BasePart?, -- the far machine whose room is streamed in for them (Reach)
 	focusUntil: number?,
 	awayIn: number?, -- seconds the pay for the time away still waits at most (server/Away)
