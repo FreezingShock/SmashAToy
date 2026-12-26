@@ -1,6 +1,6 @@
 {
  "name": "FINAL",
- "idea": "The final one with less in it: a plain background, a bigger shocked face, no black patches.",
+ "idea": "A hamster you can recognize at any size, the hammer above it, one word.",
  "camera": {
   "target": [
    0,
@@ -17,8 +17,63 @@
   "toy": {
    "label": "Toy",
    "options": {
+    "mascot": {
+     "label": "Hamster",
+     "items": [
+      {
+       "kind": "mascot",
+       "at": [
+        0,
+        0,
+        -13.5
+       ],
+       "size": 1.1,
+       "turn": -8
+      },
+      {
+       "kind": "crumbs",
+       "seed": 4,
+       "colors": [
+        [
+         255,
+         70,
+         90
+        ],
+        [
+         255,
+         200,
+         30
+        ],
+        [
+         60,
+         200,
+         255
+        ],
+        [
+         90,
+         225,
+         70
+        ]
+       ],
+       "spots": [
+        [
+         20.3,
+         -8,
+         3,
+         4.4
+        ],
+        [
+         21.5,
+         -8,
+         -5.5,
+         3.6
+        ]
+       ]
+      }
+     ]
+    },
     "hamster": {
-     "label": "Shocked Hamster",
+     "label": "Hamster before",
      "items": [
       {
        "kind": "broken",
@@ -172,11 +227,11 @@
   ],
   "slots": {
    "toy": {
-    "pick": "hamster",
-    "x": -150,
-    "y": 160,
+    "pick": "mascot",
+    "x": -135,
+    "y": 165,
     "size": 0.8,
-    "turn": -9,
+    "turn": -6,
     "line": "ffffff",
     "width": 30,
     "gap": 8,
@@ -200,8 +255,8 @@
     "gap": 8,
     "pop": 0.15,
     "pick": "h0",
-    "x": 170,
-    "y": -95,
+    "x": 176,
+    "y": -100,
     "size": 0.72
    }
   },
@@ -215,9 +270,9 @@
    "tilt": -3,
    "move": {
     "toy": [
-     0,
-     -100,
-     0.95
+     -6,
+     -88,
+     0.94
     ],
     "hammer": [
      0,

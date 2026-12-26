@@ -9,7 +9,7 @@ python icon.py page icons/*.json --out <layers> --page editor.html
 Then `node icon_export.js editor.html <folder>` saves every icon from that page, so the files match what it shows.
 
 Recipe: `camera`, `light` and `lights` as in stage.py; `slots` {name: {"options": {id: {"label", "items": [...]}}}};
-an option with `from` ("smasher/player-grin") instead of `items` borrows another icon's layer. `design` is what the page starts with. Items are stage.py's, and a toy also takes
+an option with `from` ("smasher/player-grin") instead of `items` borrows another icon's layer. `design` is what the page starts with. Items are stage.py's and `mascot` (mascot.py), and a toy also takes
   eyes_at [x, y, z]: where the middle between its eyes goes, so any toy lands in the same place
   face: scared, wow, shocked, happy or none (its own eyes); face_size: 1.15 = 15% bigger
 Rendering needs bpy, numpy, Pillow and lune (see README)."""
@@ -122,6 +122,9 @@ def add_face(name, mood, look, at_eyes, big=1):
 def add_item(stage, item, protos, models, people, number):
     import storefront as sf, store
     from mathutils import Euler, Vector
+    if item["kind"] == "mascot":
+        import mascot
+        return store.group(mascot.build, item.get("at", (0, 0, 0)), (item.get("tilt", 0), item.get("lean", 0), item.get("turn", 0)), item.get("size", 1))
     if item["kind"] not in ("toy", "broken"):
         return stage.make(item, protos, models, people, number)
     item = dict(item)
