@@ -75,29 +75,33 @@ WorkerLooks.Kinds = {
 local SCARVES = { crimson = 99860652, purple = 323420663, orange = 1149617482, frost = 562257932, red = 1149615697, plaid = 57781259 }
 local CAPS = { blue = 1309918, pink = 1279019, snowflake = 42846005 }
 local COATS = {
-	green = 12101942644, white = 12278008623, festive = 11780383370, nordic = 11900338026, blue = 6225439637,
-	black = 6532642584, tan = 10666557839, orange = 347984427, maroon = 17525147026, trench = 100535356716400,
+	green = 14710418052, frostflake = 8001046903, festive = 11780383370, snowflake = 11674616357, fur = 144676339,
+	black = 6532642584, tan = 10666557839, yellow = 4532148910, white = 6950710228, maroon = 17525147026,
+	teal = 14469689990, purple = 6659665455, trench = 100535356716400,
 }
-local BOOTS = { jeans = 5649486264, navy = 9447137660, blue = 2943649019, black = 102902849871463, brown = 109497836108276, snow = 1088738758 }
+local BOOTS = {
+	laced = 13429214787, navy = 9447137660, blue = 2943649019, black = 102902849871463, cargo = 5066706459,
+	plain = 335133628, snow = 1088738758,
+}
 
-type Snow = { scarf: string, cap: string?, coat: string?, boots: string? }
+type Snow = { scarf: string, cap: string?, coat: string?, boots: string?, drop: number? }
 local SNOW: { [string]: Snow } = {
 	sweeper = { scarf = "orange", coat = "green", boots = "navy" },
-	intern = { scarf = "red", cap = "blue", coat = "white", boots = "black" },
-	popcorn = { scarf = "frost", coat = "festive", boots = "black" },
-	cashier = { scarf = "crimson", coat = "nordic", boots = "black" },
-	basher = { scarf = "plaid", coat = "blue", boots = "jeans" },
+	intern = { scarf = "red", cap = "blue", coat = "frostflake", boots = "black" },
+	popcorn = { scarf = "frost", coat = "festive", boots = "plain" },
+	cashier = { scarf = "crimson", coat = "snowflake", boots = "black" },
+	basher = { scarf = "plaid", coat = "fur", boots = "cargo" },
 	skater = { scarf = "purple", coat = "black", boots = "blue" },
 	stocker = { scarf = "red", coat = "tan", boots = "navy" },
-	mechanic = { scarf = "orange", cap = "snowflake", coat = "orange", boots = "snow" },
-	chef = { scarf = "crimson", coat = "white", boots = "brown" },
+	mechanic = { scarf = "orange", cap = "snowflake", coat = "yellow", boots = "snow" },
+	chef = { scarf = "crimson", coat = "white", boots = "laced", drop = 0.35 }, -- clear of the moustache
 	boxer = { scarf = "frost", coat = "maroon", boots = "snow" },
-	magnet = { scarf = "purple", cap = "pink", coat = "blue", boots = "brown" },
-	dj = { scarf = "frost", coat = "black", boots = "jeans" },
+	magnet = { scarf = "purple", cap = "pink", coat = "teal", boots = "laced" },
+	dj = { scarf = "frost", coat = "purple", boots = "cargo" },
 	knight = { scarf = "crimson" },
 	ninja = { scarf = "red" },
-	pirate = { scarf = "plaid", boots = "brown" },
-	wizard = { scarf = "purple", coat = "trench", boots = "brown" },
+	pirate = { scarf = "plaid", boots = "plain" },
+	wizard = { scarf = "purple", coat = "trench", boots = "plain" },
 	astronaut = { scarf = "orange" },
 	robot = { scarf = "red" },
 	king = { scarf = "frost" },
@@ -144,9 +148,12 @@ function WorkerLooks.outfit(kind: string, look: number?): Outfit
 		end
 		out.shirt = if snow.coat then COATS[snow.coat] else out.shirt
 		out.pants = if snow.boots then BOOTS[snow.boots] else out.pants
+		out.drop = snow.drop
+		if snow.coat then
+			out.arms = skin -- bare hands under the sleeves, not the colour of the old clothes
+		end
 		if bare then -- the boxer pulls the coat on over bare arms and legs
 			out.torso, out.legs = color({ 110, 30, 40 }), color({ 40, 42, 52 })
-			out.arms = out.torso
 		end
 	end
 	return out
