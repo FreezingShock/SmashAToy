@@ -4,7 +4,7 @@ The `upload` workflow on GitHub sends files from `art/` to Roblox's [Assets API]
 
 ## Upload
 
-1. `python3 tools/upload/ids.py pending` lists what has no id yet or changed since its upload. Sounds are not listed: only versions Nate picked go up.
+1. `python3 tools/upload/ids.py pending` lists what has no id yet or changed since its upload. Of sounds only polished takes (`_P1`...) are listed, because those are committed after Nate liked them; the other versions go up only if Nate picked them.
 2. Merge the files into `integration`: `.fbx`, `.glb`, `.png`, `.jpg`, `.ogg` or `.mp3`, up to 20 MB each and 20 at a time.
 3. `gh api -X POST repos/FreezingShock/SmashAToy/actions/workflows/upload.yml/dispatches -f ref=integration -f "inputs[files]=art/meshes/a.fbx,art/ui/out/b.png"`
 4. The run lists the files, then sends them. Nobody has to approve it (Nate, 2026-12-24), so look at every file yourself first: what goes up belongs to Nate's group, and a file Roblox rejects can count against the account. Only our own finished art, and of sounds only versions Nate picked. A run that says `waiting` means Required reviewers is still on in the `assets` environment, which only Nate changes.

@@ -224,6 +224,21 @@ held.stop()
 held.stop()
 Mock.step(0.3)
 check(not SoundService:FindFirstChild("test_held"), "and it is gone when it is let go")
+
+-- the background of a place
+Fx.loop("test_loop", 0.5)
+Mock.step(0.1)
+local back1 = SoundService:FindFirstChild("test_loop_around")
+check(back1 and back1.Looped and math.abs(back1.Volume - 0.5 * Sounds.Lift * 0.5 * 0.5) < 1e-6, "a background plays at its level")
+Fx.loop("test_loop", 0.5)
+check(SoundService:FindFirstChild("test_loop_around") == back1, "asking again changes nothing")
+Mock.require(client:FindFirstChild("Settings")).set("sound", 0)
+Mock.step(0.1)
+check(back1.Volume == 0, "it follows the setting")
+Mock.require(client:FindFirstChild("Settings")).set("sound", 0.5)
+Fx.loop(nil)
+Mock.step(3)
+check(not SoundService:FindFirstChild("test_loop_around"), "and leaves when asked")
 SoundIds.test_loop_P1 = nil
 Sounds.get = get
 table.remove(Sounds.Groups[1].list)
