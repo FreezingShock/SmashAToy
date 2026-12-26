@@ -9,11 +9,11 @@
  "sparks": [
   {
    "at": [
-    880,
-    250
+    680,
+    560
    ],
-   "spread": 150,
-   "count": 4
+   "spread": 300,
+   "count": 8
   }
  ],
  "bursts": [
@@ -31,5 +31,26 @@
    ],
    "alpha": 0.95
   }
- ]
+ ],
+ "outlines": {
+  "object": {
+   "color": [
+    222,
+    84,
+    255
+   ],
+   "width": 26
+  }
+ },
+ "glow": {
+  "around": "object",
+  "color": [
+   140,
+   0,
+   255
+  ],
+  "width": 52,
+  "soft": 26,
+  "strength": 1.3
+ }
 }

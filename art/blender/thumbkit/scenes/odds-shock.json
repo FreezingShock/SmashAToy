@@ -16,11 +16,11 @@
   "tone": {
    "color": [
     0,
-    120,
-    230
+    200,
+    240
    ],
-   "amount": 0.85,
-   "level": 1.12
+   "amount": 0.95,
+   "level": 1.2
   },
   "edge": 0.35,
   "rays": [
@@ -76,7 +76,13 @@
      1
     ],
     "size": 1.15,
-    "turn": -18
+    "turn": -18,
+    "paint": "galaxy",
+    "light_eyes": [
+     150,
+     255,
+     250
+    ]
    }
   ],
   "player": [
