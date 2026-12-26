@@ -475,13 +475,7 @@ def bounds(points, w, h):
     return [round(max(0, min(xs))), round(max(0, min(ys))), round(min(w, max(xs))), round(min(h, max(ys)))]
 
 
-def build(name, scene, out, models):
-    start = time.time()
-    sf.OPT.shot = name
-    k = .34 if sf.OPT.draft else 1
-    w, h = round(1920 * k), round(1080 * k)
-    s = sf.base(tuple(scene.get("sky", (150, 160, 230))), scene.get("ambient", 1.0))
-    s.cycles.samples = sf.OPT.samples
+def light(scene):
     bright = scene.get("lights", 1.0)
     if scene.get("light") == "hall":
         sf.lights(bright)
@@ -494,6 +488,9 @@ def build(name, scene, out, models):
         sun((48, 0, 28), 2.9 * bright, (1, .96, .9))
         sun((62, 0, -55), .8 * bright, (.75, .85, 1))
         sun((-45, 0, 155), 2.2 * bright, (1, .95, 1))
+
+
+def coin_protos():
     with bpy.data.libraries.load(os.path.join(sf.OPT.library, "library.blend")) as (src, dst):
         dst.collections = ["Coin_proto"]
     c = dst.collections[0]
@@ -509,6 +506,18 @@ def build(name, scene, out, models):
             b.inputs["Base Color"].default_value = (1, .45, .015, 1)
     bpy.data.batch_remove(list(c.all_objects))
     bpy.data.collections.remove(c)
+    return protos
+
+
+def build(name, scene, out, models):
+    start = time.time()
+    sf.OPT.shot = name
+    k = .34 if sf.OPT.draft else 1
+    w, h = round(1920 * k), round(1080 * k)
+    s = sf.base(tuple(scene.get("sky", (150, 160, 230))), scene.get("ambient", 1.0))
+    s.cycles.samples = sf.OPT.samples
+    light(scene)
+    protos = coin_protos()
 
     back = scene.get("back", {})
     sf.LAYERS.clear()

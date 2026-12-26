@@ -1,6 +1,6 @@
 ---
 name: make-thumbnail
-description: Make a game thumbnail or ad picture in Blender from the asset library. Use when asked for a thumbnail, a new pose, character, face, toy or angle for one, or words on one.
+description: Make a game thumbnail, icon or ad picture in Blender from the asset library. Use when asked for a thumbnail, a game icon, a new pose, character, face, toy or angle for one, or words on one.
 ---
 # Thumbnails
 
@@ -16,6 +16,10 @@ description: Make a game thumbnail or ad picture in Blender from the asset libra
 10. Show it with the earlier picture side by side. Add the user's verdict to the log. Nothing goes on the Roblox page without the user.
 
 `thumb.py` with `recipes/` still redraws the two approved hammer pictures.
+
+## A game icon
+
+Use `icon.py` and `icons/` (README, "Icons"), not a cropped thumbnail. One face or one pair fills the square; it must read at 48 px. The hammer never touches the toy: Roblox bars violent contact in icons. Change the recipe or the page's settings first; render only a new part.
 
 ## Add to the library, so the next picture is faster
 

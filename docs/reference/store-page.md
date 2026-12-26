@@ -6,6 +6,10 @@ The files Nate uploads by hand are in `art/store/`: `icon-1024.png`, `icon-512.p
 - **Limits on the form (2026-12-22):** jpeg, png or bmp under 3 MB; icon 1:1, thumbnail 16:9; description 1,000 characters. Emoji can count as more than one, so the text stays under 1,000 bytes too.
 - **Rules:** show only what players will find. No hashtags or control lists in the description. Keep the thumbnail's bottom edge clear, the player count covers it. Sources: [icons](https://create.roblox.com/docs/production/publishing/experience-icons), [thumbnails](https://create.roblox.com/docs/production/publishing/thumbnails), [descriptions](https://create.roblox.com/docs/production/publishing/descriptions), [genres](https://create.roblox.com/docs/production/publishing/experience-genres).
 
+## The icon (2026-12-26)
+
+Three new ideas, uh-oh, smasher and boom, are made with `art/blender/thumbkit/icon.py` ([thumbkit](../../art/blender/thumbkit/README.md)). Finished files are in the shared files under marketing, icons. Nate has not picked one, so `art/store/` still holds the old icon.
+
 ## The page set (icons and thumbnails)
 
 `art/source/storefront.py` makes four icons and ten thumbnails, each with the SMASH A TOY words and without. The words are the game logo's own letters, rebuilt as 3D blocks. The player and hammer come from the thumb-kit library (off the repo, see [thumbkit](../../art/blender/thumbkit/README.md)); `pip install bpy` renders it all without Blender or a graphics card.
