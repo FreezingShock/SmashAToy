@@ -356,6 +356,9 @@ function DayNight.try(what: any): any
 		trying = nil
 		lower()
 	end
+	if type(what) == "table" and what.shift then
+		DaySky.Shift = what.shift -- on this screen: the winter light with 0, or with the hour's lean at 1
+	end
 	local hour, speed = DaySky.read(Workspace)
 	if type(what) == "table" and what.cubes ~= nil then
 		folder.Parent = if what.cubes then Workspace else nil -- to see the real sky behind them
