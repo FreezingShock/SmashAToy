@@ -10,7 +10,7 @@ tail     a warm room that dies away by itself, so one sound leads into the next
 
 The recipes are in recipes/, one file per area. How to write one: docs/reference/sounds.md.
 """
-import importlib, os, pkgutil, re, subprocess, sys, zlib
+import importlib, json, os, pkgutil, re, shutil, subprocess, sys, tempfile, zlib
 from dataclasses import dataclass
 from typing import Callable, Optional
 import numpy as np
@@ -175,7 +175,8 @@ class Polish:
 
 
 RECIPES: dict = {}
-SCENES: dict = {}  # name -> function returning [(seconds, id, pitch, loudness)]
+SCENES: dict = {}  # name -> function returning every sound the game asks for, [(seconds, id, pitch, loudness)]
+# A pitch may be a function of how many of that sound were heard before, for a row that climbs.
 
 
 def load():
@@ -251,6 +252,33 @@ def stack(name, take=0, steps=None):
     y = full if steps is None or steps > len(out) else mix(*out[:steps])
     y = y * 10 ** ((aim - 0.8 + p.trim - loud(full)) / 20)
     return fall(y[:np.flatnonzero(np.abs(y) > np.abs(y).max() * 0.0008)[-1] + 1], 0.12)
+
+
+def heard(events):
+    """What is left of a scene once the game's SoundMix has thinned it out. Needs lune."""
+    events = sorted(events, key=lambda e: e[0])
+    if not shutil.which("lune"):
+        sys.exit("lune is missing: it runs src/shared/SoundMix.luau. .github/workflows/checks.yml shows where to get it")
+    with tempfile.TemporaryDirectory() as folder:
+        ask, answer = os.path.join(folder, "in.json"), os.path.join(folder, "out.json")
+        json.dump([[t, name, 0.3] for t, name, *_ in events], open(ask, "w"))
+        subprocess.run(["lune", "run", "tools/sounds/mix", ask, answer], cwd=ROOT, check=True)
+        shares = json.load(open(answer))
+    out, count = [], {}
+    for (t, name, pitch, gain), share in zip(events, shares):
+        if share:
+            n = count[name] = count.get(name, -1) + 1
+            out.append((t, name, pitch(n) if callable(pitch) else pitch, gain * share))
+    return out
+
+
+def asked(events):
+    """The same scene with nothing left out, as the game played it before."""
+    count, out = {}, []
+    for t, name, pitch, gain in sorted(events, key=lambda e: e[0]):
+        n = count[name] = count.get(name, -1) + 1
+        out.append((t, name, pitch(n) if callable(pitch) else pitch, gain))
+    return out
 
 
 def write(name):

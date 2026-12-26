@@ -21,12 +21,14 @@ local GROW = 0.45 -- seconds to rise or sink
 local FLASH = 0.7 -- seconds a sale lights it up
 local TALL = 4.6 -- studs the light rises; clear of the counter's sign and the player's face
 
--- the stand's own gold and greens (server/SellStand); the lit ones deeper, since neon blooms toward white
+-- The stand's own gold and greens (server/SellStand). Studio shows neon about four times as bright, which turns a
+-- light green aqua and then white, so the neon ones are dark here with little blue: TRIM should come out near (30, 250, 95).
 local GOLD = Color3.fromRGB(255, 196, 50)
-local FILL = Color3.fromRGB(40, 190, 100)
+local FILL = Color3.fromRGB(30, 180, 60)
 local CARPET = Color3.fromRGB(20, 80, 56)
-local LINE = Color3.fromRGB(30, 200, 95)
-local TRIM, CREST = Color3.fromRGB(45, 225, 110), Color3.fromRGB(150, 255, 180)
+local LINE = Color3.fromRGB(8, 100, 34)
+local TRIM, CREST = Color3.fromRGB(10, 130, 45), Color3.fromRGB(70, 150, 45) -- the crest is lime, not white
+local SHINE = Color3.fromRGB(35, 235, 75) -- the light that rises, and the lamp
 local FILLED = 0.74 -- how see-through the floor of it is
 
 -- from the outer edge in, in studs: gold, the neon trim, a gap, the thin outline
@@ -68,7 +70,7 @@ local function build(name: string, area: InstantSell.Area): Drawn
 	heart.Transparency = 1
 	model.PrimaryPart = heart
 	local lamp = Instance.new("PointLight")
-	lamp.Color, lamp.Range, lamp.Shadows = TRIM, 11, false
+	lamp.Color, lamp.Range, lamp.Shadows = SHINE, 11, false
 	lamp.Parent = heart
 
 	-- every layer has a height of its own, over all the floors an Arcade can have, so nothing flickers
@@ -90,8 +92,9 @@ local function build(name: string, area: InstantSell.Area): Drawn
 		beam.Attachment0, beam.Attachment1 = foot, top
 		beam.FaceCamera, beam.Segments = faces, 1
 		beam.Width0, beam.Width1 = width, width
-		beam.LightEmission, beam.LightInfluence = 1, 0
-		beam.Color = ColorSequence.new(CREST, TRIM)
+		-- hardly added to what is behind it: green added to a blue floor is white
+		beam.LightEmission, beam.LightInfluence = 0.15, 0
+		beam.Color = ColorSequence.new(SHINE)
 		beam.Parent = heart
 		table.insert(lights, { beam = beam, tall = tall, clear = clear, top = top, from = from })
 	end
@@ -154,6 +157,17 @@ function SellArea.flash(at: Vector3?)
 	end
 end
 
+-- studs from a spot on the floor to the nearest area that is out, 0 in it, for what has to keep off it (GuideTrail)
+function SellArea.gap(at: Vector3): number
+	local least = math.huge
+	for name, one in drawn do
+		if one.at and one.shown > 0 then
+			least = math.min(least, InstantSell.gap(one.at, InstantSell.Areas[name], at))
+		end
+	end
+	return least
+end
+
 local function paint(one: Drawn, now: number)
 	local calm = Settings.on("calm")
 	local flash = if calm then 0 else one.flash
@@ -176,7 +190,7 @@ local function paint(one: Drawn, now: number)
 			NumberSequenceKeypoint.new(1, 1),
 		})
 	end
-	one.lamp.Brightness = (0.9 + flash) * one.shown
+	one.lamp.Brightness = (0.5 + flash * 0.7) * one.shown
 end
 
 function SellArea.update(dt: number)

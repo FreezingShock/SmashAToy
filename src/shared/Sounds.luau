@@ -26,6 +26,10 @@ Sounds.Clips = {
 	ping = { "rbxasset://sounds/electronicpingshort.wav", 0.6 },
 }
 
+-- A polished file is drawn this much softer and played this much louder, so its peaks fit.
+-- tools/sounds/polish.py has the same number.
+Sounds.Lift = 1.4
+
 Sounds.Styles = { "A", "B", "C", "D" }
 Sounds.StyleNames = { A = "ARCADE", B = "TOYBOX", C = "PUNCHY", D = "SILLY" }
 
@@ -278,6 +282,15 @@ end
 function Sounds.valid(id: any, version: any): boolean
 	return type(id) == "string" and byId[id] ~= nil and type(version) == "string"
 		and (version == "old" or table.find(Sounds.Styles, version) ~= nil or string.match(version, "^P%d$") ~= nil)
+end
+
+-- The polished takes of a sound that are uploaded, as versions: { "P1", "P2", "P3" }. They take turns.
+function Sounds.takes(id: string): { string }
+	local takes = {}
+	while SoundIds[`{id}_P{#takes + 1}`] do
+		table.insert(takes, `P{#takes + 1}`)
+	end
+	return takes
 end
 
 -- Where a version's audio is: uploaded, or in Studio the copy that tools/studio/sounds.sh puts there.

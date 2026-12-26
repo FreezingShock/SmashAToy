@@ -1,4 +1,6 @@
 """The first seven, which Nate approved on 2026-12-26 ("these are all amazing"). Copy these when writing others."""
+import numpy as np
+
 from make import B5, mix
 from polish import Polish, rise
 
@@ -37,20 +39,29 @@ RECIPES = {
 }
 
 
+def climb(n): return 0.9 * 2 ** (min(n + 1, 10) / 14)  # as Voxels.luau does it
+
+
 def fight():
-    """A hammer fight, the parts, the sale, a purchase: the scene Nate listened to."""
+    """A hammer fight, the parts, the sale, a purchase: the scene Nate listened to, as the game asks for it."""
     out = []
     for i in range(7):
-        t, tired = 0.1 + i * 0.5, 10 ** (-min(3, 0.6 * i) / 20)
-        if i % 2 == 0:
-            out.append((t, "swing", 1, 1))
-        out.append((t + 0.14, "hit_hammer", (1, 0.97, 1.03)[i % 3], tired))
+        t = 0.1 + i * 0.5
+        out += [(t, "swing", 1, 1), (t + 0.14, "hit_hammer", (1, 0.97, 1.03)[i % 3], 1)]
         if i % 2:
-            out.append((t + 0.14, "hit_toy", 0.85, 0.6 * tired))
+            out.append((t + 0.14, "hit_toy", 0.85, 0.6))
     out.append((3.55, "hit_toy", 0.72, 0.9))
-    out += [(3.95 + i * 0.11, "pickup", 0.9 * 2 ** (min(i + 1, 10) / 14), 10 ** (-min(4, 0.4 * i) / 20)) for i in range(15)]
-    out += [(6.1, "button", 1, 1)] + [(6.5 + i * 0.1, "coin_tick", 1 + 0.04 * i, 10 ** (-min(3, 0.3 * i) / 20)) for i in range(14)]
-    return out + [(8.5, "button", 1, 1), (8.75, "bought", 1, 1)]
+    out += [(3.95 + i * 0.05, "pickup", climb, 1) for i in range(34)]
+    out += [(6.5 + i * 0.06, "coin_tick", 1 + 0.025 * i, 1) for i in range(24)]
+    return out + [(6.1, "button", 1, 1), (8.5, "button", 1, 1), (8.75, "bought", 1, 1)]
 
 
-SCENES = {"fight": fight}
+def pile_up():
+    """The worst minute of a smash: blows, a toy breaking, a pile of parts, coins landing and a button, all at once."""
+    out = [(t, "swing", 1, 1) for t in np.arange(0, 6, 0.5)] + [(t + 0.14, "hit_hammer", 1, 1) for t in np.arange(0, 6, 0.5)]
+    out += [(t + 0.14, "hit_toy", 0.85, 0.6) for t in np.arange(0, 6, 0.5)]
+    out += [(t, "pickup", climb, 1) for t in np.arange(0.4, 6, 0.05)] + [(t, "coin_tick", 1.2, 1) for t in np.arange(2, 5, 0.06)]
+    return out + [(3, "button", 1, 1), (3.3, "bought", 1, 1), (4.2, "button", 1, 1)]
+
+
+SCENES = {"fight": fight, "pile_up": pile_up}

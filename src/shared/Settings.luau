@@ -12,7 +12,7 @@ Settings.List = {
 		id = "sound",
 		name = "Sound effects",
 		about = "Smashes, pickups and claw beeps",
-		default = 1,
+		default = 0.5,
 		choices = {
 			{ label = "OFF", value = 0 },
 			{ label = "25%", value = 0.25 },

@@ -29,6 +29,12 @@ function InstantSell.inside(place: CFrame, area: Area, at: Vector3, spare: numbe
 	return math.abs(off.X) <= area.wide + more and math.abs(off.Z) <= area.deep + more and off.Y > -2 and off.Y < HIGH
 end
 
+-- studs over the floor from `at` to its gold edge; 0 inside
+function InstantSell.gap(place: CFrame, area: Area, at: Vector3): number
+	local off = place:PointToObjectSpace(at)
+	return math.sqrt(math.max(0, math.abs(off.X) - area.wide) ^ 2 + math.max(0, math.abs(off.Z) - area.deep) ^ 2)
+end
+
 export type View = {
 	on: boolean, -- walking up sells now
 	left: number?, -- free ones left; nil with the pass
