@@ -862,6 +862,9 @@ local function stack()
 		return a.far < b.far
 	end)
 	local ceiling = if Hud.nearPad() then Hud.barBottom() else 0
+	-- a billboard is drawn under the screen's own buttons, so it keeps over the hotbar and guide card
+	local floor, halfHud = Hud.floor()
+	local view = camera.ViewportSize
 	local taken: { Box } = {}
 	for _, pad in order do
 		local spot = camera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
@@ -871,6 +874,9 @@ local function stack()
 		local size = pad.size
 		local half, tall = BuildSign.Wide * size / 2 + 4, (pad.sign :: BuildSign.Sign).height * size + 6
 		local foot = spot.Y
+		if foot > floor and foot <= view.Y and math.abs(spot.X - view.X / 2) < halfHud + half then
+			foot = math.min(foot, math.max(floor, ceiling + tall + 8))
+		end
 		for _ = 1, #taken do -- moved clear of one, it may touch the next
 			for _, one in taken do
 				if spot.X - half < one.right and spot.X + half > one.left and foot > one.top and foot - tall < one.foot then
