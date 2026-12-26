@@ -13,11 +13,11 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - The server rolls one floor at a time (`WorkerChute`), so no client sees ahead. Leaving or skipping finishes the ride; there is no refund.
 - The tenth ride in a row below Rare reaches it, and the tenth Core without a ticket has one.
 - Four work at once, one per Worker Station; new ones fill. Room 20–60.
-- A ride takes about 6 seconds; a click, tap or A skips it (Nate). Commoner workers reveal quicker (`PACE` in `ChuteGame`). A door's gift floats to its label at the top and only then counts; the door has the label's color.
+- A ride takes about 6 seconds; a click, tap or A skips it (Nate). Commoner ones reveal quicker (`PACE` in `ChuteGame`). A door's gift counts once it floats to its label, which has its color.
 - A stat is kind x level x stars x trait. Add an effect as a stat, so the card and hover card show it by themselves.
 - A trait has an effect in `Workers.Traits` and a look, the `worker_<id>` particles in `src/shared/Effects.luau`.
-- A weapon lent to a worker cannot be used by the player meanwhile.
-- Clothes are Roblox's own catalog items only (creator 1), worn through a `HumanoidDescription`, never uploaded or sold. Ids: `WorkerLooks.assets()`. Scripts inside an item are removed.
+- A lent weapon is not the player's to use meanwhile.
+- Clothes are Roblox's own catalog items (creator 1), but winter ones ([characters](characters.md)), worn through a `HumanoidDescription`, never uploaded or sold. Ids: `WorkerLooks.assets()`. Scripts inside an item are removed.
 - Workers fight with the player's code (`Combos`, `Attack`, `Ghost`, `Impact`), so they follow a weapon change. Their hits never touch the player's camera or screen, use a small number pool of their own, and sound quieter.
 - The server decides every hit, coin and win, and sends walk legs, actions and one message a swing within `Config.Workers.Tell` studs.
 - A zone's toy pays coins, not loose parts: `Config.Workers.Pay` of a minute's income at the player's rarity. `tests/crew.luau` checks a level 1 crew against playing by hand.
@@ -26,7 +26,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - Time away is paid in full, at the crew's zone rate, for the first 2 hours (Nate, over a whole night, which skipped rarities). `WorkerPay` sums it, `Away` pays it once. Claude's choice: it counts toward no rebirth or shop deal.
 - Off screen a worker moves now and then, unposed (`Attack.watched`). Weapon pieces and accessories cast no shadow.
 - No pop-up for a worker's sale or win (Nate): see `WorkerNews`.
-- Workers visibly act within seconds (Nate).
+- Workers act within seconds (Nate).
 - Level-up signs in the Arcade: the owner's screen only, one in detail at a time (Nate). `WorkerSigns`.
 - WELCOME BACK pays them on COLLECT.
 

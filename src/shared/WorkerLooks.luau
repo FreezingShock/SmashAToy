@@ -1,6 +1,7 @@
 --!strict
 -- What every kind of worker wears: a Roblox R6 avatar dressed from the Roblox catalog. Everything here
--- was made by Roblox itself (creator 1), is only worn, never sold, and holds no scripts. `look` is the
+-- was made by Roblox itself (creator 1) except the winter clothes in SNOW, which players made. All of
+-- it is only worn, never sold, and holds no scripts. `look` is the
 -- number saved with a worker: it picks the skin, face and hair, so two of a kind are not twins.
 --
 --   WorkerLooks.outfit(kind, look)      plain data: colors and asset ids (pure)
@@ -68,29 +69,35 @@ WorkerLooks.Kinds = {
 	dragon = { shirt = 424457133, pants = 667684668, torso = INK, legs = INK, hat = 58912267, shoulders = 321570172, back = 2998365729, smile = DARING },
 } :: { [string]: Wear }
 
--- Winter (Winter.dressed): every kind keeps its own clothes, so it still reads as itself, and puts a
--- Roblox-made scarf on. The ones with bare hair get a winter cap, and bare arms and legs cover up.
+-- Winter (Winter.dressed): a scarf for everyone, a winter cap for bare hair, and a coat or sweater
+-- with boot trousers for everyone not in a costume. Armour, suits and robes stay, so a rare kind still
+-- reads as itself. The coats and trousers are players' classic clothing (see shared/Cast).
 local SCARVES = { crimson = 99860652, purple = 323420663, orange = 1149617482, frost = 562257932, red = 1149615697, plaid = 57781259 }
 local CAPS = { blue = 1309918, pink = 1279019, snowflake = 42846005 }
-local JEANS = 382537569
+local COATS = {
+	green = 12101942644, white = 12278008623, festive = 11780383370, nordic = 11900338026, blue = 6225439637,
+	black = 6532642584, tan = 10666557839, orange = 347984427, maroon = 17525147026, trench = 100535356716400,
+}
+local BOOTS = { jeans = 5649486264, navy = 9447137660, blue = 2943649019, black = 102902849871463, brown = 109497836108276, snow = 1088738758 }
 
-local SNOW: { [string]: { scarf: string, cap: string? } } = {
-	sweeper = { scarf = "orange" },
-	intern = { scarf = "red", cap = "blue" },
-	popcorn = { scarf = "frost" },
-	cashier = { scarf = "crimson" },
-	basher = { scarf = "plaid" },
-	skater = { scarf = "purple" },
-	stocker = { scarf = "red" },
-	mechanic = { scarf = "orange", cap = "snowflake" },
-	chef = { scarf = "crimson" },
-	boxer = { scarf = "frost" },
-	magnet = { scarf = "purple", cap = "pink" },
-	dj = { scarf = "frost" },
+type Snow = { scarf: string, cap: string?, coat: string?, boots: string? }
+local SNOW: { [string]: Snow } = {
+	sweeper = { scarf = "orange", coat = "green", boots = "navy" },
+	intern = { scarf = "red", cap = "blue", coat = "white", boots = "black" },
+	popcorn = { scarf = "frost", coat = "festive", boots = "black" },
+	cashier = { scarf = "crimson", coat = "nordic", boots = "black" },
+	basher = { scarf = "plaid", coat = "blue", boots = "jeans" },
+	skater = { scarf = "purple", coat = "black", boots = "blue" },
+	stocker = { scarf = "red", coat = "tan", boots = "navy" },
+	mechanic = { scarf = "orange", cap = "snowflake", coat = "orange", boots = "snow" },
+	chef = { scarf = "crimson", coat = "white", boots = "brown" },
+	boxer = { scarf = "frost", coat = "maroon", boots = "snow" },
+	magnet = { scarf = "purple", cap = "pink", coat = "blue", boots = "brown" },
+	dj = { scarf = "frost", coat = "black", boots = "jeans" },
 	knight = { scarf = "crimson" },
 	ninja = { scarf = "red" },
-	pirate = { scarf = "plaid" },
-	wizard = { scarf = "purple" },
+	pirate = { scarf = "plaid", boots = "brown" },
+	wizard = { scarf = "purple", coat = "trench", boots = "brown" },
 	astronaut = { scarf = "orange" },
 	robot = { scarf = "red" },
 	king = { scarf = "frost" },
@@ -135,9 +142,11 @@ function WorkerLooks.outfit(kind: string, look: number?): Outfit
 		if snow.cap then
 			out.hat, out.hair = CAPS[snow.cap], 0 -- old hair pokes through a cap
 		end
-		if bare then -- the boxer pulls a top and jeans on
-			out.torso, out.legs = color({ 196, 40, 28 }), color({ 40, 60, 110 })
-			out.arms, out.shirt, out.pants = out.torso, 382538295, JEANS
+		out.shirt = if snow.coat then COATS[snow.coat] else out.shirt
+		out.pants = if snow.boots then BOOTS[snow.boots] else out.pants
+		if bare then -- the boxer pulls the coat on over bare arms and legs
+			out.torso, out.legs = color({ 110, 30, 40 }), color({ 40, 42, 52 })
+			out.arms = out.torso
 		end
 	end
 	return out
@@ -184,9 +193,7 @@ function WorkerLooks.assets(): { number }
 			add(id)
 		end
 	end
-	add(JEANS)
-	add(382538295) -- the boxer's winter top
-	for _, group in { FACES, HAIR, SCARVES, CAPS } do
+	for _, group in { FACES, HAIR, SCARVES, CAPS, COATS, BOOTS } do
 		for _, id in group :: any do
 			add(id)
 		end
