@@ -34,7 +34,7 @@ check(not session().plot.machine:GetAttribute("Rainbow") and not string.find(ses
 local gives = {
 	double_coins = { sell = 2 }, vip = { sell = 1.5, power = 1.5, sign = 2, arch = 2 }, titan_arms = { power = 2 }, quick_fuse = { recharge = 0.3 },
 	mega_magnet = { reach = 5 }, confetti_smash = { confetti = 2 }, rainbow_claw = { rainbow = 2 }, unlimited_bag = {}, -- its bag: tests/pass_effects
-	roll_anywhere = { anywhere = 2 },
+	roll_anywhere = { anywhere = 2 }, sell_instantly = {}, -- its selling: tests/instant_sell
 }
 local plain = 1 + Sales.saleBonus(session())
 for _, id in onSale do
