@@ -156,73 +156,6 @@ def sundial_golem():
     return surprise(v, "neonpink", "amber", "blush")
 
 
-def checker_cat():
-    v = Vox("checker_cat", "Checker Cat", "Paradox", 22, 24, 18).plinth(1, 1, 20, 16)
-    v.use("white", "cloud", "ink", "tire", "dusk", "slate", "pink", "blush", "steel", "neonviolet", "neoncyan", "neonpink", "gemviolet")
-    for x in range(3, 19):
-        for z in range(3, 15):
-            v.put(x, 1, z, "white" if (x // 2 + z // 2) % 2 else "tire")
-    # sitting body, split down the middle
-    v.rbox(6, 2, 6, 15, 8, 13, "white", r=3)
-    v.box(10, 9, 9, 11, 10, 9, "cloud")
-    v.box(11, 2, 6, 15, 8, 13, "dusk", only="white")
-    v.rbox(6, 2, 3, 8, 6, 6, "cloud", r=1)
-    v.rbox(13, 2, 3, 15, 6, 6, "slate", r=1)
-    tube(v, [(14, 4, 13), (18, 5, 15), (18.5, 8, 15), (16.5, 9.5, 15)], [1.3, 1.1, 1.0, 0.9], "dusk")
-    v.put(16, 10, 15, "neonpink")
-    # huge head, one side each way round
-    v.rbox(5, 11, 4, 16, 19, 12, "white", r=2.6)
-    v.box(11, 11, 4, 16, 19, 12, "dusk", only="white")
-    for y, x0, x1 in ((20, 5, 8), (21, 5, 7), (22, 5, 6)):
-        v.box(x0, y, 7, x1, y, 9, "white")
-        v.box(21 - x1, y, 7, 21 - x0, y, 9, "dusk")
-    v.box(6, 20, 7, 6, 21, 7, "pink", mx=True)
-    v.decal(7, 14, 8, 16, "neonviolet", mx=True)
-    v.paint(7, 16, "white").paint(13, 16, "white")
-    v.decal(10, 13, 11, 13, "pink")
-    v.box(4, 13, 6, 4, 13, 6, "steel", mx=True)
-    v.box(10, 9, 8, 11, 10, 9, "neoncyan")
-    v.box(8, 9, 6, 13, 9, 8, "neoncyan")
-    # its own opposite, floating on a thin post
-    v.box(1, 1, 11, 1, 16, 11, "steel")
-    v.rbox(0, 17, 9, 3, 21, 13, "tire", r=1.2)
-    v.decal(0, 18, 0, 19, "white").decal(3, 18, 3, 19, "white")
-    v.box(0, 22, 11, 0, 22, 11, "tire").box(3, 22, 11, 3, 22, 11, "tire")
-    # a portal ring the other side
-    v.box(19, 1, 8, 19, 15, 8, "steel")
-    ring(v, 20, 17.5, 8.5, 1.4, 0.7, "neonviolet", axis="z")
-    v.box(10, 6, 9, 11, 7, 10, "gemviolet")
-    return surprise(v, "neonviolet", "white", "slate")
-
-
-def prism_peacock():
-    v = Vox("prism_peacock", "Prism Peacock", "Infinite", 22, 24, 18).plinth(1, 1, 20, 16)
-    v.use("blue", "navy", "teal", "sky", "white", "cream", "orange", "amber", "gold", "ink", "purple", "neonpink", "neonyellow", "neoncyan", "neonviolet", "gemaqua")
-    v.rbox(4, 1, 4, 17, 2, 13, "purple", r=3)
-    # the fan: rings of every colour behind, one inside the next
-    for r, c in ((10.2, "neonpink"), (8.8, "amber"), (7.4, "neonyellow"), (6.0, "teal"), (4.6, "neoncyan"), (3.2, "neonviolet")):
-        v.cyl("z", 11, 12.5, 12, 12, r, c)
-    for x, y in ((11, 21), (4, 16), (17, 16), (5, 8), (16, 8), (7, 20), (14, 20)):
-        v.box(x, y, 11, x, y + 1, 11, "gold")
-        v.put(x, y, 10, "neoncyan")
-    v.box(10, 3, 11, 11, 8, 12, "gold")
-    # legs, plump body
-    v.box(8, 3, 7, 8, 5, 8, "orange", mx=True).box(8, 3, 5, 9, 3, 6, "orange", mx=True)
-    v.ell(11, 8, 8, 4.4, 3.8, 3.8, "blue")
-    v.ell(11, 7.5, 5.5, 2.6, 2.6, 1.8, "sky")
-    v.rbox(4, 6, 6, 6, 10, 10, "teal", r=1, mx=True)
-    # neck and head
-    v.box(10, 10, 6, 11, 12, 7, "blue")
-    v.rbox(7, 13, 3, 14, 18, 9, "blue", r=2.4)
-    v.face(8, 14, blush=True)
-    v.rbox(10, 13, 1, 11, 14, 3, "orange", r=0.6)
-    for x, h in ((8, 20), (10, 21), (13, 20)):
-        v.box(x, 18, 6, x, h, 6, "navy")
-        v.box(x, h, 6, x + (1 if x == 10 else 0), h + 1, 6, "neonyellow")
-    v.box(10, 7, 8, 11, 8, 9, "gemaqua")
-    return surprise(v, "neonpink", "neonyellow", "neoncyan")
-
-
 def orbit_elephant():
     v = Vox("orbit_elephant", "Orbit Elephant", "Cosmic", 22, 24, 20).plinth(1, 1, 20, 18)
     v.use("navy", "dusk", "blue", "lilac", "purple", "pink", "blush", "white", "cream", "ink", "gold", "neoncyan", "neonpink", "neonyellow", "gemblue")
@@ -291,4 +224,4 @@ def horizon_hamster():
     return surprise(v, "neonviolet", "orange", "neonyellow")
 
 
-ALL = [zodiac_ram, magma_rex, trench_turtle, sundial_golem, checker_cat, prism_peacock, orbit_elephant, horizon_hamster]
+ALL = [zodiac_ram, magma_rex, trench_turtle, sundial_golem, orbit_elephant, horizon_hamster]
