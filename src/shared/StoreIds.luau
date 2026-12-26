@@ -15,7 +15,7 @@ return {
 		rainbow_claw = 2132976303,
 		roll_anywhere = 2132948691,
 		unlimited_bag = 2133292493,
-		sell_instantly = 0,
+		sell_instantly = 2133734608,
 		auto_smash = 0,
 		pocket_counter = 0,
 		twin_claw = 0,
