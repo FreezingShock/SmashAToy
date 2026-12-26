@@ -1,5 +1,6 @@
--- The DICE part of an odds window: what one of this player's dice can show at that machine, then the rare rolls
--- and the traits they bring, which are the same at all three (Shared/Odds has the numbers).
+-- The DICE page of an odds window: what one of this player's dice can show at that machine, in good, rare and bad
+-- rolls, then the rare rolls of a whole play and the traits they bring, which are the same at all three
+-- (Shared/Odds has the numbers).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -9,34 +10,84 @@ local Odds = require(Shared:WaitForChild("Odds"))
 local Rules = require(Shared:WaitForChild("Rules"))
 
 local Theme = require(script.Parent.Theme)
+local TooltipCard = require(script.Parent.TooltipCard)
 local C = Theme.Colors
 
 local DiceOdds = {}
 
+export type Card = { id: string, name: string, icon: string, line: Odds.Line, does: string }
+export type Page = {
+	title: string,
+	note: string,
+	groups: { { id: string, title: string, color: Color3, icon: string, cards: { Card } } },
+	parts: { any }, -- as a Kind's `parts` (OddsWindow.luau)
+}
+
 local STARS = "Three stars put a trait on every toy or grab a second one, four scramble the toys, five do all of it."
+local GROUPS = {
+	{ id = "good", title = "Safe rolls", color = C.green, icon = "luck", of = { good = true, plain = true } },
+	{ id = "rare", title = "Rare rolls", color = C.gold, icon = "star", of = { rare = true } },
+	{ id = "bad", title = "Bad rolls", color = C.red, icon = "scrap", of = { bad = true } },
+}
+
+-- a word for what it does, where the one on the die only says its name again
+local DOES = { hold = "NOTHING", pull = "PULLS BACK", star = "3 MAKE A TRAIT", chip = `-{math.round(Economy.Drift.chipValue * 100)}%`, pegs = "MORE GOLD" }
+
+local function rollOf(line: Odds.Line): DiceKinds.Roll
+	return DiceKinds.roll(line.id :: string) :: DiceKinds.Roll
+end
+
+local function rollIcon(line: Odds.Line): string
+	return rollOf(line).icon
+end
+local function traitIcon(line: Odds.Line): string
+	return "trait_" .. line.id :: string
+end
 
 -- `machine` is "claw", "drop" or "cannon", `when` the moment they roll and `what` what its own faces do
-function DiceOdds.cards(state: any, machine: string, when: string, what: string): ({ any }, { any })
-	local list, lines = {}, {}
+function DiceOdds.page(state: any, machine: string, when: string, what: string): Page
 	local set = Rules.diceSet(state)
 	local kind = DiceKinds.get(set.worn).name
-	for i, line in Odds.cards(set, machine) do
-		list[i] = { id = `face_{line.id}`, name = line.name, icon = (DiceKinds.roll(line.id :: string) :: DiceKinds.Roll).icon, line = line }
+	local groups = {}
+	for i, group in GROUPS do
+		groups[i] = { id = group.id, title = group.title, color = group.color, icon = group.icon, cards = {} :: { Card } }
 	end
-	for _, roll in DiceKinds.Rolls do
-		if roll.rank then
-			table.insert(lines, `{roll.name}: {string.lower(string.sub(roll.line, 1, 1))}{string.sub(roll.line, 2)}.`)
+	for _, line in Odds.cards(set, machine) do
+		local roll = rollOf(line)
+		for i, group in GROUPS do
+			if (group.of :: any)[roll.group] then
+				table.insert(groups[i].cards, { id = `face_{line.id}`, name = line.name, icon = roll.icon, line = line,
+					does = DOES[line.id :: string] or (if string.upper(roll.name) == roll.short then "" else roll.short) })
+			end
 		end
 	end
 	local every = if machine == "claw" then "" else " Here a rare roll changes every toy on show, so it counts whichever you win."
-	return list, {
-		{ note = `You roll {set.count} {kind} dice {when}. These are the chances for one die. {what} Steady does nothing. {STARS} Better and more dice are in UPGRADES, under DICE.` },
-		{ title = "Rare rolls in a play", color = C.gold, note = `The chance that at least one of your {set.count} dice shows it.{every} {table.concat(lines, " ")}`, lines = Odds.rolls(set) },
-		{ title = "Enchantment: which trait", color = C.pink, note = `{kind} dice favor their own. A toy whose own trait is worth more keeps it.`, lines = Odds.rollTraits(set, "enchant") },
-		{ title = "Big Bang: which trait", color = C.violet, lines = Odds.rollTraits(set, "bigbang") },
-		{ title = "Divine Roll: which trait", color = Color3.fromRGB(table.unpack((DiceKinds.roll("divine") :: DiceKinds.Roll).color)), lines = Odds.rollTraits(set, "divine") },
-		{ title = "Trait for all: which trait every toy gets", color = C.pink, note = "A toy whose own trait is worth more keeps it.", lines = Odds.starTraits() },
+	local divine = DiceKinds.roll("divine") :: DiceKinds.Roll
+	return {
+		title = `{set.count} {kind} DICE`,
+		note = `They roll {when}. Each card is the chance for one die. More and better dice are in UPGRADES.`,
+		groups = groups,
+		parts = {
+			{ id = "play", title = "Rare in a play", color = C.orange, icon = "luck", blocks = {
+				{ note = `The chance that at least one of your {set.count} dice shows it.{every}`, lines = Odds.rolls(set), icon = rollIcon } } },
+			{ id = "enchant", title = "Enchantment", color = C.pink, icon = "shiny", blocks = {
+				{ note = `Which trait it brings. {kind} dice favor their own. A toy whose own trait is worth more keeps it.`, lines = Odds.rollTraits(set, "enchant"), icon = traitIcon } } },
+			{ id = "bigbang", title = "Big Bang", color = Theme.Faces.violet[1], icon = "blackhole", blocks = {
+				{ note = "Which trait it brings.", lines = Odds.rollTraits(set, "bigbang"), icon = traitIcon } } },
+			{ id = "divine", title = "Divine Roll", color = Color3.fromRGB(table.unpack(divine.color)), icon = divine.icon, blocks = {
+				{ note = "Which trait it brings.", lines = Odds.rollTraits(set, "divine"), icon = traitIcon } } },
+			{ id = "stars", title = "Star traits", color = Theme.Faces.violet[2], icon = "star", blocks = {
+				{ note = `{STARS} This is which trait every toy gets. One whose own trait is worth more keeps it.`, lines = Odds.starTraits(), icon = traitIcon } } },
+			{ id = "work", title = "What they do", color = C.blue, icon = "info", blocks = { { note = `{what} Steady does nothing.` } } },
+		},
 	}
+end
+
+-- a roll's hover card: what it does, and its chance
+function DiceOdds.tip(card: Card, said: (number) -> string): TooltipCard.Tip
+	local roll = rollOf(card.line)
+	return { title = roll.name, kicker = "Dice roll", icon = roll.icon, color = Color3.fromRGB(table.unpack(DiceKinds.bright(roll))), glow = if roll.rank then math.min(7, 2 + roll.rank) else 1,
+		text = roll.line .. ".", rows = { { icon = "luck", name = "One die", value = said(card.line.percent) } } }
 end
 
 return DiceOdds

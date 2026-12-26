@@ -268,6 +268,20 @@ for name, file in { odds = "ClawMenu", ["odds-drop"] = "DropMenu", ["odds-cannon
 			return { draw = function() end }
 		end)
 	end
+	-- the other two pages, from the top and further down
+	for _, page in { "traits", "dice" } do
+		for part, share in { [""] = 0, ["-mid"] = 0.45, ["-end"] = 1 } do
+			shoot(`{name}-{page}{part}`, function(root, compact)
+				local panel = screen(file).panel(root, compact, actions)
+				panel.draw(odds)
+				root:FindFirstChild("Tab_" .. page, true).Activated:Fire()
+				Mock.step(1)
+				scrolled(root, share)
+				Mock.step(1)
+				return { draw = function() end }
+			end)
+		end
+	end
 	shoot(name .. "-toy", function(root, compact)
 		local panel = screen(file).panel(root, compact, actions)
 		panel.draw(odds)

@@ -29,6 +29,32 @@ local BookTraits = {}
 local GROUPS = { { "Everyday", "orange", "trait_wooden" }, { "Unusual", "lime", "trait_electric" }, { "Precious", "cyan", "trait_diamond" }, { "Cosmic", "violet", "trait_galaxy" } }
 local EACH = 5
 
+export type Group = { id: string, title: string, color: Color3, icon: string, traits: { any } }
+
+-- the traits that can be rolled now, in their groups; the ODDS window has the same ones
+function BookTraits.groups(): { Group }
+	local out: { Group } = {}
+	-- the season's own first, while it is on
+	local seasonal = {}
+	for _, info in Traits.List do
+		if info.season and Traits.inSeason(info) then
+			table.insert(seasonal, info)
+		end
+	end
+	if #seasonal > 0 then
+		table.insert(out, { id = "winter", title = "Winter", color = Theme.Faces.cyan[1], icon = "trait_snowcapped", traits = seasonal })
+	end
+	for i, group in GROUPS do
+		local traits = {}
+		-- the last group takes what is left over
+		for at = (i - 1) * EACH + 1, if i == #GROUPS then #Traits.Always else math.min(i * EACH, #Traits.Always) do
+			table.insert(traits, Traits.Always[at])
+		end
+		table.insert(out, { id = string.lower(group[1]), title = group[1], color = Theme.Faces[group[2]][1], icon = group[3], traits = traits })
+	end
+	return out
+end
+
 -- `toys` is every toy, the most common first; `tried` names the one they were last asked to be tried on
 function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, size: Vector2, toys: { any }, tried: () -> string?, odds: () -> ()): BookDeck.Page
 	local about: { [string]: { kind: string, info: any } } = {}
@@ -42,23 +68,12 @@ function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, siz
 		return { id = id, name = info.name, color = Color3.fromRGB(info.color[1], info.color[2], info.color[3]) }
 	end
 	local sections: { BookPage.Section } = {}
-	for i, group in GROUPS do
+	for i, group in BookTraits.groups() do
 		local items = {}
-		-- the last group takes what is left over
-		for at = (i - 1) * EACH + 1, if i == #GROUPS then #Traits.Always else math.min(i * EACH, #Traits.Always) do
-			table.insert(items, item("trait", Traits.Always[at]))
+		for n, info in group.traits do
+			items[n] = item("trait", info)
 		end
-		sections[i] = { id = string.lower(group[1]), title = group[1], color = Theme.Faces[group[2]][1], icon = group[3], items = items }
-	end
-	-- the season's own, while it is on
-	local seasonal = {}
-	for _, info in Traits.List do
-		if info.season and Traits.inSeason(info) then
-			table.insert(seasonal, item("trait", info))
-		end
-	end
-	if #seasonal > 0 then
-		table.insert(sections, 1, { id = "winter", title = "Winter", color = Theme.Faces.cyan[1], icon = "trait_snowcapped", items = seasonal })
+		sections[i] = { id = group.id, title = group.title, color = group.color, icon = group.icon, items = items }
 	end
 	local sizes = {}
 	for i, info in Traits.Sizes do
