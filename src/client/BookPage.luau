@@ -71,6 +71,9 @@ export type Spec = {
 	claim: ((section: Section) -> ())?, -- the CLAIM button in a title bar, shown by `ready`
 }
 
+-- a spot in the list that holds when what is above it gets taller: so far under the top of a section
+export type Place = { section: string, under: number }
+
 export type Page = {
 	root: Frame,
 	left: number, -- where the list starts, and
@@ -83,6 +86,8 @@ export type Page = {
 	ready: (section: string, coins: number?) -> (),
 	choose: (item: string?) -> (), -- lights the card that is open beside the page, and brings it into sight
 	narrow: (width: number?) -> (), -- room for something beside the list: it gets this wide, with two cards in a row; nil gives all of it back
+	place: () -> Place?, -- where the list is scrolled to; nil at the top
+	go: (place: Place?) -> (), -- a page built again goes to where the old one was
 	arrive: () -> (), -- the entrance, when the page is turned to
 }
 
@@ -96,7 +101,7 @@ local LAYOUT = {
 -- what a `shop` page has different
 local SHOP = {
 	desktop = { ring = 60, total = 76, between = 4, button = 48, least = 46, head = 48, lip = 34, line = 26, name = 21, pad = 12, apart = 24, title = 30 },
-	phone = { between = 3, button = 44, least = 42, head = 32, lip = 24, line = 19, name = 15, pad = 8, apart = 14, title = 18 },
+	phone = { between = 3, button = 44, least = 42, head = 32, lip = 24, line = 20, name = 15, pad = 8, apart = 14, title = 18 },
 }
 for size, own in SHOP do
 	setmetatable(own :: any, { __index = (LAYOUT :: any)[size] })
@@ -341,7 +346,7 @@ local function newCard(parent: Instance, L: any, compact: boolean, spec: Spec, s
 				end
 				local words = Ui.text({ Name = "Words", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
 					TextColor3 = line.color or C.cream, LayoutOrder = 2, Text = line.text, ZIndex = 6, Parent = row })
-				Ui.value(words, if not spec.shop then L.line - 6 elseif i == 1 then L.line - 3 else L.line - 8)
+				Ui.value(words, if not spec.shop then L.line - 6 elseif i == 1 then L.line - 3 else L.line - (if compact then 5 else 8))
 				if spec.shop then
 					Theme.outline(words, nil, 0.1)
 				end
@@ -632,7 +637,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		end
 		local look = section.dividerLook or { color = section.color, icon = section.icon }
 		local faces = CardKit.faces(look.color)
-		local note, size = section.dividerNote, if compact then 12 else 16
+		local note, size = section.dividerNote, if compact then 14 else 17
 		local art = if compact then 36 else 58
 		local left, right = art + (if compact then 18 else 30), 12
 		local head = if compact then 24 else 38
@@ -976,6 +981,40 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 				list.CanvasPosition = spot(math.clamp(first.top - (room - cardTall) / 2, 0, full - room))
 			end
 			scrolled()
+		end,
+		place = function()
+			local at = scrolledTo()
+			local here = 1
+			for s, top in tops do
+				if at >= top then
+					here = s
+				end
+			end
+			return if at < 1 then nil else { section = spec.sections[here].id, under = at - tops[here] }
+		end,
+		go = function(place: Place?)
+			if not place then
+				return
+			end
+			for s, section in spec.sections do
+				if section.id == place.section then
+					trip += 1
+					heading = nil
+					local mine = trip
+					local function put()
+						list.CanvasPosition = spot(math.clamp(tops[s] + place.under, 0, math.max(0, full - room)))
+						scrolled()
+					end
+					put()
+					-- a list made this very frame may not know its own length yet, and stays at the top
+					task.defer(function()
+						if mine == trip and root.Parent and scrolledTo() < 1 then
+							put()
+						end
+					end)
+					return
+				end
+			end
 		end,
 		ready = function(id: string, coins: number?)
 			for s, section in spec.sections do

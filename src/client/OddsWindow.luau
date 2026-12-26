@@ -175,11 +175,12 @@ end
 
 local function measure(compact: boolean)
 	return if compact
-		then { head = 22, note = 13, noteLine = 15, pad = 6, chip = 28, pair = 34, space = 4, bar = 14, name = 15, value = 17, small = 15, row = 26, text = 12, percent = 112, oneIn = 92 }
+		then { head = 22, note = 15, noteLine = 17, pad = 6, chip = 28, pair = 34, space = 4, bar = 14, name = 15, value = 17, small = 15, row = 26, text = 12, percent = 112, oneIn = 92 }
 		else { head = 32, note = 17, noteLine = 22, pad = 10, chip = 42, pair = 50, space = 6, bar = 24, name = 22, value = 26, small = 20, row = 38, text = 16, percent = 170, oneIn = 132 }
 end
 
 -- Chances stand one under the other, so their numbers can be compared. A list longer than this goes in two columns.
+local PHONE_ROWS = 3 -- on NEXT
 local LADDER = 12
 local function shape(block: Block, M: any): (number, number)
 	local pair = #(block.lines or {}) > LADDER
@@ -397,6 +398,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 	-- the next upgrade and what it does to each rarity's chance
 	local function drawNext(tier: number, stage: number, potion: boolean, high: number)
 		kit.clear(card)
+		local every: { TooltipCard.Row } = {} -- each rarity's chance now and after, for the hover card
 		local following = kind.after(state)
 		local color = if following then colorOf(Economy.ToyTiers[following.tier].rarity) else C.gold
 		local plate = BookParts.panel({ Name = "Plate", Size = UDim2.fromOffset(right, high), Parent = card }, color, color:Lerp(C.ink, 0.82), 0, block)
@@ -411,8 +413,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			if not following then
 				return { title = "Top machine", icon = kind.icon, color = color, text = `The best {string.lower(kind.machine)} there is. A rebirth starts over and opens rarer toys.` }
 			end
-			return { title = "Next upgrade", icon = kind.icon, color = color, text = if (state.coins or 0) >= following.cost then "Press UPGRADE to make this machine better. Each line shows your chance now, then after." else `You need {Ui.number(following.cost - (state.coins or 0))} more coins. Each line shows your chance now, then after.`, rows = {
-				{ icon = "coin", name = "Price", value = Ui.number(following.cost) }, { icon = "luck", name = "x2", value = "twice as often" } } }
+			return { title = "Next upgrade", icon = kind.icon, color = color, text = if (state.coins or 0) >= following.cost then "Press UPGRADE to make this machine better. Each line shows your chance now, then after." else `You need {Ui.number(following.cost - (state.coins or 0))} more coins. Each line shows your chance now, then after.`, rows = every }
 		end, { tap = true, side = "left" })
 		if not following then
 			-- what is still to come: the rarities a rebirth opens
@@ -468,8 +469,28 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 				table.insert(if after[i] > now[i] then rises else falls, i)
 			end
 		end
+		local gains: { TooltipCard.Row } = {}
+		for _, list in { rises, falls } do
+			for _, i in list do
+				table.insert(gains, { icon = shardOf(Rarity.Order[i]), name = Rarity.Order[i], value = `{OddsWindow.about(now[i])} to {OddsWindow.about(after[i])}` })
+			end
+		end
+		every = gains
+		if compact and #rises > PHONE_ROWS then
+			-- three rows in letters one can read: the one that grows least waits in the hover card
+			local kept = table.clone(rises)
+			table.sort(kept, function(a, b)
+				local x, y = after[a] / math.max(now[a], 1e-12), after[b] / math.max(now[b], 1e-12)
+				return if x == y then a > b else x > y
+			end)
+			for n = #rises, 1, -1 do
+				if (table.find(kept, rises[n]) :: number) > PHONE_ROWS then
+					table.remove(rises, n)
+				end
+			end
+		end
 		local thin = if compact then 22 else 28
-		local least, most = if compact then 29 else 40, if compact then 42 else 64
+		local least, most = if compact then 38 else 40, if compact then 46 else 64
 		if #rises > 1 and (compact or #rises * (least + 6) + thin > high - y - edge) then
 			falls = {} -- where it is tight, the room and the size of the letters go to what gets better
 		end
@@ -494,15 +515,22 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			Theme.outline(label, nil, 0.1)
 			return label
 		end
-		local texts = {}
-		for i in now do
-			table.insert(texts, OddsWindow.about(now[i]))
-			table.insert(texts, OddsWindow.about(after[i]))
+		-- on a phone each row's numbers are as large as that row has room for
+		local function fitting(which: { number }): number
+			local texts = {}
+			for _, i in which do
+				table.insert(texts, OddsWindow.about(now[i]))
+				table.insert(texts, OddsWindow.about(after[i]))
+			end
+			return sizeFor(texts, 18, math.floor((broad - (if compact then 41 else 61)) / 2) - 9)
 		end
-		local size = sizeFor(texts, if compact then 15 else 18, math.floor((broad - (if compact then 41 else 61)) / 2) - 10)
+		local shownRows = table.clone(rises)
+		table.move(falls, 1, #falls, #shownRows + 1, shownRows)
+		local one = fitting(shownRows)
 		-- "now", an arrow, "after": the arrow is in the same place on every row
 		local function change(parent: Instance, i: number, x: number, top: number, tall: number, room: number, color: Color3)
 			local half = math.floor(room / 2)
+			local size = if compact then fitting({ i }) else one
 			number({ Name = "Now", Position = UDim2.fromOffset(x, top), Size = UDim2.fromOffset(half - 8, tall), TextXAlignment = Enum.TextXAlignment.Left, Parent = parent }, size, OddsWindow.about(now[i]), C.soft)
 			for step = 0, 4 do -- in steps to a point
 				Ui.box({ Name = "Arrow", Position = UDim2.fromOffset(x + half - 6 + step * 2, top + math.floor(tall / 2) - 5 + step), Size = UDim2.fromOffset(2, 10 - step * 2), BackgroundColor3 = color, ZIndex = 4, Parent = parent })
@@ -618,10 +646,10 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		-- a phone's panel is small: the chance is a line of its own, over the two numbers that fit whole
 		local stats = if compact then {
 			{ label = "Parts pay", value = Ui.short(entry.pays), icon = "coin_bag", hue = "yellow" },
-			{ label = "Times won", value = Ui.number(entry.toy.won), icon = "trophy", hue = "orange" },
+			{ label = "Ticket drop", value = `{math.round(Economy.Tickets.chance[math.min(entry.tier, #Economy.Tickets.chance)] * 100)}%`, icon = "ticket", hue = "pink" },
 			{ label = "Sell bonus", value = `+{math.round(Economy.ToyBonus[rarity] * 1000) / 10}%`, icon = "up", hue = "cyan" },
 			{ label = "Toughness", value = Ui.short(Breaking.power(require(Toys:FindFirstChild(id)) :: any, entry.tier)), icon = "heart", hue = "red" },
-			{ label = "Ticket drop", value = `{math.round(Economy.Tickets.chance[math.min(entry.tier, #Economy.Tickets.chance)] * 100)}%`, icon = "ticket", hue = "pink" },
+			{ label = "Times won", value = Ui.number(entry.toy.won), icon = "trophy", hue = "orange" },
 		} else {
 			{ label = OddsWindow.oneIn(entry.each), value = Odds.text(entry.each), icon = "luck", hue = "lime" },
 			{ label = "Parts pay", value = Ui.number(entry.pays), icon = "coin_bag", hue = "yellow" },
@@ -667,6 +695,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			{ icon = "toys", name = "You have won", value = `{won} of {#info.toys}` },
 		} }
 	end
+	local repay: (() -> ())? = nil -- says anew what a play costs, on the machine's plate
 	local builders: { [string]: (tier: number, stage: number, luck: Luck) -> (string, { BookPage.Section }) } = {}
 
 	-- a section of cards that are not toys
@@ -697,45 +726,68 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		end)
 		local named = `{string.upper(own)} {kind.machine} {string.rep("I", stage)}`
 		all.divider = named
-		local pay = Pool.pay(Economy, tier, stage)
 		local dryNow = (state.dry and state.dry[kind.dry]) or 0
-		all.dividerShow = {
-			height = function()
-				return MachineShow.height(compact)
-			end,
-			draw = function(parent: Frame, width: number)
-				MachineShow.draw(parent, width, compact, { model = if kind.made.Names[own] then kind.made.id(own, stage) else nil, icon = kind.icon, title = named, name = kind.made.Names[own] or own, color = colorOf(own),
-					stage = stage, stages = #Economy.ToyTiers[tier].stageCost + 1, stats = {
-						{ label = "Toys pay", value = if pay > 1 then `+{math.round((pay - 1) * 100)}%` else "NORMAL", icon = "coin_bag", hue = "lime" },
-						{ label = "A play", value = kind.cost(state).value, icon = kind.cost(state).icon, hue = "cyan" },
-						{ label = "Lucky Play", value = if Pool.golden(Economy, dryNow) then "NOW" else `IN {Economy.Pool.pity - dryNow}`, icon = "star", hue = "yellow" },
-					}, tips = {
-						function()
-							return { title = "Toys pay", icon = "coin_bag", face = "lime", text = if pay > 1 then "Parts of every toy from this machine sell for this much more." else "Parts of toys from this machine sell for their normal price. Some better machines pay more." }
-						end,
-						function()
-							local cost = kind.cost(state)
-							return { title = "A play", icon = cost.icon, face = "cyan", text = if cost.icon == "coin" then "What one play takes. You always win a toy." else `One play takes one {cost.icon}, not coins. You always win a toy.` }
-						end,
-						function()
-							local _, words = luckyPlay(tier, dryNow)
-							return { title = "Lucky Play", icon = "star", face = "yellow", text = string.gsub(words, " Its chances:$", "") }
-						end,
-						function()
-							return { title = `Stage {stage} of {#Economy.ToyTiers[tier].stageCost + 1}`, icon = "up", color = colorOf(own), text = "Each stage makes rarer toys come more often. After the last one you get a machine of the next rarity." }
-						end,
-					} })
-			end,
-		}
+		-- a machine turning on its stage with its numbers: this one, or the Common I a free play is on
+		local function showcase(tier: number, stage: number, free: boolean): BookPage.Body
+			local own = Economy.ToyTiers[tier].rarity
+			local pay = Pool.pay(Economy, tier, stage)
+			local function cost(): { value: string, icon: string }
+				return if free then { value = "FREE", icon = "play" } else kind.cost(state)
+			end
+			local function stats(): { BookParts.Benefit }
+				local all = {
+					{ label = "Toys pay", value = if pay > 1 then `+{math.round((pay - 1) * 100)}%` else "NORMAL", icon = "coin_bag", hue = "lime" },
+					{ label = "A play", value = cost().value, icon = cost().icon, hue = "cyan" },
+				}
+				if not free then
+					table.insert(all, { label = "Lucky Play", value = if Pool.golden(Economy, dryNow) then "NOW" else `IN {Economy.Pool.pity - dryNow}`, icon = "star", hue = "yellow" })
+				end
+				return all
+			end
+			local tips: { () -> TooltipCard.Tip? } = {
+				function()
+					return { title = "Toys pay", icon = "coin_bag", face = "lime", text = if pay > 1 then "Parts of every toy from this machine sell for this much more." else "Parts of toys from this machine sell for their normal price. Some better machines pay more." }
+				end,
+				function()
+					local now = cost()
+					return { title = "A play", icon = now.icon, face = "cyan", text = if free then "This one costs nothing. You always win a toy." elseif now.icon == "coin" then "What one play takes. You always win a toy." else `One play takes one {now.icon}, not coins. You always win a toy.` }
+				end,
+			}
+			if not free then
+				table.insert(tips, function()
+					local _, words = luckyPlay(tier, dryNow)
+					return { title = "Lucky Play", icon = "star", face = "yellow", text = string.gsub(words, " Its chances:$", "") }
+				end)
+			end
+			table.insert(tips, function()
+				return { title = `Stage {stage} of {#Economy.ToyTiers[tier].stageCost + 1}`, icon = "up", color = colorOf(own), text = "Each stage makes rarer toys come more often. After the last one you get a machine of the next rarity." }
+			end)
+			return {
+				height = function()
+					return MachineShow.height(compact)
+				end,
+				draw = function(parent: Frame, width: number)
+					local restate = MachineShow.draw(parent, width, compact, { model = if kind.made.Names[own] then kind.made.id(own, stage) else nil, icon = kind.icon, title = `{string.upper(own)} {kind.machine} {string.rep("I", stage)}`,
+						name = kind.made.Names[own] or own, color = colorOf(own), stage = stage, stages = #Economy.ToyTiers[tier].stageCost + 1, stats = stats(), tips = tips })
+					if not free then
+						repay = function()
+							if parent.Parent then
+								restate(stats())
+							end
+						end
+					end
+				end,
+			}
+		end
+		all.dividerShow = showcase(tier, stage, false)
 		local sections: { BookPage.Section } = { all }
 		if offer.common then
 			-- PLAY is not on this machine now: the chances it does have come first
 			local free = whole("free", "Your free play", C.green, "play", function()
-				return { { note = `You need more coins to play this machine. Until then you play a Common I {string.lower(kind.machine)} for free. Its chances:`,
+				return { { note = `You need {kind.cost(state).value} coins to play your {own} {string.lower(kind.machine)}. Until then this Common one is free. Its chances:`,
 					lines = {} }, { lines = Odds.rarities(1, 1, false, kind.luck(state).rarity, state.rebirths), icon = shardIcon, bar = true, tip = rarityTip } }
 			end)
-			free.divider, free.dividerShow = all.divider, all.dividerShow
-			all.divider, all.dividerShow = nil, nil
+			free.divider, free.dividerShow = "COMMON I", showcase(1, 1, true)
 			sections = { free, all }
 		end
 		local never: { Odds.Line } = {}
@@ -945,6 +997,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		end)
 	end
 
+	local places: { [string]: BookPage.Place? } = {} -- where a page was scrolled to when it was taken down
 	local function draw(new: any)
 		if not new then
 			return
@@ -959,9 +1012,10 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		local set = Rules.diceSet(state)
 		local fresh = changed("list", tier, stage, luck.trait, luck.size, luck.rarity, set.worn, set.count)
 		-- what a page says once: the machine's own plate and the Lucky Play's count
-		if changed("rarities", tier, stage, dry, state.toyBonus, offer.common, offer.icon) or fresh then
+		if changed("rarities", tier, stage, dry, state.toyBonus, offer.common) or fresh then
 			for id, made in pages do
 				if fresh or id == "rarities" then
+					places[id] = made.place()
 					made.root:Destroy()
 					pages[id] = nil
 				end
@@ -971,13 +1025,22 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			end
 			table.clear(order)
 		end
-		local made = pages[tab]
+		local made, again = pages[tab], false
 		if not made then
 			made = build(tab, tier, stage, luck)
 			pages[tab] = made
+			again = true
 		end
 		page = made
 		paint(made, tier, stage)
+		if again then
+			made.go(places[tab]) -- the player stays where they were reading
+			places[tab] = nil
+		end
+		-- a ticket comes or goes: only the plate that says what a play costs changes
+		if changed("cost", kind.cost(state).value, kind.cost(state).icon) and repay and not again then
+			repay()
+		end
 		for name, entry in tabs do
 			if changed("tab " .. name, name == tab) then
 				entry.button.setFace(if name == tab then entry.face else "grey")
@@ -988,7 +1051,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		local button = if compact then 54 else 86
 		local footTall = button + (if count and not (compact and offer.ready) then gap + (if compact then 46 else 76) else 0)
 		local following = kind.after(state)
-		if changed("next", tier, stage, luck.rarity, footTall, if following then following.cost else 0) then
+		if changed("next", tier, stage, luck.rarity, footTall, state.rebirths, if following then following.cost else 0, following ~= nil and (state.coins or 0) >= following.cost) then
 			drawNext(tier, stage, luck.rarity, tall - footTall - gap)
 		end
 		local footed = changed("foot", offer.text, offer.face, offer.icon, if count then count.words .. count.coming else "")

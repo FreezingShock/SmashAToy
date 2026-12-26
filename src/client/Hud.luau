@@ -972,8 +972,8 @@ local function build()
 	if layer then
 		layer:Destroy()
 	end
-	-- the settings window comes back, and so does any window that was open over the title
-	local reopen = if openPanel and (menuOpen or openAs == "settings") then openAs else nil
+	-- the settings window comes back, and the ODDS, and so does any window that was open over the title
+	local reopen = if openPanel and (menuOpen or openAs == "settings" or openAs == "machine" or openAs == "drop" or openAs == "cannon") then openAs else nil
 	openPanel, menuRoot, menu, shown, shade = nil, nil, nil, "", nil
 	local reopenMenu = menuOpen
 	menuOpen = false
