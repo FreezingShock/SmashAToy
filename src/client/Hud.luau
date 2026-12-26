@@ -786,11 +786,19 @@ function Hud.barBottom(): number
 	return (layout.toy.top + layout.toy.height + layout.toy.meter) * scaler.Scale
 end
 
--- the top pixel of the guide card with its strip, over the hotbar, and half how wide the two are
+-- the top pixel of the guide card with its strip or road, over the hotbar, and half how wide they are
 function Hud.floor(): (number, number)
 	local hint = layout.hint
 	local taken = (hint.bottom + hint.height + hint.strip) * scaler.Scale
-	return layout.screen.h * scaler.Scale - taken, math.max(layout.bar.maxWidth, hint.width) * scaler.Scale / 2
+	-- by the window as it is now: `layout` is only made again when the play screen is rebuilt
+	local view = Workspace.CurrentCamera.ViewportSize
+	local floor, half = view.Y - taken, math.max(layout.bar.maxWidth, hint.width) * scaler.Scale / 2
+	local left, right, top = Quest.spot() -- what is really up: the road stands higher and wider than the card
+	if left then
+		local middle = view.X / 2
+		floor, half = math.min(floor, top), math.max(half, middle - left, right - middle)
+	end
+	return floor, half
 end
 
 -- how far down the screen is taken: `barBottom` while the health bar is up, else nothing

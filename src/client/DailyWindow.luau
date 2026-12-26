@@ -355,11 +355,12 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 		end
 		if not big then
 			local line = Ui.clear({ Name = "Inside", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -edge - (if compact then 2 else 4)), Size = UDim2.new(1, 0, 0, look.foot), ZIndex = 4, Parent = root })
-			-- big rewards shrink the row to the card: digits are about 0.42 of the size wide, a picture 1.35
+			-- big rewards shrink the row to the card. In Studio a digit or comma is about 0.53 of the size wide,
+			-- a picture 1.35, with a quarter of the size between pieces
 			local words = RewardParts.line(rows)
 			local plain, pictures = string.gsub(words, "{[%w_]+}", "")
 			plain = string.gsub(plain, "%s", "")
-			local need = size * (#plain * 0.42 + pictures * 1.6)
+			local need = size * (#plain * 0.55 + pictures * 1.35 + math.max(0, pictures * 2 - 1) * 0.25)
 			StatRow.flow(line, { Size = UDim2.fromScale(1, 1) }, size, Theme.Fonts.value, Enum.HorizontalAlignment.Center, 0.12)(words, tint, math.min(1, (wide - edge) / need))
 		end
 		if following then
