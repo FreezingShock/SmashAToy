@@ -23,8 +23,6 @@ The Sound effects setting starts at 50%, the volume Nate liked (2026-12-26). At 
 
 `Fx.hold("drill")` starts a sound that goes on: `drill_start` once, `drill_loop` round and round, `drill_stop` when you call `stop()`. `set(pitch, loud)` changes it while it runs. It returns nil until the loop is uploaded, so keep the single sounds as the other branch. Each of the three has its own line in `Sounds.luau`; the loop's recipe says `loop=True`, which melts its end into its start.
 
-`Fx.loop("amb_hall", level)` is the background of a place: one at a time, two seconds to melt into the next, nil to stop. It has no start or stop file.
-
 `Fx.hit` and `Fx.finish` take what the toy is made of (`"metal"`, `"glass"`, `"rubber"`, nil for plastic) and play `break_<material>`, or `hit_toy` while that sound does not exist.
 
 ## Polished sounds
@@ -45,7 +43,7 @@ Needs `pip install numpy scipy mosqito` (the last two only add loudness as an ea
 1. **Recipe.** One `Polish(rise, shelf, layers, tail, ...)` per id. `layers` takes the kit `k` and returns `(dB under the core, seconds after it, sound)`. Start from the approved sound nearest in kind, and tune the body to the core's own pitch or an octave under it.
 2. **Levels.** Body 9 to 13 dB under the core, texture 12 to 18, tail 11 to 14. `rise` 4 to 7 ms for a knock or note, 12 for air. A second knock inside a core needs its own `rise()`. `trim` makes it louder or softer than it was: frequent small things -1 to -2, rare big ones 0 to +2.
 3. **A new action.** Add its line to `Sounds.luau` with `old = {}`, give the recipe a `core=lambda s: s.hit(...)` in make.py's instruments and a `style`: `"B"` wood or `"C"` punchy, never chip or silly.
-4. **Check.** `python3 tools/sounds/check.py <ids>`: no `LOOK` lines. "No longer the sound Nate likes" means turn layers down, not explain it away.
+4. **Check.** `python3 tools/sounds/check.py <ids>`, then `check.py levels` for all sounds beside each other and the music: no `LOOK` lines. "No longer the sound Nate likes" means turn layers down, not explain it away.
 5. **Scene.** Write the busiest real moment of your area in `SCENES`: every sound the game asks for, with the approved sounds around yours. The check and the page thin it out with the game's own `SoundMix` (needs `lune`), and at most 15 a second should be left.
 6. **Listen.** `python3 tools/sounds/listen.py <folder> "<title>" <ids and scenes> --layers <the two hardest>`, then publish the three files. Nate judges by ear; the numbers only catch faults.
 7. **Files.** `python3 tools/sounds/polish.py <ids>`, commit, and upload only what Nate liked, by [the upload run](../guides/uploading.md). `SoundIds` and how sounds are played belong to the effects area.

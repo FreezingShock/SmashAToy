@@ -1,13 +1,14 @@
 """Measures polished sounds, because Claude cannot hear them. Nate's ears still decide.
 
+  python3 tools/sounds/check.py levels            every sound beside the others and the music: too loud, or lost?
   python3 tools/sounds/check.py [id or scene ...]      needs numpy and ffmpeg; `pip install scipy mosqito` adds sones
 
 Limits come from the seven sounds Nate approved and the earlier rounds they turned down.
 """
-import sys, warnings
+import os, sys, warnings
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from polish import QUIET, SCENES, SR, before, core, fall, fast, heard, load, loud, mix, stack
+from polish import QUIET, ROOT, SCENES, SR, before, core, fall, fast, heard, load, loud, mix, read, stack
 warnings.filterwarnings("ignore")
 try:
     from mosqito.sq_metrics import loudness_zwtv, sharpness_din_from_loudness
@@ -106,11 +107,54 @@ def scene(name):
     return text + ("\n  LOOK: hectic" if busiest > 15 else "") + ("\n  LOOK: clips" if np.abs(x).max() > 0.95 else "")
 
 
+BANDS = np.geomspace(150, 3500, 14)
+
+
+def in_bands(x, how):
+    """Power in each of 14 bands, taken over 60 ms: how(np.max or np.median)."""
+    n, spec, f = int(0.06 * SR), np.fft.rfft(x), np.fft.rfftfreq(len(x), 1 / SR)
+    out = []
+    for c in BANDS:
+        y = np.fft.irfft(spec * ((f > c / 1.19) & (f < c * 1.19)), len(x)) ** 2
+        total = np.cumsum(np.r_[0, y])
+        out.append(how((total[n:] - total[:-n])[::200] / n))
+    return np.array(out)
+
+
+def level(name):
+    """(kind, dB, dB over the music in the band where it stands out most) at the default volumes."""
+    x = stack(name) * 10 ** (-QUIET / 20)
+    return loud(x), float(np.max(10 * np.log10(in_bands(np.pad(x, SR // 4), np.max) / MUSIC[1])))
+
+
+def tune():
+    x = read(os.path.join(ROOT, "art/music/loose_change.ogg"))[40 * SR:60 * SR] * 0.3
+    return loud(x, 0.4), in_bands(x, np.median)
+
+
+MUSIC = None
+
+
+def levels():
+    global MUSIC
+    MUSIC = tune()
+    names = [n for n in load() if not load()[n].loop]
+    with ProcessPoolExecutor(4) as pool:
+        got = dict(zip(names, pool.map(level, names)))
+    middle = np.median([db for db, _ in got.values()])
+    print(f"music {MUSIC[0]:.1f} dB, middle sound {middle:.1f} dB")
+    for name, (db, over) in sorted(got.items(), key=lambda g: -g[1][0]):
+        note = "  LOOK: too loud beside the others" if db > middle + 11 else "  LOOK: lost under the music" if over < 6 else ""
+        print(f"{name:18} {db:6.1f} dB  {over:5.1f} over the music{note}")
+
+
 def job(name): return scene(name) if name in SCENES else sound(name)
 
 
 if __name__ == "__main__":
     load()
+    if sys.argv[1:] == ["levels"]:
+        sys.exit(levels())
     with ProcessPoolExecutor(4) as pool:
         for text in pool.map(job, sys.argv[1:] or [*load(), *SCENES]):
             print(text)
