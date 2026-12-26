@@ -100,7 +100,7 @@ local function hall(): { Box }
 		end
 	end
 	-- the people who stand in the hall, and the parts cart (server/Npcs, tests/decor)
-	for _, person in { { -19, 18, 9, 9 }, { -12, 12, 3, 3 }, { 172, 9, 3, 3 }, { -164, 3, 3, 3 } } do
+	for _, person in { { -19, 18, 9, 9 }, { -20.5, 9, 3, 3 }, { 172, 9, 3, 3 }, { -164, 3, 3, 3 } } do
 		table.insert(out, box(person[1], person[2], person[3], person[4]))
 	end
 	for _, room in Layout.rooms do

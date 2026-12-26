@@ -1,4 +1,5 @@
--- Sell Instantly: walking up to your own counter, or to Rusty's cart in the hall, sells the bag by itself. Free for the
+-- Sell Instantly: stepping into the green area at your own counter, or at Rusty's cart in the hall, sells the bag by
+-- itself. The area is the same one the player's screen draws (client/SellArea). Free for the
 -- first few sales, then with the pass (shared/InstantSell). E and SELL work as ever, and are never counted.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,15 +20,24 @@ function InstantSell.view(session: Session): Look.View
 		session.unsure ~= nil and session.unsure[Look.Pass] == true)
 end
 
+-- the stand whose area they are in, or within `spare` studs of
+local function standAt(session: Session, at: Vector3, spare: number?): Vector3?
+	local counter = session.plot.prompts.sell.Parent :: BasePart?
+	local home, cart = Look.Areas.SellPoint, Look.Areas.CartPoint
+	if counter and Look.inside(Look.place(counter.CFrame, home), home, at, spare) then
+		return counter.Position
+	end
+	return if Look.inside(Look.place(Npcs.CartFrame, cart), cart, at, spare) then Npcs.CartSpot else nil
+end
+
 -- Ten times a second. Once a visit: standing there does not sell again until they have stepped away.
 function InstantSell.step(session: Session, root: BasePart?)
 	if not root or session.closing then
 		return
 	end
 	local at = root.Position
-	local last = session.soldAt
-	if last then
-		if (at - last).Magnitude <= Look.Leave then
+	if session.soldAt then
+		if standAt(session, at, Look.Leave) then
 			return
 		end
 		session.soldAt = nil
@@ -36,10 +46,7 @@ function InstantSell.step(session: Session, root: BasePart?)
 	if session.game or session.filming or session.data.bagValue < 1 then
 		return
 	end
-	local counter = session.plot.prompts.sell.Parent :: BasePart?
-	local spot = if counter and (at - counter.Position).Magnitude <= Look.Reach then counter.Position
-		elseif (at - Npcs.CartSpot).Magnitude <= Look.Reach then Npcs.CartSpot
-		else nil
+	local spot = standAt(session, at)
 	if not spot then
 		return
 	end

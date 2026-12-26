@@ -19,6 +19,7 @@ local Attack = require(script.Parent.Attack)
 local Icons = require(script.Parent.Icons)
 local NameTags = require(script.Parent.NameTags)
 local Particles = require(script.Parent.Particles)
+local SellArea = require(script.Parent.SellArea)
 local Theme = require(script.Parent.Theme)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
@@ -342,6 +343,7 @@ local function dress(view: View, state: Instance)
 	if sold ~= view.sold then
 		view.sold = sold
 		coins(state:GetAttribute("Sold"), view.root.Position + Vector3.new(0, 5, 0), 1.6)
+		SellArea.flash(view.root.Position)
 	end
 	if won ~= view.won then
 		view.won = won

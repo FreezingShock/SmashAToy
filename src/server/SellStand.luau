@@ -15,9 +15,9 @@ local SellStand = {}
 -- where the parts buyer stands, and the step that lifts them over the counter
 SellStand.BuyerSpot = Vector3.new(0, 0, -1)
 SellStand.BuyerStep = 1.2
--- floor spots in front of the counter for the hired cashier: waiting, and counting the takings
-SellStand.CashierWait = Vector3.new(-6, 0, 8.5)
-SellStand.CashierWork = Vector3.new(-3.5, 0, 6.5)
+-- the hired cashier: where they step into the sell area (shared/InstantSell), beside the player's way in, and what they face
+SellStand.CashierWait = Vector3.new(-3.6, 0, 8.6)
+SellStand.CashierWork = Vector3.new(-3.6, 0, 6.5)
 
 local DARK = Color3.fromRGB(34, 36, 52)
 local GREEN = Color3.fromRGB(32, 128, 82)

@@ -127,7 +127,7 @@ local function loop(s: any): Goal
 	if (s.bagValue >= 1 or s.coming) and not onward then
 		local held = math.floor(s.bagVoxels + 1e-6) -- a part's space is rarely a whole number
 		return { step = 3, words = if not s.sold then "Walk to your counter to sell."
-				elseif s.instant and s.instant.on then "Walk up to your counter to sell." -- Sell Instantly: no press
+				elseif s.instant and s.instant.on then "Step into the green light to sell." -- Sell Instantly: no press
 				elseif not Goals.upgraded(s) then "Go to your counter and press SELL."
 				else "Sell your parts at your counter.",
 			-- a phone shows only this: until the first upgrade it says to walk up too

@@ -10,6 +10,7 @@ local Deals = require(Client.Deals)
 local Hud = require(Client.Hud)
 local PurchaseReveal = require(Client.PurchaseReveal)
 local SaleShow = require(Client.SaleShow)
+local SellArea = require(Client.SellArea)
 local Shop = require(Client.Shop)
 local Weapons = require(Client.Weapons)
 
@@ -20,6 +21,7 @@ return {
 			note = if not left then nil elseif left == 0 then "SOLD! LAST FREE ONE" else `SOLD! {left} FREE LEFT` })
 		local size = CoinFlight.size(data.coins, data.full)
 		Hud.sale(data.coins, data.total, size, SaleShow.play(data.at, size))
+		SellArea.flash(data.at)
 		Deals.sold(data.first == true)
 	end,
 	purchased = function(data)

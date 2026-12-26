@@ -489,14 +489,14 @@ function JOBS.collect(turn)
 	if any and (full >= K.SellAt or now - (bot.idleSince :: number) > K.SellWait) then
 		say(bot, "Selling your parts")
 		if at(bot, plot, spot(plot, "sell", SellStand.CashierWait.X, SellStand.CashierWait.Z), now) then
+			-- stepping into the sell area sells, as it does for the player; counting the coins comes after
 			bot.idleSince = nil
-			work(bot, "play", 1.2, spot(plot, "sell", SellStand.CashierWork.X, SellStand.CashierWork.Z), now, function()
-				local earned = hooks.sell(session)
-				if earned > 0 then
-					bot.state:SetAttribute("Sold", earned)
-					count(bot, "SaleSeq")
-				end
-			end)
+			local earned = hooks.sell(session)
+			if earned > 0 then
+				bot.state:SetAttribute("Sold", earned)
+				count(bot, "SaleSeq")
+			end
+			work(bot, "play", 1.2, spot(plot, "sell", SellStand.CashierWork.X, SellStand.CashierWork.Z), now)
 		end
 		return
 	end

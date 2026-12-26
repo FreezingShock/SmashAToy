@@ -215,7 +215,8 @@ end
 
 -- Rusty's cart, facing the spawn, and the spot in front of it that buys parts
 local CART = facing(-19, 18, 0, 0)
-Npcs.CartSpot = (CART * CFrame.new(0, 3.3, -3.8)).Position
+Npcs.CartFrame = CART * CFrame.new(0, 3.3, -3.8)
+Npcs.CartSpot = Npcs.CartFrame.Position
 
 local function itemFrame(origin: CFrame, id: string): CFrame
 	for _, spec in Layout.items do
@@ -317,13 +318,13 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	local stand = Build.model(hall.model, "Cart")
 	cart(stand, cartAt)
 	local rusty, talk = place(hall.model, "rusty", cartAt, Enum.KeyCode.F, 0.9)
-	local sell = sellPrompts(stand, CFrame.new(Npcs.CartSpot) * cartAt.Rotation, function(player)
+	local sell = sellPrompts(stand, Npcs.CartFrame, function(player)
 		if host.context(player) then
 			host.sell(player, Npcs.CartSpot)
 		end
 	end)
 	shareCard(talk, sell, rusty, "coin")
-	place(hall.model, "pip", facing(-12, 12, 0, 0), Enum.KeyCode.E)
+	place(hall.model, "pip", facing(-20.5, 9, 0, 0), Enum.KeyCode.E) -- beside the cart's sell area, not in the way into it
 	-- these two follow what they stand beside: the statue and the seating
 	local statue, bench = hallItem("statue"), hallItem("bench3")
 	place(hall.model, "nova", facing(statue.x - 22, 9, statue.x - 34, 4), Enum.KeyCode.E)
