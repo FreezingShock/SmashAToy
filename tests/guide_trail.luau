@@ -477,6 +477,7 @@ check(trail(), "and returns after it")
 -- drawn, at any moment of the march and from any distance: its prompt has to work from there.
 do
 	local Guide = module(Arcade.client, "Guide")
+	local SellArea = module(Arcade.client, "SellArea")
 	local root = game.character.HumanoidRootPart
 	local set = Guide.setGoal
 	Guide.setGoal = function() end -- the walk below says where to
@@ -487,18 +488,32 @@ do
 		for _, away in { 24, 18, 14, 12, 11, 10, 9, 8, 7, 6 } do
 			root.CFrame = roblox.CFrame.new(V.new(spot.X, 3, spot.Z) + way * away)
 			Mock.step(0.8)
-			local farthest = 0
+			local farthest, closest, short = 0, math.huge, 0
 			for _ = 1, 14 do -- longer than one arrow takes to reach the next one's place
 				Mock.step(0.05)
-				local nearest = math.huge
+				local nearest, edge = math.huge, math.huge
 				for _, d in trail():GetChildren() do
 					if d.Name == "TrailVoxel" and d.Size.X > Looks.CUBE * 0.95 and d.Position.Y < 100 then
 						nearest = math.min(nearest, (V.new(d.Position.X, 3, d.Position.Z) - spot).Magnitude)
+						edge = math.min(edge, SellArea.gap(d.Position))
+					end
+					if d.Name == "TrailVoxel" and d.Position.Y < 100 then
+						for _, x in { -0.5, 0.5 } do
+							for _, z in { -0.5, 0.5 } do
+								closest = math.min(closest, SellArea.gap(d.CFrame * (d.Size * V.new(x, 0, z))))
+							end
+						end
 					end
 				end
-				farthest = math.max(farthest, nearest)
+				farthest, short = math.max(farthest, nearest), math.max(short, edge)
 			end
-			check(farthest <= range - 3, `{name}, from {away} studs: the last full arrow is {farthest} studs from a prompt that reaches {range}`)
+			if name == "claw" then
+				check(farthest <= range - 3, `{name}, from {away} studs: the last full arrow is {farthest} studs from a prompt that reaches {range}`)
+			else -- the glowing area is out, and sells at its gold edge
+				check(closest > 0, `{name}, from {away} studs: an arrow lies on the sell area`)
+				-- a player a step from the edge has the area itself before them
+				check(short < 3 and farthest < range or SellArea.gap(root.Position) < 4, `{name}, from {away} studs: the last full arrow is {short} studs from the gold edge`)
+			end
 		end
 	end
 	Guide.setGoal = set
