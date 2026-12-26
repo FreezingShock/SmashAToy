@@ -77,12 +77,8 @@
     ],
     "size": 1.15,
     "turn": -18,
-    "paint": "galaxy",
-    "light_eyes": [
-     150,
-     255,
-     250
-    ]
+    "paint": "rainbow",
+    "shape": 1.0
    }
   ],
   "player": [

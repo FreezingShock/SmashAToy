@@ -1,5 +1,5 @@
 {
- "about": "No words: your own hands raise the hammer over a Galaxy Magma Rex, just before it lands. Red hammer, purple toy, green room: three colors that cannot run together.",
+ "about": "No words: your own hands raise the hammer over a Galaxy Zodiac Ram, just before it lands. Red hammer, purple toy, green room: three colors that cannot run together.",
  "back": {
   "kind": "arcade",
   "stage": 4,
@@ -52,19 +52,20 @@
   "toy": [
    {
     "kind": "toy",
-    "name": "magma_rex",
+    "name": "zodiac_ram",
     "at": [
-     -9.4,
+     -8.4,
      8,
      -1
     ],
     "size": 1.12,
-    "turn": 26,
+    "turn": 12,
     "paint": "galaxy",
-    "light_eyes": [
-     150,
-     255,
-     250
+    "shape": 1.0,
+    "shape_light": [
+     212,
+     130,
+     255
     ]
    }
   ],
