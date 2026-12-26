@@ -149,19 +149,18 @@ local function hangSky()
 		if not faces then
 			return
 		end
-		local missing = {}
-		for _, id in faces do
-			missing[id] = true
-		end
+		-- Asked for as a Sky: a sky's picture asked for by its bare id answers Failure though it draws (Studio, 2026-12-26)
+		local ask = Instance.new("Sky")
+		fill(ask, faces)
 		for try = 1, SKY_TRIES do
-			local ask = {}
-			for id in missing do
-				table.insert(ask, id)
+			local missing = {}
+			for _, id in faces do
+				missing[string.match(id, "%d+")] = true
 			end
 			pcall(function()
-				ContentProvider:PreloadAsync(ask, function(id: string, status: Enum.AssetFetchStatus)
+				ContentProvider:PreloadAsync({ ask }, function(id: string, status: Enum.AssetFetchStatus)
 					if status == Enum.AssetFetchStatus.Success then
-						missing[id] = nil
+						missing[string.match(id, "%d+") or ""] = nil
 					end
 				end)
 			end)

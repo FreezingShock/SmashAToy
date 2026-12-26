@@ -1068,10 +1068,15 @@ Mock.pictures = { seconds = 0.05, broken = {} :: { [string]: boolean }, order = 
 service("ContentProvider", {
 	PreloadAsync = function(_, list, each)
 		for _, object in list do
-			if type(object) == "string" then
+			if type(object) == "string" or object.ClassName == "Sky" then
+				local bare = type(object) == "string"
 				taskLib.wait(Mock.pictures.seconds)
-				if each then
-					each(object, if Mock.pictures.broken[object] then Enum_.AssetFetchStatus.Failure else Enum_.AssetFetchStatus.Success)
+				for _, face in if bare then { "" } else { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
+					local id = if bare then object else object["Skybox" .. face]
+					if each then
+						-- Roblox answers Failure for a sky's picture that is asked for by its bare id
+						each(id, if bare or Mock.pictures.broken[id] then Enum_.AssetFetchStatus.Failure else Enum_.AssetFetchStatus.Success)
+					end
 				end
 				continue
 			end

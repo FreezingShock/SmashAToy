@@ -11,7 +11,7 @@ The `upload` workflow on GitHub sends files from `art/` to Roblox's [Assets API]
 5. **Show Nate** a picture of everything in the run, with the names, when it starts. Tell them again when it is uploaded. This replaces the click (Nate, 2026-12-24: "show me what you upload when you do and say when its uploaded").
 6. `python3 tools/upload/ids.py apply <run id>` puts each id where the game reads it and records it in `art/uploads.json`. Commit that; nobody copies an id by hand.
 
-Pictures come back as `Reviewing`: Roblox still checks them, so one may stay blank for a while. In Studio the owner can see it before players can (sky, 2026-12-26: it drew, but `PreloadAsync` said `Failure`). The run `inputs[files]=check` lists what Roblox says now about each one; public thumbnails tell nothing. The first batch (nine pictures, one model) went up on 2026-12-24 in about a minute; the model was approved at once.
+Pictures come back as `Reviewing`: Roblox still checks them, so one may stay blank for a while. `PreloadAsync` answers `Failure` for a sky's picture given as a bare id, approved or not: hand it a `Sky` holding the faces (2026-12-26). The run `inputs[files]=check` lists what Roblox says now about each one; public thumbnails tell nothing. The first batch (nine pictures, one model) went up on 2026-12-24 in about a minute; the model was approved at once.
 
 A run sends each file once and stops at the first failure. `apply` also works on a run that stopped half way, for what it did make.
 
