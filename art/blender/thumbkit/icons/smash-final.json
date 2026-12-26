@@ -1,0 +1,237 @@
+{
+ "name": "FINAL",
+ "idea": "The final one with less in it: a plain background, a bigger shocked face, no black patches.",
+ "camera": {
+  "target": [
+   0,
+   0,
+   0
+  ],
+  "dist": 90,
+  "lens": 80,
+  "el": 0
+ },
+ "light": "punchy",
+ "lights": 0.68,
+ "slots": {
+  "toy": {
+   "label": "Toy",
+   "options": {
+    "hamster": {
+     "label": "Shocked Hamster",
+     "items": [
+      {
+       "kind": "broken",
+       "name": "horizon_hamster",
+       "eyes_at": [
+        0,
+        -6,
+        5
+       ],
+       "size": 2.25,
+       "turn": -6,
+       "face": "shocked",
+       "look": [
+        0,
+        0
+       ],
+       "hit": [
+        0,
+        -2,
+        0.5
+       ],
+       "reach": 8,
+       "power": 11,
+       "drift": [
+        0,
+        0.9,
+        -0.05
+       ],
+       "seed": 5,
+       "shape": 0.9,
+       "paint": "rainbow",
+       "face_size": 1.16,
+       "cover_dark": true
+      },
+      {
+       "kind": "crumbs",
+       "colors": [
+        [
+         255,
+         70,
+         90
+        ],
+        [
+         255,
+         170,
+         30
+        ],
+        [
+         90,
+         225,
+         70
+        ],
+        [
+         50,
+         180,
+         255
+        ],
+        [
+         190,
+         90,
+         255
+        ]
+       ],
+       "seed": 4,
+       "spots": [
+        [
+         15,
+         -20,
+         -3.5,
+         3.4
+        ]
+       ]
+      }
+     ]
+    },
+    "cat": {
+     "label": "Rainbow Cat",
+     "from": "boom-hammer/toy-cat"
+    },
+    "axolotl": {
+     "label": "Rainbow Axolotl",
+     "from": "boom-hammer/toy-axolotl"
+    },
+    "dino": {
+     "label": "Rainbow Dino",
+     "from": "boom-hammer/toy-dino"
+    },
+    "pinkaxolotl": {
+     "label": "Boba Axolotl",
+     "from": "boom-hammer/toy-pinkaxolotl"
+    },
+    "whitecat": {
+     "label": "Milk Cat",
+     "from": "boom-hammer/toy-whitecat"
+    },
+    "panda": {
+     "label": "Rainbow Panda",
+     "from": "boom-hammer/toy-panda"
+    }
+   }
+  },
+  "hammer": {
+   "label": "Hammer",
+   "options": {
+    "h0": {
+     "label": "Starter",
+     "from": "uh-oh/hammer-h0"
+    },
+    "h2": {
+     "label": "Upgraded",
+     "from": "uh-oh/hammer-h2"
+    },
+    "h5": {
+     "label": "Best",
+     "from": "uh-oh/hammer-h5"
+    }
+   }
+  },
+  "coins": {
+   "label": "Loot",
+   "options": {
+    "coins": {
+     "label": "Coins",
+     "from": "boom/coins-coins"
+    }
+   }
+  }
+ },
+ "design": {
+  "bg": {
+   "color": "6f26f0",
+   "light": 0.8,
+   "rays": 0.22,
+   "room": 0,
+   "dots": 0,
+   "x": 440,
+   "y": 400,
+   "shade": 0.25
+  },
+  "burst": {
+   "show": false,
+   "color": "ffd21a",
+   "x": 512,
+   "y": 500,
+   "r": 540
+  },
+  "order": [
+   "coins",
+   "toy",
+   "hammer"
+  ],
+  "slots": {
+   "toy": {
+    "pick": "hamster",
+    "x": -150,
+    "y": 160,
+    "size": 0.8,
+    "turn": -9,
+    "line": "ffffff",
+    "width": 30,
+    "gap": 8,
+    "pop": 0.15
+   },
+   "coins": {
+    "pick": "",
+    "x": 0,
+    "y": 0,
+    "size": 1,
+    "turn": 0,
+    "line": "ffffff",
+    "width": 0,
+    "gap": 8,
+    "pop": 0.1
+   },
+   "hammer": {
+    "turn": 0,
+    "line": "ffffff",
+    "width": 30,
+    "gap": 8,
+    "pop": 0.15,
+    "pick": "h0",
+    "x": 170,
+    "y": -95,
+    "size": 0.72
+   }
+  },
+  "words": {
+   "show": true,
+   "text": "SMASH",
+   "style": "yellow",
+   "size": 235,
+   "x": 512,
+   "y": 880,
+   "tilt": -3,
+   "move": {
+    "toy": [
+     0,
+     -100,
+     0.95
+    ],
+    "hammer": [
+     0,
+     -5,
+     1
+    ],
+    "coins": [
+     0,
+     0,
+     1
+    ]
+   },
+   "rim": 27
+  },
+  "glints": []
+ }
+}

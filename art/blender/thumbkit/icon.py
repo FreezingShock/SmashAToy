@@ -11,7 +11,7 @@ Then `node icon_export.js editor.html <folder>` saves every icon from that page,
 Recipe: `camera`, `light` and `lights` as in stage.py; `slots` {name: {"options": {id: {"label", "items": [...]}}}};
 an option with `from` ("smasher/player-grin") instead of `items` borrows another icon's layer. `design` is what the page starts with. Items are stage.py's, and a toy also takes
   eyes_at [x, y, z]: where the middle between its eyes goes, so any toy lands in the same place
-  face: scared, wow, happy or none (its own eyes)
+  face: scared, wow, shocked, happy or none (its own eyes); face_size: 1.15 = 15% bigger
 Rendering needs bpy, numpy, Pillow and lune (see README)."""
 import argparse, base64, io, json, math, os, sys, time
 
@@ -66,13 +66,13 @@ def eyes(name):
     return a[0], b[0], (a[1] + b[1]) / 2
 
 
-def add_face(name, mood, look, at_eyes):
+def add_face(name, mood, look, at_eyes, big=1):
     """Big blocky eyes, brows and a mouth over the toy's own, in its own voxel space."""
     from render import box, mat
     (w, _, depth), cells = toy_cells(name)
     left, right, high = at_eyes
     gap = right - left
-    e = min(max(gap * .62, 2.6), 3.5)
+    e = min(max(gap * .62, 2.6), 3.5) * big
 
     def surface(x, z, r):  # the nearest front voxel around a spot
         ks = [k for (i, j, k) in cells if abs(i + .5 - x) <= r and abs(j + .5 - z) <= r]
@@ -85,9 +85,9 @@ def add_face(name, mood, look, at_eyes):
 
     ink, white = (24, 18, 42), (255, 255, 255)
     y = min(surface(left, high, 1), surface(right, high, 1))
-    tall = e * (1.1 if mood == "happy" else 1.2)
+    tall = e * (1.1 if mood in ("happy", "shocked") else 1.2)
     for side, x in ((-1, left), (1, right)):
-        x += side * .15
+        x += side * (.15 + e * (big - 1) * .5)  # bigger eyes move apart, so their frames never touch
         slab(x, y + .1, high, e + .36, tall + .36, .5, ink)
         slab(x, y - .3, high, e, tall, .5, white)
         if mood in ("scared", "wow"):
@@ -101,6 +101,13 @@ def add_face(name, mood, look, at_eyes):
             slab(px - p * .16, y - 1, high + tall * .16, p * .42, p * .42, .2, white, bevel=.1)
             slab(px + p * .2, y - 1, high - tall * .2, p * .2, p * .2, .2, white, bevel=.1)
     mid, low = (left + right) / 2, high - tall * .5 - 1.75
+    if mood == "shocked":  # the happy eyes over a mouth that hangs open
+        low -= 1.1 * big
+        y = surface(mid, low, 1.4)
+        slab(mid, y + .1, low, e * 1.15, 4.4 * big, .5, ink)
+        slab(mid, y - .3, low - 1.1 * big, e * .8, 1.5 * big, .3, (255, 92, 122), bevel=.2)
+        slab(mid, y - .3, low + 1.75 * big, e * .9, .6, .3, white, bevel=.15)
+        return
     y = surface(mid, low, 1.4)
     if mood == "scared":  # a wobbly open mouth with teeth
         slab(mid, y + .1, low, e * 1.25, 2.5, .5, ink)
@@ -128,7 +135,7 @@ def add_item(stage, item, protos, models, people, number):
         item["at"] = [a - b for a, b in zip(item["eyes_at"], middle)]
     stage.make(item, protos, models, people, number)
     if item.get("face", "none") != "none":
-        store.group(lambda: add_face(item["name"], item["face"], item.get("look", (0, 0)), found), item["at"], (tilt, lean, turn), size)
+        store.group(lambda: add_face(item["name"], item["face"], item.get("look", (0, 0)), found, item.get("face_size", 1)), item["at"], (tilt, lean, turn), size)
 
 
 def render(a):
