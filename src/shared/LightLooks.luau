@@ -96,7 +96,7 @@ function LightLooks.from(base: Look, change: any): Look
 	return out
 end
 
--- Winter's first light (2026-12-24): the usual one turned blue. Kept to compare with until Nate has picked.
+-- Winter's first light (2026-12-24): the usual one turned blue. The switch back: `LightLooks.Winter`.
 local before = LightLooks.from(usual, {
 	light = { Ambient = rgb(78, 96, 132), OutdoorAmbient = rgb(96, 116, 150) },
 	hall = { tint = rgb(232, 244, 255), haze = rgb(120, 160, 210), density = 0.22, saturation = 0.18, contrast = 0.1 },
@@ -157,32 +157,34 @@ LightLooks.Looks = {
 		depth = false,
 		rays = { Intensity = 0.04, Spread = 0.6 },
 	}),
-	-- Dusk, take one: the last blue daylight. The closest to `dusk`, and the brightest of the three
+	-- Dusk, take one: the last blue daylight. In use: in Studio the only take better than `before` at a glance, on a
+	-- phone too (2026-12-26). The other two left the floors dim; they stay until Nate has seen them
 	bluehour = LightLooks.from(winter, {
 		light = {
-			Ambient = rgb(80, 98, 150),
-			OutdoorAmbient = rgb(92, 114, 174),
+			Ambient = rgb(94, 108, 152),
+			OutdoorAmbient = rgb(106, 124, 176),
 			Brightness = 1.2,
 			ExposureCompensation = 0,
 			ShadowSoftness = 0.3,
 			ColorShift_Top = rgb(0, 6, 24),
 			ColorShift_Bottom = rgb(8, 0, 30),
 		},
-		hall = { tint = rgb(238, 245, 255), haze = rgb(96, 130, 210), density = 0.18, saturation = 0.18, contrast = 0.08 },
+		-- hardly any contrast: it takes the same step off every dark color, and that was half of the black roof
+		hall = { tint = rgb(240, 246, 255), haze = rgb(96, 130, 210), density = 0.18, saturation = 0.12, contrast = 0.02 },
 		air = { Haze = 0.3, Glare = 0, Offset = 0.2, Decay = rgb(70, 80, 160), StartDistance = 40 },
 		bloom = { Intensity = 0.45, Size = 32, Threshold = 2 },
 		sky = "dusk",
 		shafts = { color = rgb(176, 206, 255), strength = 0.6, wide = 0.5 },
 		lamps = 0.6,
 		paint = {
-			slab = rgb(62, 86, 156), beam = rgb(116, 146, 214), frame = rgb(34, 44, 84),
+			slab = rgb(126, 144, 204), beam = rgb(176, 196, 240), frame = rgb(44, 54, 96),
 			lampWarm = rgb(255, 208, 146), lampCool = rgb(255, 222, 172),
-			brick = rgb(74, 96, 166), panel = rgb(98, 126, 198), field = rgb(66, 86, 152),
-			metal = rgb(54, 68, 122), cap = rgb(158, 182, 232), carpet = rgb(46, 60, 118),
-			tiles = rgb(84, 108, 172), roomTiles = rgb(90, 114, 178), wall = rgb(56, 74, 136),
+			brick = rgb(96, 116, 182), panel = rgb(122, 146, 208), field = rgb(104, 124, 186),
+			metal = rgb(82, 98, 156), cap = rgb(168, 190, 236), carpet = rgb(52, 66, 124),
+			tiles = rgb(84, 108, 172), roomTiles = rgb(90, 114, 178), wall = rgb(86, 104, 164),
 		},
 	}),
-	-- Take two, night: stars and moonlight through the glass, and amber lamps, fairy lights and neon for the rest
+	-- Take two, night. Roblox dims any sky picture at night, so ours is almost black here: stars and moonlight through the glass, and amber lamps, fairy lights and neon for the rest
 	moonlight = LightLooks.from(winter, {
 		light = {
 			Ambient = rgb(60, 70, 122),
@@ -241,24 +243,34 @@ local SKY = {
 	SunTextureId = "rbxassetid://6196665106", MoonTextureId = "rbxassetid://6444320592",
 }
 
--- the Sky's properties under a look
-function LightLooks.sky(look: Look): { [string]: any }
-	local out: any = table.clone(SKY)
-	if look.sky then
-		for _, face in { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
-			local id = SkyIds[`{look.sky}_{string.lower(face)}`] or 0
-			if id == 0 then
-				return table.clone(SKY) -- not uploaded yet
-			end
-			out["Skybox" .. face] = "rbxassetid://" .. id
-		end
-		out.CelestialBodiesShown = false -- the picture has stars of its own
+-- The six pictures of a look's own sky by Sky property; nil without one, or while one is not uploaded yet
+function LightLooks.faces(look: Look): { [string]: string }?
+	if not look.sky then
+		return nil
 	end
+	local faces = {}
+	for _, face in { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
+		local id = SkyIds[`{look.sky}_{string.lower(face)}`] or 0
+		if id == 0 then
+			return nil
+		end
+		faces["Skybox" .. face] = "rbxassetid://" .. id
+	end
+	return faces
+end
+
+-- the Sky's properties: Roblox's clouds, or `faces` in their place
+function LightLooks.sky(faces: { [string]: string }?): { [string]: any }
+	local out: any = table.clone(SKY)
+	for key, id in faces or {} do
+		out[key] = id
+	end
+	out.CelestialBodiesShown = faces == nil -- a sky of our own has the stars in its picture
 	return out
 end
 
 LightLooks.Usual = "usual"
-LightLooks.Winter = "before" -- until Nate or the pictures pick a dusk
+LightLooks.Winter = "bluehour" -- "before" brings the first winter light back
 
 function LightLooks.current(): Look
 	return LightLooks.Looks[if Winter.enabled then LightLooks.Winter else LightLooks.Usual]

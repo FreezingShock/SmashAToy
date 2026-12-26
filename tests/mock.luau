@@ -1066,8 +1066,15 @@ service("TweenService", {
 -- pictures arrive after this many seconds; an address in `broken` never does
 Mock.pictures = { seconds = 0.05, broken = {} :: { [string]: boolean }, order = {} :: { string } }
 service("ContentProvider", {
-	PreloadAsync = function(_, list)
+	PreloadAsync = function(_, list, each)
 		for _, object in list do
+			if type(object) == "string" then
+				taskLib.wait(Mock.pictures.seconds)
+				if each then
+					each(object, if Mock.pictures.broken[object] then Enum_.AssetFetchStatus.Failure else Enum_.AssetFetchStatus.Success)
+				end
+				continue
+			end
 			if object.ClassName == "Sound" then
 				object.IsLoaded = not Mock.noSounds
 				continue

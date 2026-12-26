@@ -2,6 +2,7 @@
 -- to area, lens effects, floating dust, the coloured accent lights and the light shafts. The "mood" setting turns
 -- it all off for slower phones. The numbers are in shared/LightLooks; server/Lights sets the base lighting.
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -131,12 +132,60 @@ local function effect(class: string, name: string): any
 	return made
 end
 
+local SKY_TRIES, SKY_WAIT = 3, 10
+
+-- The look's own sky goes up only when all six faces have arrived. A face that is refused or slow would be a black
+-- hole over the glass roof, so until then, or for good, the clouds stay. `OwnSky` on Lighting tells Studio which it is
+local function hangSky()
+	local wanted = look
+	task.spawn(function()
+		local sky = Lighting:WaitForChild("ArcadeSky", 60)
+		if not sky or look ~= wanted then
+			return
+		end
+		fill(sky, LightLooks.sky())
+		Lighting:SetAttribute("OwnSky", false)
+		local faces = LightLooks.faces(wanted)
+		if not faces then
+			return
+		end
+		local missing = {}
+		for _, id in faces do
+			missing[id] = true
+		end
+		for try = 1, SKY_TRIES do
+			local ask = {}
+			for id in missing do
+				table.insert(ask, id)
+			end
+			pcall(function()
+				ContentProvider:PreloadAsync(ask, function(id: string, status: Enum.AssetFetchStatus)
+					if status == Enum.AssetFetchStatus.Success then
+						missing[id] = nil
+					end
+				end)
+			end)
+			if look ~= wanted then
+				return
+			end
+			if next(missing) == nil then
+				fill(sky, LightLooks.sky(faces))
+				Lighting:SetAttribute("OwnSky", true)
+				return
+			end
+			if try < SKY_TRIES then
+				task.wait(SKY_WAIT * try)
+			end
+		end
+	end)
+end
+
 -- Another look, on this screen only and base lighting included: for comparing them in Studio
 function Atmosphere.wear(another: LightLooks.Look)
 	look = another
 	fill(Lighting, look.light)
 	fill(Lighting:FindFirstChild("ArcadeBloom"), look.bloom)
-	fill(Lighting:FindFirstChild("ArcadeSky"), LightLooks.sky(look))
+	hangSky()
 	lay()
 	apply()
 end
@@ -148,6 +197,7 @@ function Atmosphere.init()
 	depth = effect("DepthOfFieldEffect", "DepthOfField")
 	rays = effect("SunRaysEffect", "ArcadeRays")
 	lay()
+	hangSky()
 	show(look.hall)
 
 	-- an unseen box of slow glowing motes that travels with the player

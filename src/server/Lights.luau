@@ -41,7 +41,8 @@ function Lights.apply(lighting: any)
 	clearOthers(lighting)
 	local sky: any = lighting:FindFirstChild(SKY) or Instance.new("Sky")
 	sky.Name = SKY
-	for key, value in LightLooks.sky(look) do
+	-- always Roblox's clouds here: client/Atmosphere hangs the look's own sky once its pictures are in
+	for key, value in LightLooks.sky() do
 		sky[key] = value
 	end
 	sky.Parent = lighting
