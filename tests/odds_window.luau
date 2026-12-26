@@ -254,6 +254,47 @@ do
 	home:Destroy()
 end
 
+-- the page stays where the player was reading, whatever the game changes under it
+do
+	local home = Mock.Instance.new("Frame")
+	local window = Mock.require(Arcade.client:FindFirstChild("ClawMenu")).panel(home, true, actions)
+	local one = table.clone(state)
+	one.tiers = table.clone(state.tiers)
+	one.tiers[3] = table.clone(state.tiers[3])
+	one.coins, one.tickets, one.toyBonus = 1e6, 0, 0
+	one.tiers[3].playCost, one.tiers[3].ticket = 6000, false
+	window.draw(one)
+	Mock.step(1)
+	local list = home:FindFirstChild("Shelves", true)
+	list.CanvasPosition = require("@lune/roblox").Vector2.new(0, 700)
+	Mock.step(0.5)
+
+	local ticketed = table.clone(one)
+	ticketed.tickets, ticketed.tiers = 1, table.clone(one.tiers)
+	ticketed.tiers[3] = table.clone(one.tiers[3])
+	ticketed.tiers[3].ticket = true
+	window.draw(ticketed)
+	Mock.step(0.5)
+	check(home:FindFirstChild("Shelves", true) == list and list.CanvasPosition.Y == 700, "a ticket arriving leaves the page alone")
+	check(words(home)["1 TICKET"] and words(home)["USE TICKET"], "and the plate and the button both say it")
+
+	local function under(): number
+		return home:FindFirstChild("Shelves", true).CanvasPosition.Y - home:FindFirstChild("Section_Divine", true).Position.Y.Offset
+	end
+	local before = under()
+	local won = table.clone(ticketed)
+	won.toyBonus, won.dry = 0.12, { claw = 4 }
+	window.draw(won)
+	Mock.step(0.5)
+	check(home:FindFirstChild("Shelves", true) ~= list and math.abs(under() - before) <= 1, "a new toy builds the page again, in the same place")
+	local lucky = table.clone(won)
+	lucky.luck = { claw = { trait = 2, size = 1, rarity = true }, other = 2 }
+	window.draw(lucky)
+	Mock.step(0.5)
+	check(math.abs(under() - before) <= 1, "so does a potion")
+	home:Destroy()
+end
+
 -- everything that can be pointed at or tapped, on every page of every machine, has something to say
 do
 	local Tooltip = Mock.require(Arcade.client:FindFirstChild("Tooltip"))

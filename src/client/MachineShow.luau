@@ -20,7 +20,7 @@ export type Spec = {
 	color: Color3,
 	stage: number,
 	stages: number,
-	stats: { BookParts.Benefit }, -- three, and
+	stats: { BookParts.Benefit }, -- two or three, and
 	tips: { () -> TooltipCard.Tip? }, -- what each of them means, and last what the stages are
 }
 
@@ -36,7 +36,7 @@ function MachineShow.height(compact: boolean): number
 	return (if compact then LAYOUT.phone else LAYOUT.desktop).tall
 end
 
-function MachineShow.draw(parent: Frame, width: number, compact: boolean, spec: Spec)
+function MachineShow.draw(parent: Frame, width: number, compact: boolean, spec: Spec): ({ BookParts.Benefit }) -> ()
 	local L = if compact then LAYOUT.phone else LAYOUT.desktop
 	local color, faces, edge = spec.color, CardKit.faces(spec.color), L.block * 2
 	local plate = BookParts.panel({ Name = "MachineShow", Size = UDim2.fromScale(1, 1), Parent = parent }, color, CardKit.body(color), 0, L.block).root
@@ -82,11 +82,20 @@ function MachineShow.draw(parent: Frame, width: number, compact: boolean, spec: 
 		TextWrapped = false, TextColor3 = color:Lerp(C.text, 0.6), TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(spec.name), ZIndex = 4, Parent = plate })
 	Theme.outline(name, nil, 0.12)
 	local each = math.floor((room - (#spec.stats - 1) * L.gap) / #spec.stats)
-	for i, stat in spec.stats do
-		local tile = BookParts.benefit(plate, UDim2.fromOffset(left + (i - 1) * (each + L.gap), L.tall - L.pad - L.stat), each, L.stat, stat)
-		tile.ZIndex = 4
-		Tooltip.attach(tile, spec.tips[i], { tap = true })
+	local tiles: { Frame } = {}
+	local function state(stats: { BookParts.Benefit })
+		for i, stat in stats do
+			if tiles[i] then
+				tiles[i]:Destroy()
+			end
+			local tile = BookParts.benefit(plate, UDim2.fromOffset(left + (i - 1) * (each + L.gap), L.tall - L.pad - L.stat), each, L.stat, stat)
+			tile.ZIndex = 4
+			tiles[i] = tile
+			Tooltip.attach(tile, spec.tips[i], { tap = true })
+		end
 	end
+	state(spec.stats)
+	return state
 end
 
 return MachineShow
