@@ -326,39 +326,51 @@ def alarm_rooster():
 
 
 def mainspring_seahorse():
+    """Stands side on, so the long snout, the S of its body and the curled tail all show from the front."""
     v = toy("mainspring_seahorse", "Mainspring Seahorse")
-    v.use("neonmint", "aqua", "gemaqua", "rust", "neoncyan", "blush")
-    # winding barrel for a stand
-    gear(v, 15, 14, 3, 4, 8.4, "gold", "bronze", 12, axis="y")
-    v.cyl("y", 15, 14, 5, 5, 4.6, "teal").box(14, 5, 13, 15, 7, 16, "steel")
-    # tail: the mainspring itself, wound in a flat coil and worn in front
-    spiral = curve(lambda t: (14 + (1.0 + 6.4 * t) * math.cos(-1.0 + t * 2.75 * math.tau), 12.6 + (1.0 + 5.6 * t) * math.sin(-1.0 + t * 2.75 * math.tau), 10 + 3 * t * t), 90)
-    v.box(14, 6, 13, 15, 13, 14, "steel", only="")
-    rope(v, spiral, (0.8, 1.3), ("copper", "gold"), bands=22)
-    v.cyl("z", 14, 12.6, 8, 13, 1.7, "neonorange")
-    # an S of teal hoops rising out of the coil
-    rope(v, [spiral[-1], (20.6, 9, 16), (21.4, 14, 17.5), (18.5, 18.5, 17), (15, 21.6, 13.5)], (1.6, 2.9), ("teal", "teal", "gold"), bands=15)
-    rope(v, [(17.6, 11, 14.4), (18, 15, 14.4), (15.6, 18.6, 13)], (0.9, 1.3), ("honey", "ivory"), bands=8)
-    # fin: a fan of clock hands
+    v.use("neonmint", "gemaqua", "neoncyan", "blush")
+    # low winding barrel, and the post it is wound on
+    gear(v, 16, 14, 3, 3, 8.4, "gold", "bronze", 12, axis="y")
+    v.box(17, 4, 13, 18, 7, 14, "steel")
+    # tail: the mainspring, curling in on itself in front of the body
+    rope(v, [(18.6, 12, 14), (19.4, 9, 14), (17.6, 6.4, 13.6), (13.6, 5.2, 13), (9.4, 6, 12.6), (7.4, 9, 12.4), (9, 12, 12.2), (12, 12, 12), (13, 9.6, 12), (11, 8.8, 12)],
+         (2.4, 1.0), ("teal", "mint", "gold"), bands=24)
+    v.cyl("z", 10.8, 9, 11, 13, 1.2, "neonorange")
+    # body: a proud belly and an arched back, hooped in brass
+    rope(v, [(18.4, 12.4, 14), (16.4, 15, 14), (15.8, 17.6, 14)], (2.8, 4.6), ("teal",))
+    rope(v, [(15.8, 17.6, 14), (17.6, 20.4, 14), (18, 22, 14)], (4.6, 2.6), ("teal",))
+    for y in (12, 15, 18, 21):
+        v.box(8, y, 6, 23, y, 22, "gold", only="teal")
+    v.ell(12, 17, 14, 2.6, 4.2, 4.2, "ivory", only="teal")
+    # its works, turning in the side
+    gear(v, 16.5, 17, 8, 9, 2.8, "copper", "neonorange", 8)
+    gear(v, 16.5, 17, 18, 19, 2.8, "copper", "neonorange", 8)
+    # back fin: a fan of clock hands
     for k in range(5):
-        a = math.radians(-36 + 26 * k)
-        rope(v, [(22.6, 15, 18), (23 + 5.6 * math.cos(a), 15.4 + 5.6 * math.sin(a), 19)], (0.9, 0.8), ("bronze", "neoncyan", "neonyellow"))
-    # head: tall brass helm, long bugle snout
-    cut(v, 6, 21, 2, 23, 22, 18, (14, 12, 15, 13), "steel")
-    v.rbox(8, 23, 6, 21, 30, 15, "teal", r=2.8)
-    shade(v, "teal", None, "mint", box=(8, 23, 6, 21, 30, 15))
-    face(v, 9, 25, "neonorange", w=3, h=4)
-    v.box(14, 24, 2, 15, 25, 6, "gold").box(13, 23, 0, 16, 26, 1, "copper").box(14, 24, 0, 15, 25, 0, "ink").box(13, 23, 4, 16, 26, 4, "bronze")
-    for k, z in enumerate((7, 10, 13)):
-        v.box(14, 31, z, 15, 31, z + 1, "neonyellow").box(13, 30, z, 16, 30, z + 1, "gold")
-    gear(v, 26.5, 10.5, 6, 7, 2.6, "gold", "wine", axis="x", teeth=6)
-    gear(v, 26.5, 10.5, 22, 23, 2.6, "gold", "wine", axis="x", teeth=6)
+        a = math.radians(-40 + 24 * k)
+        rope(v, [(20.4, 16.4, 14), (20.6 + 6.4 * math.cos(a), 16.6 + 6.4 * math.sin(a), 14)], (0.9, 0.8), ("bronze", "neoncyan", "neonyellow"))
+    # head bowed on the arch of the neck
+    cut(v, 9, 22, 5, 24, 22, 22, (16, 13, 18, 14), "steel")
+    v.rbox(11, 23, 9, 20, 29, 18, "teal", r=2.8)
+    shade(v, "teal", None, "mint", box=(11, 23, 9, 20, 29, 18))
+    # the long bugle of a snout
+    rope(v, [(11.5, 25, 14), (4, 24, 14)], (1.9, 1.2), ("gold", "bronze", "gold", "gold"))
+    v.cyl("x", 24, 14, 1, 1, 1.9, "honey").cyl("x", 24, 14, 1, 1, 0.9, "ink")
+    # one great eye on each side, in a brass porthole
+    for z, step in ((8, -1), (19, 1)):
+        v.cyl("z", 15.5, 26, z, z, 2.9, "gold")
+        v.box(14, 25, z + step, 16, 27, z + step, "ink").box(14, 27, z + step, 14, 27, z + step, "white").box(14, 25, z + step, 16, 25, z + step, "neonorange")
+        v.box(18, 24, z, 19, 24, z, "blush", only="")
+    # coronet of gear teeth, running down the neck
+    for x, y in ((12, 30), (15, 30), (18, 30)):
+        v.box(x, y, 13, x + 1, y, 14, "gold").box(x, y + 1, 13, x + 1, y + 1, 14, "neonyellow")
+    v.box(21, 26, 13, 22, 27, 14, "gold").box(23, 26, 13, 23, 27, 14, "neonyellow")
     # brass weeds and bubbles of steam
-    rope(v, [(5, 3, 6), (4, 7, 6), (5.4, 11, 6.4), (4.6, 14, 6)], (1.0, 0.8), ("teal", "mint"), bands=8)
-    rope(v, [(25, 3, 20), (26, 7, 20), (24.8, 11, 20)], (1.0, 0.8), ("teal", "mint"), bands=6)
-    for a, b, h in ((7, 4, 4), (23, 5, 5), (4, 19, 4)):
+    rope(v, [(25, 3, 20), (26, 6, 20), (24.8, 9, 20)], (1.0, 0.8), ("teal", "mint"), bands=6)
+    rope(v, [(4, 3, 20), (3.4, 7, 20), (5, 11, 20), (4, 15, 20)], (1.0, 0.8), ("teal", "mint"), bands=8)
+    for a, b, h in ((25, 6, 5), (4, 5, 4)):
         v.box(a, 3, b, a, h - 1, b, "steel").box(a - 1, h, b - 1, a + 1, h + 2, b + 1, "neoncyan")
-    v.box(14, 3, 13, 16, 5, 15, "gemaqua")
+    v.box(16, 1, 12, 18, 3, 14, "gemaqua")
     return finish(v, "neonyellow", "mint", "honey")
 
 
