@@ -85,5 +85,11 @@
   {"path": "art/sounds/up_swirl_P1.ogg", "sha256": "5b4ad9d14106e5c49e144e397583cff414a989b8a0af2a5c2459eb65bf7b362a", "asset": 132342321590370, "type": "Audio", "moderation": "Reviewing"},
   {"path": "art/sounds/up_word_P1.ogg", "sha256": "617cb75c080cde737e4a034acce12ac6cf83bea0298be7fb08abe04feef4bbb6", "asset": 138554411540696, "type": "Audio", "moderation": "Reviewing"},
   {"path": "art/sounds/window_open_P1.ogg", "sha256": "13e4ff148e2d9cb6fca60a042abbfd05add84a4a6440440a30f2156722a87961", "asset": 104443937731160, "type": "Audio", "moderation": "Reviewing"},
-  {"path": "art/sounds/window_shut_P1.ogg", "sha256": "970c493d0b6839a1f5575d0beb3f7942d3c014a4c710c65b61cd1326ae12ff27", "asset": 105805098874427, "type": "Audio", "moderation": "Reviewing"}
+  {"path": "art/sounds/window_shut_P1.ogg", "sha256": "970c493d0b6839a1f5575d0beb3f7942d3c014a4c710c65b61cd1326ae12ff27", "asset": 105805098874427, "type": "Audio", "moderation": "Reviewing"},
+  {"path": "art/sky/day/test_nx.jpg", "sha256": "416ec9417f17e46753cff06cd50d16a12b331083dcb3bbbf736abd231c062736", "asset": 137558672756248, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/day/test_ny.jpg", "sha256": "1e3de792c89e56d43d59e89bc766b9928506448b604ecda0b753ca37c6d66c8f", "asset": 112093402958740, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/day/test_nz.jpg", "sha256": "99882abf024c320b7beb11802b484f87d568fb8fff124888b24bcf33ff52ad4a", "asset": 118089158941554, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/day/test_px.jpg", "sha256": "3e496b166b79a677bcbeadb0d64bb2521f0e78a8ffc358734050e0563a4f3a44", "asset": 101211488888544, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/day/test_py.jpg", "sha256": "46ba644444bbd2d3577f448d718e2994b017bd0592f205d0e6438b4b0566883a", "asset": 107944678436450, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/sky/day/test_pz.jpg", "sha256": "343bba87d0b85227872d24b0fd1469dd9a9e65feee39025a9ee1cf681ec972f3", "asset": 130296053826667, "type": "Image", "moderation": "Reviewing"}
 ]
