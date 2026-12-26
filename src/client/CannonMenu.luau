@@ -60,13 +60,13 @@ local KIND: OddsWindow.Kind = {
 			local times = rules.rows[row].traits
 			local lines = Odds.rowTraits(row, luck.trait)
 			table.insert(blocks, { title = if not times then `In the gold row at the {PLACES[row]}, always one` else `In the {PLACES[row]} row{if times > 1 then `, {times} times as often` else ""}`,
-				color = if not times then C.gold else C.pink, note = if times then `No trait: {OddsWindow.without(lines)}` else nil, lines = lines })
+				color = if not times then C.gold else C.pink, note = if times then `No trait: {OddsWindow.without(lines)}` else nil, lines = lines, icon = OddsWindow.traitIcon })
 		end
 		return blocks
 	end,
 	-- the faces of this player's own dice, which better dice change
-	cards = function(state)
-		return DiceOdds.cards(state, "cannon", "before the first ball",
+	dice = function(state)
+		return DiceOdds.page(state, "cannon", "before the first ball",
 			`Each gust adds {rules.gust} to the wind of every ball, up to {rules.wind}. A Short Fuse makes the power swing {math.round((1 / rules.fuse - 1) * 100)}% faster, a Big Ball reaches {math.round(rules.bigger / rules.reach * 100)}% further beside a toy, Slow Shelves take {math.round((1 - rules.slower) * 100)}% off the toys' speed, and an Extra Ball is one more shot, up to {rules.most.balls}.`)
 	end,
 	parts = function()

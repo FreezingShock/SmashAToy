@@ -56,7 +56,7 @@ The dice of all three toy machines and the workers: kinds, odds, bad to DIVINE r
 | `src/shared/DiceTextures.luau` | Uploaded surfaces, made by `art/dice/textures.py` (Blender) |
 | `src/shared/RollScenes.luau` | Pure: how the cubes move in each rare roll's scene |
 | `src/client/RollShow.luau` | Plays a scene |
-| `src/client/DiceOdds.luau` | The dice part of the three ODDS windows |
+| `src/client/DiceOdds.luau` | The DICE page of the three ODDS windows |
 | `tests/dice.luau` | Odds, buying, saves, every scene |
 | `tests/drop_dice.luau`, `tests/cannon_dice.luau` | Whole rounds with chosen rolls |
 | `src/shared/Landing.luau` | Pure: where a pick ends, in percent. New face: add it to `Landing.odds` |
