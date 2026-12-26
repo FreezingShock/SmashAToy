@@ -171,6 +171,7 @@ class Polish:
     core: Optional[Callable] = None  # Clean -> array, for a sound make.py has no recipe for
     style: Optional[str] = None  # the instrument for that; None: the version Nate picked
     trim: float = 0  # dB louder or softer than the sound was
+    loop: bool = False  # goes round without a seam, for the middle of a held sound: no tail, no fades
     bass: float = 0  # dB less below about 140 Hz in the core, for one that is too deep
 
 
@@ -231,11 +232,21 @@ def core(name):
         x = shelf(band(np.pad(x, (0, 800)), 30, 15000), *p.shelf)
         x = shelf(x, 140, -p.bass) * 10 ** (-p.bass / 20)
         under = p.under or under
-        _cores[name] = fall(rise(mix(x, fast(x, under[0]) * under[1]) if under else x, p.rise), 0.3)
+        x = mix(x, fast(x, under[0]) * under[1]) if under else x
+        _cores[name] = x if p.loop else fall(rise(x, p.rise), 0.3)
     return _cores[name]
 
 
 STEPS = ["Core", "+ Body", "+ Grain", "+ Tail"]
+
+
+def seamless(x, part=0.2):
+    """The end melts into the start, so it can go round."""
+    n = int(len(x) * part)
+    turn = np.linspace(0, np.pi / 2, n)
+    y = x[:len(x) - n].copy()
+    y[:n] = y[:n] * np.sin(turn) + x[len(x) - n:] * np.cos(turn)
+    return y
 
 
 def stack(name, take=0, steps=None):
@@ -246,11 +257,15 @@ def stack(name, take=0, steps=None):
         out.append((at, x, level / rms(x) * 10 ** (db / 20)))
     whole = mix(*out)
     tail = kit.tail(whole, *p.tail[1:])
-    full = mix(whole, tail * (level / rms(tail) * 10 ** (p.tail[0] / 20)))
+    full = whole if p.loop else mix(whole, tail * (level / rms(tail) * 10 ** (p.tail[0] / 20)))
     was = before(name)
     aim = loud(was) if was is not None else -15 + 20 * np.log10(GAME[name][0])
     y = full if steps is None or steps > len(out) else mix(*out[:steps])
+    if p.loop:
+        full = y = seamless(y[:len(c)])
     y = y * 10 ** ((aim - 0.8 + p.trim - loud(full)) / 20)
+    if p.loop:
+        return y
     return fall(y[:np.flatnonzero(np.abs(y) > np.abs(y).max() * 0.0008)[-1] + 1], 0.12)
 
 
