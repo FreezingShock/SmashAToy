@@ -5,6 +5,7 @@ Bodies are quieter and higher than the first hammer's, which Nate found a bit de
 import numpy as np
 from make import SR, TAU, band, mix, secs, swept
 from polish import Polish, rise
+from recipes.approved import climb
 
 
 # instruments of this area; `s` is the clean style that draws the core -----------------
@@ -148,40 +149,56 @@ RECIPES = {
 }
 
 
-def _settle(i): return 10 ** (-min(3.5, 0.6 * i) / 20)
-
-
 def combos():
     """Fists with their slam, nunchucks, the bat, the Marble Blaster, a bang, and the parts flying in."""
-    out = [(0.1, "weapon_out", 1, 1)]
+    out = [(0.1, "weapon_out", 1, 1), (2.15, "hit_fists", 1, 1), (2.15, "fist_slam", 1, 1), (2.75, "weapon_out", 1.1, 1), (5.05, "weapon_out", 0.9, 1)]
     for i in range(7):
         t = 0.35 + i * 0.25
-        out += [(t - 0.07, "punch_air", 1, _settle(i)), (t, "hit_fists", (1, 0.97, 1.03)[i % 3], _settle(i))]
-        if i % 4 == 1:
-            out.append((t + 0.1, "squeak", 1.05 + 0.02 * i, 1))
-        if i % 3 == 2:
-            out.append((t, "hit_toy", 0.85, 0.6 * _settle(i)))
-    out += [(2.15, "hit_fists", 1, 0.8), (2.15, "fist_slam", 1, 1), (2.75, "weapon_out", 1.1, 1)]
+        out += [(t - 0.07, "punch_air", 1, 1), (t, "hit_fists", (1, 0.97, 1.03)[i % 3], 1), (t + 0.1, "squeak", 1.05 + 0.02 * i, 1)]
+        out += [(t, "hit_toy", 0.85, 0.6)] if i % 3 == 2 else []
     for i in range(8):
         t = 3 + i * 0.25
-        if i % 2 == 0:
-            out.append((t - 0.1, "swing_light", (1, 1.06)[i % 4 // 2], _settle(i)))
-        out.append((t, "hit_nunchucks", (1, 1.03, 0.97)[i % 3], _settle(i)))
-        if i % 3 == 1:
-            out.append((t, "break_metal", 0.9, 0.6 * _settle(i)))
-        if i % 4 == 1:
-            out.append((t + 0.1, "squeak", 1.1 + 0.02 * i, 1))
-    out.append((5.05, "weapon_out", 0.9, 1))
+        out += [(t - 0.1, "swing_light", (1, 1.06, 0.95)[i % 3], 1), (t, "hit_nunchucks", (1, 1.03, 0.97)[i % 3], 1), (t + 0.1, "squeak", 1.1 + 0.02 * i, 1)]
+        out += [(t, "break_metal", 0.85, 0.6)] if i % 3 == 1 else []
     for i in range(3):
         t = 5.45 + i * 0.9
-        out += [(t - 0.16, "swing", 0.95, 1), (t, "bat_crack", (1, 0.97, 1.03)[i], 1), (t + 0.012, "break_metal", 0.97, 0.8)]
-    out.append((6.45, "squeak", 1.2, 1))
+        out += [(t - 0.16, "swing", 0.95, 1), (t, "bat_crack", (1, 0.97, 1.03)[i], 1), (t, "break_metal", 0.97, 1), (t + 0.1, "squeak", 1.3, 1)]
     for i in range(3):
         t = 8.1 + i * 0.7
-        out += [(t, "blaster_fire", (1, 1.03, 0.97)[i], 1), (t + 0.2, "break_glass", 0.97, 0.8)]
-        out += [(t + 0.2 + j * 0.09, "blaster_marble", 1 + j * 0.16, _settle(2 * j)) for j in range(3)]
-    out += [(10.4, "boom", 1, 1), (10.42, "hit_toy", 0.72, 0.9), (10.55, "break_glass", 0.9, 0.6)]
-    return out + [(11.1 + i * 0.11, "pickup", 0.9 * 2 ** (min(i + 1, 10) / 14), 10 ** (-min(4, 0.4 * i) / 20)) for i in range(12)]
+        out += [(t, "blaster_fire", (1, 1.03, 0.97)[i], 1), (t + 0.2, "break_glass", 0.97, 1), (t + 0.3, "squeak", 1.4, 1)]
+        out += [(t + 0.2 + j * 0.045, "blaster_marble", 1 + j * 0.08, 1) for j in range(5)]
+    out += [(10.4, "boom", 1, 1), (10.42, "break_glass", 0.72, 0.9)]
+    return out + [(11.1 + i * 0.05, "pickup", climb, 1) for i in range(26)]
 
 
-SCENES = {"combos": combos}
+# whole attacks, with the times their shots have in src/shared/Shots -------------------
+ATTACKS = {
+    "dynamite": [(0, "dynamite_throw", 1, 1), (0.38, "dynamite_stick", 1, 1), (0.45, "dynamite_fuse", 1, 1), (1.3, "boom", 1, 1)],
+    "anvil": [(0, "anvil_call", 1, 1), (0.28, "anvil_fall", 1, 1), (0.8, "anvil_land", 1, 1)],
+    "zapper": [(0, "zapper_charge", 1, 1), (0.35, "zapper_strike", 1, 1)] + [(0.4 + i * 0.05, "zapper_crawl", 1 + i * 0.05, 1) for i in range(12)],
+    "chompers": [(0, "chompers_wind", 1, 1)] + [(0.5 + i * 0.25, "chompers_bite", (0.95, 1.05, 1)[i % 3], 1) for i in range(5)] + [(1.75, "chompers_bite", 0.62, 1)],
+    "disc": [(0, "disc_throw", 1, 1)] + [(0.35 + i * 0.045, "disc_cut", 1 - i * 0.08, 1) for i in range(4)] + [(0.85, "disc_catch", 1, 1)],
+    "rocket": [(0, "rocket_launch", 1, 1), (0.6, "boom", 1, 1)],
+    "blackhole": [(0, "blackhole_throw", 1, 1), (0.32, "blackhole_hum", 1, 1), (1.36, "blackhole_snap", 1, 1)],
+    "nuke": [(0, "nuke_call", 1, 1), (0.2, "nuke_alarm", 1, 1), (1.4, "nuke_fall", 1, 1), (2.5, "nuke_boom", 1, 1)],
+}
+
+
+def after(t, events): return [(t + at, *rest) for at, *rest in events]
+
+
+def frenzy():
+    """The meter fills, a frenzy: every big weapon back to back, the toy bursts, its parts and Core, and the frenzy runs out."""
+    out = [(0.1, "meter_hot", 1, 1), (0.7, "news_frenzy", 1, 1)]
+    for t, name in ((1.4, "disc"), (2.3, "zapper"), (3.3, "dynamite"), (3.8, "anvil"), (5.2, "rocket"), (6.0, "blackhole")):
+        out += after(t, ATTACKS[name])
+    for t in (1.75, 2.65, 4.6, 5.8, 7.36):
+        out += [(t, "hit_toy", 0.85, 0.6), (t + 0.1, "squeak", 1.2, 1), (t + 0.3, "parts_land", 1, 1)]
+    out += [(t, "hit_hammer", 1, 1) for t in np.arange(1.5, 7.3, 0.55)] + [(t - 0.14, "swing", 1, 1) for t in np.arange(1.5, 7.3, 0.55)]
+    out += [(t, "pickup", climb, 1) for t in np.arange(2.8, 5.5, 0.05)]
+    out += [(7.7, "hit_toy", 0.72, 0.9), (7.7, "core", 1, 1), (7.72, "finish_boom", 1, 1), (8.4, "parts_land", 0.9, 1)]
+    out += [(9.6 + i * 0.05, "pickup", climb, 1) for i in range(40)] + [(11.7, "core_grab", 1, 1), (12.2, "parts_pile", 1, 1)]
+    return out + [(10 + i, "frenzy_tick", 1 + 0.06 * i, 1) for i in range(3)] + [(13, "frenzy_over", 1, 1)]
+
+
+SCENES = {"combos": combos, "frenzy": frenzy}
