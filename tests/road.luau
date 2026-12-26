@@ -59,6 +59,8 @@ local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
 Hud.open("progress")
 Mock.step(1)
 check(find("GoRebirth"), "the REBIRTH card can be pressed")
+local note = find("Station_Rebirth"):FindFirstChild("Note")
+check(string.find(note.Text, "^NEEDS "), "below the last claw the card says what rebirth still needs: " .. note.Text)
 find("GoRebirth").Activated:Fire()
 Mock.step(1)
 check(find("Rebirth") and find("GoRebirth") == nil, "it opens the rebirth window")
@@ -87,6 +89,8 @@ local wall = Mock.Instance.new("Part", Mock.workspace)
 wall.Size, wall.CFrame, wall.Anchored, wall.CanCollide = V.new(30, 30, 1), roblox.CFrame.new(at + V.new(0, 3, -6)), true, true
 local short = look()
 check(short > -6 and short < -1, `it stops this side of the wall: {short}`)
+wall.Transparency = 1 -- the sell booth's own solid part is unseen
+check(look() > -6, "an unseen part that stops a body stops the camera too")
 wall:Destroy()
 
 Arcade.done("road")

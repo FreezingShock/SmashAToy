@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Road = require(Shared:WaitForChild("Road"))
 
@@ -189,6 +190,9 @@ function RoadWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 		end
 		place(goal, math.floor(unit * 1.3), 0)
 		place(more, width - x, 0)
+		-- the bar is only the coins: a full one must not promise a rebirth the machine is not yet up to
+		goalNote.Text = if s.tier < Prestige.Tier then `NEEDS {string.upper(Rarity.Order[Prestige.Tier])}` else "+25% SALES"
+		goalNote.TextColor3 = if s.tier < Prestige.Tier then Theme.Faces.yellow[1] else C.text
 		goalName.Text = if road.rebirth.number > 1 then `REBIRTH {road.rebirth.number}` else "REBIRTH"
 		setGoal(road.rebirth.fill)
 		goalCount.Text = `{Road.short(road.rebirth.earned)} / {Road.short(road.rebirth.want)}`

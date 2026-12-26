@@ -84,8 +84,10 @@ local function clear(focus: Vector3, eye: Vector3, body: Instance): Vector3
 			break
 		end
 		local part = hit.Instance :: BasePart
-		-- glass, glows and small trim are looked past
-		if part.Transparency <= 0.25 and (part.CanCollide or math.max(part.Size.X, part.Size.Y, part.Size.Z) >= 4) then
+		-- glass, glows and small trim are looked past. A large part that stops a body is solid even unseen: the
+		-- sell booth's is, and the awning over it cannot be hit by a ray at all
+		local large = math.max(part.Size.X, part.Size.Y, part.Size.Z) >= 4
+		if (large and part.CanCollide) or (part.Transparency <= 0.25 and (large or part.CanCollide)) then
 			return focus + (eye - focus).Unit * math.max(2, (hit.Position - focus).Magnitude - 1)
 		end
 		table.insert(skip, part)
