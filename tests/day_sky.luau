@@ -40,8 +40,8 @@ for i = 1, 24 * 60 do
 end
 check(step < 0.02, `the sun moves smoothly all day, midnight too: {step}`)
 check(lightStep < 0.01, `so does the light: {lightStep}`)
-for hour, wanted in { [12.5] = { 1, 0 }, [0] = { 0, 1 }, [17] = { 0, 0 } } do
-	local day, night = DaySky.bodies(DaySky.sun(hour))
+for hour, wanted in { [12.5] = { 1, 0 }, [0] = { 0, 1 }, [17.5] = { 0, 0 } } do
+	local day, _, night = DaySky.sunlit(hour), DaySky.moon(hour)
 	check(day == wanted[1] and night == wanted[2], `at {hour} the sun shows {wanted[1]} and the moon {wanted[2]}`)
 end
 
@@ -57,7 +57,7 @@ local function rim(face: string, spot: any, turn: number): Vector3
 end
 local out, met = 0, 0
 for i = 0, 24 * 12 - 1 do
-	local toward = -DaySky.sun(i / 12)
+	local toward = -DaySky.sun(i / 12) -- a path over every face and edge
 	local faces = 0
 	for face, way in DaySky.Faces do
 		local spot = DaySky.onFace(face, toward, 2.4) -- the moon itself, without its glow
@@ -73,6 +73,21 @@ for i = 0, 24 * 12 - 1 do
 	end
 	check(faces >= 1, "the moon is always on a face")
 end
+local last: any, jump = nil, 0
+for i = 0, 24 * 60 do
+	local toward, much = DaySky.moon(i / 60)
+	if much > 0 then
+		local spot = DaySky.onFace("py", toward, DaySky.MoonDegrees)
+		check(math.max(math.abs(spot.x), math.abs(spot.y)) + spot.long / 2 < 0.5, "the moon and its glow stay on the top face, off its edges")
+		if last then
+			jump = math.max(jump, (toward - last).Magnitude)
+		end
+		last = toward
+	else
+		last = nil
+	end
+end
+check(jump < 0.01, `the moon moves smoothly, midnight too: {jump}`)
 check(met >= 24 * 12 and out < 0.06, `the moon is round everywhere: {out} degrees off`)
 check(DaySky.onFace("ny", V.new(0, 1, 0), 11) == nil, "and never on the face behind")
 local still = DaySky.light(0, 0)

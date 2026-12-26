@@ -1328,7 +1328,10 @@ local function randoms(quiet: boolean): any
 end
 local random, quietRandom = randoms(false), randoms(true)
 
-local function run(script: any)
+local run: (script: any) -> any
+
+-- what a script finds as its globals
+local function around(script: any): any
 	local env: { [string]: any } = {
 		game = game,
 		workspace = workspace,
@@ -1387,6 +1390,12 @@ local function run(script: any)
 	if script.Name == "ScreenLook" then
 		env.math = setmetatable({ random = dressing }, { __index = math })
 	end
+	return env
+end
+Mock.around = around
+
+function run(script: any): any
+	local env = around(script)
 	local source = sources[script]
 	assert(source, "no source for " .. script.Name)
 	if source:sub(1, 1) == "{" then

@@ -126,10 +126,16 @@ local function between(low: number, high: number, x: number): number
 	return t * t * (3 - 2 * t)
 end
 
--- How clearly each shows, 0 to 1: the sun, the moon. The sun stands high (client/DayNight), so it is gone before the
--- pictures turn to dusk
-function DaySky.bodies(sun: Vector3): (number, number)
-	return between(0.06, 0.25, sun.Y), between(-0.02, 0.12, -sun.Y)
+-- How clearly the sun shows, 0 to 1. It stands high (client/DayNight), so it is gone before the pictures turn to dusk
+function DaySky.sunlit(hour: number): number
+	return between(0.06, 0.25, DaySky.sun(hour).Y)
+end
+
+-- Toward the moon, and how clearly it shows. It crosses the top of the sky, where the skylights are, and stays clear of
+-- the edges between two faces: whatever sits on one shows a hairline (Studio, 2026-12-26)
+function DaySky.moon(hour: number): (Vector3, number)
+	local night = math.clamp((hour - 18) % 24 / 12, 0, 1) -- from six to six
+	return Vector3.new(0.6 - 1.2 * night, 1, 0.3).Unit, between(0, 0.12, night) * (1 - between(0.88, 1, night))
 end
 
 -- Light -------------------------------------------------------------------------

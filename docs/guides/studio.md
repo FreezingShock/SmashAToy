@@ -93,6 +93,8 @@ A Studio Play can "buy" finished items that have no id yet, and shows passes tha
 
 The map is built by code, so the edit view is empty without the preview plugin. Install it once: copy `tools/studio-preview/MapPreview.lua` into `%LOCALAPPDATA%\Roblox\Plugins` and restart Studio. Copy it again when it changes. It rebuilds two seconds after a synced change, is never saved or copied into Play, and the "Map preview" toolbar button hides it.
 
+The day and night sky in the edit view is a second plugin: `rojo build tools/studio-preview/sky.project.json --plugin SkyPreview.rbxm`, then Plugins > Day sky. Pick a time, drag the slider or run the whole day; closing the window takes it away. It leaves Lighting alone, so walls keep the edit view's light. A place without the sky's code uses the copies in the plugin, but its glass roof still hides the sky from inside.
+
 ## See every model
 
 With Play stopped, run in the command bar:

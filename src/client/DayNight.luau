@@ -57,6 +57,7 @@ type Layer = {
 type Body = { on: { [string]: { gui: SurfaceGui, label: ImageLabel } }, degrees: number, clear: number }
 
 local folder: Folder? = nil
+local place: Instance = Workspace -- where the cubes hang
 local parts: { BasePart } = {}
 local offsets: { CFrame } = {}
 local back: Layer, front: Layer
@@ -340,7 +341,8 @@ local function lower()
 	end
 end
 
-function DayNight.init()
+-- `world` and `screen` hold the cubes and the loading pixels: Studio's edit view (tools/studio-preview) has no player
+function DayNight.init(world: Instance?, screen: Instance?)
 	if not DaySky.enabled then
 		return
 	end
@@ -356,11 +358,13 @@ function DayNight.init()
 	front = cube("Front", HALF * INNER, 1, 1)
 	sun = body("Sun", LightLooks.Sun.picture, LightLooks.Sun.degrees, GLOW.sun)
 	moon = body("Moon", DaySky.picture("moon_glow") or "", DaySky.MoonDegrees, GLOW.moon)
-	home.Parent = Workspace
-	nursery.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
+	place = world or Workspace
+	home.Parent = place
+	nursery.Parent = screen or (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
 end
 
-function DayNight.update(dt: number)
+-- `hurry` makes a jump in time fade that much faster, for the same preview
+function DayNight.update(dt: number, hurry: number?)
 	if not folder or not (trying or DaySky.ready()) then
 		return
 	end
@@ -399,16 +403,16 @@ function DayNight.update(dt: number)
 		few = few or sluggish > SLUGGISH
 		local now, following, part = DaySky.at(hour, if few then DaySky.Fewer else DaySky.Times)
 		-- a test that runs the clock faster needs faster fades
-		turn(now.name, following.name, part, math.max(CATCH_UP, speed / DaySky.Length * 24 * 3) * math.min(dt, 0.1), dt)
+		turn(now.name, following.name, part, math.max(CATCH_UP * (hurry or 1), speed / DaySky.Length * 24 * 3) * math.min(dt, 0.1), dt)
 	end
 	follow()
 
-	-- the sun stands where the light comes from, all day; the moon goes across the night, opposite the pictures' sun
-	local path = DaySky.sun(hour)
-	local day, night = DaySky.bodies(path)
+	-- the sun stands where the light comes from, all day; the moon goes across the night
+	local day = DaySky.sunlit(hour)
+	local toMoon, night = DaySky.moon(hour)
 	local shown = if test then 0 else risen
 	show(sun, Lighting:GetSunDirection(), day * shown)
-	show(moon, -path, night * shown)
+	show(moon, toMoon, night * shown)
 	Atmosphere.sun(day * shown)
 end
 
@@ -427,7 +431,7 @@ function DayNight.try(what: any): any
 	end
 	local hour, speed = DaySky.read(Workspace)
 	if type(what) == "table" and what.cubes ~= nil then
-		folder.Parent = if what.cubes then Workspace else nil -- to see the real sky behind them
+		folder.Parent = if what.cubes then place else nil -- to see the real sky behind them
 	end
 	return { hour = hour, speed = speed, back = back.name, front = front.name, faded = alpha, open = open, hidden = hidden, fewer = few, ready = DaySky.ready() }
 end
