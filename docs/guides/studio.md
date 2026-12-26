@@ -44,7 +44,7 @@ return Kit.run({ { "preset", "late" }, { "toy", { trait = "galaxy", size = "colo
 return Kit.run({ { "autosmash", { tool = "nuke", seconds = 20 } }, { "wait", 20 }, { "report" } })
 -- Server: the money loop, played through
 return Kit.run({ { "preset", "fresh" }, { "advance", { toys = 20 } } })
--- Client: every window timed; or hold a camera, hide the HUD, then screen_capture
+-- Client (the server has no "windows"): every window timed; or hold a camera, hide the HUD, then screen_capture
 return Kit.run({ { "windows" } })
 return Kit.run({ { "hud", false }, { "shot", { view = "claw", cut = 20 } } })
 return Kit.run({ { "open", { name = "upgrades", tab = "weapons" } }, { "where", "upgrade" } })

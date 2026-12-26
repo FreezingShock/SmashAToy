@@ -135,12 +135,13 @@ local CORNERS = {
 -- A key cap hanging on a corner of a button. It shows for keys and, where there is a controller button, for
 -- a gamepad. With `press`, the keyboard key works the button too; without it the screen already listens.
 function Controls.badge(button: Ui.Button, what: string | Action,
-	opts: { press: (() -> ())?, corner: string?, scale: number?, size: number? }?)
+	opts: { press: (() -> ())?, corner: string?, inset: Vector2?, scale: number?, size: number? }?)
 	local action: Action = if type(what) == "string" then Controls.Actions[what] else what
 	local options = opts or {}
 	local corner = CORNERS[options.corner or "topLeft"]
+	local inset = options.inset or Vector2.new(6, 3) -- the cap's middle, in from that corner
 	local holder = Ui.clear({ Name = "Badge_Key", AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(corner.X, if corner.X == 0 then 6 else -6, corner.Y, if corner.Y == 0 then 3 else -3),
+		Position = UDim2.new(corner.X, if corner.X == 0 then inset.X else -inset.X, corner.Y, if corner.Y == 0 then inset.Y else -inset.Y),
 		Size = UDim2.fromOffset(0, 0), ZIndex = 20, Parent = button.body })
 	local cap = KeyCap.new({ parent = holder, text = action.key or action.pad or "", size = options.size or 34,
 		anchor = Vector2.new(0.5, 0.5), zIndex = 20, accent = Theme.Faces.violet[3], plain = true })
