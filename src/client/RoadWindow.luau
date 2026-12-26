@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Road = require(Shared:WaitForChild("Road"))
 
@@ -96,6 +97,12 @@ function RoadWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 	local goal = Ui.card({ Name = "Station_Rebirth", ZIndex = 2, Parent = page }, gold)
 	local star = picture(goal, "star", artSize + pick(8, 14), UDim.new(0.5, 0), stationHeight * 0.3)
 	local goalName = word(goal, "Rarity", math.floor(stationHeight * 0.55), pick(16, 28), nameSize, gold)
+	-- the card is the way to the rebirth window, which says what is missing or does it
+	local go = Ui.make("TextButton", { Name = "GoRebirth", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = goal })
+	go.Activated:Connect(function()
+		Ui.onPress()
+		actions.open("rebirth")
+	end)
 	local goalNote = word(goal, "Note", math.floor(stationHeight * 0.67), pick(14, 24), pick(13, 19))
 	goalNote.Text = "+25% SALES"
 	local goalHolder = Ui.clear({ Position = UDim2.new(0, pick(8, 12), 0, math.floor(stationHeight * 0.79)),
@@ -183,6 +190,9 @@ function RoadWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 		end
 		place(goal, math.floor(unit * 1.3), 0)
 		place(more, width - x, 0)
+		-- the bar is only the coins: a full one must not promise a rebirth the machine is not yet up to
+		goalNote.Text = if s.tier < Prestige.Tier then `NEEDS {string.upper(Rarity.Order[Prestige.Tier])}` else "+25% SALES"
+		goalNote.TextColor3 = if s.tier < Prestige.Tier then Theme.Faces.yellow[1] else C.text
 		goalName.Text = if road.rebirth.number > 1 then `REBIRTH {road.rebirth.number}` else "REBIRTH"
 		setGoal(road.rebirth.fill)
 		goalCount.Text = `{Road.short(road.rebirth.earned)} / {Road.short(road.rebirth.want)}`

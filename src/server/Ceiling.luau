@@ -91,7 +91,8 @@ end
 function Ceiling.low(container: Instance, at: CFrame, size: Vector3, near: number?)
 	local bottom = at.Position.Y - size.Y / 2
 	for _, part in container:GetDescendants() do
-		if part:IsA("BasePart") and part.Position.Y >= bottom then
+		-- what reaches the ground is a wall, however high its middle: the door wall is as tall as the lintel's box
+		if part:IsA("BasePart") and part.Position.Y >= bottom and part.Position.Y - part.Size.Y / 2 > 1 then
 			part.CanCollide, part.CanQuery = false, false
 			part:SetAttribute("RoofAt", at.Position)
 			part:SetAttribute("RoofSize", size)

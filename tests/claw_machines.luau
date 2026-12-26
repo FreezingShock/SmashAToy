@@ -176,8 +176,8 @@ camera.CFrame = CF.new(prompt.Parent.Position + V.new(0, 5, 0))
 
 -- close the title screen, whose camera tour comes first
 for _, d in player:FindFirstChild("PlayerGui"):GetDescendants() do
-	if d.ClassName == "TextLabel" and d.Text == "PLAY" then
-		d.Parent.Parent.Activated:Fire()
+	if d.Name == "Title_play" then
+		d.Activated:Fire()
 	end
 end
 Mock.step(1.5)

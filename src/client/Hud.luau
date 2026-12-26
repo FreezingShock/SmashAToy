@@ -442,7 +442,7 @@ function Hud.openMenu()
 			if choice == "changelog" then
 				send("seenNews")
 			end
-			Hud.open(if choice == "prizes" then "machine" else choice)
+			Hud.open(choice)
 		end
 	end)
 	menu = controls
@@ -453,7 +453,7 @@ function Hud.openMenu()
 		send("tour", index)
 	end)
 	if state then
-		controls.update(state, Panels.affordable(state), Book.waiting(state))
+		controls.update(state)
 	end
 	controls.select()
 	showHud()
@@ -618,7 +618,7 @@ local function paint(s: any)
 	rewardsBadge(if timed > 0 then tostring(timed) else nil)
 	Tips.setState(s, { buys = can, rewards = rewards })
 	if menu then
-		menu.update(s, can, rewards)
+		menu.update(s)
 	end
 	Hotbar.setState(s)
 	Tickets.setState(s)
@@ -784,6 +784,21 @@ end
 -- the lowest pixel of the toy's health bar and smash meter
 function Hud.barBottom(): number
 	return (layout.toy.top + layout.toy.height + layout.toy.meter) * scaler.Scale
+end
+
+-- the top pixel of the guide card with its strip or road, over the hotbar, and half how wide they are
+function Hud.floor(): (number, number)
+	local hint = layout.hint
+	local taken = (hint.bottom + hint.height + hint.strip) * scaler.Scale
+	-- by the window as it is now: `layout` is only made again when the play screen is rebuilt
+	local view = Workspace.CurrentCamera.ViewportSize
+	local floor, half = view.Y - taken, math.max(layout.bar.maxWidth, hint.width) * scaler.Scale / 2
+	local left, right, top = Quest.spot() -- what is really up: the road stands higher and wider than the card
+	if left then
+		local middle = view.X / 2
+		floor, half = math.min(floor, top), math.max(half, middle - left, right - middle)
+	end
+	return floor, half
 end
 
 -- how far down the screen is taken: `barBottom` while the health bar is up, else nothing
@@ -1078,9 +1093,14 @@ resize = function()
 	local small = size.Y < 500
 	local factor = if small then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
 	factor = math.clamp(factor, 0.5, 1.6)
+	-- A claw game keeps the layout it started with. Should the window change kind under it (a desktop dragged
+	-- phone small), that layout is shrunk until it fits, or GRAB ends up off the screen.
+	if busy then
+		factor = if compact then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
+		factor = math.clamp(factor, 0.3, 1.6)
+	end
 	scaler.Scale = factor
 	root.Size = UDim2.fromScale(1 / factor, 1 / factor)
-	-- not in the middle of a claw game, which keeps the layout it started with
 	if busy then
 		return
 	end

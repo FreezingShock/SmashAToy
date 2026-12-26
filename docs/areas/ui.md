@@ -17,34 +17,35 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - Anything new that a player can point at gets `Tooltip.attach`, with its words in `Tips.luau` ([how](../reference/tooltips.md)). Never build a second hover card.
 - A collection list is `BookPage` (side buttons, one scroll, title bars, cards dark until found); a pressed card opens `BookView` beside it, never a full page (Nate).
 - A line with a name and a number is a `StatRow`, in a card or a window; `StatRow.frame` is its empty frame.
-- Menus never wait on pictures (Nate): draw through `Icons`, `Art` or `Preload.cover`.
+- Menus never wait on pictures (Nate): use `Icons`, `Art` or `Preload.cover`.
 
 ## Lessons
 
-- Square pieces hide stepped corners: `BookParts.panel` redraws them over its insides; `BookParts.corners` for outsiders.
+- Square pieces hide stepped corners: `BookParts.panel` redraws over insides, `BookParts.corners` outsiders.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
 - Cameras: give back with `Sight.giveBack`, guard with `Lens` (raycasts miss stage looks).
-- Fade only what is on screen: tweening all of SHOP froze the closing frame.
+- Fade only what is on screen: all of SHOP froze the closing frame.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; on a page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
-- A mock player has 0 coins: the title stays slim until a suite sells something.
-- Tests press title buttons by name (`Title_book`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
-- Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
+- A mock player has 0 coins: the title stays slim until a sale.
+- Title tests read only the first button of a name, so each needs its own (`Title_gear`).
+- Tests press title buttons by name (`Title_shop`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
+- Never key UI state by Instance in a weak table: Roblox drops unheld frames (the mock cannot show it).
 - Never `AutomaticSize` a frame whose scale-sized child reaches past it (drawn rims): it grows for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`).
 - A label over a drawn frame needs room: rims reach 3 px past a card, 12 past a cabinet (8 on phones).
 - An `Anim.tile` body is white until you set its transparency.
 - Grey art times yellow turns olive: leave the face clear over a `Theme.Faces` gradient.
 - New icons never go on an uploaded sheet: they would count as ready and draw blank.
-- Draw a long list's 3D pictures as they near, two a frame (`BookPage`).
+- A long list draws 3D pictures as they near, two a frame (`BookPage`).
 
 ## Changelog
 
-From git history: players read PR titles. [Versions](../reference/changelog.md).
+From git history: PR titles are read. [Versions](../reference/changelog.md).
 
 ## Gaps
 
-- `icons_9.png` is uploaded, not yet seen drawing.
+- `icons_9.png`: uploaded, not seen drawing.
 - `Icons.luau` keeps uploaded icons' art.
-- No pets page in the book until pets exist.
+- No pets page until pets exist.
 
 ## Files
 

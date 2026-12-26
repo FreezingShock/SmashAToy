@@ -153,7 +153,7 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 
 	-- the page buttons ------------------------------------------------------------------------------------
 	local tabs: { [string]: Ui.Button } = {}
-	local tabWide, tabGap = if compact then 78 else 94, if compact then 5 else 7
+	local tabWide, tabGap = if compact then 75 else 88, if compact then 5 else 7 -- narrow enough to stay off the coin count
 	local timedBadge: (string?) -> ()
 	local dailyBadge: (string?) -> ()
 	for i, info in PAGES do

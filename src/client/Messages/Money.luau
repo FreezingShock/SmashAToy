@@ -3,6 +3,8 @@ local Client = script.Parent.Parent
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CoinFlight = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CoinFlight"))
 
+local InstantSell = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("InstantSell"))
+
 local Fx = require(Client.Fx)
 local Deals = require(Client.Deals)
 local Hud = require(Client.Hud)
@@ -13,7 +15,9 @@ local Weapons = require(Client.Weapons)
 
 return {
 	sold = function(data)
-		Hud.banner({ kind = "sold", amount = data.coins, sub = "for your parts" })
+		local left = data.left -- free instant sales still to come, when this was one
+		Hud.banner({ kind = "sold", amount = data.coins, sub = if left then InstantSell.said(left) else "for your parts",
+			note = if not left then nil elseif left == 0 then "SOLD! LAST FREE ONE" else `SOLD! {left} FREE LEFT` })
 		local size = CoinFlight.size(data.coins, data.full)
 		Hud.sale(data.coins, data.total, size, SaleShow.play(data.at, size))
 		Deals.sold(data.first == true)

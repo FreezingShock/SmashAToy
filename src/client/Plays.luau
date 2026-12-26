@@ -132,6 +132,7 @@ end
 local function board(spot: Spot): (BillboardGui, TextLabel)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "PlaysLeft"
+	gui.ResetOnSpawn = false -- it lives in PlayerGui: a death would destroy it, and draw() would fail every frame
 	gui.Size, gui.MaxDistance, gui.LightInfluence = UDim2.fromScale(2.6, 1.05), NEAR, 0
 	local label = Instance.new("TextLabel")
 	label.Size, label.BackgroundTransparency = UDim2.fromScale(1, 1), 1

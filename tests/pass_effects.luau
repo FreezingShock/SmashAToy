@@ -27,6 +27,7 @@ local PROMISES = {
 	unlimited_bag = "No limit. A bag that never fills up",
 	rainbow_claw = "Rainbow claw that changes color as it moves",
 	roll_anywhere = "Play anywhere on all your machines", -- measured in tests/roll_anywhere
+	sell_instantly = "Auto sell when you walk up", -- measured in tests/instant_sell
 }
 -- as the shop writes it: the amounts, then the words after them
 local DealFacts = shared("DealFacts")
@@ -44,7 +45,7 @@ for _, pass in Store.Passes do
 		check(PROMISES[pass.id] == promise(pass), `{pass.id} now says "{promise(pass)}": measure that here, then write it down`)
 	end
 end
-check(sold == 9, "nine passes promise something")
+check(sold == 10, "ten passes promise something")
 
 local owned = {}
 for _, tool in Tools.List do

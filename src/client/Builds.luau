@@ -626,7 +626,11 @@ local function add(thing: Builds.Build, plot: Instance, frame: CFrame, wait: num
 	local button = BuildButton.new(home(), thing.cap)
 	local marks = outline(plot, thing.id, frame)
 	Unbuilt.mark(plot, thing.id, #marks > 0)
-	gui.Adornee = button.model:FindFirstChild("Collar") :: any
+	-- the billboard hangs on a part of its own that stands upright. A world offset is applied along the
+	-- adornee's own axes (seen in Studio), and the button's collar lies on its side: a lift went sideways
+	local hook = Ui.make("Part", { Name = "SignHook", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false,
+		CastShadow = false, Transparency = 1, Size = Vector3.one * 0.2, CFrame = at, Parent = home() }) :: BasePart
+	gui.Adornee = hook
 	playerGui = playerGui or Players.LocalPlayer:WaitForChild("PlayerGui")
 	gui.Parent = playerGui :: Instance
 	local inner = Ui.clear({ Name = "Card", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(BuildSign.Wide, TALL), Parent = gui })
@@ -640,6 +644,10 @@ local function remove(id: string)
 	local pad = pads[id]
 	pads[id] = nil
 	pad.button.destroy()
+	local hook = pad.gui.Adornee
+	if hook then
+		hook:Destroy()
+	end
 	pad.gui:Destroy()
 	if not pad.bought then
 		Unbuilt.mark(pad.plot, id, false) -- a bought one is about to stand there
@@ -752,6 +760,12 @@ local function stepSell(now: number, body: Vector3?)
 	end
 end
 
+-- where its billboard is drawn from: the part it hangs on, not where the button was planned
+local function anchorOf(pad: Pad): Vector3
+	local on = pad.gui.Adornee :: BasePart?
+	return (if on then on.Position else pad.at.Position) + Vector3.new(0, pad.lift, 0)
+end
+
 local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Vector3?, covered: boolean, phone: number, step: number)
 	local age = now - pad.due
 	if age < 0 then
@@ -786,6 +800,10 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 		pad.stood = on
 	end
 	pad.button.pose(pad.at, press, size)
+	local hook, collar = pad.gui.Adornee :: BasePart?, pad.button.model:FindFirstChild("Collar") :: BasePart?
+	if hook and collar then
+		hook.CFrame = CFrame.new(collar.Position) -- the button sinks and grows under it
+	end
 	local view = pad.view
 	if view then
 		pad.button.paint(view.face, if bought or (on and view.state ~= "short") then press else press * 0.5, if view.state == "ready" or view.state == "free" or view.state == "vip" then 1 else 0.3, now)
@@ -820,10 +838,13 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 	local leave = if bought then 1 - smooth((now - bought - T.open - 0.5) / 0.4) else 1
 	-- smaller the farther off, but never too small to read
 	local scale = math.clamp(math.sqrt(REF / math.max(1, far)), SMALLEST, 1) * phone
-	if Hud.nearPad() then
-		-- the toy's health bar is up there: small enough to stay under it
-		local spot = Workspace.CurrentCamera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
-		local room = spot.Y - Hud.barBottom() - 6
+	-- the toy's health bar is up there, and the guide card or road down there: small enough to fit between
+	local camera = Workspace.CurrentCamera
+	local spot = camera:WorldToViewportPoint(anchorOf(pad))
+	local floor, halfHud = Hud.floor()
+	local lifted = spot.Y > floor and math.abs(spot.X - camera.ViewportSize.X / 2) < halfHud + BuildSign.Wide * scale / 2
+	if Hud.nearPad() or lifted then
+		local room = (if lifted then floor else spot.Y) - (if Hud.nearPad() then Hud.barBottom() else 0) - 14
 		scale = math.max(math.min(scale, room / sign.height), scale * 0.5)
 	end
 	pad.size = scale
@@ -862,15 +883,22 @@ local function stack()
 		return a.far < b.far
 	end)
 	local ceiling = if Hud.nearPad() then Hud.barBottom() else 0
+	-- a billboard is drawn under the screen's own buttons, so it keeps over the hotbar and guide card
+	local floor, halfHud = Hud.floor()
+	local view = camera.ViewportSize
 	local taken: { Box } = {}
 	for _, pad in order do
-		local spot = camera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
+		local spot = camera:WorldToViewportPoint(anchorOf(pad))
 		if spot.Z <= 0 then
 			continue
 		end
 		local size = pad.size
 		local half, tall = BuildSign.Wide * size / 2 + 4, (pad.sign :: BuildSign.Sign).height * size + 6
 		local foot = spot.Y
+		-- (also with its foot off the bottom, as long as any of it would be on the screen)
+		if foot > floor and foot - tall < view.Y and math.abs(spot.X - view.X / 2) < halfHud + half then
+			foot = math.min(foot, math.max(floor, ceiling + tall + 8))
+		end
 		for _ = 1, #taken do -- moved clear of one, it may touch the next
 			for _, one in taken do
 				if spot.X - half < one.right and spot.X + half > one.left and foot > one.top and foot - tall < one.foot then

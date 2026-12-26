@@ -1,5 +1,7 @@
 -- The Robux shop, joined to saves and the room. Purchases themselves are in Checkout.luau.
 
+local InstantSell = require(game:GetService("ReplicatedStorage").Shared.InstantSell)
+
 local Server = script.Parent.Parent
 local Checkout = require(Server.Checkout)
 local Gear = require(Server.Gear)
@@ -21,9 +23,10 @@ handlers.buyRobux = function(session, id)
 	end
 end
 
--- ROLL ANYWHERE has had its turn on the whole screen: from now on it comes as the small card
+-- A pass has had its one turn on the whole screen. ROLL ANYWHERE comes as the small card from now on, Sell
+-- Instantly never again.
 handlers.sawDeal = function(session, id)
-	if id == "roll_anywhere" then
+	if id == "roll_anywhere" or id == InstantSell.Pass then
 		session.data.offered[id] = true
 	end
 end

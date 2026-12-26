@@ -514,6 +514,9 @@ function Checkout.join(session: any)
 			if has == "owned" or has == "trial" then
 				session.passes[item.id] = true
 				session.trials[item.id] = if has == "trial" then true else nil
+			elseif not has then
+				session.unsure = session.unsure or {}
+				session.unsure[item.id] = true
 			end
 		end
 	end

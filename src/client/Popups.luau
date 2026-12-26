@@ -48,7 +48,7 @@ type Notice = {
 	width: number, wide: number, left: number, -- the ticket's, what its words need, and where they start
 }
 type Banner = {
-	id: string, root: Frame, sign: Frame, words: Frame, medal: Frame, main: TextLabel, amount: number?, token: number, seconds: number, level: number, fixed: boolean?,
+	id: string, root: Frame, sign: Frame, words: Frame, medal: Frame, main: TextLabel, sub: TextLabel, amount: number?, token: number, seconds: number, level: number, fixed: boolean?,
 }
 
 local layer: Frame? = nil
@@ -564,6 +564,9 @@ function Popups.banner(data: Message)
 	-- another sale while the last is still up adds to it
 	if current and current.id == id and kind.sum and current.amount and data.amount then
 		current.amount += data.amount
+		if data.note then
+			current.sub.Text = data.note
+		end
 		Anim.count(current.main, current.amount :: number, plus(kind))
 		Anim.punch(current.main, 1.25)
 		Anim.punch(current.medal, 1.2)
@@ -601,7 +604,7 @@ function Popups.banner(data: Message)
 	-- the sign is as wide as its words, never under two thirds of its full width
 	do
 		local words = if data.amount
-			then coin + 6 + wide(plus(kind)(data.amount), Ui.valueSize(numberSize), 0.45)
+			then math.max(coin + 6 + wide(plus(kind)(data.amount), Ui.valueSize(numberSize), 0.45), wide(data.note or "", kicker + 2, 0.5))
 			else math.max(wide(data.text or kind.label, room * 0.66, 0.56), wide(data.sub or "", room * 0.36, 0.5))
 		width = math.clamp(math.floor(height * 0.42 + height * 0.58) + words + height, math.floor(width * 0.66), width)
 	end
@@ -658,7 +661,7 @@ function Popups.banner(data: Message)
 	if data.amount then
 		-- the word on top, then the coin with the amount beside it
 		sub = Ui.text({ Name = "Sub", Size = UDim2.new(1, 0, 0, kicker + 2), FontFace = Theme.Fonts.button, TextScaled = true, TextWrapped = false,
-			Text = kind.label .. "!", Parent = words })
+			Text = data.note or kind.label .. "!", Parent = words })
 		Ui.make("UITextSizeConstraint", { MaxTextSize = kicker + 2, Parent = sub })
 		local line = Ui.clear({ Name = "Sum", Position = UDim2.fromOffset(0, kicker), Size = UDim2.new(1, 0, 0, room - kicker), Parent = words })
 		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
@@ -698,7 +701,7 @@ function Popups.banner(data: Message)
 		end
 	end
 
-	local one: Banner = { id = id, root = root, sign = sign, words = words, medal = medal, main = main, amount = data.amount, token = 0, fixed = fixed == true,
+	local one: Banner = { id = id, root = root, sign = sign, words = words, medal = medal, main = main, sub = sub, amount = data.amount, token = 0, fixed = fixed == true,
 		seconds = seconds, level = level }
 	banner = one
 	if Anim.reduced() then
