@@ -9,7 +9,7 @@ The people of the arcade: buyers, shopkeepers, talkers, and their conversations.
 ## Rules
 
 - One rig builder (`AvatarRig`) for everyone; one cast of talkers (`Cast`). Never make a second.
-- Every character is the workers' avatar (`AvatarRig`) in Roblox-made catalog clothes, hair and hats (Nate), named in a `look` in `Cast`; creator 1 only, no uploads.
+- Every character is the workers' avatar (`AvatarRig`) in Roblox-made catalog clothes, hair and hats (Nate), named in a `look` in `Cast`; creator 1 only, no uploads; the one exception is winter coats, sweaters and boot trousers, player-made catalog clothing with no logos, words or borrowed characters (Nate asked for more; Roblox makes hardly any).
 - Everyone dresses for winter while `Winter.dressed()`: the cast's `snow` outfit, and for workers a scarf (and a cap for bare heads) from `SNOW` in `WorkerLooks`. `Winter.outfits = false` puts the usual clothes back (Nate asked for the switch). A new character or kind needs both.
 - Penny, Rusty, Max and Tilly each have one prompt card, F talk over E sell or browse, wearing a job label (Nate). Their Talk prompt sits on the other prompt's point, not on them.
 - A new conversation is data only: a tree in `Dialogue.luau` under the character's `Cast` id, at most three answers a node.
@@ -17,6 +17,7 @@ The people of the arcade: buyers, shopkeepers, talkers, and their conversations.
 ## Lessons
 
 - Roblox's winter scarves ride up over chins and beards, and its wide winter wizard hat hid Nova's eyes (seen in Studio). `drop` in a `look` wears a neck item lower.
+- Player-made clothing hides watermarks, badges and prints on sleeves and sides: open its whole template before using it. The template is the picture uploaded just before the shirt (its thumbnail is 420x401); check that it is that shirt's.
 - Give the limbs Roblox's attachments (`AvatarRig` copies them): on the server Roblox welds accessories again by them, and without them a backpack covered the face in Studio.
 - R6 joints have turned frames: write a pose along the parent's axes and apply it as `Actors` does, never `C0 * turn`.
 - A `Humanoid` makes Torso and Head solid again in Studio whatever `CanCollide` says: walk-through characters need the `Extras` collision group. The mock does not do this.

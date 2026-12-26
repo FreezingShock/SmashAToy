@@ -95,7 +95,7 @@ SoundMix.Gaps = {
 local RING = 0.3 -- seconds a sound counts as ringing, however long its tail
 local HUSH = 1 -- seconds the small ones stay down after a big one
 local SOFTER = 0.7 -- one more than there is room for
-local CROWD = 4 -- sounds of any kind ringing: from here on, what may be left out is
+local CROWD = 3 -- sounds of any kind ringing: from here on, what may be left out is
 local SAME = 2 -- of one sound at once
 local REST = 0.9 -- seconds of quiet after which a sound is fresh again
 

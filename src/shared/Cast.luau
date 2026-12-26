@@ -6,7 +6,7 @@
 --                                        -- it faces the CFrame's LookVector
 --
 -- Only the HumanoidRootPart is anchored: move a character by setting its CFrame (see Cast.rootAt).
--- Every catalog item here was made by Roblox itself and is older hair and hats: hair made after about
+-- Every catalog item here but the winter clothes was made by Roblox itself and is older hair and hats: hair made after about
 -- 2020 is not drawn on an R6 head.
 local AvatarRig = require(script.Parent.AvatarRig)
 local Winter = require(script.Parent.Winter)
@@ -68,7 +68,9 @@ export type Character = {
 	snowTall: number?, -- `tall` under the winter hat
 }
 
--- Roblox-made winter scarves (neck) and hats, and the jackets and long trousers under them
+-- Roblox-made winter scarves (neck) and hats. The coats, sweaters and boot trousers under them are
+-- players' classic clothing from the catalog, because Roblox makes hardly any: each was looked at for
+-- logos, words and other people's characters.
 local SCARF = { crimson = 99860652, purple = 323420663, orange = 1149617482, frost = 562257932, red = 1149615697, plaid = 57781259 }
 
 Cast.List = {
@@ -76,49 +78,49 @@ Cast.List = {
 	penny = { name = "Penny", title = "Parts buyer", job = "parts_buyer", role = "buyer", color = LIME, icon = "coin",
 		look = outfit({ skin = SKIN.warm, torso = rgb(40, 100, 60), arms = rgb(40, 100, 60), legs = NAVY,
 			shirt = 382538059, pants = 382537569, face = FACE.smile, hat = 115301502, hair = 25308317 }),
-		snow = outfit({ skin = SKIN.warm, torso = rgb(225, 235, 250), arms = rgb(110, 153, 202), legs = INK,
-			shirt = 398633584, pants = 382537569, face = FACE.smile, hat = 67250836, hair = 25308317, neck = SCARF.crimson }) },
+		snow = outfit({ skin = SKIN.warm, torso = rgb(225, 235, 250), legs = INK,
+			shirt = 137005415355416, pants = 5066706459, face = FACE.smile, hat = 67250836, hair = 25308317, neck = SCARF.crimson }) },
 	-- beanie, goggles, moustache, denim jacket
 	rusty = { name = "Rusty", title = "Scrap dealer", job = "scrap_dealer", role = "buyer", color = ORANGE, icon = "scrap",
 		look = outfit({ skin = SKIN.tan, torso = ORANGE, arms = ORANGE, legs = BROWN,
 			shirt = 144076436, pants = 144076760, face = FACE.man, hat = 100930416, faceWear = { 81708919, 987022351 } }),
-		snow = outfit({ skin = SKIN.tan, torso = INK, arms = INK, legs = BROWN,
-			shirt = 144076358, pants = 144076760, face = FACE.man, hat = 63689493, faceWear = { 81708919, 987022351 },
+		snow = outfit({ skin = SKIN.tan, torso = INK, legs = BROWN,
+			shirt = 98321380313725, pants = 9447137660, face = FACE.man, hat = 63689493, faceWear = { 81708919, 987022351 },
 			neck = SCARF.orange }) },
 	-- builder's hard hat, big beard, leather jacket
 	keeper_tools = { name = "Max", title = "Tool shop", job = "tool_shop", role = "keeper", color = RED, icon = "hammer",
 		look = outfit({ skin = SKIN.deep, torso = RED, arms = RED, legs = INK,
 			shirt = 382538295, pants = 129458426, face = FACE.grin, hat = 17408283, faceWear = { 158066137 } }),
-		snow = outfit({ skin = SKIN.deep, torso = RED, arms = RED, legs = INK,
-			shirt = 382538295, pants = 129458426, face = FACE.grin, hat = 1098277, faceWear = { 158066137 }, neck = SCARF.plaid, drop = 0.45 }), snowTall = 0.6 },
+		snow = outfit({ skin = SKIN.deep, torso = RED, legs = INK,
+			shirt = 144680237, pants = 102902849871463, face = FACE.grin, hat = 1098277, faceWear = { 158066137 }, neck = SCARF.plaid, drop = 0.45 }), snowTall = 0.6 },
 	-- pink pigtails, backpack, purple and teal top
 	keeper_bags = { name = "Tilly", title = "Bag shop", job = "bag_shop", role = "keeper", color = CYAN, icon = "bag",
 		look = outfit({ skin = SKIN.light, torso = CYAN, legs = VIOLET,
 			shirt = 4047886060, pants = 398634487, face = FACE.glee, hair = 321357970, back = 1744222336 }),
 		snow = outfit({ skin = SKIN.light, torso = CYAN, legs = VIOLET,
-			shirt = 398634295, pants = 398634487, face = FACE.glee, hat = 105345331, hair = 321357970, back = 1744222336,
+			shirt = 6225439637, pants = 6309235634, face = FACE.glee, hat = 105345331, hair = 321357970, back = 1744222336,
 			neck = SCARF.frost, drop = 0.35 }) },
 	-- red spikes, pink headphones, shorts and a guide's pack
 	pip = { name = "Pip", title = "Arcade guide", role = "talker", color = PINK, icon = "map",
 		look = outfit({ skin = SKIN.light, torso = PINK, legs = SKIN.light,
 			shirt = 4047884939, pants = 382537806, face = FACE.freckles, hair = 376806770, hat = 64038980, back = 2042023834 }),
-		snow = outfit({ skin = SKIN.light, torso = PINK, arms = PINK, legs = INK,
-			shirt = 398633584, pants = 398633812, face = FACE.freckles, hair = 376806770, hat = 101081303, back = 2042023834,
+		snow = outfit({ skin = SKIN.light, torso = PINK, legs = INK,
+			shirt = 113929275703678, pants = 2943649019, face = FACE.freckles, hair = 376806770, hat = 101081303, back = 2042023834,
 			neck = SCARF.red }) },
 	-- wizard hat, wild grey hair, purple glasses and bow tie
 	nova = { name = "Professor Nova", title = "Toy collector", role = "talker", color = VIOLET, icon = "book", tall = 0.9,
 		look = outfit({ skin = SKIN.warm, torso = VIOLET, arms = VIOLET, legs = INK,
 			shirt = 398634295, pants = 129459077, face = FACE.smile, hat = 461493088, hair = 2316755277, faceWear = { 22151904 },
 			neck = 56856817 }),
-		snow = outfit({ skin = SKIN.warm, torso = VIOLET, arms = VIOLET, legs = INK,
-			shirt = 398634295, pants = 129459077, face = FACE.smile, hat = 461493088, hair = 2316755277, faceWear = { 22151904 },
+		snow = outfit({ skin = SKIN.warm, torso = VIOLET, legs = INK,
+			shirt = 8050996414, pants = 1088738758, face = FACE.smile, hat = 461493088, hair = 2316755277, faceWear = { 22151904 },
 			neck = SCARF.purple, drop = 0.35 }) },
 	-- bald, long white beard, old glasses
 	gus = { name = "Old Gus", title = "Retired champion", role = "talker", color = GOLD, icon = "trophy",
 		look = outfit({ skin = SKIN.tan, torso = WHITE, arms = WHITE, legs = rgb(120, 126, 148),
 			shirt = 398635081, pants = 382537950, face = FACE.chill, faceWear = { 461493477, 11884330 } }),
-		snow = outfit({ skin = SKIN.tan, torso = WHITE, arms = WHITE, legs = rgb(120, 126, 148),
-			shirt = 144076436, pants = 129459077, face = FACE.chill, hat = 105354517, faceWear = { 461493477, 11884330 },
+		snow = outfit({ skin = SKIN.tan, torso = WHITE, legs = rgb(120, 126, 148),
+			shirt = 5998073553, pants = 335133628, face = FACE.chill, hat = 105354517, faceWear = { 461493477, 11884330 },
 			neck = SCARF.crimson }), snowTall = 0.4 },
 } :: { [string]: Character }
 
