@@ -1,12 +1,33 @@
 --!strict
--- Pure: Sell Instantly. Walking up to a sell stand sells the bag, with no press. Everyone gets a few of these sales
+-- Pure: Sell Instantly. Stepping into the green area before a sell stand sells the bag, with no press. Everyone gets a few of these sales
 -- for free, then it is a pass (Store, "sell_instantly"). The server decides (server/InstantSell).
 local InstantSell = {}
 
 InstantSell.Pass = "sell_instantly"
 InstantSell.Free = 10 -- sales that try it out, one time ever (Nate)
-InstantSell.Reach = 9 -- studs from the stand's prompt, as far as the prompt itself reaches
-InstantSell.Leave = 12 -- this far away again before the next walk up sells
+InstantSell.Leave = 3 -- studs outside the area again before the next step in sells; the counter is nearer than that
+
+-- The area, from the stand's prompt: what the server sells in is what client/SellArea draws (Nate: the outline "is
+-- there to show where the radius is"). `out` is studs from the prompt to its middle, the way the stand faces; `wide`
+-- and `deep` are half its sides, to the outer edge of the light.
+export type Area = { out: number, wide: number, deep: number }
+InstantSell.Areas = {
+	SellPoint = { out = 4.05, wide = 5.6, deep = 3.25 }, -- the counter in an Arcade: its edge meets the carpet's
+	CartPoint = { out = -1.95, wide = 4.2, deep = 2.1 }, -- Rusty's cart, whose front is its -Z
+} :: { [string]: Area }
+local HIGH = 12 -- studs over the floor that still count, for a jump
+
+-- the area's middle on the floor, for the frame of the prompt's part
+function InstantSell.place(point: CFrame, area: Area): CFrame
+	local flat = point * CFrame.new(0, 0, area.out)
+	return CFrame.new(0, -flat.Position.Y, 0) * flat
+end
+
+-- whether someone at `at` stands in it, or within `spare` studs of it
+function InstantSell.inside(place: CFrame, area: Area, at: Vector3, spare: number?): boolean
+	local off, more = place:PointToObjectSpace(at), spare or 0
+	return math.abs(off.X) <= area.wide + more and math.abs(off.Z) <= area.deep + more and off.Y > -2 and off.Y < HIGH
+end
 
 export type View = {
 	on: boolean, -- walking up sells now

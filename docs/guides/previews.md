@@ -33,6 +33,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Chat:** `lune run tools/ui-preview/chat /tmp/chat.json`, then `render.mjs`: playing, closed, CHAT, NEWS, typing; desktop, tablet, phone, and with voice chat's buttons.
 - `lune run tools/ui-preview/popdeals <out folder>` draws and films the pop-up deals.
 - `lune run tools/ui-preview/shop_plan <out.json>` draws the shop, item pages, USE buttons (`burger_frog plus`: Roblox Plus).
+- **The glowing sell area:** `lune run tools/ui-preview/sell_area <out>`, then `world.mjs <out>/<name>.json <out>/<name>` for `on`, `off` and `stage2` to `stage5`. `Write.beams` in a world.json draws plain Beams.
 - **The sell stand's sign:** `lune run tools/ui-preview/sell_sign <out> [phone]`, `world.mjs` on its `world.json`, then `render.mjs <out>/ui.json <out>/ui "" <out> 1`: far, closer, unrolling, open, the pass offer, plain.
 - **Prompt motion:** `lune run tools/ui-preview/prompt_styles /tmp/p.json`, then `popups.mjs`: a computer's and a phone's, side by side.
 - **Pop-ups:** `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).

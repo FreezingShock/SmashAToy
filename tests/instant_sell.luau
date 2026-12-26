@@ -72,12 +72,16 @@ end
 local function fill(worth: number?)
 	me().data.bagVoxels, me().data.bagValue = 10, worth or 10
 end
--- walks up with a bag; what it paid
-local function visit(at: Vector3?): number
+local home, cart = Look.Areas.SellPoint, Look.Areas.CartPoint
+local function middle(): any -- of the area at the counter
+	return Look.place(game.find("SellPoint").CFrame, home)
+end
+-- steps into the area with a bag; what it paid
+local function visit(place: any): number
 	away()
 	fill()
 	local before = me().data.coins
-	game.rootPart.CFrame = CF.new((at or counter) + V.new(0, 0, 4))
+	game.rootPart.CFrame = (place or middle()) * CF.new(0, 3, 0)
 	Mock.step(0.3)
 	return me().data.coins - before
 end
@@ -92,16 +96,60 @@ check(sales[#sales].left == 9 and sales[#sales].at ~= nil, "the sale says nine a
 fill()
 Mock.step(1)
 check(me().data.bagVoxels == 10 and used() == 1, "standing there does not sell again")
-game.rootPart.CFrame = CF.new(counter + V.new(0, 0, 10.5))
+game.rootPart.CFrame = middle() * CF.new(0, 3, home.deep + 1.5)
 Mock.step(0.3)
-game.rootPart.CFrame = CF.new(counter + V.new(0, 0, 8))
+game.rootPart.CFrame = middle() * CF.new(0, 3, home.deep - 1)
 Mock.step(0.3)
 check(me().data.bagVoxels == 10, "nor does swaying at the edge")
+
+-- what is drawn is where it sells, to a tenth of a stud, on every side
+do
+	local sold = 0
+	for _, side in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+		for _, off in { 0.1, -0.1 } do
+			away()
+			me().data.instantSells = 1
+			fill()
+			game.rootPart.CFrame = middle() * CF.new(side[1] * (home.wide + off), 3, side[2] * (home.deep + off))
+			Mock.step(0.3)
+			local gone = me().data.bagVoxels == 0
+			check(gone == (off < 0), if off < 0 then "just inside sells" else "just outside does not")
+			sold += if gone then 1 else 0
+		end
+	end
+	check(sold == 4, "in from all four sides")
+	me().data.instantSells = 1
+	away()
+	local places = { SellArea_SellPoint = { middle(), home }, SellArea_CartPoint = { Look.place(Npcs.CartFrame, cart), cart } }
+	for name, one in places do
+		Mock.workspace.CurrentCamera.CFrame = one[1] * CF.new(0, 10, 0)
+		Mock.step(1)
+		local drawn = Mock.workspace:FindFirstChild(name)
+		check(drawn, name .. " is drawn")
+		local wide, deep, beams = 0, 0, 0
+		for _, part in drawn:GetDescendants() do
+			if part:IsA("BasePart") then
+				check(part.Anchored and not part.CanCollide and not part.CanQuery and not part.CanTouch, "nothing of it is in the way")
+				for _, x in { -0.5, 0.5 } do
+					for _, z in { -0.5, 0.5 } do
+						local at = one[1]:PointToObjectSpace(part.CFrame * V.new(part.Size.X * x, 0, part.Size.Z * z))
+						wide, deep = math.max(wide, math.abs(at.X)), math.max(deep, math.abs(at.Z))
+						check(math.abs(at.Y) < 0.5, "flat on the floor")
+					end
+				end
+			elseif part.ClassName == "Beam" then
+				beams += 1
+			end
+		end
+		check(math.abs(wide - one[2].wide) < 0.01 and math.abs(deep - one[2].deep) < 0.01, `{name} is drawn as big as it sells: {wide} by {deep}`)
+		check(beams >= 8 and beams <= 30, `light rises from it: {beams} beams`)
+	end
+end
 
 -- what does not count
 away()
 me().data.bagVoxels, me().data.bagValue = 0, 0
-game.rootPart.CFrame = CF.new(counter)
+game.rootPart.CFrame = middle() * CF.new(0, 3, 0)
 Mock.step(0.3)
 check(used() == 1 and toasts == 0, "an empty bag is not a visit, and says nothing")
 fill()
@@ -112,7 +160,7 @@ check(toasts == 0, "E right after it is not told off")
 away()
 Mock.step(5)
 fill()
-game.rootPart.CFrame = CF.new(counter)
+game.rootPart.CFrame = CF.new(counter) -- at the counter itself, past the area
 local coins = me().data.coins
 sell.Triggered:Fire(game.player)
 Mock.step(0.3)
@@ -136,20 +184,20 @@ me().below = nil
 local mine, others = me().plot, nil
 for _, model in Mock.workspace.Factories:GetChildren() do
 	if string.match(model.Name, "^Plot%d+$") and model ~= game.plot and model:FindFirstChild("SellPoint", true) then
-		others = model:FindFirstChild("SellPoint", true).Position
+		others = Look.place(model:FindFirstChild("SellPoint", true).CFrame, home)
 	end
 end
 if others then
 	check(visit(others) == 0 and used() == 2, "not at someone else's counter")
 end
-check(visit(Npcs.CartSpot) > 0 and used() == 3, "Rusty's cart in the hall does")
+check(visit(Look.place(Npcs.CartFrame, cart)) > 0 and used() == 3, "Rusty's cart in the hall does")
 check(mine == me().plot, "same room")
 
 -- a server that is closing sells and counts nothing
 away()
 fill()
 me().closing = true
-game.rootPart.CFrame = CF.new(counter)
+game.rootPart.CFrame = middle() * CF.new(0, 3, 0)
 Mock.step(0.3)
 check(used() == 3 and me().data.bagVoxels == 10, "nothing once the save is on its way")
 check(Sales.sell(me(), counter) == 0, "and E neither")
@@ -199,6 +247,8 @@ local function looks(): string -- what makes the stand and the cart look differe
 	return table.concat(found, " ")
 end
 check(looks() == "", "nothing of the green sign is left: " .. looks())
+Mock.step(1)
+check(not Mock.workspace:FindFirstChild("SellArea_SellPoint") and not Mock.workspace:FindFirstChild("SellArea_CartPoint"), "nor of the area on the floor")
 sell.Triggered:Fire(game.player)
 Mock.step(0.3)
 check(me().data.bagVoxels == 0, "E sells")
@@ -314,6 +364,9 @@ Mock.game:GetService("MarketplaceService").PromptGamePassPurchaseFinished:Fire(g
 Mock.step(1)
 check(me().passes[PASS] and game.last.state.instant.on, "theirs")
 check(visit() > 0 and used() == 10, "and it sells")
+Mock.workspace.CurrentCamera.CFrame = middle() * CF.new(0, 10, 0)
+Mock.step(1)
+check(Mock.workspace:FindFirstChild("SellArea_SellPoint"), "the area is back on the floor")
 check(sell:GetAttribute("PromptSign") == "SELL INSTANTLY!" and sell:GetAttribute("PromptFace") == "lime" and not sell:GetAttribute("PromptSignTag"), "the green sign is back, without a count")
 for _ = 1, 12 do
 	check(visit() > 0, "every time")

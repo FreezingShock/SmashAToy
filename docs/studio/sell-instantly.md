@@ -1,5 +1,5 @@
-# Sell Instantly: gold again without it
+# Sell Instantly: the glowing area, and gold again without it
 - Area: shop
 - Needs: desktop, phone
-- Do: new save, `NoPasses` on. Sell ten times by walking up. Stay at the stand as the tenth sells, then walk off and back, also to Rusty's cart. Rejoin. Then buy the pass and walk up again.
-- Look for: as the tenth sells, the open card turns from green to Penny's gold one in place, with no blink. After that no sign from across the room, only the small gold beacon, then the gold card with a yellow SELL BAG, also after rejoining. With the pass the green sign is back without a count. Most likely wrong: a green flash right after joining, or a jump as the open card changes
+- Do: new save, `NoPasses` on. With parts in the bag, walk slowly into the green area at your counter from the front and from a side. Walk out, back in with new parts, then the same at Rusty's cart. Hire a worker with the pick-up job and watch them sell. Look at the area from the front, both sides, above and down low, day and dusk. Sell until the ten are used, rejoin, then buy the pass.
+- Look for: the sale comes as you cross the gold edge, not before. The light stands upright on all four sides and is green, not white; nothing flickers, and no snow or person is in it. The worker walks into it and sells there. As the tenth sells, the area sinks away and the open card turns gold in place; no sign or green after that, also after rejoining, and the worker still sells. With the pass it all comes back. Most likely wrong: a light curtain turned flat, neon blooming to white in the blue dusk, or a green flash right after joining

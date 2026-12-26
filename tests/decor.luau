@@ -98,8 +98,8 @@ for _, season in { "plain", "winter" } do
 	local loop = Layout.beltLoop
 	local r = loop.width / 2 + 0.5
 	local spawn = 9 -- shared/SpawnPad.Radius
-	-- people who stand in the hall, and the parts cart (server/Npcs)
-	local people = { { -23.5, -14.5, 13.5, 22.5 }, { -14, -10, 10, 14 }, { 170, 174, 7, 11 }, { -166, -162, 1, 5 } }
+	-- people who stand in the hall, and the parts cart with its sell area (server/Npcs)
+	local people = { { -23.5, -14.5, 13.5, 22.5 }, { -18.9, -10.7, 9.1, 17.3 }, { -22.5, -18.5, 7, 11 }, { 170, 174, 7, 11 }, { -166, -162, 1, 5 } }
 	for _, b in all do
 		local where = `({math.round((b.x0 + b.x1) / 2)}, {math.round((b.z0 + b.z1) / 2)})`
 		check(b.x0 >= -212.5 and b.x1 <= 212.5 and b.z0 >= -52 and b.z1 <= 52, `{b.id} {where} stays inside the hall`)

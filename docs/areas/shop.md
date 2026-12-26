@@ -30,15 +30,14 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Short on coins opens a deal, in tests too: press NoThanks. `Deals` asks `UpgradeCard.open()`, which `HudLayout` doesn't know.
 - A test that buys has a reveal up: press it away.
 - A crossed-out price is `Struck.text`, as Roblox's `<s>` reads as an underline.
-- A pass whose words change fails `tests/pass_effects.luau` until what it promises is measured.
+- A pass whose words change fails `tests/pass_effects.luau` until measured.
 - A new machine must play from afar too: `actions.roll`, `Reach`, `RANGE` in `Hud`, `STANDS` in `Guide`.
-- Previews of deals, the SHOP and UPGRADES: [previews](../guides/previews.md).
+- [Previews](../guides/previews.md).
 - Never change an uploaded picture sheet: add new ones at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
 
 ## Gaps
 
-- Open launch checks are in the reference.
-- Unfinished passes are `hidden` or COMING SOON.
+- Unfinished passes: `hidden` or SOON.
 - A visitor can use a Mini Nuke or Frenzy only on their own pad.
 - Gifts (two players) and gamepad selection are untried in Studio.
 - Studio: `NoPasses` owns no pass, `PlusTest` shows Roblox Plus prices ([studio](../guides/studio.md)).
@@ -61,8 +60,9 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/client/Deals.luau` | Pop-up deals: watches the moment, shows the card, opens the whole screen |
 | `src/client/DealPopup.luau` | Draws both: the small card and the whole screen |
 | `src/shared/InstantSell.luau` | Pure: Sell Instantly |
-| `src/server/InstantSell.luau` | Walking up sells; counts the free ones |
+| `src/server/InstantSell.luau` | Stepping into the area sells; counts the free ones |
 | `src/client/SellSign.luau` | The sell stand's sign |
+| `src/client/SellArea.luau` | The glowing area where stepping in sells |
 | `src/server/Reach.luau` | ROLL ANYWHERE: playing from far off |
 | `src/client/RainbowClaw.luau` | The Rainbow Claw pass: colors on every marked claw |
 | `src/client/Shop.luau` | The SHOP window: the long page, its drawers, what opens over it |
