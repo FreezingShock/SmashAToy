@@ -223,4 +223,16 @@ begin("drop", "dropPlay")
 check(games.DropGame.phase() == "chute" and not flying(), "with less motion the game starts right away")
 callOff("DropGame")
 
+-- a death destroys every gui in PlayerGui that resets on spawn, and the count's board must not be one
+do
+	local boards = 0
+	for _, gui in game.gui:GetChildren() do
+		if gui.Name == "PlaysLeft" then
+			boards += 1
+			check(gui.ResetOnSpawn == false, "the count stays through a death")
+		end
+	end
+	check(boards > 0, "a machine says how many plays are left")
+end
+
 Arcade.done("insert")

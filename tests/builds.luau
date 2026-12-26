@@ -306,7 +306,46 @@ do
 	local a, b = signs[1], signs[2]
 	check(math.abs(a.x - b.x) < a.half + b.half, "one behind the other")
 	check(a.top > b.foot - 3 or b.top > a.foot - 3, "and neither covers the other")
-	check(math.min(a.up, b.up) < 0.51, "the nearer one stays over its button")
+	local HudLayout = Mock.require(Arcade.shared:FindFirstChild("HudLayout"))
+	local layout = HudLayout.get(eye.ViewportSize.X, eye.ViewportSize.Y, false)
+	local floor = eye.ViewportSize.Y - (layout.hint.bottom + layout.hint.height + layout.hint.strip) * layout.factor
+	check(math.min(a.up, b.up) < 0.51 or math.max(a.foot, b.foot) <= floor + 3, "the nearer one stays over its button, or on the guide card")
+end
+
+-- a billboard low on the screen keeps over the hotbar and guide card, which are drawn on top of it
+do
+	local HudLayout = Mock.require(Arcade.shared:FindFirstChild("HudLayout"))
+	local spot = Builds.get("rail").at
+	local rail = (origin * roblox.CFrame.new(spot[1], 0, spot[2])).Position
+	game.goTo(rail + roblox.Vector3.new(0, 1, 14))
+	-- looking well over it, so its button is near the bottom of the screen
+	local from = rail + roblox.Vector3.new(0, 10, 22)
+	local view = eye.ViewportSize
+	local layout = HudLayout.get(view.X, view.Y, false)
+	local floor = view.Y - (layout.hint.bottom + layout.hint.height + layout.hint.strip) * layout.factor
+	local low: any = nil
+	for up = 0, 30, 0.5 do
+		eye.CFrame = roblox.CFrame.lookAt(from, rail + roblox.Vector3.new(0, up, 0))
+		local y = eye:WorldToViewportPoint(rail).Y
+		if y > view.Y - 30 and y < view.Y then
+			low = y
+			break
+		end
+	end
+	check(low, "the camera sees the rail's button near the bottom")
+	Mock.step(3)
+	local seen = false
+	for _, gui in game.gui:GetChildren() do
+		if gui.Name == "BuildSign" and gui.Enabled then
+			local at = eye:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace)
+			local foot = at.Y - (gui.SizeOffset.Y - 0.5) * gui.Size.Y.Offset
+			if math.abs(at.X - view.X / 2) < 100 then
+				seen = true
+				check(foot <= floor + 3, `over the guide card: {foot} above {floor}`)
+			end
+		end
+	end
+	check(seen, "and its billboard shows")
 end
 
 -- a billboard: name and price from far, the line and rarity closer, the rest right by it, and a click buys

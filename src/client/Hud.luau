@@ -786,6 +786,13 @@ function Hud.barBottom(): number
 	return (layout.toy.top + layout.toy.height + layout.toy.meter) * scaler.Scale
 end
 
+-- the top pixel of the guide card with its strip, over the hotbar, and half how wide the two are
+function Hud.floor(): (number, number)
+	local hint = layout.hint
+	local taken = (hint.bottom + hint.height + hint.strip) * scaler.Scale
+	return layout.screen.h * scaler.Scale - taken, math.max(layout.bar.maxWidth, hint.width) * scaler.Scale / 2
+end
+
 -- how far down the screen is taken: `barBottom` while the health bar is up, else nothing
 function Hud.ceiling(): number
 	return if toyHud.root.Visible then Hud.barBottom() else 0
