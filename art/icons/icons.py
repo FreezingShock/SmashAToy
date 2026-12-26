@@ -29,6 +29,15 @@ def coin(i):
     i.front(i.m_poly(i.star(0, -.4, 8.4)), 'orange').poly(i.star(0, -.4, 7), 'white', z=(1, 2))
 
 
+@icon('Money', 'lime', 'Sell instantly')
+def sell_instantly(i):
+    # a coin struck by a bolt, with speed lines: sold the moment you arrive
+    i.disc(2.4, 0, 9.4, 'gold').disc(2.4, 0, 7, None, z=(1, 3)).front(i.m_disc(2.4, 0, 7), 'yellow')
+    i.poly([(5.6, 11.6), (-4.6, -1), (1, -1), (-2.4, -11.6), (9, 2.4), (3.2, 2.4)], 'lime', z=(2, 6), neon=True)
+    for x1, y, c in ((-11.6, 5, 'cyan'), (-11.6, -.5, 'white'), (-11.6, -6, 'cyan')):
+        i.box(x1, y - 1.2, -7, y + 1.2, c, z=(-1.5, 1.5))
+
+
 @icon('Money', 'yellow', 'Coin pile')
 def coins(i):
     for cx, cz, h in ((-5.5, -2, 5), (5.5, -2, 8), (0, 4, 3)):
