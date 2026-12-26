@@ -303,6 +303,9 @@ local function setWorth(notice: Notice, text: string, coin: boolean)
 	local width = math.max(fit(notice, stub), notice.width)
 	resize(notice, width, stub)
 	notice.ticket.Size = UDim2.fromOffset(width, pop.height)
+	if place.x == 1 then
+		arrange() -- it grew: its right end stays at the edge of the title screen
+	end
 end
 
 local function sparkle(notice: Notice, amount: number)

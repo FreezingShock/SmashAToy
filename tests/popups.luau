@@ -334,6 +334,19 @@ do -- no pop-up lies over the guide card's open drawer
 	end, function() end)
 end
 
+for _, phone in { false, true } do -- on the title screen they stand at the right edge, and stay on the screen as they grow
+	local layout = if phone then HudLayout.get(844, 390, true) else HudLayout.get(1280, 720, false)
+	local page = Mock.Instance.new("Frame")
+	Popups.mount(page, layout)
+	Popups.place({ x = 1, inset = 16, top = 66, low = false })
+	Popups.notice({ text = "You still need", kind = "broke", amount = 1250 })
+	Mock.step(1)
+	local notice = named(page, "Notice")[1]
+	local ticket = named(notice, "Ticket")[1]
+	check(ticket and notice.Position.X.Offset + ticket.Size.X.Offset / 2 <= -15, "a notice with an amount runs off the title screen")
+	Mock.step(20)
+end
+
 do -- on a wide, low phone nothing lies over the road either, and what has no room comes later
 	local layout = HudLayout.get(844, 390, true)
 	local page = Mock.Instance.new("Frame")

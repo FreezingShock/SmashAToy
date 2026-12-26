@@ -342,7 +342,7 @@ local function wideButton(props: { name: string, position: UDim2, size: Vector2,
 		button.root.MouseLeave:Connect(function()
 			cap.release("mouse")
 		end)
-		x += math.floor(height * 0.8)
+		x += cap.root.Size.X.Offset + math.floor(height * 0.14) -- on a low button the cap is taller than asked (KeyCap)
 	end
 	if props.icon then
 		local art = math.floor(height * 0.8)

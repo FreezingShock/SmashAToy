@@ -207,7 +207,7 @@ function UpgradeResult.panel(parent: Instance, compact: boolean, actions: Panels
 		end
 		Ui.make("UIGradient", { Color = ColorSequence.new(points), Parent = headline })
 	else
-		Theme.gradient(headline, { color:Lerp(C.text, 0.75), color:Lerp(C.text, 0.2), color })
+		Theme.gradient(headline, { color:Lerp(C.text, 0.8), color:Lerp(C.text, 0.45), color:Lerp(C.text, 0.25) }) -- Epic and Rare alone are too dark here
 	end
 	Theme.outline(headline, nil, 0.1)
 

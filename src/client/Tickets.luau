@@ -63,6 +63,7 @@ local function coresTop(): number
 	return at.cores.top - (if fuses then 0 else at.ticket.height + at.ticket.gap)
 end
 
+local MOST = 5 -- chips in the row of Cores
 local function drawChips()
 	local frame = row
 	local at = layout
@@ -89,6 +90,16 @@ local function drawChips()
 		if not child:IsA("UIListLayout") then
 			child:Destroy()
 		end
+	end
+	-- more than five reach past the column, over a phone's boosts: the commonest become one plain chip
+	local rest = 0
+	if #kinds > MOST then
+		for i = #kinds, MOST, -1 do
+			rest += kinds[i].n
+			kinds[i] = nil
+		end
+		local chip = Tag.new(frame, { tag = "rest", text = `+{rest}`, color = Theme.Faces.grey[1] }, 12, at.cores.height)
+		chip.Name, chip.LayoutOrder = "CoreRest", MOST
 	end
 	for i, kind in kinds do
 		-- one kind has room to say what it is; several are told apart by color

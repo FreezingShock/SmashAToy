@@ -203,7 +203,7 @@ function placePopups()
 		-- a phone's window sits a little lower than the middle
 		slot = if openPanel and openPanel.notices then openPanel.notices + Vector2.new(0, HudLayout.windowDip(layout, 350)) else nil,
 		-- a conversation fills the lower half of a phone
-		max = if talking or openPanel ~= nil then 2 else nil,
+		max = if talking or openPanel ~= nil then 2 elseif onTitle and compact then 1 else nil, -- (a second lies on PLAY)
 	})
 end
 
