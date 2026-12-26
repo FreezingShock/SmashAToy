@@ -320,7 +320,8 @@ do
 	game.goTo(rail + roblox.Vector3.new(0, 1, 14))
 	-- looking well over it, so its button is near the bottom of the screen
 	local from = rail + roblox.Vector3.new(0, 10, 22)
-	local view = eye.ViewportSize
+	local desktop = eye.ViewportSize
+	local view = desktop
 	local layout = HudLayout.get(view.X, view.Y, false)
 	local floor = view.Y - (layout.hint.bottom + layout.hint.height + layout.hint.strip) * layout.factor
 	local low: any = nil
@@ -346,6 +347,41 @@ do
 		end
 	end
 	check(seen, "and its billboard shows")
+
+	-- in a narrow window the guide card is small and stands near the bottom. The camera looks up: the button goes off the bottom of the screen
+	-- while the top of its billboard is still in view above the guide card
+	eye.ViewportSize = roblox.Vector2.new(1000, 900)
+	Mock.step(0.5)
+	layout = HudLayout.get(1000, 900, false)
+	floor = 900 - (layout.hint.bottom + layout.hint.height + layout.hint.strip) * layout.factor
+	view = eye.ViewportSize
+	game.goTo(rail + roblox.Vector3.new(0, 1, 3))
+	local tried = false
+	for up = 0, 40, 0.5 do
+		eye.CFrame = roblox.CFrame.lookAt(from, rail + roblox.Vector3.new(0, up, 0))
+		Mock.step(1)
+		local found: any = nil
+		for _, gui in game.gui:GetChildren() do
+			local at = gui.Name == "BuildSign" and gui.Enabled and eye:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace)
+			if at and math.abs(at.X - view.X / 2) < 100 then
+				found = { gui = gui, at = at }
+			end
+		end
+		if found and found.at.Y > view.Y + 2 then
+			local card = found.gui:FindFirstChild("Card")
+			local tall = card:FindFirstChild("Sign").Size.Y.Offset * card:FindFirstChildOfClass("UIScale").Scale
+			if found.at.Y - tall < floor - 5 then
+				Mock.step(3)
+				local foot = found.at.Y - (found.gui.SizeOffset.Y - 0.5) * found.gui.Size.Y.Offset
+				check(foot <= floor + 3, `lifted with its foot off the screen: {foot} above {floor}`)
+				tried = true
+				break
+			end
+		end
+	end
+	check(tried, "the camera can see a billboard whose button is off the bottom")
+	eye.ViewportSize = desktop
+	Mock.step(3)
 end
 
 -- a billboard: name and price from far, the line and rarity closer, the rest right by it, and a click buys

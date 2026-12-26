@@ -874,7 +874,8 @@ local function stack()
 		local size = pad.size
 		local half, tall = BuildSign.Wide * size / 2 + 4, (pad.sign :: BuildSign.Sign).height * size + 6
 		local foot = spot.Y
-		if foot > floor and foot <= view.Y and math.abs(spot.X - view.X / 2) < halfHud + half then
+		-- (a sign whose foot is off the bottom still shows its top, when the camera looks up)
+		if foot > floor and foot - tall < floor and math.abs(spot.X - view.X / 2) < halfHud + half then
 			foot = math.min(foot, math.max(floor, ceiling + tall + 8))
 		end
 		for _ = 1, #taken do -- moved clear of one, it may touch the next
