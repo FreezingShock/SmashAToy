@@ -38,17 +38,17 @@ Economy.ToyTiers = {
 -- The rarities past Divine (Rarity.Beyond), in order: tiers 8 to 15. No machine is one. A toy of one comes
 -- from a Divine machine once the player has rebirthed `rebirths` times (0: no rebirth needed). `oneIn` is its
 -- chance before any rebirth; each rebirth doubles it until it is one in `best` (Pool.beyond). So every rebirth
--- up to the fifth opens a new rarity at 1 in 6,250 and doubles the ones already open.
+-- up to the fifth opens a new rarity at 1 in 2,500 and doubles the ones already open.
 -- health steps by Pool.ease, so beside a Divine machine each is that much tougher and no more.
 Economy.Beyond = {
 	{ rarity = "Astral", value = 1500000, health = 72000, voxels = 1400, rebirths = 0, oneIn = 200, best = 40 },
 	{ rarity = "Primal", value = 3750000, health = 108000, voxels = 1400, rebirths = 0, oneIn = 1000, best = 60 },
-	{ rarity = "Abyssal", value = 9000000, health = 162000, voxels = 1400, rebirths = 0, oneIn = 5000, best = 90 },
-	{ rarity = "Eternal", value = 25000000, health = 243000, voxels = 1400, rebirths = 1, oneIn = 12500, best = 130 },
-	{ rarity = "Paradox", value = 60000000, health = 364500, voxels = 1400, rebirths = 2, oneIn = 25000, best = 200 },
-	{ rarity = "Infinite", value = 150000000, health = 546750, voxels = 1400, rebirths = 3, oneIn = 50000, best = 300 },
-	{ rarity = "Cosmic", value = 400000000, health = 820000, voxels = 1400, rebirths = 4, oneIn = 100000, best = 500 },
-	{ rarity = "Singularity", value = 1000000000, health = 1230000, voxels = 1400, rebirths = 5, oneIn = 200000, best = 800 },
+	{ rarity = "Abyssal", value = 9000000, health = 162000, voxels = 1400, rebirths = 0, oneIn = 4000, best = 90 },
+	{ rarity = "Eternal", value = 25000000, health = 243000, voxels = 1400, rebirths = 1, oneIn = 5000, best = 130 },
+	{ rarity = "Paradox", value = 60000000, health = 364500, voxels = 1400, rebirths = 2, oneIn = 10000, best = 200 },
+	{ rarity = "Infinite", value = 150000000, health = 546750, voxels = 1400, rebirths = 3, oneIn = 20000, best = 300 },
+	{ rarity = "Cosmic", value = 400000000, health = 820000, voxels = 1400, rebirths = 4, oneIn = 40000, best = 500 },
+	{ rarity = "Singularity", value = 1000000000, health = 1230000, voxels = 1400, rebirths = 5, oneIn = 80000, best = 800 },
 }
 
 -- what a toy of this tier is, 1 (Common) to 15 (Singularity)

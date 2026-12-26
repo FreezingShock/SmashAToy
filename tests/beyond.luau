@@ -59,12 +59,12 @@ for _, rebirths in { 0, 1, 2, 3, 4, 5, 40 } do
 	end
 end
 
--- a rebirth never lowers a chance, and the last five start alike: one in 6,250 when they open
+-- a rebirth never lowers a chance, and the last five start alike: one in 2,500 when they open
 for i, info in Economy.Beyond do
 	for rebirths = 0, 20 do
 		check(Pool.beyond(info, rebirths + 1) <= Pool.beyond(info, rebirths), `{info.rarity} never gets rarer`)
 	end
-	check(info.rebirths == 0 or Pool.beyond(info, info.rebirths) == 6250, `{info.rarity} opens at one in 6,250`)
+	check(info.rebirths == 0 or Pool.beyond(info, info.rebirths) == 2500, `{info.rarity} opens at one in 2,500`)
 end
 
 -- before a rebirth they are a small bonus on top; after five a Divine machine pays several times as much
@@ -84,7 +84,7 @@ for stage = 1, 3 do
 	for rebirths = 1, 5 do
 		check(pay(rebirths) > pay(rebirths - 1), `stage {stage}: rebirth {rebirths} pays more`)
 	end
-	check(pay(5) > divine * 3 and pay(5) < divine * 8, `stage {stage}: five rebirths pay several times as much ({pay(5)}, {divine})`)
+	check(pay(5) > divine * 3 and pay(5) < divine * 12, `stage {stage}: five rebirths pay several times as much ({pay(5)}, {divine})`)
 end
 
 local listed = 0
