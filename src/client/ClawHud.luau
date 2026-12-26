@@ -25,6 +25,7 @@ local page: Frame? = nil
 local compact = false
 local grab: Ui.Button? = nil
 local writePrice: ((text: string, color: Color3) -> ())? = nil -- once a price is on it
+local simple = false -- a first play: the card and the dice say one thing each
 local aimLayer: Frame, clock: TextLabel, clockRing: Ring.Ring
 local card: ClawCard.Card
 local plates: ({ ClawOdds.Spot }, number) -> ()
@@ -125,7 +126,8 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, onDrop: () 
 	-- at the left, since the claw hangs across the top middle; Roblox's buttons are in that corner
 	local under = HudLayout.underBar(scale.Scale)
 	-- a rare toy's card wears a crest, which stands over its top edge by up to 60 (38 on a phone)
-	card = ClawCard.new(aimLayer, compact, if compact then UDim2.fromOffset(20, math.max(40, under - 4)) else UDim2.fromOffset(26, math.max(66, under)))
+	card = ClawCard.new(aimLayer, compact, if compact then UDim2.fromOffset(20, math.max(40, under - 4)) else UDim2.fromOffset(26, math.max(66, under)), first)
+	simple = first == true
 
 	local wide, high = if compact then 92 else 150, if compact then 48 else 66
 	local edge = if compact then 16 else 22
@@ -241,7 +243,12 @@ function ClawHud.dice(lines: { any }, rolls: { any }, dice: any, specials: any)
 	if not aimLayer or aimLayer:FindFirstChild("Dice") then
 		return
 	end
-	ClawOdds.dice(aimLayer, compact, if compact then UDim2.new(1, -16, 0, 64) else UDim2.new(1, -22, 0, 92), lines, rolls, dice)
+	local at = if compact then UDim2.new(1, -16, 0, 64) else UDim2.new(1, -22, 0, 92)
+	if simple then
+		ClawOdds.bonus(aimLayer, compact, at, dice)
+	else
+		ClawOdds.dice(aimLayer, compact, at, lines, rolls, dice)
+	end
 	if specials then
 		ClawOdds.stars(aimLayer, compact, specials)
 	end

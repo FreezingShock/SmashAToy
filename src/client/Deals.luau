@@ -129,7 +129,7 @@ end
 
 -- The player is `missing` coins short of something they tried to buy. True when a deal opened, which says so itself.
 local function short(missing: number): boolean
-	if not state or PopupDeals.early(memory, state.sold == true) or full or not Hud.canCover() or not undisturbed() then
+	if not state or PopupDeals.early(memory, state.sold == true, Goals.upgraded(state)) or full or not Hud.canCover() or not undisturbed() then
 		return false
 	end
 	local offer = PopupDeals.short(memory, missing, os.clock(), sells, coinsIn)
@@ -182,7 +182,7 @@ local met = false -- the whole screen came this visit, before the save says so
 -- shows the way there when it is turned down. Every time after as the small card, with the way shown at once.
 -- False when the pass can't be sold now, so the caller does what it did before.
 local function away(walk: () -> ()): boolean
-	if not state or PopupDeals.early(memory, state.sold == true) or full or not Hud.canCover() or not sells(AWAY.id) then
+	if not state or PopupDeals.early(memory, state.sold == true, Goals.upgraded(state)) or full or not Hud.canCover() or not sells(AWAY.id) then
 		return false
 	end
 	if met or (state.offered and state.offered[AWAY.id]) then
@@ -218,14 +218,8 @@ end
 
 local function moment(): PopupDeals.Now
 	local charges = state.store.charges
-	return { now = os.clock(), clock = Workspace:GetServerTimeNow(), tier = state.tier, sold = state.sold == true, won = next(state.won or {}) ~= nil, hits = Hud.hitsLeft(),
+	return { now = os.clock(), clock = Workspace:GetServerTimeNow(), tier = state.tier, sold = state.sold == true, upgraded = Goals.upgraded(state), won = next(state.won or {}) ~= nil, hits = Hud.hitsLeft(),
 		nukes = charges.nuke or 0, frenzies = charges.frenzy or 0, doubled = (state.store.boosts.double or 0) > 0, sells = sells }
-end
-
--- a new player's first upgrade is being shown: on a phone a card would take the guide card's place, with the hand on it
-local function teaching(): boolean
-	local goal = Hud.goal()
-	return memory.first and goal ~= nil and goal.kind == "upgrade" and not Goals.upgraded(state)
 end
 
 local function updateSmall(one: any, dt: number)
@@ -282,8 +276,7 @@ function Deals.update(dt: number)
 		updateSmall(small, dt)
 		return
 	end
-	quiet = if Hud.quiet() and undisturbed() and not UpgradeCard.open() and not Panorama.active()
-		and not teaching() then quiet + dt else 0
+	quiet = if Hud.quiet() and undisturbed() and not UpgradeCard.open() and not Panorama.active() then quiet + dt else 0
 	if quiet < CALM or os.clock() - looked < LOOK then
 		return
 	end

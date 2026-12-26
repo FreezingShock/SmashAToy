@@ -193,6 +193,19 @@ function Drift.roll(config: any, economy: any, toys: number, random: (number) ->
 	return table.move(rare, 1, #rare, #plain + 1, plain)
 end
 
+-- the faces that move the claw or the toys, bring another toy or take from its worth
+local UNSTEADY = { push = true, pull = true, shift = true, scramble = true, twin = true, chip = true, rankup = true, mythic = true, divine = true }
+
+-- A first play wins the toy that is lit: every face that would win a different one comes up gold instead,
+-- which adds to it.
+function Drift.steady(cards: { Card }): { Card }
+	local out = {}
+	for i, card in cards do
+		out[i] = if UNSTEADY[card.id] then { id = "gold", star = card.star } :: Card else card
+	end
+	return out
+end
+
 -- 0 for an everyday card, then higher the rarer the roll
 function Drift.rank(card: Card): number
 	local roll = DiceKinds.roll(card.id)

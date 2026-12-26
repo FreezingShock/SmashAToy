@@ -50,6 +50,7 @@ export type Now = {
 	clock: number, -- the server's time, for the weekly deals
 	tier: number, -- of their claw machine, 1 to 7
 	won: boolean, -- they have won a toy from a claw machine
+	upgraded: boolean?, -- and bought their first upgrade
 	hits: number?, -- the toy on their own pad still needs
 	nukes: number, -- Mini Nukes and Frenzies they already hold
 	frenzies: number,
@@ -120,15 +121,15 @@ local MOMENTS: { (Memory, Now) -> Offer? } = {
 	end,
 }
 
--- A new player is offered nothing, however it would be asked for, before their second sale. `sold`: the save has
--- ever sold; a player from an earlier visit is not new.
-function PopupDeals.early(memory: Memory, sold: boolean): boolean
-	return not sold or (memory.first and memory.sales < 2)
+-- A new player is offered nothing, however it would be asked for, before their second sale and their first upgrade.
+-- `sold`: the save has ever sold; a player from an earlier visit is not new.
+function PopupDeals.early(memory: Memory, sold: boolean, upgraded: boolean?): boolean
+	return not sold or (memory.first and (memory.sales < 2 or not upgraded))
 end
 
 -- the deal that fits this moment, or nil
 function PopupDeals.next(memory: Memory, s: Now): Offer?
-	if PopupDeals.early(memory, s.sold) or memory.shown >= PopupDeals.Most or s.now - memory.last < PopupDeals.Gap then
+	if PopupDeals.early(memory, s.sold, s.upgraded) or memory.shown >= PopupDeals.Most or s.now - memory.last < PopupDeals.Gap then
 		return nil
 	end
 	for _, moment in MOMENTS do

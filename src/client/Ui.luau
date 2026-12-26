@@ -88,6 +88,7 @@ local SENTENCE = 13
 
 function Ui.text(props: { [string]: any }): TextLabel
 	local label = make("TextLabel", merge({
+		Text = "", -- not Roblox's "Label", which shows until the words are set
 		BackgroundTransparency = 1,
 		FontFace = Theme.Fonts.name,
 		TextColor3 = C.text,

@@ -4,11 +4,11 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 
 **Read:** [design](../reference/design.md#claw), [traits](../reference/traits.md) for rolls. How the machines are built is the [models](models.md) card.
 
-**Check:** `bash tools/test.sh claw landing claw_machines drop_upgrade cannon_upgrade delivery traits run pool win_facts`. Then [film it](../guides/previews.md#claw).
+**Check:** `bash tools/test.sh claw first_hand_over landing claw_machines drop_upgrade cannon_upgrade delivery traits run pool win_facts`. Then [film it](../guides/previews.md#claw).
 
 ## Rules
 
-- First play ever: lit toy (others dark), card, dice, GRAB! and a hand; no odds tags, stars, clock, BACK or skipping; ends on the toy (Nate).
+- First play ever (Nate): the lit toy is the one won (`Drift.steady`); big simple card and dice plate; no odds, stars, clock, BACK or skipping; ends with the player at the pad.
 - Nate loves the new machines: keep the look and feel; fix bugs and speed.
 - Every chance is shown before a play is paid for, from `Odds.luau`. The Robux shop depends on it.
 - One pool per machine (Nate): every level drops all seven rarities (`Pool.luau`). A Divine is 1 in 10,000,000 at Common I, 1 in 100 at Divine I.

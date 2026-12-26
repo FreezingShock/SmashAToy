@@ -129,7 +129,10 @@ local function loop(s: any): Goal
 		return { step = 3, words = if not s.sold then "Walk to your counter to sell."
 				elseif s.instant and s.instant.on then "Walk up to your counter to sell." -- Sell Instantly: no press
 				elseif not Goals.upgraded(s) then "Go to your counter and press SELL."
-				else "Sell your parts at your counter.", short = "Sell your parts",
+				else "Sell your parts at your counter.",
+			-- a phone shows only this: until the first upgrade it says to walk up too
+			short = if not s.sold or (s.instant and s.instant.on) then "Walk up to sell!"
+				elseif not Goals.upgraded(s) then "Walk up and press SELL" else "Sell your parts",
 			-- a bag that never fills has no share to show: it says how many parts are in it, as the one on their back does
 			target = "sell", progress = if s.endless then nil else bag,
 			count = if s.endless then `{coins(held)} {if held == 1 then "PART" else "PARTS"}` else `BAG {percent(bag)}` }

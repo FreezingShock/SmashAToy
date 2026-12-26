@@ -129,6 +129,16 @@ function Delivery.pad(): Vector3?
 	return frame and frame.Position
 end
 
+-- where someone stands `back` studs from the pad's middle, on the Arcade's door side, facing it
+function Delivery.standing(back: number): CFrame?
+	local frame = roomFrame()
+	if not frame then
+		return nil
+	end
+	local up = Vector3.new(0, 3.5, 0) -- a root's height, as World stands a new player
+	return CFrame.lookAt(frame:PointToWorldSpace(Vector3.new(0, 0, back) + up), frame:PointToWorldSpace(up))
+end
+
 -- `leaving` is called behind the wall, when the prize chamber is out of sight; `home` is where the
 -- camera was before the game. Yields until the toy is in its place. True if the camera is left facing
 -- the pad.

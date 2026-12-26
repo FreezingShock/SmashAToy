@@ -15,7 +15,7 @@ local function yes(): boolean
 	return true
 end
 local function now(more: { [string]: any }): any
-	local s: { [string]: any } = { now = 0, clock = 0, tier = 3, sold = true, won = true, hits = 5, nukes = 0, frenzies = 0, doubled = false, sells = yes }
+	local s: { [string]: any } = { now = 0, clock = 0, tier = 3, sold = true, upgraded = true, won = true, hits = 5, nukes = 0, frenzies = 0, doubled = false, sells = yes }
 	for key, value in more do
 		s[key] = value
 	end
@@ -51,6 +51,12 @@ end
 do
 	local memory = PopupDeals.new(0)
 	check(which(memory, { hits = 60, sold = false }) == nil, "a new player is offered nothing before a sale")
+	do
+		local fresh = PopupDeals.new(0)
+		PopupDeals.sold(fresh, true)
+		PopupDeals.sold(fresh, false)
+		check(PopupDeals.early(fresh, true, false) and not PopupDeals.early(fresh, true, true), "nor before their first upgrade")
+	end
 	PopupDeals.sold(memory, true)
 	check(which(memory, { hits = 60 }) == nil, "nor after only the first")
 	PopupDeals.sold(memory, false)
@@ -143,6 +149,7 @@ local function press(name: string)
 end
 data.sold, data.bagValue, data.bagVoxels = false, 50, 10
 data.won = { sir_quackers = 1 } -- the kit waits for a claw win
+data.toolLevels.hammer = 5 -- and for the first upgrade
 Sales.sell(me, home)
 Mock.step(0.5)
 data.bagValue, data.bagVoxels = 50, 10

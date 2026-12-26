@@ -37,6 +37,7 @@ export type Round = {
 	x: number, -- the picked toy, where the cards start
 	z: number,
 	cards: { Drift.Card },
+	pick: number?, -- a first play's toy: the one won, whatever the dice roll
 	dice: Drift.Set?, -- when they were rolled
 	into: any, -- what the rare rolls make of the won toy (Drift.become), nil without any
 	hits: { number }, -- when each card reaches the claw
@@ -581,6 +582,9 @@ end
 -- where the claw ends once the cards are through, and on which toy
 local function ending(session: any, round: Round): (Drift.State, number, number, boolean)
 	local state = Drift.play(K, Economy, round.cards, #round.cards, round.x, round.z, session.pit)
+	if round.pick then
+		return state, round.pick, 0, false -- not a taller neighbor under the same spot
+	end
 	local index, distance, slid = Claw.settle(K, state.toys, shapesOf(state.toys), state.x, state.z)
 	return state, index, distance, slid
 end
@@ -650,6 +654,10 @@ function ClawGame.drop(session: any, payload: any)
 	local set: Drift.Set = Rules.diceSet(session.data)
 	round.dice = set
 	round.cards = Drift.roll(K, Economy, #session.pit, math.random, set, prize)
+	-- the first time ever, the lit toy is the one won (Nate)
+	if session.data.grabs == 0 then
+		round.cards, round.pick = Drift.steady(round.cards), toy
+	end
 	if Drift.top(round.cards) > 0 then
 		-- settled now, so that the show can say what the toy turns into
 		local state, index = ending(session, round)

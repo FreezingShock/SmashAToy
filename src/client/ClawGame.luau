@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Breaking = require(Shared:WaitForChild("Breaking"))
 local Claw = require(Shared:WaitForChild("Claw"))
 local Config = require(Shared:WaitForChild("Config"))
+local Layout = require(Shared:WaitForChild("MapLayout"))
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
 local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local Economy = require(Shared:WaitForChild("Economy"))
@@ -384,9 +385,7 @@ local function show(g: any)
 	end
 	panel(g)
 	if g.first then
-		-- the toy's card and the dice tell of the prize; chances over twelve toys are for the second play
-		g.odds[g.picked] = g.odds[g.picked] or Landing.odds(K, Economy, g.toys, g.shapes, g.dice, g.picked)
-		return
+		return -- the lit toy is the one won; chances over twelve toys are for the second play
 	end
 	local page = ClawHud.page()
 	if not page then
@@ -434,7 +433,7 @@ end
 
 local function card(g: any)
 	local odds = g.odds[g.picked]
-	ClawHud.aim(g.deadline - now(), facts(g, g.picked), odds and odds[g.picked])
+	ClawHud.aim(g.deadline - now(), facts(g, g.picked), if g.first then nil else odds and odds[g.picked])
 end
 
 -- a ring on toy `index`, `wide` studs across
@@ -548,7 +547,15 @@ local function deliver(g: any)
 			local body = Players.LocalPlayer.Character
 			local root = body and body:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if pad and root then
-				g.oldView = CFrame.lookAt(root.Position + Vector3.new(0, 8, 0), pad + Vector3.new(0, 3, 0))
+				-- a first play ends at the pad, the toy a swing away: from the machine it is out of reach, and the
+				-- camera, sprung back to the player's zoom, ends up inside the claw machine behind them
+				local spot = g.first and Delivery.standing(Layout.smashBay.padSize / 2 + Config.Attack.Edge)
+				if spot then
+					root.CFrame = spot
+					root.AssemblyLinearVelocity = Vector3.zero
+				end
+				local from = if spot then spot.Position else root.Position
+				g.oldView = CFrame.lookAt(from + Vector3.new(0, 6, 0), pad + Vector3.new(0, 3, 0))
 			end
 		end
 		local first = g.first
