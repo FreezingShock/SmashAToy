@@ -25,7 +25,7 @@ def bubbles(v, *places):
 
 def trench_turtle():
     v = toy("trench_turtle", "Trench Turtle")
-    v.use("mint", "jade", "pine", "navy", "cobalt", "purple", "cream", "lilac", "neonyellow", "neonrose", "coral", "gemaqua", "teal", "azure")
+    v.use("mint", "jade", "pine", "navy", "cobalt", "purple", "cream", "lilac", "neonyellow", "neonpink", "coral", "gemaqua", "teal", "azure")
     # one rock under the middle; everything else floats
     v.rbox(12, 3, 12, 17, 4, 17, "abyss", r=1).box(14, 5, 14, 15, 5, 16, "abyss")
     # flippers, spotted
@@ -41,7 +41,7 @@ def trench_turtle():
         v._set(near <= 9.0, "neoncyan", "navy")
         v._set(near <= 3.2, "azure", "neoncyan")
     # a coral garden on top, each on a thin stem
-    for sx, sz, h, c in ((9, 18, 24, "neonviolet"), (20, 19, 25, "neonrose"), (15, 19, 27, "neonviolet")):
+    for sx, sz, h, c in ((9, 18, 24, "neonviolet"), (20, 19, 25, "neonpink"), (15, 19, 27, "neonviolet")):
         v.box(sx, 17, sz, sx, h, sz, "lilac")
         v.ell(sx + .5, h + 1.4, sz + .5, 2.5, 1.8, 2.5, c)
     # a sleepy head out in front of the dome
@@ -61,7 +61,7 @@ def trench_turtle():
 
 def coral_sea_bunny():
     v = toy("coral_sea_bunny", "Coral Sea Bunny")
-    v.use("cloud", "cream", "pink", "neonrose", "coral", "honey", "gempink", "ash", "neonyellow", "rose")
+    v.use("cloud", "cream", "pink", "neonpink", "coral", "honey", "gempink", "ash", "neonyellow", "rose")
     # a real sea slug: fluffy, spotted, with rabbit ears and a flower of gills
     v.rbox(10, 3, 9, 19, 3, 18, "coral", r=3).box(14, 4, 13, 15, 4, 15, "coral")
     v.ell(15, 11, 15.4, 10.4, 6.6, 8.2, "ivory", clip=(5, 18))
@@ -70,7 +70,7 @@ def coral_sea_bunny():
     x, y, z = np.indices(v.g.shape) + 0.5
     edge = ((x - 15) / 12) ** 2 + ((z - 13.4) / 11) ** 2
     angle = np.arctan2(z - 13.4, x - 15)
-    for lo, c in ((5, "neonrose"), (6, "blush")):
+    for lo, c in ((5, "pink"), (6, "blush")):
         v._set((edge <= 1.0 + 0.12 * np.sin(angle * 14)) & (y >= lo) & (y < lo + 1), c)
     v.box(0, 5, 0, 29, 6, 1, None)
     # fluff: soft little tufts and black freckles
@@ -78,7 +78,7 @@ def coral_sea_bunny():
         v.ell(a, b, d, 1.3, 1.3, 1.3, "white")
     spots(v, "ivory", "ash", ((8, 18, 13), (13, 18, 17), (18, 18, 18), (22, 17, 13), (25, 12, 16), (24, 14, 20), (11, 18, 12), (19, 18, 12), (4.6, 13, 15), (6, 14, 20), (23, 13, 9), (23, 8, 12)), 1.25)
     # face
-    dark_eyes(v, 9, 10, "neonrose", w=4, h=5)
+    dark_eyes(v, 9, 10, "neonpink", w=4, h=5)
     v.decal(7, 9, 9, 9, "blush", mx=True)
     v.box(14, 10, 2, 15, 11, 3, "pink").decal(13, 8, 16, 8, "rose")
     # rabbit ears
@@ -86,7 +86,7 @@ def coral_sea_bunny():
     for k in range(9):
         w = 1 if k in (0, 8) else 2
         v.box(10 - w, 18 + k, 8, 9 + w, 18 + k, 10, "ivory" if k < 6 else "ash", mx=True)
-    v.box(9, 20, 7, 10, 24, 7, "neonrose", mx=True)
+    v.box(9, 20, 7, 10, 24, 7, "pink", mx=True)
     for k in range(9, 12):
         v.box(9, 18 + k, 9, 10, 18 + k, 9, "ash", mx=True)
     # the flower of gills on its back
@@ -94,11 +94,11 @@ def coral_sea_bunny():
     for k in range(8):
         a = k * math.pi / 4
         dx, dz = math.cos(a), math.sin(a)
-        rope(v, [(15, 20, 20), (15 + 3.2 * dx, 21.6, 20 + 2.6 * dz), (15 + 4.8 * dx, 24.6, 20 + 4 * dz)], (1.2, 1.0), ("coral", "neonrose", "neonyellow"))
+        rope(v, [(15, 20, 20), (15 + 3.2 * dx, 21.6, 20 + 2.6 * dz), (15 + 4.8 * dx, 24.6, 20 + 4 * dz)], (1.2, 1.0), ("coral", "pink", "neonyellow"))
     v.ell(15, 22, 20, 1.7, 1.7, 1.7, "neonyellow")
     bubbles(v, (24, 9, 4), (5, 8, 4))
     v.box(14, 1, 13, 16, 3, 15, "gempink")
-    return finish(v, "neonrose", "neonyellow", "coral")
+    return finish(v, "neonpink", "neonyellow", "coral")
 
 
 def anchorhead_shark():
@@ -148,7 +148,7 @@ def anchorhead_shark():
 
 def pearl_clam():
     v = toy("pearl_clam", "Pearl Clam")
-    v.use("purple", "plum", "lilac", "pink", "rose", "neonrose", "neonwhite", "gold", "neonyellow", "gemviolet", "coral", "cloud")
+    v.use("purple", "plum", "lilac", "pink", "rose", "neonpink", "neonwhite", "gold", "neonyellow", "gemviolet", "coral", "cloud")
     x, y, z = np.indices(v.g.shape) + 0.5
     # ribs run out from the hinge at the back
     ang = np.arctan2(x - 15, 26 - z)
@@ -160,12 +160,12 @@ def pearl_clam():
     v._set((bowl <= lip) & (y < 10) & (y >= 4), "purple")
     v._set((bowl <= lip) & (y < 10) & (y >= 4) & rib, "lilac", "purple")
     v._set((bowl <= 0.80) & (y >= 7) & (y < 10), "rose")
-    v._set((bowl <= lip) & (bowl > 0.80) & (y >= 9) & (y < 10), "neonrose")
+    v._set((bowl <= lip) & (bowl > 0.80) & (y >= 9) & (y < 10), "rose")
     # soft pink flesh, ruffled
     v._set((bowl <= 0.80) & (bowl > 0.45) & (y >= 9) & (y < 10), "pink")
     for k in range(7):
         a = math.pi + math.pi * k / 6
-        v.ell(15 + 9.4 * math.cos(a), 10, 14 + 7.8 * math.sin(a), 1.7, 1.4, 1.7, "neonrose" if k % 2 else "blush")
+        v.ell(15 + 9.4 * math.cos(a), 10, 14 + 7.8 * math.sin(a), 1.7, 1.4, 1.7, "coral" if k % 2 else "blush")
     # upper shell standing open behind
     v.box(14, 10, 22, 15, 11, 23, "plum")
     fan = np.hypot((x - 15) / 1.0, (y - 11) / 1.32)
@@ -179,7 +179,7 @@ def pearl_clam():
     inner = top & (fan <= 12.0) & (y >= 13) & (z >= back - 1.2) & (z < back)
     v._set(inner, "pink")
     v._set(inner & (fan <= 8.5), "blush", "pink")
-    v._set(shell & (fan > 12.0) & (z < back), "neonrose")
+    v._set(shell & (fan > 12.0) & (z < back), "rose")
     # the pearl, wide awake, with a crown
     v.box(14, 9, 11, 15, 11, 12, "rose")
     v.rbox(9, 11, 5, 20, 22, 17, "ivory", r=4.4)
@@ -196,7 +196,7 @@ def pearl_clam():
     coral(v, 26, 7, 4)
     kelp(v, 2, 17, 8)
     v.box(14, 1, 13, 16, 3, 15, "gemviolet")
-    return finish(v, "neonrose", "lilac", "neonwhite")
+    return finish(v, "neonpink", "lilac", "neonyellow")
 
 
 def blobfish_king():
@@ -284,7 +284,7 @@ def depth_charge_puffer():
 
 def treasure_moray():
     v = toy("treasure_moray", "Treasure Moray")
-    v.use("lime", "green", "yellow", "rust", "coral", "bronze", "gold", "neonyellow", "neonrose", "red", "crimson", "gemgreen", "cream", "orange", "ember")
+    v.use("lime", "green", "yellow", "rust", "coral", "bronze", "gold", "neonyellow", "neonpink", "red", "crimson", "gemgreen", "cream", "orange", "ember")
     # a great clay jar, painted with waves
     for y, r in ((3, 5.0), (4, 6.4), (5, 7.4), (6, 8.0), (7, 8.2), (8, 8.2), (9, 7.8), (10, 7.0), (11, 5.8), (12, 4.8), (13, 5.6)):
         v.cyl("y", 17, 14, y, y, r, "coral" if y in (6, 9, 13) else "rust")
@@ -297,11 +297,11 @@ def treasure_moray():
     # its hoard
     for x, z, h in ((5, 6, 1), (8, 5, 2), (4, 10, 2), (24, 5, 2), (21, 4, 1), (26, 8, 1), (6, 21, 1)):
         v.cyl("y", x + .5, z + .5, 3, 2 + h, 1.8, "gold").put(x, 2 + h, z, "neonyellow")
-    v.box(11, 3, 4, 12, 4, 5, "neonrose").box(3, 3, 14, 4, 5, 15, "neoncyan")
+    v.box(11, 3, 4, 12, 4, 5, "neonpink").box(3, 3, 14, 4, 5, 15, "neoncyan")
     # the eel: smooth, thick and deep, up out of the jar in one lazy S
     body = [(17, 9, 14), (17, 15, 14), (21, 18, 14.5), (22, 22, 15), (18, 24.4, 15), (13, 24, 14)]
     fin = [(19.4, 14.6, 14.5), (24.4, 17, 15), (25.8, 22.6, 15.5), (20, 28, 15.5), (13, 28, 14.5), (9, 27.6, 10)]
-    rope(v, fin, (1.5, 1.4), ("neonmint",))
+    rope(v, fin, (1.5, 1.4), ("neoncyan",))
     rope(v, body, (3.0, 2.8), ("lime",))
     rope(v, [(15, 13.6, 11.6), (18.6, 18, 12), (19.4, 20.4, 12.6), (16, 21.8, 13), (12, 21.4, 12)], 1.5, ("yellow",), only="lime")
     cut(v, 12, 14, 9, 22, 14, 19, (16, 13, 17, 14), "lime")
@@ -323,12 +323,12 @@ def treasure_moray():
     face_at(v, 9, 25, gap=2, w=3, h=3, iris="orange", blush=None)
     kelp(v, 25, 19, 9)
     v.box(16, 1, 13, 18, 3, 15, "gemgreen")
-    return finish(v, "neonyellow", "neonmint", "neonrose")
+    return finish(v, "neonyellow", "neonmint", "neonpink")
 
 
 def lobster_knight():
     v = toy("lobster_knight", "Lobster Knight")
-    v.use("red", "crimson", "wine", "orange", "silver", "steel", "gold", "neonrose", "neonyellow", "gempink", "cream", "coral", "purple")
+    v.use("red", "crimson", "wine", "orange", "silver", "steel", "gold", "neonpink", "neonyellow", "gempink", "cream", "coral", "purple")
     # tail fan curled round behind
     rope(v, [(15, 8, 17), (15, 5.4, 21), (15, 6.5, 24)], (4.0, 2.4), ("red", "crimson", "red", "crimson", "red"))
     for dx in (-5, -2.5, 0, 2.5, 5):

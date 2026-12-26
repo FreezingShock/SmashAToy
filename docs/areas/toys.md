@@ -22,6 +22,7 @@ Designing and generating breakable toys, and the random traits and sizes they ro
 - Pale eyes or a dark body hide the face. Put ink eyes on a mid or light color, and nothing in front of them.
 - Build a figure bigger than about 5,000 voxels with `cut` between body and head as you go: a tail, sleeve or muzzle that reaches across the seam brings `biggest drop` to 0% without changing how it looks.
 - Neon on a pale toy washes out: give eyes and glows a mid tone behind them, and a colored body.
+- Pale neon (`neonrose`, `neonlilac`, `neonmint`) turns white in Roblox though Blender shows its color (Pearl Clam, seen in Studio). Large areas: plain plastic. Small glows: `neonpink`, `neonviolet`, `neoncyan`.
 - A white glint in the corner of an eye disappears on a white or cream face: use `realms.dark_eyes`.
 - On a ball-shaped head the eyes break up over the steps. Use a rounded box (`rbox`) for the face side.
 - `separate piece(s)` on a plinth edge: the raised ground stops at x 3 to 26, z 3 to 22 with round corners, so keep props inside.

@@ -83,7 +83,7 @@ def kelp(v, x, z, h, c="jade", tip="neonmint"):
     return v
 
 
-def coral(v, x, z, h, c="coral", tip="neonrose"):
+def coral(v, x, z, h, c="coral", tip="neonpink"):
     """A little branching coral."""
     v.use(c, tip)
     v.box(x, 3, z, x + 1, 2 + h, z + 1, c).box(x, 3 + h, z, x + 1, 3 + h, z + 1, tip)
