@@ -107,80 +107,113 @@ end
 check(pushed > 100, "the camera is pushed back out to their own zoom")
 check(game.player.CameraMaxZoomDistance == 128 and game.player.CameraMinZoomDistance == 0.5, "and their limits are as they were")
 
--- later plays: from everywhere the claw can be played, the view ends on the toy at the player's own zoom
+-- later plays, the whole hand-over, checked on the camera the player is left with: at every zoom, from the front
+-- of the machine and both sides of it, the new toy is on screen with no part and no label over it
 local Claw = game.find("ClawMachine")
 local point = Claw:FindFirstChild("PromptPoint", true).Position
 local middle = Claw:GetBoundingBox().Position
 local out = V.new(point.X - middle.X, 0, point.Z - middle.Z).Unit
 local side = V.new(-out.Z, 0, out.X)
-local toy = game.plot:FindFirstChild("Toy"):GetChildren()[1]
-local low, high = V.one * math.huge, -V.one * math.huge
-for _, part in toy:GetDescendants() do
-	if part:IsA("BasePart") and part.Transparency < 0.8 then
-		low, high = low:Min(part.Position), high:Max(part.Position)
-	end
-end
-local heart = (low + high) / 2
-local all = Sight.solids(Mock.workspace)
-local spots, moved = 0, {}
-for _, ahead in { 0, 4, 8, 12, 15 } do
-	for _, along in { -10, -5, 0, 5, 10 } do
-		local spot = point + out * ahead + side * along
-		local taken = false -- a part a body cannot stand in
-		for _, solid in all do
-			local chest = V.new(spot.X, pad.Y + 3, spot.Z)
-			taken = taken or (solid.part.CanCollide and Sight.meets(solid, chest, chest, 1) ~= nil)
+
+local function inside(node: any, folder: any): boolean
+	while node do
+		if node == folder then
+			return true
 		end
-		if not taken and (spot - point).Magnitude <= Config.Claw.PlayRange then
-			spots += 1
-			local head = V.new(spot.X, pad.Y + 4.5, spot.Z)
-			for _, zoom in { 0.5, 12.5, 128 } do
-				local look = Sight.toward(head, toy, zoom, game.character, all)
-				if not look then
-					moved[zoom] = (moved[zoom] or 0) + 1
-					continue
-				end
-				local eye = head - look * zoom
-				check(Sight.drawn(head, eye, game.character) == eye, `the camera stands all the way out at {zoom}`)
-				for name, size in { desktop = roblox.Vector2.new(1600, 900), phone = roblox.Vector2.new(844, 390) } do
-					rawget(camera, "_props").ViewportSize = size
-					camera.CFrame, camera.FieldOfView = roblox.CFrame.lookAt(eye, head), 70
-					local at = camera:WorldToScreenPoint(heart)
-					check(at.X > size.X * 0.1 and at.X < size.X * 0.9 and at.Y > 0 and at.Y < size.Y, `{name}: the toy is on screen at zoom {zoom} from {ahead}, {along} ({at.X}, {at.Y})`)
-				end
+		node = node.Parent
+	end
+	return false
+end
+
+-- the labels standing in the world, which hide what is behind them
+local function labels(): { any }
+	local found = {}
+	for _, under in { Mock.workspace, game.player.PlayerGui } do
+		for _, d in under:GetDescendants() do
+			if d.ClassName == "BillboardGui" and d.Enabled and not d.AlwaysOnTop and d.Name ~= "HandBillboard" then
+				table.insert(found, d)
+			end
+		end
+	end
+	return found
+end
+
+local function seenFrom(zoom: number, name: string)
+	local toy = game.plot:FindFirstChild("Toy"):GetChildren()[1]
+	local low, high = V.one * math.huge, -V.one * math.huge
+	for _, part in toy:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 0.8 then
+			low, high = low:Min(part.Position), high:Max(part.Position)
+		end
+	end
+	local heart = (low + high) / 2
+	local look, head = camera.CFrame.LookVector, root.Position + V.new(0, 1.5, 0)
+	local far = math.min(zoom, game.player.CameraMaxZoomDistance) -- Roblox springs out to this
+	local eye = Sight.drawn(head, head - look * far, game.character)
+	local hidden = nil
+	for _, solid in Sight.solids(Mock.workspace) do
+		local met = Sight.meets(solid, eye, heart, 0)
+		if met and met > 0 and not inside(solid.part, toy) and not inside(solid.part, game.character) then
+			hidden = solid.part:GetFullName()
+		end
+	end
+	check(not hidden, `{name}: {hidden} is in front of the toy`)
+	for label, size in { desktop = roblox.Vector2.new(1600, 900), phone = roblox.Vector2.new(844, 390) } do
+		rawget(camera, "_props").ViewportSize = size
+		camera.CFrame, camera.FieldOfView = roblox.CFrame.lookAt(eye, eye + look), 70
+		local at = camera:WorldToScreenPoint(heart)
+		check(at.X > size.X * 0.1 and at.X < size.X * 0.9 and at.Y > 0 and at.Y < size.Y, `{name}: the toy is on the {label} screen ({at.X}, {at.Y})`)
+		for _, gui in labels() do
+			local on = gui.Adornee or gui.Parent
+			if not on or not (on:IsA("BasePart") or on:IsA("Attachment")) then
+				continue
+			end
+			local spot = (if on:IsA("Attachment") then on.WorldPosition else on.Position) + (gui.StudsOffsetWorldSpace or V.zero)
+			local away = (spot - eye).Magnitude
+			if away < (heart - eye).Magnitude - 1 and (spot - eye):Dot(look) > 0 then
+				local place = camera:WorldToScreenPoint(spot)
+				local pixels = size.Y / 2 / math.tan(math.rad(35)) / away
+				local wide, tall = gui.Size.X.Offset + gui.Size.X.Scale * pixels, gui.Size.Y.Offset + gui.Size.Y.Scale * pixels
+				check(math.abs(place.X - at.X) > wide / 2 or math.abs(place.Y - at.Y) > tall / 2, `{name}: the label {gui:GetFullName()} is over the toy`)
 			end
 		end
 	end
 end
-print(`spots: {spots}; no clear angle from {moved[0.5] or 0} at closest, {moved[12.5] or 0} at default, {moved[128] or 0} at farthest`)
-check((moved[0.5] or 0) == 0, "in first person there is always a look at the toy")
-check((moved[12.5] or 0) <= spots / 4, "and at the default zoom from nearly everywhere")
 
--- and one played through: they stay at the machine, and the view is handed back on the toy
-game.goTo(pad + V.new(0, 1, 11))
-for _ = 1, 60 do
-	local held = game.last.state.toy
-	if not held or held.left <= 0 then
-		break
-	end
-	game.toServer:FireServer("swing", { tool = "hammer", aim = pad + V.new(0, 4, 0) })
-	Mock.step(0.8)
-end
-Mock.step(6)
-camera.CameraType = roblox.Enum.CameraType.Custom
-camera.CFrame = roblox.CFrame.lookAt(point + out * 11 + V.new(0, 6, 0), point)
-camera.Focus = roblox.CFrame.new(camera.CFrame.Position + camera.CFrame.LookVector * 12.5)
--- standing where a body can, a few studs out from the machine's front
-local stand = V.new(point.X, pad.Y + 3, point.Z) + out * 4
+local stand = point
 claws.start = function(self, tier)
 	ClawPlayer.start(self, tier)
 	root.CFrame = roblox.CFrame.new(stand)
 end
-claws:play(1)
-Mock.step(1)
-check((root.Position - stand).Magnitude < 0.5, "a later play leaves them where they stand")
-local won = (game.plot:FindFirstChild("Toy"):GetChildren()[1]):GetBoundingBox().Position
-local seen = root.Position + V.new(0, 1.5, 0)
-check(camera.CFrame.LookVector:Dot((won - seen).Unit) > math.cos(math.rad(45)), "looking at the new toy")
+for _, case in
+	{
+		{ zoom = 12.5, ahead = 4, along = 0, name = "front, default zoom" },
+		{ zoom = 0.5, ahead = 4, along = -8, name = "left, closest zoom" },
+		{ zoom = 128, ahead = 4, along = 8, name = "right, farthest zoom" },
+	}
+do
+	-- smash what is on the pad, so that the next win lands there
+	game.goTo(pad + V.new(0, 1, 11))
+	for _ = 1, 80 do
+		local held = game.last.state.toy
+		if not held or held.left <= 0 then
+			break
+		end
+		game.toServer:FireServer("swing", { tool = "hammer", aim = pad + V.new(0, 4, 0) })
+		Mock.step(0.8)
+	end
+	Mock.step(6)
+	stand = V.new(point.X, pad.Y + 3, point.Z) + out * case.ahead + side * case.along
+	camera.CameraType = roblox.Enum.CameraType.Custom
+	camera.CFrame = roblox.CFrame.lookAt(stand + out * 11 + V.new(0, 6, 0), stand)
+	camera.Focus = roblox.CFrame.new(camera.CFrame.Position + camera.CFrame.LookVector * case.zoom)
+	claws:play(1)
+	Mock.step(1)
+	local from = V.new(root.Position.X - pad.X, 0, root.Position.Z - pad.Z).Magnitude
+	check(from <= Config.Attack.Stand, `{case.name}: a later play ends at the pad, {from} from its middle`)
+	seenFrom(case.zoom, case.name)
+	game.goTo(pad + V.new(60, 0, 0)) -- walking off gives a far zoom back
+	Mock.step(1)
+end
 
-Arcade.done("first play hand-over and later views")
+Arcade.done("claw hand-over")

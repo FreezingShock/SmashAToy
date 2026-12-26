@@ -43,7 +43,6 @@ local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
-local React = require(script.Parent.React)
 local Sight = require(script.Parent.Sight)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -527,8 +526,8 @@ local function putBack(g: any)
 	hide(g.hidden, false)
 end
 
--- A first play ends at the pad, the toy a swing away, and so does a later one with no clear look at the toy
--- from the machine: there the camera, sprung back to the player's zoom, ends up inside it.
+-- A toy that lands on the pad is the next thing to smash, so every such play ends at the pad's edge, a swing from
+-- it. From the machine no view was sure to show it: the claw stands behind the player and signs stand between.
 local function endAtPad(g: any, root: BasePart, pad: Vector3)
 	local spot = Delivery.standing(Layout.smashBay.padSize / 2 + Config.Attack.Edge)
 	if not spot then
@@ -572,16 +571,8 @@ local function deliver(g: any)
 			g.oldView = Workspace.CurrentCamera.CFrame
 			local body = Players.LocalPlayer.Character
 			local root = body and body:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if pad and body and root then
-				-- later plays leave them at the machine, turned to the toy where that can be done at their zoom
-				local head = root.Position + Vector3.new(0, 1.5, 0)
-				local toy = React.toy()
-				local way = if not g.first and toy then Sight.toward(head, toy, g.oldZoom, body) else nil
-				if way then
-					g.oldView = CFrame.lookAt(head - way * g.oldZoom, head)
-				else
-					endAtPad(g, root, pad)
-				end
+			if pad and root then
+				endAtPad(g, root, pad)
 			end
 		end
 		local first = g.first
