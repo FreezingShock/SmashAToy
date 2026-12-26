@@ -92,6 +92,16 @@ run(server, "win", {})
 run(server, "goto", "pad")
 run(server, "goto", "hall")
 
+run(client, "light", { look = "lantern", light = { Brightness = 2.1 } })
+local lighting = Mock.game:GetService("Lighting")
+check(lighting.Brightness == 2.1 and not lighting.DepthOfField.Enabled, "a look can be tried on, with a number changed")
+local slab, looks = Mock.workspace.Factories:FindFirstChild("Slab", true), Mock.require(Mock.game.ReplicatedStorage.Shared.LightLooks).Looks
+check(slab.Color:ToHex() == looks.lantern.paint.slab:ToHex(), "paint and all")
+run(client, "light", "moonlight")
+run(client, "light", "before")
+check(slab.Color:ToHex() == looks.before.paint.slab:ToHex(), "and the old paint comes back")
+check(lighting.DepthOfField.Enabled, "and changed for another")
+
 run(client, "open", "upgrades")
 check(game.findButton("^ GEAR"), "a window opens by name")
 check(string.find(run(client, "where", "GEAR"), "@", 1, true), "buttons can be found on screen")

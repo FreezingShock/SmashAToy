@@ -271,12 +271,57 @@ do
 	local set = (project.tree.Lighting and project.tree.Lighting["$properties"]) or {}
 	for _, name in {
 		"Ambient", "OutdoorAmbient", "ClockTime", "TimeOfDay", "Brightness", "GeographicLatitude",
-		"ExposureCompensation", "EnvironmentSpecularScale", "EnvironmentDiffuseScale",
+		"ExposureCompensation", "EnvironmentSpecularScale", "EnvironmentDiffuseScale", "ShadowSoftness", "ColorShift_Top", "ColorShift_Bottom",
 	} do
 		check(set[name] == nil, `only Lights sets the lighting numbers, not the project file: {name}`)
 	end
-	local sun = Lights.Looks[Lights.Look]
-	check(Lighting.Brightness == sun.Brightness and Lighting.ClockTime == sun.ClockTime, "the running arcade has Lights' numbers")
+	local LightLooks = load("LightLooks")
+	for key, value in LightLooks.current().light do
+		check(Lighting[key] == value, `the running arcade has the look's {key}`)
+	end
+	for name, look in LightLooks.Looks do
+		-- the sun rays need a sun at least 30 degrees up, and snow must not melt into the glow
+		local up = -math.cos(look.light.ClockTime / 24 * math.pi * 2) * (if look.shafts.moon then -1 else 1)
+		check(up > 0.6 and look.bloom.Threshold >= 1.5, `{name} keeps the sun rays and the snow`)
+		local seen = {}
+		for swatch, color in look.paint do
+			check(LightLooks.Paint[swatch] and not seen[color:ToHex()], `{name}'s {swatch} is a paint of its own`)
+			seen[color:ToHex()] = true
+		end
+		for _, channel in { "R", "G", "B" } do
+			check(look.hall.tint[channel] > 0.9, `{name} leaves toy colors alone`)
+			check(look.light.Ambient[channel] <= look.light.OutdoorAmbient[channel], `{name} is not darker outdoors than in`)
+		end
+	end
+	local slab = Mock.workspace.Factories:FindFirstChild("Slab", true)
+	check(slab.Color:ToHex() == LightLooks.current().paint.slab:ToHex(), "the building wears the look's paint")
+	local skies = 0
+	Mock.Instance.new("Sky", Lighting)
+	Lights.apply(Lighting)
+	for _, child in Lighting:GetChildren() do
+		skies += if child:IsA("Sky") then 1 else 0
+	end
+	check(skies == 1 and Lighting:FindFirstChild("ArcadeSky"), "one sky, and it is ours")
+	-- a face that never loads would be a black hole over the glass roof
+	local Air = Mock.require(client:FindFirstChild("Atmosphere"))
+	local own, clouds = LightLooks.faces(LightLooks.Looks.bluehour), LightLooks.sky().SkyboxUp
+	check(Lighting.ArcadeSky.SkyboxUp == clouds, "the server hangs the clouds")
+	Mock.pictures.broken[own.SkyboxUp] = true
+	Air.wear(LightLooks.Looks.bluehour)
+	Mock.step(5)
+	check(Lighting.ArcadeSky.SkyboxBk == LightLooks.sky().SkyboxBk and Lighting:GetAttribute("OwnSky") == false, "one face missing: clouds all round")
+	Mock.pictures.broken[own.SkyboxUp] = nil
+	Mock.step(12)
+	local whole = Lighting:GetAttribute("OwnSky") == true
+	for face, id in own do
+		whole = whole and Lighting.ArcadeSky[face] == id
+	end
+	check(whole, "all six faces in: our own sky")
+	Air.wear(LightLooks.Looks.before)
+	Mock.step(1)
+	check(Lighting.ArcadeSky.SkyboxUp == clouds, "a look without a sky brings the clouds back")
+	Air.wear(LightLooks.current())
+	Mock.step(1)
 	local stray = Mock.Instance.new("BloomEffect", Lighting)
 	Lights.apply(Lighting)
 	local blooms, grades = 0, 0
@@ -298,11 +343,22 @@ do
 	check(math.abs(hall.R - room.R) + math.abs(hall.G - room.G) + math.abs(hall.B - room.B) > 0.05, "a room has its own mood")
 	local accents = Collection:GetTagged("MoodLight")
 	check(#accents > 0, "there are accent lights")
+	-- a faded-in mood is left alone, exactly on its numbers
+	tintAt(V.new(0, 3, 0))
+	check(grade.TintColor == LightLooks.current().hall.tint, "the mood arrives")
+	local rest = grade.Saturation
+	grade.Saturation = 0.9
+	Mock.step(1)
+	check(grade.Saturation == 0.9, "a settled mood sends nothing")
+	grade.Saturation = rest
 	local choices = Mock.require(client:FindFirstChild("Settings"))
 	for _, value in { 0, 1 } do
 		choices.set("mood", value)
 		Mock.step(0.3)
 		local follows = grade.Enabled == (value == 1)
+		local wants = LightLooks.current()
+		follows = follows and Lighting.DepthOfField.Enabled == (value == 1 and wants.depth ~= nil)
+		follows = follows and Lighting.ArcadeRays.Enabled == (value == 1 and wants.rays ~= nil)
 		for _, light in accents do
 			follows = follows and light.Enabled == (value == 1)
 		end

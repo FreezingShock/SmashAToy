@@ -58,6 +58,8 @@ local paused = false
 local live: { Notice } = {} -- oldest first
 local waiting: { Message } = {}
 local banner: Banner? = nil
+-- the guide card's drawer, which no pop-up may lie over (Popups.card)
+local card: { top: () -> number?, shut: () -> () }? = nil
 
 -- looks ------------------------------------------------------------------------------
 
@@ -350,6 +352,10 @@ local function open(data: Message)
 	resize(notice, fit(notice, 0), 0)
 	ticket.Size = UDim2.fromOffset(notice.width, height)
 	table.insert(live, notice)
+	local over = if card and not place.low then card.top() else nil
+	if over and spot(if place.low then 1 else #live, notice.width).Y.Offset + height > over then
+		(card :: any).shut()
+	end
 	holder.Position = spot(if place.low then 1 else #live, notice.width)
 	arrange()
 
@@ -504,6 +510,7 @@ end
 
 -- the banner ------------------------------------------------------------------------------
 
+local TAGS = 34 -- what a toy's labels add under the sign
 local SCALES = { 0.9, 1, 1.05 } -- how large the sign is at each level
 local COUNTS = { 0.45, 0.7, 1.05 } -- seconds the number runs
 
@@ -614,6 +621,16 @@ function Popups.banner(data: Message)
 	local fixed = kind.low and not place.low
 	if fixed then
 		top = layout.screen.h - layout.hint.bottom - layout.hint.height - (if layout.compact then 0 else layout.hint.saving) - height - 8
+	end
+	-- over the open drawer it steps up above it, and with no room there the drawer makes way
+	local tall = height + 8 + (if data.trait or data.size then TAGS else 0)
+	local over = if card and not place.low then card.top() else nil
+	if over and top + tall > over then
+		if over - tall >= place.top then
+			top, fixed = over - tall, true
+		else
+			(card :: any).shut()
+		end
 	end
 	local lean = math.floor(height * 0.08) -- as with a ticket, the seal and sign sit centered together
 	local root = Ui.clear({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, lean, 0, top + height / 2 + 4),
@@ -745,6 +762,29 @@ function Popups.banner(data: Message)
 end
 
 -- where and when ------------------------------------------------------------------------------
+
+function Popups.card(top: () -> number?, shut: () -> ())
+	card = { top = top, shut = shut }
+end
+
+-- the drawer opened under a banner: the banner steps up, or leaves if there is nowhere to go
+function Popups.cardOpened()
+	local one, over = banner, if card then card.top() else nil
+	if not one or not over or place.low then
+		return
+	end
+	local height = one.root.Size.Y.Offset
+	local tall = height + 8 + (if one.root:FindFirstChild("Tags") then TAGS else 0)
+	if one.root.Position.Y.Offset - height / 2 - 4 + tall <= over then
+		return
+	elseif over - tall < place.top then
+		endBanner()
+		return
+	end
+	one.fixed = true
+	Anim.moveTo(one.root, UDim2.new(0.5, one.root.Position.X.Offset, 0, over - tall + height / 2 + 4))
+	arrange()
+end
 
 -- starts over on a new layer: the HUD was built again for another screen size
 function Popups.mount(parent: Instance, shape: HudLayout.Layout)

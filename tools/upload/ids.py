@@ -23,6 +23,7 @@ PLACES = [
     (r"art/shop/sheets/shop_(\d+)\.png", "StoreIds", "sheets"),
     (r"art/ui/out/(\w+)\.png", "ArtIds", "names"),
     (r"art/particles/png/(\w+)\.png", "ParticleIds", "particles"),
+    (r"art/sky/(\w+)\.png", "SkyIds", "names"),
     (r"art/sounds/(\w+)\.ogg", "SoundIds", "names"),
     (r"art/music/(\w+)\.ogg", "SongIds", "names"),
     (r"art/meshes/\w+/(\w+)\.fbx", "ModelIds", "names"),

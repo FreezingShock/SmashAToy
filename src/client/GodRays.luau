@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("MapLayout"))
+local LightLooks = require(Shared:WaitForChild("LightLooks"))
 local ParticleIds = require(Shared:WaitForChild("ParticleIds"))
 local Sunlight = require(Shared:WaitForChild("Sunlight"))
 local Particles = require(script.Parent.Particles)
@@ -37,6 +38,7 @@ type Unit = { opening: Sunlight.Opening, middle: Vector3, folder: Folder, shafts
 
 local air: Part
 local look: Sunlight.Look
+local shafts: LightLooks.Shafts = LightLooks.current().shafts
 local units: { [string]: Unit } = {}
 local direction, daylight = Vector3.new(0, -1, 0), 0 -- the way sunlight travels, and how strong
 local measured = Vector3.zero -- toward the sun, when the light was last laid out
@@ -84,7 +86,7 @@ local function tune()
 		fill(name)
 	end
 	look = readLook()
-	local toSun = Lighting:GetSunDirection()
+	local toSun = if shafts.moon then Lighting:GetMoonDirection() else Lighting:GetSunDirection()
 	if measured:Dot(toSun) < TURNED then
 		measured = toSun
 		direction, daylight = Sunlight.direction(toSun)
@@ -112,7 +114,7 @@ local function shaft(folder: Folder, ray: Sunlight.Ray): Shaft
 	beam.LightEmission = 1
 	beam.LightInfluence = 0
 	beam.Brightness = 1.2
-	beam.Color = ColorSequence.new(Sunlight.Color)
+	beam.Color = ColorSequence.new(shafts.color)
 	-- the round glow picture from its middle outward: soft sides, fading as it falls
 	beam.Texture = GLOW
 	beam.TextureMode = Enum.TextureMode.Stretch
@@ -230,11 +232,26 @@ function GodRays.init()
 	air.Size = Vector3.new(hall.maxX - hall.minX, 36, depth * 2)
 	air.Position = Vector3.new((hall.maxX + hall.minX) / 2, 18, 0)
 	air:SetAttribute("Look", Sunlight.Default)
-	fill(Sunlight.Default)
-	look = readLook()
+	GodRays.wear(shafts)
 	air.Parent = Workspace
 	blockers.FilterType = Enum.RaycastFilterType.Exclude
 	blockers.FilterDescendantsInstances = { air }
+end
+
+-- the season's own color and strength (shared/LightLooks) over the default Look
+function GodRays.wear(new: LightLooks.Shafts)
+	shafts = new
+	air:SetAttribute("Look", Sunlight.Default)
+	fill(Sunlight.Default)
+	for _, name in NUMBERS do
+		local own = (new :: any)[name]
+		if own then
+			air:SetAttribute(name, own)
+		end
+	end
+	look = readLook()
+	measured = Vector3.zero -- lay the light out again
+	clear()
 end
 
 -- how far the camera is from a ray, so one it stands in does not fill the screen
@@ -273,7 +290,7 @@ function GodRays.update(dt: number)
 	cut()
 	for _, unit in units do
 		if not unit.motes then
-			unit.motes = Particles.attach("sunmotes", unit.spot, { color = Sunlight.Color })
+			unit.motes = Particles.attach("sunmotes", unit.spot, { color = shafts.color })
 		end
 		local across = unit.middle - Vector3.new(eye.X, 0, eye.Z)
 		local far = across.Magnitude > CLOSE

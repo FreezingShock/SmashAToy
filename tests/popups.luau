@@ -286,5 +286,53 @@ do -- finds are said one at a time, after the first sale too
 	check(#named(page, "Notice") <= 1, "both after all")
 end
 
+do -- no pop-up lies over the guide card's open drawer
+	local open, shut = false, 0
+	local over = 350
+	Popups.card(function(): number?
+		return if open then over else nil
+	end, function()
+		shut += 1
+		open = false
+	end)
+	local function bottom(banner: any): number
+		return banner.Position.Y.Offset + banner.Size.Y.Offset / 2 + 4
+	end
+	local function show(): any
+		local page = Mock.Instance.new("Frame")
+		Popups.mount(page, HudLayout.get(1280, 720, false))
+		Popups.place({ x = 0.5, inset = 0, top = 110, low = false })
+		return page
+	end
+	for _, kind in { "charm", "arcade", "smashIt" } do
+		-- arriving over the open drawer
+		local page = show()
+		open = true
+		Popups.banner({ kind = kind, text = "Lost Button", sub = "New charm!" })
+		Mock.step(1)
+		local banner = named(page, "Banner")[1]
+		check(open and bottom(banner) <= over, `a {kind} pop-up lands on the open card, {bottom(banner)}`)
+		-- and already up when the card is opened
+		page = show()
+		open = false
+		Popups.banner({ kind = kind, text = "Lost Button", sub = "New charm!" })
+		Mock.step(1)
+		open = true
+		Popups.cardOpened()
+		Mock.step(1)
+		banner = named(page, "Banner")[1]
+		check(banner and bottom(banner) <= over, `the card opens under a {kind} pop-up`)
+	end
+	-- no room above the card: it shuts for the news
+	local page = show()
+	open, over = true, 130
+	Popups.banner({ kind = "charm", text = "Lost Button", sub = "New charm!" })
+	Mock.step(1)
+	check(shut == 1 and #named(page, "Banner") == 1, "nowhere to go, and the card stays over it")
+	Popups.card(function(): number?
+		return nil
+	end, function() end)
+end
+
 print(`OK: {passed} checks passed`)
 process.exit(0)

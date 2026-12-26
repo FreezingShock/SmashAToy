@@ -335,6 +335,9 @@ function methods.GetSunDirection(self)
 	local turn = (self.ClockTime or 14) / 24 * math.pi * 2
 	return roblox.Vector3.new(math.sin(turn), -math.cos(turn), -0.25).Unit
 end
+function methods.GetMoonDirection(self)
+	return -methods.GetSunDirection(self)
+end
 function methods.IsA(self, name)
 	return isA(self, name)
 end
@@ -1063,8 +1066,15 @@ service("TweenService", {
 -- pictures arrive after this many seconds; an address in `broken` never does
 Mock.pictures = { seconds = 0.05, broken = {} :: { [string]: boolean }, order = {} :: { string } }
 service("ContentProvider", {
-	PreloadAsync = function(_, list)
+	PreloadAsync = function(_, list, each)
 		for _, object in list do
+			if type(object) == "string" then
+				taskLib.wait(Mock.pictures.seconds)
+				if each then
+					each(object, if Mock.pictures.broken[object] then Enum_.AssetFetchStatus.Failure else Enum_.AssetFetchStatus.Success)
+				end
+				continue
+			end
 			if object.ClassName == "Sound" then
 				object.IsLoaded = not Mock.noSounds
 				continue
