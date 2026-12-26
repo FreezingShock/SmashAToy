@@ -170,7 +170,8 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 
 	-- the colored band the title stands on, as on the SHOP's cards
 	local band = if compact then 56 else 76
-	DealCard.band({ hue = "yellow" }, false, window, 8, 8, wide - 16, band - 8, 3, false)
+	local yellow = Theme.Faces.yellow
+	Theme.gradient((Ui.titleBar(window, band)), { yellow[1]:Lerp(yellow[3], 0.35), yellow[3] })
 	local size = if compact then 44 else 54
 	local title = DealCard.title({ hue = "yellow", name = "Welcome back!" }, { AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromOffset(corner + 8, (band + 8) // 2), Size = UDim2.fromOffset(wide - corner * 2 - size - 24, band - 18),
