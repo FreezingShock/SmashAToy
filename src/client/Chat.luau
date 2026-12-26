@@ -21,6 +21,7 @@ local ChatNews = require(Shared:WaitForChild("ChatNews"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local PlayerTag = require(Shared:WaitForChild("PlayerTag"))
 
+local Device = require(script.Parent.Device)
 local Anim = require(script.Parent.Anim)
 local BookParts = require(script.Parent.BookParts)
 local ChatLine = require(script.Parent.ChatLine)
@@ -131,7 +132,7 @@ local function beside(layout: HudLayout.Layout): Place
 	end
 	-- Roblox's buttons push the page's end along too, as far as the health bar lets it, so the head keeps its name
 	right = math.max(math.min(right, limit), math.min(left + both + side + NAME, limit))
-	local keys = not layout.compact and not UserInputService.TouchEnabled and left + (side + 38) * 2 + GAP <= right
+	local keys = not layout.compact and Device.current() == "key" and left + (side + 38) * 2 + GAP <= right
 	return { left = left, side = side, closed = if keys then side + 38 else side, right = right, drop = 0 }
 end
 
@@ -328,6 +329,10 @@ local function whole()
 	end
 end
 
+local function phoneQuiet(entry: ChatLog.Entry): boolean
+	return at ~= nil and at.compact and entry.kind == "system" and entry.news ~= nil and entry.news ~= "problem"
+end
+
 -- shows what should show now: everything while awake, only what is fresh otherwise
 local function settle()
 	if not view then
@@ -336,6 +341,11 @@ local function settle()
 	local all, now = awake(), os.clock()
 	local wait = math.huge
 	for _, row in rows do
+		-- a phone has no room for the arcade's bands over the play: they wait on NEWS, which counts them
+		if not all and phoneQuiet(row.entry) then
+			row.shown, row.line.root.Visible = false, false
+			continue
+		end
 		local left = STAY - (now - row.entry.at)
 		show(row, all or left > 0, if all then 0.12 else FADE)
 		if all then
@@ -766,7 +776,7 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 		local art = Ui.clear({ Name = "Art", Size = UDim2.fromOffset(side, side), ZIndex = 3, Parent = body })
 		paint(art, side - 14)
 		local cap: any = nil
-		if not small and not UserInputService.TouchEnabled then
+		if not small then
 			cap = KeyCap.new({ parent = body, text = key, size = math.min(34, side - 6), anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -7, 0.5, 0), zIndex = 4,
 				accent = Theme.Faces[face][3] })
 			cap.bind({ code })
@@ -811,7 +821,7 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 		end
 		function one.key(on: boolean)
 			if cap then
-				cap.root.Parent = if on and onScreen then body else nil
+				cap.root.Parent = if on and onScreen and Device.current() == "key" then body else nil
 			end
 		end
 		return one
@@ -893,6 +903,12 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 		end
 		arrange()
 	end
+	-- a keyboard plugged in, or put away, brings the key caps or takes them
+	Device.watch(root, function()
+		if view == mine then
+			view.move(beside(layout))
+		end
+	end)
 
 	list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 		local canvas, window = list.AbsoluteCanvasSize, list.AbsoluteSize

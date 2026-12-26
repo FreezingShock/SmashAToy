@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
 local PlayerTag = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlayerTag"))
 
+local Device = require(script.Parent.Device)
 local Anim = require(script.Parent.Anim)
 local AvatarStage = require(script.Parent.AvatarStage)
 local Icons = require(script.Parent.Icons)
@@ -263,10 +264,12 @@ function Leaderboard.make(parent: Frame, layout: any, over: Frame?)
 		local sign = Ui.text({ Name = "Arrow", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 0), Size = UDim2.new(0, 16, 1, -2), TextSize = 22,
 			TextColor3 = C.muted, TextWrapped = false, Text = if open[layout.kind] then "–" else "+", Parent = body })
 		arrow = sign
-		if not UserInputService.TouchEnabled then
-			KeyCap.new({ parent = body, text = "Tab", size = 34, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -28, 0.5, -2), zIndex = 3,
-				accent = Theme.Faces.violet[3] }).bind({ Enum.KeyCode.Tab })
-		end
+		local cap = KeyCap.new({ parent = body, text = "Tab", size = 34, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -28, 0.5, -2), zIndex = 3,
+			accent = Theme.Faces.violet[3] })
+		cap.bind({ Enum.KeyCode.Tab })
+		Device.watch(cap.root, function(device)
+			cap.root.Visible = device == "key"
+		end)
 		header.Activated:Connect(Leaderboard.toggle)
 		Tooltip.attach(header, Tips.players, { side = "left" })
 		list.Visible = open[layout.kind]

@@ -4,7 +4,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `bash tools/test.sh road owner_boards hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Draw it on desktop, tablet, phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh road owner_boards hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages device`. Draw it on desktop, tablet, phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -18,6 +18,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 ## Lessons
 
 - Keys come from `Controls.Actions` (SPACE go, F skip, X back, E use); never write "Click to skip" loose.
+- Ask `Device` what the player is using before naming a key, never screen size or `TouchEnabled`; a touch player sees none (Nate). `tests/device` catches new ones.
 - Chat changes in 2027: read [chat](../reference/chat.md) first.
 - An entrance moves a cell around a thing (`Anim.cell`), never a thing that may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
 - After touching `Ticket.luau`, preview all rarities.
@@ -92,6 +93,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 | `src/shared/PromptStyles.luau` | Their look per object |
 | `src/client/KeyCap.luau` | The key that clicks down |
 | `src/client/Controls.luau` | Which key does what; caps on buttons, the help plate |
+| `src/client/Device.luau` | Keys, gamepad or touch: what the player is using right now |
 | `src/shared/Sprint.luau` | Sprint speed, bar and refill numbers |
 | `src/client/Sprint.luau` | Sprinting and its bar |
 | `src/shared/PlayerTag.luau` | Who a player is: name, OWNER, rebirth, where they stand. Anything that shows a player reads it |

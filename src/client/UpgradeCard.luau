@@ -25,6 +25,7 @@ local Tiers = require(Shared:WaitForChild("Tiers"))
 local ToyMachines = require(Shared:WaitForChild("ToyMachines"))
 local UpgradeStandModels = require(Shared:WaitForChild("Models"):WaitForChild("UpgradeStandModels"))
 
+local Device = require(script.Parent.Device)
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
 local CardKit = require(script.Parent.CardKit)
@@ -79,7 +80,7 @@ local state: any = nil
 local near: { [ProximityPrompt]: boolean } = {} -- offered by Roblox: in reach
 -- a card on the screen: `root` stands at the thing, and `body` moves in it as every prompt does (PromptBody)
 type Card = { id: string, prompt: ProximityPrompt, root: Frame, body: PromptBody.Body, tail: { Frame }, compact: boolean,
-	since: number, drawn: string?, pad: boolean?, art: CardKit.Art?, max: (() -> ())?, saving: { set: (number) -> (), label: TextLabel }?, price: number?,
+	since: number, drawn: string?, device: string?, art: CardKit.Art?, max: (() -> ())?, saving: { set: (number) -> (), label: TextLabel }?, price: number?,
 	gui: BillboardGui?, scale: UIScale?, reach: number, -- on a computer: what it hangs in, and studs to the thing's edge
 	side: number, turned: number, faced: string?, -- 1 right of the thing or -1 left, how far it has gone there, and where its pointer points
 	x: number, y: number } -- its resting place in `root`
@@ -309,11 +310,6 @@ end
 -- and buttons with the price on a plate and the key beside them. Everything sits on one middle line, and
 -- each part returns where the next one goes, so a missing part leaves no hole.
 
-local function padInHand(): boolean
-	local last = UserInputService:GetLastInputType() :: any
-	return last ~= nil and string.match(last.Name, "^Gamepad") ~= nil
-end
-
 local function text(parent: Instance, name: string, said: string, at: UDim2, size: UDim2, letters: number, color: Color3, font: Font,
 	stroke: number): TextLabel
 	local label = Ui.text({ Name = name, Position = at, Size = size, TextColor3 = color, FontFace = font, TextSize = letters, RichText = true,
@@ -425,7 +421,7 @@ local function button(body: Instance, name: string, face: string, press: Press, 
 		color = if press.ready then C.green else C.text, align = Enum.HorizontalAlignment.Center, outline = 0.1 })
 	amount.ZIndex, value.ZIndex = 3, 3
 	if key then
-		local drawn = KeyCap.new({ parent = body, text = key, kind = if padInHand() then "pad" else "key", size = cap,
+		local drawn = KeyCap.new({ parent = body, text = key, kind = Device.current(), size = cap,
 			accent = Theme.Faces[if press.ready then face else "grey"][3], anchor = Vector2.new(1, 0.5),
 			position = UDim2.fromOffset(x + width, y + size.button / 2), zIndex = 3 })
 		drawn.root.Name = name .. "Key"
@@ -454,17 +450,17 @@ local function draw()
 	if not card or not state then
 		return
 	end
-	local pad_ = padInHand()
-	if not stale and card.drawn and card.pad == pad_ then
+	local device = Device.current()
+	if not stale and card.drawn and card.device == device then
 		return -- working the odds out every frame made it stutter
 	end
-	stale, card.pad = false, pad_
+	stale, card.device = false, device
 	local said = facts(card.id)
 	if not said then
 		return
 	end
 	local buy, max = said.buy, said.max
-	local key = `{said.title} {said.at} {buy and buy.price} {buy and buy.ready} {max and max.label} {max and max.price} {pad_} {said.note}`
+	local key = `{said.title} {said.at} {buy and buy.price} {buy and buy.ready} {max and max.label} {max and max.price} {device} {said.note}`
 	for _, one in said.rows do
 		key ..= ` {one.now} {one.next}`
 	end
@@ -532,7 +528,7 @@ local function draw()
 		height = y + tall + pad
 	end
 	if buy then
-		local keys = if card.compact then {} elseif pad_ then { "X", "Y" } else { "E", "R" }
+		local keys = if card.compact or device == "touch" then {} elseif device == "pad" then { "X", "Y" } else { "E", "R" }
 		button(body, "Buy", "lime", buy, x, y, wide, size, keys[1], { Enum.KeyCode.E, Enum.KeyCode.ButtonX })
 		y += size.button
 		if not buy.ready then

@@ -6,7 +6,6 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -15,6 +14,7 @@ local Badges = require(Shared:WaitForChild("Badges"))
 local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local TalkShot = require(Shared:WaitForChild("TalkShot"))
 
+local Device = require(script.Parent.Device)
 local Declutter = require(script.Parent.Declutter)
 local Actors = require(script.Parent.Actors)
 local Anim = require(script.Parent.Anim)
@@ -315,11 +315,7 @@ end
 
 -- "key", "pad" or "touch": what the player is using now
 local function device(): KeyCap.Kind
-	local last = UserInputService:GetLastInputType()
-	if last and string.find(last.Name, "Gamepad") then
-		return "pad"
-	end
-	return if last == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) then "touch" else "key"
+	return Device.current()
 end
 
 -- An arcade button that reads from the left: its key, its picture, the words, and an amount on the right.
