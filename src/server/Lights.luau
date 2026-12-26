@@ -7,7 +7,7 @@ local Lights = {}
 
 Lights.LAMPS = LightLooks.Looks.usual.lamps -- the look's, once `apply` has run
 
-local BLOOM = "ArcadeBloom"
+local BLOOM, SKY = "ArcadeBloom", "ArcadeSky"
 
 -- A new place brings its own bloom, colour grade and haze. Stacked on ours they wash the
 -- screen out, so anything of those kinds that is not ours is switched off.
@@ -17,6 +17,8 @@ local function clearOthers(lighting: Instance)
 			(child :: any).Enabled = false
 		elseif child:IsA("SunRaysEffect") and child.Name ~= "ArcadeRays" then
 			child.Enabled = false
+		elseif child:IsA("Sky") and child.Name ~= SKY then
+			child:Destroy() -- of two skies Roblox picks one by itself
 		elseif child:IsA("Atmosphere") and child.Name ~= "ArcadeHaze" then
 			child:Destroy()
 		end
@@ -37,6 +39,12 @@ function Lights.apply(lighting: any)
 	end
 
 	clearOthers(lighting)
+	local sky: any = lighting:FindFirstChild(SKY) or Instance.new("Sky")
+	sky.Name = SKY
+	for key, value in LightLooks.sky(look) do
+		sky[key] = value
+	end
+	sky.Parent = lighting
 	local bloom: any = lighting:FindFirstChild(BLOOM) or Instance.new("BloomEffect")
 	bloom.Name = BLOOM
 	for key, value in look.bloom do

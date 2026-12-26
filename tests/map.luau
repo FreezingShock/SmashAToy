@@ -295,6 +295,13 @@ do
 	end
 	local slab = Mock.workspace.Factories:FindFirstChild("Slab", true)
 	check(slab.Color:ToHex() == LightLooks.current().paint.slab:ToHex(), "the building wears the look's paint")
+	local skies = 0
+	Mock.Instance.new("Sky", Lighting)
+	Lights.apply(Lighting)
+	for _, child in Lighting:GetChildren() do
+		skies += if child:IsA("Sky") then 1 else 0
+	end
+	check(skies == 1 and Lighting:FindFirstChild("ArcadeSky"), "one sky, and it is the look's")
 	local stray = Mock.Instance.new("BloomEffect", Lighting)
 	Lights.apply(Lighting)
 	local blooms, grades = 0, 0

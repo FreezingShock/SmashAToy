@@ -24,6 +24,7 @@ A run sends each file once and stops at the first failure. `apply` also works on
 | `art/ui/out/<name>.png` | `ArtIds` |
 | `art/particles/png/<name>.png` | `ParticleIds`; a new name needs its line, with a `fallback`, first |
 | `art/shop/sheets/`, by number | `StoreIds.sheets`, never what is sold. Publishing then asks for `robux_ok` |
+| `art/sky/<sky>_<face>.png` | `SkyIds` |
 | `art/sounds/`, `art/music/` | `SoundIds`, `SongIds` |
 | `art/meshes/<folder>/<name>.fbx` | `ModelIds` |
 

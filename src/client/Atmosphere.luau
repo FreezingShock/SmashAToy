@@ -136,6 +136,7 @@ function Atmosphere.wear(another: LightLooks.Look)
 	look = another
 	fill(Lighting, look.light)
 	fill(Lighting:FindFirstChild("ArcadeBloom"), look.bloom)
+	fill(Lighting:FindFirstChild("ArcadeSky"), LightLooks.sky(look))
 	lay()
 	apply()
 end

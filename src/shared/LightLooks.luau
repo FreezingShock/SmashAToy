@@ -3,6 +3,7 @@
 -- building's paint and its lamps. server/Lights and the builders lay down the light, paint and lamps for everyone;
 -- client/Atmosphere and GodRays the rest, on each screen, as the "mood" setting allows.
 -- In a Studio play test `Kit.run({ { "light", "lantern" } })` on the client tries one on (client/LightTry).
+local SkyIds = require(script.Parent.SkyIds) :: { [string]: number }
 local Winter = require(script.Parent.Winter)
 
 local LightLooks = {}
@@ -20,6 +21,7 @@ export type Look = {
 	depth: { [string]: any }?, -- lens blur; none means no blur, which is also one pass less to draw
 	rays: { [string]: any }?, -- glare round the sun, where the glass roof shows it
 	shafts: Shafts, -- the drawn light under the skylights (client/GodRays)
+	sky: string?, -- one of our own skies (art/sky) over the glass; none is Roblox's clouds
 	lamps: number, -- how strong the ceiling lamps and spotlights are
 	paint: { [string]: Color3 }, -- the building's own colors. No light shows on black, so a look brings its paint
 }
@@ -169,6 +171,7 @@ LightLooks.Looks = {
 		hall = { tint = rgb(238, 245, 255), haze = rgb(96, 130, 210), density = 0.18, saturation = 0.18, contrast = 0.08 },
 		air = { Haze = 0.3, Glare = 0, Offset = 0.2, Decay = rgb(70, 80, 160), StartDistance = 40 },
 		bloom = { Intensity = 0.45, Size = 32, Threshold = 2 },
+		sky = "dusk",
 		shafts = { color = rgb(176, 206, 255), strength = 0.6, wide = 0.5 },
 		lamps = 0.6,
 		paint = {
@@ -193,6 +196,7 @@ LightLooks.Looks = {
 		hall = { tint = rgb(238, 242, 255), haze = rgb(58, 74, 148), density = 0.18, saturation = 0.18, contrast = 0.06 },
 		air = { Haze = 0, Glare = 0, Offset = 0.25, Decay = rgb(40, 44, 110), StartDistance = 40 },
 		bloom = { Intensity = 0.55, Size = 36, Threshold = 1.6 },
+		sky = "night",
 		shafts = { color = rgb(150, 182, 255), strength = 0.6, wide = 0.6, moon = true },
 		lamps = 1,
 		paint = {
@@ -217,6 +221,7 @@ LightLooks.Looks = {
 		hall = { tint = rgb(248, 241, 255), haze = rgb(112, 84, 168), density = 0.18, saturation = 0.16, contrast = 0.06 },
 		air = { Haze = 0, Glare = 0, Offset = 0.25, Decay = rgb(70, 44, 116), StartDistance = 40 },
 		bloom = { Intensity = 0.5, Size = 36, Threshold = 1.8 },
+		sky = "night",
 		shafts = { color = rgb(200, 178, 255), strength = 0.55, wide = 0.5, moon = true },
 		lamps = 1.1,
 		paint = {
@@ -229,8 +234,31 @@ LightLooks.Looks = {
 	}),
 } :: { [string]: Look }
 
+local CLOUDS = "rbxassetid://6444884337"
+local SKY = {
+	SkyboxBk = CLOUDS, SkyboxDn = "rbxassetid://6444884785", SkyboxFt = CLOUDS, SkyboxLf = CLOUDS, SkyboxRt = CLOUDS,
+	SkyboxUp = "rbxassetid://6412503613", CelestialBodiesShown = true, SunAngularSize = 11, MoonAngularSize = 11, StarCount = 3000,
+	SunTextureId = "rbxassetid://6196665106", MoonTextureId = "rbxassetid://6444320592",
+}
+
+-- the Sky's properties under a look
+function LightLooks.sky(look: Look): { [string]: any }
+	local out: any = table.clone(SKY)
+	if look.sky then
+		for _, face in { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
+			local id = SkyIds[`{look.sky}_{string.lower(face)}`] or 0
+			if id == 0 then
+				return table.clone(SKY) -- not uploaded yet
+			end
+			out["Skybox" .. face] = "rbxassetid://" .. id
+		end
+		out.CelestialBodiesShown = false -- the picture has stars of its own
+	end
+	return out
+end
+
 LightLooks.Usual = "usual"
-LightLooks.Winter = "bluehour"
+LightLooks.Winter = "before" -- until Nate or the pictures pick a dusk
 
 function LightLooks.current(): Look
 	return LightLooks.Looks[if Winter.enabled then LightLooks.Winter else LightLooks.Usual]
