@@ -53,15 +53,16 @@ STYLES = {
     # the look most games in marketing/research use: white, a very thick black edge, no second rim
     "shout": {"fill": (255, 255, 255), "ink": (8, 6, 14), "rim": (8, 6, 14), "rim_width": 6},
     "rainbow": {"fill": (255, 255, 255), "ink": (8, 6, 14), "rim": (255, 255, 255), "rainbow": True},
-    "yellow": {"fill": [[255, 244, 80], [255, 190, 0]], "ink": INK, "rim": (255, 255, 255)},
+    "yellow": {"fill": (255, 226, 26), "ink": INK, "rim": (255, 255, 255), "ink_width": 14, "rim_width": 10, "depth": 14},  # Nate's approved words
     "money": {"fill": [[170, 255, 90], [24, 190, 40]], "ink": (6, 46, 20), "rim": (255, 255, 255)},
     "white": {"fill": (255, 255, 255), "ink": INK, "rim": INK, "rim_width": 4},
     "red": {"fill": [[255, 90, 70], [214, 8, 20]], "ink": (60, 0, 10), "rim": (255, 255, 255)},
     "fire": {"fill": [[255, 240, 90], [255, 82, 10]], "ink": (70, 8, 0), "rim": (255, 255, 255)},
     "blue": {"fill": [[130, 236, 255], [20, 130, 255]], "ink": (8, 22, 80), "rim": (255, 255, 255)},
 }
-OUTLINES = {"player": {"color": (255, 255, 255), "width": 22, "edge": 6},
+OUTLINES = {"player": {"color": (255, 255, 255), "width": 24, "edge": 0},
             "object": {"color": (255, 30, 30), "width": 14, "edge": 0}}
+TUCK = 5  # a cut-out is shrunk this much under its line, so no grey edge shows inside it
 
 
 # masks and shapes -----------------------------------------------------------------
@@ -280,8 +281,8 @@ def with_icon(im, icon):
 
 def caption(spec):
     """One short word, placed by its `at` (centre) or in a `corner`. Returns (layer, cap height)."""
-    look = {**title.DEFAULTS, **STYLES[spec.get("style", "yellow")], "ink_width": 16, "depth": 16}
-    look.setdefault("rim_width", 12)
+    style = STYLES[spec.get("style", "yellow")]
+    look = {**title.DEFAULTS, "ink_width": 16, "depth": 16, "rim_width": 12, **style}
     look.update({k: spec[k] for k in ("fill", "ink", "rim", "ink_width", "rim_width", "depth") if k in spec})
     size = spec.get("size", 250)
     path = spec.get("font", FONT)
@@ -403,6 +404,9 @@ def compose(shot, recipe):
     canvas = background(behind, subjects, look) if masked else treat(shot["behind"])
     warnings, words = [], []
 
+    # the vignette and bloom go on now, so words and lines keep their own colours
+    canvas = finish_light(canvas, look)
+
     for spec in recipe.get("bursts", []):
         burst(canvas, spec)
     for spec in recipe.get("captions", []):
@@ -433,6 +437,7 @@ def compose(shot, recipe):
             if style.get("edge"):
                 paint(canvas, INK, ImageChops.subtract(grow(ring, style["edge"]), front))
             paint(canvas, style["color"], ImageChops.subtract(ring, front))
+            alpha = alpha.filter(ImageFilter.MinFilter(TUCK))
         canvas.paste(picture, (0, 0), alpha)
 
     for key, make in (("coins", coins), ("arrows", arrow), ("sparks", sparks), ("badges", badge)):
@@ -440,8 +445,13 @@ def compose(shot, recipe):
         for spec in ([specs] if isinstance(specs, dict) else specs):
             layer = make(spec)
             canvas.paste(layer, (0, 0), layer)
-    canvas = finish_light(canvas, look)
 
+    arrows = recipe.get("arrows", [])
+    for spec in ([arrows] if isinstance(arrows, dict) else arrows):
+        x, y = spec["to"]
+        near = (max(0, x - 30), max(0, y - 30), min(W, x + 30), min(H, y + 30))
+        if masked and not union("player", "toy").crop(near).getbbox():
+            warnings.append(f"the arrow ending at {spec['to']} points at nothing")
     cover = grow(subjects, lines["player"]["width"])
     for spec, layer, cap in words:
         text = spec["text"]

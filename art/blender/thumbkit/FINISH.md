@@ -27,6 +27,10 @@ Positions are pixels of a 1920x1080 frame.
 - `badges`: {kind: burst | pill | key, text, at, radius}. `key` draws a prompt such as E SELL.
 - `split`: two entries {centre, saturation, brightness}: the weak half on the left.
 
+**A before and after is one character.** Both halves of a split (NOOB and PRO, poor and rich) show the same person: same skin, face and hair. Only their gear, pose, mood and surroundings change. Two different people read as a judgement about them.
+
+**Keep Nate's look:** flat bright `yellow` words and a pure white player line. A flat render that already has its lines needs `outlines` {player: {width: 5}, object: {width: 4}} and `sharpen: 0`, so they are cleaned up and not redrawn.
+
 ## What to make (from `marketing/research/` in the shared files, 2026-12-26)
 
 - One thing to look at, then at most one or two short captions along the top. A number (`+1,200` with the coin, `1 in 4,000`) is the usual caption in games like ours; YOU is used by a few very big ones; SMASH and $$$ are Nate's own ask, so test them against a number.
@@ -35,6 +39,6 @@ Positions are pixels of a 1920x1080 frame.
 
 ## Checks
 
-The command prints `FIX:` for a word under 20 px tall on a 360 px phone tile, in the bottom strip Roblox covers, mostly hidden, on a face, or for too many words. Still look at it small: it cannot judge clutter.
+The command prints `FIX:` for a word under 20 px tall on a 360 px phone tile, in the bottom strip Roblox covers, mostly hidden, on a face, for too many words, or for an arrow that ends on nothing. Still look at it small: it cannot judge clutter.
 
 Fonts: Luckiest Guy (`fonts/`, Apache 2.0, commercial use allowed). `title.py` and `outline.py` still serve `thumb.py` as before.
