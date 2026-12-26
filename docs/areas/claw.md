@@ -8,7 +8,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 
 ## Rules
 
-- A player's first play ever: the lit toy (others dark), its card, the dice, GRAB! and a tapping hand; no odds tags, stars, clock or BACK, and no press skips any of it. It ends on the pad, camera facing the toy. The server waits two minutes (Nate).
+- First play ever: lit toy (others dark), card, dice, GRAB! and a hand; no odds tags, stars, clock, BACK or skipping; ends on the toy (Nate).
 - Nate loves the new machines: keep the look and feel; fix bugs and speed.
 - Every chance is shown before a play is paid for, from `Odds.luau`. The Robux shop depends on it.
 - One pool per machine (Nate): every level drops all seven rarities (`Pool.luau`). A Divine is 1 in 10,000,000 at Common I, 1 in 100 at Divine I.
