@@ -87,10 +87,12 @@ local open = look()
 check(open < -10, `with nothing behind, the camera goes right round: {open}`)
 local wall = Mock.Instance.new("Part", Mock.workspace)
 wall.Size, wall.CFrame, wall.Anchored, wall.CanCollide = V.new(30, 30, 1), roblox.CFrame.new(at + V.new(0, 3, -6)), true, true
-local short = look()
-check(short > -6 and short < -1, `it stops this side of the wall: {short}`)
+check(math.abs(look() - 14) < 0.5, `with a wall across every angle it leaves the view alone: {look()}`)
 wall.Transparency = 1 -- the sell booth's own solid part is unseen
-check(look() > -6, "an unseen part that stops a body stops the camera too")
+check(math.abs(look() - 14) < 0.5, "an unseen part that stops a body counts too")
+wall.Size = V.new(6, 30, 1)
+local swerved = look()
+check(swerved < -6 and math.abs(camera.CFrame.Position.X - at.X) > 5, `past a narrow one it turns to the side of it: {swerved}`)
 wall:Destroy()
 
 Arcade.done("road")

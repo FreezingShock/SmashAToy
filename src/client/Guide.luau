@@ -47,7 +47,7 @@ local kept = 0
 local SHOW_SECONDS, TURN_SECONDS = 2.5, 0.5
 local shownAt = -math.huge
 local turnTo: Vector3? = nil
-type Turning = { began: number, body: Instance?, put: CFrame, focus: Vector3, far: number, heading: number, y: number }
+type Turning = { began: number, body: Instance?, put: CFrame, focus: Vector3, far: number, heading: number, y: number, turn: number }
 local turning: Turning? = nil
 
 -- hands the camera back to Roblox, unless another scene has taken it meanwhile
@@ -95,6 +95,28 @@ local function clear(focus: Vector3, eye: Vector3, body: Instance): Vector3
 	return eye
 end
 
+local SWERVE = { 0, 20, -20, 40, -40, 60, -60 } -- degrees either side of the goal
+
+local function lookAlong(heading: number, y: number): Vector3
+	local level = math.sqrt(math.max(0, 1 - y * y))
+	return Vector3.new(math.cos(heading) * level, y, math.sin(heading) * level)
+end
+
+-- How far round to turn: to the goal, or the nearest angle to it where the camera can stand at the player's
+-- own zoom. Roblox's camera springs back out to that once it has the view, past what stopped this one (its own
+-- camera sees through the sell booth's unseen wall). nil where no angle is clear: the floor arrows do it.
+local function turnFor(focus: Vector3, heading: number, wanted: number, y: number, far: number, body: Instance): number?
+	for _, off in SWERVE do
+		local turn = wanted - heading + math.rad(off)
+		turn = math.atan2(math.sin(turn), math.cos(turn))
+		local eye = focus - lookAlong(heading + turn, y) * (far + 2) -- a little to spare
+		if clear(focus, eye, body) == eye then
+			return turn
+		end
+	end
+	return nil
+end
+
 -- The turn is made with Roblox's camera switched off. A touch screen's follow camera undoes any
 -- turn it did not make itself, and switched back on it starts from wherever it is.
 local function stepShow()
@@ -119,21 +141,24 @@ local function stepShow()
 		end
 		CombatCam.stop() -- turn the player's own view, not a fight's
 		local focus, look = camera.Focus.Position, camera.CFrame.LookVector
+		local far, heading = (camera.CFrame.Position - focus).Magnitude, math.atan2(look.Z, look.X)
+		local to = turnTo - root.Position
+		-- turn the heading only: blending look vectors tipped the camera down on turns past 90 degrees
+		local wanted = if Vector3.new(to.X, 0, to.Z).Magnitude > 1 then math.atan2(to.Z, to.X) else heading
+		local turn = turnFor(focus, heading, wanted, look.Y, far, root.Parent :: Instance)
+		if not turn then
+			turnTo = nil
+			return
+		end
 		turning = {
 			began = os.clock(), body = root.Parent, put = camera.CFrame,
-			focus = focus - root.Position, far = (camera.CFrame.Position - focus).Magnitude,
-			heading = math.atan2(look.Z, look.X), y = look.Y,
+			focus = focus - root.Position, far = far, heading = heading, y = look.Y, turn = turn,
 		}
 		camera.CameraType = Enum.CameraType.Scriptable
 	end
 	local t = turning :: Turning
 	local p = math.clamp((os.clock() - t.began) / TURN_SECONDS, 0, 1)
-	local to = turnTo - root.Position
-	-- turn the heading only: blending look vectors tipped the camera down on turns past 90 degrees
-	local turn = if Vector3.new(to.X, 0, to.Z).Magnitude > 1 then math.atan2(to.Z, to.X) - t.heading else 0
-	local heading = t.heading + math.atan2(math.sin(turn), math.cos(turn)) * p * p * (3 - 2 * p)
-	local level = math.sqrt(math.max(0, 1 - t.y * t.y))
-	local look = Vector3.new(math.cos(heading) * level, t.y, math.sin(heading) * level)
+	local look = lookAlong(t.heading + t.turn * p * p * (3 - 2 * p), t.y)
 	local focus = root.Position + t.focus -- goes with the player if they walk
 	camera.CFrame, camera.Focus = CFrame.lookAt(clear(focus, focus - look * t.far, root.Parent :: Instance), focus), CFrame.new(focus)
 	t.put = camera.CFrame
