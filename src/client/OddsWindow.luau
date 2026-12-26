@@ -533,6 +533,16 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		local function change(parent: Instance, i: number, x: number, top: number, tall: number, room: number, color: Color3)
 			local half = math.floor(room / 2)
 			local size = if compact then fitting({ i }) else one
+			if compact and size < 14 then
+				-- two long decimals would be too small to read: only the new one, over the whole row. The old one is in the list
+				local text = OddsWindow.about(after[i])
+				size = sizeFor({ text }, 18, room - 14)
+				for step = 0, 4 do
+					Ui.box({ Name = "Arrow", Position = UDim2.fromOffset(x + step * 2, top + math.floor(tall / 2) - 5 + step), Size = UDim2.fromOffset(2, 10 - step * 2), BackgroundColor3 = color, ZIndex = 4, Parent = parent })
+				end
+				number({ Name = "After", Position = UDim2.fromOffset(x + 14, top), Size = UDim2.fromOffset(room - 14, tall), TextXAlignment = Enum.TextXAlignment.Left, Parent = parent }, size, text, color)
+				return
+			end
 			number({ Name = "Now", Position = UDim2.fromOffset(x, top), Size = UDim2.fromOffset(half - 8, tall), TextXAlignment = Enum.TextXAlignment.Left, Parent = parent }, size, OddsWindow.about(now[i]), C.soft)
 			for step = 0, 4 do -- in steps to a point
 				Ui.box({ Name = "Arrow", Position = UDim2.fromOffset(x + half - 6 + step * 2, top + math.floor(tall / 2) - 5 + step), Size = UDim2.fromOffset(2, 10 - step * 2), BackgroundColor3 = color, ZIndex = 4, Parent = parent })
