@@ -47,9 +47,8 @@ LIMITS = {
     "Epic": ((18, 20, 18), 2400, 420), "Legendary": ((20, 22, 20), 2600, 450), "Mythic": ((20, 22, 20), 3000, 500),
     "Divine": ((22, 24, 22), 3400, 550),
 }
-LIMITS.update({name: LIMITS["Divine"] for name in BEYOND})
-# the end-game five are built from finer voxels: the same size in the world (Config.voxel), far more detail
-FINE = ["Eternal", "Paradox", "Infinite", "Cosmic", "Singularity"]
+# everything past Divine is built from finer voxels: the same size in the world (Config.voxel), far more detail
+FINE = BEYOND
 LIMITS.update({name: ((30, 32, 27), 9000, 900) for name in FINE})
 MIN_VOXELS = 200
 
@@ -278,7 +277,9 @@ class Vox:
         assert all(a <= b for a, b in zip(self.g.shape, grid)) and MIN_VOXELS <= n <= most and len(blocks) <= parts, \
             f"{self.id}: grid {self.g.shape} (max {grid}), {n} voxels ({MIN_VOXELS}-{most}), {len(blocks)} blocks (max {parts})"
         return {"format": 1, "id": self.id, "name": self.name, "category": self.category, "rarity": self.rarity,
-                "grid": list(self.g.shape), "palette": self.palette, "blocks": blocks, "links": sorted(map(list, links))}
+                "grid": list(self.g.shape), "palette": self.palette, "blocks": blocks,
+                # the game never reads them, and on toys this fine they would be half the file
+                **({} if self.rarity in FINE else {"links": sorted(map(list, links))})}
 
     def save(self, folder, max_edge=MAX_EDGE):
         d = self.data(max_edge)

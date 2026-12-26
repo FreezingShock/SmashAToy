@@ -2,6 +2,7 @@
 local Config = {}
 
 Config.VoxelSize = 0.7 -- studs per voxel of a toy on the smash pad
+Config.PlainGrid = { 22, 24, 20 } -- the most voxels a toy has at that size; a finer one (Eternal and up) gets smaller voxels
 Config.MaxToyWidth = 27 -- studs; the room the smash pad has, enough for every Colossal toy
 Config.MaxToyHeight = 30 -- the skylight over the pad is what makes room for this
 Config.MaxMergeEdge = 4 -- voxels; longer runs are split into more parts
@@ -377,5 +378,11 @@ Config.Frenzy = {
 
 -- a Keeper putting itself back together on the pad (client/KeeperShow): nobody hits it before it stands
 Config.Keepers = { Rebuild = 1.7 }
+
+-- studs per voxel of a plain toy on the smash pad: the end-game toys have more voxels in the same space
+function Config.voxel(grid: { number }): number
+	local most = Config.PlainGrid
+	return Config.VoxelSize * math.min(1, most[1] / grid[1], most[2] / grid[2], most[3] / grid[3])
+end
 
 return Config

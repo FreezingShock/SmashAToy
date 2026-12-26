@@ -242,6 +242,14 @@ FRENZIES=0 if '--no-frenzy' in sys.argv else .65*FPER/FFULL # a toy; the meter s
 def swings(hp_,u):
   T=-(-hp_//(u['dps']*SWING))*SWING*1.25
   return T-min(FRENZIES*FSEC*(1+.06*u['frenzy']),T*.4) if FRENZIES else T
+# the rarities past Divine, on a Divine machine: (value, one in, best, rebirths). `--no-beyond` leaves them out
+PAST=[] if '--no-beyond' in sys.argv else [tuple(float(x) for x in m) for m in re.findall(r'value = (\d+), health = \d+, voxels = \d+, rebirths = (\d+), oneIn = (\d+), best = (\d+)',LUAU)]
+def past(r,number): # the value of the one a spot holds, or None
+  x=r.random()
+  for v,gate,one,best in PAST:
+    if number<gate: break
+    x-=1/max(best,one/2**number)
+    if x<0: return v
 def cycle(t,u,sd,r,pit,s,got=frozenset(),dry=0,even=False):
   T=WALK['claw']+7+(3.7 if DRIFTS else 0)+1+8 # walk, aim, cards, drop and grab, reveal
   q,kept,gold,more,trait,rare=grab(dict(step=t*3+s-1),u,sd,r)
@@ -361,7 +369,7 @@ def play(sd,seed,log=False,maxT=24*3600,goal=None,perks={},number=0,kept=[],snap
     if k not in cache: cache[k]=ev(ti,u,sd,s)
     return cache[k]
   keep,ready=0,0
-  charms=[0]*7;cr=random.Random(seed+1000) # its own dice, so the rest of a run rolls the same with or without charms
+  charms=[0]*7;br=random.Random(seed+2000);cr=random.Random(seed+1000) # its own dice, so the rest of a run rolls the same with or without charms
   stood={'pad','sell'};looks=0;lsum=[0]
   claimed=set();capsules=2.0;fuses=0.0;cannon=None;drop=(0,1)
   def book():
@@ -400,6 +408,9 @@ def play(sd,seed,log=False,maxT=24*3600,goal=None,perks={},number=0,kept=[],snap
     if tickets>=1: tickets-=1; fee=0
     elif c<fee: fee=0 # broke players play Common I for free
     dt,g,won,isg=cycle(tier,lift(u),sd,r,pit,stage,got,dry);T+=dt;n+=1;best=won['r']
+    # it counts for the coins only: how much more it is worth than what the machine gave
+    rarer=past(br,number) if tier==6 else None
+    if rarer: g*=rarer/TOYS[best]['value']; ev_.append((T/60,'past%d'%rarer))
     if not BEFORE: tickets+=dt/EVERY+(r.random()<CHANCE[best])
     dry=0 if isg or best>tier or best==6 else dry+1
     if not first_won[best]: first_won[best]=T/60; ev_.append((T/60,'won%d'%(best+1)))

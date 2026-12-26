@@ -25,10 +25,14 @@ def eyes(v, x, y, iris="neoncyan", w=4, h=5, blush="blush", ring=None):
         v.decal(x0, y, x0 + w - 1, y + h - 1, "ink")
         v.decal(x0 + 1, y, x0 + w - 2, y, iris)
         v.paint(x0 + w - 1, y + 1, iris)
-        v.decal(x0, y + h - 2, x0 + 1, y + h - 1, "white")
+        v.decal(x0, y + h - 2, x0 + (w > 3), y + h - 1, "white")
         v.paint(x0 + w - 2, y + 1, "white")
     if blush:
-        v.use(blush).decal(x - 2, y - 2, x, y - 1, blush, mx=True)
+        v.use(blush)
+        for i in range(x - 2, x + 1):
+            for j in (y - 2, y - 1):
+                if v.g[i, j].any():  # a narrow face ends before its cheeks do
+                    v.paint(i, j, blush, mx=True)
     return v
 
 

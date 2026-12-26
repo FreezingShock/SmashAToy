@@ -80,7 +80,7 @@ local toyFolder = Mock.Instance.new("Folder", plot)
 toyFolder.Name = "Toy"
 local toy = get(shared:FindFirstChild("Toys"), toyId)
 local inside = view == "inside" or view == "colossal" -- starts in the toy, and slides off the pad
-local SCALE = get(shared, "Traits").scale(toy.grid, Config.VoxelSize, if view == "colossal" or view == "playerbig" or view == "finalbig" then get(shared, "Traits").size("colossal").scale else 1, Config.MaxToyWidth, Config.MaxToyHeight)
+local SCALE = get(shared, "Traits").scale(toy.grid, Config.voxel(toy.grid), if view == "colossal" or view == "playerbig" or view == "finalbig" then get(shared, "Traits").size("colossal").scale else 1, Config.MaxToyWidth, Config.MaxToyHeight)
 local toyView = get(server, "ToyView").new(toyFolder, toy, CF.new(0, 0, 0), SCALE, true)
 toyView.folder:SetAttribute("Floor", toyView.cframe)
 local deep = toy.grid[3] * SCALE / 2
