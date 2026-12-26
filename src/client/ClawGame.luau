@@ -312,6 +312,15 @@ local function shapes(): { Claw.Shape }
 	return out
 end
 
+local SHADE = 0.6 -- how dark the other toys go in a new player's first play
+
+-- every toy but `index` steps back into the dark; nil brings all of them up again
+local function shade(index: number?)
+	for i, slot in shown do
+		slot.toy:shade(if index and i ~= index then SHADE else 0)
+	end
+end
+
 -- lights toy `index` as the one the claw is for, or nothing
 local function light(g: any, index: number?)
 	if index == g.over then
@@ -323,8 +332,12 @@ local function light(g: any, index: number?)
 		end
 	end
 	g.over = index
+	-- the first play has one toy to see: in gold at full strength, with the rest dark
+	local only = g.first and g.phase == "aim"
+	shade(if only then index else nil)
 	Highlighter.set("claw", if index and shown[index]
-		then { model = shown[index].toy.body, colors = g.glow, priority = Highlighter.Priority.claw, speed = 0.6, strength = 0.3 }
+		then { model = shown[index].toy.body, colors = if only then GlowLooks.of(Theme.Colors.gold) else g.glow,
+			priority = Highlighter.Priority.claw, speed = if only then 1.2 else 0.6, strength = if only then 1 else 0.3 }
 		else nil)
 end
 
@@ -1006,6 +1019,7 @@ local function stepTravel(g: any, dt: number)
 end
 
 local function travel(g: any)
+	shade(nil)
 	ClawHud.landing(nil)
 	phase(g, "travel")
 	local prize = g.toys[g.picked]
@@ -1281,6 +1295,7 @@ function ClawGame.leave()
 	g.ring:Destroy()
 	g.mark:Destroy()
 	Highlighter.set("claw", nil)
+	shade(nil)
 	putBack(g)
 	PlayStage.showCharacters(g)
 	-- the won toy's spot is refilled from the server's new list; anything knocked stands up again

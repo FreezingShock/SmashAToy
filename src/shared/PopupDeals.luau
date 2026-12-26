@@ -84,7 +84,7 @@ end
 local MOMENTS: { (Memory, Now) -> Offer? } = {
 	-- after the first claw win, not at the sale itself, when a new player is looking for what to do next (Nate)
 	function(memory, s)
-		return if memory.first and memory.sales >= 2 and s.won then { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." } else nil
+		return if memory.first and s.won then { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." } else nil
 	end,
 	function(_, s)
 		return if s.tier >= 2 and s.nukes == 0 and (s.hits or 0) >= HITS
@@ -120,9 +120,15 @@ local MOMENTS: { (Memory, Now) -> Offer? } = {
 	end,
 }
 
+-- A new player is offered nothing, however it would be asked for, before their second sale. `sold`: the save has
+-- ever sold; a player from an earlier visit is not new.
+function PopupDeals.early(memory: Memory, sold: boolean): boolean
+	return not sold or (memory.first and memory.sales < 2)
+end
+
 -- the deal that fits this moment, or nil
 function PopupDeals.next(memory: Memory, s: Now): Offer?
-	if memory.shown >= PopupDeals.Most or s.now - memory.last < PopupDeals.Gap then
+	if PopupDeals.early(memory, s.sold) or memory.shown >= PopupDeals.Most or s.now - memory.last < PopupDeals.Gap then
 		return nil
 	end
 	for _, moment in MOMENTS do

@@ -15,7 +15,7 @@ local function yes(): boolean
 	return true
 end
 local function now(more: { [string]: any }): any
-	local s: { [string]: any } = { now = 0, clock = 0, tier = 3, won = true, hits = 5, nukes = 0, frenzies = 0, doubled = false, sells = yes }
+	local s: { [string]: any } = { now = 0, clock = 0, tier = 3, sold = true, won = true, hits = 5, nukes = 0, frenzies = 0, doubled = false, sells = yes }
 	for key, value in more do
 		s[key] = value
 	end
@@ -47,6 +47,15 @@ do
 	check(which(memory, { now = PopupDeals.Rest, hits = 60, tier = 2 }) ~= nil, "for half an hour")
 	memory.shown = PopupDeals.Most
 	check(which(memory, { now = 1e5, hits = 60 }) == nil, "only so many a visit")
+end
+do
+	local memory = PopupDeals.new(0)
+	check(which(memory, { hits = 60, sold = false }) == nil, "a new player is offered nothing before a sale")
+	PopupDeals.sold(memory, true)
+	check(which(memory, { hits = 60 }) == nil, "nor after only the first")
+	PopupDeals.sold(memory, false)
+	check(which(memory, { hits = 60 }) == "first_smash", "after the second they come")
+	check(not PopupDeals.early(PopupDeals.new(0), true), "a player back from an earlier visit is not new")
 end
 do
 	local memory = PopupDeals.new(0)

@@ -45,14 +45,20 @@ function Sales.sell(session: Session, at: Vector3?)
 end
 
 local WALK_IN = 9 -- studs from the counter's prompt, as far as the prompt itself reaches
+local WALK_OUT = 11 -- this far away again before the next walk up sells
 
--- A new player's first sale needs no button: walking up to their counter is enough (Nate).
+-- Walking up to your own counter sells, once a visit: standing there does not sell again, and an empty bag
+-- says nothing. The counter's E button works as before.
 function Sales.walkUp(session: Session, root: BasePart?)
 	local point = session.plot.prompts.sell.Parent :: BasePart?
-	if session.data.sold or session.data.bagValue < 1 or not root or not point then
+	if not root or not point then
 		return
 	end
-	if (root.Position - point.Position).Magnitude <= WALK_IN then
+	local far = (root.Position - point.Position).Magnitude
+	if far > WALK_OUT then
+		session.soldHere = false
+	elseif far <= WALK_IN and not session.soldHere and session.data.bagValue >= 1 then
+		session.soldHere = true
 		Sales.sell(session, point.Position)
 	end
 end

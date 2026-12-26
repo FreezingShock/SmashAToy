@@ -133,6 +133,11 @@ check((PlayerTag.place(0)) == "Arcade Hall" and (PlayerTag.place(2)) == "Sky Arc
 local Leaderboard, Hud = client("Leaderboard"), client("Hud")
 local root = game.gui.FactoryHud.Root
 local board = find(root, "Leaderboard")
+local Sessions = Mock.require(Arcade.server:FindFirstChild("Sessions"))
+check(board.Visible == false, "a new player already has the player list")
+Sessions.all[game.player].data.grabs = 3 -- the third claw play brings it (shared/Stages)
+Sessions.all[game.player].dirty = true
+Mock.step(1)
 local function row(player: any): any
 	return find(board, "Player_" .. player.Name)
 end
@@ -141,7 +146,6 @@ check(find(board, "Count").Text == "3", "wrong number of players: " .. find(boar
 check(find(row(other), "Where").Text == "Arcade Hall", "where they are: " .. find(row(other), "Where").Text)
 check(row(other).LayoutOrder == 1, "the same rebirths are not sorted by name")
 -- the server writes these twice a second, so a change starts in the save
-local Sessions = Mock.require(Arcade.server:FindFirstChild("Sessions"))
 local function set(player: any, key: string, value: number)
 	Sessions.all[player].data[key] = value
 	Mock.step(0.6)

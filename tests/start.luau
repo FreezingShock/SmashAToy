@@ -121,7 +121,7 @@ check(session.data.bagVoxels == 0, "not while the break is still being shown")
 Mock.step(5)
 check(session.data.bagVoxels > 0 and select(1, Loose.drain(session.player)) == 0, "the first toy's Core is not collected for a new player")
 
--- and the first sale takes no button: walking up to the counter is enough; later sales still ask
+-- and no sale takes a button: walking up to the counter is enough, once a visit
 local sellPoint = game.find("SellPoint")
 check(not session.data.sold and session.data.bagValue >= 1, "parts to sell and nothing sold yet")
 local before = session.data.coins
@@ -131,6 +131,11 @@ check(session.data.sold and session.data.coins > before and session.data.bagVoxe
 session.data.bagVoxels, session.data.bagValue = 10, 10
 before = session.data.coins
 Mock.step(0.5)
-check(session.data.coins == before and session.data.bagVoxels == 10, "the second sale waits for the button")
+check(session.data.coins == before and session.data.bagVoxels == 10, "standing there does not sell again")
+game.goTo(sellPoint.Position + Vector3.new(30, 0, 0))
+Mock.step(0.5)
+game.goTo(sellPoint.Position)
+Mock.step(0.5)
+check(session.data.coins > before and session.data.bagVoxels == 0, "walking up again sells")
 
 Arcade.done("starting kit")

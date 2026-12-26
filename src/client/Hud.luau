@@ -581,7 +581,7 @@ local beenOut = false
 local menuShown = true
 
 local function reveal(s: any)
-	local shown = Stages.of(s, beenOut)
+	local shown = Stages.of(s)
 	Purse.show(shown.money)
 	Hotbar.showBag(shown.money)
 	if shown.menu and not menuShown then
@@ -599,6 +599,7 @@ local function reveal(s: any)
 		tickets.Visible = shown.chips
 	end
 	Sprint.show(shown.sprint)
+	Leaderboard.show(shown.players)
 end
 
 local function paintToy(s: any)
