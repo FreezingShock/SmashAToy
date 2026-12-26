@@ -1098,7 +1098,7 @@ function Prompts.update(dt: number, quiet: boolean)
 	for _, entry in nearby do
 		local prompt = entry.prompt
 		local sign = leadOf(prompt):GetAttribute("PromptSign") ~= nil -- one to a room, and beside the count
-		if not reading and (sign or count < MAX_BEACONS) and prompt.Parent and not taken[prompt.Parent] and not GuideTrail.covers(entry.at) and not behindWall(prompt, entry.at) then
+		if not reading and (sign or count < MAX_BEACONS) and prompt.Parent and not taken[prompt.Parent] and ((sign and GuideTrail.over(entry.at)) or not GuideTrail.covers(entry.at)) and not behindWall(prompt, entry.at) then
 			taken[prompt.Parent] = true
 			count += if sign then 0 else 1
 			local lead = leadOf(prompt)
@@ -1110,7 +1110,12 @@ function Prompts.update(dt: number, quiet: boolean)
 	end
 
 	settleKeys()
+	local signOverGoal = false
 	for prompt, view in views do
+		if view.sign and not quiet and (wantNear[prompt] or shownIn(view)) then
+			local at = positionOf(prompt)
+			signOverGoal = signOverGoal or (at ~= nil and GuideTrail.over(at))
+		end
 		-- a row that streamed in after its card was built: build it again with both
 		if view.body.age - view.painted >= REPAINT and (#view.rows ~= #membersOf(prompt) or (view.sign ~= nil) ~= (prompt:GetAttribute("PromptSign") ~= nil)) then
 			drop(prompt)
@@ -1125,6 +1130,7 @@ function Prompts.update(dt: number, quiet: boolean)
 			drop(prompt)
 		end
 	end
+	GuideTrail.makeWay(signOverGoal)
 	outline(quiet)
 end
 

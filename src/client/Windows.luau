@@ -40,7 +40,7 @@ type Build = (parent: Frame, compact: boolean, actions: Panels.Actions, focus: F
 
 local BUILD: { [string]: Build } = {
 	shop = function(parent, compact, actions, focus) -- Robux
-		return Shop.panel(parent, compact, actions, focus and focus.tab)
+		return Shop.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
 	end,
 	upgrades = function(parent, compact, actions, focus) -- coins
 		return Upgrades.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
