@@ -79,9 +79,6 @@ local function capture(name: string)
 		local node, inner = write.gui(spot), write.gui(view)
 		inner.class, inner.Size, inner.Position, inner.BackgroundTransparency = "Frame", { 1, 0, 1, 0 }, { 0, 0, 0, 0 }, 1
 		table.insert(node.children, inner)
-		if view.Name == "WorkerTag" then
-			node.ZIndex, inner.ZIndex = 0, 0
-		end
 		table.insert(screen.children, 1, node)
 	end
 	screens[key] = screen

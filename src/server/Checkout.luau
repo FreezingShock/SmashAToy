@@ -214,7 +214,7 @@ end
 
 local function ready(session: any, needsSave: boolean): boolean
 	if needsSave and not session.canSave then
-		host.toast(session.player, "Your progress can't be saved right now, so the shop is closed. Please rejoin.", "warn", { kind = "save" })
+		host.toast(session.player, "Saving failed, shop closed. Rejoin.", "warn", { kind = "save" })
 		return false
 	end
 	return true

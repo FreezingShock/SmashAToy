@@ -12,14 +12,14 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - Worker tickets are found by playing and never sold for Robux. The odds are in the Chute's menu, and every ride ends with a worker.
 - The server rolls one floor at a time (`WorkerChute`), so no client sees ahead. Leaving or skipping finishes the ride; there is no refund.
 - The tenth ride in a row below Rare is sure to reach it, and the tenth Core without a ticket is sure to have one.
-- Four work at once, one for each Worker Station. New stations fill. Room 20–60.
+- Four work at once, one per Worker Station; new ones fill. Room 20–60.
 - A ride takes about 6 seconds; a click, tap or A skips it (Nate). Commoner workers reveal quicker (`PACE` in `ChuteGame`). A door's gift floats to its label at the top and only then counts; the door has the label's color.
 - A stat is kind x level x stars x trait. Add an effect as a stat, so the card and hover card show it by themselves.
 - A trait has an effect in `Workers.Traits` and a look, the `worker_<id>` particles in `src/shared/Effects.luau`.
 - A weapon lent to a worker cannot be used by the player meanwhile.
 - Clothes are Roblox's own catalog items only (creator 1), worn through a `HumanoidDescription`, never uploaded or sold. Ids: `WorkerLooks.assets()`. Scripts inside an item are removed.
-- Workers fight with the player's code: `Combos`, `Attack`, `Ghost` and `Impact`. Change a weapon there and they follow. Their hits never touch the player's camera or screen, use a small number pool of their own, and sound quieter.
-- The server decides every hit, coin and win. It sends walk legs, actions and one message a swing to those within `Config.Workers.Tell` studs.
+- Workers fight with the player's code (`Combos`, `Attack`, `Ghost`, `Impact`), so they follow a weapon change. Their hits never touch the player's camera or screen, use a small number pool of their own, and sound quieter.
+- The server decides every hit, coin and win, and sends walk legs, actions and one message a swing within `Config.Workers.Tell` studs.
 - A zone's toy pays coins, not loose parts: `Config.Workers.Pay` of a minute's income at the player's rarity. `tests/crew.luau` checks a level 1 crew against playing by hand.
 - A worker's go rolls the player's [dice](dice.md); a rare one shows over it.
 - One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never coins, and leaves at once, mid-go, when the player sits down at any machine. The ticket is only used when a go ends, so a stopped one costs nothing. No names over workers meanwhile.

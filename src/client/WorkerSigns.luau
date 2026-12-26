@@ -180,10 +180,9 @@ local function follow(uid: string, root: BasePart): Walker
 	prompt:SetAttribute("OwnTag", uid)
 	prompt.Parent = root
 
-	local gui, frame = billboard("WorkerTag", SMALL, 5.2)
+	local gui, frame = billboard("WorkerTag", SMALL, 5.5)
 	gui.Adornee = root
 	gui.MaxDistance = 80
-	gui.AlwaysOnTop = true -- over the zones' badges behind it
 	local card = Ui.box({ Name = "Card", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, BackgroundTransparency = 0.1, Parent = frame }, 10)
 	local rim = Ui.rim(card, C.edge)
 	local step = words(card, "Step", UDim2.fromOffset(8, 3), UDim2.fromOffset(100, 22), 20, C.cream, Theme.Fonts.value)

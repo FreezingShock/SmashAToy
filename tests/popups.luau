@@ -157,7 +157,7 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 
 	-- a machine for the book waits too: it is said on joining, when PRIZES may be open already
 	Popups.place({ x = 0.5, inset = 0, top = top, low = true, slot = roblox.Vector2.new(-100, -200) })
-	Popups.notice({ text = "Claw Machine", kind = "found", machine = "claw_common_1" })
+	Popups.notice({ text = "Claw Machine", kind = "ticketFound", machine = "claw_common_1" })
 	Mock.step(10)
 	check(#named(page, "Notice") == 0, `{at}: a find for the book over a window`)
 	Popups.notice({ text = "Ride the Worker Chute for a new worker!", kind = "ticketFound", tone = "good" })
@@ -206,7 +206,7 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	check(message.Text == long and message.Size.Y.Offset >= 2 * 13, `{at}: a long sentence is squeezed small`)
 	check(not heading.Visible or heading.Position.Y.Offset + heading.Size.Y.Offset <= message.Position.Y.Offset + 1, `{at}: the heading lies on the words`)
 	Mock.step(20)
-	Popups.notice({ text = "claw", kind = "found", machine = "claw_epic_1" })
+	Popups.notice({ text = "claw", kind = "ticketFound", machine = "claw_epic_1" })
 	check(#named(page, "Icon_claw_epic") == 1, `{at}: the machine is not drawn`)
 	Mock.step(20)
 end

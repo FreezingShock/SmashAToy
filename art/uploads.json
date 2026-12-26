@@ -22,5 +22,6 @@
   {"path": "art/icons/sheets/icons_13.png", "sha256": "3341955f024c607f79454609d04fede7805dfb1db01c226d3e8105393c1f6bd8", "asset": 134717834525595, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/traits/sheets/cards_4.png", "sha256": "b7835b1d1e438f605b2423a3ac11c02df88307750e38721f83d02c658bcfe1d2", "asset": 88041325527537, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/icons/sheets/icons_14.png", "sha256": "77b4749e6b2d7806f85497b9540d28ff0ee214832c10be6ccc277f5d9fde5ceb", "asset": 95794327456373, "type": "Image", "moderation": "Reviewing"},
-  {"path": "art/shop/sheets/shop_12.png", "sha256": "5f910e63d76a714b7498072634d60ce3130bc5fdcd64d2e6b2fb58610fe6ffe2", "asset": 118129403607667, "type": "Image", "moderation": "Reviewing"}
+  {"path": "art/shop/sheets/shop_12.png", "sha256": "5f910e63d76a714b7498072634d60ce3130bc5fdcd64d2e6b2fb58610fe6ffe2", "asset": 118129403607667, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/shop/sheets/shop_12.png", "sha256": "3405a46c8d05acd1c61d8b3cf583b6c2f22fa0064a12cb943afb742cbca5ca88", "asset": 74911504312575, "type": "Image", "moderation": "Reviewing"}
 ]
