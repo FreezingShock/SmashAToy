@@ -335,6 +335,9 @@ function methods.GetSunDirection(self)
 	local turn = (self.ClockTime or 14) / 24 * math.pi * 2
 	return roblox.Vector3.new(math.sin(turn), -math.cos(turn), -0.25).Unit
 end
+function methods.GetMoonDirection(self)
+	return -methods.GetSunDirection(self)
+end
 function methods.IsA(self, name)
 	return isA(self, name)
 end

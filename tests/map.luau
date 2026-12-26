@@ -281,12 +281,20 @@ do
 	end
 	for name, look in LightLooks.Looks do
 		-- the sun rays need a sun at least 30 degrees up, and snow must not melt into the glow
-		check(look.light.ClockTime >= 10 and look.light.ClockTime <= 16 and look.bloom.Threshold >= 1.5, `{name} keeps the sun rays and the snow`)
+		local up = -math.cos(look.light.ClockTime / 24 * math.pi * 2) * (if look.shafts.moon then -1 else 1)
+		check(up > 0.6 and look.bloom.Threshold >= 1.5, `{name} keeps the sun rays and the snow`)
+		local seen = {}
+		for swatch, color in look.paint do
+			check(LightLooks.Paint[swatch] and not seen[color:ToHex()], `{name}'s {swatch} is a paint of its own`)
+			seen[color:ToHex()] = true
+		end
 		for _, channel in { "R", "G", "B" } do
 			check(look.hall.tint[channel] > 0.9, `{name} leaves toy colors alone`)
 			check(look.light.Ambient[channel] <= look.light.OutdoorAmbient[channel], `{name} is not darker outdoors than in`)
 		end
 	end
+	local slab = Mock.workspace.Factories:FindFirstChild("Slab", true)
+	check(slab.Color:ToHex() == LightLooks.current().paint.slab:ToHex(), "the building wears the look's paint")
 	local stray = Mock.Instance.new("BloomEffect", Lighting)
 	Lights.apply(Lighting)
 	local blooms, grades = 0, 0

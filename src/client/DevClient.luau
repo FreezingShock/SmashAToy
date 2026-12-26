@@ -6,16 +6,15 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FrameCost = require(Shared:WaitForChild("FrameCost"))
-local LightLooks = require(Shared:WaitForChild("LightLooks"))
 local Tour = require(Shared:WaitForChild("Tour"))
 
 local Ablate = require(script.Parent.Ablate)
 local Anim = require(script.Parent.Anim)
-local Atmosphere = require(script.Parent.Atmosphere)
 local CamTrace = require(script.Parent.CamTrace)
 local Film = require(script.Parent.Film)
 local Highlighter = require(script.Parent.Highlighter)
 local Hud = require(script.Parent.Hud)
+local LightTry = require(script.Parent.LightTry)
 local Windows = require(script.Parent.Windows)
 
 local DevClient = {}
@@ -37,7 +36,7 @@ local commands: { [string]: (any) -> any } = {}
 
 function commands.help()
 	return "open NAME or {name=,tab=,item=} (shop, upgrades, machine, book, items, settings, bags; a wrong tab lists the right ones), close, title, windows, "
-		.. "shot {view=pad|claw|1..n} or {from=,at=,fov=}, cut=HEIGHT hides what is above, free, hud true|false, light LOOK or {look=,light={},hall={},air={},bloom={},depth={},rays={}}, "
+		.. "shot {view=pad|claw|1..n} or {from=,at=,fov=}, cut=HEIGHT hides what is above, free, hud true|false, light LOOK or {look=,light={},hall={},air={},bloom={},depth={},rays={},shafts={},paint={},lamps=}, "
 		.. "phone [id|false] (Kit.run does this one itself), where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}, ablate {seconds=,rounds=,only={},hold=}, frames {name=,hide={}}, closing {name=,without={}}, outlines true|false, hudparts {depth=,seconds=}, camtrace start|stop|{from=,count=}, cost {seconds=}"
 end
 
@@ -250,6 +249,7 @@ end
 
 -- holds the camera until `free`, for screen_capture
 function commands.shot(info: any)
+	Hud.closeMenu() -- the title screen's camera would win
 	local target = view(info or {})
 	local camera = workspace.CurrentCamera
 	if held then
@@ -274,15 +274,7 @@ function commands.shot(info: any)
 	return "camera held"
 end
 
--- Tries on one of LightLooks' looks, with any of its numbers changed, on this screen only
-function commands.light(what: any)
-	local info = if type(what) == "table" then what else { look = what }
-	local look = assert(LightLooks.Looks[info.look or LightLooks.Winter], `no look "{info.look}"`)
-	Atmosphere.wear(LightLooks.from(look, {
-		light = info.light, hall = info.hall, air = info.air, bloom = info.bloom, depth = info.depth, rays = info.rays,
-	}))
-	return `light: {info.look or LightLooks.Winter}`
-end
+commands.light = LightTry.on
 
 function commands.free()
 	uncut()

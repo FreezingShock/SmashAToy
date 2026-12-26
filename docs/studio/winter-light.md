@@ -1,5 +1,5 @@
-# Winter lighting, four looks
+# Winter lighting: three takes on dusk
 - Area: map
 - Needs: desktop, phone, nate
-- Do: client `Kit.run({ { "hud", false }, { "shot", { view = 1 } }, { "light", "before" } })`, picture, then the same with `crisp`, `golden` and `dusk`; views 1, 3, 4, `pad` and `claw`
-- Look for: white snow with blue shadows, walls and roof not black, signs and toy colors as before, sun rays still showing; most likely wrong: snow glaring to white near neon, or a washed-out hall. `perf` for each look, desktop and phone
+- Do: preset `mid` with a toy on the pad; client `Kit.run({ { "hud", false }, { "shot", { view = 1 } }, { "light", "before" } })`, picture, then the same with `bluehour`, `moonlight`, `lantern` and `clear`; views 1, 3, 4, 5 and 6
+- Look for: roof and walls with color and shape, blue sky (stars in `moonlight` and `lantern`) through the glass, snow with shaded sides, only neon glowing; signs and toys as readable as before; most likely wrong: `moonlight` too dark to see toys, prompts and paths, or lamps blown out in `lantern`. `perf` for each look, desktop and phone

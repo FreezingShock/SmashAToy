@@ -15,6 +15,7 @@ local ClawMachines = require(Shared.Models.ClawMachines)
 local CannonMachines = require(Shared.Models.CannonMachines)
 local DropMachines = require(Shared.Models.DropMachines)
 local Layout = require(Shared.MapLayout)
+local LightLooks = require(Shared.LightLooks)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
 local UpgradeBoard = require(Shared.Models.UpgradeBoard)
@@ -105,9 +106,9 @@ local COLORS: { [string]: Color3 } = {
 }
 local DARK = Color3.fromRGB(34, 36, 52)
 local STEEL = Color3.fromRGB(154, 167, 184)
-local WALL_COLOR = Color3.fromRGB(46, 40, 88)
+local WALL_COLOR = LightLooks.Paint.wall
 local WALL_TRIM = Color3.fromRGB(92, 66, 150)
-local HALL_FLOOR = Color3.fromRGB(46, 34, 92)
+local HALL_FLOOR = LightLooks.Paint.carpet
 local NEON = { Material = Enum.Material.Neon, CastShadow = false }
 
 local function folder(parent: Instance, name: string): Folder
@@ -203,9 +204,9 @@ local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: 
 	part("Floor", Vector3.new(width, 1, depth), Vector3.new(0, -0.5, middle), tiles, { Material = tile })
 	Surfaces.roomFloor(shell, centre, width, depth, accent)
 
-	part("BackWall", Vector3.new(width + 2 * THICK, HEIGHT, THICK), Vector3.new(0, HEIGHT / 2, back - THICK / 2), WALL_COLOR)
+	part("BackWall", Vector3.new(width + 2 * THICK, HEIGHT, THICK), Vector3.new(0, HEIGHT / 2, back - THICK / 2), LightLooks.paint(WALL_COLOR))
 	for _, sx in { -1, 1 } do
-		part("SideWall", Vector3.new(THICK, HEIGHT, depth), Vector3.new(sx * (edge + THICK / 2), HEIGHT / 2, middle), WALL_COLOR)
+		part("SideWall", Vector3.new(THICK, HEIGHT, depth), Vector3.new(sx * (edge + THICK / 2), HEIGHT / 2, middle), LightLooks.paint(WALL_COLOR))
 	end
 	Surfaces.room(shell, origin, width, depth, accent, level)
 
@@ -611,16 +612,16 @@ local function buildHall(root: Folder): Hall
 		return block(hall, at, name, size, offset, color, extra)
 	end
 
-	part("Floor", Vector3.new((maxX + THICK) * 2, 1, HALL_HALF * 2), Vector3.new(0, -0.5, 0), HALL_FLOOR)
+	part("Floor", Vector3.new((maxX + THICK) * 2, 1, HALL_HALF * 2), Vector3.new(0, -0.5, 0), LightLooks.paint(HALL_FLOOR))
 	for _, s in { -1, 1 } do
 		-- floor under the doorways and between the rooms
-		part("Floor", Vector3.new(roomEdge * 2, 0.9, zEdge - HALL_HALF), Vector3.new(0, -0.55, s * (HALL_HALF + zEdge) / 2), HALL_FLOOR)
-		part("EndWall", Vector3.new(THICK, HEIGHT, HALL_HALF * 2), Vector3.new(s * (maxX + THICK / 2), HEIGHT / 2, 0), WALL_COLOR)
+		part("Floor", Vector3.new(roomEdge * 2, 0.9, zEdge - HALL_HALF), Vector3.new(0, -0.55, s * (HALL_HALF + zEdge) / 2), LightLooks.paint(HALL_FLOOR))
+		part("EndWall", Vector3.new(THICK, HEIGHT, HALL_HALF * 2), Vector3.new(s * (maxX + THICK / 2), HEIGHT / 2, 0), LightLooks.paint(WALL_COLOR))
 		-- close the hall where it runs past the end rooms
 		local len = maxX - roomEdge
 		for _, sz in { -1, 1 } do
 			-- flush with the Arcade fronts, and stopping at the end wall's face
-			part("Wall", Vector3.new(len, HEIGHT, THICK), Vector3.new(s * (roomEdge + len / 2), HEIGHT / 2, sz * (HALL_HALF - THICK / 2)), WALL_COLOR)
+			part("Wall", Vector3.new(len, HEIGHT, THICK), Vector3.new(s * (roomEdge + len / 2), HEIGHT / 2, sz * (HALL_HALF - THICK / 2)), LightLooks.paint(WALL_COLOR))
 		end
 		-- and the slivers between neighbouring rooms
 		for i = 1, 2 do

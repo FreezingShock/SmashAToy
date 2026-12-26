@@ -11,10 +11,11 @@ Nate liked this look; match it.
 
 ## Light
 
-- Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
-- Every number is in `shared/LightLooks`, as whole looks: `usual` (Nate's bright one) and the winter ones. `LightLooks.Winter` names the one in use. Compare on one screen in Studio, client side, any number changed: `Kit.run({ { "light", { look = "golden", light = { Brightness = 2.4 } } } })`.
+- Tune lamps with a look's `lamps`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
+- Every number is in `shared/LightLooks`, as whole looks: `usual` (Nate's bright one) and the winter ones. A look brings its light, haze, grade, bloom, sun or moon shafts, lamp strength and the building's paint. `LightLooks.Winter` names the one in use. Compare on one screen in Studio, client side, any number changed: `Kit.run({ { "light", { look = "lantern", light = { Brightness = 2 } } } })`.
+- No light shows on near-black paint: the first winter round changed only light, and the roof and walls stayed black voids in every look. Change `paint` first. A builder uses `LightLooks.Paint`'s colors, which `LightLooks.paint` swaps for the look's.
+- `Haze` whitens the sky over the glass roof; keep it near 0 for a blue one.
 - Phones and low graphics levels drop bloom, blur and sun glare. `Ambient` and `Brightness` alone must leave a scene readable.
-- Contrast above about 0.1 crushes the walls and roof to black.
 - Sun rays: [sunlight](sunlight.md).
 - Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`.
 - Previews draw no light but sun rays: judge brightness in Studio photos.

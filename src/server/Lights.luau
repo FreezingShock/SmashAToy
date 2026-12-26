@@ -5,8 +5,7 @@ local LightLooks = require(game:GetService("ReplicatedStorage").Shared.LightLook
 
 local Lights = {}
 
--- Roblox adds overlapping lamps together, and rooms have many: keep this well under 1
-Lights.LAMPS = 0.4
+Lights.LAMPS = LightLooks.Looks.usual.lamps -- the look's, once `apply` has run
 
 local BLOOM = "ArcadeBloom"
 
@@ -32,6 +31,7 @@ function Lights.apply(lighting: any)
 		return
 	end
 	local look = LightLooks.current()
+	Lights.LAMPS = look.lamps
 	for key, value in look.light do
 		lighting[key] = value
 	end
