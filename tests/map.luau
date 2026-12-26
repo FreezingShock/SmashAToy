@@ -544,11 +544,11 @@ do
 	local shelf = {}
 	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 		local toy = Mock.run(module)
-		local g = toy.grid
-		biggest = V.new(math.max(biggest.X, g[1]), math.max(biggest.Y, g[2]), math.max(biggest.Z, g[3]))
+		local g, voxel = toy.grid, Config.voxel(toy.grid)
+		biggest = V.new(math.max(biggest.X, g[1] * voxel), math.max(biggest.Y, g[2] * voxel), math.max(biggest.Z, g[3] * voxel))
 		table.insert(shelf, toy)
 	end
-	biggest *= Config.VoxelSize * 1.75 -- a Colossal toy
+	biggest *= 1.75 -- a Colossal toy
 
 	local bay = room:FindFirstChild("Bay")
 	local deck = bay:FindFirstChild("PadTop")

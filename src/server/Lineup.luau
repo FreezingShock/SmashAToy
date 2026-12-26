@@ -93,7 +93,7 @@ function Lineup.one(kind: string, id: string, look: { trait: string?, size: stri
 	if kind == "toy" then
 		local module = assert(Shared.Toys:FindFirstChild(id), `no toy "{id}"`)
 		local toy = require(module) :: any
-		ToyView.new(root, toy, at, Config.VoxelSize, false, { trait = look and look.trait, size = look and look.size })
+		ToyView.new(root, toy, at, Config.voxel(toy.grid), false, { trait = look and look.trait, size = look and look.size })
 	elseif kind == "tool" then
 		local info = Tools.get(id)
 		assert(info, `no tool "{id}"`)
@@ -136,12 +136,11 @@ function Lineup.build(): Folder
 
 	-- toys at the size they have on the smash pad, turned so their fronts face the viewer
 	local toyFolder = group("Toys")
-	local scale = Config.VoxelSize
 	row(toys(), function(toy)
-		return math.max(toy.grid[1] * scale, 8)
+		return math.max(toy.grid[1] * Config.voxel(toy.grid), 8)
 	end, function(toy, x, w)
 		local at = CFrame.new(ORIGIN + Vector3.new(x, 0, TOY_Z)) * CFrame.Angles(0, math.pi, 0)
-		ToyView.new(toyFolder, toy, at, scale, false)
+		ToyView.new(toyFolder, toy, at, Config.voxel(toy.grid), false)
 		stand(toyFolder, x, TOY_Z, w, 14, `{toy.name} ({toy.rarity})`, Config.Rarity[toy.rarity].color)
 	end)
 
