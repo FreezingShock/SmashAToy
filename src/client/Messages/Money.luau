@@ -15,7 +15,9 @@ local Weapons = require(Client.Weapons)
 
 return {
 	sold = function(data)
-		Hud.banner({ kind = "sold", amount = data.coins, sub = if data.left then InstantSell.said(data.left) else "coins for your parts" })
+		local left = data.left -- free instant sales still to come, when this was one
+		Hud.banner({ kind = "sold", amount = data.coins, sub = if left then InstantSell.said(left) else "for your parts",
+			note = if not left then nil elseif left == 0 then "SOLD! LAST FREE ONE" else `SOLD! {left} FREE LEFT` })
 		local size = CoinFlight.size(data.coins, data.full)
 		Hud.sale(data.coins, data.total, size, SaleShow.play(data.at, size))
 		Deals.sold(data.first == true)

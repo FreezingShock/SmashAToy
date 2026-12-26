@@ -330,14 +330,14 @@ local function actions(): Panels.Actions
 				if clawReady() then
 					send("play", tier)
 				else
-					Hud.toast("Your claw machine is still loading. Try again in a moment.", "warn", { kind = "claw" })
+					Hud.toast("Machine still loading. Try again", "warn", { kind = "claw" })
 				end
 			end
 			roll("claw", fromTitle, go, function()
 				if fromTitle then
 					send("goRoom")
 				end
-				Hud.toast("Walk to your claw machine to play.", "warn", { kind = "claw" })
+				Hud.toast("Go to your claw machine", "warn", { kind = "claw" })
 			end)
 		end,
 		roll = function(play: string, go: () -> ())
