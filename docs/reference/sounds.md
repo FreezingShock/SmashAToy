@@ -35,7 +35,7 @@ A polished sound keeps the picked version's recipe as its **core** (same pitch, 
 Needs `pip install numpy scipy mosqito` (the last two only add loudness as an ear hears it) and ffmpeg.
 
 1. **Recipe.** One `Polish(rise, shelf, layers, tail, ...)` per id. `layers` takes the kit `k` and returns `(dB under the core, seconds after it, sound)`. Start from the approved sound nearest in kind, and tune the body to the core's own pitch or an octave under it.
-2. **Levels.** Body 9 to 13 dB under the core, texture 12 to 18, tail 11 to 14. `rise` 4 to 7 ms for a knock or note, 12 for air. `trim` makes it louder or softer than it was: frequent small things -1 to -2, rare big ones 0 to +2.
+2. **Levels.** Body 9 to 13 dB under the core, texture 12 to 18, tail 11 to 14. `rise` 4 to 7 ms for a knock or note, 12 for air. A second knock inside a core needs its own `rise()`. `trim` makes it louder or softer than it was: frequent small things -1 to -2, rare big ones 0 to +2.
 3. **A new action.** Add its line to `Sounds.luau` with `old = {}`, give the recipe a `core=lambda s: s.hit(...)` in make.py's instruments and a `style`: `"B"` wood or `"C"` punchy, never chip or silly.
 4. **Check.** `python3 tools/sounds/check.py <ids>`: no `LOOK` lines. "No longer the sound Nate likes" means turn layers down, not explain it away.
 5. **Scene.** Write the busiest real moment of your area in `SCENES`: every sound the game asks for, with the approved sounds around yours. The check and the page thin it out with the game's own `SoundMix` (needs `lune`), and at most 15 a second should be left.

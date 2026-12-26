@@ -30,13 +30,13 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 - 2026-12-23: when a cache is emptied because its result is not shown, the next frame computes it again. Release what is shared and keep what was worked out.
 
 - 2026-12-23: ask what really changed before redoing per-frame work: a shaking toy kept the outline tracing, though its blocks already ride on the parts.
-- 2026-12-23: an effect with delayed layers must fix its layout when it starts; a moving camera bent the late ones.
-- 2026-12-24: measure a new Roblox class in Studio with one labelled sheet before building on it. ParticleEmitter2D differed from its documentation in five ways.
+- An effect with delayed layers fixes its layout when it starts, or a moving camera bends the late ones.
+- 2026-12-24: measure a new Roblox class in Studio with one labelled sheet before building on it.
 - 2026-12-24: light that starts white and is added to what is behind it loses its color. Keep `hot` under 0.5 and `light` low, or gold and pink both read as white.
 - 2026-12-24 (Nate): Divine's reveal is clearly aqua: no white layers, low `hot`. Previews read `Rarity.Info`, never a hand-typed list.
 - 2026-12-25: half the screen effects drew nothing in Studio while every test passed: a size rounded to -9e-16, and Roblox refuses a negative envelope. Make the mock as strict as Studio first.
-- Give each moment its own id. 65 calls once shared three clips, so nothing could be swapped.
-- 2026-12-26 (Nate): refine what they like in small steps, and let them hear it; chasing better scores moved two rounds of sounds away from it.
+- Give each moment its own sound id, so it can be swapped.
+- 2026-12-26 (Nate): refine what they like in small steps; two rounds of sounds that chased better scores were turned down.
 - An outline made of cells round a model floats off it. Put the line on the parts' own edges, and ask a flat picture of the whole model which edges are the outer ones.
 - Mix a scene as one recording and read its loudness over time: sounds set by ear for smashing buried the music by 13 dB.
 - Judge an effect on every real model, not on a few boxes, by a method that shares no code with it.
