@@ -187,12 +187,13 @@ function UpgradeResult.panel(parent: Instance, compact: boolean, actions: Panels
 		limit.MaxTextSize = size.title + 8
 	end
 	local close = if compact then 38 else 58
+	local corner = if compact then 34 else 50 -- how far the cabinet's corner pieces reach in
 	local x = Ui.button({ parent = window, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0.5),
-		position = UDim2.new(1, -(if compact then 10 else 18), 0, size.head // 2), textSize = if compact then 22 else 32 }, actions.close)
+		position = UDim2.new(1, -corner, 0, size.head // 2), textSize = if compact then 22 else 32 }, actions.close)
 	x.root.ZIndex = 9
 	Controls.badge(x, "back", { press = actions.close, corner = "bottomLeft", scale = 0.85 })
 
-	local purse = Ui.clear({ Name = "Coins", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, if compact then 12 else 22, 0, size.head // 2),
+	local purse = Ui.clear({ Name = "Coins", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, corner, 0, size.head // 2),
 		Size = UDim2.fromOffset(beside, if compact then 30 else 50), ZIndex = 9, Parent = window })
 	local _, coins = Ui.coins(purse, if compact then 17 else 28)
 
