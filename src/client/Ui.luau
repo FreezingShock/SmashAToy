@@ -157,7 +157,7 @@ export type Button = {
 	body: Frame,
 	label: TextLabel,
 	setFace: (face: string) -> (),
-	setIcon: (icon: string) -> (), -- only for a button made with an icon
+	setIcon: (icon: string?) -> (), -- nil takes it away and gives the words the whole button back
 }
 
 -- `lip` is where the dark lower edge starts, for the drawn button that has it in its gradient
@@ -292,13 +292,20 @@ function Ui.button(props: {
 		dress()
 		arrange()
 	end)
-	local function setIcon(name: string)
+	local function setIcon(name: string?)
 		if name == shownIcon then
 			return
 		end
 		shownIcon = name
 		if icon then
 			icon:Destroy()
+			icon = nil
+		end
+		if not name then
+			if not row then
+				label.Size, label.Position = UDim2.new(1, 0, 1, -lip), UDim2.new()
+			end
+			return
 		end
 		local new = Icons.new(name, art, row or body)
 		new.ZIndex, new.LayoutOrder = 2, 1

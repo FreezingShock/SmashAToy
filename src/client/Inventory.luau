@@ -676,7 +676,7 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		shows.setFace(entry.main.face)
 		if priced then
 			buy.price(entry.main.price, entry.main.afford)
-		elseif entry.main.icon then
+		else
 			act.setIcon(entry.main.icon)
 		end
 		extra.root.Visible = entry.extra ~= nil

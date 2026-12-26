@@ -129,7 +129,7 @@ function ShopParts.growth(parent: Frame, compact: boolean, width: number, store:
 		times.Text = "x" .. times_
 		title.Text = if tier > 1 then "Your deals hold more coins" else "Deals grow with you"
 		if tier < #Rarity.Order then
-			local following = Rich.paint(Rarity.Order[tier + 1], Color3.fromRGB(table.unpack(Rarity.Info[Rarity.Order[tier + 1]].trim)))
+			local following = Rich.paint(Rarity.Order[tier + 1], Color3.fromRGB(table.unpack(Rarity.Info[Rarity.Order[tier + 1]].trim)):Lerp(C.text, 0.45))
 			about.Text = `Unlock the {following} claw machine and coin deals hold {Rich.paint("x" .. Store.growth(tier + 1), C.gold)}.`
 		else
 			about.Text = `This is as big as deals get!`

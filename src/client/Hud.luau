@@ -938,6 +938,7 @@ function Hud.update()
 	Hotbar.update()
 	Gains.update()
 	boostRow.update()
+	boostRow.aside(compact and Popups.showing())
 	if state then
 		watchPad(atToy(state))
 	end
@@ -1090,7 +1091,15 @@ local function build()
 				Hud.open(name, focus)
 			end
 		end,
-		opened = Popups.cardOpened,
+		opened = function(on: boolean)
+			if on then
+				Popups.cardOpened()
+			end
+			-- on a wide phone the open drawer reaches under the boost cards: they step aside
+			local boost, top = layout.boost, quest.drawerTop()
+			boosts.Visible = not (compact and top and top < boost.top + boost.per * (boost.height + boost.gap)
+				and (layout.screen.w + layout.hint.width) / 2 > layout.screen.w - boost.right - boost.width)
+		end,
 	})
 
 	-- what the HUD does each time it comes back into view
@@ -1105,7 +1114,7 @@ local function build()
 	end
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
 	Popups.mount(page, layout)
-	Popups.card(quest.drawerTop, quest.close)
+	Popups.card(quest.drawerTop, quest.close, quest.roadTop)
 	placePopups()
 
 	if state then

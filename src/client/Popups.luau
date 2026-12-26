@@ -59,7 +59,7 @@ local live: { Notice } = {} -- oldest first
 local waiting: { Message } = {}
 local banner: Banner? = nil
 -- the guide card's drawer, which no pop-up may lie over (Popups.card)
-local card: { top: () -> number?, shut: () -> () }? = nil
+local card: { top: () -> number?, shut: () -> (), road: (() -> number?)? }? = nil
 
 -- looks ------------------------------------------------------------------------------
 
@@ -161,10 +161,6 @@ end
 
 local early = false -- a new player who has not sold yet: see Popups.firstSale
 
-local function limit(): number
-	return if banner or place.slot or early then 1 else (place.max or layout.pop.max)
-end
-
 local function bannerRoom(): number
 	return if banner and not banner.fixed then banner.root.Size.Y.Offset + layout.pop.gap else 0
 end
@@ -190,6 +186,21 @@ local function spot(index: number, width: number): UDim2
 		else UDim2.new(place.x, x, 0, place.top + over + bannerRoom() + step)
 end
 
+-- whether the nth notice would lie over the road (see Popups.card)
+local function overRoad(index: number): boolean
+	local road = if card and not place.low and not place.slot then (card.road and card.road()) else nil
+	return road ~= nil and spot(index, 0).Y.Offset + layout.pop.height > road
+end
+
+local function limit(): number
+	local most = if banner or place.slot or early then 1 else (place.max or layout.pop.max)
+	-- a wide phone is low: what has no room above the road waits its turn, for a banner too
+	while most > (if banner then 0 else 1) and overRoad(most) do
+		most -= 1
+	end
+	return most
+end
+
 local function arrange()
 	for i, notice in live do
 		-- the newest sits at the bottom of the screen when they stack from there
@@ -198,6 +209,15 @@ local function arrange()
 end
 
 local pump: () -> ()
+
+-- off the screen at once; one nobody had time to read comes back later
+local function putAway(index: number)
+	local notice = table.remove(live, index) :: Notice
+	if os.clock() - notice.born < K.Least then
+		table.insert(waiting, 1, notice.message)
+	end
+	notice.holder:Destroy()
+end
 
 local function endNotice(notice: Notice)
 	local at = table.find(live, notice)
@@ -448,6 +468,9 @@ function pump()
 	local at = nextUp()
 	while at do
 		if #live >= limit() then
+			if not live[1] then -- no room beside the banner, whose end calls this again
+				return
+			end
 			local left = K.Least - (os.clock() - live[1].born)
 			if left > 0 then
 				task.delay(left + 0.02, pump)
@@ -756,15 +779,24 @@ function Popups.banner(data: Message)
 	if kind.sound then
 		Fx.play(kind.sound)
 	end
+	while live[1] and overRoad(#live) do -- pushed down onto the road
+		putAway(#live)
+	end
 	arrange()
 	pump()
 	endBannerLater(one)
 end
 
+-- whether one is up at the top of the screen, where a phone's boost cards reach under it
+function Popups.showing(): boolean
+	return not place.low and (banner ~= nil or #live > 0)
+end
+
 -- where and when ------------------------------------------------------------------------------
 
-function Popups.card(top: () -> number?, shut: () -> ())
-	card = { top = top, shut = shut }
+-- (`road`: where the road over the card begins, while it shows)
+function Popups.card(top: () -> number?, shut: () -> (), road: (() -> number?)?)
+	card = { top = top, shut = shut, road = road }
 end
 
 -- the drawer opened under a banner: the banner steps up, or leaves if there is nowhere to go
@@ -792,15 +824,6 @@ function Popups.mount(parent: Instance, shape: HudLayout.Layout)
 	table.clear(live)
 	banner = nil
 	layer = Ui.clear({ Name = "Popups", Size = UDim2.fromScale(1, 1), ZIndex = 30, Parent = parent })
-end
-
--- off the screen at once; one nobody had time to read comes back later
-local function putAway(index: number)
-	local notice = table.remove(live, index) :: Notice
-	if os.clock() - notice.born < K.Least then
-		table.insert(waiting, 1, notice.message)
-	end
-	notice.holder:Destroy()
 end
 
 function Popups.place(where: Place)

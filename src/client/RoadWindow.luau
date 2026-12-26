@@ -79,7 +79,7 @@ function RoadWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 		local you = word(card, "You", 6, pick(16, 24), pick(15, 22), Theme.Faces.yellow[1])
 		you.Text = "YOU"
 		local icon = picture(card, "shard_" .. string.lower(rarity), artSize, UDim.new(0.5, 0), stationHeight * 0.34)
-		local name = word(card, "Rarity", math.floor(stationHeight * 0.55), pick(16, 28), nameSize, colorOf(rarity))
+		local name = word(card, "Rarity", math.floor(stationHeight * 0.55), pick(16, 28), nameSize, colorOf(rarity):Lerp(C.text, 0.45))
 		name.Text = string.upper(rarity)
 		local note = word(card, "Note", math.floor(stationHeight * 0.66), pick(14, 24), pick(13, 19), C.soft)
 		local pips = {}

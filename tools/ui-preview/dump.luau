@@ -174,6 +174,18 @@ if process.env.SIZE then
 	local late = table.clone(state)
 	late.tier, late.cannonTier, late.cannonStage = 7, 6, 1
 	late.rebirths, late.run, late.stars, late.vault = 2, 41500000, 4, 6
+	local pools = {}
+	for tier, name in load("Rarity").Order do
+		pools[tier] = {}
+		for _, toy in toys do
+			if toy.rarity == name then
+				table.insert(pools[tier], toy.id)
+			end
+		end
+	end
+	state.rewards = { clock = 1634, claimed = { change = true, stacks = true }, ready = 1, played = 45240, brought = 2, friends = { { id = 0, name = "Blockbeater" } },
+		daily = { ready = true, opened = 2, toys = load("Daily").toys(Rules.newData(), 1, 11, pools) } }
+	late.rewards = state.rewards
 	local windows = { "shop", "upgrades", "clawpath", "machine", "drop", "droppath", "cannon", "cannonpath", "upgraded",
 		"away", "chute", "workers", "items", "book", "rewards", "daily", "leaving", "rebirth", "settings", "howto", "progress" }
 	if process.env.COINS then
@@ -590,7 +602,7 @@ state.store.member, state.store.passes, state.store.purchases = true, { vip = tr
 shop("mine", nil)
 shop("mine-passes", "passes")
 Store.Open = false
-local rewardsNow = { clock = 1634, claimed = { change = true, stacks = true, crate = true, truck = true }, ready = 1, played = 45240, brought = 2,
+local rewardsNow = { clock = 1634, claimed = { change = true, stacks = true, crate = true, truck = true }, ready = 1, played = 45240, brought = 2, daily = { ready = true, opened = 2, toys = {} },
 	friends = { { id = 0, name = "Blockbeater" }, { id = 0, name = "Mina" } } }
 state.store.member = false
 for _, page in { "home", "timed", "premium", "friends" } do
