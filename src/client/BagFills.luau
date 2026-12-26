@@ -142,7 +142,7 @@ function BagFills.update(dt: number)
 		if math.abs(goal - bag.share) < 0.002 or Anim.reduced() then
 			bag.share = goal
 		else
-			bag.share += (goal - bag.share) * math.min(1, math.clamp(since, dt, 0.2) * FOLLOW)
+			bag.share += (goal - bag.share) * math.min(1, math.min(math.max(since, dt), 0.2) * FOLLOW) -- a clamp errors on a slow frame
 		end
 		bag.full = if goal >= 1 and bag.share > 0.98 then 1 else 0
 		draw(bag, bag.share, clock, not Anim.reduced() and (mine or not light))
