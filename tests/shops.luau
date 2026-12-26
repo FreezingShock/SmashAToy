@@ -155,7 +155,7 @@ for side, shop in { [1] = tools, [-1] = bags } do
 	end
 end
 
--- a pass bag's button opens the SHOP where the pass is sold, not the section above it
+-- a pass bag's button opens the SHOP at that very pass
 do
 	bags.Stand_blackhole.ShopItemPoint.ShopBuy.Triggered:Fire(game.player)
 	Mock.step(0.05)
@@ -166,8 +166,14 @@ do
 	-- a real window has no size in its first frame, so the jump made then can come to nothing
 	page.CanvasPosition = roblox.Vector2.new(0, 0)
 	Mock.step(2)
-	local off = math.abs(page.CanvasPosition.Y - title.Position.Y.Offset)
-	check(off < 10, `on PASSES, {off} from its title`)
+	local row = screen:FindFirstChild("Deal_unlimited_bag", true)
+	check(row ~= nil, "the pass is in it")
+	page = screen:FindFirstChild("Page", true) -- the window may have been laid out anew meanwhile
+	while row.Parent ~= page do
+		row = row.Parent
+	end
+	local down = row.Position.Y.Offset - page.CanvasPosition.Y
+	check(down >= 0 and down < 10, `at the pass itself, {down} from the top`)
 end
 
 Arcade.done("shop")
