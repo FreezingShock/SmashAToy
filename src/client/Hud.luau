@@ -1090,6 +1090,7 @@ local function build()
 				Hud.open(name, focus)
 			end
 		end,
+		opened = Popups.cardOpened,
 	})
 
 	-- what the HUD does each time it comes back into view
@@ -1104,6 +1105,7 @@ local function build()
 	end
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
 	Popups.mount(page, layout)
+	Popups.card(quest.drawerTop, quest.close)
 	placePopups()
 
 	if state then
