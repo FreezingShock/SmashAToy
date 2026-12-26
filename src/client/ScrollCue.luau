@@ -1,5 +1,5 @@
--- Makes a list look like it scrolls: a wide square bar in a dark groove beside it, its ends fading into the
--- window, and an arrow at each end while there is more that way. An arrow pressed goes most of a screen on.
+-- Makes a list look like it scrolls: a wide square bar in a dark groove beside it, and an arrow button above and
+-- below it, never over it, lit while there is more that way. An arrow pressed goes most of a screen on.
 local Anim = require(script.Parent.Anim)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -15,7 +15,11 @@ function ScrollCue.new(list: ScrollingFrame, compact: boolean, color: Color3, ta
 	local parent = list.Parent :: Instance
 	local bar = if compact then ScrollCue.Bar.phone else ScrollCue.Bar.desktop
 	local x, y = list.Position.X.Offset, list.Position.Y.Offset
-	local wide, high = list.Size.X.Offset, list.Size.Y.Offset
+	local thick, apart = if compact then 18 else 22, if compact then 2 else 4
+	local wide, high = list.Size.X.Offset, list.Size.Y.Offset - (thick + apart) * 2
+	local top = y
+	y += thick + apart
+	list.Position, list.Size = UDim2.new(list.Position.X, UDim.new(0, y)), UDim2.fromOffset(wide, high)
 	list.ScrollBarThickness = bar
 	list.ScrollBarImageColor3 = color:Lerp(C.text, 0.25)
 	list.TopImage, list.MidImage, list.BottomImage = BLOCK, BLOCK, BLOCK
@@ -29,20 +33,14 @@ function ScrollCue.new(list: ScrollingFrame, compact: boolean, color: Color3, ta
 	end
 	local most = math.max(0, tall - high)
 	local function finish(down: boolean): (boolean) -> ()
-		local fade = if compact then 26 else 38
-		local holder = Ui.clear({ Name = if down then "MoreDown" else "MoreUp", Position = UDim2.fromOffset(x, if down then y + high - fade else y),
-			Size = UDim2.fromOffset(wide - bar - 4, fade), ZIndex = 5, Parent = parent })
-		local shade = Ui.box({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, Parent = holder })
-		Ui.make("UIGradient", { Rotation = if down then 90 else -90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.75, 0.1), NumberSequenceKeypoint.new(1, 0) }), Parent = shade })
-		local across, thick = if compact then 44 else 64, if compact then 16 else 22
-		local button, body = Anim.tile({ Name = if down then "ScrollDown" else "ScrollUp", Position = UDim2.new(0.5, -across / 2, if down then 1 else 0, if down then -thick else 0),
-			Size = UDim2.fromOffset(across, thick), ZIndex = 6, Parent = holder }, { hover = 1.1, press = 0.9 })
-		body.BackgroundColor3 = color:Lerp(C.ink, 0.45)
-		Ui.border(body, 2, color:Lerp(C.text, 0.25))
+		local button, body = Anim.tile({ Name = if down then "ScrollDown" else "ScrollUp", Position = UDim2.fromOffset(x + 8, if down then y + high + apart else top),
+			Size = UDim2.fromOffset(wide - 10, thick), ZIndex = 6, Parent = parent }, { hover = 1.03, press = 0.94 })
+		local rim = Ui.border(body, 2, C.edge)
 		-- three steps to a point
 		local sign = Ui.clear({ Name = "Arrow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 9), ZIndex = 7, Parent = body })
+		local steps = {}
 		for row = 0, 2 do
-			Ui.box({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, (if down then row else 2 - row) * 3), Size = UDim2.fromOffset(18 - row * 6, 3), BackgroundColor3 = C.text, ZIndex = 7, Parent = sign })
+			steps[row + 1] = Ui.box({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, (if down then row else 2 - row) * 3), Size = UDim2.fromOffset(18 - row * 6, 3), BackgroundColor3 = C.text, ZIndex = 7, Parent = sign })
 		end
 		button.Activated:Connect(function()
 			Ui.onPress()
@@ -54,7 +52,11 @@ function ScrollCue.new(list: ScrollingFrame, compact: boolean, color: Color3, ta
 		return function(more: boolean)
 			if on ~= more then
 				on = more
-				holder.Visible = more
+				body.BackgroundColor3 = if more then color:Lerp(C.ink, 0.35) else C.well
+				rim.Color = if more then color:Lerp(C.text, 0.25) else C.edge
+				for _, step in steps do
+					step.BackgroundColor3 = if more then C.text else C.edge
+				end
 				if more then
 					Anim.breathe(sign, 1.3)
 				else

@@ -21,6 +21,7 @@ local BookView = require(script.Parent.BookView)
 local CardKit = require(script.Parent.CardKit)
 local DiceOdds = require(script.Parent.DiceOdds)
 local Icons = require(script.Parent.Icons)
+local MachineShow = require(script.Parent.MachineShow)
 local Panels = require(script.Parent.Panels)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
@@ -42,8 +43,9 @@ export type Offer = {
 	count: { icon: string, words: string, coming: string, tip: () -> any }?, -- how many plays wait
 }
 
--- one block of chances under a heading, for a part that is not cards; `icon` names each line's picture
-export type Block = { icon: ((line: Odds.Line) -> string)?, title: string?, color: Color3?, note: string?, lines: { Odds.Line }?, rows: { { string } }? }
+-- one block of chances under a heading, for a part that is not cards; `icon` names each line's picture, and `bar`
+-- draws all of them as one strip, each as wide as its share
+export type Block = { bar: boolean?,  icon: ((line: Odds.Line) -> string)?, title: string?, color: Color3?, note: string?, lines: { Odds.Line }?, rows: { { string } }? }
 
 export type Luck = { trait: number, size: number, rarity: boolean }
 
@@ -54,6 +56,8 @@ export type Kind = {
 	icon: string,
 	dry: string, -- its count of wins towards a Lucky Play, in state.dry
 	level: (state: any) -> (number, number), -- tier, stage
+	made: { Names: { [string]: string }, id: (rarity: string, stage: number) -> string }, -- its models
+	cost: (state: any) -> { value: string, icon: string }, -- what a play takes
 	after: (state: any) -> { tier: number, stage: number, cost: number }?, -- the next upgrade
 	luck: (state: any) -> Luck,
 	intro: string, -- the machine's rules, near the end of RARITIES
@@ -124,8 +128,11 @@ local said = OddsWindow.said
 function OddsWindow.traitIcon(line: Odds.Line): string
 	return `trait_{line.id}`
 end
+local function shardOf(rarity: string): string
+	return `shard_{string.lower(rarity)}`
+end
 local function shardIcon(line: Odds.Line): string
-	return `shard_{string.lower(line.name)}`
+	return shardOf(line.name)
 end
 
 local ORDER = { "rarities", "traits", "dice" }
@@ -160,8 +167,24 @@ end
 
 local function measure(compact: boolean)
 	return if compact
-		then { head = 22, note = 12, noteLine = 14, pad = 6, chip = 34, wide = 190, space = 6, name = 14, value = 15, small = 12, row = 26, text = 12 }
-		else { head = 32, note = 15, noteLine = 19, pad = 10, chip = 50, wide = 240, space = 8, name = 20, value = 23, small = 17, row = 38, text = 16 }
+		then { head = 22, note = 12, noteLine = 14, pad = 6, chip = 28, pair = 34, space = 4, bar = 14, name = 15, value = 17, small = 14, row = 26, text = 12, percent = 112, oneIn = 92 }
+		else { head = 32, note = 15, noteLine = 19, pad = 10, chip = 42, pair = 50, space = 6, bar = 24, name = 22, value = 26, small = 20, row = 38, text = 16, percent = 170, oneIn = 132 }
+end
+
+-- Chances stand one under the other, so their numbers can be compared. A list longer than this goes in two columns.
+local LADDER = 12
+local function shape(block: Block, M: any): (number, number)
+	local pair = #(block.lines or {}) > LADDER
+	return if pair then 2 else 1, if pair then M.pair else M.chip
+end
+
+-- the one size every number of a list gets: the longest still fits
+local function sizeFor(texts: { string }, most: number, room: number): number
+	local longest = 1
+	for _, text in texts do
+		longest = math.max(longest, #text)
+	end
+	return math.min(most, math.floor(room / (longest * 0.37 * Theme.Value.size)))
 end
 
 -- how tall a sentence is when it wraps in `width`
@@ -171,13 +194,14 @@ end
 
 local function blocksHeight(blocks: { Block }, compact: boolean, width: number): number
 	local M = measure(compact)
-	local across = math.max(1, math.floor((width + M.space) / (M.wide + M.space)))
 	local y = 0
 	for _, block in blocks do
+		local across, chip = shape(block, M)
+		y += if block.bar then M.bar + M.space + 2 else 0
 		y += if block.title then M.head else 0
 		y += if block.note then wrapped(block.note, M.note, width - M.pad * 3, M.noteLine) + M.pad * 2 + M.space else 0
 		if block.lines then
-			y += math.ceil(#block.lines / across) * (M.chip + M.space)
+			y += math.ceil(#block.lines / across) * (chip + M.space)
 		end
 		if block.rows then
 			y += #block.rows * (M.row + M.space)
@@ -188,10 +212,10 @@ end
 
 local function blocksDraw(blocks: { Block }, compact: boolean, parent: Frame, width: number)
 	local M = measure(compact)
-	local across = math.max(1, math.floor((width + M.space) / (M.wide + M.space)))
-	local each = math.floor((width - (across - 1) * M.space) / across)
 	local y = 0
 	for _, block in blocks do
+		local across, tall = shape(block, M)
+		local each = math.floor((width - (across - 1) * M.space) / across)
 		local color = block.color or C.edge
 		if block.title then
 			-- a short bar of its color, then the words
@@ -211,41 +235,63 @@ local function blocksDraw(blocks: { Block }, compact: boolean, parent: Frame, wi
 				TextSize = M.note, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, Text = block.note, ZIndex = 4, Parent = plate })
 			y += high + M.space
 		end
-		for i, line in block.lines or {} do
-			-- a small card: its picture on a lit tile, its name over "1 in N", and the percentage at the right
+		local lines = block.lines or {}
+		if block.bar then
+			-- the whole 100% as one strip, the common ones as wide as they are likely
+			local strip = Ui.box({ Name = "Shares", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(width, M.bar), BackgroundColor3 = C.well, ZIndex = 3, Parent = parent })
+			Ui.border(strip, 2, C.ink)
+			local from = 0
+			for i = #lines, 1, -1 do
+				local share = lines[i].percent / 100
+				local own = if lines[i].color then rgb(lines[i].color :: any) else color
+				local part = Ui.box({ Name = "Share", Position = UDim2.fromScale(from, 0), Size = UDim2.new(share, 0, 1, 0), BackgroundColor3 = C.text, ZIndex = 4, Parent = strip })
+				Theme.gradient(part, { own:Lerp(C.text, 0.25), own:Lerp(C.ink, 0.15) })
+				from += share
+			end
+			y += M.bar + M.space + 2
+		end
+		local percents, ones = {}, {}
+		for i, line in lines do
+			percents[i], ones[i] = percentOf(line.percent), if line.percent > 0 then OddsWindow.oneIn(line.percent) else "Never"
+		end
+		local two = across == 2
+		local wide = if two then math.floor(M.percent * 0.64) else M.percent
+		local value, small = sizeFor(percents, if two then M.value - 2 else M.value, wide), if two then M.small - 2 else sizeFor(ones, M.small, M.oneIn)
+		for i, line in lines do
+			-- one row: its picture on a lit tile, its name, "1 in N", and the percentage at the right. Of two
+			-- columns, "1 in N" goes under the name, and a last one on its own takes the whole width
 			local own = if line.color then rgb(line.color) else color
 			local faces = CardKit.faces(own)
-			local chip = Ui.box({ Name = "Chip", Position = UDim2.fromOffset((i - 1) % across * (each + M.space), y + (i - 1) // across * (M.chip + M.space)),
-				Size = UDim2.fromOffset(each, M.chip), BackgroundColor3 = CardKit.body(own), ZIndex = 3, Parent = parent })
+			local chip = Ui.box({ Name = "Chip", Position = UDim2.fromOffset((i - 1) % across * (each + M.space), y + (i - 1) // across * (tall + M.space)),
+				Size = UDim2.fromOffset(if two and i == #lines and i % 2 == 1 then width else each, tall), BackgroundColor3 = CardKit.body(own), ZIndex = 3, Parent = parent })
 			Ui.border(chip, 2, own)
-			local left = 8
+			local left = if compact then 8 else 12
 			local name = block.icon and block.icon(line)
 			if name then
-				local tile = Ui.box({ Name = "Tile", Size = UDim2.new(0, M.chip, 1, 0), BackgroundColor3 = C.text, ZIndex = 3, Parent = chip })
+				local tile = Ui.box({ Name = "Tile", Size = UDim2.new(0, tall, 1, 0), BackgroundColor3 = C.text, ZIndex = 3, Parent = chip })
 				Theme.gradient(tile, { faces[1], faces[3] })
-				local art = M.chip - (if compact then 4 else 6)
+				local art = tall - (if compact then 4 else 6)
 				local picture: GuiObject = Icons.card(name, art, chip) or Icons.new(name, art, chip)
-				picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, M.chip / 2, 0.5, 0), 4
-				left = M.chip + (if compact then 6 else 9)
+				picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, tall / 2, 0.5, 0), 4
+				left = tall + (if compact then 7 else 12)
 			end
-			local wide = if compact then 72 else 100
-			local label = Ui.text({ Name = "ChipName", Position = UDim2.fromOffset(left, 1), Size = UDim2.new(1, -left - wide - 8, 0.54, 0), FontFace = Theme.Fonts.button, TextSize = M.name,
+			local taken = left + wide + 14 + (if two then 0 else M.oneIn)
+			local label = Ui.text({ Name = "ChipName", Position = UDim2.fromOffset(left, if two then 1 else 0), Size = UDim2.new(1, -taken, if two then 0.54 else 1, 0), FontFace = Theme.Fonts.button, TextSize = M.name,
 				TextScaled = true, TextWrapped = false, TextColor3 = own:Lerp(C.text, 0.6), TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(line.name),
 				ZIndex = 4, Parent = chip })
-			Ui.make("UITextSizeConstraint", { MaxTextSize = M.name, MinTextSize = 8, Parent = label })
+			Ui.make("UITextSizeConstraint", { MaxTextSize = if two then M.name - 2 else M.name, MinTextSize = 8, Parent = label })
 			Theme.outline(label, nil, 0.12)
-			local small = Ui.text({ Name = "ChipOneIn", Position = UDim2.new(0, left, 0.54, 0), Size = UDim2.new(1, -left - wide - 8, 0.42, 0), TextWrapped = false,
-				TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, Text = if line.percent > 0 then OddsWindow.oneIn(line.percent) else "Never", ZIndex = 4, Parent = chip })
-			Ui.value(small, M.small)
-			local value = Ui.text({ Name = "ChipPercent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 0), Size = UDim2.new(0, wide, 1, 0),
-				TextScaled = true, TextWrapped = false, TextColor3 = if line.percent > 0 then C.cream else C.muted, TextXAlignment = Enum.TextXAlignment.Right,
-				Text = percentOf(line.percent), ZIndex = 4, Parent = chip })
-			Ui.value(value, M.value)
-			Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.valueSize(M.value), MinTextSize = 8, Parent = value })
-			Theme.outline(value, nil, 0.1)
+			local often = Ui.text({ Name = "ChipOneIn", AnchorPoint = Vector2.new(if two then 0 else 1, 0), Position = if two then UDim2.new(0, left, 0.54, 0) else UDim2.new(1, -wide - 10, 0, 0),
+				Size = if two then UDim2.new(1, -taken, 0.42, 0) else UDim2.new(0, M.oneIn, 1, 0), TextWrapped = false,
+				TextColor3 = C.soft, TextXAlignment = if two then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, Text = ones[i], ZIndex = 4, Parent = chip })
+			Ui.value(often, small)
+			local number = Ui.text({ Name = "ChipPercent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, if compact then -8 else -12, 0, 0), Size = UDim2.new(0, wide, 1, 0),
+				TextWrapped = false, TextColor3 = if line.percent > 0 then C.cream else C.muted, TextXAlignment = Enum.TextXAlignment.Right, Text = percents[i], ZIndex = 4, Parent = chip })
+			Ui.value(number, value)
+			Theme.outline(number, nil, 0.1)
 		end
-		if block.lines then
-			y += math.ceil(#block.lines / across) * (M.chip + M.space)
+		if #lines > 0 then
+			y += math.ceil(#lines / across) * (tall + M.space)
 		end
 		for _, row in block.rows or {} do
 			Icons.new(row[1], M.row, parent).Position = UDim2.fromOffset(2, y)
@@ -339,57 +385,94 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 				TextColor3 = C.cream, Text = "There is nothing left to upgrade here.", ZIndex = 4, Parent = plate.root })
 			return
 		end
-		local costY = edge + (if compact then 19 else 34)
-		local price = BookParts.panel({ Name = "Price", Position = UDim2.fromOffset(edge, costY), Size = UDim2.new(1, -edge * 2, 0, if compact then 26 else 42), Parent = plate.root },
-			C.gold, C.gold:Lerp(C.ink, 0.75), if compact then 4 else 6, block)
+		local costY = edge + (if compact then 20 else 34)
+		local price = BookParts.panel({ Name = "Price", Position = UDim2.fromOffset(edge, costY), Size = UDim2.new(1, -edge * 2, 0, if compact then 26 else 40), Parent = plate.root },
+			C.gold, C.gold:Lerp(C.ink, 0.75), 0, block)
+		price.root:FindFirstChild("Lip").Visible = false
 		price.root.ZIndex = 3
-		Icons.new("coin", if compact then 16 else 28, price.root).Position = UDim2.fromOffset(8, if compact then 3 else 4)
-		local words = Ui.text({ Position = UDim2.fromOffset(if compact then 28 else 42, 0), Size = UDim2.new(1, -(if compact then 34 else 50), 1, -4), TextWrapped = false,
+		Icons.new("coin", if compact then 16 else 26, price.root).Position = UDim2.fromOffset(8, if compact then 5 else 7)
+		local words = Ui.text({ Position = UDim2.fromOffset(if compact then 28 else 42, 0), Size = UDim2.new(1, -(if compact then 34 else 50), 1, 0), TextWrapped = false,
 			TextColor3 = C.gold, Text = Ui.number(following.cost), ZIndex = 4, Parent = price.root })
-		Ui.value(words, if compact then 15 else 26)
-		local y = costY + (if compact then 30 else 52)
+		Ui.value(words, if compact then 16 else 26)
+		local y = costY + (if compact then 30 else 47)
 		local now = Pool.odds(Economy, tier, stage, { luck = potion })
 		local after = Pool.odds(Economy, following.tier, following.stage, { luck = potion })
-		local differ = {}
+		-- what gets likelier, each with how many times over; what gets rarer is one thin line each, under them
+		local rises: { number }, falls: { number } = {}, {}
 		for i = #Rarity.Order, 1, -1 do
 			if (now[i] > 0 or after[i] > 0) and said(now[i]) ~= said(after[i]) then
-				table.insert(differ, i)
+				table.insert(if after[i] > now[i] then rises else falls, i)
 			end
 		end
-		-- a row stays big enough to read: more rows than fit scroll
-		local least = if compact then 42 else 44
-		local row = math.clamp(math.floor((high - y - edge) / math.max(1, #differ)), least, if compact then 42 else 70)
+		local thin = if compact then 22 else 28
+		local least, most = if compact then 42 else 50, if compact then 42 else 64
+		local room = high - y - edge
+		local row = math.clamp(math.floor((room - #falls * thin) / math.max(1, #rises)), least, most)
+		local all = row * #rises + thin * #falls
 		local holder, inset = plate.root :: GuiObject, edge
-		if row * #differ > high - y - edge then
-			holder = kit.scroller({ Name = "Changes", Position = UDim2.fromOffset(edge - 8, y - 8), Size = UDim2.fromOffset(right - edge * 2 + 18, high - y - edge + 16),
-				AutomaticCanvasSize = Enum.AutomaticSize.None, CanvasSize = UDim2.fromOffset(0, row * #differ + 16), ScrollBarThickness = 3,
+		local broad = right - edge * 2
+		if all > room then
+			holder = kit.scroller({ Name = "Changes", Position = UDim2.fromOffset(edge - 8, y - 8), Size = UDim2.fromOffset(right - edge * 2 + 14, room + 16),
+				AutomaticCanvasSize = Enum.AutomaticSize.None, CanvasSize = UDim2.fromOffset(0, all + 16), ScrollBarThickness = if compact then 4 else 5,
 				ZIndex = 3, Parent = plate.root })
 			inset, y = 0, 0
+			broad -= if compact then 3 else 4
 		end
-		local broad = right - edge * 2
-		for _, i in differ do
-			local own = colorOf(Rarity.Order[i])
-			local line = BookParts.panel({ Name = "Change_" .. Rarity.Order[i], Position = UDim2.fromOffset(inset, y), Size = UDim2.fromOffset(broad, row - 4), Parent = holder },
-				own, own:Lerp(C.ink, 0.68), if compact or row < 56 then 0 else 5, block)
-			line.root:FindFirstChild("Lip").Visible = not compact and row >= 56
-			line.root.ZIndex = 3
-			local art = math.min(row - 10, if compact then 24 else 34)
-			Icons.new(`shard_{string.lower(Rarity.Order[i])}`, art, line.root).Position = UDim2.fromOffset(5, math.floor((row - 4 - art) / 2))
-			local x = art + 10
-			local two = row >= (if compact then 34 else 56)
-			if two then
-				local name = Ui.text({ Position = UDim2.fromOffset(x, if compact then 1 else 4), Size = UDim2.new(1, -x - 8, 0, if compact then 15 else 20), FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 17,
-					TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = own:Lerp(C.text, 0.6), Text = string.upper(Rarity.Order[i]), ZIndex = 4, Parent = line.root })
-				Theme.outline(name, nil, 0.1)
+		local function number(props: { [string]: any }, size: number, text: string, color: Color3): TextLabel
+			props.TextWrapped, props.TextColor3, props.Text, props.ZIndex = false, color, text, 4
+			local label = Ui.text(props)
+			Ui.value(label, size)
+			Theme.outline(label, nil, 0.1)
+			return label
+		end
+		local texts = {}
+		for i in now do
+			table.insert(texts, OddsWindow.about(now[i]))
+			table.insert(texts, OddsWindow.about(after[i]))
+		end
+		local size = sizeFor(texts, if compact then 13 else 18, math.floor((broad - (if compact then 41 else 61)) / 2) - 10)
+		-- "now", an arrow, "after": the arrow is in the same place on every row
+		local function change(parent: Instance, i: number, x: number, top: number, tall: number, room: number, color: Color3)
+			local half = math.floor(room / 2)
+			number({ Name = "Now", Position = UDim2.fromOffset(x, top), Size = UDim2.fromOffset(half - 8, tall), TextXAlignment = Enum.TextXAlignment.Left, Parent = parent }, size, OddsWindow.about(now[i]), C.soft)
+			for step = 0, 4 do -- in steps to a point
+				Ui.box({ Name = "Arrow", Position = UDim2.fromOffset(x + half - 6 + step * 2, top + math.floor(tall / 2) - 5 + step), Size = UDim2.fromOffset(2, 10 - step * 2), BackgroundColor3 = color, ZIndex = 4, Parent = parent })
 			end
-			local value = Ui.text({ Position = UDim2.fromOffset(x, if not two then 0 elseif compact then 16 else 24),
-				Size = UDim2.new(1, -x - 8, 0, if not two then row - 6 elseif compact then row - 21 else row - 36), TextWrapped = false,
-				TextScaled = true, TextXAlignment = if two then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
-				TextColor3 = if after[i] > now[i] then C.green else C.soft, Text = `{OddsWindow.about(now[i])} > {OddsWindow.about(after[i])}`, ZIndex = 4, Parent = line.root })
-			Ui.value(value, if compact then 17 else 22)
-			Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.valueSize(if compact then 17 else 22), MinTextSize = 7, Parent = value })
-			Theme.outline(value, nil, 0.1)
+			number({ Name = "After", Position = UDim2.fromOffset(x + half + 9, top), Size = UDim2.fromOffset(half - 9, tall), TextXAlignment = Enum.TextXAlignment.Left, Parent = parent }, size, OddsWindow.about(after[i]), color)
+		end
+		for _, i in rises do
+			local own = colorOf(Rarity.Order[i])
+			local faces = CardKit.faces(own)
+			local tall = row - (if compact then 4 else 5)
+			local line = Ui.box({ Name = "Change_" .. Rarity.Order[i], Position = UDim2.fromOffset(inset + 2, y + 2), Size = UDim2.fromOffset(broad - 4, tall - 2), BackgroundColor3 = CardKit.body(own), ZIndex = 3, Parent = holder })
+			Ui.border(line, 2, own)
+			local side = if compact then 28 else 44
+			local tile = Ui.box({ Name = "Tile", Size = UDim2.new(0, side, 1, 0), BackgroundColor3 = C.text, ZIndex = 3, Parent = line })
+			Theme.gradient(tile, { faces[1], faces[3] })
+			local picture = Icons.new(shardOf(Rarity.Order[i]), side - 6, line)
+			picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, side / 2, 0.5, 0), 4
+			local x, top = side + (if compact then 5 else 9), math.floor(tall * 0.48)
+			local times = if now[i] > 0 then after[i] / now[i] else 0
+			local much = if times == 0 then "NEW" elseif times < 1.05 then "UP" elseif times >= 9.95 then `x{math.round(times)}` else `x{math.round(times * 10) / 10}`
+			local name = Ui.text({ Name = "ChangeName", Position = UDim2.fromOffset(x, 1), Size = UDim2.new(1, -x - (if compact then 34 else 58), 0, top), FontFace = Theme.Fonts.button, TextSize = if compact then 14 else 19, TextScaled = true,
+				TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = own:Lerp(C.text, 0.6), Text = string.upper(Rarity.Order[i]), ZIndex = 4, Parent = line })
+			Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 14 else 19, MinTextSize = 8, Parent = name })
+			Theme.outline(name, nil, 0.12)
+			number({ Name = "Times", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, if compact then -5 else -8, 0, 1), Size = UDim2.fromOffset(if compact then 34 else 58, top), TextXAlignment = Enum.TextXAlignment.Right, Parent = line },
+				if compact then 16 else 23, much, C.green)
+			change(line, i, x, top, tall - top - 3, broad - 4 - x - 4, C.green)
 			y += row
+		end
+		for _, i in falls do
+			local own = colorOf(Rarity.Order[i])
+			local size = thin - (if compact then 5 else 6)
+			local line = Ui.clear({ Name = "Change_" .. Rarity.Order[i], Position = UDim2.fromOffset(inset, y), Size = UDim2.fromOffset(broad, thin), ZIndex = 3, Parent = holder })
+			local side = if compact then 28 else 44
+			local picture = Icons.new(shardOf(Rarity.Order[i]), size, line)
+			picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, side / 2 + 2, 0.5, 0), 4
+			local x = side + 2 + (if compact then 5 else 9)
+			change(line, i, x, 0, thin, broad - x - 6, C.soft)
+			y += thin
 		end
 	end
 
@@ -511,11 +594,23 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			table.sort(lines, function(a, b)
 				return (table.find(Rarity.All, a.name) :: number) > (table.find(Rarity.All, b.name) :: number)
 			end)
-			return { { lines = lines, icon = shardIcon } }
+			return { { lines = lines, icon = shardIcon, bar = true }, { note = Odds.Note } }
 		end)
 		all.divider = `{string.upper(own)} {kind.machine} {string.rep("I", stage)}`
-		all.dividerNote = Odds.Note
-		all.dividerLook = { color = colorOf(own), icon = kind.icon, side = `TOYS PAY +{math.round(state.toyBonus * 1000) / 10}%` }
+		local dryNow = (state.dry and state.dry[kind.dry]) or 0
+		all.dividerShow = {
+			height = function()
+				return MachineShow.height(compact)
+			end,
+			draw = function(parent: Frame, width: number)
+				MachineShow.draw(parent, width, compact, { model = if kind.made.Names[own] then kind.made.id(own, stage) else nil, icon = kind.icon, title = all.divider :: string, name = kind.made.Names[own] or own, color = colorOf(own),
+					stage = stage, stages = #Economy.ToyTiers[tier].stageCost + 1, stats = {
+						{ label = "Toys pay", value = `+{math.round(state.toyBonus * 1000) / 10}%`, icon = "coin_bag", hue = "lime" },
+						{ label = "A play", value = kind.cost(state).value, icon = kind.cost(state).icon, hue = "cyan" },
+						{ label = "Lucky Play", value = if Pool.golden(Economy, dryNow) then "NOW" else `IN {Economy.Pool.pity - dryNow}`, icon = "star", hue = "yellow" },
+					} })
+			end,
+		}
 		local sections: { BookPage.Section } = { all }
 		local never: { Odds.Line } = {}
 		for i = #Rarity.All, 1, -1 do
