@@ -24,19 +24,24 @@ local SHINE, EVERY = 0.9, 3.4 -- seconds a shine takes to pass, and from one to 
 
 export type Title = { root: Frame, letters: { Frame }, wide: number, stop: () -> () }
 
-local function gradient(label: TextLabel)
+-- other colors than the trip's: the gradient from top to bottom, the block under the letters and its glow
+export type Look = { stops: { Color3 }, block: Color3, glow: Color3 }
+
+local function gradient(label: TextLabel, stops: { Color3 })
 	local keys = {}
-	for i, color in STOPS do
-		table.insert(keys, ColorSequenceKeypoint.new(TOP + (BOTTOM - TOP) * (i - 1) / (#STOPS - 1), color))
+	for i, color in stops do
+		table.insert(keys, ColorSequenceKeypoint.new(TOP + (BOTTOM - TOP) * (i - 1) / (#stops - 1), color))
 	end
-	table.insert(keys, 1, ColorSequenceKeypoint.new(0, STOPS[1]))
-	table.insert(keys, ColorSequenceKeypoint.new(1, STOPS[#STOPS]))
+	table.insert(keys, 1, ColorSequenceKeypoint.new(0, stops[1]))
+	table.insert(keys, ColorSequenceKeypoint.new(1, stops[#stops]))
 	Ui.make("UIGradient", { Color = ColorSequence.new(keys), Rotation = 90, Parent = label })
 end
 
 -- `size` is the height of a line in pixels; the capitals are a bit over half of it. The root is a
 -- point in the middle of the words.
-function RebirthTitle.new(parent: Instance, words: string, size: number, z: number): Title
+function RebirthTitle.new(parent: Instance, words: string, size: number, z: number, look: Look?): Title
+	local stops = if look then look.stops else STOPS
+	local under, halo = if look then look.block else BLOCK, if look then look.glow else GLOW
 	local unit = size / LINE
 	local root = Ui.clear({ Name = "RebirthTitle", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(1, 1), ZIndex = z, Parent = parent })
 	local whole = -APART
@@ -69,13 +74,13 @@ function RebirthTitle.new(parent: Instance, words: string, size: number, z: numb
 			return Ui.text(props)
 		end
 		-- a dark block under it, cut out of the glow
-		local block = layer({ Name = "Block", TextColor3 = BLOCK, ZIndex = z })
+		local block = layer({ Name = "Block", TextColor3 = under, ZIndex = z })
 		Theme.outline(block, EDGE, 0.06)
 		for step = 1, 3 do
-			Theme.shadow(block, BLOCK:Lerp(EDGE, step / 4), 0, math.ceil(text / grow * 0.022 * step), -step)
+			Theme.shadow(block, under:Lerp(EDGE, step / 4), 0, math.ceil(text / grow * 0.022 * step), -step)
 		end
-		Theme.shadow(block, GLOW, text / grow * 0.24, 0, -5)
-		gradient(layer({ Name = "Face", TextColor3 = Color3.new(1, 1, 1), ZIndex = z + 1 }))
+		Theme.shadow(block, halo, text / grow * 0.24, 0, -5)
+		gradient(layer({ Name = "Face", TextColor3 = Color3.new(1, 1, 1), ZIndex = z + 1 }), stops)
 		local shine = Ui.make("UIGradient", { Rotation = 20, Offset = Vector2.new(-1, 0), Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.36, 1), NumberSequenceKeypoint.new(0.5, 0.1), NumberSequenceKeypoint.new(0.64, 1), NumberSequenceKeypoint.new(1, 1),
 		}), Parent = layer({ Name = "Shine", TextColor3 = Color3.new(1, 1, 1), ZIndex = z + 2 }) })

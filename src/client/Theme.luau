@@ -50,6 +50,19 @@ Theme.Faces = {
 	grey = { hex("68638F"), hex("8A85B0"), hex("37325C") },
 }
 
+-- The REBIRTH window's colors, one set for each rebirth: the first, the second, and so on; the last one
+-- is for every rebirth after it. `main` paints rims and tabs, `light` words and sparks, `deep` the bands,
+-- `face` the big button.
+Theme.Rebirths = {
+	{ main = hex("FFC02E"), light = hex("FFF0A8"), deep = hex("3A2408"), face = "yellow" }, -- sunrise gold
+	{ main = hex("FF4FC8"), light = hex("FFC2EA"), deep = hex("3A0C32"), face = "pink" },
+	{ main = hex("A06BFF"), light = hex("DCC8FF"), deep = hex("210E4A"), face = "violet" },
+	{ main = hex("35D9FF"), light = hex("C2F6FF"), deep = hex("08304C"), face = "cyan" },
+	{ main = hex("2EF0A0"), light = hex("C4FFE4"), deep = hex("063A28"), face = "mint" },
+	{ main = hex("FF6A3D"), light = hex("FFD2B0"), deep = hex("42120A"), face = "orange" },
+	{ main = hex("FF7AF0"), light = hex("C8F4FF"), deep = hex("1A0A46"), face = "blue" }, -- cosmic
+}
+
 -- The color of a line that is about an icon (StatRow.luau). None is the red of bad news. Traits, sizes and
 -- shards have their own colors; an icon that is not here takes the color of the card it is on.
 Theme.IconHues = {}

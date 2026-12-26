@@ -1025,6 +1025,13 @@ do
 	Mock.step(0.8)
 	screens["rebirth-ready"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
+	local goal = table.clone(ready)
+	goal.run = 2.4e9
+	Hud.setState(goal)
+	Hud.open("rebirth")
+	Mock.step(0.8)
+	screens["rebirth-go"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
 	Hud.setState(state)
 	-- Toy Drop's and the Toy Cannon's menu, odds and board's window
 	local function openDrops(ending: string)
@@ -1102,6 +1109,13 @@ do
 	Hud.open("rebirth")
 	Mock.step(0.8)
 	screens["rebirth-phone"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	local goal = table.clone(ready)
+	goal.run = 2.4e9
+	Hud.setState(goal)
+	Hud.open("rebirth")
+	Mock.step(0.8)
+	screens["rebirth-go-phone"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
 	Hud.setState(state)
 	openDrops("-phone")
