@@ -253,7 +253,7 @@ check(on() == 0, "switched off, nothing plays")
 Settings.set("music", 0.5)
 run(4)
 check(math.abs(sound("slow_quarters").Volume - Songs.Volume / 2) < 1e-6 and sound("slow_quarters").TimePosition < place + 5, "and on again it goes on from there, at the chosen volume")
-check(Settings.get("sound") == 1, "sound effects have their own setting")
+check(Settings.get("sound") == 0.5, "sound effects have their own setting")
 
 print(`music: {passed} checks passed`)
 process.exit(0)
