@@ -29,6 +29,8 @@ local HALF = BIG_STEP * #Looks.Arrow / 2 + 0.1 -- of the big arrow's height
 local ARROW_Y = 6
 local CLOSE, CLEAR = 14, 30 -- studs from the camera at which the light under an arrow over something is out, and full
 local HIGHEST = 15 -- anything taller keeps its arrow in front of it, clear of the ceiling
+local YIELD = 0.25 -- seconds the big arrow takes to shrink away for a sign
+local UNDER = 9 -- studs to the side within which the big arrow and a sign mean the same thing
 local SIZES = 10 -- the big arrow grows in steps of a tenth, so its cubes are seldom resized
 local REROUTE = 2.5 -- studs walked before the way is worked out again
 
@@ -53,6 +55,8 @@ local route: Walkways.Route? = nil
 local routedAt = Vector3.one * math.huge
 local fade, grown, march = 0, 0, 0
 local boost = 0 -- 1 while SHOW ME swells it
+local signed = false -- a sign hangs over the goal and points at it already (Prompts)
+local yielded = 0 -- 1 when the big arrow has shrunk away for it
 
 local parts: { BasePart } = {}
 local frames: { CFrame } = {}
@@ -162,7 +166,7 @@ local function dress(new: Looks.Look)
 end
 
 local function putAway()
-	hung = nil
+	hung, yielded = nil, 0
 	if last then
 		last.id = -1
 	end
@@ -268,6 +272,8 @@ local function stepGoal(way: Walkways.Route, dt: number, now: number, still: boo
 			big = 0 -- the light on the goal still says where
 		end
 	end
+	yielded = if still then (if signed then 1 else 0) else math.clamp(yielded + (if signed then dt else -dt) / YIELD, 0, 1)
+	big = math.round(big * (1 - yielded) * SIZES) / SIZES
 	local hang = if hung and not still then hung:Lerp(aim, 1 - math.exp(-10 * dt)) else aim
 	hung, hungSize = hang, big
 	local facing = CFrame.new(hang + Vector3.new(0, bob, 0)) * CFrame.Angles(0, math.atan2(eye.X - hang.X, eye.Z - hang.Z), 0)
@@ -341,7 +347,7 @@ end
 -- whether the big arrow stands between the camera and a point. It counts the whole height it bobs
 -- over, so what hides behind it does not flicker.
 function GuideTrail.covers(point: Vector3): boolean
-	if not hung or fade == 0 then
+	if not hung or fade == 0 or hungSize == 0 then
 		return false
 	end
 	local eye = Workspace.CurrentCamera.CFrame.Position
@@ -353,6 +359,17 @@ function GuideTrail.covers(point: Vector3): boolean
 	local passes = eye + (point - eye) * (near.Magnitude / far.Magnitude)
 	local off = passes - hung
 	return (off * Vector3.new(1, 0, 1)).Magnitude < reach and off.Y > -reach and off.Y < reach + BOB
+end
+
+-- whether the big arrow hangs over this very point
+function GuideTrail.over(point: Vector3): boolean
+	return hung ~= nil and fade > 0 and ((point - hung) * Vector3.new(1, 0, 1)).Magnitude < UNDER
+end
+
+-- A sign over the goal says more than the big arrow, and nothing keeps one from covering the other: the arrow makes
+-- way while the sign is there. The arrowheads on the floor and the light on the goal stay.
+function GuideTrail.makeWay(on: boolean)
+	signed = on
 end
 
 -- the player got there

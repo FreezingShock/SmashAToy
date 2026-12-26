@@ -1,5 +1,5 @@
-# Sell Instantly: walk up and it sells
+# Sell Instantly: the sign on the first walk, and the pass
 - Area: shop
 - Needs: desktop, phone
-- Do: new save, `NoPasses` on. Smash, then walk to your sell counter from across the Arcade with parts in the bag. Do it again at Rusty's cart. After the tenth: turn the pass down, sell with E, walk off and back. Then buy the pass in SHOP and walk up again.
-- Look for: a green SELL INSTANTLY! sign that grows, shows "9 LEFT" closer by and unrolls into the sell card as one piece; the bag sells at the same moment, once a visit. After the tenth the pass comes once on the whole screen, the sign turns gold and says PRESS TO SELL! until E was used, then SELL. With the pass it is green again without a count. Most likely wrong: the sign covered by the goal trail's arrow or Penny, or a jump as it unrolls
+- Do: new save, `NoPasses` on. Win and smash the first toy, then follow the arrows to your sell counter with parts in the bag. After the tenth free sell press SEE IN SHOP on the offer, then buy it there and walk up again. Then set `LiveShop` on ServerStorage, play again and open SHOP.
+- Look for: the big green arrow over the counter shrinks away as SELL INSTANTLY! appears (about 45 studs), and never flickers with it; the floor arrows still lead there. SEE IN SHOP opens with Sell Instantly in the top row. With the pass the sign is green without a count. With `LiveShop` and no id, the pass is nowhere in the shop. Most likely wrong: the arrow and sign swapping at the edge of 48 studs
