@@ -357,6 +357,9 @@ function Voxels.merge(data: any)
 		click("up_cubes", 0.7)
 		sorted = 0
 	end
+	if own and joined > 0 then
+		Fx.play("parts_pile")
+	end
 end
 
 function Voxels.toss(data: any)
@@ -497,13 +500,13 @@ local function arrive(pull: Pull, now: number)
 	Gains.land(pull.voxels, pull.value)
 	SaleShow.saw(pull.color)
 	-- up a scale while they keep coming, a step for each note that is heard
-	if click("pickup", if pull.core then 0.8 else 0.9 * 2 ^ (math.min(climbed + 1, 10) / 14)) then
+	if not pull.core and click("pickup", 0.9 * 2 ^ (math.min(climbed + 1, 10) / 14)) then
 		climbed += 1
 	end
 	if pull.core then
 		Tickets.landed(pull.id, pull.last)
 		Particles.play("unlock", pull.last, { color = pull.color, scale = 0.7 })
-		Fx.play("coin_total")
+		Fx.play("core_grab")
 		Fx.shake(0.4)
 	elseif streak % 2 == 1 and now - sparked > 0.06 then
 		sparked = now
@@ -565,7 +568,7 @@ local function stepPiece(piece: Piece, now: number): boolean
 		piece.touched = true
 		sorted = math.min(sorted, now - 0.15) -- its price tag goes up any moment
 		if piece.own then
-			click("up_cubes", 0.8 + math.random() * 0.4)
+			Fx.play("parts_land", 0.85 + math.random() * 0.3)
 		end
 		if piece.core or #moving < 24 then
 			Particles.play("thud", path.to - Vector3.new(0, piece.size.Y / 2, 0), { color = piece.color, scale = if piece.core then 1.5 else 1 })

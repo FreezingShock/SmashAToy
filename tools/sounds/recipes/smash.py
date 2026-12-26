@@ -202,3 +202,39 @@ def frenzy():
 
 
 SCENES = {"combos": combos, "frenzy": frenzy}
+
+
+# held motors ---------------------------------------------------------------------------
+# One motor cut in three: it spins up, goes round and winds down. The bites are in the loop, at the weapon's own pace.
+MOTORS = {"drill": ("B", 150, 45, 0.25, 4), "saw": ("C", 420, 60, 0.15, 6)}  # style, pitch, roughness, seconds a bite, bites a round
+
+
+def motor(kind, part):
+    _, f, rough, every, bites = MOTORS[kind]
+    long = {"start": 0.3, "loop": every * bites, "stop": 0.5}[part]
+
+    def core(s):
+        # the kit melts the last fifth of a loop into its start, and adds 800 samples first
+        n = round(long * SR / 0.8) - 800 if part == "loop" else int(long * SR)
+        t = np.arange(n) / SR
+        bite = np.exp(-(t % every) * 9) * np.minimum(1, (t % every) / 0.02) if part == "loop" else np.zeros(n)
+        speed = {"start": lambda: 0.45 + 0.55 * np.sin(np.pi / 2 * np.minimum(1, t / 0.22)), "loop": lambda: 1 - 0.05 * bite, "stop": lambda: 1 - 0.62 * np.minimum(1, t / 0.42) ** 0.8}[part]()
+        turns, shakes = f * speed, rough * speed
+        if part == "loop":  # whole turns in one round, so the two ends meet
+            one = int(long * SR)
+            turns, shakes = turns * 2 * round(turns[:one].sum() / SR / 2) / (turns[:one].sum() / SR), shakes * round(shakes[:one].sum() / SR) / (shakes[:one].sum() / SR)
+        r = TAU * np.cumsum(shakes) / SR
+        p = np.pi / 2 + TAU * np.cumsum(turns) / SR + 0.03 * f / rough * np.sin(r)
+        voice = np.sin(p) + 0.25 * np.sin(2 * p) + 0.12 * np.sin(3 * p) if kind == "drill" else sum(np.sin(p * k) / k ** 1.35 for k in range(1, 10)) + 0.55 * np.sin(p / 2)
+        low = 0.35 * np.sin(p if kind == "drill" else p / 2)
+        grit = band(s.noise(n), 900, 4200) * (0.06 + 0.26 * bite) + band(s.noise(n), 260, 1100) * 0.09
+        x = voice * (0.8 + 0.2 * np.sin(r)) * (0.62 + 0.38 * bite) + low + grit
+        gain = {"start": lambda: np.minimum(1, t / 0.06) * np.cos(np.pi / 2 * np.clip((t - 0.2) / 0.1, 0, 1)), "loop": lambda: 1, "stop": lambda: np.minimum(1, t / 0.03) * np.cos(np.pi / 2 * np.minimum(1, t / 0.45)) ** 1.4}[part]()
+        return x * gain
+    return core
+
+
+for kind, (style, *_) in MOTORS.items():
+    RECIPES[f"{kind}_start"] = Polish(8, (3000, 4), lambda k: [], (-13, 0.2, 2600), takes=1, core=motor(kind, "start"), style=style, trim=-1, bass=8)
+    RECIPES[f"{kind}_loop"] = Polish(1, (3000, 4), lambda k: [], (-99, 0.1, 2600), takes=1, core=motor(kind, "loop"), style=style, loop=True)
+    RECIPES[f"{kind}_stop"] = Polish(8, (3000, 4), lambda k: [], (-13, 0.3, 2600), takes=1, core=motor(kind, "stop"), style=style, trim=-1, bass=8)

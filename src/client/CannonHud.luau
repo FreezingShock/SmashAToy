@@ -10,6 +10,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
 local Anim = require(script.Parent.Anim)
+local Fx = require(script.Parent.Fx)
 local ClawHud = require(script.Parent.ClawHud)
 local Controls = require(script.Parent.Controls)
 local Icons = require(script.Parent.Icons)
@@ -184,6 +185,9 @@ function CannonHud.clock(seconds: number)
 	local left = math.max(0, math.ceil(seconds))
 	if live and live.left ~= left then
 		live.left = left
+		if left > 0 and left <= 3 then
+			Fx.play("clock_tick", 1 + 0.06 * (3 - left))
+		end
 		live.clock.Text = tostring(left)
 		local tone = if left <= 4 then C.red else C.gold
 		live.clock.TextColor3 = tone

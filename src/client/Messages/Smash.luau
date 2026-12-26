@@ -23,6 +23,8 @@ local FinalSmash = require(Client.FinalSmash)
 
 local CONFETTI = { Color3.fromRGB(255, 90, 200), Color3.fromRGB(255, 215, 64), Color3.fromRGB(80, 230, 255) }
 
+local broke: string? = nil -- what the last hit took off, for the blow that finishes the toy
+
 return {
 	cooldown = function(data)
 		Weapons.setCooldown(data.tool, data.seconds)
@@ -69,7 +71,8 @@ return {
 			return -- no shaking for somebody else's hits
 		end
 		Hud.struck()
-		Fx.hit(info, data.share, data.big, CombatCam.calm(), CombatCam.active())
+		broke = data.material
+		Fx.hit(info, data.share, data.big, CombatCam.calm(), CombatCam.active(), broke)
 		CombatCam.hit(info)
 		React.hit(info.shake, Weapons.shoveOf(info, data.position))
 	end,
@@ -103,7 +106,8 @@ return {
 	core = function(data)
 		Fx.burst(data.position, data.color, 30)
 		Attack.hold(Players.LocalPlayer.Character, 0.09)
-		Fx.finish()
+		Fx.finish(broke)
+		broke = nil
 		FinalSmash.play(data)
 		if data.first then
 			-- the first smash of the game ends bigger: three more bursts in other colors and a harder shake

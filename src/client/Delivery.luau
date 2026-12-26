@@ -17,6 +17,7 @@ local Plan = require(Shared:WaitForChild("Delivery"))
 local Anim = require(script.Parent.Anim)
 local BeltQueue = require(script.Parent.BeltQueue)
 local ClawHud = require(script.Parent.ClawHud)
+local Fx = require(script.Parent.Fx)
 local Lens = require(script.Parent.Lens)
 local Motion = require(script.Parent.Motion)
 local Reveal = require(script.Parent.Reveal)
@@ -148,6 +149,9 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame, first: boole
 	local cover = if gentle then fade else pass
 	shot = nil
 	ClawHud.tip("")
+	if not gentle then
+		Fx.play("shaft_ride")
+	end
 	if full then
 		Reveal.lift(cover)
 	else

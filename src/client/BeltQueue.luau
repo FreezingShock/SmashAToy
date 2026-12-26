@@ -188,13 +188,13 @@ local function travel(model: Model, conveyor: Instance, frame: CFrame, own: bool
 	if own then
 		if trip.heard < 1 and trip.flown then
 			trip.heard = 1
-			Fx.play("claw_lift")
+			Fx.play("chute_whoosh")
 		elseif trip.heard < 2 and t >= Chute.Out then
 			trip.heard = 2
 			Fx.play("claw_open")
 		elseif trip.heard < 3 and t >= Chute.Burst then
 			trip.heard = 3
-			Fx.play("reveal_land")
+			Fx.play("chute_pop")
 			Fx.shake(0.5)
 		end
 	end
@@ -260,7 +260,7 @@ local function glide(model: Model, conveyor: Instance, frame: CFrame, own: boole
 		if state.held then
 			state.from, state.start, state.riding = state.spot, now, false
 			if own then
-				Fx.play("claw_motor")
+				Fx.play("rail_move")
 			end
 		end
 		state.to, state.still = place, false

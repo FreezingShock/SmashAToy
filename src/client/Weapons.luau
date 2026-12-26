@@ -61,6 +61,9 @@ end
 
 -- puts a weapon the player owns in their hand: from the tool slots, the number keys and the shop
 function Weapons.use(id: string)
+	if id ~= selected then
+		Fx.play("weapon_out", 0.95 + math.random() * 0.1)
+	end
 	if resting[id] then
 		chosen[id] = true -- taken back out by hand: do not swap it away again
 	end
@@ -143,6 +146,38 @@ function Weapons.shoveOf(info: any, position: Vector3): Vector3?
 	return (if away.Magnitude > 0.1 then away.Unit * jolt[1] else Vector3.zero) - Vector3.yAxis * jolt[2]
 end
 
+-- A drill or a saw is one motor while the button is held, and not a row of bites. It runs on a little past
+-- each bite, so the next one keeps it going, and winds down when none comes.
+local MOTORS = { drill = true, saw = true }
+local motor: Fx.Held? = nil
+local motorOf, motorUntil = "", 0
+
+local function runMotor(info: any, pace: number, biting: boolean)
+	motorUntil = os.clock() + info.interval * pace + 0.12
+	if motor and motorOf ~= info.id then
+		motor.stop()
+		motor = nil
+	end
+	if not motor then
+		motor, motorOf = Fx.hold(info.id), info.id
+		local mine = motor
+		if not mine then
+			return -- not uploaded yet: every bite plays by itself
+		end
+		task.spawn(function()
+			while motor == mine and os.clock() < motorUntil do
+				task.wait()
+			end
+			if motor == mine then
+				mine.stop()
+				motor = nil
+			end
+		end)
+	end
+	-- faster in a frenzy; free of the toy it spins up and is quieter
+	(motor :: Fx.Held).set((if biting then 1 else 1.08) / (0.6 + 0.4 * pace), if biting then 1 else 0.6)
+end
+
 local function swing(info: any)
 	local now = os.clock()
 	if Hud.isPanelOpen() or ClawGame.playing() or ClawUpgrade.watching() then
@@ -194,7 +229,11 @@ local function swing(info: any)
 		CombatCam.strike(info, target, from, strike, pace)
 	end
 	if info.kind == "swing" and info.interval > 0.25 or info.id == "nunchucks" then
-		Fx.play("swing", 0.92 + math.random() * 0.16)
+		Fx.play(if info.id == "nunchucks" then "swing_light" else "swing", 0.92 + math.random() * 0.16)
+	elseif info.id == "fists" then
+		Fx.play("punch_air", 0.92 + math.random() * 0.16)
+	elseif MOTORS[info.id] then
+		runMotor(info, pace, target ~= nil)
 	end
 	send("swing", { tool = info.id, aim = aim, free = free, from = from, strike = strike, host = Coop.owner() })
 end

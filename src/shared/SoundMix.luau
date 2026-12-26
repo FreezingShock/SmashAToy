@@ -78,6 +78,7 @@ SoundMix.Gaps = {
 	pickup = 0.105,
 	coin_tick = 0.1,
 	squeak = 0.3,
+	parts_land = 0.25, -- one for a hit, however many fall
 } :: { [string]: number }
 
 local RING = 0.3 -- seconds a sound counts as ringing, however long its tail
