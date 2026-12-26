@@ -113,7 +113,8 @@ def character(spec, number):
     if game is not None:
         tool = spec.get("tool_size", .5)
         turn = world.to_3x3().normalized()
-        game_hammer(spec["game_hammer"], turn @ game, turn @ Vector((0, 0, -1)), world @ (butt + game * 5.5 * tool), size * tool * 1.6)
+        game_hammer(spec["game_hammer"], turn @ game, turn @ Vector((0, 0, -1)), world @ (butt + game * 5.5 * tool) + Vector(spec.get("tool_nudge", (0, 0, 0))),
+                    size * tool * 1.6)
     top = placed.P["Head"]
     up, side = placed.R["Head"] @ Vector((0, 0, 1)), .66 * spec.get("head", 1.14)
     head = [world @ (top + up * (side * z) + Vector((side * x, side * y, 0))) for x in (-1, 1) for y in (-1, 1) for z in (0, 2.1)]

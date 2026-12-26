@@ -181,7 +181,12 @@
       4
      ]
     },
-    "game_hammer": 0
+    "game_hammer": 0,
+    "tool_nudge": [
+     0,
+     0.7,
+     0
+    ]
    }
   ],
   "front": [

@@ -48,7 +48,7 @@ Every back takes `blur`, `tone` {color, amount, level: one color behind the subj
 | `broken` | a toy plus `hit`, `reach`, `power`, `drift`, `lift` |
 | `tool` | `tool`, `tier`, `at` or `in` [person id, `Right`], `ahead`, `right`, `size` |
 | `model` | `id` from `tools/dump_models` (machines, props), `at`, `size`, `turn` |
-| `hammer`, `hands` | the first-person hammer and blocky arms. `game_hammer` (0 to 5) on it, or on a `person` who grips one, is the hammer players really hold at that upgrade |
+| `hammer`, `hands` | the first-person hammer and blocky arms. `game_hammer` (0 to 5) on it, or on a `person` who grips one, is the hammer players really hold at that upgrade; `tool_nudge` [x, y, z] moves it when its handle pokes out of a fist |
 | `coins`, `crumbs`, `burst`, `claw`, `box`, `pad` | dressing |
 
 Faces: `grin`, `smile`, `smug`, `wow`, `shocked`, `scared`, `sad`, `angry`, `boss` (sunglasses). Outfits: `bacon` (black jacket, blue tee: the classic), `red`, `teal`, `blue`, `green`, `purple`, `orange`, `gold`, `rags`, `suit`. After a new library, run `make_textures.py --library <thumb-kit>` once to write the faces and outfits.
