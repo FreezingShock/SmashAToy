@@ -260,9 +260,10 @@ function Sounds.get(id: string): Sound?
 	return byId[id]
 end
 
--- "old" or one of the styles
+-- "old", one of the styles, or a polished take: P1, P2...
 function Sounds.valid(id: any, version: any): boolean
-	return type(id) == "string" and byId[id] ~= nil and (version == "old" or table.find(Sounds.Styles, version) ~= nil)
+	return type(id) == "string" and byId[id] ~= nil and type(version) == "string"
+		and (version == "old" or table.find(Sounds.Styles, version) ~= nil or string.match(version, "^P%d$") ~= nil)
 end
 
 -- Where a version's audio is: uploaded, or in Studio the copy that tools/studio/sounds.sh puts there.

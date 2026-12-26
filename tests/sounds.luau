@@ -25,6 +25,15 @@ local SoundIds = load("SoundIds")
 
 -- the list ---------------------------------------------------------------------------
 local files, ids = {}, {}
+-- takes off a sound's polished files, P1 and up; true when it has any
+local function polished(id: string): boolean
+	local take = 1
+	while files[`{id}_P{take}.ogg`] do
+		files[`{id}_P{take}.ogg`] = nil
+		take += 1
+	end
+	return take > 1
+end
 for _, file in fs.readDir(`{root}/art/sounds`) do
 	files[file] = true
 end
@@ -33,9 +42,10 @@ for _, group in Sounds.Groups do
 	for _, sound in group.list do
 		check(not ids[sound.id], `{sound.id} is listed twice`)
 		ids[sound.id] = true
+		local new = polished(sound.id) and not Sounds.Picks[sound.id] -- made after the four styles
 		for _, version in Sounds.Styles do
 			local file = `{sound.id}_{version}.ogg`
-			check(files[file], `no file {file}: run tools/sounds/make.py`)
+			check(files[file] or new, `no file {file}: run tools/sounds/make.py, or polish.py for a new sound`)
 			files[file] = nil
 		end
 		for _, layer in sound.old do
@@ -48,6 +58,7 @@ for _, sound in Sounds.Trip do
 	ids[sound.id] = true
 	check(files[sound.id .. "_C.ogg"] and Sounds.Picks[sound.id] == "C", `no file for {sound.id}: run tools/music/rebirth.py`)
 	files[sound.id .. "_C.ogg"] = nil
+	polished(sound.id)
 end
 for file in files do
 	check(not string.find(file, "%.ogg$"), `{file} belongs to no sound`)
@@ -56,7 +67,7 @@ for id, version in Sounds.Picks do
 	check(Sounds.valid(id, version), `Picks: {id} = {version}`)
 end
 for name in SoundIds do
-	local id, version = string.match(name, "^(.+)_(%u)$")
+	local id, version = string.match(name, "^(.+)_(%u%d*)$")
 	check(Sounds.valid(id, version), `SoundIds: {name} is no version of a sound`)
 end
 

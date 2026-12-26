@@ -8,6 +8,29 @@ A sound with no pick, or whose file did not load, plays `old`. So nothing change
 
 A sound with `under = { pitch, loudness }` plays twice, the second copy lower: the weight under a hit. It works on the old sound and the picked one. `Fx.hit` (a blow on a toy) and `Fx.finish` (the last one) layer the sounds.
 
+## Polished sounds
+
+Nate, 2026-12-26: the sounds are right, but they were "too instant and loud and repetitive". The first seven polished ones are "amazing", with the hammer "a bit deep". Keep the vibe and refine; two rounds that replaced the sounds were turned down.
+
+A polished sound keeps the picked version's recipe as its **core** (same pitch, same material, no distortion, no cut end) and puts a quiet **body**, **texture** and **tail** around it. Three takes take turns, so a row never sounds stamped. Files are `art/sounds/<id>_P1.ogg` to `_P3`.
+
+| File | What it holds |
+|---|---|
+| `tools/sounds/polish.py` | The core, the layers to choose from, the file writer. Shared: ask its owner (the effects area) before changing it |
+| `tools/sounds/recipes/<area>.py` | `RECIPES` and `SCENES` of one area. Start your own file; copy from `approved.py` |
+| `tools/sounds/check.py` | Measures each sound and scene, and says `LOOK` at what is off |
+| `tools/sounds/listen.py` | Builds the listening page |
+
+Needs `pip install numpy scipy mosqito` (the last two only add loudness as an ear hears it) and ffmpeg.
+
+1. **Recipe.** One `Polish(rise, shelf, layers, tail, ...)` per id. `layers` takes the kit `k` and returns `(dB under the core, seconds after it, sound)`. Start from the approved sound nearest in kind, and tune the body to the core's own pitch or an octave under it.
+2. **Levels.** Body 9 to 13 dB under the core, texture 12 to 18, tail 11 to 14. `rise` 4 to 7 ms for a knock or note, 12 for air. `trim` makes it louder or softer than it was: frequent small things -1 to -2, rare big ones 0 to +2.
+3. **A new action.** Add its line to `Sounds.luau` with `old = {}`, give the recipe a `core=lambda s: s.hit(...)` in make.py's instruments and a `style`: `"B"` wood or `"C"` punchy, never chip or silly.
+4. **Check.** `python3 tools/sounds/check.py <ids>`: no `LOOK` lines. "No longer the sound Nate likes" means turn layers down, not explain it away.
+5. **Scene.** Write the busiest real moment of your area in `SCENES`, as the game plays it, with the approved sounds around yours. Nobody gets past about 12 sounds in a second.
+6. **Listen.** `python3 tools/sounds/listen.py <folder> "<title>" <ids and scenes> --layers <the two hardest>`, then publish the three files. Nate judges by ear; the numbers only catch faults.
+7. **Files.** `python3 tools/sounds/polish.py <ids>`, commit, and upload only what Nate liked, by [the upload run](../guides/uploading.md). `SoundIds` and how sounds are played belong to the effects area.
+
 ## The picker (temporary, Studio only)
 
 1. `bash tools/studio/sync.sh integration` also copies the files into Studio on Windows (`tools/studio/sounds.sh`). Restart Studio if it was open.

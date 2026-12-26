@@ -13,7 +13,7 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 - To light something up, call `Highlighter.set`. Never make a Roblox `Highlight`.
 - Neon close to the camera blooms to white in Studio. Keep outlines on small things thin and dim, and leave white out of their colors.
 - Everything here reads the player's settings (sound, shake, particles, reduce flashing). Callers do not check them.
-- Nate's taste in sounds: punchy and wooden, few chip or silly ones.
+- Nate's taste in sounds: punchy and wooden, few chip or silly ones. Refine a sound, never replace it ([how](../reference/sounds.md#polished-sounds)).
 - Upload audio and particle pictures with [the upload run](../guides/uploading.md), never from Studio: it uses the group that owns the game, and sounds on a personal account stay silent in it. Only sounds Nate picked.
 
 ## Two voxel systems, never mixed
@@ -74,8 +74,8 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 | `src/client/MorphShow.luau` | Draws it anywhere: cubes, sounds, sparks, hiding the real thing |
 | `src/shared/Outline.luau` | Pure: where the outline of a model's parts runs, seen from the camera |
 | `tools/highlights/` | Films highlights |
-| `art/sounds/` | Four versions of each sound |
+| `art/sounds/` | Four versions of each sound, and the polished takes (`_P1` to `_P3`) |
 | `art/particles/` | Draws the particle pictures |
 | `art/music/` | The songs, made by `tools/music/` |
 | `tools/music/` | Composes, plays and records the songs |
-| `tools/sounds/` | Makes the sounds and a listening page |
+| `tools/sounds/` | Makes the sounds, polishes them, checks them, and builds listening pages |
