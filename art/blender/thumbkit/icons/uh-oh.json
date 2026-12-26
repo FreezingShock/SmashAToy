@@ -1,0 +1,390 @@
+{
+ "name": "UH OH",
+ "idea": "The toy sees the hammer coming.",
+ "camera": {
+  "target": [
+   0,
+   0,
+   0
+  ],
+  "dist": 90,
+  "lens": 80,
+  "el": 0
+ },
+ "light": "punchy",
+ "lights": 0.68,
+ "slots": {
+  "toy": {
+   "label": "Toy",
+   "options": {
+    "cat": {
+     "label": "Milk Cat",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "milk_cat",
+       "eyes_at": [
+        -3.6,
+        -8,
+        -5.5
+       ],
+       "size": 2.75,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ],
+       "lean": -9
+      }
+     ]
+    },
+    "panda": {
+     "label": "Ramen Panda",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "ramen_panda",
+       "eyes_at": [
+        -3.6,
+        -8,
+        -5.5
+       ],
+       "size": 2.75,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ],
+       "lean": -9
+      }
+     ]
+    },
+    "dino": {
+     "label": "Dozer Dino",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "dozer_dino",
+       "eyes_at": [
+        -3.6,
+        -8,
+        -5.5
+       ],
+       "size": 2.75,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ],
+       "lean": -9
+      }
+     ]
+    },
+    "duck": {
+     "label": "Sir Quackers",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "sir_quackers",
+       "eyes_at": [
+        -3.6,
+        -8,
+        -5.5
+       ],
+       "size": 2.75,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ],
+       "lean": -9
+      }
+     ]
+    },
+    "pug": {
+     "label": "Cupcake Pug",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "cupcake_pug",
+       "eyes_at": [
+        -3.6,
+        -8,
+        -5.5
+       ],
+       "size": 2.75,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ],
+       "lean": -9
+      }
+     ]
+    },
+    "goldcat": {
+     "label": "Golden Cat",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "milk_cat",
+       "eyes_at": [
+        -3.6,
+        -8,
+        -5.5
+       ],
+       "size": 2.75,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ],
+       "paint": "golden",
+       "lean": -9
+      }
+     ]
+    },
+    "frog": {
+     "label": "Burger Frog",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "burger_frog",
+       "eyes_at": [
+        -3.6,
+        -8,
+        -5.5
+       ],
+       "size": 2.75,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ],
+       "lean": -9
+      }
+     ]
+    },
+    "elephant": {
+     "label": "Orbit Elephant",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "orbit_elephant",
+       "eyes_at": [
+        -3.6,
+        -8,
+        -5.5
+       ],
+       "size": 2.75,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ],
+       "lean": -9
+      }
+     ]
+    },
+    "rex": {
+     "label": "Magma Rex",
+     "items": [
+      {
+       "kind": "toy",
+       "name": "magma_rex",
+       "eyes_at": [
+        -3.6,
+        -8,
+        -5.5
+       ],
+       "size": 2.75,
+       "turn": 12,
+       "face": "scared",
+       "look": [
+        0.8,
+        0.9
+       ],
+       "lean": -9
+      }
+     ]
+    }
+   }
+  },
+  "hammer": {
+   "label": "Hammer",
+   "options": {
+    "h0": {
+     "label": "Starter",
+     "items": [
+      {
+       "kind": "hammer",
+       "at": [
+        7.5,
+        -16,
+        11.5
+       ],
+       "way": [
+        -0.66,
+        -0.15,
+        0.5
+       ],
+       "strike": [
+        -0.6,
+        -0.42,
+        -0.7
+       ],
+       "size": 3.7,
+       "game_hammer": 0
+      }
+     ]
+    },
+    "h2": {
+     "label": "Upgraded",
+     "items": [
+      {
+       "kind": "hammer",
+       "at": [
+        7.5,
+        -16,
+        11.5
+       ],
+       "way": [
+        -0.66,
+        -0.15,
+        0.5
+       ],
+       "strike": [
+        -0.6,
+        -0.42,
+        -0.7
+       ],
+       "size": 3.7,
+       "game_hammer": 2
+      }
+     ]
+    },
+    "h5": {
+     "label": "Best",
+     "items": [
+      {
+       "kind": "hammer",
+       "at": [
+        7.5,
+        -16,
+        11.5
+       ],
+       "way": [
+        -0.66,
+        -0.15,
+        0.5
+       ],
+       "strike": [
+        -0.6,
+        -0.42,
+        -0.7
+       ],
+       "size": 3.7,
+       "game_hammer": 5
+      }
+     ]
+    }
+   }
+  }
+ },
+ "design": {
+  "bg": {
+   "color": "ff8a00",
+   "light": 0.75,
+   "rays": 0.45,
+   "room": 0.35,
+   "dots": 0.8,
+   "x": 430,
+   "y": 640
+  },
+  "burst": {
+   "show": false,
+   "color": "ffd21a",
+   "x": 700,
+   "y": 330,
+   "r": 420
+  },
+  "order": [
+   "toy",
+   "hammer"
+  ],
+  "slots": {
+   "toy": {
+    "pick": "cat",
+    "x": -5,
+    "y": 60,
+    "size": 0.93,
+    "turn": 0,
+    "line": "ff2a3c",
+    "width": 16,
+    "gap": 7,
+    "pop": 0.15
+   },
+   "hammer": {
+    "pick": "h0",
+    "x": 70,
+    "y": -80,
+    "size": 1.04,
+    "turn": 0,
+    "line": "ffffff",
+    "width": 20,
+    "gap": 7,
+    "pop": 0.15
+   }
+  },
+  "words": {
+   "show": true,
+   "text": "SMASH",
+   "style": "yellow",
+   "size": 255,
+   "x": 512,
+   "y": 878,
+   "tilt": -3,
+   "move": {
+    "toy": [
+     -10,
+     -130,
+     0.8
+    ],
+    "hammer": [
+     10,
+     -28,
+     0.88
+    ]
+   }
+  },
+  "glints": [],
+  "sweat": [
+   [
+    70,
+    560,
+    36,
+    -34
+   ],
+   [
+    735,
+    560,
+    32,
+    26
+   ],
+   [
+    790,
+    650,
+    20,
+    34
+   ]
+  ]
+ }
+}
