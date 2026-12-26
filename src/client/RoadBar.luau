@@ -57,7 +57,7 @@ function RoadBar.new(parent: Instance, position: UDim2, width: number, height: n
 			box.Position, box.Size = UDim2.fromOffset(thick, thick), UDim2.new(1, -thick * 2, 1, -thick * 2)
 			local mix = if state == "later" then 0.82 else 0.5
 			shade.Color = ColorSequence.new(color:Lerp(C.well, mix), color:Lerp(C.well, math.min(1, mix + 0.3)))
-			label.TextColor3 = if here then C.cream elseif state == "done" then color:Lerp(C.text, 0.55) else color:Lerp(C.text, 0.25)
+			label.TextColor3 = if here then C.cream elseif state == "done" then color:Lerp(C.text, 0.55) else color:Lerp(C.text, 0.4)
 			outer.Position = UDim2.fromOffset(left + (place - 1) * (wide + GAP), if here then -3 else 0)
 			outer.Size = UDim2.fromOffset(wide, height + (if here then 6 else 0))
 		end

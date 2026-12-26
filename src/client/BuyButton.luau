@@ -29,10 +29,18 @@ function BuyButton.new(props: any, onClick: () -> ()): Button
 		align = Enum.HorizontalAlignment.Center })
 	row.ZIndex, value.ZIndex = 3, 3
 
+	local setIcon = button.setIcon
+	local pictured = false
 	local function price(amount: number?, affordable: boolean?)
 		plate.Visible = amount ~= nil
-		label.Position = UDim2.fromOffset(6, 0)
-		label.Size = UDim2.new(1, -12, 0, if amount then inner - plateHeight - 1 else inner)
+		if amount then
+			setIcon(nil)
+			pictured = false
+		end
+		if not pictured then -- else Ui.button has made room for the picture
+			label.Position = UDim2.fromOffset(6, 0)
+			label.Size = UDim2.new(1, -12, 0, if amount then inner - plateHeight - 1 else inner)
+		end
 		if amount then
 			local words = Ui.number(amount)
 			-- eight letters and more ("5,000,000") run past the usual plate, onto green where they can't be read
@@ -44,6 +52,14 @@ function BuyButton.new(props: any, onClick: () -> ()): Button
 	price(nil)
 	local out = button :: any
 	out.price = price
+	-- for a button without a price: the words and the plate need the whole width
+	out.setIcon = function(name: string?)
+		setIcon(name)
+		pictured = name ~= nil
+		if not pictured then
+			price(nil)
+		end
+	end
 	return out
 end
 

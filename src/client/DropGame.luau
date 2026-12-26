@@ -740,7 +740,7 @@ local function stepOdds(g: any)
 	elseif g.phase == "fall" then
 		column, row = g.columns[g.row], g.row
 	end
-	DropHud.odds(Drop.odds(column, row, g.lean), g.cups, g.places, g.below, Drop.gold(Economy, g.touched or 0) * (if g.rolls then Drift.value(Economy, table.move(g.rolls.cards, 1, g.played, 1, {})) else 1), Pool.pay(Economy, g.tier, g.stage),
+	DropHud.odds(Drop.odds(column, row, g.lean), g.cups, g.places, Drop.gold(Economy, g.touched or 0) * (if g.rolls then Drift.value(Economy, table.move(g.rolls.cards, 1, g.played, 1, {})) else 1), Pool.pay(Economy, g.tier, g.stage),
 		function(id)
 			return ToyModel.data(id).name
 		end, g.tier)
@@ -808,7 +808,7 @@ local function open(data: any, machine: Model)
 		origin = origin, machine = machine, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
 		dice = data.dice, tier = data.tier, stage = data.stage, start = data.start, deadline = data.deadline,
 		color = Color3.fromRGB(trim[1], trim[2], trim[3]), theme = theme, pegColor = Color3.fromRGB(theme.glow[1], theme.glow[2], theme.glow[3]),
-		cups = data.cups, lit = table.clone(data.lit), lean = 0, played = 0, chuteParts = {}, chuteFrames = {}, slots = {}, places = {}, below = origin:VectorToWorldSpace(Vector3.new(0, -0.55, 0)),
+		cups = data.cups, lit = table.clone(data.lit), lean = 0, played = 0, chuteParts = {}, chuteFrames = {}, slots = {}, places = {},
 		shake = 0, eye = origin:PointToObjectSpace(camera.CFrame.Position),
 		look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12), fov = camera.FieldOfView or 70,
 		oldFov = camera.FieldOfView or 70, oldView = camera.CFrame,

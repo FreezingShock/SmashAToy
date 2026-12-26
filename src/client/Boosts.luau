@@ -20,6 +20,7 @@ export type Boosts = {
 	sync: (state: any) -> (), -- the server's state
 	update: () -> (), -- every frame: counts down between states
 	columns: () -> number, -- how many columns of cards show
+	aside: (on: boolean) -> (), -- a phone's columns after the first make room for a pop-up over them
 }
 
 export type Spot = { width: number, height: number, gap: number, per: number }
@@ -57,7 +58,10 @@ function Boosts.new(parent: Instance, spot: Spot, compact: boolean, use: ((strin
 	local medal = if compact then 26 else height
 	local cards: { GuiObject } = {} -- in the order they stack
 	local badges = {}
+	local tucked = false -- see aside
 	local store: any, boosts, wholes, since = nil, {}, {}, 0
+
+	local back = Ui.clear({ Name = "Back", Size = UDim2.fromScale(1, 1), Parent = parent }) -- the columns after the first
 
 	-- a plate with the thing's picture, its name on top and room under it
 	local function card(name: string, id: string, icon: string, face: { Color3 })
@@ -84,6 +88,7 @@ function Boosts.new(parent: Instance, spot: Spot, compact: boolean, use: ((strin
 		local n = 0
 		for _, button in cards do
 			if button.Visible then
+				button.Parent = if n < spot.per then parent else back
 				button.Position = UDim2.fromOffset(-(n // spot.per) * (width + spot.gap), (n % spot.per) * (height + spot.gap))
 				n += 1
 			end
@@ -180,6 +185,12 @@ function Boosts.new(parent: Instance, spot: Spot, compact: boolean, use: ((strin
 				n += if button.Visible then 1 else 0
 			end
 			return math.ceil(n / spot.per)
+		end,
+		aside = function(on: boolean)
+			if on ~= tucked then
+				tucked = on
+				back.Visible = not on
+			end
 		end,
 	}
 end

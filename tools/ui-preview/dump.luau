@@ -99,6 +99,23 @@ local state = {
 
 state.tiers[state.tier].ticket, state.tiers[state.tier].playCost = true, 0 -- the newest machine takes a ticket
 
+-- BIG=1: a late player with the longest names and the largest numbers, to see what outgrows its box
+if process.env.BIG then
+	table.sort(toys, function(a, b)
+		return #a.name > #b.name
+	end)
+	local long = toys[1]
+	state.coins, state.run, state.bagValue, state.bagVoxels, state.capacity, state.load = 987654321987, 9.8e14, 88888888888, 8888, 9999, 8888
+	state.tickets, state.capsules, state.fuses, state.drops, state.grabs, state.rebirths = 188, 188, 188, 1888, 28888, 28
+	state.bagCores = { Common = 88, Uncommon = 88, Rare = 88, Epic = 88, Legendary = 88, Mythic = 88, Divine = 88 }
+	for i = 1, #state.stash do
+		state.stash[i] = record(i, toys[i].id, 1, "galaxy", "colossal")
+	end
+	state.toy = { id = long.id, name = long.name, number = 1, power = 98765432, mult = 88, rarity = long.rarity, left = 987654321, total = 987654321, trait = "galaxy", size = "colossal" }
+	state.store.boosts = { double = 35000, power = 3500, luck = 59 }
+	state.store.charges = { nuke = 88, frenzy = 88, confetti = 88 }
+end
+
 local nothing = function() end
 local actions = { send = nothing, equip = nothing, held = function()
 	return "hammer"
@@ -174,6 +191,18 @@ if process.env.SIZE then
 	local late = table.clone(state)
 	late.tier, late.cannonTier, late.cannonStage = 7, 6, 1
 	late.rebirths, late.run, late.stars, late.vault = 2, 41500000, 4, 6
+	local pools = {}
+	for tier, name in load("Rarity").Order do
+		pools[tier] = {}
+		for _, toy in toys do
+			if toy.rarity == name then
+				table.insert(pools[tier], toy.id)
+			end
+		end
+	end
+	state.rewards = { clock = 1634, claimed = { change = true, stacks = true }, ready = 1, played = 45240, brought = 2, friends = { { id = 0, name = "Blockbeater" } },
+		daily = { ready = true, opened = 2, toys = load("Daily").toys(Rules.newData(), 1, 11, pools) } }
+	late.rewards = state.rewards
 	local windows = { "shop", "upgrades", "clawpath", "machine", "drop", "droppath", "cannon", "cannonpath", "upgraded",
 		"away", "chute", "workers", "items", "book", "rewards", "daily", "leaving", "rebirth", "settings", "howto", "progress" }
 	if process.env.COINS then

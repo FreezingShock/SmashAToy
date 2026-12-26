@@ -204,6 +204,10 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local ticket = { top = below, width = corner.width, height = pick(40, 42, 24), gap = pick(5, 5, 2) }
 	-- `top` is under three rows; with no fuses yet they sit a row higher
 	local cores = { top = below + 3 * (ticket.height + ticket.gap), height = pick(26, 28, 20) }
+	local boostHeight, boostGap = pick(42, 46, 38), pick(4, 4, 3)
+	-- a tablet holds the player list far in, so its boost cards stand over it instead of beside it, where the
+	-- pop-ups are: only as many in a column as end above a full list
+	local listTop = h - players.bottom - players.pad * 2 - players.head - players.most * (players.row + players.gap)
 	return {
 		sprint = sprint,
 		players = players,
@@ -216,12 +220,12 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		ticket = ticket,
 		boost = {
 			top = below,
-			-- (clear of a full player list too, which a tablet holds further in than the coins)
-			right = math.max(corner.right + corner.width + pick(26, 26, 6), if compact then 0 else players.right + players.width + 6),
-			width = pick(150, 160, 90),
-			height = pick(42, 46, 38),
-			gap = pick(4, 4, 3),
-			per = pick(6, 6, 2),
+			-- (on a computer clear of a full player list too)
+			right = math.max(corner.right + corner.width + pick(26, 6, 6), if kind == "desktop" then players.right + players.width + 6 else 0),
+			width = pick(150, 150, 90),
+			height = boostHeight,
+			gap = boostGap,
+			per = pick(6, math.clamp(math.floor((listTop - below) / (boostHeight + boostGap)), 1, 6), 2),
 		},
 		dock = dock,
 		test = { left = dock.left, top = dock.top + dock.height + pick(8, 8, 6), width = math.min(dock.width, (w - bar.maxWidth) / 2 - dock.left), height = pick(58, 62, 40) },
@@ -262,7 +266,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			medal = pick(60, 66, 46),
 			gap = pick(16, 18, 12),
 			max = 2,
-			bannerWidth = pick(390, 420, 300),
+			bannerWidth = pick(390, 390, 300),
 			bannerHeight = pick(78, 84, 46),
 		},
 	}

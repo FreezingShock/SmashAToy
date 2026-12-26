@@ -49,8 +49,11 @@ end
 
 -- big numbers shortened to fit a badge
 local function short(n: number): string
-	if n >= 1e6 then
-		return `{math.floor(n / 1e5 + 0.5) / 10}M`
+	for _, step in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" } } do
+		local size = step[1] :: number
+		if n >= size then
+			return `{math.floor(n / size * 10 + 0.5) / 10}{step[2]}`
+		end
 	end
 	return if n >= 10000 then `{math.floor(n / 1000 + 0.5)}k` else Ui.number(n)
 end

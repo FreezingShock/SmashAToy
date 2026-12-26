@@ -102,7 +102,7 @@ function TitlePages.howto(parent: Instance, compact: boolean, actions: Panels.Ac
 	if keys then
 		row:Destroy()
 		local grid = Ui.clear({ Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 1, -16), ZIndex = 2, Parent = bar })
-		Ui.make("UIGridLayout", { CellSize = UDim2.new(1 / 9, 0, 0.5, 0), CellPadding = UDim2.new(), SortOrder = Enum.SortOrder.LayoutOrder,
+		Ui.make("UIGridLayout", { CellSize = UDim2.fromScale(1 / math.ceil(#Controls.Shortcuts / 2), 0.5), CellPadding = UDim2.new(), SortOrder = Enum.SortOrder.LayoutOrder,
 			Parent = grid })
 		for i, pair in Controls.Shortcuts do
 			local cell = Ui.clear({ Name = "Key_" .. i, LayoutOrder = i, ZIndex = 2, Parent = grid })

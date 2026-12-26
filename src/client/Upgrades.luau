@@ -744,9 +744,7 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		paintAhead(tierColor(if entry.owned then math.min(tier + 1, Tiers.Top) else tier))
 		act.label.Text = entry.main.label
 		act.setFace(entry.main.face)
-		if entry.main.icon then
-			act.setIcon(entry.main.icon)
-		end
+		act.setIcon(if entry.price then nil else entry.main.icon)
 		local affordable = entry.price ~= nil and not entry.locked and state.coins >= entry.price
 		act.price(entry.price, affordable)
 		wait.Text = ""

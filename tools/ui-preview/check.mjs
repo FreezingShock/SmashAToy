@@ -76,7 +76,7 @@ function measure(touch) {
 const report = {};
 const names = Object.keys(screens);
 async function draw(name) {
-  const [width, height] = screens[name].view;
+  const [width, height] = screens[name].view ?? (name.endsWith('-phone') ? [844, 390] : name.endsWith('-tablet') ? [1024, 768] : [1280, 720]);
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: +dpr });
   page.on('pageerror', (e) => console.error(name, e.message));
   await page.goto(pathToFileURL(page_).href);
