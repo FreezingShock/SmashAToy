@@ -31,7 +31,7 @@ local DOORS = {
 	{ "coffee", "Starts one level higher" },
 }
 
--- `start` "odds" opens it on the chances, as the Supply Counter does
+-- `start` "odds" opens it on the chances, as SUPPLIES in ITEMS does
 function ChuteMenu.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?): Panels.Panel
 	local kit = Panels.kit
 	local function pick<T>(phone: T, wide: T): T
@@ -127,7 +127,7 @@ function ChuteMenu.panel(parent: Instance, compact: boolean, actions: Panels.Act
 			table.insert(list, { name = trait.name, percent = trait.weight / total * 100, color = trait.color })
 		end
 		chips(list, nil, C.pink)
-		line("Two trait doors in one ride keep the rarer of two. Worker tickets are found by playing, or bought for coins at the Supply Counter.", C.soft, note)
+		line("Two trait doors in one ride keep the rarer of two. Worker tickets are found by playing, or bought for coins in ITEMS.", C.soft, note)
 	end
 
 	local function drawSide(state: any)

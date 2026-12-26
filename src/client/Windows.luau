@@ -26,7 +26,6 @@ local RebirthWindow = require(script.Parent.RebirthWindow)
 local RewardsWindow = require(script.Parent.RewardsWindow)
 local RoadWindow = require(script.Parent.RoadWindow)
 local Shop = require(script.Parent.Shop)
-local SupplyWindow = require(script.Parent.SupplyWindow)
 local StayWindow = require(script.Parent.StayWindow)
 local TitlePages = require(script.Parent.TitlePages)
 local UpgradeResult = require(script.Parent.UpgradeResult)
@@ -37,7 +36,7 @@ local Windows = {}
 
 -- `focus` opens a window on one of its tabs (`Windows.tabs`). UPGRADES also takes an item in it:
 -- the walk-in shop's stands use that.
-export type Focus = { tab: string, item: string? }
+export type Focus = { tab: string, item: string?, back: string? } -- `back`: the window ITEMS' X returns to
 type Build = (parent: Frame, compact: boolean, actions: Panels.Actions, focus: Focus?) -> Panels.Panel
 
 local BUILD: { [string]: Build } = {
@@ -60,15 +59,14 @@ local BUILD: { [string]: Build } = {
 	chute = function(parent, compact, actions, focus) -- the Worker Chute
 		return ChuteMenu.panel(parent, compact, actions, focus and focus.tab)
 	end,
-	supplies = SupplyWindow.panel, -- tickets, capsules and fuses for coins
 	workers = function(parent, compact, actions, focus) -- who is at work and on the bench
 		return WorkersWindow.panel(parent, compact, actions, focus and focus.item)
 	end,
 	items = function(parent, compact, actions, focus)
 		if focus then
-			Inventory.show(focus.tab)
+			Inventory.show(focus.tab, focus.item)
 		end
-		return Inventory.new(parent, compact, actions)
+		return Inventory.new(parent, compact, actions, focus and focus.back)
 	end,
 	book = function(parent, compact, actions, focus)
 		return Book.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)

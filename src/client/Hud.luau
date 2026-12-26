@@ -94,6 +94,7 @@ local menuRoot: Frame?
 local menu: Menu.Controls? -- the title screen's own pieces, while it is up
 local openAs = "" -- the name the open window was built by, to build it again
 local upgradesBadge: (string?) -> ()
+local workersBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
 local rewardsBadge: (string?) -> ()
 local boostRow: Boosts.Boosts
@@ -409,6 +410,13 @@ local function toggle(name: string)
 	Hud.open(name)
 end
 
+-- a press on a count in the top right: SUPPLIES, with that one picked
+local function openSupplies(item: string?)
+	if not (state and state.playing) then
+		Hud.open("items", { tab = "supplies", item = item })
+	end
+end
+
 -- the BOOK on one toy's page: the collection shelves' prompts
 function Hud.openToy(id: string)
 	if not (state and state.playing) then
@@ -609,8 +617,9 @@ end
 local function paint(s: any)
 	Purse.draw(s.coins)
 	paintToy(s)
-	local can = Panels.affordable(s)
+	local can, ready = Panels.affordable(s)
 	upgradesBadge(if can > 0 then tostring(can) else nil)
+	workersBadge(if ready.workers > 0 then tostring(ready.workers) else nil)
 	boostRow.sync(s)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
@@ -952,7 +961,9 @@ local function build()
 	-- top right: the coins, the settings gear beside them, and the one-use buys and boosts left of the counts
 	local corner = layout.corner
 	-- not inside `hud`: it sits above the flying coins and can show without the rest
-	purse = Purse.make(page, layout, compact, showHud)
+	purse = Purse.make(page, layout, compact, showHud, function()
+		openSupplies(nil)
+	end)
 
 	local boosts = Ui.clear({ Name = "Boosts", AnchorPoint = Vector2.new(1, 0), ZIndex = 3,
 		Position = UDim2.new(1, -layout.boost.right, 0, layout.boost.top), Size = UDim2.fromOffset(layout.boost.width, 0), Parent = hud })
@@ -988,6 +999,7 @@ local function build()
 		end
 	end)
 	upgradesBadge, bookBadge, rewardsBadge = side.badges.upgrades, side.badges.book, side.badges.rewards
+	workersBadge = side.badges.workers
 	dockRoot = side.root
 
 	-- the toy being smashed
@@ -1019,9 +1031,15 @@ local function build()
 	-- bag and tools along the bottom
 	Hotbar.make(hud, layout)
 	Gains.make(hud, layout)
-	Tickets.make(hud, layout, page)
-	Capsules.make(hud, layout, page)
-	Fuses.make(hud, layout, page)
+	Tickets.make(hud, layout, page, function()
+		openSupplies("ticket")
+	end)
+	Capsules.make(hud, layout, page, function()
+		openSupplies("capsule")
+	end)
+	Fuses.make(hud, layout, page, function()
+		openSupplies("fuse")
+	end)
 	Hotbar.setTool(equipped)
 	if state then
 		Hotbar.setState(state)

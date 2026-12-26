@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
 local Art = require(script.Parent.Art)
+local Anim = require(script.Parent.Anim)
 local CounterPlate = require(script.Parent.CounterPlate)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
@@ -16,15 +17,20 @@ local C = Theme.Colors
 local HudParts = {}
 
 -- The coin counter: a gold plate with the coins in a medallion at its left end and the number
--- filling the rest. Returns the counter, the number (set it with Ui.setCoins) and the plate.
-function HudParts.wallet(parent: Instance, layout: HudLayout.Layout): (Frame, TextLabel, CounterPlate.Plate)
+-- filling the rest. It is a button: `open` runs when it is pressed. Returns the counter, the number (set it with Ui.setCoins) and the plate.
+function HudParts.wallet(parent: Instance, layout: HudLayout.Layout, open: () -> ()): (TextButton, TextLabel, CounterPlate.Plate)
 	local corner = layout.corner
 	local width, height = corner.width, corner.height
-	local wallet = Ui.clear({ Name = "Coins", Size = UDim2.fromOffset(width, height), Parent = parent })
-	local plate = CounterPlate.new(wallet, width, height, height, Theme.Faces.yellow)
+	local wallet, body = Anim.tile({ Name = "Coins", Size = UDim2.fromOffset(width, height), Parent = parent }, { hover = 1.04, press = 0.95 })
+	body.BackgroundTransparency = 1
+	wallet.Activated:Connect(function()
+		Ui.onPress()
+		open()
+	end)
+	local plate = CounterPlate.new(body, width, height, height, Theme.Faces.yellow)
 
 	-- the coins and the number share a frame, so Ui.setCoins finds the picture to wobble
-	local row = Ui.clear({ Name = "Row", Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = wallet })
+	local row = Ui.clear({ Name = "Row", Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = body })
 	local art = math.floor(height * 0.92)
 	local pile = Icons.new("coins", art, row)
 	pile.AnchorPoint = Vector2.new(0.5, 0.5)

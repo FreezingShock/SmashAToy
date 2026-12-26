@@ -37,7 +37,7 @@ function PlayCounter.new(kind: Kind)
 	local self = {}
 	local layout: HudLayout.Layout? = nil
 	local layer: Instance? = nil
-	local box: Frame? = nil
+	local box: GuiObject? = nil
 	local count: TextLabel? = nil
 	local dots: { Frame } = {}
 	local total, toys = 0, 0
@@ -54,14 +54,14 @@ function PlayCounter.new(kind: Kind)
 	end
 
 	-- a new one for a new screen build
-	function self.make(_: Instance, newLayout: HudLayout.Layout, over: Instance)
+	function self.make(_: Instance, newLayout: HudLayout.Layout, over: Instance, open: () -> ())
 		local beside = Tickets.frame()
 		if not beside then
 			return
 		end
 		layout, layer, flying = newLayout, over, 0
 		local spot, phone = newLayout.ticket, newLayout.compact
-		local one = CountRow.new(beside, kind.name, kind.title, kind.icon, (Theme.Faces :: any)[kind.face], spot.width, spot.height)
+		local one = CountRow.new(beside, kind.name, kind.title, kind.icon, (Theme.Faces :: any)[kind.face], spot.width, spot.height, open)
 		local frame = one.root
 		frame.Visible = shown
 		frame.Position = UDim2.fromOffset(0, (spot.height + spot.gap) * kind.place)
@@ -74,7 +74,7 @@ function PlayCounter.new(kind: Kind)
 			dots[i] = Ui.box({ Name = "Smashed" .. i, AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(dot, dot),
 				Position = UDim2.new(0.5, from + (i - 1) * (dot + gap), 0.5, 0), ZIndex = 4, Parent = one.side }, 999)
 		end
-		Tooltip.attach(frame, kind.tip, { side = "left", tap = true })
+		Tooltip.attach(frame, kind.tip, { side = "left" })
 		paint()
 	end
 

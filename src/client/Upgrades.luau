@@ -1,7 +1,7 @@
 -- The UPGRADES window: everything paid with coins. Tiles on the left, the chosen thing on a podium
 -- in the middle (UpgradeStage.luau), and on the right what its next level brings and costs.
--- Weapons and gear climb levels in six tiers (Shared/Tiers). Workers have a window of their own
--- (WorkersWindow), which their section opens. To add a section, add it to Upgrades.Sections.
+-- Weapons and gear climb levels in six tiers (Shared/Tiers). Workers are people, not an
+-- upgrade: they are levelled in their own window (WorkersWindow). To add a section, add it to Upgrades.Sections.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -77,7 +77,6 @@ export type Section = {
 	face: string,
 	icon: string,
 	list: ((state: any, actions: Panels.Actions, redraw: () -> ()) -> { Entry })?,
-	opens: string?, -- a window of its own instead of a list
 }
 
 -- the tier whose colors an entry wears at a level
@@ -496,7 +495,6 @@ Upgrades.Sections = {
 	{ id = "arcade", label = "ARCADE", face = "pink", icon = "room", list = arcadeEntries },
 	{ id = "dice", label = "DICE", face = "pink", icon = "luck", list = diceEntries },
 	{ id = "keepers", label = "KEEPERS", face = "yellow", icon = "toys", list = keeperEntries },
-	{ id = "workers", label = "WORKERS", face = "cyan", icon = "friends", opens = "workers" },
 } :: { Section }
 
 -- the pieces of the window -------------------------------------------------------------------
@@ -862,12 +860,6 @@ function Upgrades.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 	local window = SectionWindow.new(parent, compact, { title = "UPGRADES", color = C.gold, signWidth = if compact then 220 else 380,
 		sections = Upgrades.Sections, close = actions.close,
 		pick = function(id)
-			for _, section in Upgrades.Sections :: { Section } do
-				if section.id == id and section.opens then
-					actions.open(section.opens)
-					return
-				end
-			end
 			tab = id
 			draw(last)
 		end })

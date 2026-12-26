@@ -98,7 +98,7 @@ end
 
 local MENU: { [string]: { text: string, rows: ((any) -> { Row })? } } = {
 	shop = { text = "Bundles, passes and boosts for Robux. You never need any of them to win." },
-	upgrades = { text = "Level up weapons, gear and workers with coins.", rows = function(s)
+	upgrades = { text = "Level up weapons, gear and your Arcade with coins.", rows = function(s)
 		return { { icon = "up", name = "Ready to buy", value = tostring(more.buys), color = if more.buys > 0 then C.green else C.muted },
 			{ icon = "coin", name = "You have", value = Ui.number(s.coins) } }
 	end },

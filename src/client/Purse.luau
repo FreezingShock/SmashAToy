@@ -22,7 +22,7 @@ local C = Theme.Colors
 local Purse = {}
 
 local coins: TextLabel
-local wallet: Frame
+local wallet: GuiObject
 local page: Frame
 local layout: HudLayout.Layout
 local compact = false
@@ -118,18 +118,18 @@ local function onCoins(worth: number, last: boolean)
 end
 
 -- builds the corner on `parent`; `onLanded` runs when the last coin of a sale is in
-function Purse.make(parent: Frame, fitted: HudLayout.Layout, small: boolean, onLanded: () -> ()): Frame
+function Purse.make(parent: Frame, fitted: HudLayout.Layout, small: boolean, onLanded: () -> (), open: () -> ()): Frame
 	page, layout, compact, landed = parent, fitted, small, onLanded
 	local corner = layout.corner
 	local purse = Ui.clear({ Name = "Corner", ZIndex = 28, AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -corner.right, 0, corner.top),
 		Size = UDim2.fromOffset(corner.width + corner.gap + corner.gear, corner.height), Parent = page })
 	CoinFly.make(page, 27, onCoins)
-	wallet, coins, plate = HudParts.wallet(purse, layout)
+	wallet, coins, plate = HudParts.wallet(purse, layout, open)
 	makeChip(purse, corner.gap + corner.gear, corner.height)
 	wallet.AnchorPoint = Vector2.new(1, 0)
 	wallet.Position = UDim2.fromScale(1, 0)
-	Tooltip.attach(wallet, Tips.coins, { side = "bottom", tap = true })
+	Tooltip.attach(wallet, Tips.coins, { side = "bottom" })
 	return purse
 end
 

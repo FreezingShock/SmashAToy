@@ -363,20 +363,30 @@ for _, mode in { "", "-one" } do
 		return { draw = function() end }
 	end)
 end
-shoot("supplies", function(root, compact)
-	return screen("SupplyWindow").panel(root, compact, actions)
-end)
-shoot("supplies-states", function(root, compact)
-	-- no Toy Cannon yet, one row sold out, one full and one too dear
+-- ITEMS on SUPPLIES, as a count in the top right opens it
+local function supplies(name: string, item: string, give: any?, back: string?)
+	shoot(name, function(root, compact)
+		local Items = screen("Inventory")
+		Items.show("supplies", item)
+		local panel = Items.new(root, compact, actions, back)
+		panel.draw(give or state)
+		Mock.step(1.2)
+		return { draw = function() end }
+	end)
+end
+supplies("supplies", "capsule")
+do
+	-- no Toy Cannon yet, capsules sold out, claw tickets full
 	local some = table.clone(state)
 	some.coins, some.paidCoins, some.cannonTier, some.cannonStage = 40000, 0, 0, 0
 	some.tickets, some.capsules, some.workerTickets = 10, 2, 0
 	some.supplyWindow = load("Supplies").window(Mock.game:GetService("Workspace"):GetServerTimeNow())
 	some.supplyBought = { capsule = 5 }
-	local panel = screen("SupplyWindow").panel(root, compact, actions)
-	panel.draw(some)
-	return { draw = function() end }
-end)
+	supplies("supplies-soldout", "capsule", some)
+	supplies("supplies-full", "ticket", some)
+	supplies("supplies-locked", "fuse", some)
+	supplies("supplies-worker", "worker", nil, "workers")
+end
 shoot("chute", function(root, compact)
 	return screen("ChuteMenu").panel(root, compact, actions)
 end)

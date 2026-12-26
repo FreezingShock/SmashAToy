@@ -66,7 +66,7 @@ local KIND: OddsWindow.Kind = {
 				{ "luck", "Your dice change the board: wind, toys moving, gold pegs, more pushes, and rare rolls." },
 				{ "drop_gold", `Every gold peg you hit adds {math.round(Economy.Drop.pegValue * 100)}% value.` },
 				{ "play", `Nudge {Economy.Drop.nudges} times, or more with Extra Push, as the ring closes to steer the bounce.` },
-				{ "capsule", `A capsule comes from every {Economy.Drop.every} toys you smash. The Supply Counter sells them for coins.` },
+				{ "capsule", `A capsule comes from every {Economy.Drop.every} toys you smash. SUPPLIES in ITEMS sells them for coins.` },
 			} } } },
 		}
 	end,

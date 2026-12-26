@@ -154,6 +154,89 @@ press("Card_dynamite")
 film(0.7)
 press("Act")
 film(3.8)
+fs.writeFile(out, serde.encode("json", { images = images, still = { class = "Frame", BackgroundTransparency = 1, Size = { 1, 0, 1, 0 }, children = {} }, frames = { root },
+		marks = {}, size = { cell * (Tiers.Top + 1) * across, cell * math.ceil(#rows / across) }, fps = FPS }))
+	print(`{#rows} things`)
+	return
+end
+
+local size = if phone then { 844, 390 } else { 1280, 720 }
+Mock.workspace.CurrentCamera.ViewportSize = roblox.Vector2.new(size[1], size[2])
+local data = Rules.newData()
+data.coins, data.tier = 152000, 5
+data.upgrades = { bag = 5, buyer = 6, magnet = 2, core = 4, frenzy = 1 }
+data.toolLevels = { hammer = 10, nunchucks = 8, bat = 4 }
+data.tools = { nunchucks = true, bat = true }
+for i, kind in { "sweeper", "basher", "boxer", "ninja", "wizard", "cashier", "king" } do
+	Mock.require(shared:FindFirstChild("Workers")).add(data, { kind = kind, name = ({ "Dot", "Bo", "Jinx", "Echo", "Juno", "Sol", "Rex" })[i], level = i, stars = (i - 1) % 5 + 1, look = i,
+		trait = ({ [2] = "fiery", [4] = "ghostly", [7] = "cosmic" })[i] })
+end
+
+local root = Mock.Instance.new("Frame")
+root.BackgroundTransparency, root.Size = 1, roblox.UDim2.fromScale(1, 1)
+local panel: any
+local function state(): any
+	local costs, stats = {}, {}
+	for key, level in data.upgrades do
+		stats[key] = Rules.stat(data, Economy, key)
+		costs[key] = { level = level, max = #Economy.Upgrades[key].cost, cost = Rules.nextCost(data, Economy, key) }
+	end
+	return { coins = data.coins, tier = data.tier, upgrades = costs, stats = stats, tools = data.tools, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = data.toolLevels, workers = data.workers, crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4 }
+end
+local function wanted(payload: any): (string, boolean)
+	return if type(payload) == "table" then payload.id else payload, type(payload) == "table"
+end
+local nothing = function() end
+local actions = { equip = nothing, play = nothing, close = nothing, menu = nothing, open = nothing, warn = nothing, held = function()
+	return "hammer"
+end, send = function(kind: string, payload: any)
+	local id, all = wanted(payload)
+	if kind == "buyTool" then
+		Rules.buyTool(data, Tools.get(id))
+	else
+		local step = if kind == "buy" then Rules.gearStep(data, Economy, id) elseif kind == "hire" then Workers.step(data, id) else Rules.weaponStep(data, Economy, id)
+		Rules.climb(data, step, if all then "tier" else "one")
+	end
+	panel.draw(state())
+end }
+
+local frames, marks = {}, {}
+local function film(seconds: number)
+	for _ = 1, math.floor(seconds * FPS + 0.5) do
+		table.insert(frames, write.gui(root))
+		Mock.step(1 / FPS, 1 / FPS)
+	end
+end
+local function press(name: string)
+	for _, d in root:GetDescendants() do
+		if d.Name == name then
+			d.Activated:Fire()
+			return
+		end
+	end
+	error("no " .. name)
+end
+panel = screen("Upgrades").panel(root, phone, actions, "tools", "hammer")
+panel.draw(state())
+-- the stage has to know its shape, which only Roblox works out
+for _, d in root:GetDescendants() do
+	if d.Name == "View" then
+		rawget(d, "_props").AbsoluteSize = if phone then roblox.Vector2.new(262, 274) else roblox.Vector2.new(320, 492)
+	end
+end
+Mock.step(0.8)
+marks.level = #frames
+film(0.5)
+press("Act")
+film(1.3)
+marks.tier = #frames
+press("Act")
+film(4.4)
+marks.buy = #frames
+press("Card_dynamite")
+film(0.7)
+press("Act")
+film(3.8)
 press("Section_workers")
 for _, d in root:GetDescendants() do
 	if d.Name == "View" then

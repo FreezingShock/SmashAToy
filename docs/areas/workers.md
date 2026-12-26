@@ -9,7 +9,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 ## Rules
 
 - Workers are real Roblox R6 rigs with catalog clothes and Roblox's own animations (Nate, twice). `shared/AvatarRig` is the only builder (`WorkerRig` calls it); never draw one from our own parts, and never show Nate one that is not dressed.
-- Worker tickets are found by playing or bought for coins ([Supply Counter](supplies.md)), never sold for Robux. The odds are in the Chute's menu, and every ride ends with a worker.
+- Worker tickets are found by playing or bought for coins ([supplies](supplies.md)), never sold for Robux. The odds are in the Chute's menu, and every ride ends with a worker.
 - The server rolls one floor at a time (`WorkerChute`). Leaving or skipping finishes the ride; no refund.
 - The tenth ride in a row below Rare is sure to reach it, and the tenth Core without a ticket is sure to have one.
 - Four work at once, one for each Worker Station. New stations fill. Room 20–60.

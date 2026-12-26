@@ -26,7 +26,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [winter](areas/winter.md) | The winter season: its switch, snow, ice, fairy lights |
 | [characters](areas/characters.md) | Characters, conversations |
 | [workers](areas/workers.md) | The Worker Chute, rarities, traits, inventory, jobs |
-| [supplies](areas/supplies.md) | The Supply Counter: tickets, capsules and fuses for coins |
+| [supplies](areas/supplies.md) | Supplies: tickets, capsules and fuses for coins, in ITEMS |
 | [hud](areas/hud.md) | The play screen, pop-ups, prompts |
 | [chat](areas/chat.md) | Chat and news, top left |
 | [ui](areas/ui.md) | Design system, title, settings, icons |
