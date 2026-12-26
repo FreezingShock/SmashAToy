@@ -51,6 +51,7 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 | File | Job |
 |---|---|
 | `src/client/Fx.luau` | Plays a sound by name; shake |
+| `src/client/Steps.luau` | Your footsteps, jump, landing |
 | `src/shared/Sounds.luau` | Every sound, and the version Nate picked |
 | `src/shared/SoundMix.luau` | Pure: what is heard when many sounds play at once |
 | `src/shared/SoundIds.luau` | Uploaded audio |

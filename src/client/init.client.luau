@@ -61,6 +61,7 @@ local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local SoundLab = require(script.SoundLab)
 local Sprint = require(script.Sprint)
+local Steps = require(script.Steps)
 local Talk = require(script.Talk)
 local Teleport = require(script.Teleport)
 local TestLabel = require(script.TestLabel)
@@ -270,6 +271,7 @@ local frame = {
 	timed("cannonGame", CannonGame.update),
 	timed("chuteGame", ChuteGame.update),
 	timed("sprint", Sprint.update),
+	timed("steps", Steps.update),
 	timed("pace", Pace.update),
 	timed("clawIdle", ClawIdle.update),
 	timed("clawUpgrade", ClawUpgrade.update),
