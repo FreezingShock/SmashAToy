@@ -442,7 +442,7 @@ function Hud.openMenu()
 			if choice == "changelog" then
 				send("seenNews")
 			end
-			Hud.open(if choice == "prizes" then "machine" else choice)
+			Hud.open(choice)
 		end
 	end)
 	menu = controls
@@ -453,7 +453,7 @@ function Hud.openMenu()
 		send("tour", index)
 	end)
 	if state then
-		controls.update(state, Panels.affordable(state), Book.waiting(state))
+		controls.update(state)
 	end
 	controls.select()
 	showHud()
@@ -618,7 +618,7 @@ local function paint(s: any)
 	rewardsBadge(if timed > 0 then tostring(timed) else nil)
 	Tips.setState(s, { buys = can, rewards = rewards })
 	if menu then
-		menu.update(s, can, rewards)
+		menu.update(s)
 	end
 	Hotbar.setState(s)
 	Tickets.setState(s)
@@ -786,6 +786,21 @@ function Hud.barBottom(): number
 	return (layout.toy.top + layout.toy.height + layout.toy.meter) * scaler.Scale
 end
 
+-- the top pixel of the guide card with its strip or road, over the hotbar, and half how wide they are
+function Hud.floor(): (number, number)
+	local hint = layout.hint
+	local taken = (hint.bottom + hint.height + hint.strip) * scaler.Scale
+	-- by the window as it is now: `layout` is only made again when the play screen is rebuilt
+	local view = Workspace.CurrentCamera.ViewportSize
+	local floor, half = view.Y - taken, math.max(layout.bar.maxWidth, hint.width) * scaler.Scale / 2
+	local left, right, top = Quest.spot() -- what is really up: the road stands higher and wider than the card
+	if left then
+		local middle = view.X / 2
+		floor, half = math.min(floor, top), math.max(half, middle - left, right - middle)
+	end
+	return floor, half
+end
+
 -- how far down the screen is taken: `barBottom` while the health bar is up, else nothing
 function Hud.ceiling(): number
 	return if toyHud.root.Visible then Hud.barBottom() else 0
@@ -836,9 +851,13 @@ function Hud.menuEdge(): number
 	return layout.dock.left + layout.dock.width
 end
 
--- how far in from the right and down from the top the coins, the bag and all three machines' tickets reach
-function Hud.purseEdge(): (number, number)
-	return layout.corner.right + layout.ticket.width + 2 * (layout.capsule.gap + layout.capsule.width), layout.boost.top
+-- how far in from the right the top-right column reaches, and the boost cards beside it when there are any
+function Hud.purseEdge(): number
+	local columns = boostRow.columns()
+	if columns == 0 then
+		return layout.corner.right + layout.corner.width
+	end
+	return layout.boost.right + columns * (layout.boost.width + layout.boost.gap) - layout.boost.gap
 end
 
 -- the small deal card (Deals.luau) ---------------------------------------------
@@ -930,14 +949,14 @@ local function build()
 	local view = Workspace.CurrentCamera.ViewportSize
 	layout = HudLayout.get(view.X, view.Y, UserInputService.TouchEnabled)
 
-	-- top right: the coins, the settings gear beside them and running boosts under them
+	-- top right: the coins, the settings gear beside them, and the one-use buys and boosts left of the counts
 	local corner = layout.corner
 	-- not inside `hud`: it sits above the flying coins and can show without the rest
 	purse = Purse.make(page, layout, compact, showHud)
 
 	local boosts = Ui.clear({ Name = "Boosts", AnchorPoint = Vector2.new(1, 0), ZIndex = 3,
-		Position = UDim2.new(1, -corner.right, 0, layout.boost.top), Size = UDim2.fromOffset(300, layout.boost.size), Parent = hud })
-	boostRow = Boosts.new(boosts, layout.boost.size, compact, HudLayout.reach(layout), function(id: string)
+		Position = UDim2.new(1, -layout.boost.right, 0, layout.boost.top), Size = UDim2.fromOffset(layout.boost.width, 0), Parent = hud })
+	boostRow = Boosts.new(boosts, layout.boost, compact, function(id: string)
 		send("useCharge", id)
 	end)
 
@@ -1074,9 +1093,14 @@ resize = function()
 	local small = size.Y < 500
 	local factor = if small then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
 	factor = math.clamp(factor, 0.5, 1.6)
+	-- A claw game keeps the layout it started with. Should the window change kind under it (a desktop dragged
+	-- phone small), that layout is shrunk until it fits, or GRAB ends up off the screen.
+	if busy then
+		factor = if compact then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
+		factor = math.clamp(factor, 0.3, 1.6)
+	end
 	scaler.Scale = factor
 	root.Size = UDim2.fromScale(1 / factor, 1 / factor)
-	-- not in the middle of a claw game, which keeps the layout it started with
 	if busy then
 		return
 	end

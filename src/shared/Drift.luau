@@ -27,8 +27,8 @@ export type Card = {
 	kept: boolean?, -- and it was that rare already, so its worth goes up instead
 }
 -- a player's dice: `kind` is the best one owned, which sets the luck; `worn` the one on show, which sets the
--- trait they favor; `polish` runs from 0 to 1
-export type Set = { kind: number, worn: number, count: number, polish: number }
+-- trait they favor
+export type Set = { kind: number, worn: number, count: number }
 -- the machine once some cards have hit
 export type State = {
 	x: number, -- where the claw hangs
@@ -43,8 +43,7 @@ local PUSH: { [string]: { number } } = { up = { 0, -1 }, down = { 0, 1 }, left =
 
 -- how lucky a set is, 0 to 1
 function Drift.luck(economy: any, set: Set): number
-	local share = economy.Drift.kinds
-	return math.clamp(share * (set.kind - 1) / (#DiceKinds.List - 1) + (1 - share) * set.polish, 0, 1)
+	return math.clamp((set.kind - 1) / (#DiceKinds.List - 1), 0, 1)
 end
 
 local function mix(range: { number }, luck: number): number

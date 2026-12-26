@@ -1,5 +1,5 @@
 -- The furniture in every Arcade that the gear upgrades stand on, all on the door wall: a Workbench for
--- the claw, the magnet, the Core cracker and Frenzy left of the door, a rack for the bag right of it,
+-- the player's dice, the magnet, the Core cracker and Frenzy left of the door, a rack for the bag right of it,
 -- and a money counter by the bank. MapLayout.items of kind "gear" say where, and which gear each one holds.
 -- The gear itself is built and turned on each client (client/GearStands) from what is written here
 -- on each stand: Id, Level, and At, the middle of the table top it stands on.
@@ -148,8 +148,7 @@ end
 -- the stands ------------------------------------------------------------------------------------------
 
 local function plateText(id: string, level: number): string
-	local most = GearInfo.max(id)
-	return `{string.upper(GearInfo.name(id, level))}  {if level >= most then "MAX" else `LV {level}`}`
+	return `{string.upper(GearInfo.name(id, level))}  {GearInfo.level(id, level)}`
 end
 
 -- Stands last as long as the server. Not weak: Roblox drops an Instance from a weak table once no

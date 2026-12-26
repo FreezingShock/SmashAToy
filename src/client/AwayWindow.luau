@@ -94,20 +94,29 @@ local function row(parent: Instance, props: { [string]: any }, gap: number, alig
 	return holder
 end
 
-local function heading(parent: Instance, text: string, y: number, size: number, color: Color3)
-	local label = Ui.text({ Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, size + 4), FontFace = Theme.Fonts.button,
-		TextSize = size, Text = text, TextColor3 = color, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Parent = parent })
+-- A framed block with its name on a colored strip: NEXT and NEW are built the same, so their rows line up.
+local function block(parent: Instance, name: string, word: string, color: Color3, face: string, y: number, height: number, strip: number): Frame
+	local card = Ui.card({ Name = name, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, height) }, color)
+	card.Parent = parent
+	local head = Ui.box({ Name = "Strip", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 0, strip), BackgroundColor3 = C.text, Parent = card }, 4)
+	Theme.gradient(head, { Theme.Faces[face][1], Theme.Faces[face][3] })
+	local label = Ui.text({ Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0), FontFace = Theme.Fonts.button,
+		TextSize = strip - 3, Text = word, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2, Parent = head })
 	Theme.outline(label)
+	-- what is in it: the card under the strip
+	local body = Ui.clear({ Name = "Body", Position = UDim2.fromOffset(8, strip + 7), Size = UDim2.new(1, -16, 1, -strip - 11) })
+	body.Parent = card
+	return body
 end
 
 -- what waits for the player, each as a picture and a number
-local function waitingFor(state: any): { { icon: string, count: number, tip: string } }
+local function waitingFor(state: any): { { icon: string, count: number, word: string, tip: string } }
 	local toys = #(state.stash or {}) + (if state.toy and not state.toy.keeper then 1 else 0)
 	local all = {
-		{ icon = "gift", count = if state.rewards then state.rewards.ready else 0, tip = "Chests to open in REWARDS" },
-		{ icon = "ticket", count = state.tickets or 0, tip = "Free claw plays" },
-		{ icon = "toys", count = toys, tip = "Toys waiting to be smashed" },
-		{ icon = "book", count = Book.waiting(state), tip = "Rewards to claim in your BOOK" },
+		{ icon = "gift", word = "CHESTS", count = if state.rewards then state.rewards.ready else 0, tip = "Chests to open in REWARDS" },
+		{ icon = "ticket", word = "PLAYS", count = state.tickets or 0, tip = "Free claw plays" },
+		{ icon = "toys", word = "TOYS", count = toys, tip = "Toys waiting to be smashed" },
+		{ icon = "book", word = "BOOK", count = Book.waiting(state), tip = "Rewards to claim in your BOOK" },
 	}
 	local some = {}
 	for _, one in all do
@@ -174,8 +183,11 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 
 	local foot = if compact then 82 else 114
 	local half = (wide - pad * 3) // 2
-	local left = Ui.clear({ Name = "Left", Position = UDim2.fromOffset(pad, band + 8), Size = UDim2.fromOffset(half, high - band - foot - 8), Parent = window })
-	local right = Ui.clear({ Name = "Right", Position = UDim2.fromOffset(pad * 2 + half, band + 8), Size = left.Size, Parent = window })
+	local room, inset = high - band - foot - 8, if compact then 6 else 10
+	-- two columns of the same height: what the crew brought, and what to do with it
+	local haul = Ui.card({ Name = "Haul", Position = UDim2.fromOffset(pad, band + 8), Size = UDim2.fromOffset(half, room), Parent = window }, C.gold)
+	local left = Ui.clear({ Name = "Left", Position = UDim2.fromOffset(inset, inset), Size = UDim2.fromOffset(half - inset * 2, room - inset * 2), Parent = haul })
+	local right = Ui.clear({ Name = "Right", Position = UDim2.fromOffset(pad * 2 + half, band + 8), Size = UDim2.fromOffset(half, room), Parent = window })
 
 	away(left, compact, now)
 
@@ -192,12 +204,12 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 			return
 		end
 		drawn = true
-		local top = if compact then 30 else 42
-		local room = left.Size.Y.Offset - top
+		local top = if compact then 28 else 40
+		local free = left.Size.Y.Offset - top
 		-- the big picture: the coins the crew made, or the toy that waits
 		if now.coins > 0 then
-			local faces = if #now.workers > 0 then (if compact then 54 else 78) else 0
-			local art = room - faces - (if compact then 48 else 74)
+			local faces = if #now.workers > 0 then (if compact then 48 else 70) else 0
+			local art = free - faces - (if compact then 46 else 72)
 			local coin = Icons.new("coins", art, left)
 			coin.AnchorPoint, coin.Position, coin.ZIndex = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, top), 2
 			Anim.breathe(coin)
@@ -218,8 +230,11 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 				end
 				local color = WorkerCard.color(worker.kind)
 				local card = Ui.card({ Name = "Card", LayoutOrder = i, Size = UDim2.fromOffset(faces - 4, faces - 4), BackgroundColor3 = color:Lerp(C.card, 0.6), Parent = crew }, color)
+				-- inside the card's notched border, and stepped back so arms and shoulders fit
 				local portrait = WorkerCard.portrait(card, worker, false)
-				portrait.Size, portrait.ZIndex = UDim2.fromScale(1, 1), 2
+				portrait.Position, portrait.Size, portrait.ZIndex = UDim2.fromOffset(5, 5), UDim2.new(1, -10, 1, -10), 2
+				local camera = portrait.CurrentCamera :: Camera
+				camera.CFrame += camera.CFrame.LookVector * -2.6
 				Tooltip.attach(card, function()
 					return { title = worker.name, icon = "friends", text = `Made {Ui.number(share.coins)} coins.` }
 				end, { tap = true })
@@ -227,61 +242,81 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 			end
 			Anim.stagger(cards)
 		else
-			local holder = Ui.clear({ Name = "Hero", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 0, room), Parent = left })
-			hero(holder, state, math.floor(room * 0.8))
+			local holder = Ui.clear({ Name = "Hero", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 0, free), Parent = left })
+			hero(holder, state, math.floor(free * 0.8))
 		end
 
-		-- what waits, what is next, what is new
+		-- what waits, what is next, what is new: blocks of one width that end level with the other column
 		local y = 0
 		local rows = {}
+		local gap = if compact then 6 else 9
 		local waiting = waitingFor(state)
 		if #waiting > 0 then
-			local tall = if compact then 56 else 74
-			local tiles = row(right, { Name = "Waiting", Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, tall) }, 8, Enum.HorizontalAlignment.Left)
+			local tall = if compact then 56 else 78
+			local wideTile = (right.Size.X.Offset - gap * (#waiting - 1)) // #waiting
+			local tiles = row(right, { Name = "Waiting", Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, tall) }, gap, Enum.HorizontalAlignment.Left)
 			for i, one in waiting do
-				local tile = Ui.card({ Name = "Waiting_" .. one.icon, LayoutOrder = i, Size = UDim2.fromOffset(tall, tall), Parent = tiles }, C.blue)
-				local icon = Icons.new(one.icon, math.floor(tall * 0.66), tile)
-				icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 2)
-				local count = Ui.text({ Name = "Count", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0.45, 0),
-					FontFace = Theme.Fonts.value, TextSize = if compact then 18 else 26, Text = tostring(one.count), ZIndex = 4, Parent = tile })
+				local tile = Ui.card({ Name = "Waiting_" .. one.icon, LayoutOrder = i, Size = UDim2.fromOffset(wideTile, tall), Parent = tiles }, C.blue)
+				local word = if compact then 13 else 17
+				local top2 = row(tile, { Name = "Has", Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 1, -word - 8) }, 4, Enum.HorizontalAlignment.Center)
+				local size2 = tall - word - 14
+				Icons.new(one.icon, size2, top2).LayoutOrder = 1
+				local count = Ui.text({ Name = "Count", Size = UDim2.fromOffset(0, size2), AutomaticSize = Enum.AutomaticSize.X, FontFace = Theme.Fonts.value,
+					TextSize = if compact then 20 else 30, Text = tostring(one.count), LayoutOrder = 2, ZIndex = 4, Parent = top2 })
 				Theme.outline(count)
+				Ui.text({ Name = "Word", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -4), Size = UDim2.new(1, 0, 0, word),
+					FontFace = Theme.Fonts.name, TextSize = word - 2, Text = one.word, TextWrapped = false, Parent = tile })
 				Tooltip.attach(tile, function()
 					return { title = tostring(one.count), icon = one.icon, text = one.tip }
 				end, { tap = true })
 				table.insert(rows, tile)
 			end
-			y += tall + (if compact then 8 else 14)
+			y += tall + gap
 		end
 		local unlock = Goals.unlock(state)
-		if unlock then
-			heading(right, "NEXT", y, if compact then 15 else 22, C.green)
-			y += if compact then 20 else 30
-			local tall = if compact then 40 else 54
-			local next = Ui.card({ Name = "Next", Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, tall) }, C.green)
-			next.Parent = right
-			local icon = Icons.new(unlock.icon, tall - 8, next)
-			icon.Position = UDim2.fromOffset(4, 4)
-			Ui.text({ Name = "What", Position = UDim2.fromOffset(tall + 4, 2), Size = UDim2.new(1, -tall - 10, 0, tall // 2), FontFace = Theme.Fonts.name,
-				TextSize = if compact then 14 else 19, Text = unlock.name, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd,
-				TextXAlignment = Enum.TextXAlignment.Left, Parent = next })
-			local _, fill = Ui.bar(next, UDim2.new(0, tall + 4, 1, -tall // 2 + 5), UDim2.new(1, -tall - 12, 0, tall // 2 - 12), "lime")
-			fill(unlock.progress)
-			table.insert(rows, next)
-			y += tall + (if compact then 8 else 14)
-		end
 		local news = if now.since then Welcome.news(now.since) else {}
-		if #news > 0 then
-			heading(right, "NEW!", y, if compact then 15 else 22, C.pink)
-			y += if compact then 20 else 30
-			local tall = if compact then 30 else 40
-			-- as many lines as there is room for
-			for i = 1, math.min(#news, (right.Size.Y.Offset - y) // tall) do
-				local line = Ui.clear({ Name = "News_" .. i, Position = UDim2.fromOffset(0, y + (i - 1) * tall), Size = UDim2.new(1, 0, 0, tall), Parent = right })
-				Icons.new(news[i].icon, tall - 6, line)
-				Ui.text({ Name = "What", Position = UDim2.fromOffset(tall + 4, 0), Size = UDim2.new(1, -tall - 4, 1, 0), FontFace = Theme.Fonts.name,
-					TextSize = if compact then 13 else 16, Text = news[i].text, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd,
-					TextXAlignment = Enum.TextXAlignment.Left, Parent = line })
-				table.insert(rows, line)
+		local strip = if compact then 17 else 24
+		local line = if compact then 22 else 32
+		local least = strip + line + 13 -- a block with one line
+		local function text(props: { [string]: any }): TextLabel
+			props.FontFace, props.TextSize, props.TextXAlignment = Theme.Fonts.name, if compact then 13 else 18, Enum.TextXAlignment.Left
+			props.TextWrapped, props.TextTruncate = false, Enum.TextTruncate.AtEnd
+			return Ui.text(props)
+		end
+		if unlock then
+			-- the last block takes what is left of the column
+			local left2 = right.Size.Y.Offset - y
+			local height = if #news > 0 then math.max(least, (left2 - gap) // 2) else left2
+			local body = block(right, "Next", "NEXT", C.green, "lime", y, height, strip)
+			local icon = Icons.new(unlock.icon, line, body)
+			icon.AnchorPoint, icon.Position = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5)
+			-- the name over its bar, clear of each other
+			local high2 = line + (if compact then 12 else 16)
+			local mid = Ui.clear({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, line + 8, 0.5, 0), Size = UDim2.new(1, -line - 12, 0, high2) })
+			mid.Parent = body
+			local under = if compact then 9 else 14
+			text({ Name = "What", Size = UDim2.new(1, 0, 1, -under - 7), Text = unlock.name, Parent = mid })
+			local _, fill = Ui.bar(mid, UDim2.new(0, 0, 1, -under), UDim2.new(1, 0, 0, under), "lime")
+			fill(unlock.progress)
+			table.insert(rows, body.Parent :: GuiObject)
+			y += height + gap
+		end
+		local left3 = right.Size.Y.Offset - y
+		if #news > 0 and left3 >= least then
+			local body = block(right, "New", "NEW", C.pink, "pink", y, left3, strip)
+			-- as many lines as there is room for, together in the middle
+			local inside = left3 - strip - 11
+			local shown = math.min(#news, inside // line)
+			-- one line on its own gets the whole block, and wraps in it
+			local each = if shown == 1 then inside else line
+			local start = (inside - shown * each) // 2
+			for i = 1, shown do
+				local one = Ui.clear({ Name = "News_" .. i, Position = UDim2.fromOffset(0, start + (i - 1) * each), Size = UDim2.new(1, 0, 0, each) })
+				one.Parent = body
+				local icon = Icons.new(news[i].icon, line - 2, one)
+				icon.AnchorPoint, icon.Position = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5)
+				text({ Name = "What", Position = UDim2.fromOffset(line + 8, 0), Size = UDim2.new(1, -line - 8, 1, 0), Text = news[i].text, Parent = one }).TextWrapped = true
+				table.insert(rows, one)
 			end
 		end
 		Anim.stagger(rows)

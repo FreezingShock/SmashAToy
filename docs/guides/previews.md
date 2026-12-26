@@ -22,6 +22,7 @@ node tools/ui-preview/render.mjs /tmp/ui.json /tmp/ui [screen,screen]
 
 Name the screens you changed: drawing all of them is slow. Useful ones: `hud-busy`, `hud-tablet`, `hud-page2`, `shop-deals`. Look at desktop and phone, and a tablet for anything on the play screen.
 
+- **Any screen size:** `SIZE=640,360,touch lune run tools/ui-preview/dump /tmp/s.json`, then `node tools/ui-preview/check.mjs /tmp/s.json /tmp/s` draws the play screen and every window at that size (`WINDOWS=items,shop` for some) and lists what spills, hangs off, is under 9 pixels or too small to tap. Worth running: `640,360`, `667,375`, `734,372` (a notch) and `932,430` with `touch`; `1024,768,touch`; `1366,768`; `1920,1080`; `2560,1080`.
 - **Cards over loose pieces:** `lune run tools/ui-preview/tags /tmp/tags.json`, then `render.mjs`: every rarity, piles, a Core, a full bag, far and phone sizes.
 - **Health bar arriving and leaving:** `lune run tools/ui-preview/healthbar /tmp/hb.json [phone]`, then `popups.mjs`.
 - **Player list, card and name plates:** `lune run tools/ui-preview/players <out>` with six players, then `world.mjs` on its `world.json` for the backgrounds and `render.mjs` on its `ui.json`.
@@ -29,6 +30,9 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Owner cards at the doors:** `lune run tools/ui-preview/owner_boards <out> [phone] [film] [pictures=<folder of name.png, as a path from here>]`, then `world.mjs` on its `world.json` and `render.mjs` on its `ui.json` with that folder behind (`film`: `popups.mjs` on `screen.json` over the picture).
 - **Admin panel:** `lune run tools/ui-preview/admin /tmp/ui.json`, then `render.mjs`: every tab, the picker, a question; desktop and phone.
 - **Chat:** `lune run tools/ui-preview/chat /tmp/chat.json`, then `render.mjs`: playing, closed, CHAT, NEWS, typing; desktop, tablet, phone, and with voice chat's buttons.
+- `lune run tools/ui-preview/popdeals <out folder>` draws and films the pop-up deals.
+- `lune run tools/ui-preview/shop_plan <out.json>` draws the shop, item pages, USE buttons (`burger_frog plus`: Roblox Plus).
+- **The sell stand's sign:** `lune run tools/ui-preview/sell_sign <out> [phone]`, `world.mjs` on its `world.json`, then `render.mjs <out>/ui.json <out>/ui "" <out> 1`: far, closer, unrolling, open, the pass offer, plain.
 - **Prompt motion:** `lune run tools/ui-preview/prompt_styles /tmp/p.json`, then `popups.mjs`: a computer's and a phone's, side by side.
 - **Pop-ups:** `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
 - **Worker news flying to the HUD:** `lune run tools/ui-preview/worker_news /tmp/wn.json [phone]`, then `popups.mjs`.

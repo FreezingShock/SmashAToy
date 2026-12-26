@@ -455,20 +455,26 @@ end
 -- where each die of a heap lies, in die sides
 local HEAP = { { 0, 0, 0 }, { 1.15, 0, 0.15 }, { -1.15, 0, 0.1 }, { 0.55, 1.05, 0.1 }, { -0.55, 1.05, 0.05 }, { 0, 2.1, 0.1 }, { 0, 0, 1.15 } }
 
--- `count` dice in a heap, with less on each
-function DiceModels.heap(id: string, count: number): { any }
+local FINE = 0.01 -- of a die's volume: trim smaller than this is not seen from across a room
+
+-- `count` dice in a heap, with less on each. From `far` away their pictures are plain plates, and fine trim is left out.
+function DiceModels.heap(id: string, count: number, far: boolean?): { any }
 	local out = {}
 	for n = 1, count do
 		local spot = HEAP[n]
 		local at = { spot[1] * 2, spot[2] * 2, spot[3] * 2 }
 		for _, one in DiceModels.parts(id) do
-			if not one.turn and not one.extra and not one.bob then
+			if not one.turn and not one.extra and not one.bob and not (far and one.size[1] * one.size[2] * one.size[3] < FINE) then
 				table.insert(out, piece(one, 2, at))
 			end
 		end
 		for i = 3, 5 do -- the top and the sides that are seen
 			for k, one in DiceModels.side(i, DiceModels.Display[(i + n) % 6 + 1]) do
-				table.insert(out, if k == 1 then piece(one, 2, at) else piece(one, 2, at, n * 6 + i, DiceModels.Sides[i][1]))
+				if k == 1 then
+					table.insert(out, piece(one, 2, at))
+				elseif not far then
+					table.insert(out, piece(one, 2, at, n * 6 + i, DiceModels.Sides[i][1]))
+				end
 			end
 		end
 	end

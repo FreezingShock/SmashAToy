@@ -96,15 +96,19 @@ local function press(id: string, name: string)
 	walkAway(id)
 end
 Mock.require(Arcade.server:FindFirstChild("World")).furnishAll() -- a free room is bare
--- all six stand in every room, and are built where the player is
+-- the dice and the five gear upgrades stand in every room, and are built where the player is
 local size = 0
-for _, id in Economy.GearOrder do
+for _, id in { "dice", table.unpack(Economy.GearOrder) } do
 	size += 1
 	for i = 1, 6 do
 		check(stand(id, Mock.workspace.Factories["Plot" .. i]).PromptPoint:FindFirstChild("GearBuy"), `{id} stands in room {i}`)
 	end
 	standBy(id)
-	check(#look(id) == voxels(id, 0), `{id} stands in the detailed cubes`)
+	-- the pictures on the dice are too fine for cubes and lie on them as they are
+	local level = stand(id):GetAttribute("Level")
+	local parts = GearInfo.parts(id, level)
+	local lod = MorphLod.of(parts, MorphShow.budget("stand"))
+	check(#look(id) == #lod.voxels + #MorphLod.drawn(parts, lod), `{id} stands in the detailed cubes`)
 	local top = stand(id):GetAttribute("At")
 	for _, part in look(id) do
 		local off = top:PointToObjectSpace(part.Position)
@@ -122,7 +126,7 @@ for _, id in Economy.GearOrder do
 	check(math.abs(math.deg(angle) - 2 * math.deg(math.atan2(6, 3))) < 4, `{id} turns to the player ({math.deg(angle)})`)
 	check(#Flush.find(stand(id).Look:GetDescendants()) == 0, `{id} does not flicker`)
 end
-check(size == 6, "six gear upgrades")
+check(size == 6, "the dice and five gear upgrades")
 
 -- Roblox leaves out what lies wholly outside a billboard, so on every screen the whole card is inside its own (seen
 -- live at 1080p: no keys and no step count)
@@ -173,14 +177,13 @@ do
 		local root = card()
 		local gui, face = root.Parent, root:FindFirstChild("Card")
 		check(gui.ClassName == "BillboardGui" and gui.Adornee == stand(id).PromptPoint, "it faces the camera at its thing, as every prompt does")
-		local hung = lens:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace + eye.RightVector * gui.StudsOffset.X)
+		local hung = lens:WorldToViewportPoint(Mock.billboardAnchor(gui) + eye.RightVector * gui.StudsOffset.X)
 		local size = root.Size
 		local x, y = hung.X + face.Position.X.Offset, hung.Y + face.Position.Y.Offset
 		local edge = x - size.X.Offset / 2 + 4 -- it sways
 		check(edge > Mock.require(Arcade.client:FindFirstChild("Hud")).menuEdge(), `turned {degrees}: the card's left edge is at {edge}`)
-		local across, down = Mock.require(Arcade.client:FindFirstChild("Hud")).purseEdge()
-		local top = y - size.Y.Offset / 2
-		check(edge + size.X.Offset - 8 <= 1280 - across or top >= down - 1, `turned {degrees}: the card's top is at {top}`)
+		local across = Mock.require(Arcade.client:FindFirstChild("Hud")).purseEdge()
+		check(edge + size.X.Offset - 8 <= 1280 - across + 1, `turned {degrees}: the card is under the counts, its right edge at {edge + size.X.Offset - 8}`)
 		local wide, high = Mock.require(Arcade.client:FindFirstChild("Leaderboard")).reach()
 		check(edge + size.X.Offset - 8 <= 1280 - wide or y + size.Y.Offset / 2 <= 720 - high + 1, `turned {degrees}: it stands over the player list`)
 		-- its pointer is on the side its thing is on
@@ -208,18 +211,21 @@ do
 end
 
 -- from afar it is in its few plain parts, and close by in cubes again
-local claw = stand("claw"):GetAttribute("At")
-game.goTo((claw * roblox.CFrame.new(0, 0, 40)).Position)
+local core = stand("core"):GetAttribute("At")
+game.goTo((core * roblox.CFrame.new(0, 0, 40)).Position)
 Mock.step(1)
-check(#look("claw") == #GearInfo.parts("claw", 0), "plain parts from afar")
-standBy("claw")
-check(#look("claw") == voxels("claw", 0), "cubes close by")
+check(#look("core") == #GearInfo.parts("core", 0), "plain parts from afar")
+for kind = 1, #Economy.Drift.cost do
+	check(#GearInfo.parts("dice", GearInfo.diceLevel(kind, 7), true) <= 170, `seven dice of kind {kind} stay light from afar: ` .. #GearInfo.parts("dice", GearInfo.diceLevel(kind, 7), true))
+end
+standBy("core")
+check(#look("core") == voxels("core", 0), "cubes close by")
 -- and in finer ones when the device keeps up
 local Settings = Mock.require(Arcade.client:FindFirstChild("Settings"))
-local coarse, particles = #look("claw"), Settings.get("particles")
+local coarse, particles = #look("core"), Settings.get("particles")
 Settings.set("particles", 1)
 Mock.step(1)
-check(#look("claw") == voxels("claw", 0) and #look("claw") > coarse * 1.5, "finer cubes on a quick device")
+check(#look("core") == voxels("core", 0) and #look("core") > coarse * 1.5, "finer cubes on a quick device")
 Settings.set("particles", particles)
 
 -- one level
@@ -390,8 +396,40 @@ for _, piece in arch do
 	end
 end
 
+-- the player's own dice lie on the Workbench, and the next ones are sold there
+do
+	local drift = Economy.Drift
+	rich(0)
+	walkUp("dice")
+	check(string.find(words(), "YOU ROLL 3 DICE", 1, true) and string.find(words(), "LUCKY OAK", 1, true) and string.find(words(), "FROSTBITE", 1, true), "the card says what you roll and what is next: " .. words())
+	part("Buy").Activated:Fire()
+	Mock.step(0.3)
+	check(data.diceKind == 1 and data.coins == 0, "no coins, no dice")
+	walkAway("dice")
+	rich(drift.cost[2] + drift.slots[1])
+	press("dice", "Buy")
+	Mock.step(0.5)
+	check(data.diceKind == 2 and data.coins == drift.slots[1], "a better kind is bought there")
+	press("dice", "Max")
+	Mock.step(6)
+	check(data.diceCount == 4 and data.coins == 0, "and one more die")
+	check(stand("dice"):GetAttribute("Level") == GearInfo.diceLevel(2, 4), "the stand says so")
+	standBy("dice")
+	Mock.step(4)
+	game.toServer:FireServer("wearDice", 1)
+	Mock.step(1)
+	check(stand("dice"):GetAttribute("Level") == GearInfo.diceLevel(1, 4), "an older kind that is rolled again is what lies there")
+	data.diceKind, data.diceCount, data.diceWorn = #drift.cost, drift.start + #drift.slots, 0
+	rich(1e9)
+	walkUp("dice")
+	check(not part("Buy") and string.find(words(), "best dice", 1, true), "nothing is left to buy at the top: " .. words())
+	walkAway("dice")
+	data.diceKind, data.diceCount = 1, drift.start
+	rich(0)
+end
+
 -- someone else's stand offers no card
-local other = stand("claw", Mock.workspace.Factories[if plot.Name == "Plot1" then "Plot2" else "Plot1"])
+local other = stand("core", Mock.workspace.Factories[if plot.Name == "Plot1" then "Plot2" else "Plot1"])
 prompts.PromptShown:Fire(other.PromptPoint.GearBuy, roblox.Enum.ProximityPromptInputType.Keyboard)
 Mock.step(0.6)
 check(not card(), "only the owner's gear has a card")

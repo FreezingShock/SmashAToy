@@ -91,6 +91,7 @@ local lastState: { [any]: string } = setmetatable({} :: any, { __mode = "k" })
 
 local function prepare(kit: Kit, id: string, shot: FilmShots.Shot)
 	local s = kit.session()
+	s.filming = true -- nothing sells by itself before the shot does
 	local state = FilmShots.States[shot.state]
 	if s.below then
 		kit.press(s, "surface") -- the shot before this one was a rebirth
@@ -267,6 +268,9 @@ local function direct(kit: Kit, ids: { string }, takes: number, from: number)
 	end
 	for _, player in Players:GetPlayers() do
 		show(player, { op = "leave" })
+		if Sessions.all[player] then
+			Sessions.all[player].filming = nil
+		end
 	end
 	say(`done takes={me.done}{if #me.failed > 0 then ` failed={table.concat(me.failed, ",")}` else ""}`)
 	if run == me then

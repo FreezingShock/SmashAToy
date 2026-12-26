@@ -1,5 +1,6 @@
--- Under the bag count, top right: a chip for each kind of Core being carried, and the claw ticket
--- counter with the time to the next one. A ticket a Core drops flies from the player into it.
+-- Under the bag count, top right: the column of play counts (CountRow.luau), the claw tickets first with
+-- the time to the next one; capsules and fuses hang under them (PlayCounter), and under those a chip for
+-- each kind of Core being carried. A ticket a Core drops flies from the player into the tickets.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -10,6 +11,7 @@ local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Anim = require(script.Parent.Anim)
+local CountRow = require(script.Parent.CountRow)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Tag = require(script.Parent.Tag)
@@ -31,6 +33,7 @@ local box: Frame? = nil
 local count: TextLabel? = nil
 local clock: TextLabel? = nil
 local picture: GuiObject? = nil
+local glint: () -> () = function() end
 local row: Frame? = nil
 
 local total, left, stamped = 0, 0, 0
@@ -53,13 +56,11 @@ local function paint()
 	end
 end
 
-local function carrying(): boolean
-	return next(cores) ~= nil
-end
+local fuses = false -- there is a fuses row, so the Cores sit a row lower
 
-local function top(): number
+local function coresTop(): number
 	local at = layout :: HudLayout.Layout
-	return at.ticket.top + (if carrying() then at.cores.height + 4 else 0)
+	return at.cores.top - (if fuses then 0 else at.ticket.height + at.ticket.gap)
 end
 
 local function drawChips()
@@ -96,7 +97,7 @@ local function drawChips()
 			else `x{kind.n}`
 		local spec = Tag.rarity(kind.name)
 		spec.text, spec.icon, spec.pips, spec.sparkle = text, if #kinds <= 3 then "core" else nil, nil, false
-		local chip = Tag.new(frame, spec, if at.compact then 9 else 12, at.cores.height)
+		local chip = Tag.new(frame, spec, 12, at.cores.height)
 		chip.Name = "Core" .. kind.name
 		chip.LayoutOrder = i
 		Tooltip.attach(chip, function()
@@ -105,10 +106,6 @@ local function drawChips()
 	end
 	if grew then
 		Anim.punch(frame, 1.15)
-	end
-	local ticket = box
-	if ticket then
-		ticket.Position = UDim2.new(1, -at.corner.right, 0, top())
 	end
 end
 
@@ -120,32 +117,21 @@ function Tickets.make(parent: Instance, newLayout: HudLayout.Layout, over: Insta
 	end
 	table.clear(flying)
 	drawn = "-"
-	local corner, spot, phone = newLayout.corner, newLayout.ticket, newLayout.compact
+	local corner, spot = newLayout.corner, newLayout.ticket
 
 	row = Ui.clear({ Name = "Cores", AnchorPoint = Vector2.new(1, 0), ZIndex = 4,
-		Position = UDim2.new(1, -corner.right, 0, newLayout.cores.top),
+		Position = UDim2.new(1, -corner.right, 0, coresTop()),
 		Size = UDim2.fromOffset(corner.width, newLayout.cores.height), Parent = parent })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right,
 		VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3), Parent = row })
 
-	local frame = Ui.box({ Name = "Tickets", AnchorPoint = Vector2.new(1, 0), ZIndex = 4,
-		Position = UDim2.new(1, -corner.right, 0, top()), Size = UDim2.fromOffset(spot.width, spot.height),
-		BackgroundColor3 = C.window, Parent = parent }, 9)
-	Ui.rim(frame, C.gold)
-	box = frame
-	local art = spot.height - 6
-	local icon = Icons.new("ticket", art, frame)
-	icon.Position = UDim2.fromOffset(4, 3)
-	picture = icon
-	local number = Ui.text({ Name = "Count", Position = UDim2.fromOffset(art + 8, 0), Size = UDim2.new(0.5, -art / 2, 1, 0),
-		FontFace = Theme.Fonts.value, TextSize = if phone then 17 else 25, TextColor3 = C.gold, TextWrapped = false,
-		TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
-	Theme.outline(number, nil, 0.14)
-	count = number
-	local time = Ui.text({ Name = "Next", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0),
-		Size = UDim2.new(0.4, 0, 1, 0), FontFace = Theme.Fonts.hint, TextSize = if phone then 10 else 14, TextColor3 = C.soft,
-		TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right, Parent = frame })
-	clock = time
+	-- the column: tickets at the top of it, and the other plays below (PlayCounter)
+	local column = Ui.clear({ Name = "Counts", AnchorPoint = Vector2.new(1, 0), ZIndex = 4,
+		Position = UDim2.new(1, -corner.right, 0, spot.top), Size = UDim2.fromOffset(spot.width, spot.height), Parent = parent })
+	box = column
+	local one = CountRow.new(column, "Tickets", "TICKETS", "ticket", Theme.Faces.yellow, spot.width, spot.height)
+	local frame = one.root
+	picture, glint, count, clock = one.picture, one.glint, one.count, one.note
 	Tooltip.attach(frame, function()
 		return Tips.ticket(left - (os.clock() - stamped))
 	end, { side = "left", tap = true })
@@ -153,7 +139,7 @@ function Tickets.make(parent: Instance, newLayout: HudLayout.Layout, over: Insta
 	drawChips()
 end
 
--- the counter itself; the capsules hang on its left (Capsules)
+-- the column of play counts; capsules and fuses hang under the tickets in it (PlayCounter)
 function Tickets.frame(): Frame?
 	return box
 end
@@ -162,10 +148,15 @@ function Tickets.setState(state: any)
 	local before = total
 	total, cores = state.tickets or 0, state.bagCores or {}
 	left, stamped = state.ticketLeft or 0, os.clock()
+	fuses = (state.cannonTier or 0) > 0
+	if row and layout then
+		row.Position = UDim2.new(1, -layout.corner.right, 0, coresTop())
+	end
 	paint()
 	drawChips()
 	if total > before and before > 0 and held() == 0 and picture then
 		Anim.punch(picture, 1.3)
+		glint()
 	end
 end
 
@@ -215,7 +206,8 @@ local function step(dt: number)
 			fly(Vector2.new(at.screen.w / 2, at.screen.h / 2))
 		end
 	end
-	local goal = Vector2.new(at.screen.w - at.corner.right - at.ticket.width + at.ticket.height / 2, top() + at.ticket.height / 2)
+	-- into the picture at the left end of the tickets' row
+	local goal = Vector2.new(at.screen.w - at.corner.right - at.ticket.width + at.ticket.height / 2, at.ticket.top + at.ticket.height / 2)
 	for i = #flying, 1, -1 do
 		local one = flying[i]
 		one.age += dt

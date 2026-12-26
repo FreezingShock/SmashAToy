@@ -5,8 +5,9 @@
 -- Units are design units: the HUD's root is scaled by `factor`, so a length here times `factor`
 -- is real pixels. Top edges count down from the top of the screen, bottom edges up from the bottom.
 --
---   top right      the coin counter with the settings gear beside it, the bag count under it with "+12" beside it
---                  while parts fly in, then boost timers
+--   top right      one column: the coin counter (the settings gear beside it), the bag under it, then claw
+--                  tickets, capsules and fuses on plates of the same width, and the Cores carried. "+12" is left of the bag
+--                  while parts fly in. Left of the column, under the gear: the one-use buys and running boosts
 --   top left       the chat: its bar beside Roblox's own button, new messages down to the menu tray (on a phone
 --                  beside the tray). Open, the tray slides down under it; on a phone it takes the tray's place (Chat.luau)
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
@@ -38,12 +39,12 @@ export type Layout = {
 	corner: { top: number, right: number, width: number, height: number, gear: number, gap: number, bag: number },
 	-- "+12" while parts fly in: level with the bag count and left of it, or under it on a phone
 	gain: { top: number, right: number, width: number, height: number },
-	-- under the bag count: the Cores being carried (only while there are any), then the claw tickets
+	-- under the bag count: a row each for the claw tickets, the capsules and the fuses, `gap` apart and as
+	-- wide as the coins, then the Cores being carried (only while there are any)
 	cores: { top: number, height: number },
-	ticket: { top: number, width: number, height: number },
-	capsule: { gap: number, width: number }, -- the capsules, on the left of the tickets and moving with them
-	-- the running boosts' badges, right-aligned under the coins and bag count; `size` is a badge's ring
-	boost: { top: number, size: number },
+	ticket: { top: number, width: number, height: number, gap: number },
+	-- the one-use buys and running boosts: cards left of those rows, `per` in a column, then a second column
+	boost: { top: number, right: number, width: number, height: number, gap: number, per: number },
 	-- `bar` is the strip along the top, as tall as Roblox's; `news` is where messages show while playing, `open`
 	-- is how far the open chat reaches under the bar. `tuck` is where the menu tray slides to and how small it gets,
 	-- to stay in sight under the open chat; none on a phone, where the chat takes its place
@@ -197,23 +198,31 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	if not compact and w - players.right - players.width < (w + reach) / 2 + 8 then
 		players.bottom = math.max(players.bottom, hintBottom + hintHeight + hintSaving + 8)
 	end
-	-- under the bag meter, and on a phone under the gains that sit there
-	local below = corner.top + corner.height + corner.bag + (if compact then 34 else 14)
-	local cores = { top = below, height = pick(28, 30, 20) }
-	-- `top` is where it sits with no Cores carried; it moves down by the row when there are
-	local ticket = { top = below, width = pick(150, 160, 112), height = pick(42, 46, 26) }
+	-- under the bag meter
+	local below = corner.top + corner.height + 8 + corner.bag + pick(8, 8, 6)
+	-- (a phone's rows are short, so all three end above the road)
+	local ticket = { top = below, width = corner.width, height = pick(40, 42, 24), gap = pick(5, 5, 2) }
+	-- `top` is under three rows; with no fuses yet they sit a row higher
+	local cores = { top = below + 3 * (ticket.height + ticket.gap), height = pick(26, 28, 20) }
 	return {
 		sprint = sprint,
 		players = players,
 		chat = chat,
 		corner = corner,
 		gain = if compact
-			then { top = corner.top + corner.height + corner.bag + 11, right = corner.right + 8, width = corner.width - 8, height = 20 }
+			then { top = corner.top + corner.height + 8, right = corner.right + corner.width + 6, width = 80, height = corner.bag }
 			else { top = corner.top + corner.height + 8, right = corner.right + corner.width + 26, width = 128, height = corner.bag },
 		cores = cores,
 		ticket = ticket,
-		capsule = { gap = pick(8, 8, 5), width = pick(118, 124, 76) },
-		boost = { top = ticket.top + cores.height + 4 + ticket.height + pick(8, 8, 4), size = pick(56, 62, 36) },
+		boost = {
+			top = below,
+			-- (clear of a full player list too, which a tablet holds further in than the coins)
+			right = math.max(corner.right + corner.width + pick(26, 26, 6), if compact then 0 else players.right + players.width + 6),
+			width = pick(150, 160, 90),
+			height = pick(42, 46, 38),
+			gap = pick(4, 4, 3),
+			per = pick(6, 6, 2),
+		},
 		dock = dock,
 		test = { left = dock.left, top = dock.top + dock.height + pick(8, 8, 6), width = math.min(dock.width, (w - bar.maxWidth) / 2 - dock.left), height = pick(58, 62, 40) },
 		kind = kind,

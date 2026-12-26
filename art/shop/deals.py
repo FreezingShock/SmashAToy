@@ -71,4 +71,10 @@ BAG_SQUARE = {'unlimited_bag': ('blue', [
     ('black_hole_bag', 0, .56, .88, 0)])}
 # Sheets after those: append here.
 LATEST_SQUARE = {'roll_anywhere': ('violet', 'roll_anywhere')}
+# since Sell Instantly, on sheet 12: parts fly in, coins fly out, footprints walk up
+LAST_SQUARE = {'sell_instantly': ('violet', [
+    # mirrored about the middle so it sits centred in Roblox's circle: each cube answers a coin of the same visible size
+    ('cube_cyan', -.347, .437, .36, -14), ('cube_orange', -.291, .217, .30, -20), ('cube_pink', -.33, .650, .31, 16),
+    ('sell_stand', 0, .427, .77, 0), ('footprint', -.05, .806, .15, -8), ('footprint', .05, .852, .15, 10),
+    ('coin', .347, .437, .19, 12), ('coin', .291, .217, .16, -14), ('coin', .33, .650, .17, -8)])}
 HOT = 'hot_'  # these get embers in the background instead of confetti

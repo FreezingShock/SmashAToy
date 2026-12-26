@@ -178,7 +178,7 @@ function Builds.stations(data: any): number
 end
 
 -- which thing a gear upgrade is bought at, by its id in Economy.Upgrades
-Builds.Gear = { claw = "bench", magnet = "bench", core = "bench", frenzy = "bench", bag = "bags", buyer = "buyer" } :: { [string]: string }
+Builds.Gear = { dice = "bench", magnet = "bench", core = "bench", frenzy = "bench", bag = "bags", buyer = "buyer" } :: { [string]: string }
 
 -- which thing an object right under the room, or one level further down, belongs to -------------------
 local TOP = {

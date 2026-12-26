@@ -508,7 +508,7 @@ type Pad = {
 	due: number, bought: number?, stood: boolean, sunk: number, lift: number, outline: { BasePart },
 	far: number, up: number, -- studs from the camera; pixels it is moved up, clear of the one in front
 	crowded: boolean, -- there is no room up there
-	wants: boolean, size: number, -- in range and not covered; its scale, the pop aside
+	wants: boolean, size: number, -- in range and not behind a window; its scale, the pop aside
 	pop: number, stage: number, peek: number, -- 0 gone to 1 in; how much it shows; until when a click keeps all of it
 }
 local pads: { [string]: Pad } = {}
@@ -568,8 +568,9 @@ local function rarityOf(id: string, view: Builds.View): string?
 end
 
 -- a click or a tap on a billboard: the server buys it, or it says no and shows why
+-- Roblox itself keeps a press from a billboard where something solid covers it (seen in Studio).
 local function click(pad: Pad)
-	if pad.bought or not pad.view then
+	if pad.bought or not pad.view or not pad.sign then
 		return
 	end
 	if pad.view.state == "ready" or pad.view.state == "free" then
@@ -620,12 +621,16 @@ end
 local function add(thing: Builds.Build, plot: Instance, frame: CFrame, wait: number)
 	local at = frame * CFrame.new(thing.at[1], 0, thing.at[2])
 	local gui = Ui.make("BillboardGui", { Name = "BuildSign", Size = UDim2.fromOffset(BuildSign.Wide, TALL), LightInfluence = 0,
-		MaxDistance = FAR + SPARE + 20, ResetOnSpawn = false, Active = true, ClipsDescendants = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false,
+		MaxDistance = FAR + SPARE + 20, ResetOnSpawn = false, Active = true, StudsOffsetWorldSpace = Vector3.zero, ClipsDescendants = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false,
 		SizeOffset = Vector2.new(0, 0.5) })
 	local button = BuildButton.new(home(), thing.cap)
 	local marks = outline(plot, thing.id, frame)
 	Unbuilt.mark(plot, thing.id, #marks > 0)
-	gui.Adornee = button.model:FindFirstChild("Collar") :: any
+	-- the billboard hangs on a part of its own that stands upright. A world offset is applied along the
+	-- adornee's own axes (seen in Studio), and the button's collar lies on its side: a lift went sideways
+	local hook = Ui.make("Part", { Name = "SignHook", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false,
+		CastShadow = false, Transparency = 1, Size = Vector3.one * 0.2, CFrame = at, Parent = home() }) :: BasePart
+	gui.Adornee = hook
 	playerGui = playerGui or Players.LocalPlayer:WaitForChild("PlayerGui")
 	gui.Parent = playerGui :: Instance
 	local inner = Ui.clear({ Name = "Card", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(BuildSign.Wide, TALL), Parent = gui })
@@ -639,6 +644,10 @@ local function remove(id: string)
 	local pad = pads[id]
 	pads[id] = nil
 	pad.button.destroy()
+	local hook = pad.gui.Adornee
+	if hook then
+		hook:Destroy()
+	end
 	pad.gui:Destroy()
 	if not pad.bought then
 		Unbuilt.mark(pad.plot, id, false) -- a bought one is about to stand there
@@ -751,6 +760,12 @@ local function stepSell(now: number, body: Vector3?)
 	end
 end
 
+-- where its billboard is drawn from: the part it hangs on, not where the button was planned
+local function anchorOf(pad: Pad): Vector3
+	local on = pad.gui.Adornee :: BasePart?
+	return (if on then on.Position else pad.at.Position) + Vector3.new(0, pad.lift, 0)
+end
+
 local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Vector3?, covered: boolean, phone: number, step: number)
 	local age = now - pad.due
 	if age < 0 then
@@ -785,6 +800,10 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 		pad.stood = on
 	end
 	pad.button.pose(pad.at, press, size)
+	local hook, collar = pad.gui.Adornee :: BasePart?, pad.button.model:FindFirstChild("Collar") :: BasePart?
+	if hook and collar then
+		hook.CFrame = CFrame.new(collar.Position) -- the button sinks and grows under it
+	end
 	local view = pad.view
 	if view then
 		pad.button.paint(view.face, if bought or (on and view.state ~= "short") then press else press * 0.5, if view.state == "ready" or view.state == "free" or view.state == "vip" then 1 else 0.3, now)
@@ -819,10 +838,13 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 	local leave = if bought then 1 - smooth((now - bought - T.open - 0.5) / 0.4) else 1
 	-- smaller the farther off, but never too small to read
 	local scale = math.clamp(math.sqrt(REF / math.max(1, far)), SMALLEST, 1) * phone
-	if Hud.nearPad() then
-		-- the toy's health bar is up there: small enough to stay under it
-		local spot = Workspace.CurrentCamera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
-		local room = spot.Y - Hud.barBottom() - 6
+	-- the toy's health bar is up there, and the guide card or road down there: small enough to fit between
+	local camera = Workspace.CurrentCamera
+	local spot = camera:WorldToViewportPoint(anchorOf(pad))
+	local floor, halfHud = Hud.floor()
+	local lifted = spot.Y > floor and math.abs(spot.X - camera.ViewportSize.X / 2) < halfHud + BuildSign.Wide * scale / 2
+	if Hud.nearPad() or lifted then
+		local room = (if lifted then floor else spot.Y) - (if Hud.nearPad() then Hud.barBottom() else 0) - 14
 		scale = math.max(math.min(scale, room / sign.height), scale * 0.5)
 	end
 	pad.size = scale
@@ -831,6 +853,20 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 	pad.scale.Scale = math.max(0.01, scale * popped * leave * pulse)
 	pad.lift += ((if off < NEAR then 5 else 1.7) - pad.lift) * 0.15
 	pad.gui.StudsOffsetWorldSpace = Vector3.new(0, pad.lift, 0)
+end
+
+-- where the billboards are on screen, as of this frame
+type Box = { left: number, right: number, top: number, foot: number }
+local onScreen: { Box } = {}
+
+-- whether a box on screen would lie over a billboard: your own name plate steps aside then (PlayerPlates)
+function BuildButtons.overlaps(left: number, right: number, top: number, foot: number): boolean
+	for _, one in onScreen do
+		if left < one.right and right > one.left and top < one.foot and foot > one.top then
+			return true
+		end
+	end
+	return false
 end
 
 -- One button can stand behind another. The billboard of the nearer one stays where it is, and the other
@@ -847,15 +883,22 @@ local function stack()
 		return a.far < b.far
 	end)
 	local ceiling = if Hud.nearPad() then Hud.barBottom() else 0
-	local taken: { { left: number, right: number, top: number, foot: number } } = {}
+	-- a billboard is drawn under the screen's own buttons, so it keeps over the hotbar and guide card
+	local floor, halfHud = Hud.floor()
+	local view = camera.ViewportSize
+	local taken: { Box } = {}
 	for _, pad in order do
-		local spot = camera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
+		local spot = camera:WorldToViewportPoint(anchorOf(pad))
 		if spot.Z <= 0 then
 			continue
 		end
 		local size = pad.size
 		local half, tall = BuildSign.Wide * size / 2 + 4, (pad.sign :: BuildSign.Sign).height * size + 6
 		local foot = spot.Y
+		-- (also with its foot off the bottom, as long as any of it would be on the screen)
+		if foot > floor and foot - tall < view.Y and math.abs(spot.X - view.X / 2) < halfHud + half then
+			foot = math.min(foot, math.max(floor, ceiling + tall + 8))
+		end
 		for _ = 1, #taken do -- moved clear of one, it may touch the next
 			for _, one in taken do
 				if spot.X - half < one.right and spot.X + half > one.left and foot > one.top and foot - tall < one.foot then
@@ -872,6 +915,7 @@ local function stack()
 		pad.up += (spot.Y - foot - pad.up) * 0.2
 		pad.gui.SizeOffset = Vector2.new(0, 0.5 + pad.up / TALL)
 	end
+	onScreen = taken
 end
 
 -- a room's list grew while this screen watched
@@ -981,6 +1025,7 @@ function BuildButtons.update()
 		end
 	end
 	if next(pads) == nil and not sellBy then
+		table.clear(onScreen)
 		return
 	end
 	local character = Players.LocalPlayer.Character

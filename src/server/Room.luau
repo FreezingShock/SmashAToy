@@ -6,6 +6,7 @@ local ArcadeStages = require(Shared.ArcadeStages)
 local Builds = require(Shared.Builds)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local GearInfo = require(Shared.GearInfo)
 local Rules = require(Shared.Rules)
 
 local Server = script.Parent
@@ -55,7 +56,10 @@ function Room.refresh(session: Session)
 	World.setStage(session.plot, Rules.storeStage(data, Config.StoreStages), Builds.has(data, "trim"), Builds.has(data, "arch"), Builds.has(data, "stand"))
 	Statues.gild(session.plot.index, Builds.has(data, "stand"))
 	Room.tellBuilt(session)
-	GearStands.refresh(session.plot.model, session.data.upgrades)
+	local levels: { [string]: number } = table.clone(session.data.upgrades :: any)
+	local set = Rules.diceSet(session.data)
+	levels.dice = GearInfo.diceLevel(set.worn, set.count)
+	GearStands.refresh(session.plot.model, levels)
 end
 
 -- marks the cabinets with the charms found and the toys the player has won, each in its best trait and size

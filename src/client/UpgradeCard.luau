@@ -14,6 +14,8 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Drop = require(Shared:WaitForChild("Drop"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Claw = require(Shared:WaitForChild("Claw"))
+local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local Pool = require(Shared:WaitForChild("Pool"))
 local PromptStyles = require(Shared:WaitForChild("PromptStyles"))
@@ -156,6 +158,10 @@ local function gains(id: string, stop: any, tier: number, stage: number): { Row 
 	if now ~= after then
 		table.insert(rows, { name = "Toys pay", now = now, next = after, unit = "coins" })
 	end
+	if id == "claw" then
+		-- how far off a toy's middle still counts toward Clean and Mint
+		table.insert(rows, { name = "Center spot", now = string.format("x%.2f", Claw.reachOf(Economy, tier, stage)), next = string.format("x%.2f", Claw.reachOf(Economy, stop.tier, stop.stage)) })
+	end
 	if id == "drop" then
 		table.insert(rows, { name = "Gold pegs", now = tostring(Drop.litPegs(Economy, stage)), next = tostring(Drop.litPegs(Economy, stop.stage)) })
 	end
@@ -256,8 +262,45 @@ local function gearFacts(id: string): Facts?
 	return facts
 end
 
+-- the dice stand: E buys the next kind, R one more die
+local function diceFacts(): Facts
+	local set = Rules.diceSet(state)
+	local kind = DiceKinds.get(set.worn)
+	local function rgb(of: any): Color3
+		return Color3.fromRGB(of.color[1], of.color[2], of.color[3]):Lerp(C.text, 0.15)
+	end
+	local function press(what: string, label: string, message: string): Press?
+		local price = Rules.diceCost(state, Economy, what)
+		return if price then { label = label, price = price, ready = state.coins >= price, act = function()
+			send(message)
+		end } else nil
+	end
+	local better, more = press("kind", "BETTER DICE", "buyDice"), press("slot", "ONE MORE DIE", "buyDie")
+	local after = table.clone(set)
+	if better then
+		after.kind += 1
+	elseif more then
+		after.count += 1
+	end
+	local following = if better then DiceKinds.get(set.kind + 1) else nil
+	return {
+		title = `YOU ROLL {set.count} DICE`,
+		icon = GearInfo.List.dice.icon,
+		rim = rgb(kind),
+		now = { tag = "tier", text = string.upper(kind.name), color = rgb(kind) },
+		after = if following then { tag = "tier", text = string.upper(following.name), color = rgb(following) } else nil,
+		rows = Upgrades.diceRows(set, after),
+		at = set.kind, steps = #DiceKinds.List,
+		buy = better or more, max = if better then more else nil,
+		note = if better or more then nil else "The best dice there are!",
+	}
+end
+
 local function facts(id: string): Facts?
 	local gear = string.match(id, "^gear:(.+)$")
+	if gear == "dice" then
+		return diceFacts()
+	end
 	return if gear then gearFacts(gear) else machineFacts(id)
 end
 
@@ -623,9 +666,9 @@ local function place(card: Card, dt: number)
 	local seen = on(aim + right * (card.reach * card.turned))
 	if seen then
 		local free = seen.X + x
-		local kept = math.clamp(free, least + half, math.max(least + half, most - half))
-		local across, down = Hud.purseEdge()
-		local top = if kept + half > screen.X - across then down + 5 else EDGE -- it bobs
+		-- left of the counts and the boost cards, not under them
+		local kept = math.clamp(free, least + half, math.max(least + half, math.min(most, screen.X - Hud.purseEdge()) - half))
+		local top = EDGE -- it bobs
 		x += kept - free
 		-- over the hotbar, and over the player list, which folds to its header when the card needs its place
 		local bottom = screen.Y - 100

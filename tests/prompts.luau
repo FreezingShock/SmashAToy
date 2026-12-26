@@ -226,9 +226,49 @@ do
 		end
 		return found
 	end
+	-- the sign from across the room: the card itself, folded up to its header
+	local out = point.Parent:GetAttribute("Origin"):VectorToWorldSpace(V.new(0, 0, 1))
+	Mock.workspace.CurrentCamera.CFrame = CF.lookAt(point.Position + out * 20 + V.new(0, 4, 0), point.Position)
+	local function sign(words: string?, tag: string?, stays: boolean?)
+		for _, prompt in { sell } do
+			prompt:SetAttribute("PromptSign", words)
+			prompt:SetAttribute("PromptSignTag", tag)
+			prompt:SetAttribute("PromptSignStays", stays)
+		end
+	end
+	local function to(studs: number)
+		rootPart.CFrame = CF.new(point.Position + out * studs)
+		Mock.step(1)
+	end
+	sign("SELL INSTANTLY!", "7 LEFT", true)
+	to(44)
+	check(#cards() == 1 and cards()[1].Card.Visible and not cards()[1].Beacon.Visible, "a sign, not a beacon")
+	local folded = cards()[1].Card
+	local far = folded.Size
+	check(folded.Heading.Title.Text == "SELL INSTANTLY!" and not folded.Heading.Plate.Visible, "from afar only what it does")
+	check(not folded.Face.Visible and not folded.Face2.Visible and not folded.KeyCap.Visible and not folded.Tap1.Visible, "and no buttons")
+	to(20)
+	check(folded.Size.X.Offset > far.X.Offset and folded.Size.Y.Offset == far.Y.Offset and folded.Heading.Plate.Visible, "closer, how many are left")
+	service.PromptShown:Fire(sell, roblox.Enum.ProximityPromptInputType.Keyboard)
+	service.PromptShown:Fire(talk, roblox.Enum.ProximityPromptInputType.Keyboard)
+	local last, grew = folded.Size.Y.Offset, true
+	for _ = 1, 40 do
+		Mock.step(1 / 60, 1 / 60)
+		grew = grew and folded.Size.Y.Offset >= last and folded.Visible
+		last = folded.Size.Y.Offset
+	end
+	check(grew and last > far.Y.Offset * 2 and cards()[1].Card == folded, "the same card unrolls, never away and back")
+	check(folded.Heading.Title.Text == "SELL INSTANTLY!" and folded.Face.Visible and folded.Face2.Visible and folded.KeyCap2.Visible, "its words stay over the buttons")
+	service.PromptHidden:Fire(talk)
+	service.PromptHidden:Fire(sell)
+	Mock.step(1)
+	check(folded.Size.Y.Offset == far.Y.Offset and not folded.Face.Visible, "and rolls up again")
+	-- nothing instant left: it promises nothing, and opens as Penny's card
+	sign("SELL", nil, false)
 	rootPart.CFrame = CF.new(point.Position + V.new(0, 0, 5))
 	Mock.step(0.5)
-	check(#cards() == 1, "one beacon for the two")
+	check(#cards() == 1, "one sign for the two")
+	check(cards()[1].Card.Heading.Title.Text == "SELL" and not cards()[1].Card.Heading.Plate.Visible, "plain SELL")
 	service.PromptShown:Fire(sell, roblox.Enum.ProximityPromptInputType.Keyboard)
 	service.PromptShown:Fire(talk, roblox.Enum.ProximityPromptInputType.Keyboard)
 	Mock.step(0.8)

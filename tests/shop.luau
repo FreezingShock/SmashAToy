@@ -695,6 +695,31 @@ do
 	Prices.of, Prices.before = of, before
 end
 
+-- on a phone every section button shows: none hides under ITEMS's bag card (TICKETS did)
+do
+	for _, name in { "Inventory", "Upgrades" } do
+		local page = Mock.Instance.new("Frame")
+		local shut = { close = nothing, send = nothing }
+		local module = Mock.require(client:FindFirstChild(name))
+		if name == "Inventory" then
+			module.new(page, true, shut)
+		else
+			module.panel(page, true, shut)
+		end
+		local rail = page:FindFirstChild("Sections", true)
+		local tall, buttons = 0, 0
+		for _, child in rail:GetChildren() do
+			if child:IsA("GuiButton") then
+				tall, buttons = tall + child.Size.Y.Offset, buttons + 1
+			end
+		end
+		tall += (buttons - 1) * rail:FindFirstChildOfClass("UIListLayout").Padding.Offset
+		-- the list's own padding takes 8 at each end
+		local room = rail.Parent.Size.Y.Offset + rail.Size.Y.Offset - 16
+		check(tall <= room, `{name}'s {buttons} sections fit a phone: {tall} in {room}`)
+	end
+end
+
 -- while nothing is on sale the shop says so once, and no card has a dead button
 do
 	local closed = table.clone(state())
@@ -716,6 +741,10 @@ do
 		check(sign.Visible and cards >= 2, section .. " looks finished while the shop is closed")
 	end
 end
+
+-- a window's header has little room beside its tabs: long counts are said short, the hover card has them whole
+local Ui = Mock.require(client:FindFirstChild("Ui"))
+check(Ui.shortCoins(99999) == "99,999" and Ui.shortCoins(85340169) == "85.3M" and Ui.shortCoins(988698383445) == "988.6B", "header coin counts")
 
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)

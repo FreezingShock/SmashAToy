@@ -1,5 +1,5 @@
 -- lune run tests/boosts            (from the game folder)
--- The boost rings: what a full ring is, the shared ring, the badges and their details.
+-- The boost and one-use cards: what a full bar is, the times, the names and the order they stack in.
 local process = require("@lune/process")
 local fs = require("@lune/fs")
 local Mock = require("./mock")
@@ -57,14 +57,19 @@ end
 ring.set(0)
 check(lit(ring.root) == 0, "no time, no ring")
 
--- the badges ----------------------------------------------------------------------------
+-- the cards ------------------------------------------------------------------------------
 local Boosts = Mock.require(client:FindFirstChild("Boosts"))
 check(Boosts.short(41) == "41s" and Boosts.short(23 * 60) == "23m" and Boosts.short(5400) == "1h 30m", "short times")
 check(Boosts.short(14 * 3600 + 13 * 60) == "14h", "many hours drop the minutes")
 check(Boosts.short(7200) == "2h", "whole hours drop the minutes")
 
 local holder = Mock.Instance.new("Frame")
-local row = Boosts.new(holder, 56, false)
+local HudLayout = load("HudLayout")
+local spot = HudLayout.get(1280, 720, false).boost
+local used = nil
+local row = Boosts.new(holder, spot, false, function(id: string)
+	used = id
+end)
 local function named(name: string): any
 	for _, d in holder:GetDescendants() do
 		if d.Name == name then
@@ -74,13 +79,42 @@ local function named(name: string): any
 	return nil
 end
 local store = { boosts = { power = 900, luck = 1 }, full = { power = 1800, luck = 1800 } }
+local function bar(id: string): number
+	return named("Boost_" .. id):FindFirstChild("Fill", true).Size.X.Scale
+end
+local function said(name: string): string
+	return named(name):FindFirstChild("Left", true).Text
+end
 row.sync({ store = store })
-check(named("Boost_power").Visible and not named("Boost_double").Visible, "only running boosts have a badge")
-check(math.abs(lit(named("Boost_power")) - all / 2) <= 2, "the badge's ring is the time left of the whole")
+check(named("Boost_power").Visible and not named("Boost_double").Visible, "only running boosts have a card")
+check(math.abs(bar("power") - 0.5) < 0.01, "the card's bar is the time left of the whole")
+check(said("Boost_power") == "15m left", "and it says the time left: " .. said("Boost_power"))
+check(named("Boost_power"):FindFirstChild("CardName", true).Text == "2x POWER", "and what it does")
+
+-- the one-use buys stack first, then the boosts, and a full column starts another to its left
+store = { boosts = { power = 900, double = 900, luck = 900 }, charges = { nuke = 2, frenzy = 1, confetti = 1 } }
+row.sync({ store = store })
+check(said("Use_nuke") == "USE x2" and said("Use_frenzy") == "USE", "a button says how many are left")
+named("Use_nuke").Activated:Fire()
+check(used == "nuke", "pressing the whole card uses it")
+local y = -1
+for _, name in { "Use_nuke", "Use_frenzy", "Use_confetti", "Boost_double", "Boost_power", "Boost_luck" } do
+	local at = named(name).Position
+	check(at.X.Offset == 0 and at.Y.Offset > y, name .. " is out of order")
+	y = at.Y.Offset
+end
+local phone = Mock.Instance.new("Frame")
+local small = HudLayout.get(844, 390, true).boost
+local two = Boosts.new(phone, small, true)
+two.sync({ store = store })
+local first = phone:FindFirstChild("Use_confetti", true)
+check(first.Position.X.Offset == -(small.width + small.gap) and first.Position.Y.Offset == 0, "a third card starts a second column on a phone")
+store = { boosts = { power = 900, luck = 1 }, full = { power = 1800, luck = 1800 } }
+row.sync({ store = store })
 -- it counts down between states, and painting the same state again does not start over
 Mock.step(1.1)
 row.sync({ store = store })
-check(not named("Boost_luck").Visible, "a boost that ran out loses its badge without a new state")
+check(not named("Boost_luck").Visible, "a boost that ran out loses its card without a new state")
 
 print(`tests/boosts: {passed} checks passed`)
 process.exit(0)

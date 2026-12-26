@@ -28,7 +28,7 @@ function saves.edit(userId: number, change: (any) -> ())
 	saves.put(userId, record)
 end
 
--- Saves as the live build (version 2) wrote them. Version 3 cannot be rolled back, so each has to come
+-- Saves as version 2 wrote them. Later versions cannot be rolled back, so each has to come
 -- through the step once, be kept, and read back the same.
 local VERSION_2 = {
 	new = { version = 2, coins = 50, tier = 1, clawStage = 1, tickets = 3, toolLevels = { hammer = 4 },
@@ -49,8 +49,8 @@ local VERSION_2 = {
 	owed = { version = 2, coins = 900, earned = 2400, run = 2400, rebirths = 0, tier = 2, clawStage = 1, paidCoins = 750,
 		receipts = { "bought-1" }, gifting = { coins_1 = { to = 7, name = "Ana", paid = true } } },
 }
--- what each holds in coins once loaded: coins, paid ones
-local VERSION_2_COINS = { new = { 500, 0 }, middle = { 412300, 0 }, reborn = { 27500000, 0 },
+-- what each holds in coins once loaded: coins (six levels of claw gear come back), paid ones
+local VERSION_2_COINS = { new = { 500, 0 }, middle = { 412300 + 41500, 0 }, reborn = { 27500000, 0 },
 	paid = { 66000 * 10 + 60000 * 25, 60000 * 35 }, owed = { 900 * 10 + 750 * 28, 750 * 38 } }
 
 local function same(a: any, b: any): boolean
@@ -77,7 +77,7 @@ function saves.fromVersion2(check, Rules, Economy)
 	end
 	for name, old in VERSION_2 do
 		local first = Rules.load(keep(old), Economy)
-		check(first and first.version == 3, `version 2, {name}: loads`)
+		check(first and first.version == Rules.VERSION, `version 2, {name}: loads`)
 		local want = VERSION_2_COINS[name]
 		check(first.coins == want[1] and first.paidCoins == want[2], `version 2, {name}: {first.coins} coins, {first.paidCoins} bought`)
 		local second = Rules.load(keep(first), Economy)

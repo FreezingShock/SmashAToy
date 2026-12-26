@@ -343,6 +343,10 @@ local function addPlayer(player: Player)
 	if saves.test then
 		toast(player, `Test save "{saves.test}". Your Studio save is untouched.`, "warn", { kind = "save" })
 	end
+	if session.data.gearBack > 0 then
+		toast(player, "Dice polish is gone and your dice hold all the luck. Its coins are back:", "good", { kind = "prize", amount = session.data.gearBack })
+		session.data.gearBack = 0
+	end
 	if not session.canSave then
 		toast(player, "Saving is off here, so progress will reset when you leave.", "warn", { kind = "save" })
 	end
