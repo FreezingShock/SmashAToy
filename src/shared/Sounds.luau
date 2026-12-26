@@ -143,6 +143,9 @@ Sounds.Trip = {
 Sounds.Groups = {
 	{ id = "smash", name = "SMASHING", icon = "hammer", list = {
 		{ id = "swing", name = "Tool swing", about = "Hammer, bat and nunchucks cutting the air", old = {}, volume = 0.45 },
+		{ id = "swing_light", name = "Nunchucks swing", about = "Quicker and lighter than the hammer's", old = {}, volume = 0.45 },
+		{ id = "punch_air", name = "Punch thrown", about = "A puff of air before the hit", old = {}, volume = 0.3 },
+		{ id = "weapon_out", name = "Weapon taken out", about = "A knock of its handle", old = {}, volume = 0.4 },
 		{ id = "hit_hammer", name = "Hammer hit", about = "The hammer lands on a toy", old = { { "smash", 0.65 } }, volume = 1, under = { 0.6, 0.6 } },
 		{ id = "hit_fists", name = "Punch", about = "Knuckles on a toy", old = { { "smash", 1.2 } }, volume = 0.75, under = { 0.7, 0.45 } },
 		{ id = "fist_slam", name = "Double fist slam", about = "The punching combo's last blow", old = { { "smash", 0.4 } }, volume = 1, under = { 0.65, 0.55 } },
@@ -151,6 +154,9 @@ Sounds.Groups = {
 		{ id = "hit_drill", name = "Drill bite", about = "Each bite while you hold it", old = { { "smash", 0.65 } }, volume = 0.6 },
 		{ id = "hit_saw", name = "Saw bite", about = "Each slice while you hold it", old = { { "smash", 0.65 } }, volume = 0.55 },
 		{ id = "hit_toy", name = "Toy breaks", about = "Blocks come off after a bat or a shot", old = { { "smash", 0.65 } }, volume = 0.9, under = { 0.7, 0.45 } },
+		{ id = "break_metal", name = "Metal breaks", about = "A chunk of a metal toy comes off", old = {}, volume = 0.9 },
+		{ id = "break_glass", name = "Glass breaks", about = "A chunk of a glass toy comes off", old = {}, volume = 0.9 },
+		{ id = "break_rubber", name = "Rubber breaks", about = "A chunk of a rubber toy comes off", old = {}, volume = 0.9 },
 		{ id = "squeak", name = "Scared squeak", about = "The toy squeaks when hit, higher as it breaks", old = { { "ping", 1.9 } }, volume = 0.4 },
 		{ id = "pickup", name = "Pick up a part", about = "A loose part goes in the bag", old = { { "pickup", 1.8 } }, volume = 0.4 },
 		{ id = "core", name = "Core drops", about = "The toy is finished and its Core pops out", old = { { "ping", 0.7 } }, volume = 0.8 },
