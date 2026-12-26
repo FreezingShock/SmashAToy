@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Machines = require(Shared:WaitForChild("Models"):WaitForChild("CannonMachines"))
 local Cannon = require(Shared:WaitForChild("Cannon"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
@@ -26,6 +27,10 @@ local KIND: OddsWindow.Kind = {
 	dry = "cannon",
 	level = function(state)
 		return state.cannonTier, state.cannonStage
+	end,
+	made = Machines,
+	cost = function()
+		return { value = "1 FUSE", icon = "fuse" }
 	end,
 	after = function(state)
 		return Cannon.upgradePath(state, Economy)[1]

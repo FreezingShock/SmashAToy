@@ -105,7 +105,8 @@ for _, file in { "ClawMenu", "DropMenu", "CannonMenu" } do
 		return Mock.require(Arcade.client:FindFirstChild("OddsWindow")).about(percent)
 	end
 	local now, after = Pool.odds(Economy, 3, 1, { luck = true }), Pool.odds(Economy, 3, 2, { luck = true })
-	check(words(screen)[`{short(now[5])} > {short(after[5])}`], `{file}: the next upgrade is counted with the potion`)
+	local row = screen:FindFirstChild("Change_" .. state.tiers[5].rarity, true)
+	check(row.Now.Text == short(now[5]) and row.After.Text == short(after[5]), `{file}: the next upgrade is counted with the potion`)
 	-- the Lucky Play's own list
 	for _, line in Odds.rarities(3, 1, true, true) do
 		check(words(screen)[Odds.text(line.percent)] and words(screen)[oneIn(line.percent)], `{file}: the Lucky Play's {line.name} is counted with the potion`)

@@ -231,7 +231,12 @@ for i, info in Economy.Beyond do
 	state.beyond[i] = { rarity = info.rarity, value = info.value, rebirths = info.rebirths, toys = names }
 end
 local odds = table.clone(state)
-odds.dropTier, odds.dropStage, odds.cannonTier, odds.cannonStage = state.tier, 1, state.tier, 1
+odds.dropTier, odds.dropStage, odds.cannonTier, odds.cannonStage = state.tier, 1, 5, 2
+odds.tiers = table.clone(state.tiers)
+odds.tiers[state.tier] = table.clone(state.tiers[state.tier])
+odds.tiers[state.tier].stage = state.clawStage
+local late = table.clone(odds) -- the cannon stays behind the claw
+late.tier = 7
 odds.capsules, odds.capsuleToys, odds.fuses = state.capsules or 3, state.capsuleToys or 4, state.fuses or 0
 -- a Divine machine, with the rarities past Divine in its list
 local top = table.clone(state)
@@ -261,7 +266,7 @@ for name, file in { odds = "ClawMenu", ["odds-drop"] = "DropMenu", ["odds-cannon
 	for part, share in { [""] = 0, ["-mid"] = 0.45, ["-low"] = 0.75, ["-end"] = 1 } do
 		shoot(name .. part, function(root, compact)
 			local panel = screen(file).panel(root, compact, actions)
-			panel.draw(odds)
+			panel.draw(if name == "odds-cannon" then late else odds)
 			Mock.step(1)
 			scrolled(root, share)
 			Mock.step(1)
@@ -273,7 +278,7 @@ for name, file in { odds = "ClawMenu", ["odds-drop"] = "DropMenu", ["odds-cannon
 		for part, share in { [""] = 0, ["-mid"] = 0.45, ["-end"] = 1 } do
 			shoot(`{name}-{page}{part}`, function(root, compact)
 				local panel = screen(file).panel(root, compact, actions)
-				panel.draw(odds)
+				panel.draw(if name == "odds-cannon" then late else odds)
 				root:FindFirstChild("Tab_" .. page, true).Activated:Fire()
 				Mock.step(1)
 				scrolled(root, share)
@@ -284,7 +289,7 @@ for name, file in { odds = "ClawMenu", ["odds-drop"] = "DropMenu", ["odds-cannon
 	end
 	shoot(name .. "-toy", function(root, compact)
 		local panel = screen(file).panel(root, compact, actions)
-		panel.draw(odds)
+		panel.draw(if name == "odds-cannon" then late else odds)
 		Mock.step(1)
 		for _, d in root:GetDescendants() do
 			if d.ClassName == "TextButton" and string.sub(d.Name, 1, 6) == "Entry_" then

@@ -36,7 +36,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 - With the Toy Line built a win goes to the line, never straight to the pad.
 - Take a quiet screen to a step (`onDrift`, `onRolls`).
 - PLAY starts a free or ticket play, else opens ODDS (`Hud.playMachine`): a paid play needs its chances first.
-- ODDS has three pages (Nate): RARITIES (all first, adding up to 100%), TRAITS with sizes, DICE.
+- ODDS has three pages (Nate): RARITIES (all first, adding up to 100%), TRAITS, DICE.
 - Set phase "done" before `Reveal.show`: a press mid-count starts a second one.
 
 ## Gaps
@@ -73,7 +73,8 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 | `src/client/ClawCard.luau` | The picked toy's card at the left |
 | `src/client/ClawOdds.luau` | The dice panel, the plate over every toy, the star specials |
 | `src/client/ClawMenu.luau` | The claw's ODDS window |
-| `src/client/OddsWindow.luau` | The ODDS window of all three machines |
+| `src/client/OddsWindow.luau` | Every ODDS window |
+| `src/client/MachineShow.luau` | Your machine, in it |
 | `src/client/ClawPath.luau` | SEE EVERY STEP: the whole path, and each machine's rules |
 | `src/client/Reveal.luau` | The reveal scene |
 | `src/client/ContinuePanel.luau` | "To continue" at the bottom of every reveal |

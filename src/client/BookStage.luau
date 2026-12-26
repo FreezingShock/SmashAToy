@@ -35,10 +35,10 @@ local SPIN, REST = 0.6, 2
 local UNFOUND = Color3.fromRGB(92, 84, 134)
 local START = math.rad(24)
 
-function BookStage.new(parent: Instance, position: UDim2, width: number, height: number, onStep: (number) -> ()): Stage
+function BookStage.new(parent: Instance, position: UDim2, width: number, height: number, onStep: ((number) -> ())?): Stage
 	local root = Ui.clear({ Name = "Stage", Position = position, Size = UDim2.fromOffset(width, height), Parent = parent })
 	-- a little under the stage's height, so a tall thing stops short of the frame above
-	local side = math.min(height - 12, width - 56)
+	local side = math.min(height - 12, width - (if onStep then 56 else 8))
 	local rays: any = nil
 	if Art.ready("burst") then
 		rays = Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.45, 0),
@@ -109,12 +109,13 @@ function BookStage.new(parent: Instance, position: UDim2, width: number, height:
 		end
 	end)
 
-	for _, way in { -1, 1 } do
+	-- nothing to step through: no arrows
+	for _, way in if onStep then { -1, 1 } else {} do
 		local size = if height > 150 then 38 else 30
 		local arrow = Ui.button({ parent = root, face = "violet", text = if way < 0 then "<" else ">", glow = false,
 			size = UDim2.fromOffset(size, size), anchor = Vector2.new(if way < 0 then 0 else 1, 0.5),
 			position = UDim2.new(if way < 0 then 0 else 1, 0, 0.5, 0), textSize = size - 12 }, function()
-			onStep(way)
+			(onStep :: (number) -> ())(way)
 		end)
 		arrow.root.Name = if way < 0 then "Before" else "After"
 		arrow.root.ZIndex = 7
