@@ -3,7 +3,7 @@
 Bodies are quieter and higher than the first hammer's, which Nate found a bit deep.
 """
 import numpy as np
-from make import SR, TAU, mix, secs, swept
+from make import SR, TAU, band, mix, secs, swept
 from polish import Polish, rise
 
 
@@ -101,6 +101,50 @@ RECIPES = {
         (-12, 0, k.low(190, 130, 0.2, 10)),
         (-15, 0.004, k.grain(300, 1300, 0.1, 12)),
     ], (-13, 0.3, 2200), core=rubber, style="B", trim=1.4),
+    # thrown, dropped and called down
+    "dynamite_throw": Polish(14, (2600, 4), lambda k: [(-12, 0, rise(k.grain(220, 560, 0.3, 80), 80)), (-16, 0.05, k.crumbs(2, 0.02, 0.2, 480, 800))], (-13, 0.3, 2200), takes=1),
+    "dynamite_stick": Polish(6, (3000, 5), lambda k: [(-12, 0, k.low(300, 190, 0.16, 9)), (-14, 0.01, mix(k.grain(400, 1800, 0.1, 10), k.crumbs(2, 0.04, 0.12, 500, 900) * 0.7))], (-13, 0.28, 2600), takes=1),
+    "dynamite_fuse": Polish(6, (3000, 6), lambda k: [(-15, 0, rise(k.grain(900, 2600, 0.75, 120), 120)), (-14, 0.02, k.low(500, 498, 0.5, 60))], (-14, 0.3, 3000), takes=1, trim=-1,
+                            core=lambda s: mix(band(s.noise(int(SR * 0.7)), 3500, 9000) * 0.12, *[(0.75 * (1 - (1 - i / 7) ** 1.6), rise(s.note(1000 * (1 + i * 0.09), 0.05), 4), 0.8) for i in range(7)])),
+    "anvil_call": Polish(6, (3200, 4), lambda k: [(-11, 0, k.low(165, 165, 0.35, 14)), (-16, 0.02, k.pad([330, 495], 0.5, 80))], (-13, 0.5, 2800), takes=1),
+    "anvil_fall": Polish(7, (2800, 5), lambda k: [(-14, 0.05, rise(k.grain(300, 1100, 0.55, 200), 200))], (-13, 0.35, 2800), takes=1, trim=-0.5),
+    "anvil_land": Polish(6, (2800, 5), lambda k: [(-13, 0, k.low(190, 110, 0.35, 11)), (-14, 0.02, mix(k.grain(300, 1700, 0.35, 20), k.crumbs(5, 0.08, 0.45, 420, 950))), (-17, 0.01, k.shine(830, 0.9, 20))], (-12, 0.8, 2600), takes=2, bass=2, trim=0.6),
+    "zapper_charge": Polish(12, (2600, 5), lambda k: [(-13, 0, rise(k.grain(260, 900, 0.36, 120), 120))], (-13, 0.3, 2600), takes=1),
+    "zapper_strike": Polish(6, (2400, 7), lambda k: [(-12, 0, k.low(210, 125, 0.3, 10)), (-14, 0.03, k.grain(400, 1800, 0.35, 24))], (-12, 0.55, 2600), takes=2, trim=-0.6),
+    "zapper_crawl": Polish(5, (2200, 7), lambda k: [(-14, 0, k.low(520, 380, 0.08, 7))], (-14, 0.22, 2600), trim=-1.5),
+    "chompers_wind": Polish(5, (3000, 5), lambda k: [(-14, 0, k.low(225, 225, 0.32, 30)), (-15, 0.02, k.crumbs(4, 0.02, 0.28, 600, 1100))], (-14, 0.24, 2800), takes=1, trim=-0.8),
+    "chompers_bite": Polish(6, (2800, 5), lambda k: [(-12, 0, k.low(260, 180, 0.14, 9)), (-15, 0.07, k.crumbs(2, 0.0, 0.08, 520, 950))], (-14, 0.24, 2800), trim=-0.8,
+                            core=lambda s: mix(rise(s.hit(0.2, 1, 0.06), 4), (0.07, rise(s.hit(0.3, 0.7, 0.08), 5)))),
+    "disc_throw": Polish(14, (2600, 5), lambda k: [(-12, 0, rise(k.grain(300, 800, 0.34, 90), 90))], (-13, 0.3, 2600), takes=2),
+    "disc_cut": Polish(5, (2800, 5), lambda k: [(-12, 0, k.low(450, 330, 0.1, 8)), (-15, 0.01, k.grain(600, 2200, 0.08, 9))], (-14, 0.22, 2800), trim=-1),
+    "disc_catch": Polish(6, (2800, 6), lambda k: [(-11, 0, k.low(325, 240, 0.14, 9)), (-16, 0.01, k.shine(650, 0.18))], (-13, 0.28, 2800), takes=2),
+    "rocket_launch": Polish(9, (2400, 6), lambda k: [(-12, 0, k.low(200, 120, 0.4, 14)), (-13, 0.08, rise(k.grain(260, 1100, 0.75, 160), 160))], (-12, 0.6, 2400), takes=1, trim=-0.4),
+    "blackhole_throw": Polish(12, (2200, 6), lambda k: [(-12, 0, k.low(350, 131, 0.36, 24)), (-15, 0.04, k.grain(240, 800, 0.34, 80))], (-12, 0.45, 2200), takes=1, trim=-0.6),
+    "blackhole_hum": Polish(40, (2600, 4), lambda k: [(-14, 0.1, rise(k.grain(200, 800, 0.95, 400), 400))], (-12, 0.6, 1900), takes=1, bass=3),
+    "blackhole_snap": Polish(9, (2300, 6), lambda k: [(-13, 0.05, k.low(170, 95, 0.4, 13)), (-14, 0.08, k.grain(240, 1400, 0.45, 40))], (-11, 0.9, 2100), takes=1, bass=2, trim=0.4,
+                             core=lambda s: mix(s.air(0.1, 600, 3500) * 0.7, (0.05, rise(s.boom(0.3), 7)), (0.05, rise(s.hit(1, 0.4), 7), 0.8))),
+    "nuke_call": Polish(8, (3200, 4), lambda k: [(-12, 0, k.pad([110, 138.5], 0.6, 80))], (-12, 0.55, 2600), takes=1),
+    "nuke_alarm": Polish(14, (2400, 5), lambda k: [(-13, 0, k.pad([247.5, 330], 1.2, 120))], (-13, 0.5, 2400), takes=1, trim=-1),
+    "nuke_fall": Polish(14, (2600, 5), lambda k: [(-13, 0.1, rise(k.grain(220, 1000, 1.05, 500), 500))], (-13, 0.4, 2600), takes=1, trim=-0.5),
+    "nuke_boom": Polish(10, (2800, 4), lambda k: [(-11, 0, k.low(130, 66, 1.0, 16)), (-12, 0.1, mix(k.grain(180, 1300, 1.5, 90), k.crumbs(16, 0.2, 1.9, 320, 850)))], (-11, 1.6, 2000), takes=1, trim=1.5),
+    "weapon_ready": Polish(8, (3200, 4), lambda k: [(-11, 0, k.low(262, 262, 0.2, 10))], (-13, 0.35, 3000), takes=1, core=lambda s: mix(s.note(523.3, 0.12), (0.07, s.note(784, 0.16), 0.8)), style="B", trim=-1),
+    # loose parts and the finishing blow
+    "parts_land": Polish(6, (2800, 5), lambda k: [(-13, 0, k.low(210, 160, 0.12, 9)), (-14, 0.01, k.grain(300, 1400, 0.3, 60))], (-13, 0.3, 2400),
+                         core=lambda s: mix(*[(0.03 + 0.5 * u ** 1.4 + s.rng.uniform(0, 0.02), rise(s.hit(s.rng.uniform(0.15, 0.5), 0.25, 0.07), 4), (1 - 0.7 * u) * s.rng.uniform(0.5, 1)) for u in np.linspace(0, 1, 9)]), style="B", trim=0),
+    "parts_pile": Polish(8, (2800, 5), lambda k: [(-12, 0.1, k.low(230, 170, 0.18, 12))], (-13, 0.3, 2400), takes=2,
+                         core=lambda s: mix(*[(0.045 * i, rise(s.hit(0.45 - 0.06 * i, 0.2, 0.07), 5), 0.5 + 0.12 * i) for i in range(5)]), style="B", trim=0),
+    "core": Polish(8, (3000, 5), lambda k: [(-12, 0, k.low(200, 131, 0.3, 11)), (-13, 0.1, k.pad([261.6, 392], 0.95, 110))], (-11, 0.8, 3200), takes=1),
+    "core_grab": Polish(7, (3400, 5), lambda k: [(-11, 0, k.low(262, 196, 0.22, 10)), (-14, 0.1, k.pad([392, 523.3], 0.7, 90)), (-19, 0.2, k.shine(2093, 0.35))], (-12, 0.7, 3400), takes=1,
+                        core=lambda s: mix(s.hit(0.4, 0.4, 0.14) * 0.6, (0.03, s.run([523.3, 784, 1046.5], 0.06, 0.32))), style="B", trim=0.5),
+    "finish_boom": Polish(16, (2000, 5), lambda k: [(-12, 0.1, rise(k.grain(180, 900, 1.2, 200), 200)), (-14, 0.2, k.crumbs(10, 0.1, 1.2, 320, 800))], (-10, 1.3, 1800), takes=1,
+                          core=lambda s: mix(s.boom(0.5), (0.0, s.slide(196, 98, 0.9) * 0.18)), style="C", bass=3, trim=1.5),
+    # the smash meter
+    "meter_hot": Polish(12, (3000, 5), lambda k: [(-12, 0, k.pad([196, 294], 0.5, 90))], (-12, 0.4, 2800), takes=1,
+                        core=lambda s: s.run([392, 440, 587.3], 0.08, 0.2), style="B", trim=0),
+    "news_frenzy": Polish(14, (2600, 5), lambda k: [(-13, 0.3, k.low(200, 131, 0.4, 12)), (-13, 0.33, k.pad([261.6, 392, 523.3], 1.1, 90))], (-11, 0.9, 3000), takes=1, bass=2),
+    "frenzy_tick": Polish(6, (3000, 5), lambda k: [(-11, 0, k.low(294, 294, 0.14, 9))], (-13, 0.3, 2800), takes=1, core=lambda s: mix(s.hit(0.3, 0.3, 0.08), s.note(587.3, 0.1) * 0.6), style="B", trim=0),
+    "frenzy_over": Polish(10, (2800, 5), lambda k: [(-12, 0, k.pad([147, 220], 0.7, 90)), (-14, 0.1, k.grain(240, 900, 0.5, 90))], (-12, 0.6, 2400), takes=1,
+                          core=lambda s: s.run([587.3, 440, 293.7], 0.11, 0.3), style="B", trim=0),
 }
 
 

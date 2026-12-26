@@ -160,6 +160,10 @@ Sounds.Groups = {
 		{ id = "squeak", name = "Scared squeak", about = "The toy squeaks when hit, higher as it breaks", old = { { "ping", 1.9 } }, volume = 0.4 },
 		{ id = "pickup", name = "Pick up a part", about = "A loose part goes in the bag", old = { { "pickup", 1.8 } }, volume = 0.4 },
 		{ id = "core", name = "Core drops", about = "The toy is finished and its Core pops out", old = { { "ping", 0.7 } }, volume = 0.8 },
+		{ id = "core_grab", name = "Core picked up", about = "It reaches the bag", old = {}, volume = 0.7 },
+		{ id = "finish_boom", name = "Finishing blow", about = "Under the slow motion", old = {}, volume = 1 },
+		{ id = "parts_land", name = "Parts land", about = "Once for each hit, however many fall", old = {}, volume = 0.35 },
+		{ id = "parts_pile", name = "Parts pile up", about = "Loose parts gather into one", old = {}, volume = 0.3 },
 	} },
 	{ id = "weapons", name = "WEAPONS", icon = "rocket", list = {
 		{ id = "blaster_fire", name = "Marble Blaster fires", about = "", old = { { "smash", 1.3 }, { "smash", 0.45, 0.02 } }, volume = 0.9 },
@@ -187,6 +191,7 @@ Sounds.Groups = {
 		{ id = "nuke_alarm", name = "Nuke alarm", about = "", old = { { "ping", 1.1 } }, volume = 0.6, once = true },
 		{ id = "nuke_fall", name = "Nuke falling", about = "", old = { { "ping", 2.4 } }, volume = 0.5, once = true },
 		{ id = "nuke_boom", name = "Nuke explosion", about = "", old = { { "smash", 0.25 }, { "smash", 0.16, 0.06 } }, volume = 1, under = { 0.65, 0.6 } },
+		{ id = "weapon_ready", name = "Weapon ready", about = "Its wait is over", old = {}, volume = 0.35 },
 	} },
 	{ id = "claw", name = "CLAW MACHINE", icon = "claw", list = {
 		{ id = "claw_start", name = "Game starts", about = "", old = { { "ping", 1.5 } }, volume = 0.6 },
@@ -248,6 +253,9 @@ Sounds.Groups = {
 		{ id = "news_coins", name = "News: coins earned", about = "", old = { { "ping", 1.6 } }, volume = 0.65 },
 		{ id = "news_win", name = "News: big win", about = "New tool, bigger room, new worker", old = { { "ping", 1.4 } }, volume = 0.8 },
 		{ id = "news_frenzy", name = "Frenzy starts", about = "", old = { { "ping", 1.4 } }, volume = 0.9 },
+		{ id = "meter_hot", name = "Almost a frenzy", about = "The smash meter is nearly full", old = {}, volume = 0.5 },
+		{ id = "frenzy_tick", name = "Frenzy's last seconds", about = "Three ticks", old = {}, volume = 0.45 },
+		{ id = "frenzy_over", name = "Frenzy over", about = "", old = {}, volume = 0.55 },
 	} },
 } :: { Group }
 
