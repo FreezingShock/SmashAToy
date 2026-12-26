@@ -97,7 +97,9 @@ local function tile(parent: Instance, x: number, y: number, width: number, heigh
 	-- light coming down the face behind the picture
 	local light = Ui.box({ Name = "Light", Position = UDim2.fromOffset(edge, edge), Size = UDim2.new(1, -edge * 2, 1, -edge * 2 - caption), BackgroundColor3 = hue, Parent = root })
 	Ui.make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.55, 1), Parent = light })
-	local body = height - edge * 2 - (if grid then 0 else caption)
+	-- a phone's grid tile is short, so it gives half its padding to the words
+	local pad = if grid and small then block else edge
+	local body = height - pad * 2 - (if grid then 0 else caption)
 
 	local amountArea, amountAt, iconSize, iconAt
 	if look == "alone" then
@@ -116,10 +118,11 @@ local function tile(parent: Instance, x: number, y: number, width: number, heigh
 		amountAt, amountArea = UDim2.fromOffset(edge + block, top + iconSize + block), UDim2.fromOffset(width - (edge + block) * 2, amount)
 	else
 		iconSize = math.floor(math.min(body - block, width * (if grid then 0.32 else 0.27)))
-		iconAt = UDim2.fromOffset(edge + block, edge + (body - iconSize) // 2)
+		iconAt = UDim2.fromOffset(edge + block, pad + (body - iconSize) // 2)
 		local left = edge + block * 3 + iconSize
-		local amount = math.clamp(math.floor(body * (if grid then 0.62 else 0.8)), 16, 72)
-		amountAt, amountArea = UDim2.fromOffset(left, edge + (if grid then 0 else (body - amount) // 2)), UDim2.fromOffset(width - left - edge - block, amount)
+		local share = if not grid then 0.8 elseif small then 0.56 else 0.62
+		local amount = math.clamp(math.floor(body * share), 16, 72)
+		amountAt, amountArea = UDim2.fromOffset(left, pad + (if grid then 0 else (body - amount) // 2)), UDim2.fromOffset(width - left - edge - block, amount)
 	end
 	-- the picture's own glow: stepped squares, brighter toward the middle
 	for i, spread in { 1, 0.74 } do
@@ -131,7 +134,7 @@ local function tile(parent: Instance, x: number, y: number, width: number, heigh
 	picture.Position, picture.ZIndex = iconAt, 4
 
 	local value = line(root, "Value", amountAt, amountArea, Theme.Fonts.value, amountArea.Y.Offset, C.text, info.value)
-	table.insert(amounts, { label = value, width = amountArea.X.Offset, height = math.floor(amountArea.Y.Offset * 0.82) })
+	table.insert(amounts, { label = value, width = amountArea.X.Offset, height = math.floor(amountArea.Y.Offset * (if grid and small then 0.95 else 0.82)) })
 	Theme.gradient(value, { C.text, C.text, face[2] })
 	-- the words: on the bar underneath, or in a grid tile under the amount
 	local at = if grid then amountAt + UDim2.fromOffset(0, amountArea.Y.Offset) else UDim2.new(0, edge + block, 1, -edge - caption + block // 2)
@@ -191,7 +194,7 @@ function Loot.draw(parent: Instance, y: number, width: number, space: number, he
 	local amount = level(amounts, 0.66, true)
 	-- the words under an amount stay well under it
 	for _, words in names do
-		words.height = math.min(words.height, math.max(14, math.floor(amount * Theme.Value.size * 0.45)))
+		words.height = math.min(words.height, math.max(if tight then 18 else 14, math.floor(amount * Theme.Value.size * 0.45)))
 	end
 	level(names, 0.47)
 	Anim.stagger(tiles, { delay = 0.1 })

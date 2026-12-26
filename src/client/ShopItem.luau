@@ -166,7 +166,7 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 	local function notes(list: { string }): number
 		local line, size = if compact then 15 else 27, if compact then 12 else 18
 		local high = #list * line + (if compact then 8 else 22)
-		local board = BookParts.panel({ Name = "Notes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, if compact then -4 else -10), Size = UDim2.fromOffset(room, high),
+		local board = BookParts.panel({ Name = "Notes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, if compact then -1 else -10), Size = UDim2.fromOffset(room, high),
 			ZIndex = 3, Parent = middle }, C.edge, C.well, if compact then 3 else 5, 2)
 		for i, text in list do
 			local y = (if compact then 3 else 8) + (i - 1) * line
@@ -211,9 +211,9 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 			y = small(y, item.about, C.text)
 		else
 			-- the tiles fill the page down to the notes
-			local space = middle.Size.Y.Offset - taken - (if #swapped > 0 then (if compact then 24 else 36) else 0) - (if compact then 6 else 14)
+			local space = middle.Size.Y.Offset - taken - (if #swapped > 0 then (if compact then 24 else 36) else 0) - (if compact then 2 else 14)
 			local heading = if #contents > 0 then "YOU GET" else "WHAT IT DOES"
-			y = Loot.draw(middle, 0, room, space, heading, DealFacts.panels(item, contents), compact) + (if compact then 5 else 10)
+			y = Loot.draw(middle, 0, room, space, heading, DealFacts.panels(item, contents), compact) + (if compact then 2 else 10)
 		end
 		if #swapped > 0 then
 			y = small(y, DealCard.swapNote(swapped, "You own") .. ".", C.cream)
