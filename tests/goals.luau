@@ -222,6 +222,11 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	find("Card").Activated:Fire()
 	Mock.step(1)
 	check(find("Drawer").Visible, "tapping does not open the drawer")
+	-- the price ends before its button, however long it is; pop-ups are told where the drawer begins
+	local price, look = find("Price"), find("UnlockButton")
+	check(price.AnchorPoint.X == 1 and price.Position.X.Offset <= layout.hint.width - 16 - look.Size.X.Offset,
+		"the price runs under the button")
+	check(quest.drawerTop() ~= nil, "nobody knows the drawer is open")
 	check(string.find(find("UnlockName").Text, "Claw machine stage 2", 1, true), "no next unlock")
 	quest.draw(state({ coins = Economy.ToyTiers[1].stageCost[1] }))
 	check(find("UnlockPrice").Text == "READY!" and find("Badge").Visible, "an affordable unlock is not flagged")

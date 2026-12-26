@@ -41,6 +41,7 @@ export type Actions = {
 	home: () -> (), -- back to the player's room
 	open: (window: string, focus: { tab: string, item: string }?) -> (),
 	play: () -> (), -- a turn on the claw, standing at it
+	opened: (() -> ())?, -- the drawer has opened
 }
 
 export type Quest = {
@@ -50,6 +51,7 @@ export type Quest = {
 	setVisible: (on: boolean) -> (),
 	aside: (on: boolean) -> (), -- the road tucks away for a phone's open chat; the saved choice stays
 	close: () -> (),
+	drawerTop: () -> number?, -- where the open drawer begins, down from the top of the screen
 }
 
 local function plain(label: TextLabel)
@@ -293,12 +295,14 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		Size = UDim2.fromOffset(unlockWidth, rowHeight / 2), FontFace = Theme.Fonts.name, TextSize = if compact then 13 else 18,
 		TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd, Parent = row }))
+	local priceWide = if compact then 124 else 164 -- "999,999 / 999,999" and its coin
 	local unlockTrack = Ui.clear({ Position = UDim2.fromOffset(rowHeight + 8, rowHeight / 2 + 4),
-		Size = UDim2.fromOffset(unlockWidth - 100, if compact then 10 else 16), Parent = row })
+		Size = UDim2.fromOffset(unlockWidth - priceWide - 8, if compact then 10 else 16), Parent = row })
 	local _, setUnlockBar = Ui.bar(unlockTrack, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
 	local _, setUnlockPrice, unlockPrice = Amount.new(row, { size = if compact then 13 else 18, outline = 0.14,
-		props = { Name = "Price", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(94, 20),
-			Position = UDim2.fromOffset(rowHeight + unlockWidth - 84, rowHeight / 2 + (if compact then 9 else 12)) } })
+		align = Enum.HorizontalAlignment.Right,
+		props = { Name = "Price", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(priceWide, 20),
+			Position = UDim2.fromOffset(rowHeight + 8 + unlockWidth, rowHeight / 2 + (if compact then 9 else 12)) } })
 	unlockPrice.Name = "UnlockPrice"
 
 	local unlock: Goals.Unlock? = nil
@@ -345,6 +349,9 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			Anim.hide(drawer)
 		end
 		placeRoad()
+		if on and actions.opened then
+			actions.opened()
+		end
 		for _, child in root:GetChildren() do
 			if child.Name == "Done" then -- two can be up at once
 				(child :: any).Position = stampAt()
@@ -549,6 +556,10 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		end,
 		close = function()
 			setOpen(false)
+		end,
+		drawerTop = function(): number?
+			local hint = layout.hint
+			return if open then layout.screen.h - hint.bottom - hint.height - 16 - drawerHeight else nil
 		end,
 	}
 end
