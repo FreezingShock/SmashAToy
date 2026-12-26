@@ -15,7 +15,6 @@ local Fx = require(Client.Fx)
 local Hud = require(Client.Hud)
 local Impact = require(Client.Impact)
 local Meter = require(Client.Meter)
-local Music = require(Client.Music)
 local Particles = require(Client.Particles)
 local React = require(Client.React)
 local Voxels = require(Client.Voxels)
@@ -70,7 +69,6 @@ return {
 			return -- no shaking for somebody else's hits
 		end
 		Hud.struck()
-		Music.hit()
 		Fx.hit(info, data.share, data.big, CombatCam.calm(), CombatCam.active())
 		CombatCam.hit(info)
 		React.hit(info.shake, Weapons.shoveOf(info, data.position))

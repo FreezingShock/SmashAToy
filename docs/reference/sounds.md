@@ -19,6 +19,12 @@ A sound with `under = { pitch, loudness }` plays twice, the second copy lower: t
 
 The Sound effects setting starts at 50%, the volume Nate liked (2026-12-26). At 100% it is about as loud as before.
 
+## Held sounds
+
+`Fx.hold("drill")` starts a sound that goes on: `drill_start` once, `drill_loop` round and round, `drill_stop` when you call `stop()`. `set(pitch, loud)` changes it while it runs. It returns nil until the loop is uploaded, so keep the single sounds as the other branch. Each of the three has its own line in `Sounds.luau`; the loop's recipe says `loop=True`, which melts its end into its start.
+
+`Fx.hit` and `Fx.finish` take what the toy is made of (`"metal"`, `"glass"`, `"rubber"`, nil for plastic) and play `break_<material>`, or `hit_toy` while that sound does not exist.
+
 ## Polished sounds
 
 Nate, 2026-12-26: the sounds are right, but they were "too instant and loud and repetitive". The first seven polished ones are "amazing", with the hammer "a bit deep". Keep the vibe and refine; two rounds that replaced the sounds were turned down.

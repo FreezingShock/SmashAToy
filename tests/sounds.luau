@@ -202,6 +202,32 @@ check(#turns == 4 and turns[1].id ~= turns[2].id and turns[2].id ~= turns[3].id 
 check(math.abs(turns[1].volume - Sounds.get("fist_slam").volume * Sounds.Lift * 0.5) < 1e-6, "at the default volume, 50%")
 table.clear(SoundIds)
 
+-- a held sound
+check(Fx.hold("fist_slam") == nil, "nothing to hold while there is no loop")
+local testLoop = { id = "test_loop", name = "", about = "", old = {}, volume = 0.5 }
+table.insert(Sounds.Groups[1].list, testLoop)
+local get = Sounds.get
+Sounds.get = function(id: string)
+	return if id == "test_loop" then testLoop else get(id)
+end
+SoundIds.test_loop_P1 = 950
+Fx.init()
+Mock.step(0.1)
+local SoundService = Mock.game:GetService("SoundService")
+local held = Fx.hold("test")
+local loop = SoundService:FindFirstChild("test_held")
+check(held and loop and loop.Looped, "a loop goes round while it is held")
+held.set(1.3, 0.5)
+Mock.step(0.2)
+check(loop.PlaybackSpeed == 1.3 and math.abs(loop.Volume - 0.5 * Sounds.Lift * 0.5 * 0.5) < 1e-6, "its pitch and loudness follow")
+held.stop()
+held.stop()
+Mock.step(0.3)
+check(not SoundService:FindFirstChild("test_held"), "and it is gone when it is let go")
+SoundIds.test_loop_P1 = nil
+Sounds.get = get
+table.remove(Sounds.Groups[1].list)
+
 -- a blow on a toy: the weapon, then the toy breaking under it when a real chunk comes off
 local hammer = load("Tools").get("hammer")
 Fx.pick("hit_hammer", "C")
