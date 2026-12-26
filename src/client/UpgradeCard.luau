@@ -116,7 +116,7 @@ local function spend(price: number, act: () -> ())
 		return
 	end
 	if state.coins < price then
-		Hud.toast("This upgrade still needs", "warn", { kind = "broke", amount = math.ceil(price - state.coins) })
+		Hud.toast("You need", "warn", { kind = "broke", amount = math.ceil(price - state.coins) })
 		return
 	end
 	Fx.play("bought")

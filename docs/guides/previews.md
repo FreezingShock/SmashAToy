@@ -35,6 +35,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **The sell stand's sign:** `lune run tools/ui-preview/sell_sign <out> [phone]`, `world.mjs` on its `world.json`, then `render.mjs <out>/ui.json <out>/ui "" <out> 1`: far, closer, unrolling, open, the pass offer, plain.
 - **Prompt motion:** `lune run tools/ui-preview/prompt_styles /tmp/p.json`, then `popups.mjs`: a computer's and a phone's, side by side.
 - **Pop-ups:** `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
+- **One still of every pop-up:** `lune run tools/ui-preview/popup_sheet /tmp/sh.json [phone]`, then `popups.mjs` with the shot names (`t-found`, `b-sold`, ...).
 - **Worker news flying to the HUD:** `lune run tools/ui-preview/worker_news /tmp/wn.json [phone]`, then `popups.mjs`.
 - **A sale:** `lune run tools/ui-preview/sale /tmp/s [small|huge] [phone]`, `trail.mjs /tmp/s`, then `popups.mjs /tmp/s/screen.json /tmp/s/ui "" /tmp/s/trail.mp4`.
 - **Badges:** `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.

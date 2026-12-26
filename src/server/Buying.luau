@@ -18,7 +18,7 @@ local Buying = {}
 -- too few coins, and how many are missing (no cost: there is nothing left to buy)
 function Buying.short(session: Session, cost: number?)
 	if cost and cost > session.data.coins then
-		toast(session.player, "You still need", "warn", { kind = "broke", amount = math.ceil(cost - session.data.coins) })
+		toast(session.player, "You need", "warn", { kind = "broke", amount = math.ceil(cost - session.data.coins) })
 	else
 		toast(session.player, "You can't buy that right now.", "warn")
 	end
