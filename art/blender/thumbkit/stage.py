@@ -121,18 +121,42 @@ def worker(spec):
 def coat(item):
     """A trait's paint for a toy, with its eyes left dark and white so the face still reads.
     `light_eyes` = the color its eyes glow in, for a dark coat such as galaxy; the toy's own whites stay too.
+    `shape` = 0 to 1.2, how much of the toy's own light and dark shows through the coat; `shape_light` = the coat's light color.
     `ramp` = [dark, middle, light] repaints the coat by brightness, for a deeper gold than the daylight washes out."""
     paint = sf.props()["toys"][f'{item["name"]}:{item["paint"]}']
     d = json.load(open(os.path.join(REPO, "src", "shared", "Toys", item["name"] + ".json")))
-    eyes, dark = set(), set()
+    eyes, dark, whites = set(), set(), set()
     for x, y, z, bw, bh, bd, c in d["blocks"]:
         tint = d["palette"][c - 1]["color"]
+        if min(tint) > 215:
+            whites |= {f"{i},{j},{k}" for i in range(x, x + bw) for j in range(y, y + bh) for k in range(z, z + bd)}
         if max(tint) < 90 or item.get("light_eyes") and min(tint) > 215:
             cells = {f"{i},{j},{k}" for i in range(x, x + bw) for j in range(y, y + bh) for k in range(z, z + bd)}
             eyes |= cells
             if max(tint) < 90:
                 dark |= cells
     paint = {k: v for k, v in paint.items() if k not in eyes}
+    if item.get("shape"):  # the toy's own light and dark show through the coat, so its face, ears and mane still read
+        own = {}
+        for x, y, z, bw, bh, bd, c in d["blocks"]:
+            tint = d["palette"][c - 1]["color"]
+            light = (.3 * tint[0] + .59 * tint[1] + .11 * tint[2]) / 255
+            own.update({f"{i},{j},{k}": light for i in range(x, x + bw) for j in range(y, y + bh) for k in range(z, z + bd)})
+        for k in [k for k, v in paint.items() if min(v[:3]) > 125 and sum(map(ord, k)) % 4]:  # three pale specks in four take their neighbours' color
+            x, y, z = map(int, k.split(","))
+            around = [paint.get(f"{x + i},{y + j},{z + l}") for i in (-1, 0, 1) for j in (-1, 0, 1) for l in (-1, 0, 1)]
+            around = [v for v in around if v and min(v[:3]) <= 125]
+            if around:
+                paint[k] = [round(sum(v[c] for v in around) / len(around)) for c in range(3)] + list(around[0][3:])
+        bright = item.get("shape_light", (255, 255, 255))
+        low, high = np.percentile([own[k] for k in paint if k in own] or [0, 1], (5, 95))
+        for k, v in paint.items():
+            t = min(1, max(0, (own.get(k, .5) - low) / max(.05, high - low))) - .5
+            much = item["shape"] * t
+            paint[k] = [round(c + (b - c) * much if much > 0 else c * (1 + much)) for c, b in zip(v, bright)] + list(v[3:])
+        beside = {f"{x + i},{y + j},{z + l}" for x, y, z in (map(int, k.split(",")) for k in dark) for i in (-1, 0, 1) for j in (-1, 0, 1) for l in (-1, 0, 1)}
+        paint = {k: v for k, v in paint.items() if not (k in whites and k in beside)}  # the glint in an eye stays white
+        paint.update({k: [12, 8, 26, "SmoothPlastic"] for k in dark})
     if item.get("light_eyes"):  # glowing eyes, deep darks and fewer pale specks, so the face reads out of a busy coat
         cells = {tuple(map(int, k.split(","))) for k in dark}
         patches = []

@@ -37,11 +37,11 @@
  "sparks": [
   {
    "at": [
-    1330,
-    640
+    1640,
+    420
    ],
-   "spread": 240,
-   "count": 7
+   "spread": 170,
+   "count": 4
   }
  ],
  "outlines": {
@@ -51,7 +51,8 @@
     84,
     255
    ],
-   "width": 26
+   "width": 30,
+   "gap": 6
   }
  },
  "glow": {

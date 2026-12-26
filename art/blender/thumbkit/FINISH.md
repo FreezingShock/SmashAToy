@@ -21,7 +21,7 @@ Positions are pixels of a 1920x1080 frame.
 - `look`: `punchy` (default), `bright`, `spotlight`, `none`, or {base, ...} with any number from `LOOKS`.
 - `captions`: [{text, style, at | corner | room, size, max_width, tilt, behind, icon}]. `behind` (default true) puts the player and toy over the word. `room: 0` is the shot's first `words_room`. `icon: "coin"` adds the game's coin.
 - Styles: `yellow` (Nate's approved one), `shout` (white, thick black edge), `rainbow` (rare or huge), `money` (green), `white`, `red`, `fire`, `blue`.
-- `outlines`: {player, object: {color, width}}. `glow`: {around: player | object, color, width, soft}.
+- `outlines`: {player, object: {color, width, gap}}; `gap` keeps a dark line that many pixels wide between a toy and a line of nearly its own color. `glow`: {around: player | object, color, width, soft}.
 - `bursts`: [{kind: spikes | rays, at, radius, color, alpha}], always behind the subjects.
 - `arrows`: [{from, to, bend, width, color}]. `sparks`: [{at, spread, count, size}]. `coins`: {at: [[x, y, radius, tilt]]}.
 - `badges`: {kind: burst | pill | key, text, at, radius}. `key` draws a prompt such as E SELL.
