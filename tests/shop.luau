@@ -742,6 +742,10 @@ do
 	end
 end
 
+-- a window's header has little room beside its tabs: long counts are said short, the hover card has them whole
+local Ui = Mock.require(client:FindFirstChild("Ui"))
+check(Ui.shortCoins(99999) == "99,999" and Ui.shortCoins(85340169) == "85.3M" and Ui.shortCoins(988698383445) == "988.6B", "header coin counts")
+
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)
 end
