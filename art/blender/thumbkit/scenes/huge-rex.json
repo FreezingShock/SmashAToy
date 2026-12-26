@@ -1,0 +1,80 @@
+{
+ "about": "HUGE: a Magma Rex fills the picture, the player looks small in front of it.",
+ "back": {
+  "kind": "rays",
+  "inner": [
+   90,
+   255,
+   200
+  ],
+  "outer": [
+   0,
+   150,
+   130
+  ],
+  "ray": [
+   40,
+   230,
+   180
+  ],
+  "center": [
+   0.62,
+   0.45
+  ],
+  "blur": 0.0015,
+  "edge": 0.25
+ },
+ "camera": {
+  "target": [
+   0,
+   0,
+   18
+  ],
+  "dist": 108,
+  "lens": 75,
+  "el": 4
+ },
+ "layers": {
+  "toy": [
+   {
+    "kind": "toy",
+    "name": "magma_rex",
+    "base": 4,
+    "at": [
+     9.5,
+     10,
+     -11.5
+    ],
+    "size": 1.32,
+    "turn": -12
+   }
+  ],
+  "player": [
+   {
+    "kind": "person",
+    "id": "hero",
+    "at": [
+     -18,
+     -10,
+     0.5
+    ],
+    "size": 3,
+    "turn": 20,
+    "pose": "gasp",
+    "look": {
+     "face": "shocked"
+    },
+    "change": {
+     "head": [
+      10,
+      -3,
+      4
+     ]
+    }
+   }
+  ]
+ },
+ "light": "punchy",
+ "lights": 0.5,
+ "ambient": 0.85
+}
