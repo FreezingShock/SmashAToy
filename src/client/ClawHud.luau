@@ -87,7 +87,7 @@ local function keys()
 end
 
 -- onDrop is the button, onTap any press outside it and where. A `first`
--- play, a new player's very first, is one green button with a hand tapping it and nothing else to read.
+-- play, a new player's very first, has a green button with a hand tapping it, and no clock or keys to read.
 function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, onDrop: () -> (),
 	onTap: (Vector2) -> (), first: boolean?)
 	ClawHud.close()
@@ -149,7 +149,7 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, onDrop: () 
 		textSize = if compact then 26 else 42 }, onDrop)
 	grab, writePrice = button, nil
 	if first then
-		card.root.Visible, clockBox.Visible = false, false
+		clockBox.Visible = false
 		local hand = TapHand.new(aimLayer, if compact then 4 else 6)
 		-- beside the button's word, its whole hand on the screen
 		hand.Position = UDim2.new(1, if compact then -156 else -290, 1, if compact then -70 else -100)
@@ -176,6 +176,15 @@ function ClawHud.close()
 	if page then
 		page:Destroy()
 		page = nil
+	end
+end
+
+-- a first play's hand on the "continue" panel under the reveal's card (client/ContinuePanel)
+function ClawHud.nudge()
+	local panel = if page then page.Parent:FindFirstChild("Continue", true) :: GuiObject? else nil
+	if panel then
+		local hand = TapHand.new(panel, if compact then 4 else 6)
+		hand.Position, hand.ZIndex = UDim2.new(0.5, if compact then 60 else 110, 1, -22), 8
 	end
 end
 
@@ -233,7 +242,9 @@ function ClawHud.dice(lines: { any }, rolls: { any }, dice: any, specials: any)
 		return
 	end
 	ClawOdds.dice(aimLayer, compact, if compact then UDim2.new(1, -16, 0, 64) else UDim2.new(1, -22, 0, 92), lines, rolls, dice)
-	ClawOdds.stars(aimLayer, compact, specials)
+	if specials then
+		ClawOdds.stars(aimLayer, compact, specials)
+	end
 end
 
 -- A paid play: under GRAB what it takes, with its picture ("{coin} 1,000"), and BACK, which leaves without paying.

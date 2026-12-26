@@ -312,6 +312,7 @@ local function shapes(): { Claw.Shape }
 	return out
 end
 
+local LANDED, LANDED_FIRST = 0.3, 1.2 -- seconds the camera stays on a toy that has landed on the pad
 local SHADE = 0.6 -- how dark the other toys go in a new player's first play
 
 local spotlight: { Part } = {} -- the gold column and floor disc over that one toy
@@ -366,7 +367,8 @@ end
 
 -- what the player's dice can show
 local function panel(g: any)
-	ClawHud.dice(Odds.cards(g.dice), Odds.rolls(g.dice), g.dice, Landing.specials(Economy, g.dice))
+	-- a first play shows its dice, and leaves the star specials for later
+	ClawHud.dice(Odds.cards(g.dice), Odds.rolls(g.dice), g.dice, if g.first then nil else Landing.specials(Economy, g.dice))
 end
 
 -- the coins a whole toy sells for, as the reveal says it when the dice change nothing
@@ -377,11 +379,15 @@ end
 
 -- a chance over every toy, and the price on GRAB!. Nothing that costs can be grabbed before they show.
 local function show(g: any)
-	if g.first then
-		return -- a new player's first play shows no odds: the lit toy and GRAB! are the whole screen
+	if not g.first then
+		ClawHud.price(g.price) -- a first play is a ticket's, so its button just says GRAB!
 	end
-	ClawHud.price(g.price)
 	panel(g)
+	if g.first then
+		-- the toy's card and the dice tell of the prize; chances over twelve toys are for the second play
+		g.odds[g.picked] = g.odds[g.picked] or Landing.odds(K, Economy, g.toys, g.shapes, g.dice, g.picked)
+		return
+	end
 	local page = ClawHud.page()
 	if not page then
 		return
@@ -527,12 +533,31 @@ local function deliver(g: any)
 	end
 	phase(g, "deliver")
 	scene(g, function()
-		if Delivery.run(g.result, function()
+		local landed = Delivery.run(g.result, function()
 			putBack(g)
-		end, g.oldView) then
-			g.oldView = Workspace.CurrentCamera.CFrame -- it ended facing the toy on the pad: keep that
+		end, g.oldView, g.first)
+		if landed then
+			-- it is on the pad: a beat on it, then the player's own view comes back facing it, ready to smash
+			local pad = Delivery.pad()
+			if pad then
+				Particles.play("drop", pad + Vector3.new(0, 0.5, 0), { color = g.color, tier = g.tier })
+				Fx.play("claw_prize")
+				Motion.over(if g.first then LANDED_FIRST else LANDED, function() end)
+			end
+			g.oldView = Workspace.CurrentCamera.CFrame
+			local body = Players.LocalPlayer.Character
+			local root = body and body:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if pad and root then
+				g.oldView = CFrame.lookAt(root.Position + Vector3.new(0, 8, 0), pad + Vector3.new(0, 3, 0))
+			end
 		end
-		task.defer(ClawGame.leave)
+		local first = g.first
+		task.defer(function()
+			ClawGame.leave()
+			if first and landed then
+				Hud.banner({ kind = "smashIt", sub = "Click or tap your new toy", seconds = 1.6 })
+			end
+		end)
 	end)
 end
 
@@ -582,7 +607,9 @@ local function carry(g: any)
 			Fx.play("claw_lift", 1 + t)
 		end
 	end)
-	ClawHud.tip({ { "action", "to skip" } })
+	if not g.first then
+		ClawHud.tip({ { "action", "to skip" } })
+	end
 	-- across to the shaft; the sway comes from the trolley's own movement
 	local x0, z0 = g.x, g.z
 	local x1, z1 = K.Hole.x, K.Hole.z
@@ -664,6 +691,10 @@ startReveal = function(g: any)
 	Reveal.hush()
 	phase(g, "done") -- before the show: a press during the count finishes it, and never starts a second one
 	Reveal.show(g.result, false)
+	if g.first and game_ == g then
+		g.asked = os.clock() -- the card is all in: now a press puts the toy on the pad
+		ClawHud.nudge()
+	end
 	Motion.over(K.AutoClose, function() end)
 	task.defer(deliver, g)
 end
@@ -1118,6 +1149,14 @@ local function press()
 	if not g then
 		return
 	end
+	-- A new player's first play is shown whole: they are still tapping where the hand was, and no press may skip any
+	-- of it. The one that counts comes after the reveal's card, to send the toy to the pad.
+	if g.first and g.phase ~= "aim" then
+		if g.phase == "done" and g.asked and os.clock() - g.asked >= 0.5 then
+			deliver(g)
+		end
+		return
+	end
 	local settled = os.clock() - g.since >= K.SkipAfter
 	if g.phase == "insert" then
 		Insert.skip(g)
@@ -1232,7 +1271,6 @@ local function open(data: any, machine: Model)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
 	ClawHud.open(page, compact, scale, press, tap, g.first)
-	-- the first play is a ticket every new save holds, so its button just says GRAB!
 	if not (g.first and data.ticket) then
 		ClawHud.price(g.price)
 	end

@@ -141,7 +141,10 @@ local function aim(root: GuiObject, scale: number): (Vector2?, any)
 		return (Vector2.new(point.X, point.Y) - root.AbsolutePosition) / scale
 	end
 	local toy = React.toy()
-	if toy and Hud.freshStart() and not Hud.isPanelOpen() then
+	-- the first toy of all, and the first one won, until it has been hit
+	local untouched = state.toy and state.toy.left >= state.toy.total
+	local won = state.grabs == 1 and untouched and not Goals.upgraded(state)
+	if toy and (Hud.freshStart() or won) and not Hud.isPanelOpen() then
 		local top = corners(toy)
 		if #top == 0 then
 			return nil
