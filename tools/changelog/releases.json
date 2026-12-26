@@ -29,7 +29,8 @@
     "8e0c59e": "The progress bar is easier to read and can be hidden",
     "03ebacc": "Livelier effects and smoother button prompts",
     "19eaa0e": "Blue dusk light for winter",
-    "07cd7e3": "New winter light looks"
+    "07cd7e3": "New winter light looks",
+    "99da965": "A new violet dusk sky over the winter arcade"
   },
   "hide": [
     "^Merge ", "^Studio ", "^Record ", "^Split ", "^Point ", "^Drop a row", "^Add the uploaded", "^Use the uploaded",
