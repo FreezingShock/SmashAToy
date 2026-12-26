@@ -68,8 +68,19 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: write
     steps:
-      - env:
+      # A run that a newer push replaced must not report a failure (it wakes whoever watches the pull
+      # request), and must never report success or skipped, which both let an untested commit merge.
+      # So it ends as cancelled. Only a force-cancel gets past always().
+      - if: cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/force-cancel" && sleep 60
+      - if: always()
+        env:
           QUICK: ${{ needs.quick.result }}
           WANTED: ${{ needs.quick.outputs.suites }}
           SUITES: ${{ needs.suites.result }}
