@@ -170,7 +170,7 @@ local function fly(from: Vector2)
 	icon.ZIndex = 40
 	icon.Position = UDim2.fromOffset(from.X, from.Y)
 	table.insert(flying, { icon = icon, from = from, age = 0 })
-	Fx.play("coin_total", 1.4)
+	Fx.play("ticket")
 end
 
 -- the server rolled a ticket for the Core with this loose-piece id

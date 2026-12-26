@@ -17,7 +17,7 @@ def lid(s):
 
 def rattle(s):
     """The chest shaking before it opens: loose things knocking inside, closer and closer."""
-    return mix(*[(0.62 * (1 - (1 - i / 7) ** 1.5), rise(s.hit(s.rng.uniform(0.15, 0.4), 0.25, 0.06), 5), 0.45 + 0.07 * i) for i in range(8)])
+    return mix(*[(0.4 * (1 - (1 - i / 7) ** 1.5), rise(s.hit(s.rng.uniform(0.15, 0.4), 0.25, 0.06), 5), 0.45 + 0.07 * i) for i in range(8)])
 
 
 RECIPES = {
@@ -90,7 +90,7 @@ RECIPES = {
         (-13, 0, k.low(264, C4, 0.45, 14)),
         (-13, 0.05, k.pad([C4, G4, C5, E5], 1.2, 140)),
     ], (-11, 0.8, 3400), takes=1),
-    "up_cubes": Polish(5, (3800, 5), lambda k: [
+    "up_cubes": Polish(4, (5500, 4), lambda k: [
         (-10, 0, k.low(k.near(330, 0.04), 290, 0.1, 7)),
         (-17, 0.003, k.grain(600, 2000, 0.05, 6)),
     ], (-14, 0.2, 2600), trim=-1),
@@ -104,8 +104,8 @@ RECIPES = {
     ], (-11, 0.8, 3400), takes=1),
     # rewards, tickets, the BOOK and charms: new, they borrowed machine and coin sounds
     "chest_shake": Polish(7, (2200, 8), lambda k: [
-        (-11, 0, k.low(210, 180, 0.4, 40)),
-        (-15, 0, rise(k.grain(300, 1300, 0.7, 250), 250)),
+        (-11, 0, k.low(210, 180, 0.3, 40)),
+        (-15, 0, rise(k.grain(300, 1300, 0.5, 180), 180)),
     ], (-14, 0.3, 2200), takes=1, style="B", core=rattle),
     "chest_open": Polish(7, (3000, 6), lambda k: [
         (-12, 0.09, k.low(200, 165, 0.3, 14)),
@@ -132,22 +132,20 @@ RECIPES = {
 
 
 def sale():
-    """Sell a bag, open UPGRADES, look round, buy, get refused, shut it."""
-    db = lambda x: 10 ** (x / 20)
+    """Sell a bag, open UPGRADES, look round, buy, get refused, shut it, as the game asks for it."""
     out = [(0.1, "prompt", 1, 1), (0.5, "sale_pour", 1, 1)]
-    out += [(0.62 + i * 0.2, "pickup", 0.9 * 2 ** (i / 7), db(-3 - 0.5 * i)) for i in range(6)]
-    out += [(2 + i * 0.11, "coin_tick", 1 + 0.038 * i, db(-min(3, 0.3 * i))) for i in range(13)]
-    out += [(3.46, "coin_total", 1, db(-2)), (3.6, "news_coins", 1, db(-2)), (4.7, "prompt", 1, db(-1)), (4.76, "window_open", 1, 1)]
-    out += [(t, "hover", 1, 1) for t in (5.45, 5.62, 5.8, 6.4, 6.6, 8.45)] + [(6.05, "tab", 1, 1), (6.95, "button", 1, db(-3)), (7.05, "bought", 1, 1)]
-    return sorted(out + [(7.42, "news_good", 1, db(-4)), (8.7, "button", 1, db(-3)), (8.8, "news_no", 1, 1), (9.8, "window_shut", 1, 1)])
+    out += [(0.62 + i * 0.2, "pickup", 0.9 * 2 ** (i / 7), 0.7) for i in range(6)]
+    out += [(2 + i * 0.06, "coin_tick", 1 + 0.025 * i, 1) for i in range(24)]
+    out += [(3.46, "coin_total", 1, 0.8), (3.6, "news_coins", 1, 0.8), (4.7, "prompt", 1, 0.9), (4.76, "window_open", 1, 1)]
+    out += [(t, "hover", 1, 1) for t in (5.45, 5.62, 5.8, 6.4, 6.6, 8.45)] + [(6.05, "tab", 1, 1), (6.95, "button", 1, 0.7), (7.05, "bought", 1, 1)]
+    return sorted(out + [(7.42, "news_good", 1, 0.63), (8.7, "button", 1, 0.7), (8.8, "news_no", 1, 1), (9.8, "window_shut", 1, 1)])
 
 
 def build():
     """Pay for a machine, watch it build itself, then open a chest and find a charm for the BOOK."""
-    db = lambda x: 10 ** (x / 20)
-    out = [(0.1, "prompt", 1, 1)] + [(0.2 + i * 0.09, "coin_tick", 1 + 0.03 * i, db(-0.4 * i)) for i in range(4)]
-    out += [(0.5, "up_crumble", 1, db(-2))] + [(0.85 + i * 0.14, "up_cubes", 0.85 * 2 ** (i / 13), db(-4 - 0.2 * i)) for i in range(12)]
-    out += [(2.9, "up_built", 1, 1), (3.35, "up_cheer", 1, db(-3)), (5.0, "button", 1, db(-3)), (5.2, "chest_shake", 1, 1), (5.95, "chest_open", 1, 1)]
+    out = [(0.1, "prompt", 1, 1)] + [(0.2 + i * 0.04, "coin_tick", 1 + 0.03 * i, 1) for i in range(8)] + [(0.5, "up_crumble", 1, 0.8)]
+    out += [(0.85 + i * 0.08, "up_cubes", 0.85 + 0.036 * i, 0.55) for i in range(21)]
+    out += [(2.9, "up_built", 1, 1), (3.35, "up_cheer", 1, 0.7), (5.0, "button", 1, 0.7), (5.2, "chest_shake", 1, 1), (5.65, "chest_open", 1, 1)]
     out += [(6.9, "ticket", 1, 1), (7.8, "charm_found", 1, 1), (9.6, "window_open", 1, 1), (10.2, "page", 1, 1), (10.8, "page", 1, 1), (11.4, "stamp", 1, 1)]
     return sorted(out)
 

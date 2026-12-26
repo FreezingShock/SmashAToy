@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local FrameCost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FrameCost"))
 
 local Actors = require(script.Actors)
+local Anim = require(script.Anim)
 local ArcadeShow = require(script.ArcadeShow)
 local Attack = require(script.Attack)
 local AutoAim = require(script.AutoAim)
@@ -138,9 +139,14 @@ local function onTitle(showing: boolean)
 	end
 end
 Hud.onTitle = onTitle
-Ui.onPress = function()
+Ui.onPress = function(sound: string?)
 	if not SoundLab.showing() then -- its buttons play the sound being picked
-		Fx.play("button")
+		Fx.play(sound or "button")
+	end
+end
+Anim.onHover = function()
+	if not SoundLab.showing() then
+		Fx.play("hover")
 	end
 end
 if not MemorySwitches.skip("pictures") then

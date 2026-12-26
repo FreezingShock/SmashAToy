@@ -159,7 +159,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	for i, entry in shown do
 		-- narrow enough that a coin count in the billions still shows whole beside them
 		local width = if five then (if compact then 73 else 97) elseif four then (if compact then 80 else 104) else (if compact then 108 else 150)
-		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false,
+		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false, sound = "tab",
 			icon = if compact or four then nil else entry[4],
 			size = UDim2.fromOffset(width, if compact then 40 else 54),
 			position = UDim2.fromOffset((if compact then 108 else 200) + (i - 1) * (width + (if compact or five then 5 else 8)), 2),
