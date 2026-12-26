@@ -1,11 +1,11 @@
 -- The title screen's own page: HOW TO PLAY (the loop and the controls), a window like the others,
 -- so it shuts back to the title. PROGRESS is client/RoadWindow.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Goals = require(Shared:WaitForChild("Goals"))
 
+local Device = require(script.Parent.Device)
 local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
@@ -58,13 +58,8 @@ local CONTROLS = {
 }
 
 local function holding(): string
-	local ok, kind = pcall(function()
-		return UserInputService:GetLastInputType().Name
-	end)
-	if ok and string.find(kind, "Gamepad") then
-		return "pad"
-	end
-	return if UserInputService.TouchEnabled then "touch" else "keys"
+	local device = Device.current()
+	return if device == "key" then "keys" else device
 end
 
 function TitlePages.howto(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel

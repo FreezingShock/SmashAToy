@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
 local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sprint"))
 
+local Device = require(script.Parent.Device)
 local Anim = require(script.Parent.Anim)
 local CombatCam = require(script.Parent.CombatCam)
 local Icons = require(script.Parent.Icons)
@@ -86,16 +87,18 @@ function Sprint.make(parent: Frame, layout: any)
 
 	local name: TextLabel? = nil
 	if not small then
-		local key = not UserInputService.TouchEnabled
-		name = Ui.text({ Position = UDim2.fromOffset(art + 12, 5), Size = UDim2.new(1, -art - (if key then 92 else 18), 0, art),
+		name = Ui.text({ Position = UDim2.fromOffset(art + 12, 5), Size = UDim2.new(1, -art - 18, 0, art),
 			FontFace = Theme.Fonts.button, TextSize = 17, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
 			Text = "SPRINT", Parent = body })
 		Theme.outline(name, nil, 0.12)
-		if key then
-			local cap = KeyCap.new({ parent = body, text = "Shift", size = 34, anchor = Vector2.new(1, 0),
-				position = UDim2.new(1, -7, 0, math.floor(5 + art / 2 - 17)), zIndex = 3, accent = Theme.Faces.violet[3] })
-			cap.bind({ Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift })
-		end
+		local cap = KeyCap.new({ parent = body, text = "Shift", size = 34, anchor = Vector2.new(1, 0),
+			position = UDim2.new(1, -7, 0, math.floor(5 + art / 2 - 17)), zIndex = 3, accent = Theme.Faces.violet[3] })
+		cap.bind({ Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift })
+		local label = name :: TextLabel
+		Device.watch(cap.root, function(device)
+			cap.root.Visible = device == "key"
+			label.Size = UDim2.new(1, -art - (if device == "key" then 92 else 18), 0, art)
+		end)
 	end
 
 	local back = Ui.box({ Name = "Stamina", Position = UDim2.new(0, 9, 1, -thick - 6), Size = UDim2.new(1, -18, 0, thick),

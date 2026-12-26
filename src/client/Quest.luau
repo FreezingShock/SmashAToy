@@ -13,6 +13,7 @@ local Goals = require(Shared:WaitForChild("Goals"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Road = require(Shared:WaitForChild("Road"))
 
+local Device = require(script.Parent.Device)
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
@@ -216,23 +217,16 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local tucked = false -- a phone's chat is open over that side
 
 	-- its key (V, or R3 on a gamepad), shown while keys or a gamepad are what is in use
-	local function device(): string
-		local ok, last = pcall(function()
-			return UserInputService:GetLastInputType()
-		end)
-		local name: string = if ok and last then (last :: any).Name else ""
-		return if string.find(name, "Gamepad") then "pad" elseif name == "Touch" or (compact and not UserInputService.KeyboardEnabled) then "touch" else "key"
-	end
 	local cap = KeyCap.new({ parent = toggle.root, text = "V", size = 34, anchor = Vector2.new(0.5, 0.5),
 		position = UDim2.new(1, -2, 0, 2), zIndex = 8 })
 	local function dressKey()
-		local now = device()
+		local now = Device.current()
 		cap.root.Visible = now ~= "touch"
 		if now ~= "touch" then
 			cap.set(if now == "pad" then "R3" else "V", now :: any)
 		end
 	end
-	dressKey()
+	Device.watch(cap.root, dressKey)
 	local function key(input: InputObject)
 		if input.KeyCode ~= Enum.KeyCode.V and input.KeyCode ~= Enum.KeyCode.ButtonR3 then
 			return
@@ -243,7 +237,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			Settings.set("road", if Settings.on("road") then 0 else 1)
 		end
 	end
-	local links = { UserInputService.InputBegan:Connect(key), UserInputService.LastInputTypeChanged:Connect(dressKey) }
+	local links = { UserInputService.InputBegan:Connect(key) }
 	root.Destroying:Connect(function()
 		for _, link in links do
 			link:Disconnect()
