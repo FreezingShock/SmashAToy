@@ -107,7 +107,8 @@ local Panels, Theme = screen("Panels"), screen("Theme")
 write.fonts(Theme, process.args[3])
 local screens = {}
 -- SIZE=width,height[,touch] in the environment: the play screen and every window at that one size, as the
--- game itself lays them out, for tools/ui-preview/check.mjs. WINDOWS=shop,book draws only those.
+-- game itself lays them out, for tools/ui-preview/check.mjs. WINDOWS=shop,book draws only those, and
+-- COINS=988698383445 fills the counters with that many.
 if process.env.SIZE then
 	local parts = string.split(process.env.SIZE, ",")
 	local width, height, touch = tonumber(parts[1]), tonumber(parts[2]), parts[3] == "touch"
@@ -175,6 +176,10 @@ if process.env.SIZE then
 	late.rebirths, late.run, late.stars, late.vault = 2, 41500000, 4, 6
 	local windows = { "shop", "upgrades", "clawpath", "machine", "drop", "droppath", "cannon", "cannonpath", "upgraded",
 		"away", "chute", "workers", "items", "book", "rewards", "daily", "leaving", "rebirth", "settings", "howto", "progress" }
+	if process.env.COINS then
+		state.coins = tonumber(process.env.COINS)
+		data.coins, late.coins = state.coins, state.coins
+	end
 	if process.env.WINDOWS then
 		windows = string.split(process.env.WINDOWS, ",")
 	end

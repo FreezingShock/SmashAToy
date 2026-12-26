@@ -204,7 +204,7 @@ Mock.step(3)
 check(health(), "it comes with the toy")
 check(Unbuilt.stands(plot, "pad") and not Unbuilt.stands(plot, "sell"), "the sell stand waits behind the player's back")
 eye.CFrame = session.plot.origin * roblox.CFrame.lookAt(roblox.Vector3.new(0, 10, 0), roblox.Vector3.new(26, 4, 26))
-Mock.step(1.5)
+Mock.step(0.6)
 check(pieces() > 10 and not Unbuilt.stands(plot, "sell"), "it builds itself when they turn to it")
 Mock.step(4.5)
 check(Unbuilt.stands(plot, "pad") and Unbuilt.stands(plot, "sell"), "both stand")
@@ -224,7 +224,7 @@ local toServer = game.toServer
 saved.coins = 600
 check(not BuildPads.allows(session, "play", nil), "the claw cannot be played before it stands")
 game.goTo((origin * roblox.CFrame.new(-34, 1, 20)).Position)
-Mock.step(1.5)
+Mock.step(0.6)
 check(next(saved.seen) == nil, "the BOOK finds no machine that is not built")
 do
 	-- near the edge of its plate, and only for a moment
@@ -347,41 +347,66 @@ do
 		end
 	end
 	check(seen, "and its billboard shows")
+end
 
-	-- in a narrow window the guide card is small and stands near the bottom. The camera looks up: the button goes off the bottom of the screen
-	-- while the top of its billboard is still in view above the guide card
-	eye.ViewportSize = roblox.Vector2.new(1000, 900)
-	Mock.step(0.5)
-	layout = HudLayout.get(1000, 900, false)
-	floor = 900 - (layout.hint.bottom + layout.hint.height + layout.hint.strip) * layout.factor
-	view = eye.ViewportSize
+-- and wherever its button is, from above the guide card to under the bottom edge: with the road open and shut,
+-- in several windows. Whatever of it would be on the screen stands clear above what the HUD draws there
+do
+	local HudLayout = Mock.require(Arcade.shared:FindFirstChild("HudLayout"))
+	local Quest = Mock.require(Arcade.client:FindFirstChild("Quest"))
+	local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
+	local realSpot, before = Quest.spot, eye.ViewportSize
+	local spot = Builds.get("rail").at
+	local rail = (origin * roblox.CFrame.new(spot[1], 0, spot[2])).Position
 	game.goTo(rail + roblox.Vector3.new(0, 1, 3))
-	local tried = false
-	for up = 0, 40, 0.5 do
-		eye.CFrame = roblox.CFrame.lookAt(from, rail + roblox.Vector3.new(0, up, 0))
-		Mock.step(1)
-		local found: any = nil
-		for _, gui in game.gui:GetChildren() do
-			local at = gui.Name == "BuildSign" and gui.Enabled and eye:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace)
-			if at and math.abs(at.X - view.X / 2) < 100 then
-				found = { gui = gui, at = at }
+	local from = rail + roblox.Vector3.new(0, 10, 22)
+	local failures: { string } = {}
+	for _, size in { { 1280, 720 }, { 1189, 804 }, { 1000, 900 }, { 1920, 1080 }, { 640, 480 }, { 844, 390 } } do
+		for _, road in { false, true } do
+			eye.ViewportSize = roblox.Vector2.new(size[1], size[2])
+			local layout = HudLayout.get(size[1], size[2], false)
+			local card = size[2] - (layout.hint.bottom + layout.hint.height + layout.hint.strip) * layout.factor
+			local floor = if road then size[2] - (layout.hint.bottom + layout.hint.height + layout.hint.saving) * layout.factor else card
+			Quest.spot = function()
+				if not road then
+					return nil, 0, 0
+				end
+				local half = layout.hint.road * layout.factor / 2
+				return size[1] / 2 - half, size[1] / 2 + half, floor
 			end
-		end
-		if found and found.at.Y > view.Y + 2 then
-			local card = found.gui:FindFirstChild("Card")
-			local tall = card:FindFirstChild("Sign").Size.Y.Offset * card:FindFirstChildOfClass("UIScale").Scale
-			if found.at.Y - tall < floor - 5 then
-				Mock.step(3)
-				local foot = found.at.Y - (found.gui.SizeOffset.Y - 0.5) * found.gui.Size.Y.Offset
-				check(foot <= floor + 3, `lifted with its foot off the screen: {foot} above {floor}`)
-				tried = true
-				break
+			Mock.step(0.5)
+			local seen, sunk = 0, 0
+			for up = 0, 36, 1.2 do
+				eye.CFrame = roblox.CFrame.lookAt(from, rail + roblox.Vector3.new(0, up, 0))
+				Mock.step(0.6)
+				for _, gui in game.gui:GetChildren() do
+					local at = gui.Name == "BuildSign" and gui.Enabled and eye:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace)
+					if not at or math.abs(at.X - size[1] / 2) > 100 or at.Y <= floor then
+						continue
+					end
+					local sign = gui.Card:FindFirstChild("Sign")
+					local tall = sign.Size.Y.Offset * gui.Card:FindFirstChildOfClass("UIScale").Scale
+					if at.Y - tall >= size[2] then
+						continue -- none of it was on the screen to begin with
+					end
+					seen += 1
+					sunk = math.max(sunk, at.Y - size[2])
+					local foot = at.Y - (gui.SizeOffset.Y - 0.5) * gui.Size.Y.Offset
+					local where = `{size[1]}x{size[2]} road {road} anchor {math.floor(at.Y)}`
+					if foot > floor + 3 then
+						table.insert(failures, `{where}: foot {math.floor(foot)} under {math.floor(floor)}`)
+					end
+					if foot - tall < Hud.ceiling() - 3 then
+						table.insert(failures, `{where}: top {math.floor(foot - tall)} over the health bar`)
+					end
+				end
 			end
+			check(seen > 2 and sunk > 0, `{size[1]}x{size[2]} road {road}: the sweep reaches below the screen ({seen}, {sunk})`)
 		end
 	end
-	check(tried, "the camera can see a billboard whose button is off the bottom")
-	eye.ViewportSize = desktop
-	Mock.step(3)
+	Quest.spot, eye.ViewportSize = realSpot, before
+	Mock.step(0.5)
+	check(#failures == 0, `{#failures} covered, first: {table.concat(failures, "; ", 1, math.min(6, #failures))}`)
 end
 
 -- a billboard: name and price from far, the line and rarity closer, the rest right by it, and a click buys

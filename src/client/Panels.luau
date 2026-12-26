@@ -134,6 +134,7 @@ local function closeAndCoins(header: Frame, compact: boolean, close: () -> ()): 
 		Size = UDim2.fromOffset(200, size), Parent = header })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = wallet })
 	local pill, coins = Ui.coins(wallet, if compact then 18 else 28)
+	coins:SetAttribute("Short", true)
 	Tooltip.attach(pill, Tips.coins, { side = "bottom", tap = true })
 	return coins, wallet
 end

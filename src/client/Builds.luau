@@ -820,10 +820,13 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 	local leave = if bought then 1 - smooth((now - bought - T.open - 0.5) / 0.4) else 1
 	-- smaller the farther off, but never too small to read
 	local scale = math.clamp(math.sqrt(REF / math.max(1, far)), SMALLEST, 1) * phone
-	if Hud.nearPad() then
-		-- the toy's health bar is up there: small enough to stay under it
-		local spot = Workspace.CurrentCamera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
-		local room = spot.Y - Hud.barBottom() - 6
+	-- the toy's health bar is up there, and the guide card or road down there: small enough to fit between
+	local camera = Workspace.CurrentCamera
+	local spot = camera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
+	local floor, halfHud = Hud.floor()
+	local lifted = spot.Y > floor and math.abs(spot.X - camera.ViewportSize.X / 2) < halfHud + BuildSign.Wide * scale / 2
+	if Hud.nearPad() or lifted then
+		local room = (if lifted then floor else spot.Y) - (if Hud.nearPad() then Hud.barBottom() else 0) - 14
 		scale = math.max(math.min(scale, room / sign.height), scale * 0.5)
 	end
 	pad.size = scale
@@ -874,8 +877,8 @@ local function stack()
 		local size = pad.size
 		local half, tall = BuildSign.Wide * size / 2 + 4, (pad.sign :: BuildSign.Sign).height * size + 6
 		local foot = spot.Y
-		-- (a sign whose foot is off the bottom still shows its top, when the camera looks up)
-		if foot > floor and foot - tall < floor and math.abs(spot.X - view.X / 2) < halfHud + half then
+		-- (also with its foot off the bottom, as long as any of it would be on the screen)
+		if foot > floor and foot - tall < view.Y and math.abs(spot.X - view.X / 2) < halfHud + half then
 			foot = math.min(foot, math.max(floor, ceiling + tall + 8))
 		end
 		for _ = 1, #taken do -- moved clear of one, it may touch the next
