@@ -1,0 +1,124 @@
+{
+ "about": "YOU: the player, hammer on the shoulder, smug, a Colossal golden toy towering behind.",
+ "back": {
+  "kind": "arcade",
+  "stage": 4,
+  "spot": [
+   0,
+   14
+  ],
+  "toward": [
+   0,
+   -30
+  ],
+  "blur": 0.006,
+  "near": 0.72,
+  "tone": {
+   "color": [
+    48,
+    70,
+    240
+   ],
+   "amount": 0.85,
+   "level": 1.18
+  },
+  "edge": 0.35,
+  "glow": [
+   [
+    0.71,
+    0.27,
+    0.36,
+    [
+     110,
+     190,
+     255
+    ],
+    0.75
+   ]
+  ]
+ },
+ "camera": {
+  "target": [
+   0,
+   0,
+   18.6
+  ],
+  "dist": 116,
+  "lens": 75,
+  "el": 3
+ },
+ "words_room": [
+  [
+   520,
+   40,
+   1120,
+   380
+  ]
+ ],
+ "layers": {
+  "toy": [
+   {
+    "kind": "toy",
+    "name": "milk_cat",
+    "paint": "golden",
+    "at": [
+     14.5,
+     14,
+     0
+    ],
+    "size": 1.85,
+    "turn": -16,
+    "ramp": [
+     [
+      96,
+      48,
+      0
+     ],
+     [
+      190,
+      112,
+      0
+     ],
+     [
+      244,
+      168,
+      0
+     ],
+     [
+      255,
+      212,
+      40
+     ]
+    ]
+   }
+  ],
+  "player": [
+   {
+    "kind": "person",
+    "id": "hero",
+    "at": [
+     -9.8,
+     -14,
+     0
+    ],
+    "size": 4.3,
+    "turn": 14,
+    "pose": "victory",
+    "grip": "one_hand",
+    "look": {
+     "face": "smug"
+    },
+    "change": {
+     "handle": [
+      -0.5,
+      0.3,
+      0.88
+     ]
+    }
+   }
+  ],
+  "front": []
+ },
+ "light": "punchy",
+ "lights": 0.68
+}

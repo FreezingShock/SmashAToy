@@ -2,6 +2,9 @@
 
 One line per picture: what worked; what failed; time; the user's verdict. Newest first.
 
+- 12-26 layered set, second render: the full-size look showed what drafts could not: old print under the suit's shirt, stripes where bent limbs overlap, blown-out fists, the outline shining through voxel gaps (all fixed in the kit). Coins and piles low in the frame fell out of it, so check every `front` layer. The PC's graphics card took 9 to 22 s a layer at 256 samples; the cloud 1 to 3 min at 144. A single changed layer can be packed, rendered alone and dropped among the old plates. Verdict not in yet.
+- 12-26 layered set (`stage.py`, seven scenes): Nate approved all seven ideas from the first drafts, but not the plain sky backgrounds or the stand-in workers; now the real Arcade in one color and workers in their catalog clothes. Drafts at a third size take 10 s each. Finished drafts showed what bare ones hid: words over hair and hats, backgrounds too dark beside the research pictures, a red hammer lost on a red toy. Verdict on the finished set not in yet.
+- 12-26 finishing: layered shots give clean lines; masks traced from old flat renders come out rough.
 - page set 6 to 10 (12-24): the game's own weapons work in first person through `held` in `storefront.py`; draft the version with words first, since the words hid faces in four of five; compare candidate toys in one small sheet before staging one; verdict not in yet.
 - page set (12-23, `art/source/storefront.py`): bright flat light, one saturated background color per picture, separate layers; first person worked once both hands sat inside the frame; a dark reflective coin looked brown, so it needs some light of its own; drafts at 0.3 size found every fault; rendered in the cloud, not on the PC; verdict not in yet.
 - first person (planned only, nothing rendered): rules and the needed `thumb.py` changes are in `first-person.md`; about 10 min of writing; no verdict.

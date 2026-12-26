@@ -437,6 +437,7 @@ def compose(shot, recipe):
             if style.get("edge"):
                 paint(canvas, INK, ImageChops.subtract(grow(ring, style["edge"]), front))
             paint(canvas, style["color"], ImageChops.subtract(ring, front))
+            paint(canvas, INK, solid.filter(ImageFilter.MinFilter(9)))  # or the line shines through the gaps between voxels
             alpha = alpha.filter(ImageFilter.MinFilter(TUCK))
         canvas.paste(picture, (0, 0), alpha)
 

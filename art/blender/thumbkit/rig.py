@@ -112,8 +112,9 @@ def solve(pose, grip, parts):
         if "along" in hand:  # a hand on the handle, this far up from the butt
             miss[side] = P.limb(side, "arm", butt + way * hand["along"], hand["elbow"])
         else:  # a free hand, placed from the shoulders
-            f = pose.get("free", [.6, -1.6, .2])
-            miss[side] = P.limb(side, "arm", mid + ahead_of_chest * f[0] + right * f[1] + Z * f[2], hand["elbow"])
+            f = pose.get(side.lower(), pose.get("free", [.6, -1.6, .2]))  # [ahead, to the right, up]
+            elbow = pose.get(side.lower() + "_elbow", hand["elbow"])
+            miss[side] = P.limb(side, "arm", mid + ahead_of_chest * f[0] + right * f[1] + Z * f[2], elbow)
 
     forward = yaw(pose["step_yaw"]) @ Vector((0, -1, 0))
     for side, reach, turn in (("Left", -pose["back_reach"], pose["back_turn"]), ("Right", pose["front_reach"], pose["step_yaw"])):
@@ -154,6 +155,16 @@ def apply(P, rig):
         world = Matrix.Translation(P.P[name]) @ P.R[name].to_4x4() @ Matrix.Translation(-J[name])
         pb.matrix = world @ pb.bone.matrix_local
         bpy.context.view_layer.update()
+    for name in ("LeftLowerArm", "RightLowerArm", "LeftLowerLeg", "RightLowerLeg"):
+        rig.pose.bones[name].scale = (.975, 1, .975)  # a bent limb's halves overlap; equal widths flicker into stripes
+    bpy.context.view_layer.update()
+
+
+def grow_head(rig, factor):
+    """A bigger head and face, hair with it, for a picture read on a phone."""
+    import bpy
+    rig.pose.bones["Head"].scale = (factor,) * 3
+    bpy.context.view_layer.update()
 
 
 def hold(tool, butt, way, length, size, strike=(0, 0, -1)):

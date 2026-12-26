@@ -1,0 +1,42 @@
+{
+ "look": {
+  "base": "punchy",
+  "bg_blur": 3,
+  "saturation": 1.1,
+  "contrast": 1.04,
+  "sharpen": 40
+ },
+ "captions": [
+  {
+   "text": "1 IN 25,000,000",
+   "style": "rainbow",
+   "at": [
+    960,
+    140
+   ],
+   "size": 250,
+   "max_width": 1720,
+   "behind": false
+  }
+ ],
+ "glow": {
+  "around": "object",
+  "color": [
+   255,
+   240,
+   140
+  ],
+  "width": 26,
+  "soft": 44
+ },
+ "sparks": [
+  {
+   "at": [
+    1500,
+    760
+   ],
+   "spread": 400,
+   "count": 5
+  }
+ ]
+}

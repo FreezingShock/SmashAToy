@@ -7,24 +7,28 @@ description: Make a game thumbnail or ad picture in Blender from the asset libra
 1. Read `.claude/skills/make-thumbnail/lessons.md`, newest lines first, and `art/blender/thumbkit/README.md`.
 2. What gets clicks is the user's `roblox-thumbnail-ctr` skill, if this computer has it. Follow it there; do not copy it here.
 3. The library is the `thumb-kit` folder in the Blender working folder. If it is missing, say so; do not rebuild a scene by hand.
-4. For a first-person shot (the player's own hands and tool up front), read `.claude/skills/make-thumbnail/first-person.md`. The kit cannot render one yet.
-5. Copy the closest recipe in `art/blender/thumbkit/recipes/`. Change data, not code: pose, grip, face, outfit, toy, bite, camera, words.
-6. Run `preview`. For a choice between looks, put the recipes in one `sheet`. Fix faults: floating feet, hand off the handle, limbs cutting, covered face, hair or a hammer over a letter, a flying piece behind a leg, a bite that does not read, hidden letters.
-7. Run `check`, then look at it at full size and at 300 px wide.
-8. Reject and fix it if: the game title and the picture disagree; the action or the payoff (broken toy, coins) is unclear without reading anything else; there is no one thing to look at first; it looks flat; it shows a number, reward or feature the game does not have; or it uses a real person or another game's art.
-9. One `final` render. It runs at low priority. If Studio is being filmed or timed on the same computer, render nothing until it is over.
-10. Show it with the earlier picture side by side. Add the user's verdict to the log.
+4. Pick the pattern from `marketing/research/thumbnails-selling.md` and `thumbnails-smashing.md` in the shared files. One thing to look at; a set is some with words, some with a real number, some with none.
+5. Copy the closest scene in `art/blender/thumbkit/scenes/` and change data, not code. `stage.py ... --draft --sheet` draws every scene in about 10 s each. Fix faults: a subject cut by the frame, floating feet, a covered face, a toy whose face is hidden, coins that did not come from a broken toy.
+6. Finish the drafts with words too, before any full render: most faults only show then.
+7. Render layers with no lines, filters or words, then finish with `finish.py` (FINISH.md); fix every `FIX:` line it prints and look at the result at phone size (about 360 px wide).
+8. A before and after shows one character on both sides, with the same skin, face shape and hair. Only gear, pose, mood and surroundings change.
+9. Reject and fix it if: the title and picture disagree; the action or payoff is unclear without reading; it shows a number, reward, mechanic or feature the game does not have; or it uses a real person or another game's art.
+10. Show it with the earlier picture side by side. Add the user's verdict to the log. Nothing goes on the Roblox page without the user.
+
+`thumb.py` with `recipes/` still redraws the two approved hammer pictures.
 
 ## Add to the library, so the next picture is faster
 
-- Pose: a row in `poses.json`. Grip: a row in `grips.json`.
+- Pose: a row in `poses.json`. Grip: a row in `grips.json`. Scene: a file in `scenes/`.
 - Face: a function in `make_textures.py`, then run it. Outfit: a line in its `looks`.
 - Hair or prop: build it in `make_library.py`, rebuild the library, add it to `manifest.json` with source and whether it may be shared.
 - Toy: nothing to add; any file in `src/shared/Toys` loads by name.
 
 ## Lessons
 
-- Approved look: thick white line on the player, huge yellow words in the two top corners, a red line on the toy, dark red filling.
+- Approved look: thick pure white line on the player, huge flat bright yellow words, a red line on the toy, dark red filling.
+- Background: the game's own Arcade, blurred and pushed to one bright color the toy and the tool do not have (Nate, 12-26: the plain skies had to go). Toy, tool and room need three different colors: a red hammer on a red toy ran together.
+- Leave the top quarter empty when there are words: aim the camera higher and let feet go out of frame, not hats or faces.
 - A white toy reads far better than a yellow or busy one; try four in one `sheet` before choosing.
 - A wide bite on a narrow-headed toy removes what names it. Keep the face; lower `across` and `down`.
 - Words go behind the player and toy only. Keep flying pieces below them, or the word cannot be read.
