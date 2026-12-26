@@ -17,6 +17,7 @@ The people of the arcade: buyers, shopkeepers, talkers, and their conversations.
 ## Lessons
 
 - Roblox's winter scarves ride up over chins and beards, and its wide winter wizard hat hid Nova's eyes (seen in Studio). `drop` in a `look` wears a neck item lower.
+- Player-made clothing hides watermarks, badges and prints on sleeves and sides: open its whole template before using it. The template is the picture uploaded just before the shirt (its thumbnail is 420x401); check that it is that shirt's.
 - Give the limbs Roblox's attachments (`AvatarRig` copies them): on the server Roblox welds accessories again by them, and without them a backpack covered the face in Studio.
 - R6 joints have turned frames: write a pose along the parent's axes and apply it as `Actors` does, never `C0 * turn`.
 - A `Humanoid` makes Torso and Head solid again in Studio whatever `CanCollide` says: walk-through characters need the `Extras` collision group. The mock does not do this.
