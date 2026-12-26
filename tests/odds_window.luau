@@ -10,7 +10,7 @@ local game = Arcade.start()
 game.enter()
 local Economy, Odds, Pool = Arcade.load("Economy"), Arcade.load("Odds"), Arcade.load("Pool")
 local nothing = function() end
-local said = Mock.require(Arcade.client:FindFirstChild("OddsWindow")).said
+local oneIn = Mock.require(Arcade.client:FindFirstChild("OddsWindow")).oneIn
 local actions = { send = nothing, close = nothing, open = nothing, warn = nothing, play = nothing }
 
 local state = table.clone(game.last.state)
@@ -34,6 +34,23 @@ local function count(screen: any, part: string): number
 		found += if string.find(text, part, 1, true) then times else 0
 	end
 	return found
+end
+
+-- turns to one of the three pages, and lets everything on it be drawn
+local function turn(screen: any, page: string)
+	screen:FindFirstChild("Tab_" .. page, true).Activated:Fire()
+	Mock.step(1)
+end
+
+-- every chance under one heading of a page adds up to 100%
+local function whole(screen: any, section: string): number
+	local sum = 0
+	for _, d in screen:FindFirstChild("Section_" .. section, true):GetDescendants() do
+		if d.Name == "ChipPercent" then
+			sum += tonumber((string.gsub(d.Text, "%%", ""))) :: number
+		end
+	end
+	return sum
 end
 
 local function entry(screen: any, rarity: number): any
@@ -91,8 +108,9 @@ for _, file in { "ClawMenu", "DropMenu", "CannonMenu" } do
 	check(words(screen)[`{short(now[5])} > {short(after[5])}`], `{file}: the next upgrade is counted with the potion`)
 	-- the Lucky Play's own list
 	for _, line in Odds.rarities(3, 1, true, true) do
-		check(words(screen)[said(line.percent)], `{file}: the Lucky Play's {line.name} is counted with the potion`)
+		check(words(screen)[Odds.text(line.percent)] and words(screen)[oneIn(line.percent)], `{file}: the Lucky Play's {line.name} is counted with the potion`)
 	end
+	check(math.abs(whole(screen, "all") - 100) < 0.01 and math.abs(whole(screen, "lucky") - 100) < 0.01, `{file}: the rarities add up to 100%`)
 
 	-- Roblox wants a percentage: no chance is written as "1 in N" alone, and every rarity is named
 	for i, tier in state.tiers do
@@ -112,6 +130,28 @@ for _, file in { "ClawMenu", "DropMenu", "CannonMenu" } do
 
 	show(1)
 	check(words(screen)[(expect(5, 1, false))], `{file}: and they come back when it runs out`)
+
+	-- the other two pages: one on screen at a time, PLAY always beside it, and all that a roll can be
+	for _, page in { "traits", "dice", "rarities", "dice" } do
+		turn(screen, page)
+		local up = 0
+		for _, d in screen:FindFirstChild("Deck", true):GetChildren() do
+			up += if string.find(d.Name, "^Page_") and d.Visible then 1 else 0
+		end
+		check(up == 1 and screen:FindFirstChild("Side", true).Visible, `{file}: {page} is alone beside PLAY`)
+	end
+	for _, line in Odds.cards({ kind = state.diceKind, worn = if state.diceWorn > 0 then state.diceWorn else state.diceKind, count = state.diceCount }, ({ ClawMenu = "claw", DropMenu = "drop", CannonMenu = "cannon" } :: any)[file]) do
+		local card = screen:FindFirstChild(`Entry_face_{line.id}`, true)
+		check(card and count(card, Odds.text(line.percent)) > 0, `{file}: the die's {line.name} is on the DICE page`)
+	end
+	for _, section in { "enchant", "bigbang", "divine", "stars" } do
+		check(math.abs(whole(screen, section) - 100) < 0.01, `{file}: {section}'s traits add up to 100%`)
+	end
+	turn(screen, "traits")
+	check(math.abs(whole(screen, "size") - 100) < 0.01 and whole(screen, "plain") >= 99.99, `{file}: sizes and no trait add up to 100%`)
+	for _, line in Odds.sizes(1) do
+		check(not line.id or count(screen:FindFirstChild(`Entry_size_{line.id}`, true), Odds.text(line.percent)) > 0, `{file}: {line.name} is under SIZES`)
+	end
 	screen:Destroy()
 end
 
@@ -121,7 +161,7 @@ local panel = Mock.require(Arcade.client:FindFirstChild("ClawMenu")).panel(scree
 for _, times in { 1, 2 } do
 	state.luck = { claw = { trait = times, size = 1 }, other = times }
 	panel.draw(state)
-	Mock.step(1)
+	turn(screen, "traits")
 	for _, line in Odds.traits(times) do
 		if line.id then
 			check(words(screen)[Odds.text(line.percent)], `{line.name} at {times} times`)
@@ -133,21 +173,21 @@ end
 local about = Mock.require(Arcade.client:FindFirstChild("OddsWindow")).about
 check(about(51.997) == "52%" and about(0.00039528) == "0.0004%" and about(99.97) == "99.9%" and about(100) == "100%" and about(0) == "0%", "two digits, honestly")
 
--- the header's pills leave the coins their room, however many there are
+-- the header's tabs leave the coins their room, however many there are
 for _, phone in { false, true } do
 	local home = Mock.Instance.new("Frame")
 	local window = Mock.require(Arcade.client:FindFirstChild("ClawMenu")).panel(home, phone, actions)
 	window.draw(state)
 	local right = 0
 	for _, d in home:GetDescendants() do
-		if d.Name == "Pill" then
+		if string.find(d.Name, "^Tab_") then
 			right = math.max(right, d.Position.X.Offset + d.Size.X.Offset)
 		end
 	end
 	-- a box for 999,500,000, against the close button
 	local header = if phone then 804 - 32 else 1120 - 56
 	local close, box = if phone then 50 else 58, if phone then 170 else 230
-	check(right > 0 and right + 10 <= header - close - 18 - box, "a pill lies on the coins")
+	check(right > 0 and right + 10 <= header - close - 18 - box, "a tab lies on the coins")
 	home:Destroy()
 end
 

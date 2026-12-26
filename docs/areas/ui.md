@@ -26,7 +26,6 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - Cameras: give back with `Sight.giveBack`, guard with `Lens` (raycasts miss stage looks).
 - Fade only what is on screen: all of SHOP froze the closing frame.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; on a page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
-- A mock player has 0 coins: the title stays slim until a sale.
 - Title tests read only the first button of a name, so each needs its own (`Title_gear`).
 - Tests press title buttons by name (`Title_shop`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
 - Never key UI state by Instance in a weak table: Roblox drops unheld frames (the mock cannot show it).
@@ -69,6 +68,7 @@ From git history: PR titles are read. [Versions](../reference/changelog.md).
 | `src/client/Art.luau` | The drawn pictures |
 | `src/client/Icons.luau` | Icons by name |
 | `src/client/Pixel.luau` | Stepped boxes built from frames |
+| `src/client/ScrollCue.luau` | Bar and arrows for a list that must show it scrolls |
 | `src/client/Panels.luau` | Window pieces every window is built from; the settings window |
 | `src/client/Menu.luau` | Title screen |
 | `src/client/Arrivals.luau` | What opens by itself on joining, one after another |
