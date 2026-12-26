@@ -25,7 +25,6 @@ local CUBES, PHONE_CUBES, OTHERS_CUBES = 150, 80, 45 -- in a body
 local SEEN = 130 -- studs: other players' teleports further away are not drawn
 local LOST = 6 -- seconds without word from the server before giving the player their view back
 local NEAR = 14 -- studs from the landing spot that count as there
-local CLICKS = 5 -- on the way out, and again on the way in
 
 -- the arcade's own neon, mixed into the player's colors
 local NEON = { Color3.fromRGB(124, 255, 91), Color3.fromRGB(61, 245, 255), Color3.fromRGB(255, 79, 184), Color3.fromRGB(154, 92, 255) }
@@ -43,7 +42,7 @@ local folder: Folder? = nil
 
 -- the cover: "out" closes it, "hold" waits for the new place, "in" opens it
 local phase: ("out" | "hold" | "in")? = nil
-local share, phaseAt, clicks = 0, 0, 0
+local share, phaseAt = 0, 0
 local delay = 0 -- before the cover starts to close, to see a fall first
 local plain = false -- a fade instead of voxels
 local landing: CFrame? = nil
@@ -344,7 +343,7 @@ local function burst()
 end
 
 local function enter(next: ("out" | "hold" | "in")?)
-	phase, phaseAt, clicks = next, os.clock(), 0
+	phase, phaseAt = next, os.clock()
 end
 
 local function myCubes(): number
@@ -361,6 +360,9 @@ local function open()
 		body.goal = 0
 	end
 	enter("in")
+	if not plain then
+		Fx.play("teleport_in")
+	end
 	burst()
 end
 
@@ -395,6 +397,9 @@ function Teleport.leave(data: { who: Player, died: boolean? })
 	end
 	if not plain and (phase == nil or data.died) then
 		newPicture(data.died == true)
+	end
+	if phase == nil and not plain then
+		Fx.play("teleport_out")
 	end
 	closedAt = nil
 	delay = if data.died and share == 0 then Warp.DeathBeat else 0
@@ -481,14 +486,6 @@ local function landed(): boolean
 	return Workspace:Raycast(root.Position, Vector3.new(0, -14, 0), params) ~= nil
 end
 
--- a run of clicks, rising on the way out and falling on the way in
-local function click(done: number, pitch: number, climb: number)
-	if not plain and clicks < CLICKS and done >= clicks / CLICKS then
-		Fx.play("pickup", pitch + climb * clicks)
-		clicks += 1
-	end
-end
-
 function Teleport.update(dt: number)
 	makeGui() -- ahead of the first trip, so its size is known by then
 	if phase ~= nil then
@@ -496,7 +493,6 @@ function Teleport.update(dt: number)
 		local step = dt / Warp.ScreenSeconds
 		if phase == "out" then
 			share = if age < delay then share else math.min(1, share + step)
-			click(share, 0.8, 0.14)
 			if share >= 1 then
 				closedAt = closedAt or os.clock()
 			end
@@ -512,7 +508,6 @@ function Teleport.update(dt: number)
 			end
 		else
 			share = math.max(0, share - step)
-			click(1 - share, 1.5, -0.12)
 		end
 	end
 	for who, body in bodies do

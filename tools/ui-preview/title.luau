@@ -34,7 +34,7 @@ local root = Mock.Instance.new("Frame")
 root.BackgroundTransparency, root.Size = 1, roblox.UDim2.fromScale(1, 1)
 local nothing = function() end
 local _, controls = screen("Menu").build(root, phone, nothing)
-controls.update({ coins = 4250 }, 3, 1)
+controls.update({ coins = 4250 })
 controls.screen.fade.BackgroundTransparency = 1
 controls.screen.stop(3, 6, "THE BIG SMASH")
 

@@ -45,6 +45,10 @@ What keeps it smooth: one frame counts for at most 1/30 s while a card arrives o
 
 The SHOP's cards, in the shape of a small card: the picture on a starburst tile hanging off the left edge, the name in capitals (`DealCard.title`) on a header that runs from one side of the card to the other, under the border and behind the picture (`CardKit.band(window, height)`), a face tinted with the rim color, a pointer under it. The pieces are in `src/client/CardKit.luau` for any other card at a stand or machine; `PromptBody.tail` also points left or right. A screen under 500 tall gets the card at 0.78. A play button shows what is left of what a press spends when its prompt has a number `PromptHave` (and no price).
 
+## A sign that becomes the card
+
+`PromptSign` (words) on a card's lead prompt puts a sign there instead of the beacon: the card itself, rolled up to its header. It is small from afar, widens within 24 studs for a plate (`PromptSignTag`, "7 LEFT"), and unrolls into the card in reach (Nate: "expand seamlessly into the prompt"). With `PromptSignStays` the words stay as the open card's title; without it the card shows its own name. The sell stands use it, written per player by `src/client/SellSign.luau`. Shut, the header is the whole sign, words in the middle and no rail; the rail slides in once the card is opening (`CardKit.band`'s `fit`, Nate). Its color and icon may change while it is up; when the words go, an open card stays until it closes, then the beacon is back. Preview: `tools/ui-preview/sell_sign`.
+
 ## Several prompts, one card
 
 A buyer who talks and sells has one card with a row for each: the buttons in one column, the keys in another. It is still two `ProximityPrompt`s on the server, on the **same part**, and each row works like its own prompt (key, tap, click-down).
@@ -99,3 +103,5 @@ without the animation.
 - At most four beacons, the nearest first.
 - No beacons at all while any card is up: a nearer beacon would draw over it.
 - On a phone a card is moved up in screen pixels so the guide card and hotbar (`HudLayout`) never cover it.
+
+**On a phone the card wins the corner.** `Hud.giveWay` hides the chat, bell and menu buttons while an open card (`Prompts.covers`, `UpgradeCard.covers`) lies over them.

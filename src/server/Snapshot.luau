@@ -18,6 +18,7 @@ local Server = script.Parent
 local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
 local Conveyor = require(Server.Conveyor)
+local InstantSell = require(Server.InstantSell)
 local Rewards = require(Server.Features.Rewards)
 local KeeperShelf = require(Server.KeeperShelf)
 local Loose = require(Server.Loose)
@@ -47,7 +48,7 @@ function Snapshot.send(session: Session)
 	end
 	local waiting = Codex.waiting(data, book)
 	if waiting > session.waiting then
-		toast(session.player, "Set reward ready! Claim it in your BOOK.", "good", { kind = "reward" })
+		toast(session.player, "Claim it in your BOOK", "good", { kind = "reward" })
 	end
 	session.waiting = waiting
 	local stats, costs = {}, {}
@@ -163,6 +164,8 @@ function Snapshot.send(session: Session)
 		charms = data.charms,
 		grabs = data.grabs,
 		sold = data.sold,
+		coming = (session.coming or 0) > 0,
+		instant = InstantSell.view(session), -- walking up to a sell stand sells (shared/InstantSell)
 		built = data.built, -- shared/Builds
 		arcade = data.arcade, -- shared/ArcadeStages
 		vip = Checkout.perk(session, "arch") > 1, -- the gold buttons are theirs

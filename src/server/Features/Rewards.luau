@@ -115,7 +115,7 @@ function Desk.step(session: Session, dt: number)
 			for _, stage in Rewards.Stages do
 				first = if Rewards.isReady(stage, data.rewardClock, data.rewardClaimed) then stage else first
 			end
-			toast(session.player, `{(first :: Rewards.Stage).name} is ready! Open it in REWARDS.`, "good", { kind = "timed" })
+			toast(session.player, `{(first :: Rewards.Stage).name} is ready in REWARDS`, "good", { kind = "timed" })
 		end
 		visit.ready = ready
 		session.dirty = true
@@ -124,7 +124,7 @@ function Desk.step(session: Session, dt: number)
 	if daily ~= visit.daily then
 		visit.daily = daily
 		if daily then -- a new day came while playing: said, never opened over the game
-			toast(session.player, "Your next daily chest is ready! Open it in REWARDS.", "good", { kind = "timed" })
+			toast(session.player, "Daily chest is in REWARDS", "good", { kind = "timed" })
 		end
 		session.dirty = true
 	end

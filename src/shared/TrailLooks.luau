@@ -15,7 +15,9 @@ TrailLooks.Goals = {
 	win = { main = hex("#10C4FF"), colors = { hex("#00E1FF"), hex("#1478FF"), hex("#7A2BFF"), hex("#FF2BD6") } },
 	-- Nate wants no arrow pointing down at the smash pad: the trail and the outline say where
 	smash = { bare = true, main = hex("#FF8A14"), colors = { hex("#FFC400"), hex("#FF6A00"), hex("#FF1F4B"), hex("#FF2BB8") } },
+	-- loose parts left to fetch, and the way to an upgrade
 	grab = { main = hex("#8A4DFF"), colors = { hex("#6A35FF"), hex("#C52BFF"), hex("#FF3C9E"), hex("#1FA2FF") } },
+	upgrade = { main = hex("#8A4DFF"), colors = { hex("#6A35FF"), hex("#C52BFF"), hex("#FF3C9E"), hex("#1FA2FF") } },
 	sell = { main = hex("#5CFF3B"), colors = { hex("#1BFF6B"), hex("#A6FF00"), hex("#FFD000"), hex("#00E0A0") } },
 } :: { [string]: Look }
 

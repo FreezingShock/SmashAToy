@@ -38,4 +38,34 @@ function ToyStyle.of(toy: any, box: Box, look: Traits.Look?): Style
 	}
 end
 
+local BREAKS: { [Enum.Material]: string } = {
+	[Enum.Material.Metal] = "metal", [Enum.Material.CorrodedMetal] = "metal",
+	[Enum.Material.Glass] = "glass", [Enum.Material.Ice] = "glass",
+	[Enum.Material.Plastic] = "rubber", -- what Rubber is drawn with
+}
+local ENOUGH = 0.3 -- share of what came off that has to be one of these: nearly every toy is mostly plastic
+
+-- What a break sounds like: "metal", "glass" or "rubber", or nil for plastic. `voxels` is what came off,
+-- each { x, y, z, p }; one of every color says what the rest of it is made of, its trait included.
+function ToyStyle.breaks(toy: any, voxels: { any }, look: Traits.Look?): string?
+	local made: { [number]: string } = {}
+	local counts: { [string]: number } = {}
+	for _, v in voxels do
+		local kind = made[v.p]
+		if not kind then
+			local style = ToyStyle.of(toy, { x = v.x, y = v.y, z = v.z, w = 1, h = 1, d = 1, p = v.p }, look)
+			kind = BREAKS[style.material] or "plastic"
+			made[v.p] = kind
+		end
+		counts[kind] = (counts[kind] or 0) + 1
+	end
+	local best, most = nil, #voxels * ENOUGH
+	for kind, count in counts do
+		if kind ~= "plastic" and count >= most then
+			best, most = kind, count
+		end
+	end
+	return best
+end
+
 return ToyStyle

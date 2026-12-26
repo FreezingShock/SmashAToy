@@ -24,19 +24,19 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 ## Lessons
 
 - A click always shows something.
+- Every toy is mostly plastic: a hit's material is what it took off (`ToyStyle.breaks`).
 - R6 adds elbow angles: keep a punch's elbow low at the hit.
 - Before posing a body or placing a hit's burst, read [posing](../reference/posing.md).
 - Attacks near the toy aim themselves (client/AutoAim). Big toys score aims on 2x2x2 blocks (voxels cost 28 ms).
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
 - Count pieces from voxels, not hits.
-- A thrown weapon still showed in the hand under the fight camera, because the camera's own fading undid `Attack.hide`.
+- The fight camera's fading undid `Attack.hide`: a thrown weapon showed.
 - Arms cannot reach a grip far ahead: turn the waist, or `brace`.
 
 - Before touching the finishing blow, read [game-feel](../reference/game-feel.md#finishing-blow); before a stage, its glow or a held weapon's effects, [weapon stages](../reference/weapon-stages.md).
 
 ## Gaps
 
-- Glass, rubber, metal: no own breaking yet.
 - Only shared-face toys change eyes.
 - A stored half-smashed toy is cut from the top.
 

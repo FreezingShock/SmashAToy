@@ -111,6 +111,27 @@ const drawRays = () => {
   }
 };
 
+// plain Beams (Write.beams): strips of light, turned to the camera unless they have a `side`
+let strips;
+const drawBeams = () => {
+  if (strips) stage.remove(strips);
+  strips = new THREE.Group(); stage.add(strips);
+  const v = (a) => new THREE.Vector3(...a);
+  for (const b of world.beams || []) {
+    const from = v(b.from), to = v(b.to), points = [], colors = [], index = [];
+    b.fade.forEach(([t, clear, r, g, bl], i) => {
+      const p = from.clone().lerp(to, t), side = b.side ? v(b.side) : to.clone().sub(from).cross(camera.position.clone().sub(p)).normalize();
+      side.multiplyScalar((b.w0 + (b.w1 - b.w0) * t) / 2);
+      const c = new THREE.Color(`rgb(${[r, g, bl].map(Math.round)})`).toArray();
+      points.push(...p.clone().add(side).toArray(), ...p.clone().sub(side).toArray()); colors.push(...c, 1 - clear, ...c, 1 - clear);
+      if (i) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4)); g.setIndex(index);
+    strips.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })));
+  }
+};
+
 const pose = (c) => { const m = matrix(c), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); m.decompose(p, q, s); return [p, q]; };
 window.glow = async (url) => { world.map = await new THREE.TextureLoader().loadAsync(url); };
 window.light = (rays) => { world.rays = rays; };
@@ -122,6 +143,7 @@ window.look = (spot, alpha) => {
   camera.fov = fov; camera.aspect = view[0] / view[1]; camera.updateProjectionMatrix();
   renderer.setSize(...view); composer.setSize(...view);
   drawRays();
+  drawBeams();
   composer.render();
   return document.querySelector('canvas').toDataURL('image/jpeg', 0.9);
 };

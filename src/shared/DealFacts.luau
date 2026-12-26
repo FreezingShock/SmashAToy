@@ -58,6 +58,9 @@ local function perks(perk: { [string]: number }): { Fact }
 	if perk.anywhere then
 		add("teleport", "Play", "anywhere", "violet")
 	end
+	if perk.instant then
+		add("sell_instantly", "Auto", "sell", "lime")
+	end
 	return out
 end
 
@@ -146,7 +149,7 @@ local function alone(content: any): { Panel }
 	if content.charge == "nuke" then
 		local bombs = DealFacts.panel(content)
 		bombs.label = "Mini Nuke"
-		return { bombs, { label = "Each one breaks", value = "The whole toy", icon = "power", hue = "red" } }
+		return { bombs, { label = "Each one breaks", value = "Whole toy", icon = "power", hue = "red" } }
 	elseif content.charge == "frenzy" then
 		local count = content.count or 1
 		local out = {
@@ -170,7 +173,7 @@ local function alone(content: any): { Panel }
 		table.insert(out, { label = "Every hit", value = `{more(perk.power)} power`, icon = "power", hue = "red" })
 	end
 	if perk.luck then
-		table.insert(out, { label = "Toys with a trait", value = `{Traits.share(1 + perk.luck)}%, not {Traits.share(1)}%`, icon = "potion_luck", hue = "lime" })
+		table.insert(out, { label = "With a trait", value = `{Traits.share(1 + perk.luck)}%, not {Traits.share(1)}%`, icon = "potion_luck", hue = "lime" })
 		table.insert(out, { label = "Rarer toys", value = `{more(perk.luck)} as often`, icon = "luck", hue = "lime" })
 	end
 	table.insert(out, lasts(Store.minutes(content.minutes)))
@@ -194,25 +197,28 @@ local function pass(item: any): { Panel }
 		add("Every hit", `{more(perk.power)} power`, "power", "red")
 	end
 	if perk.recharge then
-		add("Big tools recharge", `{percent(1 - perk.recharge)} faster`, "timer", "pink")
+		add("Big tools", `{percent(1 - perk.recharge)} faster`, "timer", "pink")
 	end
 	if perk.reach then
 		add("Pick-up range", `x{perk.reach}`, "magnet", "cyan")
 	end
 	if item.id == "vip" then
-		add("Velvet Vault bag", "25% bigger", "bag", "violet")
+		add("VIP bag", "25% bigger", "bag", "violet")
 	end
 	if perk.sign then
-		add(if perk.arch then "Arcade sign and arch" else "Arcade sign", "Golden", "trophy", "orange")
+		add(if perk.arch then "Sign and arch" else "Arcade sign", "Golden", "trophy", "orange")
 	end
 	if perk.confetti then
-		add("Every finished toy", "Confetti", "gift", "pink")
+		add("Every toy", "Confetti", "gift", "pink")
 	end
 	if perk.rainbow then
 		add("Your claw", "Rainbow", "rainbow", "cyan")
 	end
 	if perk.anywhere then
-		add("Play your machines", "Anywhere", "teleport", "violet")
+		add("Your machines", "Anywhere", "teleport", "violet")
+	end
+	if perk.instant then
+		add("At a stand", "It sells", "sell_instantly", "lime")
 	end
 	if item.id == "unlimited_bag" then
 		add("Your bag", "Never full", "blackhole", "violet")

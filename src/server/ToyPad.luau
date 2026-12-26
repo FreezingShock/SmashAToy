@@ -113,7 +113,9 @@ function ToyPad.spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vecto
 	local round = area(session)
 	Loose.settle(round.middle, round) -- what this hit left unsupported
 	-- the weapon's own count for a light hit; a big break makes as many as what came off calls for
-	local grown = math.max(1, view.scale / Config.VoxelSize)
+	local plain = Config.voxel(view.toy.grid)
+	-- a finer toy loses more voxels to the same hit, but no more toy: count them by how big they are
+	local grown = math.max(1, view.scale / plain) * (plain / Config.VoxelSize) ^ 3
 	local many = math.max(how.pieces, math.ceil(#voxels * grown / Config.Debris.VoxelsPerPiece))
 	many = math.min(many, math.ceil(#voxels / Config.Debris.LeastVoxels), Config.Debris.MaxPerPlayer)
 	local function drop(player: Player, pieces: number, value: number, space: number)
@@ -178,7 +180,7 @@ function ToyPad.set(session: Session, toy: any, mult: number, removed: number, t
 	end
 	local tier = Config.Rarity[toy.rarity].tier
 	local sizeInfo = Traits.size(size)
-	local scale = Traits.scale(toy.grid, Config.VoxelSize, if sizeInfo then sizeInfo.scale else 1,
+	local scale = Traits.scale(toy.grid, Config.voxel(toy.grid), if sizeInfo then sizeInfo.scale else 1,
 		Config.MaxToyWidth, Config.MaxToyHeight)
 	local view = ToyView.new(session.plot.toy, toy, session.plot.padCFrame, scale, true, { trait = trait, size = size }, "glow")
 	local worth = mult * Traits.value(trait, size)
@@ -355,6 +357,8 @@ function ToyPad.clear(session: Session)
 	Loose.settle(session.plot.padPosition)
 end
 
+local SMASHING = 30 -- seconds since a player's last hit that still make a broken toy theirs to collect
+
 -- Every ordinary voxel is gone: pop the core and clear the pad. The Core is always the owner's.
 -- `helpers` are the visitors who smashed enough of it, with what their bonus piece is worth of the Core.
 function ToyPad.finish(session: Session, helpers: { { player: Player, name: string, share: number, value: number, voxels: number } }?)
@@ -383,6 +387,9 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 		session.keeperCut = 0
 		session.data.keeperClock = os.time() + Economy.Keepers.rebuild
 		session.dirty = true
+		if session.hitAt and os.clock() - session.hitAt < SMASHING then
+			Pickup.all(session)
+		end
 		Loose.settle(session.plot.padPosition)
 		return
 	end
@@ -414,8 +421,19 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, size = info.size, rarity = view.toy.rarity,
 		name = Traits.title(view.toy.name, info.trait, info.size), twin = twin, first = info.first,
 		helpers = if helpers and #helpers > 0 then Coop.names(helpers) else nil })
+	-- the parts fly to whoever smashed it; a worker's finish leaves them for the player who is not there
+	local function fetch(one: Session?)
+		if one and one.hitAt and os.clock() - one.hitAt < SMASHING then
+			Pickup.all(one)
+		end
+	end
 	if info.first and not session.data.sold then
-		Pickup.first(session)
+		Pickup.all(session) -- a new player's first, however it broke
+	else
+		fetch(session)
+	end
+	for _, helper in helpers or {} do
+		fetch(Sessions.all[helper.player])
 	end
 	if Drop.smashed(session.data, Economy) then
 		send(session.player, "capsule", { position = position.Position, count = session.data.capsules })

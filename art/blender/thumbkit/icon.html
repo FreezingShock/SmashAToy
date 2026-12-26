@@ -1,0 +1,225 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smash a Toy icon maker</title>
+<meta name="claude:search" content="An icon maker for the Roblox game Smash a Toy. Pick one of three icon ideas, swap the toy, hammer or player, change the background, outlines and words, drag parts around, check it at small sizes and save it as a square PNG. Dark pixel style.">
+<style>
+/*THEME*/
+</style>
+<style>
+.work{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.view{position:sticky;top:12px}
+#c{width:100%;aspect-ratio:1;display:block;touch-action:none;cursor:grab;border:2px solid var(--c,currentColor)}
+.sizes{display:flex;gap:16px;align-items:flex-end;margin:14px 0;flex-wrap:wrap}.sizes canvas{display:block}
+.ctl{display:grid;gap:14px}.ctl .panel{margin:0}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin:8px 0}
+.opts button{background:none;border:2px solid var(--gray,gray);padding:4px;cursor:pointer;color:inherit;font-size:var(--fs-xs)}
+.opts img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.opts .is-active{border-color:yellow}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.sw button,.sw input{width:38px;height:38px;padding:0;border:2px solid gray;cursor:pointer}
+.sw input{flex:0 0 76px;width:76px!important;min-height:0;background:none}
+.sw .is-active{outline:3px solid white}
+label.s{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:10px;min-height:38px;font-size:var(--fs-s)}
+label.s input{width:100%}
+#word,#word2{width:100%;margin-bottom:8px;min-height:44px;font-size:16px}
+@media(max-width:760px){.work{grid-template-columns:minmax(0,1fr)}.view{top:0;z-index:5;background:var(--bg)}#c{width:min(100%,46vh);margin:auto}.sizes{margin:6px 0;justify-content:center}.sizes div:nth-child(-n+2){display:none}.view .row{justify-content:center}}
+</style>
+</head><body><div class="container">
+<div class="header spread"><div><h1>ICON MAKER</h1><div class="subtitle">Pick an idea, swap anything, drag parts on the picture, save.</div></div><span class="sync" data-kit="sync"></span></div>
+<div class="chips" id="tabs"></div><p id="idea" class="muted"></p>
+<div class="work">
+<div class="view"><canvas id="c" width="1024" height="1024" aria-label="The icon. Drag a part to move it."></canvas>
+<div class="sizes" id="sizes"></div>
+<div class="row"><button class="btn c-green" id="save">SAVE PNG</button><button class="btn c-aqua" id="copy">COPY SETTINGS</button><button class="btn c-red" id="reset">RESET</button></div>
+<p class="muted" id="note"></p></div>
+<div class="ctl" id="ctl"></div>
+</div></div>
+<script>
+/*KIT*/
+</script>
+<script>
+// The icon itself: one design (plain data) in, one square picture out. icon_export.js calls the same code.
+const DATA = /*DATA*/null, S = 1024, FONT = "/*FONT*/";
+const hex = c => "#" + c, pics = {};
+const load = src => pics[src] ??= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = DATA.pics[src] || src; });
+const sheet = () => { const c = document.createElement("canvas"); c.width = c.height = S; return c; };
+const mix = (a, b, t) => "rgb(" + [0, 2, 4].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t)) + ")";
+const chance = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const STYLES = {
+  yellow: { name: "Yellow", fill: ["fff36b", "ffc400"], ink: "1a0a33", rim: "ffffff" },
+  fire: { name: "Fire", fill: ["ffe94a", "ff4d1a"], ink: "3d0512", rim: "ffffff" },
+  white: { name: "White", fill: ["ffffff", "dfe6ff"], ink: "120a26", rim: "120a26" },
+  pink: { name: "Pink", fill: ["ff9be8", "ff2fa8"], ink: "33063a", rim: "ffffff" },
+  green: { name: "Green", fill: ["d4ff5c", "2fd02f"], ink: "052b12", rim: "ffffff" },
+};
+
+function star(g, x, y, r, inner, n, seed, wild) {
+  const rnd = chance(seed); g.beginPath();
+  for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + .15, q = i % 2 ? inner : r * (1 - wild / 2 + rnd() * wild); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  g.closePath();
+}
+async function ground(g, b) {
+  const x = b.x ?? 512, y = b.y ?? 470;
+  const f = g.createRadialGradient(x, y, 60, x, y, 800);
+  f.addColorStop(0, mix(b.color, "ffffff", b.light ?? .5)); f.addColorStop(.42, hex(b.color)); f.addColorStop(1, mix(b.color, "0a0420", b.shade ?? .3));
+  g.fillStyle = f; g.fillRect(0, 0, S, S);
+  if (b.room) { g.save(); g.globalCompositeOperation = "soft-light"; g.globalAlpha = b.room; g.drawImage(await load(DATA.room), 0, 0, S, S); g.restore(); }
+  if (b.rays) {
+    g.save(); g.globalAlpha = b.rays; g.globalCompositeOperation = "soft-light"; g.fillStyle = "white";
+    for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * Math.PI + .1, h = Math.PI / 28; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a - h) * 1600, y + Math.sin(a - h) * 1600); g.lineTo(x + Math.cos(a + h) * 1600, y + Math.sin(a + h) * 1600); g.fill(); }
+    g.restore();
+  }
+  if (b.dots) {
+    g.save(); g.fillStyle = mix(b.color, "0a0420", .55);
+    for (let j = 0; j < 30; j++) for (let i = 0; i < 30; i++) { const px = i * 36 + (j % 2) * 18, py = j * 36, d = Math.hypot(px - 512, py - 512) / 724, r = (d - .58) * 34 * b.dots; if (r > .6) { g.globalAlpha = .5; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); } }
+    g.restore();
+  }
+}
+const KEEP = new Map(); // cut-outs with their lines, remembered while other things change
+async function part(src, p) {
+  const key = [src, p.dx, p.dy, p.size, p.turn, p.line, p.width, p.gap, p.pop].join();
+  if (KEEP.has(key)) return KEEP.get(key);
+  const M = 80, B = S + 2 * M, big = () => { const c = document.createElement("canvas"); c.width = c.height = B; return c; }; // drawn past the edge, so a line does not fray where a part leaves the picture
+  const im = await load(src), cut = big(), g = cut.getContext("2d"), n = im.width * (S / 1024) * (p.size ?? 1);
+  g.translate(M + 512 + (p.dx || 0), M + 512 + (p.dy || 0)); g.rotate((p.turn || 0) * Math.PI / 180); g.imageSmoothingQuality = "high"; g.drawImage(im, -n / 2, -n / 2, n, n); g.setTransform(1, 0, 0, 1, 0, 0);
+  if (p.pop) { // stronger color, without canvas filters (Safari has none)
+    const d = g.getImageData(0, 0, B, B), a = d.data, k = 1 + p.pop;
+    for (let i = 0; i < a.length; i += 4) if (a[i + 3]) { const l = .3 * a[i] + .59 * a[i + 1] + .11 * a[i + 2]; for (let j = 0; j < 3; j++) { const v = l + (a[i + j] - l) * k; a[i + j] = (v - 128) * (1 + p.pop * .25) + 128; } }
+    g.putImageData(d, 0, 0);
+  }
+  const flat = c => { const o = big(), q = o.getContext("2d"); q.drawImage(cut, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, B, B); return o; };
+  const out = big(), o = out.getContext("2d");
+  const ring = (c, r) => { const f = flat(c); for (let q = r; q > 0; q -= 9) for (let i = 0; i < 96; i++) o.drawImage(f, Math.cos(i * Math.PI / 48) * q, Math.sin(i * Math.PI / 48) * q); };
+  const gap = p.gap ?? 7;
+  if (p.width) ring(hex(p.line), p.width + gap);
+  if (gap) ring(hex("160a2b"), gap);
+  o.drawImage(cut, 0, 0);
+  const trim = c => { const o = sheet(); o.getContext("2d").drawImage(c, -M, -M); return o; }, made = { out: trim(out), cut: trim(cut) };
+  if (KEEP.size > 24) KEEP.delete(KEEP.keys().next().value);
+  KEEP.set(key, made); return made;
+}
+function under(g, c, color, blur, times, dy = 0) { // a glow or shadow: only the shadow of the shape lands on the picture
+  g.save(); g.shadowColor = color; g.shadowBlur = blur; g.shadowOffsetX = 3000; g.shadowOffsetY = dy; for (let i = 0; i < times; i++) g.drawImage(c, -3000, 0); g.restore();
+}
+function words(g, w) { // `second` is a smaller line under the first
+  if (!w.second) return word(g, w);
+  const r = w.ratio ?? .75, a = w.size * .46 * r, b = w.size * .46, k = Math.sin((w.tilt || 0) * Math.PI / 180), top = { ...w, x: w.x + k * a, y: w.y - a };
+  const low = { ...w, text: w.second, size: w.size * r, x: w.x - k * b, y: w.y + b };
+  word(g, low, "edge"); word(g, top, "edge"); word(g, low, "fill"); word(g, top, "fill"); // both dark edges first, or one covers the other's letters
+}
+function word(g, w, only) {
+  const s = STYLES[w.style] || STYLES.yellow, z = w.size; if (!w.text) return;
+  const c = sheet(), q = c.getContext("2d"); q.translate(w.x, w.y); q.rotate((w.tilt || 0) * Math.PI / 180);
+  let size = z; q.font = `${size}px Icon`; const wide = q.measureText(w.text).width; if (wide > 930) { size = z * 930 / wide; q.font = `${size}px Icon`; }
+  q.textAlign = "center"; q.textBaseline = "alphabetic"; q.lineJoin = "round";
+  const base = size * .36, k = size / 250, deep = 16 * k;
+  const line = (col, t, dy) => { q.strokeStyle = q.fillStyle = hex(col); q.lineWidth = t; q.strokeText(w.text, 0, base + dy); };
+  if (only !== "fill") for (let d = deep; d >= 0; d -= 3) line(s.rim, (50 + 2 * (w.rim ?? 14)) * k, d);
+  if (only !== "fill") for (let d = deep; d >= 0; d -= 3) line(s.ink, 50 * k, d);
+  const f = q.createLinearGradient(0, base - size * .7, 0, base); f.addColorStop(.1, hex(s.fill[0])); f.addColorStop(1, hex(s.fill[1])); q.fillStyle = f; if (only !== "edge") q.fillText(w.text, 0, base);
+  if (only !== "fill") under(g, c, "rgba(8,2,24,.55)", 22, 1, 12); g.drawImage(c, 0, 0);
+}
+function glint(g, x, y, r) { g.save(); g.shadowColor = "rgba(255,240,150,.9)"; g.shadowBlur = r * .7; g.fillStyle = "white"; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .2 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); g.restore(); }
+
+function sweat(g, x, y, r, turn) { // a cartoon drop, its tip pointing up before the turn
+  g.save(); g.translate(x, y); g.rotate(turn * Math.PI / 180); g.beginPath(); g.moveTo(0, -r * 1.5); g.bezierCurveTo(r * .5, -r * .6, r, -r * .2, r, r * .25); g.arc(0, r * .25, r, 0, Math.PI); g.bezierCurveTo(-r, -r * .2, -r * .5, -r * .6, 0, -r * 1.5); g.closePath();
+  g.lineJoin = "round"; g.lineWidth = r * .5; g.strokeStyle = hex("160a2b"); g.stroke(); const f = g.createLinearGradient(0, -r, 0, r); f.addColorStop(0, hex("c9f6ff")); f.addColorStop(1, hex("2bb4ff")); g.fillStyle = f; g.fill(); g.fillStyle = "white"; g.beginPath(); g.ellipse(-r * .4, r * .25, r * .17, r * .36, .3, 0, 7); g.fill(); g.restore();
+}
+function whoosh(g, w) { // speed streaks that trail a falling part
+  g.save(); g.translate(w.x, w.y); g.rotate(w.turn * Math.PI / 180); g.fillStyle = "rgba(255,255,255,.85)";
+  for (const [o, from, len, t] of w.lines) { g.beginPath(); g.moveTo(from, o - t); g.lineTo(from + len, o); g.lineTo(from, o + t); g.closePath(); g.fill(); } g.restore();
+}
+
+/** Draws `design` of an icon and returns the canvas and each part's own cut-out (for dragging). */
+async function draw(icon, d) {
+  await FACE; const c = sheet(), g = c.getContext("2d"), cuts = [];
+  await ground(g, d.bg);
+  const b = d.burst; if (b && b.show) { star(g, b.x, b.y, b.r * 1.12, b.r * .6, 13, 7, .36); g.fillStyle = hex(b.color); g.fill(); star(g, b.x, b.y, b.r * .8, b.r * .46, 13, 9, .36); g.fillStyle = mix(b.color, "ffffff", .75); g.fill(); }
+  const w = d.words; if (w.show && w.behind) words(g, w);
+  if (d.whoosh) whoosh(g, d.whoosh);
+  for (const name of d.order) {
+    const p = d.slots[name], o = icon.slots[name].options.find(o => o.id === p.pick); if (!o) continue;
+    const m = w.show && w.move && w.move[name] || [0, 0, 1];
+    const made = await part(o.src, { ...p, dx: (p.x || 0) + m[0], dy: (p.y || 0) + m[1], size: (p.size ?? 1) * (m[2] ?? 1) });
+    if (p.glow) under(g, made.out, hex(p.glow), 60, 3);
+    under(g, made.out, "rgba(8,2,30,.5)", 26, 1, 14);
+    g.drawImage(made.out, 0, 0); cuts.push([name, made.cut]);
+  }
+  const v = g.createRadialGradient(512, 512, 430, 512, 512, 760); v.addColorStop(0, "rgba(10,2,40,0)"); v.addColorStop(1, "rgba(10,2,40,.3)"); g.fillStyle = v; g.fillRect(0, 0, S, S);
+  for (const s of d.glints || []) glint(g, ...s);
+  if (d.sweat && d.slots.toy.pick) { const t = d.slots.toy, m = w.show && w.move && w.move.toy || [0, 0, 1]; for (const s of d.sweat) sweat(g, 512 + (s[0] - 512) * (m[2] ?? 1) + m[0] + (t.x || 0), 512 + (s[1] - 512) * (m[2] ?? 1) + m[1] + (t.y || 0), s[2], s[3]); }
+  if (w.show && !w.behind) words(g, w);
+  return { c, cuts };
+}
+const FACE = new FontFace("Icon", `url(${FONT})`).load().then(f => document.fonts.add(f));
+const copy = o => JSON.parse(JSON.stringify(o));
+/** For icon_export.js: a finished icon as a PNG address. `change` is laid over the starting design. */
+window.exportIcon = async (id, change = {}, size = 1024) => {
+  const icon = DATA.icons.find(i => i.id === id), d = copy(icon.design);
+  const lay = (a, b) => { for (const k in b) b[k] && typeof b[k] === "object" && !Array.isArray(b[k]) && a[k] ? lay(a[k], b[k]) : a[k] = b[k]; };
+  lay(d, change); const o = document.createElement("canvas"); o.width = o.height = size;
+  const g = o.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage((await draw(icon, d)).c, 0, 0, size, size); return o.toDataURL("image/png");
+};
+</script>
+<script>
+{
+  // The editor
+  const $ = i => document.getElementById(i), kit = typeof Kit === "object" ? Kit : null;
+  const st = kit ? kit.store("smash-icon-maker", { now: "", designs: {} }) : { data: { now: "", designs: {} }, save() {} };
+  const icons = DATA.icons, COLORS = ["ff8a00", "ffc21a", "2fc84a", "12c4d6", "1f8fff", "5a3cf0", "a02cf0", "ff3fa4", "f0303c", "2a2440"], LINES = ["ffffff", "ffe23a", "ff2a3c", "ff5cf0", "8a3cff", "35e0ff", "5cff5c", "160a2b"];
+  let icon, d, cuts = [], busy = false, again = false;
+  const open = id => { icon = icons.find(i => i.id === id) || icons[0]; d = copy(icon.design); const s = st.data.designs[icon.id]; if (s) d = { ...d, ...copy(s) }; st.data.now = icon.id; tabs(); controls(); paint(); };
+  const keep = () => { st.data.designs[icon.id] = copy(d); st.save(); };
+  const small = [150, 100, 64, 48].map(n => { const f = document.createElement("div"), c = document.createElement("canvas"), t = document.createElement("div"); c.width = c.height = n * 2; c.style.width = c.style.height = n + "px"; t.className = "muted"; t.textContent = n + " px"; f.append(c, t); $("sizes").append(f); return c; });
+  async function paint() {
+    if (busy) { again = true; return; } busy = true;
+    do { again = false; const r = await draw(icon, d); cuts = r.cuts; $("c").getContext("2d").drawImage(r.c, 0, 0);
+      for (const c of small) { const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; let from = r.c, n = 512; while (n > c.width * 1.5) { const h = document.createElement("canvas"); h.width = h.height = n; h.getContext("2d").drawImage(from, 0, 0, n, n); from = h; n /= 2; } g.drawImage(from, 0, 0, c.width, c.width); }
+    } while (again); busy = false;
+  }
+  const changed = () => { keep(); paint(); };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const panel = (title, color) => { const p = el("div", "panel " + color); p.append(el("div", "panel-title", title)); $("ctl").append(p); return p; };
+  function swatches(p, title, list, get, set) {
+    p.append(el("div", "muted", title)); const r = el("div", "sw"), mark = () => [...r.children].forEach(b => b.classList.toggle("is-active", b.dataset.c === get()));
+    for (const c of list) { const b = el("button"); b.dataset.c = c; b.style.background = c ? hex(c) : "none"; b.textContent = c ? "" : "✖"; b.setAttribute("aria-label", c ? title + " " + c : title + " off"); b.onclick = () => { set(c); mark(); changed(); }; r.append(b); }
+    const any = el("input"); any.type = "color"; any.value = hex(get() || "ffffff"); any.setAttribute("aria-label", title + ", any color"); any.oninput = () => { set(any.value.slice(1)); mark(); changed(); }; r.append(any); p.append(r); mark();
+  }
+  function slider(p, title, min, max, step, get, set) { const l = el("label", "s", title), i = el("input"); i.type = "range"; Object.assign(i, { min, max, step }); i.value = get(); i.oninput = () => { set(+i.value); changed(); }; l.append(i); p.append(l); }
+  function chips(p, list, on, click) { const r = el("div", "chips"); const mark = () => [...r.children].forEach((b, i) => b.classList.toggle("is-active", on(list[i][0]))); for (const [k, t] of list) { const b = el("button", "chip", t); b.onclick = () => { click(k); mark(); changed(); }; r.append(b); } p.append(r); mark(); }
+  function tabs() { $("tabs").replaceChildren(...icons.map(i => { const b = el("button", "chip" + (i === icon ? " is-active" : ""), i.name); b.onclick = () => { open(i.id); keep(); }; return b; })); $("idea").textContent = icon.idea; }
+  function controls() {
+    $("ctl").replaceChildren();
+    for (const [name, slot] of Object.entries(icon.slots)) {
+      const s = d.slots[name], p = panel(slot.label.toUpperCase(), "c-aqua"), r = el("div", "opts");
+      for (const o of [...slot.options, { id: "", label: "None" }]) { const b = el("button", s.pick === o.id ? "is-active" : ""); if (o.src) { const i = el("img"); i.src = o.thumb; i.alt = ""; b.append(i); } b.append(el("span", "", o.label)); b.onclick = () => { s.pick = o.id; for (const x of r.children) x.classList.toggle("is-active", x === b); changed(); }; r.append(b); }
+      p.append(r);
+      slider(p, "Size", .5, 1.6, .01, () => s.size ?? 1, v => s.size = v); slider(p, "Turn", -45, 45, 1, () => s.turn || 0, v => s.turn = v);
+      slider(p, "Outline", 0, 60, 1, () => s.width || 0, v => s.width = v); swatches(p, "Outline color", LINES, () => s.line, v => s.line = v); swatches(p, "Glow", ["", ...LINES.slice(0, 7)], () => s.glow || "", v => s.glow = v);
+    }
+    const b = panel("BACKGROUND", "c-green"); swatches(b, "Color", COLORS, () => d.bg.color, v => d.bg.color = v);
+    slider(b, "Bright middle", 0, .9, .05, () => d.bg.light, v => d.bg.light = v); slider(b, "Rays", 0, 1, .05, () => d.bg.rays || 0, v => d.bg.rays = v); slider(b, "Arcade", 0, 1, .05, () => d.bg.room || 0, v => d.bg.room = v); slider(b, "Dots", 0, 1.5, .1, () => d.bg.dots || 0, v => d.bg.dots = v);
+    chips(b, [[1, "BURST ON"], [0, "BURST OFF"]], k => !!d.burst.show === !!k, k => d.burst.show = !!k); swatches(b, "Burst color", ["ffd21a", "ffffff", "ff5a1a", "ff5cf0", "35e0ff"], () => d.burst.color, v => d.burst.color = v);
+    const w = panel("WORDS", "c-yellow"), t = el("input"); chips(w, [[1, "WORDS ON"], [0, "NO WORDS"]], k => !!d.words.show === !!k, k => d.words.show = !!k);
+    t.id = "word"; t.maxLength = 12; t.value = d.words.text; t.setAttribute("aria-label", "The word"); t.oninput = () => { d.words.text = t.value.toUpperCase(); changed(); }; w.append(t);
+    const t2 = el("input"); t2.id = "word2"; t2.maxLength = 14; t2.placeholder = "Second line, such as A TOY"; t2.value = d.words.second || ""; t2.setAttribute("aria-label", "The second line"); t2.oninput = () => { d.words.second = t2.value.toUpperCase(); changed(); }; w.append(t2);
+    chips(w, Object.entries(STYLES).map(([k, s]) => [k, s.name]), k => d.words.style === k, k => d.words.style = k); slider(w, "Size", 90, 420, 5, () => d.words.size, v => d.words.size = v); slider(w, "Outline", 0, 50, 1, () => d.words.rim ?? 14, v => d.words.rim = v); slider(w, "Second line", .4, 1.3, .05, () => d.words.ratio ?? .75, v => d.words.ratio = v); slider(w, "Tilt", -20, 20, 1, () => d.words.tilt || 0, v => d.words.tilt = v); slider(w, "Up / down", 100, 950, 5, () => d.words.y, v => d.words.y = v);
+  }
+  { // drag a part, or the word, on the picture
+    let hold = null; const at = e => { const r = $("c").getBoundingClientRect(); return [(e.clientX - r.left) * S / r.width, (e.clientY - r.top) * S / r.height]; };
+    $("c").onpointerdown = e => { const [x, y] = at(e), w = d.words; hold = null;
+      if (w.show && Math.abs(y - w.y) < w.size * .5) hold = w; else for (const [n, c] of [...cuts].reverse()) if (x >= 0 && y >= 0 && x < S && y < S && c.getContext("2d").getImageData(x | 0, y | 0, 1, 1).data[3] > 60) { hold = d.slots[n]; break; }
+      if (hold) { hold = { o: hold, x, y, a: hold.x || 0, b: hold.y || 0 }; $("c").setPointerCapture(e.pointerId); } };
+    $("c").onpointermove = e => { if (!hold) return; const [x, y] = at(e); hold.o.x = Math.round(hold.a + x - hold.x); hold.o.y = Math.round(hold.b + y - hold.y); paint(); };
+    $("c").onpointerup = $("c").onpointercancel = () => { if (hold) { hold = null; changed(); } };
+  }
+  $("reset").onclick = () => { delete st.data.designs[icon.id]; st.save(); open(icon.id); };
+  $("copy").onclick = async () => { const t = JSON.stringify({ icon: icon.id, design: d }); try { await navigator.clipboard.writeText(t); $("note").textContent = "Copied. Paste it to Claude to make this version the final."; } catch { $("note").textContent = t; } };
+  $("save").onclick = async () => { const blob = await new Promise(async r => (await draw(icon, d)).c.toBlob(r, "image/png")), filename = `smash-a-toy-${icon.id}.png`;
+    const dl = window.claude ? await window.claude.use("downloads") : null;
+    try { if (dl) { await dl.save({ filename, data: blob }); $("note").textContent = "Saved " + filename; } else if (window.claude) $("note").textContent = "Saving is not available here. Use COPY SETTINGS and paste it to Claude."; else { const a = el("a"); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); } } catch { $("note").textContent = "The picture was not saved. Press SAVE PNG to try again."; } };
+  open(st.data.now);
+  if (st.on) { let first = true; st.on(() => { if (first && st.data.now && !busy) { first = false; if (JSON.stringify(st.data.designs[icon.id] || d) !== JSON.stringify(d)) open(st.data.now); } }); }
+}
+</script>
+</body></html>

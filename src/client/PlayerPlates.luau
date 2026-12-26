@@ -138,8 +138,27 @@ function PlayerPlates.init()
 	end
 end
 
--- `clear` keeps your own away: a window, the title screen, the claw or the fight camera has the view
-function PlayerPlates.update(clear: boolean)
+local WIDE = 3.6 -- studs across what is drawn of a plate, a little generous
+local SPARE = 12 -- pixels clear before a plate comes back, so it does not blink at an edge
+
+-- whether your own plate would be drawn over a billboard behind it
+local function over(plate: Plate, covers: (number, number, number, number) -> boolean): boolean
+	local camera = Workspace.CurrentCamera
+	local foot = plate.head.Position + Vector3.new(0, LIFT, 0)
+	local point = camera:WorldToViewportPoint(foot)
+	if point.Z <= 0 then
+		return false
+	end
+	local per = camera.ViewportSize.Y / 2 / math.tan(math.rad(camera.FieldOfView) / 2) / point.Z -- pixels to a stud
+	local more = if plate.gui.Enabled then 0 else SPARE
+	local half = WIDE / 2 * per + more
+	local high = (42 + (math.max(1, plate.lines) - 1) * 35) * STUDS / PY * per
+	return covers(point.X - half, point.X + half, point.Y - high - more, point.Y + more)
+end
+
+-- `clear` keeps your own away: a window, the title screen, the claw or the fight camera has the view. `covers`
+-- tells whether a box on screen lies over something yours would hide, a build button's billboard.
+function PlayerPlates.update(clear: boolean, covers: ((number, number, number, number) -> boolean)?)
 	local eye = Workspace.CurrentCamera.CFrame.Position
 	for player, plate in plates do
 		local head = plate.head
@@ -150,7 +169,7 @@ function PlayerPlates.update(clear: boolean)
 		local shown = head.LocalTransparencyModifier < 0.9 -- a teleport takes the body apart, and the name with it
 			and not (head.Parent :: Instance):GetAttribute("Hidden") -- the owner's /hide
 		if player == Players.LocalPlayer then
-			shown = shown and not clear and (head.Position - eye).Magnitude > OWN
+			shown = shown and not clear and (head.Position - eye).Magnitude > OWN and not (covers and over(plate, covers))
 		end
 		if plate.gui.Enabled ~= shown then
 			plate.gui.Enabled = shown

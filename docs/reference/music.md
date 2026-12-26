@@ -4,25 +4,24 @@ Calm, bouncy synth jazz made entirely by code. `src/shared/Songs.luau` says whic
 
 ## Which song plays
 
-| Section | When | Songs |
+Only walking between an Arcade and the hall changes the song (Nate, 2026-12-26). Smashing, claw games, shops and windows leave it alone.
+
+| Section | When | Songs, in turn |
 |---|---|---|
-| title | The title screen | Neon After Closing, Token Lounge |
+| room | In any Arcade, however far it is built out | Corner Booth, Loose Change, Slow Quarters, Happy Little Pieces, Steady Hands |
+| title | The title screen | The Arcade's, so its song is on already |
 | hall | Out in the hall | Token Lounge, Neon After Closing |
-| room | In any Arcade | Corner Booth, Slow Quarters |
-| smash | From 2.5 seconds after the first hit until 14 seconds after the last hit | Loose Change, Happy Little Pieces |
-| claw | A claw game, until 10 seconds after it | Steady Hands, Slow Quarters |
 | below | The galaxy room (`below = true`) | Deep Shelf, a loop with no beginning or end |
 
-- A new section fades its song in over 3 seconds while the old one fades out. A song both sections have just plays on.
+- Songs play to the end, one after another. Each ends with a slow outro, and the next starts over its last chord (`Songs.Overlap`).
+- The player has to stay 4 seconds (`wait`) before the music follows, so passing through changes nothing. Then the new song fades in over 3 seconds while the old one fades out.
 - The song that was left keeps its place and goes on from there, unless it was nearly over (`Songs.Leftover`).
-- Every song ends with a slow outro. The next one starts over its last chord (`Songs.Overlap`).
 
 ## With the other sounds
 
 - The Music row in settings is its own level (`Settings.get("music")`), 50% to begin with.
 - `Fx.play` tells `Music.heard` about each sound. Those in `Songs.Ducks` push the music down for a moment.
 - An open window or a conversation muffles it, as if from the next room. The Studio sound picker silences it.
-- Call `Music.hit()` for something that should count as smashing. Another machine with a game of its own passes `claw = true` to `Music.update` in `init.client.luau`.
 
 ## Making songs
 

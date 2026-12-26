@@ -14,6 +14,7 @@ local Marquee = require(script.Parent.Marquee)
 local NeonFlow = require(script.Parent.NeonFlow)
 local WinterFx = require(script.Parent.WinterFx)
 local Roofs = require(script.Parent.Roofs)
+local SellArea = require(script.Parent.SellArea)
 local Sight = require(script.Parent.Sight)
 local SpawnPad = require(script.Parent.SpawnPad)
 
@@ -50,6 +51,7 @@ local goldGlow = FrameCost.wrap("map.goldGlow", GoldGlow.update)
 local atmosphere = FrameCost.wrap("map.atmosphere", Atmosphere.update)
 local godRays = FrameCost.wrap("map.godRays", GodRays.update)
 local winterFx = FrameCost.wrap("map.winter", WinterFx.update)
+local sellArea = FrameCost.wrap("map.sellArea", SellArea.update)
 local spawnPad = FrameCost.wrap("map.spawnPad", SpawnPad.update)
 
 function Map.update(dt: number)
@@ -61,6 +63,7 @@ function Map.update(dt: number)
 	godRays(dt)
 	winterFx(dt)
 	spawnPad(Workspace:GetServerTimeNow())
+	sellArea(dt)
 end
 
 return Map

@@ -176,8 +176,8 @@ camera.CFrame = CF.new(prompt.Parent.Position + V.new(0, 5, 0))
 
 -- close the title screen, whose camera tour comes first
 for _, d in player:FindFirstChild("PlayerGui"):GetDescendants() do
-	if d.ClassName == "TextLabel" and d.Text == "PLAY" then
-		d.Parent.Parent.Activated:Fire()
+	if d.Name == "Title_play" then
+		d.Activated:Fire()
 	end
 end
 Mock.step(1.5)
@@ -217,6 +217,10 @@ local function buyNext()
 end
 
 check(look() == "claw_common_1", "a new player starts at Common stage 1")
+-- with a sale behind them: a brand new player is offered nothing (PopupDeals.early)
+local me = Mock.require(server:FindFirstChild("Sessions")).all[player]
+me.data.sold, me.dirty = true, true
+Mock.step(0.6)
 buyNext()
 Mock.step(0.5)
 check(look() == "claw_common_1" and not cubes() and claw.last.state.coins == 20, "too few coins buy nothing")

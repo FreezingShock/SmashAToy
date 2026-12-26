@@ -1,0 +1,55 @@
+{
+ "look": {
+  "base": "punchy",
+  "bg_blur": 3,
+  "saturation": 1.1,
+  "contrast": 1.04,
+  "sharpen": 40
+ },
+ "captions": [
+  {
+   "text": "YOU",
+   "at": [
+    775,
+    190
+   ],
+   "tilt": -4,
+   "size": 250,
+   "max_width": 440
+  }
+ ],
+ "glow": {
+  "around": "object",
+  "color": [
+   255,
+   214,
+   60
+  ],
+  "width": 26,
+  "soft": 40
+ },
+ "sparks": [
+  {
+   "at": [
+    1370,
+    380
+   ],
+   "spread": 420,
+   "count": 10
+  }
+ ],
+ "arrows": [
+  {
+   "from": [
+    870,
+    300
+   ],
+   "to": [
+    755,
+    480
+   ],
+   "bend": -0.25,
+   "width": 50
+  }
+ ]
+}

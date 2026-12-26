@@ -130,6 +130,7 @@ IconSheet.Icons = {
 	saw = { 2, 0, 1 },
 	scrap = { 1, 2, 1 },
 	search = { 4, 3, 0 },
+	sell_instantly = { 14, 0, 0 },
 	shard_common = { 1, 4, 1 },
 	shard_divine = { 1, 0, 3 },
 	shard_epic = { 1, 2, 2 },

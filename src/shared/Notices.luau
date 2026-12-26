@@ -36,6 +36,8 @@ Notices.Kinds = {
 	-- something is in the way
 	broke = { face = "red", icon = "coin", label = "NOT ENOUGH COINS", sound = "news_no", no = true },
 	bagFull = { face = "orange", icon = "bag", label = "BAG FULL", sound = "news_no", no = true },
+	-- the same, from walking over parts: nobody pressed for it, so it keeps clear of an open window
+	bagFilled = { face = "orange", icon = "bag", label = "BAG FULL", sound = "news_no", no = true, later = true },
 	bagEmpty = { face = "orange", icon = "bag", label = "BAG EMPTY", sound = "news_no", no = true },
 	shelfFull = { face = "orange", icon = "toys", label = "SHELF FULL", sound = "news_no", no = true },
 	claw = { face = "orange", icon = "claw", label = "CLAW MACHINE", sound = "news_no", no = true },
@@ -50,7 +52,6 @@ Notices.Kinds = {
 	timed = { face = "mint", icon = "gift", label = "REWARD READY", sound = "news_win", effect = "good", win = true, later = true },
 	friendGift = { face = "mint", icon = "friends", label = "FRIEND REWARD", sound = "news_win", effect = "coins", win = true },
 	reward = { face = "violet", icon = "book", label = "SET COMPLETE", sound = "news_win", effect = "stars", win = true, sold = true },
-	found = { face = "violet", icon = "book", label = "NEW IN YOUR BOOK", sound = "news_good", effect = "good", later = true, sold = true },
 	charm = { face = "yellow", icon = "star", label = "NEW CHARM", sound = "news_win", effect = "gems", win = true, low = true, later = true, sold = true },
 	rested = { face = "grey", icon = "bag", label = "TOO WEAK NOW", sound = "news_info", later = true, sold = true },
 	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", sound = "news_win", effect = "perfect", win = true },
@@ -60,6 +61,7 @@ Notices.Kinds = {
 	keeper = { face = "yellow", icon = "toys", label = "NEW KEEPER", sound = "news_good", effect = "stars", win = true },
 	workerTicket = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "tickets" },
 	ticketFound = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "tickets", later = true, sold = true }, -- the kind above also answers a press
+	crewJoined = { face = "cyan", icon = "friends", label = "NEW ON THE JOB", sound = "news_good" },
 	crewFull = { face = "orange", icon = "friends", label = "CREW FULL", sound = "news_no", no = true },
 	letGo = { face = "yellow", icon = "coins", label = "GOODBYE", sound = "news_coins", effect = "coins", sum = true },
 	trained = { face = "cyan", icon = "level", label = "LEVEL UP", sound = "news_good", effect = "stars" },
@@ -76,7 +78,6 @@ Notices.Kinds = {
 	-- the big banner's
 	sold = { face = "yellow", icon = "coin_bag", label = "SOLD", sound = "news_coins", win = true, sum = true }, -- its coins are the sale animation's
 	smashIt = { face = "orange", icon = "hammer", label = "SMASH IT!", sound = "news_good", effect = "boom", win = true, low = true },
-	frenzy = { face = "orange", icon = "power", label = "FRENZY!", sound = "news_frenzy", effect = "zap", win = true },
 	upgraded = { face = "cyan", icon = "claw", label = "UPGRADED!", effect = "stars", win = true },
 } :: { [string]: Kind }
 

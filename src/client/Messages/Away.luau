@@ -49,7 +49,7 @@ return {
 		if not data.card then
 			-- a crew's short absence is only a line
 			Arrivals.after(function()
-				Hud.toast("Your crew kept smashing while you were away", "good", { kind = "away", amount = data.coins })
+				Hud.toast("Your crew kept smashing", "good", { kind = "away", amount = data.coins })
 			end)
 			return
 		end

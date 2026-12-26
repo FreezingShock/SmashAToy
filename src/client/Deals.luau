@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PopupDeals = require(Shared:WaitForChild("PopupDeals"))
 local Store = require(Shared:WaitForChild("Store"))
+local Goals = require(Shared:WaitForChild("Goals"))
 
 local DailyWindow = require(script.Parent.DailyWindow)
 local DealCard = require(script.Parent.DealCard)
@@ -128,7 +129,7 @@ end
 
 -- The player is `missing` coins short of something they tried to buy. True when a deal opened, which says so itself.
 local function short(missing: number): boolean
-	if not state or full or not Hud.canCover() or not undisturbed() then
+	if not state or PopupDeals.early(memory, state.sold == true, Goals.upgraded(state)) or full or not Hud.canCover() or not undisturbed() then
 		return false
 	end
 	local offer = PopupDeals.short(memory, missing, os.clock(), sells, coinsIn)
@@ -165,13 +166,23 @@ local AWAY: PopupDeals.Offer = {
 		{ icon = "worker_ticket", name = "WORKER CHUTE" } },
 	note = "Yours forever. Each play still costs what it did.",
 }
+-- the free instant sales have run out: said once ever, on the whole screen
+local KEEP: PopupDeals.Offer = {
+	id = "sell_instantly",
+	title = "10 FREE SELLS USED",
+	line = "Keep it: walk up to a sell stand and your bag is sold.",
+	free = "Or sell for free: walk up and press SELL.",
+	note = "Yours forever. Sells as often as you like.",
+}
+local kept = false -- it came this visit, before the save says so
+
 local met = false -- the whole screen came this visit, before the save says so
 
 -- PLAY was pressed away from the machine: the ROLL ANYWHERE pass. The first time ever on the whole screen, and `walk`
 -- shows the way there when it is turned down. Every time after as the small card, with the way shown at once.
 -- False when the pass can't be sold now, so the caller does what it did before.
 local function away(walk: () -> ()): boolean
-	if not state or full or not Hud.canCover() or not sells(AWAY.id) then
+	if not state or PopupDeals.early(memory, state.sold == true, Goals.upgraded(state)) or full or not Hud.canCover() or not sells(AWAY.id) then
 		return false
 	end
 	if met or (state.offered and state.offered[AWAY.id]) then
@@ -191,7 +202,7 @@ end
 function Deals.setState(s: any)
 	if not state then
 		state = s
-		sells("roll_anywhere") -- asks Roblox now whether the pass is on sale, so the first press has the answer
+		sells(AWAY.id) -- asks Roblox now whether the pass is on sale, so the first press has the answer
 	end
 	state = s
 	PopupDeals.bag(memory, s.bagVoxels, s.capacity)
@@ -207,7 +218,7 @@ end
 
 local function moment(): PopupDeals.Now
 	local charges = state.store.charges
-	return { now = os.clock(), clock = Workspace:GetServerTimeNow(), tier = state.tier, won = next(state.won or {}) ~= nil, hits = Hud.hitsLeft(),
+	return { now = os.clock(), clock = Workspace:GetServerTimeNow(), tier = state.tier, sold = state.sold == true, upgraded = Goals.upgraded(state), won = next(state.won or {}) ~= nil, hits = Hud.hitsLeft(),
 		nukes = charges.nuke or 0, frenzies = charges.frenzy or 0, doubled = (state.store.boosts.double or 0) > 0, sells = sells }
 end
 
@@ -270,6 +281,14 @@ function Deals.update(dt: number)
 		return
 	end
 	looked = os.clock()
+	if not kept and not state.instant.on and not (state.offered and state.offered[KEEP.id]) and Hud.canCover() and sells(KEEP.id) then
+		kept = true
+		send("sawDeal", KEEP.id)
+		memory.last = os.clock() -- no other card right behind it
+		openFull(KEEP)
+		Fx.play("news_good")
+		return
+	end
 	local offer = PopupDeals.next(memory, moment())
 	if offer then
 		PopupDeals.came(memory, offer, os.clock())
@@ -281,7 +300,7 @@ end
 
 function Deals.init(sender: (string, any?) -> ())
 	send = sender
-	memory, quiet, met = PopupDeals.new(os.clock()), 0, false
+	memory, quiet, met, kept = PopupDeals.new(os.clock()), 0, false, false
 	Hud.onShort = short
 	Hud.onAway = away
 end

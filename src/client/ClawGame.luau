@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Breaking = require(Shared:WaitForChild("Breaking"))
 local Claw = require(Shared:WaitForChild("Claw"))
 local Config = require(Shared:WaitForChild("Config"))
+local Layout = require(Shared:WaitForChild("MapLayout"))
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
 local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local Economy = require(Shared:WaitForChild("Economy"))
@@ -312,6 +313,40 @@ local function shapes(): { Claw.Shape }
 	return out
 end
 
+local LANDED, LANDED_FIRST = 0.3, 1.2 -- seconds the camera stays on a toy that has landed on the pad
+local FAR_ZOOM, NEAR_ZOOM = 22, 16 -- studs: past the first, a first play's end is brought in to the second
+local SHADE = 0.6 -- how dark the other toys go in a new player's first play
+
+local spotlight: { Part } = {} -- the gold column and floor disc over that one toy
+
+local function beam(at: Vector3, high: number, wide: number, see: number)
+	local part = Instance.new("Part")
+	part.Name, part.Shape = "Spot", Enum.PartType.Cylinder
+	part.Anchored = true
+	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
+	part.Size = Vector3.new(high, wide, wide)
+	part.Color, part.Material, part.Transparency = Theme.Colors.gold, Enum.Material.Neon, see
+	part.CFrame = CFrame.new(at + Vector3.new(0, high / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	part.Parent = folder
+	table.insert(spotlight, part)
+end
+
+-- every toy but `index` steps back into the dark and a spotlight stands on that one; nil brings all of them up again
+local function shade(index: number?)
+	for _, part in spotlight do
+		part:Destroy()
+	end
+	table.clear(spotlight)
+	if index and shown[index] then
+		local at = shown[index].toy.cframe.Position
+		beam(at, 0.12, 3, 0.15)
+		beam(at, 7, 2.6, 0.82)
+	end
+	for i, slot in shown do
+		slot.toy:shade(if index and i ~= index then SHADE else 0)
+	end
+end
+
 -- lights toy `index` as the one the claw is for, or nothing
 local function light(g: any, index: number?)
 	if index == g.over then
@@ -323,14 +358,19 @@ local function light(g: any, index: number?)
 		end
 	end
 	g.over = index
+	-- the first play has one toy to see: in gold at full strength, with the rest dark
+	local only = g.first and g.phase == "aim"
+	shade(if only then index else nil)
 	Highlighter.set("claw", if index and shown[index]
-		then { model = shown[index].toy.body, colors = g.glow, priority = Highlighter.Priority.claw, speed = 0.6, strength = 0.3 }
+		then { model = shown[index].toy.body, colors = if only then GlowLooks.of(Theme.Colors.gold) else g.glow,
+			priority = Highlighter.Priority.claw, speed = if only then 1.2 else 0.6, strength = if only then 1 else 0.3 }
 		else nil)
 end
 
 -- what the player's dice can show
 local function panel(g: any)
-	ClawHud.dice(Odds.cards(g.dice), Odds.rolls(g.dice), g.dice, Landing.specials(Economy, g.dice))
+	-- a first play shows its dice, and leaves the star specials for later
+	ClawHud.dice(Odds.cards(g.dice), Odds.rolls(g.dice), g.dice, if g.first then nil else Landing.specials(Economy, g.dice))
 end
 
 -- the coins a whole toy sells for, as the reveal says it when the dice change nothing
@@ -341,11 +381,13 @@ end
 
 -- a chance over every toy, and the price on GRAB!. Nothing that costs can be grabbed before they show.
 local function show(g: any)
-	if g.first then
-		return -- a new player's first play shows no odds: the lit toy and GRAB! are the whole screen
+	if not g.first then
+		ClawHud.price(g.price) -- a first play is a ticket's, so its button just says GRAB!
 	end
-	ClawHud.price(g.price)
 	panel(g)
+	if g.first then
+		return -- the lit toy is the one won; chances over twelve toys are for the second play
+	end
 	local page = ClawHud.page()
 	if not page then
 		return
@@ -392,7 +434,7 @@ end
 
 local function card(g: any)
 	local odds = g.odds[g.picked]
-	ClawHud.aim(g.deadline - now(), facts(g, g.picked), odds and odds[g.picked])
+	ClawHud.aim(g.deadline - now(), facts(g, g.picked), if g.first then nil else odds and odds[g.picked])
 end
 
 -- a ring on toy `index`, `wide` studs across
@@ -484,6 +526,30 @@ local function putBack(g: any)
 	hide(g.hidden, false)
 end
 
+-- A toy that lands on the pad is the next thing to smash, so every such play ends at the pad's edge, a swing from
+-- it. From the machine no view was sure to show it: the claw stands behind the player and signs stand between.
+local function endAtPad(g: any, root: BasePart, pad: Vector3)
+	local spot = Delivery.standing(Layout.smashBay.padSize / 2 + Config.Attack.Edge)
+	if not spot then
+		return
+	end
+	root.CFrame = spot
+	root.AssemblyLinearVelocity = Vector3.zero
+	g.oldView = CFrame.lookAt(spot.Position + Vector3.new(0, 6, 0), pad + Vector3.new(0, 3, 0))
+	-- zoomed far out, the camera would stand outside the Arcade with a wall over the toy
+	if g.oldZoom > FAR_ZOOM then
+		local last = math.huge
+		Sight.closer(NEAR_ZOOM, g.oldZoom, function(): boolean
+			local state = Hud.state()
+			local toy = state and state.toy
+			local left = toy and toy.left or 0
+			local same = left > 0 and left <= last -- it is still the toy that was won
+			last = left
+			return same and (root.Position - pad).Magnitude < 30
+		end)
+	end
+end
+
 -- the reveal has been read: the claw takes the toy to its place, then the game is over
 local function deliver(g: any)
 	if game_ ~= g then
@@ -491,12 +557,31 @@ local function deliver(g: any)
 	end
 	phase(g, "deliver")
 	scene(g, function()
-		if Delivery.run(g.result, function()
+		local landed = Delivery.run(g.result, function()
 			putBack(g)
-		end, g.oldView) then
-			g.oldView = Workspace.CurrentCamera.CFrame -- it ended facing the toy on the pad: keep that
+		end, g.oldView, g.first)
+		if landed then
+			-- it is on the pad: a beat on it, then the player's own view comes back facing it, ready to smash
+			local pad = Delivery.pad()
+			if pad then
+				Particles.play("drop", pad + Vector3.new(0, 0.5, 0), { color = g.color, tier = g.tier })
+				Fx.play("claw_prize")
+				Motion.over(if g.first then LANDED_FIRST else LANDED, function() end)
+			end
+			g.oldView = Workspace.CurrentCamera.CFrame
+			local body = Players.LocalPlayer.Character
+			local root = body and body:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if pad and root then
+				endAtPad(g, root, pad)
+			end
 		end
-		task.defer(ClawGame.leave)
+		local first = g.first
+		task.defer(function()
+			ClawGame.leave()
+			if first and landed then
+				Hud.banner({ kind = "smashIt", sub = "Click or tap your new toy", seconds = 1.6 })
+			end
+		end)
 	end)
 end
 
@@ -546,7 +631,9 @@ local function carry(g: any)
 			Fx.play("claw_lift", 1 + t)
 		end
 	end)
-	ClawHud.tip({ { "action", "to skip" } })
+	if not g.first then
+		ClawHud.tip({ { "action", "to skip" } })
+	end
 	-- across to the shaft; the sway comes from the trolley's own movement
 	local x0, z0 = g.x, g.z
 	local x1, z1 = K.Hole.x, K.Hole.z
@@ -628,6 +715,10 @@ startReveal = function(g: any)
 	Reveal.hush()
 	phase(g, "done") -- before the show: a press during the count finishes it, and never starts a second one
 	Reveal.show(g.result, false)
+	if g.first and game_ == g then
+		g.asked = os.clock() -- the card is all in: now a press puts the toy on the pad
+		ClawHud.nudge()
+	end
 	Motion.over(K.AutoClose, function() end)
 	task.defer(deliver, g)
 end
@@ -1006,6 +1097,7 @@ local function stepTravel(g: any, dt: number)
 end
 
 local function travel(g: any)
+	shade(nil)
 	ClawHud.landing(nil)
 	phase(g, "travel")
 	local prize = g.toys[g.picked]
@@ -1079,6 +1171,14 @@ end
 local function press()
 	local g = game_
 	if not g then
+		return
+	end
+	-- A new player's first play is shown whole: they are still tapping where the hand was, and no press may skip any
+	-- of it. The one that counts comes after the reveal's card, to send the toy to the pad.
+	if g.first and g.phase ~= "aim" then
+		if g.phase == "done" and g.asked and os.clock() - g.asked >= 0.5 then
+			deliver(g)
+		end
 		return
 	end
 	local settled = os.clock() - g.since >= K.SkipAfter
@@ -1179,6 +1279,7 @@ local function open(data: any, machine: Model)
 		stick = Vector2.zero, pressed = 0, shake = 0, sag = 0, tipX = 0, tipZ = 0,
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = look, fov = camera.FieldOfView or 70,
 		oldFov = camera.FieldOfView or 70, oldView = camera.CFrame,
+		oldZoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude,
 	}
 	game_ = g
 	Delivery.hold()
@@ -1195,7 +1296,6 @@ local function open(data: any, machine: Model)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
 	ClawHud.open(page, compact, scale, press, tap, g.first)
-	-- the first play is a ticket every new save holds, so its button just says GRAB!
 	if not (g.first and data.ticket) then
 		ClawHud.price(g.price)
 	end
@@ -1281,6 +1381,7 @@ function ClawGame.leave()
 	g.ring:Destroy()
 	g.mark:Destroy()
 	Highlighter.set("claw", nil)
+	shade(nil)
 	putBack(g)
 	PlayStage.showCharacters(g)
 	-- the won toy's spot is refilled from the server's new list; anything knocked stands up again

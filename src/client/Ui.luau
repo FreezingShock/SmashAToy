@@ -3,13 +3,14 @@ local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Theme = require(script.Parent.Theme)
 local Icons = require(script.Parent.Icons)
+local Road = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Road"))
 local C = Theme.Colors
 
 local Ui = {}
 -- kept for the game scripts that color banners and beams
 Ui.Colors = C
 -- runs on every button press, for its sound (init.client.luau sets it)
-Ui.onPress = function() end
+Ui.onPress = function(_sound: string?) end -- a sound from Sounds.luau; the button's own when left out
 
 function Ui.make(class: string, props: { [string]: any }, children: { Instance }?): any
 	local object = Instance.new(class)
@@ -87,6 +88,7 @@ local SENTENCE = 13
 
 function Ui.text(props: { [string]: any }): TextLabel
 	local label = make("TextLabel", merge({
+		Text = "", -- not Roblox's "Label", which shows until the words are set
 		BackgroundTransparency = 1,
 		FontFace = Theme.Fonts.name,
 		TextColor3 = C.text,
@@ -116,7 +118,7 @@ end
 -- a price for a button's small plate: millions and hundreds of thousands are cut short, rounded up so
 -- the plate never says less than it costs (the big price above has every figure)
 function Ui.short(price: number): string
-	for _, step in { { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
+	for _, step in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
 		local size = step[1] :: number
 		if price >= size and price >= 1e5 then
 			local tenths = math.ceil(price / size * 10)
@@ -155,7 +157,7 @@ export type Button = {
 	body: Frame,
 	label: TextLabel,
 	setFace: (face: string) -> (),
-	setIcon: (icon: string) -> (), -- only for a button made with an icon
+	setIcon: (icon: string?) -> (), -- nil takes it away and gives the words the whole button back
 }
 
 -- `lip` is where the dark lower edge starts, for the drawn button that has it in its gradient
@@ -200,6 +202,7 @@ function Ui.button(props: {
 	radius: number?,
 	glow: boolean?,
 	icon: string?, -- drawn left of the text, or in the middle without any, once it has a picture
+	sound: string?, -- instead of the button's tap: "tab", "switch", "page"
 	together: boolean?, -- centers the icon and the text as one, for a wide button
 }, onClick: () -> ()): Button
 	local height = props.size.Y.Offset
@@ -290,13 +293,20 @@ function Ui.button(props: {
 		dress()
 		arrange()
 	end)
-	local function setIcon(name: string)
+	local function setIcon(name: string?)
 		if name == shownIcon then
 			return
 		end
 		shownIcon = name
 		if icon then
 			icon:Destroy()
+			icon = nil
+		end
+		if not name then
+			if not row then
+				label.Size, label.Position = UDim2.new(1, 0, 1, -lip), UDim2.new()
+			end
+			return
 		end
 		local new = Icons.new(name, art, row or body)
 		new.ZIndex, new.LayoutOrder = 2, 1
@@ -318,7 +328,7 @@ function Ui.button(props: {
 	setFace(props.face)
 	Anim.button(root, body, { lift = 3, sink = 4 })
 	root.Activated:Connect(function()
-		Ui.onPress()
+		Ui.onPress(props.sound)
 		onClick()
 	end)
 	return { root = root, body = body, label = label, setFace = setFace, setIcon = setIcon }
@@ -453,15 +463,61 @@ function Ui.window(props: { [string]: any }, rim: Color3, radius: number): Frame
 	return frame
 end
 
+--- A title bar that is part of a window's cabinet: as wide as the window and lying under the frame's art, so
+--- the frame cuts its edges and corners. Returns the bar, to color, and how far down the frame covers it.
+function Ui.titleBar(window: Frame, height: number): (Frame, number)
+	local small = window.Size.Y.Offset < 400 -- as in `cabinet`
+	local lip = if small then 7 else 11
+	local block = if small then 2 else 3
+	local bar = Ui.box({ Name = "TitleBar", Size = UDim2.new(1, 0, 0, height), BackgroundColor3 = C.text, ZIndex = 0, Parent = window }, 4)
+	-- a light line under the frame, and a dark ledge where the bar ends
+	Ui.box({ Name = "Shine", Position = UDim2.fromOffset(0, lip), Size = UDim2.new(1, 0, 0, block), BackgroundColor3 = C.text,
+		BackgroundTransparency = 0.45, ZIndex = 2, Parent = bar }, 0)
+	Ui.box({ Name = "Ledge", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, block * 2),
+		BackgroundColor3 = C.ink, ZIndex = 2, Parent = bar }, 0)
+	return bar, lip
+end
+
 -- Makes a plate as wide as what is written on it. Never AutomaticSize here: the drawn art sticks out
 -- past the plate and is sized from it, so Roblox counts the art as content and the plate only grows.
 -- The width comes from `content` alone, a row that fills the frame's height and sizes itself.
 function Ui.hug(frame: GuiObject, content: GuiObject, height: number)
-	local function fit()
+	-- Setting the size can move the content's by a pixel, which asks again. While a window pops in small, a pixel is
+	-- a tenth of the height, and that never settled: so only a few answers a frame, and never back and forth
+	local answers, late, before = 0, false, -1
+	local fit: () -> ()
+	local function set(wide: number)
+		before = frame.Size.X.Offset
+		answers += 1
+		if answers == 1 then
+			task.delay(0, function()
+				answers = 0
+				if late then
+					late = false
+					fit()
+				end
+			end)
+		end
+		frame.Size = UDim2.fromOffset(wide, height)
+	end
+	fit = function()
+		if answers >= 3 then
+			late = true
+			return
+		end
 		-- on-screen pixels; the content is `height` tall in the screen's own units
 		local real = content.AbsoluteSize
-		if real.Y > 0 then
-			frame.Size = UDim2.fromOffset(math.ceil(real.X * height / real.Y - 0.01), height)
+		if real.Y <= 0 then
+			return
+		end
+		local wide, size = math.ceil(real.X * height / real.Y - 0.01), frame.Size
+		-- A pixel of rounding is this many units here. Following it would set the size, which moves the
+		-- content's by a pixel again, until Roblox gives up ("event re-entrancy depth", seen in Studio)
+		if size.Y.Offset ~= height or math.abs(size.X.Offset - wide) > math.ceil(height / real.Y) then
+			if wide == before and wide < size.X.Offset and answers > 0 then
+				return -- it was this wide a moment ago: the wider of the two holds the words
+			end
+			set(wide)
 		end
 	end
 	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -493,9 +549,16 @@ function Ui.coins(parent: Instance, textSize: number): (Frame, TextLabel)
 	return pill, value
 end
 
+-- the whole count up to 99,999, then 340.1K, 85.3M, 988.6B
+function Ui.shortCoins(n: number): string
+	return if n < 100000 then Ui.number(n) else Road.short(n)
+end
+
 -- rolls the number to its new value, and wobbles the coin when it grew
 function Ui.setCoins(label: TextLabel, coins: number)
-	if Anim.count(label, coins, Ui.number) then
+	-- in a window's header there is little room: 85.3M, and the whole count is in its hover card
+	local format = if label:GetAttribute("Short") then Ui.shortCoins else Ui.number
+	if Anim.count(label, coins, format) then
 		local icon = label.Parent and (label.Parent:FindFirstChildOfClass("ImageLabel") or label.Parent:FindFirstChildOfClass("ViewportFrame"))
 		if icon then
 			Anim.wiggle(icon)

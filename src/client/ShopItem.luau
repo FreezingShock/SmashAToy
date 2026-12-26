@@ -14,6 +14,7 @@ local Anim = require(script.Parent.Anim)
 local BookParts = require(script.Parent.BookParts)
 local DealCard = require(script.Parent.DealCard)
 local Icons = require(script.Parent.Icons)
+local Loot = require(script.Parent.Loot)
 local Panels = require(script.Parent.Panels)
 local Prices = require(script.Parent.Prices)
 local Rich = require(script.Parent.Rich)
@@ -163,12 +164,12 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 
 	-- what is good to know before paying, on a plate at the bottom; returns the height it takes
 	local function notes(list: { string }): number
-		local line, size = if compact then 18 else 27, if compact then 13 else 18
-		local high = #list * line + (if compact then 10 else 22)
-		local board = BookParts.panel({ Name = "Notes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, if compact then -4 else -10), Size = UDim2.fromOffset(room, high),
+		local line, size = if compact then 15 else 27, if compact then 12 else 18
+		local high = #list * line + (if compact then 8 else 22)
+		local board = BookParts.panel({ Name = "Notes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, if compact then -1 else -10), Size = UDim2.fromOffset(room, high),
 			ZIndex = 3, Parent = middle }, C.edge, C.well, if compact then 3 else 5, 2)
 		for i, text in list do
-			local y = (if compact then 4 else 8) + (i - 1) * line
+			local y = (if compact then 3 else 8) + (i - 1) * line
 			local mark = Icons.new("check", line - 4, board.root)
 			mark.Position, mark.ZIndex = UDim2.fromOffset(if compact then 7 else 12, y + 1), 3
 			Ui.text({ Position = UDim2.fromOffset(line + (if compact then 8 else 14), y), Size = UDim2.new(1, -line - 20, 0, line), TextSize = size,
@@ -209,13 +210,10 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		if item.soon then
 			y = small(y, item.about, C.text)
 		else
-			-- the panels fill the page down to the notes
-			local count = #DealFacts.panels(item, contents)
-			local across = if count > 2 then 2 else 1
-			local rows = math.ceil(count / across)
-			y = title(y, if #contents > 0 then "YOU GET" else "WHAT IT DOES")
-			local space = middle.Size.Y.Offset - taken - y - (if #swapped > 0 then (if compact then 24 else 36) else 0) - (if compact then 8 else 16)
-			y = inside(y, contents, across, math.clamp(DealCard.fill(space, rows), if compact then 28 else 46, if compact then 90 else 150))
+			-- the tiles fill the page down to the notes
+			local space = middle.Size.Y.Offset - taken - (if #swapped > 0 then (if compact then 24 else 36) else 0) - (if compact then 2 else 14)
+			local heading = if #contents > 0 then "YOU GET" else "WHAT IT DOES"
+			y = Loot.draw(middle, 0, room, space, heading, DealFacts.panels(item, contents), compact) + (if compact then 2 else 10)
 		end
 		if #swapped > 0 then
 			y = small(y, DealCard.swapNote(swapped, "You own") .. ".", C.cream)

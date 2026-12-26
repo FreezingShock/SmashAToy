@@ -118,7 +118,7 @@ local function frame(parent: Instance, compact: boolean, rim: Color3, title: str
 	Theme.neon(sign, rim)
 	Anim.flicker(sign)
 	if Art.ready("rays") then
-		local edge, bottom = if compact then 8 else 12, if compact then 58 else 90
+		local edge, bottom = if compact then 5 else 8, if compact then 58 else 90 -- tucked under the frame
 		Art.new("rays", { Position = UDim2.fromOffset(edge, edge), Size = UDim2.new(1, -edge * 2, 0, bottom - edge),
 			ScaleType = Enum.ScaleType.Crop, ImageColor3 = rim, ZIndex = 0, Parent = window })
 	end
@@ -134,6 +134,7 @@ local function closeAndCoins(header: Frame, compact: boolean, close: () -> ()): 
 		Size = UDim2.fromOffset(200, size), Parent = header })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = wallet })
 	local pill, coins = Ui.coins(wallet, if compact then 18 else 28)
+	coins:SetAttribute("Short", true)
 	Tooltip.attach(pill, Tips.coins, { side = "bottom", tap = true })
 	return coins, wallet
 end
@@ -231,7 +232,7 @@ function Panels.settings(parent: Instance, compact: boolean, actions: Actions, f
 			Parent = row })
 		buttons[setting.id] = {}
 		for j, choice in setting.choices do
-			local button = Ui.button({ parent = row, face = "grey", text = choice.label, glow = false,
+			local button = Ui.button({ parent = row, face = "grey", text = choice.label, glow = false, sound = "switch",
 				size = UDim2.fromOffset(width, height), anchor = Vector2.new(0, 0.5),
 				position = UDim2.new(1, -used + (j - 1) * (width + gap) - 4, 0.5, 0),
 				textSize = if compact then 17 else 22 }, function()

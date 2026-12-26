@@ -97,7 +97,7 @@ for name, parts in things do
 end
 
 -- the window and the server ---------------------------------------------------------------------
-saves.put(42, { Data = { version = Rules.VERSION, coins = 5e6, starter = true, tier = 4, won = {}, upgrades = { claw = 1 }, toolLevels = { hammer = 2 } },
+saves.put(42, { Data = { version = Rules.VERSION, coins = 5e6, starter = true, tier = 4, won = {}, upgrades = { buyer = 1 }, toolLevels = { hammer = 2 } },
 	MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 Mock.run(Mock.game:GetService("ServerScriptService"):FindFirstChild("Game"))
 local events = Mock.game:GetService("ReplicatedStorage")

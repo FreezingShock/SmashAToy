@@ -4,7 +4,8 @@
     upload.py plan    checks the files and lists them (no key)
     upload.py send    uploads them (needs ROBLOX_ASSETS_KEY)
 
-FILES holds the paths, one a line or with commas between; "check" only tries the key. Guide: docs/guides/uploading.md
+FILES holds the paths, one a line or with commas between; "check" only tries the key and
+lists what Roblox has not approved yet. Guide: docs/guides/uploading.md
 """
 import hashlib
 import json
@@ -146,6 +147,20 @@ def check(key, call=roblox):
     call("GET", f"{API}/assets/{OURS}", key)
 
 
+def states(key, done, call=roblox):
+    """What Roblox says now about each upload that was not approved when it was made; makes nothing."""
+    out = {}
+    for one in done:
+        if one.get("moderation") in ("Approved", "MODERATION_STATE_APPROVED"):
+            continue
+        try:
+            found = call("GET", f"{API}/assets/{one['asset']}", key)
+            out[one["path"]] = (found.get("moderationResult") or {}).get("moderationState", "unknown")
+        except Refused as reason:
+            out[one["path"]] = str(reason)[:120]
+    return out
+
+
 def summary(text):
     print(text)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
@@ -158,7 +173,11 @@ def main(command):
     if os.environ.get("FILES", "").strip() == "check":
         if command == "send":
             check(key)
-        summary("The key works." if command == "send" else "## Only trying the key; nothing is uploaded\n")
+            summary("The key works. What Roblox says about uploads that were still in review:\n")
+            for path, state in states(key, already()).items():
+                summary(f"- `{path}`: {state}")
+        else:
+            summary("## Only trying the key; nothing is uploaded\n")
         return
     files = plan(os.environ.get("FILES", ""))
     if command == "plan":

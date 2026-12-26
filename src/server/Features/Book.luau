@@ -50,8 +50,6 @@ end
 local function found(session: Session, id: string)
 	session.data.seen[id] = true
 	session.dirty = true
-	local entry = Catalog.get(id)
-	toast(session.player, `{if entry then (string.gsub(entry.name, " I$", "")) else id}`, "good", { kind = "found", machine = id })
 end
 
 -- marks the machines the player is standing near as found

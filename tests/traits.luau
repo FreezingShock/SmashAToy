@@ -164,10 +164,10 @@ for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 		check(ok, `{trait.id} {toy.id} colors are valid`)
 		check(count >= 4, `{trait.id} {toy.id} still has detail, {count} tones`)
 	end
-	local last = Traits.scale(toy.grid, Config.VoxelSize, 1, Config.MaxToyWidth, Config.MaxToyHeight)
-	check(last == Config.VoxelSize, toy.id .. " plain size is unchanged")
+	local last = Traits.scale(toy.grid, Config.voxel(toy.grid), 1, Config.MaxToyWidth, Config.MaxToyHeight)
+	check(last == Config.voxel(toy.grid), toy.id .. " plain size is unchanged")
 	for _, size in Traits.Sizes do
-		local scale = Traits.scale(toy.grid, Config.VoxelSize, size.scale, Config.MaxToyWidth, Config.MaxToyHeight)
+		local scale = Traits.scale(toy.grid, Config.voxel(toy.grid), size.scale, Config.MaxToyWidth, Config.MaxToyHeight)
 		check(math.max(toy.grid[1], toy.grid[3]) * scale <= Config.MaxToyWidth + 1e-6, `{size.id} {toy.id} fits the bay`)
 		check(toy.grid[2] * scale <= Config.MaxToyHeight + 1e-6, `{size.id} {toy.id} fits under the ceiling`)
 		check(if size.scale > 1 then scale > last else scale < last, `{size.id} {toy.id} looks its size`)

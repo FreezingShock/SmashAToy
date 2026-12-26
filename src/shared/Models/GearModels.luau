@@ -8,34 +8,6 @@ local GREEN, CYAN, VIOLET, ORANGE = { 86, 214, 98 }, { 80, 232, 255 }, { 142, 96
 
 local GearModels = {}
 
-local function claw(): { any }
-	local out = {
-		{ { 1.8, 0.5, 1.8 }, { 0, 4.1, 0 }, DARK, "SmoothPlastic" },
-		{ { 1.2, 0.35, 1.2 }, { 0, 4.5, 0 }, INK, "SmoothPlastic" },
-		{ { 0.34, 1, 0.34 }, { 0, 5.1, 0 }, STEEL, "SmoothPlastic" },
-		{ { 1.5, 1, 1.5 }, { 0, 3.4, 0 }, PINK, "SmoothPlastic" },
-		{ { 1.6, 0.18, 1.6 }, { 0, 3.45, 0 }, CYAN, "Neon" },
-		{ { 1, 0.4, 1 }, { 0, 2.8, 0 }, DARK, "SmoothPlastic" },
-	}
-	-- four fingers: out from the hub, down, then in to a tip
-	for i = 0, 3 do
-		local turn = i * 90 + 45
-		local x, z = math.sin(math.rad(turn)), math.cos(math.rad(turn))
-		local function finger(size: { number }, reach: number, y: number, tilt: number, color: { number })
-			-- turned about Y first, then tilted: written out as X, Y, Z angles
-			local cf = CFrame.Angles(0, math.rad(turn), 0) * CFrame.Angles(math.rad(tilt), 0, 0)
-			local rx, ry, rz = cf:ToEulerAnglesXYZ()
-			table.insert(out, { size, { x * reach, y, z * reach }, color, "SmoothPlastic", rot = { math.deg(rx), math.deg(ry), math.deg(rz) } })
-		end
-		finger({ 0.36, 0.36, 1.3 }, 0.95, 2.75, 25, STEEL)
-		finger({ 0.42, 0.42, 0.42 }, 1.5, 2.45, 0, GOLD)
-		finger({ 0.36, 1.5, 0.3 }, 1.5, 1.7, 0, STEEL)
-		finger({ 0.36, 1, 0.3 }, 1.2, 0.7, 40, STEEL)
-		finger({ 0.42, 0.34, 0.36 }, 0.85, 0.3, 40, PINK)
-	end
-	return out
-end
-
 local function buyer(): { any }
 	local out = {
 		{ { 4, 1.2, 3 }, { 0, 0.6, 0 }, VIOLET, "SmoothPlastic" },
@@ -109,7 +81,7 @@ local function frenzy(): { any }
 	return out
 end
 
-local BUILT = { claw = claw(), buyer = buyer(), magnet = magnet(), core = core(), frenzy = frenzy() }
+local BUILT = { buyer = buyer(), magnet = magnet(), core = core(), frenzy = frenzy() }
 
 -- `bagInfo` is the bag to show, for the bag upgrade only
 function GearModels.get(id: string, bagInfo: any?): { any }

@@ -36,17 +36,19 @@ Economy.ToyTiers = {
 	{ value = 600000, health = 48000, voxels = 1400, rarity = "Divine", unlockCost = 60000000, stageCost = { 48000000, 84000000 }, playCost = 1500000 },
 }
 -- The rarities past Divine (Rarity.Beyond), in order: tiers 8 to 15. No machine is one. A toy of one comes
--- from a Divine machine, one in `oneIn` toys it puts out, once the player has rebirthed `rebirths` times (0: no rebirth needed).
+-- from a Divine machine once the player has rebirthed `rebirths` times (0: no rebirth needed). `oneIn` is its
+-- chance before any rebirth; each rebirth doubles it until it is one in `best` (Pool.beyond). So every rebirth
+-- up to the fifth opens a new rarity at 1 in 2,500 and doubles the ones already open.
 -- health steps by Pool.ease, so beside a Divine machine each is that much tougher and no more.
 Economy.Beyond = {
-	{ rarity = "Astral", value = 1500000, health = 72000, voxels = 1400, rebirths = 0, oneIn = 200 },
-	{ rarity = "Primal", value = 3750000, health = 108000, voxels = 1400, rebirths = 0, oneIn = 1000 },
-	{ rarity = "Abyssal", value = 9000000, health = 162000, voxels = 1400, rebirths = 0, oneIn = 5000 },
-	{ rarity = "Eternal", value = 22000000, health = 243000, voxels = 1400, rebirths = 1, oneIn = 25000 },
-	{ rarity = "Paradox", value = 55000000, health = 364500, voxels = 1400, rebirths = 2, oneIn = 150000 },
-	{ rarity = "Infinite", value = 150000000, health = 546750, voxels = 1400, rebirths = 3, oneIn = 1000000 },
-	{ rarity = "Cosmic", value = 400000000, health = 820000, voxels = 1400, rebirths = 4, oneIn = 5000000 },
-	{ rarity = "Singularity", value = 1000000000, health = 1230000, voxels = 1400, rebirths = 5, oneIn = 25000000 },
+	{ rarity = "Astral", value = 1500000, health = 72000, voxels = 1400, rebirths = 0, oneIn = 200, best = 40 },
+	{ rarity = "Primal", value = 3750000, health = 108000, voxels = 1400, rebirths = 0, oneIn = 1000, best = 60 },
+	{ rarity = "Abyssal", value = 9000000, health = 162000, voxels = 1400, rebirths = 0, oneIn = 4000, best = 90 },
+	{ rarity = "Eternal", value = 25000000, health = 243000, voxels = 1400, rebirths = 1, oneIn = 5000, best = 130 },
+	{ rarity = "Paradox", value = 60000000, health = 364500, voxels = 1400, rebirths = 2, oneIn = 10000, best = 200 },
+	{ rarity = "Infinite", value = 150000000, health = 546750, voxels = 1400, rebirths = 3, oneIn = 20000, best = 300 },
+	{ rarity = "Cosmic", value = 400000000, health = 820000, voxels = 1400, rebirths = 4, oneIn = 40000, best = 500 },
+	{ rarity = "Singularity", value = 1000000000, health = 1230000, voxels = 1400, rebirths = 5, oneIn = 80000, best = 800 },
 }
 
 -- what a toy of this tier is, 1 (Common) to 15 (Singularity)
@@ -157,7 +159,7 @@ Economy.Cannon = {
 }
 
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
-Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.01, Mythic = 0.0125, Divine = 0.015, Astral = 0.02, Primal = 0.025, Abyssal = 0.03, Eternal = 0.035, Paradox = 0.04, Infinite = 0.05, Cosmic = 0.06, Singularity = 0.08 }
+Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.01, Mythic = 0.0125, Divine = 0.015, Astral = 0.02, Primal = 0.025, Abyssal = 0.03, Eternal = 0.03, Paradox = 0.03, Infinite = 0.03, Cosmic = 0.03, Singularity = 0.03 }
 
 -- How hard each voxel kind is to break (the toy's "type"), beside plastic. A toy's breaking power
 -- is its rarity's health x this averaged over its voxels x trait x size (shared/Breaking).
@@ -214,8 +216,8 @@ Economy.CodexRewards = {
 		Astral = { 500000, 1500000 },
 		Primal = { 1200000, 3750000 },
 		Abyssal = { 3000000, 9000000 },
-		Eternal = { 7000000, 22000000 },
-		Paradox = { 18000000, 55000000 },
+		Eternal = { 8000000, 25000000 },
+		Paradox = { 20000000, 60000000 },
 		Infinite = { 50000000, 150000000 },
 		Cosmic = { 130000000, 400000000 },
 		Singularity = { 330000000, 1000000000 },
@@ -309,15 +311,8 @@ Economy.Weapon = {
 }
 
 -- Everything in GEAR, in the order it is listed. Tiers are a fifth of the levels each.
-Economy.GearOrder = { "claw", "bag", "buyer", "magnet", "core", "frenzy" }
+Economy.GearOrder = { "bag", "buyer", "magnet", "core", "frenzy" }
 Economy.Upgrades = {
-	-- each level polishes the dice: fewer bad rolls, and every rare roll more often (Economy.Drift)
-	claw = {
-		price = { { 1, 0.2 }, { 1, 0.3 }, { 1, 0.6 }, { 1, 1.2 }, { 1, 2 }, { 1, 4 }, { 2, 3.33 }, { 3, 2 },
-			{ 3, 5 }, { 4, 3.53 }, { 5, 2 }, { 5, 4.17 }, { 6, 2.5 }, { 6, 4.5 }, { 7, 2.29 } },
-		-- times how far off a toy's middle still counts (Economy.Qte)
-		reach = { 1, 1.06, 1.12, 1.18, 1.24, 1.3, 1.36, 1.42, 1.48, 1.53, 1.58, 1.63, 1.69, 1.75, 1.81, 1.87 },
-	},
 	-- 17 bags: each holds about 1.4 times the last and costs about 2 times as much, up to 14 million (Nate: further apart)
 	bag = {
 		price = { { 1, 0.4 }, { 1, 1 }, { 1, 2.4 }, { 1, 5 }, { 2, 3.33 }, { 3, 2 }, { 3, 4 }, { 4, 2.35 },
@@ -408,10 +403,12 @@ Economy.RoomExpansions = { open = false, cost = { 6000, 60000, 450000 } }
 Economy.Qte = {
 	aimTime = 20, -- the claw drops by itself after this
 	freshToys = 2, -- plain toys swapped for new ones after a win, besides the one won
-	-- How centred the claw comes down on the toy is the grade: studs from the toy's centre, before claw
-	-- upgrades (`reach`). The claw always keeps what it touches, so the lowest grade is still a win.
+	-- How centred the claw comes down on the toy is the grade: studs from the toy's centre, for the first
+	-- machine. Each of its steps up reaches a little further, evenly, up to `wide` times that at Divine III
+	-- (Claw.reachOf). The claw always keeps what it touches, so the lowest grade is still a win.
 	aimPerfect = 0.32,
 	aimGood = 0.7,
+	wide = 1.87,
 	points = { Perfect = 2, Good = 1, Miss = 0 },
 	-- share of the points needed, and the multiplier on part value
 	grades = {
@@ -432,9 +429,7 @@ Economy.Drift = {
 	divineValue = 3, -- a DIVINE ROLL also multiplies the worth by this; so does a roll for a rarity the toy already has
 	cap = 1000, -- the most one play can multiply a toy by
 	favor = 10, -- times as likely a kind's own trait is, against the others, when a die enchants
-	-- Luck runs from 0 (first kind, no polish) to 1 (last kind, all polish). `kinds` is the share of it that
-	-- comes from the best kind owned; the rest is the polish, which is the claw gear's level (Economy.Upgrades.claw).
-	kinds = 0.65,
+	-- Luck runs from 0 (first kind) to 1 (last kind): the best kind owned is all there is to it.
 	-- chances of one die at luck 0 and at luck 1. What is left over is a hold.
 	bad = { 0.44, 0.12 },
 	star = 0.12, -- the same at any luck

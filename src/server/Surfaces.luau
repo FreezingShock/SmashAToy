@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local ArcadeColors = require(Shared.ArcadeColors)
 local Layout = require(Shared.MapLayout)
+local LightLooks = require(Shared.LightLooks)
 local Rooms = require(Shared.Rooms)
 local Build = require(script.Parent.Build)
 
@@ -16,14 +17,11 @@ local Surfaces = {}
 local HEIGHT = Layout.wall.height
 local THICK = Layout.wall.thickness
 local BLACK, WHITE = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
-local BRICK = Color3.fromRGB(72, 50, 112)
-local PANEL = Color3.fromRGB(94, 66, 146)
-local METAL = Color3.fromRGB(40, 35, 64)
-local CAP = Color3.fromRGB(128, 118, 170)
+-- the paint of the rest of the year: `lay` swaps in the season's (shared/LightLooks)
+local Paint = LightLooks.Paint
+local BRICK, PANEL, METAL, CAP, FIELD = Paint.brick, Paint.panel, Paint.metal, Paint.cap, Paint.field
 local BRASS = Color3.fromRGB(190, 156, 96)
-local CARPET = Color3.fromRGB(46, 34, 92)
-local TILES = Color3.fromRGB(96, 86, 138)
-local ROOM_TILES = Color3.fromRGB(104, 94, 136)
+local CARPET, TILES, ROOM_TILES = Paint.carpet, Paint.tiles, Paint.roomTiles
 local CYAN = Color3.fromRGB(75, 225, 225)
 local PINK = Color3.fromRGB(255, 100, 235)
 local VIOLET = Color3.fromRGB(150, 100, 255)
@@ -42,7 +40,7 @@ local function lay(parent: Instance, frame: CFrame, name: string, size: Vector3,
 		Name = name,
 		Size = size,
 		CFrame = at,
-		Color = color,
+		Color = LightLooks.paint(color),
 		Material = material,
 		CanCollide = false,
 		CanQuery = false,
@@ -101,7 +99,7 @@ function Surfaces.wall(parent: Instance, face: CFrame, width: number, accent: Co
 	band("RailBack", 1.6, 0.25, 13.3, METAL, Enum.Material.Metal)
 	band("Rail", 0.35, 0.4, 13.55, accent, Enum.Material.Neon)
 	band("RailThin", 0.12, 0.4, 12.9, accent:Lerp(WHITE, 0.45), Enum.Material.Neon)
-	band("UpperField", 7.9, 0.12, 18.05, METAL:Lerp(BRICK, 0.5), Enum.Material.Plaster)
+	band("UpperField", 7.9, 0.12, 18.05, FIELD, Enum.Material.Plaster)
 	band("TopRail", 0.3, 0.35, 21.3, accent, Enum.Material.Neon)
 	band("Cornice", 2, 0.8, HEIGHT - 1, METAL, Enum.Material.Metal)
 
@@ -208,7 +206,7 @@ function Surfaces.roomFloor(parent: Instance, frame: CFrame, width: number, dept
 end
 
 function Surfaces.roomTiles(): (Color3, Enum.Material)
-	return ROOM_TILES, Enum.Material.CeramicTiles
+	return LightLooks.paint(ROOM_TILES), Enum.Material.CeramicTiles
 end
 
 -- smaller walls ---------------------------------------------------------------
@@ -320,7 +318,7 @@ function Surfaces.room(parent: Instance, origin: CFrame, width: number, depth: n
 		{ "RailBack", 1.6, 0.25, 13.3, METAL, Enum.Material.Metal },
 		{ "Rail", 0.35, 0.4, 13.55, accent, Enum.Material.Neon },
 		{ "RailThin", 0.12, 0.4, 12.9, accent:Lerp(WHITE, 0.45), Enum.Material.Neon },
-		{ "UpperField", 7.9, 0.12, 18.05, METAL:Lerp(BRICK, 0.5), Enum.Material.Plaster },
+		{ "UpperField", 7.9, 0.12, 18.05, FIELD, Enum.Material.Plaster },
 		{ "TopRail", 0.3, 0.35, 21.3, accent, Enum.Material.Neon },
 		{ "Cornice", 2, 0.8, HEIGHT - 1, METAL, Enum.Material.Metal },
 	} do

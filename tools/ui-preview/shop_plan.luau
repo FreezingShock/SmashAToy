@@ -121,6 +121,8 @@ shop("item-luck", "boosts", "boost_luck")
 shop("item-mogul", "bundles", "big_bang")
 shop("shop-bundles", "bundles")
 shop("shop-deals", "deals")
+shop("item-coins", "quick", "loose_change")
+shop("item-coins2", "coins", "coins_6")
 shop("item-nuke", "quick", "mini_nuke")
 shop("item-frenzy", "quick", "frenzy_now")
 shop("item-snack", "quick", "smash_snack") -- a saving and Roblox Plus together: two price lines
@@ -176,7 +178,7 @@ for _, one in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
 	state.store.charges = { frenzy = 1 }
 	Hud.setState(state)
 	Hud.meter(0.87, 13)
-	Hud.banner({ kind = "frenzy", sub = "Smash faster!" })
+	Hud.meter(1, 8)
 	Mock.step(1)
 	snap("act-frenzy" .. one[1])
 	Mock.step(6)

@@ -43,12 +43,22 @@ local PRICE_W = 96 -- a card with a price on its buttons is wider
 local PRICE_MAX = 112 -- how far a plate grows for a long price
 local BAND = 66 -- a shop card (PromptShop) has a big price this tall between the name and the buttons
 local HEADER = 40 -- the name's band across the top of the card
+local TITLE_H = 30 -- the row of the name and its plate, in the middle of the band
 local ART, SHOP_ART = 80, 92 -- the picture's starburst tile, hanging off the card's left edge
 local ART_REACH = 0.57 -- of its size: how far the tilted, wobbling tile gets from its middle
 local PHONE_HEIGHT, PHONE_SIZE = 500, 0.82 -- a screen lower than this gets the card this much smaller
 -- what a press at a machine spends, by the card's style, for the count on its button (PromptHave)
 local SPENDS = { claw = "ticket", capsule = "capsule", fuse = "fuse" }
 local ROBUX_SIZE = 26 -- the Robux sign fills its font box, so it is set smaller than the figures beside it
+-- the card folded shut, as a sign (PromptSign): only its header, small from afar
+local SIGN_H, SIGN_ART = 50, 0.6 -- and how big its picture is then
+local SIGN_BODY = 12 -- pixels of the card under the header before the header's lower rail shows
+local SIGN_SLIDE = 30 -- pixels it opens while the header goes from the whole sign to a card's own
+local SIGN_ROOM = 52 -- wider by this, so its words stay big beside the plate
+local SIGN_NEAR, SIGN_SPARE = 24, 2 -- studs within which the sign's plate shows
+local SIGN_REF, SIGN_LEAST = 26, 0.5 -- full size this near the camera, and never smaller than this
+local UNFOLD, WIDEN = 0.32, 0.22 -- seconds
+local LETTER = 0.55 -- how wide a title's letter is, of its size
 local BUTTON_TRAVEL = 6 -- how far the action button sinks with its key
 -- several prompts as rows of one card (PromptGroup): one column of buttons, one of keys
 local ROW_Y, ROW_PITCH = 48, 50
@@ -83,6 +93,8 @@ type View = {
 	title: TextLabel,
 	art: CardKit.Art,
 	band: CardKit.Band,
+	heading: GuiObject, -- the row of the name and its plate
+	artX: number, -- where the picture's middle is on the open card
 	iconSize: number,
 	height: number,
 	full: number, -- the card with every row
@@ -101,7 +113,13 @@ type View = {
 	holding: number?, -- when the hold began
 	painted: number, -- the age when the words and colors were last read
 	input: string?, -- and the input its keys were drawn for
+	size: number, -- the card's on this screen
+	wide: number, -- the open card
+	sign: Sign?,
 }
+
+-- how far a sign has come: `wide` 1 with room for its plate, `open` 1 as the whole card. The scale grows its picture.
+type Sign = { wide: number, open: number, near: boolean, scale: UIScale, drawn: string }
 
 local tracked: { [ProximityPrompt]: boolean } = {}
 local views: { [ProximityPrompt]: View } = {}
@@ -300,6 +318,9 @@ local function build(prompt: ProximityPrompt): View
 			extra = math.max(extra, if shop then 48 else 46)
 		end
 	end
+	if prompt:GetAttribute("PromptSign") then
+		extra = math.max(extra, SIGN_ROOM)
+	end
 	local cardW = CARD_W + extra
 
 	-- it lives in PlayerGui: buttons take input there and icons draw reliably
@@ -362,8 +383,8 @@ local function build(prompt: ProximityPrompt): View
 	-- the rarity on its own pixel plate, then the name
 	local heading = Ui.clear({
 		Name = "Heading",
-		Position = UDim2.fromOffset(MARGIN, 5),
-		Size = UDim2.fromOffset(cardW - MARGIN * 2, 30),
+		Position = UDim2.fromOffset(MARGIN, HEADER / 2 - TITLE_H / 2),
+		Size = UDim2.new(1, -MARGIN * 2, 0, TITLE_H), -- as wide as the card, which a sign changes
 		ZIndex = 5,
 		Parent = card,
 	})
@@ -590,6 +611,8 @@ local function build(prompt: ProximityPrompt): View
 		title = title,
 		art = art,
 		band = header,
+		heading = heading,
+		artX = art.root.Position.X.Offset,
 		iconSize = artSize - 14,
 		rows = rows,
 		height = height,
@@ -609,6 +632,9 @@ local function build(prompt: ProximityPrompt): View
 		holding = nil,
 		painted = -math.huge,
 		faceW = cardW - MARGIN * 2 - KEY - GAP,
+		size = body.base,
+		wide = cardW,
+		sign = if prompt:GetAttribute("PromptSign") then { wide = 0, open = 0, near = false, scale = Ui.make("UIScale", { Parent = art.root }), drawn = "" } else nil,
 	}
 
 	local function pointer(input: InputObject): boolean
@@ -685,15 +711,103 @@ local function clearOfHud(view: View, lift: number): number
 	local screen = camera.ViewportSize
 	local layout = HudLayout.get(screen.X, screen.Y, UserInputService.TouchEnabled)
 	local floor = screen.Y - (layout.hint.bottom + layout.hint.height + layout.hint.saving) * layout.factor
-	local half = (view.height / 2 + 18) * view.body.base -- and the pointer under it
+	local half = (view.card.Size.Y.Offset / 2 + 18) * view.body.base -- and the pointer under it
 	local up = math.min(0, floor - (point.Y + half))
 	return math.max(up, math.min(0, half + 4 - point.Y)) -- never off the top instead
 end
 
-local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean)
+-- shows the rows that fit above the card's lower edge, `tall` down; one with nothing to offer never
+local function showRows(view: View, tall: number)
+	for i, row in view.rows do
+		local on = row.prompt:GetAttribute("PromptGone") ~= true and row.y + FACE_H + BUTTON_TRAVEL <= tall
+		local suffix = if i == 1 then "" else tostring(i)
+		for _, part in { row.face, row.lip, row.action, row.key.root } :: { GuiObject } do
+			part.Visible = on
+		end
+		for _, name in { "Cost" .. suffix, "RowIcon" .. suffix, "Tap" .. i } do
+			local part = view.card:FindFirstChild(name) :: GuiObject?
+			if part and (not on or name ~= "Cost" .. suffix) then
+				part.Visible = on
+			end
+		end
+	end
+end
+
+-- the name and the plate beside it, in letters that fit `width`
+local function writeTitle(view: View, words: string, width: number)
+	view.title.Text = words
+	-- a long name beside a plate gets smaller letters, so it stays on its band
+	local room = width - MARGIN * 2 - 4 - (if view.rarity.Visible then view.rarity.Size.X.Offset + 7 else 0)
+	view.title.TextSize = math.clamp(math.floor(room / (math.max(1, #words) * LETTER)), 14, 26)
+end
+
+local function glide(value: number, on: boolean, dt: number, seconds: number): number
+	return if UiAnim.reduced() then (if on then 1 else 0) else math.clamp(value + (if on then dt else -dt) / seconds, 0, 1)
+end
+
+local function ease(t: number): number
+	return t * t * (3 - 2 * t)
+end
+
+-- A sign is the card itself, folded up to its header: it widens for its plate, then its lower edge runs down
+-- past the rows. So what is read from afar is what opens, and nothing is swapped for another card.
+local function fold(view: View, sign: Sign, dt: number, wantOpen: boolean, away: number)
+	local prompt = view.prompt
+	sign.near = away <= SIGN_NEAR + (if sign.near then SIGN_SPARE else 0)
+	local plate = prompt:GetAttribute("PromptSignTag")
+	local stays = prompt:GetAttribute("PromptSignStays") == true
+	sign.wide = glide(sign.wide, wantOpen or (sign.near and plate ~= nil), dt, WIDEN)
+	sign.open = glide(sign.open, wantOpen, math.min(dt, 1 / 30), UNFOLD)
+
+	-- its size on screen follows the distance until it opens
+	local camera, at = Workspace.CurrentCamera, positionOf(prompt)
+	local far = if camera and at then (camera.CFrame.Position - at).Magnitude else SIGN_REF
+	local open = ease(sign.open)
+	local seen = math.clamp(math.sqrt(SIGN_REF / math.max(1, far)), SIGN_LEAST, 1)
+	view.body.base = view.size * (seen + (1 - seen) * open)
+
+	local words = prompt:GetAttribute("PromptSign") or ""
+	local key = `{words}|{plate}|{stays}|{sign.wide}|{sign.open}|{view.height}`
+	if key == sign.drawn then
+		return
+	end
+	sign.drawn = key
+	local narrow = math.min(view.wide, #words * LETTER * 26 + MARGIN * 2 + 14)
+	local width = math.floor(narrow + (view.wide - narrow) * ease(sign.wide))
+	local tall = math.floor(SIGN_H + (view.height - SIGN_H) * open)
+	view.card.Size = UDim2.fromOffset(width, tall)
+	view.art.root.Position = UDim2.fromOffset(math.floor(-10 + (view.artX + 10) * open), math.floor(tall / 2))
+	sign.scale.Scale = SIGN_ART + (1 - SIGN_ART) * open
+	-- shut, the header is the whole sign with its words in the middle; the rail comes in once there is a card under it
+	local header = math.round(SIGN_H + (HEADER - SIGN_H) * math.min(1, (tall - SIGN_H) / SIGN_SLIDE))
+	local closed = tall < header + SIGN_BODY
+	view.band.fit(if closed then tall else header, closed)
+	view.heading.Position = UDim2.fromOffset(MARGIN, math.round((header - TITLE_H) / 2))
+	showRows(view, tall)
+	if stays or sign.open < 0.5 then
+		if plate then
+			view.setRarity({ text = plate, color = C.window })
+		end
+		view.rarity.LayoutOrder, view.rarity.Visible = 3, plate ~= nil and sign.wide > 0.6
+		writeTitle(view, words, width)
+	else
+		view.painted = -math.huge -- the character's own name and label, this same frame
+	end
+end
+
+-- `away` is how many studs the player is from it
+local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean, away: number)
 	local prompt, style = view.prompt, view.style
-	local body = view.body
+	local body, sign = view.body, view.sign
 	local before = body.open
+	local signs = prompt:GetAttribute("PromptSign") ~= nil -- what it said may end while it is up: then it leaves as any card
+	if sign and (signs or wantOpen) then
+		-- far off or gone it folds up first where it stands
+		fold(view, sign, dt, wantOpen, away)
+		if signs then
+			wantOpen, wantNear = wantOpen or wantNear, false
+		end
+	end
 	PromptBody.step(body, dt, wantOpen, 0, -100 * stackIndex(prompt) + clearOfHud(view, style.lift), view.holding ~= nil)
 	view.near = math.clamp(view.near + if wantNear then dt / 0.35 else -dt / 0.22, 0, 1)
 
@@ -703,6 +817,10 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 	local repaint = before <= 0 or input ~= view.input or view.body.age - view.painted >= REPAINT
 	if repaint then
 		view.painted, view.input = view.body.age, input
+		if sign then
+			style = Styles.resolve(prompt) -- its color says what the stand does now, which can change under it
+			view.style = style
+		end
 		view.paintRim(rimOf(prompt, style, (looks(prompt, style))))
 	end
 	if view.body.open > 0 and repaint then
@@ -720,19 +838,21 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		local rim = rimOf(prompt, style, faceName)
 		-- a plate beside the name: the machine's rarity in front of it, or a custom label behind it
 		local rarity, label = prompt:GetAttribute("PromptRarity"), prompt:GetAttribute("PromptLabel")
-		if rarity then
+		local signed = sign ~= nil and signs and (prompt:GetAttribute("PromptSignStays") == true or sign.open < 0.5)
+		if signed then
+			rarity = nil -- the sign's words and plate are up (fold)
+		elseif rarity then
 			local spec = if Rarity.Info[rarity] then Tag.rarity(rarity) else { text = rarity }
 			spec.color = rim
 			view.setRarity(spec)
 		elseif label then
 			view.setRarity(Tag.job(label))
 		end
-		view.rarity.LayoutOrder = if rarity then 1 else 3
-		view.rarity.Visible = rarity ~= nil or label ~= nil
-		view.title.Text = string.upper(prompt.ObjectText)
-		-- a long name beside a plate gets smaller letters, so it stays on its band
-		local room = view.card.Size.X.Offset - MARGIN * 2 - 4 - (if view.rarity.Visible then view.rarity.Size.X.Offset + 7 else 0)
-		view.title.TextSize = math.clamp(math.floor(room / (math.max(1, #view.title.Text) * 0.55)), 14, 26)
+		if not signed then
+			view.rarity.LayoutOrder = if rarity then 1 else 3
+			view.rarity.Visible = rarity ~= nil or label ~= nil
+			writeTitle(view, string.upper(prompt.ObjectText), view.card.Size.X.Offset)
+		end
 		if view.big then
 			view.big(prompt)
 		end
@@ -790,25 +910,19 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		end
 		-- a row with nothing of its own to offer (PromptGone) leaves the card, which closes up
 		local gone = 0
-		for i, row in view.rows do
-			local off = row.prompt:GetAttribute("PromptGone") == true
-			gone += if off then 1 else 0
-			local suffix = if i == 1 then "" else tostring(i)
-			for _, part in { row.face, row.lip, row.action, row.key.root } :: { GuiObject } do
-				part.Visible = not off
-			end
-			for _, name in { "Cost" .. suffix, "RowIcon" .. suffix, "Tap" .. i } do
-				local part = view.card:FindFirstChild(name) :: GuiObject?
-				if part and (off or name ~= "Cost" .. suffix) then
-					part.Visible = not off
-				end
-			end
+		for _, row in view.rows do
+			gone += if row.prompt:GetAttribute("PromptGone") == true then 1 else 0
 		end
 		local tall = view.full - gone * ROW_PITCH
-		if tall ~= view.height then
-			view.height = tall
-			view.card.Size = UDim2.fromOffset(view.card.Size.X.Offset, tall)
-			view.art.root.Position = UDim2.fromOffset(view.art.root.Position.X.Offset, tall / 2)
+		if sign then
+			view.height = tall -- fold sizes it
+		else
+			showRows(view, tall)
+			if tall ~= view.height then
+				view.height = tall
+				view.card.Size = UDim2.fromOffset(view.card.Size.X.Offset, tall)
+				view.art.root.Position = UDim2.fromOffset(view.artX, tall / 2)
+			end
 		end
 	end
 
@@ -825,7 +939,7 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 	cover(prompt, view.body.open > 0)
 
 	-- the beacon can sit lower than the card, clear of what the object shows off
-	local raised = math.min(1, view.body.open * 2.5)
+	local raised = if sign then ease(sign.open) else math.min(1, view.body.open * 2.5)
 	local height = style.beaconLift + (style.lift - style.beaconLift) * raised
 	view.gui.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
 
@@ -856,6 +970,18 @@ end
 -- true on the player's own things: not another player's room, nor an empty one
 function Prompts.mine(prompt: ProximityPrompt): boolean
 	return ownership(prompt) == "mine"
+end
+
+-- true while some other prompt of the game's reaches `at`: a tag that follows a walking worker
+-- (client/WorkerSigns) steps aside then, or it would take that prompt's key
+function Prompts.reaching(at: Vector3): boolean
+	for prompt in tracked do
+		local position = prompt.Enabled and positionOf(prompt)
+		if position and (position - at).Magnitude <= prompt.MaxActivationDistance + 1 and ownership(prompt) == "mine" then
+			return true
+		end
+	end
+	return false
 end
 
 -- true while a machine's upgrade card is in reach: it has the gamepad's Y
@@ -953,6 +1079,28 @@ local function noticeOf(prompt: ProximityPrompt): number
 end
 
 -- called every frame. `quiet` is true while a window or the claw game has the screen
+-- whether an open card lies over that piece of the screen, so what stands there can step aside for it
+function Prompts.covers(from: Vector2, to: Vector2): boolean
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return false
+	end
+	for _, view in views do
+		local at = positionOf(view.prompt)
+		-- not a sign read from afar: the buttons would blink as the camera turns
+		if at and view.card.Visible and view.body.open > 0.5 and (not view.sign or view.sign.open > 0.5) then
+			local point = camera:WorldToViewportPoint(at + view.gui.StudsOffsetWorldSpace)
+			local scale = view.card:FindFirstChildWhichIsA("UIScale")
+			local half = Vector2.new(view.card.Size.X.Offset, view.card.Size.Y.Offset) / 2 * (if scale then scale.Scale else 1)
+			local middle = Vector2.new(point.X + view.card.Position.X.Offset, point.Y + view.card.Position.Y.Offset)
+			if point.Z > 0 and middle.X - half.X < to.X and middle.X + half.X > from.X and middle.Y - half.Y < to.Y and middle.Y + half.Y > from.Y then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function Prompts.update(dt: number, quiet: boolean)
 	quiet = quiet or next(hidden) ~= nil
 	ProximityPromptService.Enabled = not quiet
@@ -991,16 +1139,20 @@ function Prompts.update(dt: number, quiet: boolean)
 	end
 	-- A nearer beacon draws over a farther card, and no billboard can be told to stay in front, so
 	-- there are no beacons while any card is up (an upgrade card's prompt is offered too).
-	local reading = next(offered) ~= nil
+	local reading = false
+	for prompt in offered do
+		reading = reading or prompt:GetAttribute("OwnTag") ~= true
+	end
 
-	local wantNear = {}
+	local wantNear, away = {}, {}
 	for _, entry in nearby do
 		local prompt = entry.prompt
-		if not reading and count < MAX_BEACONS and prompt.Parent and not taken[prompt.Parent] and not GuideTrail.covers(entry.at) and not behindWall(prompt, entry.at) then
+		local sign = leadOf(prompt):GetAttribute("PromptSign") ~= nil -- one to a room, and beside the count
+		if not reading and (sign or count < MAX_BEACONS) and prompt.Parent and not taken[prompt.Parent] and ((sign and GuideTrail.over(entry.at)) or not GuideTrail.covers(entry.at)) and not behindWall(prompt, entry.at) then
 			taken[prompt.Parent] = true
-			count += 1
+			count += if sign then 0 else 1
 			local lead = leadOf(prompt)
-			wantNear[lead] = true
+			wantNear[lead], away[lead] = true, entry.distance
 			if not views[lead] then
 				build(lead)
 			end
@@ -1010,7 +1162,10 @@ function Prompts.update(dt: number, quiet: boolean)
 	settleKeys()
 	for prompt, view in views do
 		-- a row that streamed in after its card was built: build it again with both
-		if view.body.age - view.painted >= REPAINT and #view.rows ~= #membersOf(prompt) then
+		-- and one that became a sign; one that no longer is stays until it has closed, so it doesn't blink in your face
+		local signs = prompt:GetAttribute("PromptSign") ~= nil
+		local ended = view.sign ~= nil and not signs and view.body.open <= 0
+		if ended or (signs and not view.sign) or (view.body.age - view.painted >= REPAINT and #view.rows ~= #membersOf(prompt)) then
 			drop(prompt)
 			if shownIn(view) then
 				build(leadOf(view.rows[1].prompt))
@@ -1018,7 +1173,7 @@ function Prompts.update(dt: number, quiet: boolean)
 			continue
 		end
 		local wantOpen = shownIn(view) ~= nil and not quiet
-		step(view, dt, wantOpen, wantNear[prompt] == true)
+		step(view, dt, wantOpen, wantNear[prompt] == true, away[prompt] or 0)
 		if not wantOpen and not wantNear[prompt] and view.body.open <= 0 and view.near <= 0 then
 			drop(prompt)
 		end
@@ -1084,8 +1239,14 @@ function Prompts.init(triggered: (() -> ())?)
 			return
 		end
 		offered[prompt] = true
-		if prompt:GetAttribute("UpgradeCard") then
-			return -- UpgradeCard draws these
+		if prompt:GetAttribute("OwnTag") then
+			-- it goes with the worker it is on, and Roblox does not always say that it has
+			prompt.Destroying:Once(function()
+				offered[prompt] = nil
+			end)
+		end
+		if prompt:GetAttribute("UpgradeCard") or prompt:GetAttribute("OwnTag") then
+			return -- UpgradeCard and WorkerSigns draw these
 		end
 		if prompt.Style ~= Enum.ProximityPromptStyle.Custom then
 			return

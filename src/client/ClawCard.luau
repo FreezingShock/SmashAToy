@@ -199,10 +199,59 @@ local function draw(root: Frame, L: any, compact: boolean, info: Info): ((number
 	end, art.root
 end
 
+-- A first play's card: the rarity, the toy, its name and the one number that matters, all large.
+local FIRST = { width = 296, pad = 12, band = 52, title = 38, art = 186, name = 34, value = 50, coin = 46 }
+local FIRST_PHONE = { width = 200, pad = 8, band = 34, title = 25, art = 104, name = 23, value = 33, coin = 30 }
+
+local function drawFirst(root: Frame, L: any, info: Info): ((number?) -> (), Frame)
+	local tier = table.find(Rarity.All, info.rarity) or 1
+	local color = RarityDress.color(tier)
+	local artY = L.band + L.pad
+	local nameY = artY + L.art + L.pad
+	local valueY = nameY + L.name + 2
+	local height = valueY + L.coin + L.pad
+	root.Size = UDim2.fromOffset(L.width, height)
+	local body = Ui.clear({ Name = "Body", Size = UDim2.fromScale(1, 1), Parent = root })
+	local face = Ui.card({ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = body }, color)
+	Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(C.ink, 0.5), C.window), Parent = face })
+	local band = CardKit.band(face, L.band)
+	band.paint(color)
+	local label = band.label
+	label.Text, label.TextXAlignment = string.upper(info.rarity), Enum.TextXAlignment.Center
+	label.AnchorPoint, label.Position, label.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 4), UDim2.new(1, -L.pad * 2, 0, L.band - 9)
+	local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
+	if limit then
+		limit.MaxTextSize = L.title
+	end
+
+	local art = CardKit.art(body, (L.width - L.art) / 2, artY, L.art, L.art)
+	art.paint(CardKit.faces(color))
+	art.well.Size = UDim2.fromScale(0.94, 0.94)
+	local picture = ToyPreview.new(info.id, art.well, info.trait)
+	picture.Size, picture.ZIndex = UDim2.fromScale(1, 1), 5
+
+	local name = Ui.text({ Name = "ToyName", Position = UDim2.fromOffset(L.pad, nameY), Size = UDim2.new(1, -L.pad * 2, 0, L.name),
+		TextScaled = true, TextWrapped = false, Text = info.name, ZIndex = 7, Parent = body })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = L.name, Parent = name })
+	Theme.outline(name, nil, 0.12)
+
+	-- the coin and what the toy pays, together in the middle
+	local line = Ui.clear({ Name = "Pays", Position = UDim2.fromOffset(0, valueY), Size = UDim2.new(1, 0, 0, L.coin), ZIndex = 7, Parent = body })
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8), Parent = line })
+	local coin = Icons.new("coin", L.coin, line)
+	coin.LayoutOrder, coin.ZIndex = 1, 7
+	local said = if info.worth >= 1e9 then Ui.short(info.worth) else Ui.number(info.worth)
+	local worth = Ui.text({ Name = "Worth", AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, L.coin), FontFace = Theme.Fonts.value,
+		TextSize = L.value, TextWrapped = false, TextColor3 = C.gold, Text = said, ZIndex = 7, LayoutOrder = 2, Parent = line })
+	Theme.outline(worth, nil, 0.1)
+	return function() end, art.root
+end
+
 export type Card = { root: Frame, set: (info: Info, keep: number?) -> () }
 
-function ClawCard.new(parent: Instance, compact: boolean, position: UDim2): Card
-	local L = if compact then PHONE else WIDE
+function ClawCard.new(parent: Instance, compact: boolean, position: UDim2, simple: boolean?): Card
+	local L = if simple then (if compact then FIRST_PHONE else FIRST) elseif compact then PHONE else WIDE
 	local root = Ui.clear({ Name = "Prize", Position = position, Size = UDim2.fromOffset(L.width, 0), Parent = parent })
 	local shown = ""
 	local chance: ((number?) -> ())? = nil
@@ -211,12 +260,17 @@ function ClawCard.new(parent: Instance, compact: boolean, position: UDim2): Card
 		root = root,
 		set = function(info, keep)
 			if info.key ~= shown then
-				local first = shown == ""
+				local opening = shown == ""
 				shown, kept = info.key, -1
 				root:ClearAllChildren()
-				local write, art = draw(root, L, compact, info)
+				local write, art
+				if simple then
+					write, art = drawFirst(root, L, info)
+				else
+					write, art = draw(root, L, compact, info)
+				end
 				chance = write
-				if not first then
+				if not opening then
 					Anim.show(art, { from = 0.8, rise = 0, seconds = 0.2 })
 				end
 			end

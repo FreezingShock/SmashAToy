@@ -22,6 +22,7 @@ export type Screen = {
 local token = 0
 local lamp: PointLight? = nil -- lights the stops that ask for it
 local touring = false
+local flying = false
 local lens = Lens.new({}) -- clears what stands right in front of a stop
 local nameDistance = 100
 local landing: (() -> ())? = nil -- what a flight does when it ends, however it ends
@@ -59,6 +60,11 @@ end
 
 function Panorama.active(): boolean
 	return touring
+end
+
+-- PLAY has been pressed and the camera is on its way into the character
+function Panorama.leaving(): boolean
+	return touring and flying
 end
 
 local function shine(spot: Tour.Spot)
@@ -160,6 +166,7 @@ function Panorama.fly(at: CFrame, landed: () -> ())
 		landed()
 		return
 	end
+	flying = true
 	token += 1
 	local mine = token
 	landing = landed
@@ -210,7 +217,7 @@ function Panorama.stop()
 		return
 	end
 	token += 1
-	touring = false
+	touring, flying = false, false
 	uncover()
 	lens.restore()
 	if lamp then

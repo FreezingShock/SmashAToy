@@ -114,7 +114,7 @@ function ShopTab.new(props: { [string]: any }, compact: boolean, info: { label: 
 	end
 	paint()
 	button.Activated:Connect(function()
-		Ui.onPress()
+		Ui.onPress("tab")
 		press()
 	end)
 	return {

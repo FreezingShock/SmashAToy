@@ -43,8 +43,12 @@ if only then
 	levels[only] = tonumber(first) or 0
 else -- one of each tier
 	local Tiers = Mock.require(shared:FindFirstChild("Tiers"))
-	for i, id in { "claw", "bag", "buyer", "magnet", "core", "frenzy" } do
-		levels[id] = if i == 1 then 0 else Tiers.start(i - 1, GearInfo.max(id))
+	for i, id in { "dice", "bag", "buyer", "magnet", "core", "frenzy" } do
+		if id == "dice" then
+			session.data.diceKind, session.data.diceCount = 5, 5
+		else
+			levels[id] = Tiers.start(i - 1, GearInfo.max(id))
+		end
 	end
 end
 Room.refresh(session)

@@ -11,6 +11,7 @@ local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
+local Fx = require(script.Parent.Fx)
 local ClawHud = require(script.Parent.ClawHud)
 local Controls = require(script.Parent.Controls)
 local Icons = require(script.Parent.Icons)
@@ -184,6 +185,9 @@ function DropHud.clock(seconds: number)
 	local left = math.max(0, math.ceil(seconds))
 	if live and live.left ~= left then
 		live.left = left
+		if left > 0 and left <= 3 then
+			Fx.play("clock_tick", 1 + 0.06 * (3 - left))
+		end
 		live.clock.Text = tostring(left)
 		local tone = if left <= 4 then C.red else C.gold
 		live.clock.TextColor3 = tone
@@ -192,7 +196,7 @@ function DropHud.clock(seconds: number)
 end
 
 -- the chance of every cup, and the likeliest toy in the corner. `places` are in the world.
-function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 }, below: Vector3, gold: number, stage: number, names: (string) -> string, tier: number)
+function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 }, gold: number, stage: number, names: (string) -> string, tier: number)
 	if not live then
 		return
 	end
@@ -209,8 +213,8 @@ function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 },
 	end
 	local room = (onPage(places[2]).X - onPage(places[1]).X) * 0.96
 	for cup, slot in live.chances do
-		put(slot.label, onPage(places[cup]))
-		put(slot.holder, onPage(places[cup] + below))
+		local at = onPage(places[cup])
+		put(slot.label, at)
 		local chance = odds[cup]
 		local text = if chance <= 0 then "0%" elseif chance < 0.01 then "<1%" else `{math.floor(chance * 100 + 0.5)}%`
 		if slot.text ~= text then
@@ -226,6 +230,8 @@ function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 },
 			slot.set(spec)
 		end
 		slot.zoom.Scale = math.clamp(room / math.max(1, slot.tag.Size.X.Offset), 0.3, pick(0.5, 1))
+		-- over the number, at the toy's feet: under it is the line of help
+		put(slot.holder, at - Vector2.new(0, pick(8, 13) + 14 * slot.zoom.Scale))
 	end
 	-- the corner card only when something in it changed
 	local percent = math.floor(odds[best] * 100 + 0.5)

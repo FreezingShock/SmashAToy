@@ -1,0 +1,40 @@
+{
+ "look": {
+  "base": "punchy",
+  "bg_blur": 3,
+  "saturation": 1.1,
+  "contrast": 1.04,
+  "sharpen": 40
+ },
+ "glow": {
+  "around": "object",
+  "color": [
+   255,
+   214,
+   90
+  ],
+  "width": 8,
+  "soft": 40,
+  "strength": 0.8
+ },
+ "sparks": [
+  {
+   "at": [
+    960,
+    500
+   ],
+   "spread": 620,
+   "count": 12
+  }
+ ],
+ "outlines": {
+  "object": {
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "width": 7
+  }
+ }
+}

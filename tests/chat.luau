@@ -147,7 +147,12 @@ for _, screen in { { 1280, 720, false }, { 844, 390, true } } do
 	check(shout and shout:FindFirstChild("Heading", true).Text == "REBIRTH", `{at}: news is not a band`)
 	check(string.find(shout:FindFirstChild("Words", true).Text, "&lt;b&gt;Bob", 1, true), `{at}: a name in the news is drawn as rich text`)
 
+	-- the arcade's bands float over the play on a computer; on a phone they wait on NEWS
+	local band = newest()
+	check(band.Visible == not screen[3], `{at}: the news floats over a phone, or not at all on a computer`)
+
 	-- fades by itself, and comes back when the chat opens
+	say(2, "still there")
 	local last = newest()
 	check(last.Visible, `{at}: a new message does not show`)
 	Mock.step(8)
@@ -157,6 +162,7 @@ for _, screen in { { 1280, 720, false }, { 844, 390, true } } do
 	find("ChatButton").Activated:Fire()
 	Mock.step(0.8)
 	check(last.Visible and find("Panel").Visible and find("Panel").Size.Y.Offset == layout.chat.open, `{at}: the button does not open it`)
+	check(band.Visible, `{at}: the open chat leaves the news out`)
 	check(find("ChatButton").Size.X.Offset > chatWide and find("NewsButton").Position.X.Offset > newsLeft, `{at}: CHAT does not push NEWS along`)
 	find("NewsButton").Activated:Fire()
 	Mock.step(0.8)

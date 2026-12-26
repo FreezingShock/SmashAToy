@@ -99,9 +99,8 @@ function DailyWindow.warm(daily: any)
 end
 
 -- the title's band: the bright one of a SHOP card, in all seven colors
-local function band(parent: Frame, look: Look, compact: boolean, shine: Shine.Group)
-	local block = if compact then 2 else 3
-	local back = Ui.box({ Name = "Band", Position = UDim2.fromOffset(look.edge, look.edge), Size = UDim2.new(1, -look.edge * 2, 0, look.band), BackgroundColor3 = C.text, ZIndex = 2, Parent = parent }, 0)
+local function band(parent: Frame, look: Look, shine: Shine.Group)
+	local back, lip = Ui.titleBar(parent, look.edge + look.band)
 	local dark = {}
 	for i, color in PrismShow.Colors do
 		dark[i] = ColorSequenceKeypoint.new((i - 1) / (#PrismShow.Colors - 1), color:Lerp(C.ink, 0.34))
@@ -111,9 +110,8 @@ local function band(parent: Frame, look: Look, compact: boolean, shine: Shine.Gr
 		local clip = Ui.clear({ Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = back })
 		Art.tile("stripes", { Position = UDim2.fromOffset(-64, 0), Size = UDim2.new(1, 64, 1, 0), ImageTransparency = 0.75, Parent = clip })
 	end
-	Ui.box({ Size = UDim2.new(1, 0, 0, block), BackgroundColor3 = C.text, BackgroundTransparency = 0.35, ZIndex = 2, Parent = back }, 0)
-	Ui.box({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, block), BackgroundColor3 = C.ink, BackgroundTransparency = 0.4, ZIndex = 2, Parent = back }, 0)
-	local title = Ui.text({ Name = "Title", Size = UDim2.new(1, 0, 1, -block), FontFace = Theme.Fonts.button, TextSize = look.title, TextWrapped = false, Text = "DAILY CHESTS", ZIndex = 4, Parent = back })
+	-- the words sit in what shows below the frame
+	local title = Ui.text({ Name = "Title", Position = UDim2.fromOffset(0, lip), Size = UDim2.new(1, 0, 1, -lip - 4), FontFace = Theme.Fonts.button, TextSize = look.title, TextWrapped = false, Text = "DAILY CHESTS", ZIndex = 4, Parent = back })
 	Theme.outline(title, nil, 0.13)
 	shine.glint(back, { every = 5, strength = 0.4, zIndex = 3 })
 	return back
@@ -126,7 +124,7 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 	local window = Ui.window({ Name = "Daily", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, dip), Size = UDim2.fromOffset(look.wide, look.tall),
 		Active = true, ZIndex = 10, Parent = parent }, Theme.Faces.violet[1], if compact then 20 else 30)
 	local shine = Shine.group(window)
-	local top = band(window, look, compact, shine)
+	local top = band(window, look, shine)
 	for _, piece in window:GetChildren() do -- the cabinet's corner pieces stay over the band
 		if piece.Name == "Art_cap" then
 			(piece :: GuiObject).ZIndex = 5
@@ -342,7 +340,7 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 			tick.AnchorPoint, tick.Position, tick.ZIndex = Vector2.new(0.5, 0.5), middle, 6
 			if ticked == at then
 				Anim.stamp(tick, 3, -24, 0.15)
-				Fx.play("reveal_land")
+				Fx.play("stamp")
 			end
 		end
 		if big and done then
@@ -350,12 +348,18 @@ function DailyWindow.panel(parent: Instance, compact: boolean, actions: Panels.A
 			tick.AnchorPoint, tick.Position, tick.ZIndex = Vector2.new(0.5, 0.5), middle, 6
 			if ticked == at then
 				Anim.stamp(tick, 3, -24, 0.15)
-				Fx.play("reveal_land")
+				Fx.play("stamp")
 			end
 		end
 		if not big then
 			local line = Ui.clear({ Name = "Inside", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -edge - (if compact then 2 else 4)), Size = UDim2.new(1, 0, 0, look.foot), ZIndex = 4, Parent = root })
-			StatRow.flow(line, { Size = UDim2.fromScale(1, 1) }, size, Theme.Fonts.value, Enum.HorizontalAlignment.Center, 0.12)(RewardParts.line(rows), tint)
+			-- big rewards shrink the row to the card. In Studio a digit or comma is about 0.53 of the size wide,
+			-- a picture 1.35, with a quarter of the size between pieces
+			local words = RewardParts.line(rows)
+			local plain, pictures = string.gsub(words, "{[%w_]+}", "")
+			plain = string.gsub(plain, "%s", "")
+			local need = size * (#plain * 0.55 + pictures * 1.35 + math.max(0, pictures * 2 - 1) * 0.25)
+			StatRow.flow(line, { Size = UDim2.fromScale(1, 1) }, size, Theme.Fonts.value, Enum.HorizontalAlignment.Center, 0.12)(words, tint, math.min(1, (wide - edge) / need))
 		end
 		if following then
 			local plate = BookParts.panel({ Name = "Next", AnchorPoint = Vector2.new(0.5, 0.5), Position = if not toy then middle elseif big then chestAt else UDim2.new(0.5, 0, 1, -edge - look.foot / 2 - 2), Size = UDim2.fromOffset(math.min(wide - edge * 4, if compact then 112 else 164), if compact then 26 else 44), ZIndex = 6, Parent = root },

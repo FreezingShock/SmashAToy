@@ -45,7 +45,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 - Large floor slabs run under the pad. `Hatch` cuts every flat layer it finds, and `tests/rebirth_show.luau` fails when something covers the hole.
 - Dark materials reflect the sun; the walls are black neon.
 - Studio showed what previews had not: an `Atmosphere` mixes daylight into black fog, text stops growing at 100 (scale it with a `UIScale`), and neon glows about twice as strongly.
-- Stills hid a blank second in the film: check every join frame by frame.
+- Stills hid a blank second in the film: check joins frame by frame.
 - Slow frames were never the room being built, but the Arcade doing everything at once: starting over; and on the way home its ceilings, crew and next toy (`rebirth_home`).
 - `Arcade.load` gives a private copy whose `Economy.Start` differs from the one `Rules` reads. To compare them, use `Mock.require`.
 

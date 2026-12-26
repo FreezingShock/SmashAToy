@@ -18,6 +18,7 @@ The collection window: TOYS, TOOLS, MACHINES, CHARMS and TRAITS. Every page is s
 
 ## Lessons
 
+- `shop = true` in a `BookPage` spec gives name bands, ribbons, `dividerShow` (a part's heading drawn by its owner) and a side that shows it scrolls. Only ODDS has it so far; its chances stand in one column, all of a list in one size.
 - Two cards share a row while the panel is open: a line under a card's name has 126 pixels on a desktop. Split a long one in two lines.
 
 ## Files
@@ -26,6 +27,7 @@ The collection window: TOYS, TOOLS, MACHINES, CHARMS and TRAITS. Every page is s
 |---|---|
 | `src/client/Book.luau` | The window: tabs, what is new, coins flying |
 | `src/client/BookPage.luau` | Side buttons and the scroll of cards |
+| `src/client/BandCard.luau` | A card in the SHOP's look, for a page with `shop` on (ODDS) |
 | `src/client/BookView.luau` | The panel a pressed card opens |
 | `src/client/BookDeck.luau` | Both together, from a description |
 | `src/client/BookToys.luau` | TOYS |
@@ -34,4 +36,5 @@ The collection window: TOYS, TOOLS, MACHINES, CHARMS and TRAITS. Every page is s
 | `src/client/BookTraits.luau` | TRAITS |
 | `src/client/BookModels.luau` | Tools at every tier and machines at every stage |
 | `src/client/BookParts.luau` | Pixel panels and benefit rows |
+| `src/client/OddsShow.luau` | ODDS: its note plates and the share bar |
 | `src/client/BookStage.luau` | The turning showcase |

@@ -6,10 +6,11 @@
 --   hint.set({ { "skip", "skip to the prize" } })              -- [F] skip to the prize
 --   hint.set(function(device) return if device == "touch" then "Tap to let go" else { { "action", "let go" } } end)
 --
--- The device follows whatever was used last: keys and mouse, a gamepad (round colored caps) or touch
--- (no caps on buttons; a hint's cap says TAP).
+-- The device follows what the player is using (Device.luau): keys and mouse, a gamepad (round colored caps) or
+-- touch (no caps on buttons; a hint's cap says TAP).
 local UserInputService = game:GetService("UserInputService")
 
+local Device = require(script.Parent.Device)
 local KeyCap = require(script.Parent.KeyCap)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -45,44 +46,9 @@ Controls.Shortcuts = {
 	{ Controls.Menu.rewards, "Rewards" }, { Controls.Menu.home, "Home" }, { "V", "Road" },
 }
 
-local function deviceOf(input: any): Device?
-	if not input then
-		return nil
-	end
-	local name: string = input.Name
-	if string.find(name, "Gamepad") then
-		return "pad"
-	elseif name == "Touch" then
-		return "touch"
-	elseif name == "Keyboard" or string.find(name, "Mouse") then
-		return "key"
-	end
-	return nil
-end
-
-function Controls.device(): Device
-	local ok, last = pcall(function()
-		return UserInputService:GetLastInputType()
-	end)
-	return deviceOf(if ok then last else nil)
-		or (if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch" else "key")
-end
-
--- calls `changed` now and each time the player takes up another device, until `root` is destroyed
-function Controls.watch(root: Instance, changed: (Device) -> ())
-	local device = Controls.device()
-	changed(device)
-	local link = UserInputService.LastInputTypeChanged:Connect(function(input)
-		local now = deviceOf(input)
-		if now and now ~= device then
-			device = now
-			changed(now)
-		end
-	end)
-	root.Destroying:Connect(function()
-		link:Disconnect()
-	end)
-end
+-- the one rule is in Device.luau
+Controls.device = Device.current
+Controls.watch = Device.watch
 
 -- badges -----------------------------------------------------------------------------------------------
 
@@ -135,12 +101,13 @@ local CORNERS = {
 -- A key cap hanging on a corner of a button. It shows for keys and, where there is a controller button, for
 -- a gamepad. With `press`, the keyboard key works the button too; without it the screen already listens.
 function Controls.badge(button: Ui.Button, what: string | Action,
-	opts: { press: (() -> ())?, corner: string?, scale: number?, size: number? }?)
+	opts: { press: (() -> ())?, corner: string?, inset: Vector2?, scale: number?, size: number? }?)
 	local action: Action = if type(what) == "string" then Controls.Actions[what] else what
 	local options = opts or {}
 	local corner = CORNERS[options.corner or "topLeft"]
+	local inset = options.inset or Vector2.new(6, 3) -- the cap's middle, in from that corner
 	local holder = Ui.clear({ Name = "Badge_Key", AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(corner.X, if corner.X == 0 then 6 else -6, corner.Y, if corner.Y == 0 then 3 else -3),
+		Position = UDim2.new(corner.X, if corner.X == 0 then inset.X else -inset.X, corner.Y, if corner.Y == 0 then inset.Y else -inset.Y),
 		Size = UDim2.fromOffset(0, 0), ZIndex = 20, Parent = button.body })
 	local cap = KeyCap.new({ parent = holder, text = action.key or action.pad or "", size = options.size or 34,
 		anchor = Vector2.new(0.5, 0.5), zIndex = 20, accent = Theme.Faces.violet[3], plain = true })

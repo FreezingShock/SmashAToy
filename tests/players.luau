@@ -32,6 +32,7 @@ for _, view in {
 	local at = `{view[1]}x{view[2]}`
 	local l = HudLayout.get(view[1], view[2], view[3])
 	local p, w, h = l.players, l.screen.w, l.screen.h
+	local column = l.cores.top + l.cores.height
 	local tall = p.pad * 2 + p.head + p.most * (p.row + p.gap)
 	local top = h - p.bottom - tall
 	check(p.bottom >= l.sprint.bottom + l.sprint.height, `{at}: the list over the sprint bar`)
@@ -42,9 +43,10 @@ for _, view in {
 		check(from + p.chip.width <= w - l.sprint.right - l.sprint.width, `{at}: the button over the sprint bar`)
 		check(from >= (w + l.hint.width) / 2 or p.chip.bottom >= l.hint.bottom + l.hint.height, `{at}: the button over the guide card`)
 		check(p.chip.bottom >= l.bar.bottom + l.bar.height, `{at}: the button over the hotbar`)
-		check(h - p.chip.bottom - p.chip.height >= l.boost.top + l.boost.size, `{at}: the button over the boosts`)
+		check(h - p.chip.bottom - p.chip.height >= column, `{at}: the button over the counts`)
 	else
-		check(top >= l.boost.top + l.boost.size + 14, `{at}: a full list over the boost rings ({top})`)
+		check(top >= column, `{at}: a full list over the counts ({top})`)
+		check(left >= w - l.boost.right or top >= l.boost.top + l.boost.per * (l.boost.height + l.boost.gap), `{at}: a full list over the boost cards`)
 		check(left >= (w + l.hint.width) / 2 or p.bottom >= l.hint.bottom + l.hint.height, `{at}: the list over the guide card`)
 		check(left >= (w + l.toy.width) / 2 or top >= l.toy.top + l.toy.height + l.toy.meter + l.toy.tag, `{at}: the list over the health bar`)
 	end
@@ -131,6 +133,11 @@ check((PlayerTag.place(0)) == "Arcade Hall" and (PlayerTag.place(2)) == "Sky Arc
 local Leaderboard, Hud = client("Leaderboard"), client("Hud")
 local root = game.gui.FactoryHud.Root
 local board = find(root, "Leaderboard")
+local Sessions = Mock.require(Arcade.server:FindFirstChild("Sessions"))
+check(board.Visible == false, "a new player already has the player list")
+Sessions.all[game.player].data.grabs = 3 -- the third claw play brings it (shared/Stages)
+Sessions.all[game.player].dirty = true
+Mock.step(1)
 local function row(player: any): any
 	return find(board, "Player_" .. player.Name)
 end
@@ -139,7 +146,6 @@ check(find(board, "Count").Text == "3", "wrong number of players: " .. find(boar
 check(find(row(other), "Where").Text == "Arcade Hall", "where they are: " .. find(row(other), "Where").Text)
 check(row(other).LayoutOrder == 1, "the same rebirths are not sorted by name")
 -- the server writes these twice a second, so a change starts in the save
-local Sessions = Mock.require(Arcade.server:FindFirstChild("Sessions"))
 local function set(player: any, key: string, value: number)
 	Sessions.all[player].data[key] = value
 	Mock.step(0.6)

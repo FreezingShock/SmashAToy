@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Machines = require(Shared:WaitForChild("Models"):WaitForChild("CannonMachines"))
 local Cannon = require(Shared:WaitForChild("Cannon"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
@@ -27,6 +28,10 @@ local KIND: OddsWindow.Kind = {
 	level = function(state)
 		return state.cannonTier, state.cannonStage
 	end,
+	made = Machines,
+	cost = function()
+		return { value = "1 FUSE", icon = "fuse" }
+	end,
 	after = function(state)
 		return Cannon.upgradePath(state, Economy)[1]
 	end,
@@ -35,11 +40,12 @@ local KIND: OddsWindow.Kind = {
 		return { trait = other, size = 1, rarity = other > 1 }
 	end,
 	intro = `You win the first toy a ball touches, and one place holds a toy you have not won yet, while the machine has one to give. Without a hit in {rules.balls} balls you win a front row toy without a trait of its own.`,
+	path = "cannonpath",
 	offer = function(state, actions)
 		local have = state.fuses
 		local ready = have > 0
 		return { text = if ready then "PLAY" else "NO FUSE", face = if ready then "lime" else "grey", icon = "fuse", ready = ready,
-			count = { icon = "fuse", words = `{have} {if have == 1 then "FUSE" else "FUSES"}`, coming = "Every frenzy you start makes one", tip = Tips.fuse },
+			count = { have = have, icon = "fuse", words = `{have} {if have == 1 then "FUSE" else "FUSES"}`, coming = "Every frenzy you start makes one", tip = Tips.fuse },
 			press = function()
 				if ready then
 					actions.roll("cannon", function()
@@ -55,18 +61,18 @@ local KIND: OddsWindow.Kind = {
 	end,
 	-- a row has its own trait chances, so the cards say what a front row toy gets and these say the rest
 	traits = function(_, luck)
-		local blocks: { OddsWindow.Block } = { { note = `The cards are for the front row. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` } }
+		local blocks: { OddsWindow.Block } = { { head = "The front row", face = "fuse", color = C.pink, note = `The cards are for the front row. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` } }
 		for row = 2, #rules.rows do
 			local times = rules.rows[row].traits
 			local lines = Odds.rowTraits(row, luck.trait)
 			table.insert(blocks, { title = if not times then `In the gold row at the {PLACES[row]}, always one` else `In the {PLACES[row]} row{if times > 1 then `, {times} times as often` else ""}`,
-				color = if not times then C.gold else C.pink, note = if times then `No trait: {OddsWindow.without(lines)}` else nil, lines = lines })
+				color = if not times then C.gold else C.pink, note = if times then `No trait: {OddsWindow.without(lines)}` else nil, lines = lines, icon = OddsWindow.traitIcon })
 		end
 		return blocks
 	end,
 	-- the faces of this player's own dice, which better dice change
-	cards = function(state)
-		return DiceOdds.cards(state, "cannon", "before the first ball",
+	dice = function(state)
+		return DiceOdds.page(state, "cannon", "before the first ball",
 			`Each gust adds {rules.gust} to the wind of every ball, up to {rules.wind}. A Short Fuse makes the power swing {math.round((1 / rules.fuse - 1) * 100)}% faster, a Big Ball reaches {math.round(rules.bigger / rules.reach * 100)}% further beside a toy, Slow Shelves take {math.round((1 - rules.slower) * 100)}% off the toys' speed, and an Extra Ball is one more shot, up to {rules.most.balls}.`)
 	end,
 	parts = function()

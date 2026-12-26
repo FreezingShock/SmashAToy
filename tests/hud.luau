@@ -32,18 +32,29 @@ for _, view in {
 	check(HudLayout.underBar(l.factor) * l.factor >= 58, `{at}: corner cards still under Roblox's buttons`)
 	check(left >= dock.left + dock.width + 8, `{at}: health bar over the menu tray`)
 	check(right <= w - corner.right - corner.width - corner.gap - corner.gear - 8, `{at}: health bar over the coins`)
-	-- four badges in a row, with their gaps, stay under the coins and above the bottom group
-	local badges = #{ 1, 2, 3, 4 } * (l.boost.size + 10)
-	check(badges <= corner.width + corner.gap + corner.gear, `{at}: boost rings wider than the coins`)
-	check(l.boost.top >= corner.top + corner.height + corner.bag, `{at}: boost rings over the bag count`)
-	-- under the bag: the "+N" gains, the Core chips, the ticket counter, the boosts, then the sprint bar
-	check(l.ticket.top >= corner.top + corner.height + corner.bag, `{at}: tickets over the bag count`)
-	check(not l.compact or l.cores.top >= l.gain.top + l.gain.height, `{at}: Core chips over the +N`)
-	check(l.boost.top >= l.ticket.top + l.cores.height + l.ticket.height, `{at}: boosts over the tickets`)
+	-- under the bag, one column: the Core chips, then tickets, capsules and fuses
+	local ticket, boost = l.ticket, l.boost
+	check(ticket.width == corner.width, `{at}: the counts are not as wide as the coins and the bag`)
+	check(ticket.top >= corner.top + corner.height + 8 + corner.bag, `{at}: counts over the bag count`)
+	check(l.cores.top >= ticket.top + 3 * (ticket.height + ticket.gap), `{at}: the Cores over the counts`)
+	local column = l.cores.top + l.cores.height
+	-- the one-use buys and boosts stand left of it, under everything along the top, `per` in a column
+	local tall = boost.per * (boost.height + boost.gap) - boost.gap
+	local reach = boost.right + 2 * boost.width + boost.gap
+	check(boost.right >= corner.right + ticket.width, `{at}: boost cards over the counts`)
+	check(boost.top >= l.toy.top + l.toy.height + l.toy.meter or w - boost.right - boost.width >= right, `{at}: boost cards over the health bar`)
+	check(w - reach >= dock.left + dock.width, `{at}: boost cards reach the menu tray`)
+	check(not l.compact or w - l.gain.right - l.gain.width >= right, `{at}: the +N over the health bar`)
+	-- the road, which shows while playing, keeps its price: the counts and the cards end above it or beside it
+	local road, over = (w + l.hint.road) / 2, h - l.hint.bottom - l.hint.height - l.hint.saving
+	check(w - corner.right - ticket.width >= road or ticket.top + 3 * (ticket.height + ticket.gap) <= over, `{at}: the counts cover the road`)
+	check(w - boost.right - boost.width >= road or boost.top + tall <= over, `{at}: the boost cards cover the road`)
 	-- the sprint bar's touch area may reach a little above its picture
 	local over = math.max(0, HudLayout.reach(l) - l.sprint.height) / 2
-	check(not view[3] or h - l.sprint.bottom - l.sprint.height - over >= l.boost.top + l.boost.size + 14, `{at}: boost times under the sprint bar`)
-	check(l.boost.top + l.boost.size + 18 <= h - l.bar.bottom - l.bar.height - 40, `{at}: boost rings reach the bottom`)
+	check(not view[3] or h - l.sprint.bottom - l.sprint.height - over >= column, `{at}: counts under the sprint bar`)
+	-- a phone's cards past the first column step aside for a pop-up instead (Boosts.aside)
+	check(w - boost.right - boost.width >= (w + l.pop.bannerWidth) / 2 or l.compact, `{at}: a banner lies over the boost cards`)
+	check(boost.top + tall <= h - l.bar.bottom - l.bar.height - 8, `{at}: boost cards reach the bottom`)
 	check(dock.top * l.factor >= 56, `{at}: menu tray under Roblox's buttons`)
 	check(dock.top + dock.height <= h - l.toolName.bottom - l.toolName.height - 8, `{at}: menu tray reaches the bottom`)
 	check(dock.button * l.factor >= 44 or l.kind ~= "phone", `{at}: menu buttons are too small for a thumb: {dock.button * l.factor}`)
@@ -60,7 +71,8 @@ for _, view in {
 	check(l.hint.road >= 500 and (w - l.hint.road) / 2 >= l.dock.left + l.dock.width, `{at}: the road is too narrow for its names, or over the menu tray`)
 	local s = l.sprint
 	local from, top = w - s.right - s.width, h - s.bottom - s.height
-	check(from >= 0 and top >= l.boost.top + l.boost.size, `{at}: sprint bar off screen or over the boosts`)
+	check(from >= 0 and top >= column, `{at}: sprint bar off screen or over the counts`)
+	check(from >= w - boost.right or top >= boost.top + tall, `{at}: sprint bar over the boosts`)
 	-- beside the hotbar, or above it, the tool name and the guide card
 	check(from >= (w + l.bar.maxWidth) / 2 or s.bottom >= l.bar.bottom + l.bar.height, `{at}: sprint bar over the hotbar`)
 	check(from >= (w + l.hint.width) / 2 or s.bottom >= l.hint.bottom + l.hint.height + l.hint.saving, `{at}: sprint bar over the guide card`)
@@ -213,6 +225,14 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	check(find("Variant").Visible, "no trait tag")
 	check(bar.bottom() == layout.toy.top + layout.toy.height + layout.toy.tag, "pop-ups are not under the tags")
 	check(find("Power").Visible, "power not shown")
+	-- with no labels and nothing waiting, pop-ups move up into the row's place
+	toy.trait, toy.size = nil, nil
+	bar.draw(nil)
+	Mock.step(1)
+	bar.draw(toy)
+	Mock.step(1)
+	check(bar.bottom() < layout.toy.top + layout.toy.height + layout.toy.tag, "pop-ups leave a gap for labels that are not there")
+	toy.trait, toy.size = "golden", "huge"
 	toy.power = 200000
 	bar.draw(nil)
 	Mock.step(1)
@@ -240,7 +260,21 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	check(find("Count").Text == "2s" and find("Fill").Size.X.Scale >= 0, "the frenzy clock stands still")
 	Mock.step(1)
 	bar.meter(0)
-	check(find("Word").Text == "SMASH METER" and find("Count").Text == "0%", "the meter does not start over after a frenzy")
+	check(find("Word").Text == "FRENZY OVER" and find("Count").Text == "0%", "the end of a frenzy says nothing")
+	Mock.step(2)
+	bar.meter(0)
+	check(find("Word").Text == "SMASH METER", "the meter does not start over after a frenzy")
+	-- what a frenzy does, once its name has been read
+	for _, team in { false, true } do
+		bar.meter(1, 8, false, team)
+		check(find("Word").Text == "FRENZY!", "a frenzy does not open with its name")
+		Mock.step(2)
+		bar.meter(0.6, 5, false, team)
+		check(find("Word").Text == (if team then "EVERYONE FASTER!" else "SMASH FASTER!"), "a frenzy does not say what it does")
+		bar.meter(0.3)
+		Mock.step(2)
+		bar.meter(0.3)
+	end
 	bar.meter(nil)
 	check(not find("Meter").Visible and bar.bottom() == before, "meter row does not go away")
 

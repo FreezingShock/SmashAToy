@@ -322,7 +322,7 @@ table.insert(list, {
 	end,
 })
 table.insert(list, {
-	name = "gear", also = { "upgrades" }, group = "progress", icon = "up", title = "Set all gear levels", about = "Claw, bag, buyer, magnet, core, frenzy. Stops at each one's top", who = "me",
+	name = "gear", also = { "upgrades" }, group = "progress", icon = "up", title = "Set all gear levels", about = "Bag, buyer, magnet, core, frenzy. Stops at each one's top", who = "me",
 	args = { number("level", 0, 99, { 0, 5, 99 }, 99) },
 	run = function(session: Session, values)
 		settled(session)

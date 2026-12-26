@@ -4,6 +4,7 @@
 -- Workers further than Config.Workers.See from the camera are not there at all.
 --
 --   WorkerView.model(plot, id)   the avatar of a worker, or nil while it is not drawn
+--   WorkerView.hush(model)       puts one worker's name away while its level-up tag says it (client/WorkerSigns)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -18,6 +19,7 @@ local Attack = require(script.Parent.Attack)
 local Icons = require(script.Parent.Icons)
 local NameTags = require(script.Parent.NameTags)
 local Particles = require(script.Parent.Particles)
+local SellArea = require(script.Parent.SellArea)
 local Theme = require(script.Parent.Theme)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
@@ -30,6 +32,7 @@ local K = Config.Workers
 local LEAVE = 15 -- studs past See before one is put away, so it does not flicker at the edge
 local TURN = 12 -- how fast it turns round
 local POP, PRIZE = 1.2, 3 -- seconds a pay or a prize floats up over it
+local STATUE = 0.55 -- of a worker's size, on the plinth in its zone
 local TOY, LIFT = 3.2, 2.4 -- studs a won toy is across, and how far its middle sits over its name
 local INK = Color3.fromRGB(23, 16, 46)
 
@@ -47,6 +50,8 @@ type View = {
 	changed: boolean, -- the server said something new about it
 	unseen: boolean, -- off the screen: it moves in steps and its fighting is not posed
 	paid: number, sold: number, won: number, -- the last PaySeq, SaleSeq and PrizeSeq shown
+	level: number, -- and the last Level
+	statue: Model?, plinth: Instance?, -- the little figure in its zone, and what it stands on
 }
 type Pop = {
 	on: Attachment, gui: BillboardGui, label: TextLabel?, from: Vector3, born: number, life: number,
@@ -54,8 +59,10 @@ type Pop = {
 }
 
 local views: { [Instance]: View } = {}
+local hushed: Model? = nil -- the one whose name a tag is saying instead
 local pops: { Pop } = {}
 local folder: Folder
+local statues: Folder -- the little figures in the zones
 local anchor: Part -- what the pop-ups hang on
 local moveParts: { BasePart } = {}
 local moveFrames: { CFrame } = {}
@@ -68,6 +75,9 @@ function WorkerView.init()
 	folder = Instance.new("Folder")
 	folder.Name = "WorkerViews"
 	folder.Parent = Workspace
+	statues = Instance.new("Folder")
+	statues.Name = "WorkerStatues"
+	statues.Parent = Workspace
 	anchor = Instance.new("Part")
 	anchor.Name = "WorkerPops"
 	anchor.Anchored = true
@@ -259,10 +269,44 @@ local function build(state: Instance): View
 		(require(aura) :: any).add(model, state:GetAttribute("Trait"))
 	end
 	return { model = model, root = root, anim = WorkerAnim.new(model), heading = Vector3.zAxis, at = nil, weapon = "", plate = plate, name = name, status = status, changed = true, unseen = false,
+		level = state:GetAttribute("Level"),
 		paid = state:GetAttribute("PaySeq") or 0, sold = state:GetAttribute("SaleSeq") or 0, won = state:GetAttribute("PrizeSeq") or 0 }
 end
 
+-- a little figure of the worker on the plinth in its zone, so anyone sees whose it is
+local function stand(view: View, state: Instance, plot: Instance?)
+	local zones = plot and plot:FindFirstChild("Stations")
+	local zone = zones and zones:FindFirstChild(`Station{state:GetAttribute("Zone")}`)
+	local plinth = zone and zone:FindFirstChild("StatuePlinth") :: BasePart?
+	if view.plinth == plinth then
+		return
+	end
+	if view.statue then
+		view.statue:Destroy()
+		view.statue = nil
+	end
+	view.plinth = plinth
+	if not plinth then
+		return
+	end
+	local statue = WorkerRig.build(state:GetAttribute("Kind"), state:GetAttribute("Outfit"))
+	statue.Name = "WorkerStatue"
+	statue:ScaleTo(STATUE) -- before the clothes arrive, so they are cut to size (AvatarRig)
+	local floor = plinth.CFrame * CFrame.new(0, plinth.Size.Y / 2, 0)
+	statue:PivotTo(floor * CFrame.new(0, 3 * STATUE, 0) * CFrame.Angles(0, math.pi, 0))
+	for _, d in statue:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+		end
+	end
+	statue.Parent = statues
+	view.statue = statue
+end
+
 local function remove(state: Instance, view: View)
+	if view.statue then
+		view.statue:Destroy()
+	end
 	if view.watch then
 		view.watch:Disconnect()
 	end
@@ -278,6 +322,15 @@ local function dress(view: View, state: Instance)
 	view.name.Text = `{state:GetAttribute("Name")}  Lv {state:GetAttribute("Level")}`
 	view.name.TextColor3 = rarityColor(tier.rarity)
 	view.status.Text = state:GetAttribute("Status") or ""
+	local reached = state:GetAttribute("Level")
+	if reached > view.level then
+		-- leveled up, at its pad or from WORKERS: a burst where it stands
+		local above = view.root.Position + Vector3.new(0, 4, 0)
+		local gui, one = pop(above, 9, 1.6, POP * 1.5)
+		one.label = label(gui, `LEVEL {reached}!`, Theme.Colors.green, 0, 1, Theme.Fonts.value)
+		Particles.play("rung", above, { scale = 1.2, color = Theme.Colors.green })
+	end
+	view.level = reached
 	local weapon, level = state:GetAttribute("Weapon") or "fists", state:GetAttribute("WeaponTier") or 0
 	if view.weapon ~= `{weapon}_{level}` then
 		arm(view, weapon, level)
@@ -290,6 +343,7 @@ local function dress(view: View, state: Instance)
 	if sold ~= view.sold then
 		view.sold = sold
 		coins(state:GetAttribute("Sold"), view.root.Position + Vector3.new(0, 5, 0), 1.6)
+		SellArea.flash(view.root.Position)
 	end
 	if won ~= view.won then
 		view.won = won
@@ -343,6 +397,10 @@ local function place(view: View, state: Instance, now: number, dt: number)
 		table.insert(moveParts, view.root)
 		table.insert(moveFrames, at)
 	end
+end
+
+function WorkerView.hush(model: Model?)
+	hushed = model
 end
 
 function WorkerView.model(plot: number, id: string): Model?
@@ -414,7 +472,8 @@ function WorkerView.update(clear: boolean?)
 				one.changed = false
 				dress(one, state)
 			end
-			NameTags.cover(one.plate, clear == true)
+			stand(one, state, plot)
+			NameTags.cover(one.plate, clear == true or one.model == hushed)
 			local unseen = not onScreen(camera, one.root.Position)
 			if unseen ~= one.unseen then
 				one.unseen = unseen

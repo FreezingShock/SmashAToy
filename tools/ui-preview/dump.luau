@@ -33,7 +33,7 @@ end
 local Economy, Rules, Tools = load("Economy"), load("Rules"), load("Tools")
 local data = Rules.newData()
 data.coins, data.tier = 4250, 3
-data.upgrades = { claw = 4, bag = 5, buyer = 6, magnet = 2, core = 4, frenzy = 0 }
+data.upgrades = { bag = 5, buyer = 6, magnet = 2, core = 4, frenzy = 0 }
 data.toolLevels = { hammer = 13, nunchucks = 6, bat = 9, saw = 4 }
 for i, kind in { "sweeper", "basher", "boxer", "ninja", "wizard", "cashier", "king" } do
 	Mock.require(shared:FindFirstChild("Workers")).add(data, { kind = kind, name = ({ "Dot", "Bo", "Jinx", "Echo", "Juno", "Sol", "Rex" })[i], level = i, stars = (i - 1) % 5 + 1, look = i,
@@ -99,6 +99,23 @@ local state = {
 
 state.tiers[state.tier].ticket, state.tiers[state.tier].playCost = true, 0 -- the newest machine takes a ticket
 
+-- BIG=1: a late player with the longest names and the largest numbers, to see what outgrows its box
+if process.env.BIG then
+	table.sort(toys, function(a, b)
+		return #a.name > #b.name
+	end)
+	local long = toys[1]
+	state.coins, state.run, state.bagValue, state.bagVoxels, state.capacity, state.load = 987654321987, 9.8e14, 88888888888, 8888, 9999, 8888
+	state.tickets, state.capsules, state.fuses, state.drops, state.grabs, state.rebirths = 188, 188, 188, 1888, 28888, 28
+	state.bagCores = { Common = 88, Uncommon = 88, Rare = 88, Epic = 88, Legendary = 88, Mythic = 88, Divine = 88 }
+	for i = 1, #state.stash do
+		state.stash[i] = record(i, toys[i].id, 1, "galaxy", "colossal")
+	end
+	state.toy = { id = long.id, name = long.name, number = 1, power = 98765432, mult = 88, rarity = long.rarity, left = 987654321, total = 987654321, trait = "galaxy", size = "colossal" }
+	state.store.boosts = { double = 35000, power = 3500, luck = 59 }
+	state.store.charges = { nuke = 88, frenzy = 88, confetti = 88 }
+end
+
 local nothing = function() end
 local actions = { send = nothing, equip = nothing, held = function()
 	return "hammer"
@@ -106,6 +123,111 @@ end, play = nothing, close = nothing, menu = nothing, open = nothing }
 local Panels, Theme = screen("Panels"), screen("Theme")
 write.fonts(Theme, process.args[3])
 local screens = {}
+-- SIZE=width,height[,touch] in the environment: the play screen and every window at that one size, as the
+-- game itself lays them out, for tools/ui-preview/check.mjs. WINDOWS=shop,book draws only those, and
+-- COINS=988698383445 fills the counters with that many.
+if process.env.SIZE then
+	local parts = string.split(process.env.SIZE, ",")
+	local width, height, touch = tonumber(parts[1]), tonumber(parts[2]), parts[3] == "touch"
+	local Vector2 = require("@lune/roblox").Vector2
+	local input = rawget(Mock.game:GetService("UserInputService"), "_props")
+	input.TouchEnabled, input.KeyboardEnabled = touch, not touch
+	Mock.workspace.CurrentCamera.ViewportSize = Vector2.new(width, height)
+	local Hud = screen("Hud")
+	data.tools = {}
+	for _, tool in Tools.List do
+		data.tools[tool.id] = true
+	end
+	state.tools = data.tools
+	Hud.init(nothing, nothing)
+	Hud.resize()
+	Hud.setTool(Tools.List[1])
+	local gui = playerGui:FindFirstChild("FactoryHud")
+	for _, d in gui:GetDescendants() do
+		if d.Name == "Title_play" then
+			d.Activated:Fire()
+		end
+	end
+	Mock.step(4)
+	state.store = table.clone(state.store)
+	state.store.boosts = { double = 14 * 3600, power = 23 * 60, quick = 41 }
+	state.store.full = { double = 16 * 3600, power = 30 * 60, quick = 30 * 60 }
+	Hud.setState(state)
+	Mock.step(1)
+	local function take(name: string)
+		local node = write.gui(gui:FindFirstChild("Root"))
+		node.size_ = nil
+		screens[name] = node
+		node.view = { width, height }
+		node.touch = touch
+	end
+	take("play")
+	local busy = table.clone(state)
+	busy.toy = table.clone(state.toy)
+	busy.toy.trait, busy.toy.size, busy.toy.left, busy.toy.power = "golden", "huge", 180, 1250
+	busy.coins, busy.capacity, busy.bagVoxels, busy.bagValue = 901494701, 3300, 3300, 540500
+	Hud.setState(busy)
+	Hud.meter(0.62)
+	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")
+	Hud.toast("Sell your parts at the counter.", "warn", { kind = "bagFull", bag = 3 })
+	Mock.step(1)
+	take("play-busy")
+	Mock.step(6)
+	for _, d in gui:GetDescendants() do
+		if d.Name == "Card" and d.Parent.Name == "Next" then
+			d.Activated:Fire()
+			Mock.step(1)
+			take("play-guide")
+			d.Activated:Fire()
+			Mock.step(1)
+			break
+		end
+	end
+	Hud.setState(state)
+	Hud.banner({ kind = "sold", amount = 4366, sub = "coins for your parts" })
+	Mock.step(0.8)
+	take("play-banner")
+	Mock.step(6)
+	local late = table.clone(state)
+	late.tier, late.cannonTier, late.cannonStage = 7, 6, 1
+	late.rebirths, late.run, late.stars, late.vault = 2, 41500000, 4, 6
+	local pools = {}
+	for tier, name in load("Rarity").Order do
+		pools[tier] = {}
+		for _, toy in toys do
+			if toy.rarity == name then
+				table.insert(pools[tier], toy.id)
+			end
+		end
+	end
+	state.rewards = { clock = 1634, claimed = { change = true, stacks = true }, ready = 1, played = 45240, brought = 2, friends = { { id = 0, name = "Blockbeater" } },
+		daily = { ready = true, opened = 2, toys = load("Daily").toys(Rules.newData(), 1, 11, pools) } }
+	late.rewards = state.rewards
+	local windows = { "shop", "upgrades", "clawpath", "machine", "drop", "droppath", "cannon", "cannonpath", "upgraded",
+		"away", "chute", "workers", "items", "book", "rewards", "daily", "leaving", "rebirth", "settings", "howto", "progress" }
+	if process.env.COINS then
+		state.coins = tonumber(process.env.COINS)
+		data.coins, late.coins = state.coins, state.coins
+	end
+	if process.env.WINDOWS then
+		windows = string.split(process.env.WINDOWS, ",")
+	end
+	for _, name in windows do
+		local ok, problem = pcall(function()
+			Hud.setState(if name == "cannon" or name == "cannonpath" or name == "rebirth" then late else state)
+			Hud.open(name, if name == "upgraded" then { tab = "claw", item = "3 3 4" } else nil)
+			Mock.step(1.2)
+			take(name)
+			Hud.closePanel()
+			Mock.step(2)
+		end)
+		if not ok then
+			print(name .. " did not open: " .. tostring(problem))
+		end
+	end
+	fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))
+	process.exit(0)
+end
 local only = process.env.ONLY
 local function shoot(name: string, build: (any, boolean) -> any)
 	local wanted = not only
@@ -138,7 +260,12 @@ for i, info in Economy.Beyond do
 	state.beyond[i] = { rarity = info.rarity, value = info.value, rebirths = info.rebirths, toys = names }
 end
 local odds = table.clone(state)
-odds.dropTier, odds.dropStage, odds.cannonTier, odds.cannonStage = state.tier, 1, state.tier, 1
+odds.dropTier, odds.dropStage, odds.cannonTier, odds.cannonStage = state.tier, 1, 5, 2
+odds.tiers = table.clone(state.tiers)
+odds.tiers[state.tier] = table.clone(state.tiers[state.tier])
+odds.tiers[state.tier].stage = state.clawStage
+local late = table.clone(odds) -- the cannon stays behind the claw
+late.tier = 7
 odds.capsules, odds.capsuleToys, odds.fuses = state.capsules or 3, state.capsuleToys or 4, state.fuses or 0
 -- a Divine machine, with the rarities past Divine in its list
 local top = table.clone(state)
@@ -157,6 +284,54 @@ for part, share in { [""] = 0, ["-mid"] = 0.45, ["-end"] = 1 } do
 		return { draw = function() end }
 	end)
 end
+-- the ends of the game and an empty purse: a new save, a finished machine, no ticket, too few coins
+do
+	local function claw(tier: number, stage: number, coins: number, tickets: number, cost: number): any
+		local one = table.clone(odds)
+		one.tier, one.clawStage, one.coins, one.tickets = tier, stage, coins, tickets
+		one.tiers = table.clone(state.tiers)
+		one.tiers[tier] = table.clone(state.tiers[tier])
+		one.tiers[tier].stage, one.tiers[tier].playCost, one.tiers[tier].ticket = stage, cost, tickets > 0
+		return one
+	end
+	local new = claw(1, 1, 0, 0, 0)
+	new.diceCount, new.diceKind, new.diceWorn, new.finds, new.toyBonus, new.dry = 3, 1, 0, {}, 0, {}
+	new.capsules, new.capsuleToys = 0, 0
+	for i, info in new.tiers do
+		local one, list = table.clone(info), {}
+		for n, toy in info.toys do
+			list[n] = table.clone(toy)
+			list[n].won = 0
+		end
+		one.toys = list
+		new.tiers[i] = one
+	end
+	local poor = claw(3, 2, 120, 0, 6000)
+	poor.tiers[1] = table.clone(poor.tiers[1])
+	poor.tiers[1].playCost = 0
+	for name, one in { new = new, done = claw(7, 3, 9e8, 0, 1500000), poor = poor, short = claw(3, 2, 120, 0, 6000), pay = claw(3, 2, 90000, 0, 6000) } do
+		shoot("odds-is-" .. name, function(root, compact)
+			local panel = screen("ClawMenu").panel(root, compact, actions)
+			panel.draw(one)
+			Mock.step(1)
+			return { draw = function() end }
+		end)
+	end
+end
+shoot("odds-lit", function(root, compact) -- a share under the pointer
+	screen("ClawMenu").panel(root, compact, actions).draw(odds)
+	Mock.step(1)
+	root:FindFirstChild("Share_Uncommon", true).MouseEnter:Fire()
+	Mock.step(1)
+	return { draw = function() end }
+end)
+shoot("odds-toy", function(root, compact)
+	screen("ClawMenu").panel(root, compact, actions).draw(odds)
+	Mock.step(1)
+	root:FindFirstChild("Entry_" .. state.tiers[7].toys[1].id, true).Activated:Fire()
+	Mock.step(1)
+	return { draw = function() end }
+end)
 for name, file in { odds = "ClawMenu", ["odds-drop"] = "DropMenu", ["odds-cannon"] = "CannonMenu" } do
 	local function scrolled(root: any, share: number)
 		for _, d in root:GetDescendants() do
@@ -168,16 +343,30 @@ for name, file in { odds = "ClawMenu", ["odds-drop"] = "DropMenu", ["odds-cannon
 	for part, share in { [""] = 0, ["-mid"] = 0.45, ["-low"] = 0.75, ["-end"] = 1 } do
 		shoot(name .. part, function(root, compact)
 			local panel = screen(file).panel(root, compact, actions)
-			panel.draw(odds)
+			panel.draw(if name == "odds-cannon" then late else odds)
 			Mock.step(1)
 			scrolled(root, share)
 			Mock.step(1)
 			return { draw = function() end }
 		end)
 	end
+	-- the other two pages, from the top and further down
+	for _, page in { "traits", "dice" } do
+		for part, share in { [""] = 0, ["-mid"] = 0.45, ["-end"] = 1 } do
+			shoot(`{name}-{page}{part}`, function(root, compact)
+				local panel = screen(file).panel(root, compact, actions)
+				panel.draw(if name == "odds-cannon" then late else odds)
+				root:FindFirstChild("Tab_" .. page, true).Activated:Fire()
+				Mock.step(1)
+				scrolled(root, share)
+				Mock.step(1)
+				return { draw = function() end }
+			end)
+		end
+	end
 	shoot(name .. "-toy", function(root, compact)
 		local panel = screen(file).panel(root, compact, actions)
-		panel.draw(odds)
+		panel.draw(if name == "odds-cannon" then late else odds)
 		Mock.step(1)
 		for _, d in root:GetDescendants() do
 			if d.ClassName == "TextButton" and string.sub(d.Name, 1, 6) == "Entry_" then
@@ -430,7 +619,7 @@ state.store.member, state.store.passes, state.store.purchases = true, { vip = tr
 shop("mine", nil)
 shop("mine-passes", "passes")
 Store.Open = false
-local rewardsNow = { clock = 1634, claimed = { change = true, stacks = true, crate = true, truck = true }, ready = 1, played = 45240, brought = 2,
+local rewardsNow = { clock = 1634, claimed = { change = true, stacks = true, crate = true, truck = true }, ready = 1, played = 45240, brought = 2, daily = { ready = true, opened = 2, toys = { false, false, false, false, false, false, false } },
 	friends = { { id = 0, name = "Blockbeater" }, { id = 0, name = "Mina" } } }
 state.store.member = false
 for _, page in { "home", "timed", "premium", "friends" } do
@@ -658,7 +847,8 @@ shoot("menu", function(root, compact)
 	local _, controls = screen("Menu").build(root, compact, nothing)
 	local back = table.clone(state)
 	back.news = true
-	controls.update(back, 3, 1)
+	back.rewards = { ready = 1 }
+	controls.update(back)
 	local view = controls.screen
 	if view then
 		view.fade.BackgroundTransparency = 1
@@ -693,8 +883,10 @@ do
 	local gui = playerGui:FindFirstChild("FactoryHud")
 	-- one long boost and two short ones, part way down their rings
 	state.store = table.clone(state.store)
-	state.store.boosts = { double = 14 * 3600 + 13 * 60, power = 23 * 60, quick = 41 }
-	state.store.full = { double = 16 * 3600, power = 30 * 60, quick = 30 * 60 }
+	state.store.boosts = { double = 14 * 3600 + 13 * 60, power = 23 * 60, luck = 41 }
+	state.store.full = { double = 16 * 3600, power = 30 * 60, luck = 30 * 60 }
+	state.store.charges = { nuke = 2, frenzy = 1 }
+	state.cannonTier = 1
 	Hud.setState(state)
 	Mock.step(0.5)
 	Hud.toast("Your progress is saved.", "good")
@@ -731,7 +923,7 @@ do
 	tip("tip-menu", "Side_book", { 118, 315, 92, 92 })
 	tip("tip-coins", "Coins", { 1032, 16, 230, 60 })
 	tip("tip-core", "CoreLegendary", { 1100, 151, 91, 26 })
-	tip("tip-boost", "Boost_power", { 1142, 230, 56, 72 })
+	tip("tip-boost", "Boost_power", { 858, 250, 150, 42 })
 	tip("tip-weapon", "Slot_saw", { 570, 636, 66, 66 })
 	tip("tip-toy", "Ticket", { 330, 14, 625, 96 }, "ToyHealth")
 	-- the guide card with its drawer open
@@ -809,6 +1001,7 @@ do
 	upgradeCard("upgradecard-short", nil, { tier = 5, clawStage = 2, coins = 68852 })
 	upgradeCard("upgradecard-top", nil, { tier = 7, clawStage = 3 })
 	upgradeCard("upgradecard-gear", "gear:magnet", { coins = 3000 })
+	upgradeCard("upgradecard-dice", "gear:dice", { coins = 3000 })
 	upgradeCard("upgradecard-bag", "gear:bag", { coins = 10 })
 	Mock.lastInput = require("@lune/roblox").Enum.UserInputType.Gamepad1
 	upgradeCard("upgradecard-gamepad", "gear:magnet", { coins = 3000 })
@@ -831,6 +1024,13 @@ do
 	Hud.open("rebirth")
 	Mock.step(0.8)
 	screens["rebirth-ready"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	local goal = table.clone(ready)
+	goal.run = 2.4e9
+	Hud.setState(goal)
+	Hud.open("rebirth")
+	Mock.step(0.8)
+	screens["rebirth-go"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
 	Hud.setState(state)
 	-- Toy Drop's and the Toy Cannon's menu, odds and board's window
@@ -899,6 +1099,7 @@ do
 	upgradeCard("upgradecard-short-phone", nil, { tier = 5, clawStage = 2, coins = 68852 })
 	upgradeCard("upgradecard-top-phone", nil, { tier = 7, clawStage = 3 })
 	upgradeCard("upgradecard-gear-phone", "gear:magnet", { coins = 3000 })
+	upgradeCard("upgradecard-dice-phone", "gear:dice", { coins = 3000 })
 	upgradeCard("upgradecard-bag-phone", "gear:bag", { coins = 10 })
 	Hud.open("upgraded", { tab = "claw", item = "3 3 4" })
 	Mock.step(0.8)
@@ -908,6 +1109,13 @@ do
 	Hud.open("rebirth")
 	Mock.step(0.8)
 	screens["rebirth-phone"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	local goal = table.clone(ready)
+	goal.run = 2.4e9
+	Hud.setState(goal)
+	Hud.open("rebirth")
+	Mock.step(0.8)
+	screens["rebirth-go-phone"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
 	Hud.setState(state)
 	openDrops("-phone")
@@ -1005,9 +1213,6 @@ do
 			local s = table.clone(state)
 			s.toy = table.clone(state.toy)
 			s.toy.rarity, s.toy.power, s.toy.left = "Divine", 1300000, 670
-			-- something else to save for than the claw gear, which is being cut
-			s.upgrades = table.clone(state.upgrades)
-			s.upgrades.claw = nil
 			Hud.closePanel()
 			Hud.setState(s)
 			Hud.setTool(Tools.List[1])

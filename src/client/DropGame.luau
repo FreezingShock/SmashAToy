@@ -429,7 +429,7 @@ local function playCards(g: any, count: number, quick: boolean)
 			if still then
 				finishSlide(g)
 			else
-				Fx.play("claw_motor", 0.8)
+				Fx.play("drop_cups")
 			end
 		elseif card.id == "trait" then
 			finishSlide(g)
@@ -491,7 +491,7 @@ local function startFall(g: any)
 	g.nudges, g.left = table.create(Drop.Rows, 0), pushes
 	g.fell, g.rush = 0, 1
 	g.ball.trail.Enabled = true
-	Fx.play("claw_open", 1.2)
+	Fx.play("drop_out")
 end
 
 -- The player will not wait: the fall as it stands, heavier with every moment until the capsule is down.
@@ -687,7 +687,7 @@ local function bounce(g: any, row: number)
 		Particles.play("push_gold", at, { scale = 0.6 })
 		Fx.play("arrow_gold", 1 + g.touched * 0.12)
 	else
-		Fx.play("claw_touch", 1.1 + row * 0.09)
+		Fx.play("drop_peg", 1.1 + row * 0.09)
 	end
 	if part then
 		local own = if painted[part] then GOLD else part.Color
@@ -740,7 +740,7 @@ local function stepOdds(g: any)
 	elseif g.phase == "fall" then
 		column, row = g.columns[g.row], g.row
 	end
-	DropHud.odds(Drop.odds(column, row, g.lean), g.cups, g.places, g.below, Drop.gold(Economy, g.touched or 0) * (if g.rolls then Drift.value(Economy, table.move(g.rolls.cards, 1, g.played, 1, {})) else 1), Pool.pay(Economy, g.tier, g.stage),
+	DropHud.odds(Drop.odds(column, row, g.lean), g.cups, g.places, Drop.gold(Economy, g.touched or 0) * (if g.rolls then Drift.value(Economy, table.move(g.rolls.cards, 1, g.played, 1, {})) else 1), Pool.pay(Economy, g.tier, g.stage),
 		function(id)
 			return ToyModel.data(id).name
 		end, g.tier)
@@ -808,7 +808,7 @@ local function open(data: any, machine: Model)
 		origin = origin, machine = machine, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
 		dice = data.dice, tier = data.tier, stage = data.stage, start = data.start, deadline = data.deadline,
 		color = Color3.fromRGB(trim[1], trim[2], trim[3]), theme = theme, pegColor = Color3.fromRGB(theme.glow[1], theme.glow[2], theme.glow[3]),
-		cups = data.cups, lit = table.clone(data.lit), lean = 0, played = 0, chuteParts = {}, chuteFrames = {}, slots = {}, places = {}, below = origin:VectorToWorldSpace(Vector3.new(0, -0.55, 0)),
+		cups = data.cups, lit = table.clone(data.lit), lean = 0, played = 0, chuteParts = {}, chuteFrames = {}, slots = {}, places = {},
 		shake = 0, eye = origin:PointToObjectSpace(camera.CFrame.Position),
 		look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12), fov = camera.FieldOfView or 70,
 		oldFov = camera.FieldOfView or 70, oldView = camera.CFrame,

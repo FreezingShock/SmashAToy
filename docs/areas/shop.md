@@ -2,9 +2,9 @@
 
 The SHOP window (Robux only), the UPGRADES window (coins only), passes, products, bundles, deals and receipts.
 
-**Read:** [shop](../reference/shop.md); [pop-deals](../reference/pop-deals.md) for deals that pop up; [upgrades-window](../reference/upgrades-window.md) for UPGRADES and gear; [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
+**Read:** [shop](../reference/shop.md); [pop-deals](../reference/pop-deals.md) for deals that pop up; [sell-instantly](../reference/sell-instantly.md); [upgrades-window](../reference/upgrades-window.md) for UPGRADES and gear; [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
 
-**Check:** `bash tools/test.sh shop deal_facts deals gifts charges passes pass_hits pass_effects reveal claw upgrades gear_stands buy_words run`
+**Check:** `bash tools/test.sh shop deal_facts deals gifts charges passes pass_hits pass_effects instant_sell prompts reveal claw upgrades gear_stands buy_words run`
 
 ## Rules
 
@@ -12,7 +12,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Never sell what does not exist: mark it `soon`.
 - What an item gives is an icon, an amount and a word or two, never a sentence (Nate): `DealFacts`, from the perk or contents. `about` is the few words after it, 32 letters at most. The name is the loudest text: `DealCard.title`
 - Robux in SHOP, coins in UPGRADES, never mixed (Nate).
-- A coin button says what you get and shows the price beside it with the coin (Nate): "BUY 1 LEVEL", never a bare number. A buy that passes a tier and reaches the top says "BUY ALL" (`BuyWords.upTo`). Words from `BuyWords`; windows use `BuyButton`, prompts `PromptPriced`, `PromptPrice` and `PromptAfford` through `World.priceButton`. A new machine adds its `Machine` to `ClawPath`.
+- A coin button says what you get and shows the price beside it with the coin (Nate): "BUY 1 LEVEL". A buy that passes a tier and reaches the top says "BUY ALL" (`BuyWords.upTo`). Words from `BuyWords`; windows use `BuyButton`, prompts `PromptPriced`, `PromptPrice` and `PromptAfford` through `World.priceButton`. A new machine adds its `Machine` to `ClawPath`.
 - Every purchase and gift opens the full-screen reveal, never a top ticket (Nate). `Checkout.celebrate` starts it.
 - SHOP is one page. Gifts are parked (`Store.Gifting`, Nate). Show prices from `Prices`, never a discount worked out here.
 - Anything changing a random chance says so in numbers before it is bought, and every ODDS list shows this player's chances now (`state.luck`).
@@ -30,17 +30,14 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Short on coins opens a deal, in tests too: press NoThanks. `Deals` asks `UpgradeCard.open()`, which `HudLayout` doesn't know.
 - A test that buys has a reveal up: press it away.
 - A crossed-out price is `Struck.text`, as Roblox's `<s>` reads as an underline.
-- A pass whose words change fails `tests/pass_effects.luau` until what it promises is measured.
+- A pass whose words change fails `tests/pass_effects.luau` until measured.
 - A new machine must play from afar too: `actions.roll`, `Reach`, `RANGE` in `Hud`, `STANDS` in `Guide`.
+- [Previews](../guides/previews.md).
 - Never change an uploaded picture sheet: add new ones at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
-- `lune run tools/ui-preview/popdeals <out folder>` draws and films the pop-up deals.
-- Film UPGRADES: `tools/ui-preview/upgrades`, then `popups.mjs`.
-- `lune run tools/ui-preview/shop_plan <out.json>` draws the shop, item pages, USE buttons (`burger_frog plus`: Roblox Plus).
 
 ## Gaps
 
-- The shop is open. Open launch checks are in the reference.
-- Unfinished passes are `hidden` or COMING SOON.
+- Unfinished passes: `hidden`, SOON.
 - A visitor can use a Mini Nuke or Frenzy only on their own pad.
 - Gifts (two players) and gamepad selection are untried in Studio.
 - Studio: `NoPasses` owns no pass, `PlusTest` shows Roblox Plus prices ([studio](../guides/studio.md)).
@@ -62,10 +59,15 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/shared/PopupDeals.luau` | Pure: which deal pops up at which moment, and how often |
 | `src/client/Deals.luau` | Pop-up deals: watches the moment, shows the card, opens the whole screen |
 | `src/client/DealPopup.luau` | Draws both: the small card and the whole screen |
+| `src/shared/InstantSell.luau` | Pure: Sell Instantly |
+| `src/server/InstantSell.luau` | Stepping into the area sells; counts the free ones |
+| `src/client/SellSign.luau` | The sell stand's sign |
+| `src/client/SellArea.luau` | The glowing area where stepping in sells |
 | `src/server/Reach.luau` | ROLL ANYWHERE: playing from far off |
 | `src/client/RainbowClaw.luau` | The Rainbow Claw pass: colors on every marked claw |
 | `src/client/Shop.luau` | The SHOP window: the long page, its drawers, what opens over it |
-| `src/client/ShopItem.luau` | An item's page: for me or a friend, buy, cart |
+| `src/client/ShopItem.luau` | An item's page: buy, cart, gift |
+| `src/client/Loot.luau` | Its YOU GET |
 | `src/client/ShopCart.luau` | The cart and its page |
 | `src/client/ShopParts.luau` | Tiles, ribbons and strips |
 | `src/client/ShopTab.luau` | The section buttons |

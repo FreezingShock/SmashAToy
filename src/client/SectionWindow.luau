@@ -40,7 +40,8 @@ function SectionWindow.new(parent: Instance, compact: boolean, props: {
 	if compact then
 		rail.ScrollBarThickness = 3
 	end
-	local many = compact and #props.sections > 5 -- six fit a phone without scrolling
+	-- six fit a phone without scrolling, and four over a foot: none may hide behind it
+	local many = compact and #props.sections > (if props.foot then 3 else 5)
 	Ui.make("UIListLayout", { Padding = UDim.new(0, if many then 6 elseif compact then 9 else 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail })
 	local buttons: { [string]: { button: Ui.Button, face: string, badge: (string?) -> () } } = {}
 	for i, section in props.sections do

@@ -3,6 +3,7 @@
 -- Needs nothing but Roblox services, so any client script can require it.
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Anim = {}
 
@@ -127,6 +128,9 @@ export type Feel = {
 	onHover: ((boolean) -> ())?,
 }
 
+-- a mouse came over something that can be pressed; init.client gives it its sound
+Anim.onHover = function() end
+
 -- Hover, press and release for mouse, touch and gamepad. `body` is what moves: a centred
 -- child (Anim.tile makes one), so the click area and any layout stay still.
 function Anim.button(button: GuiButton, body: GuiObject?, feel: Feel?)
@@ -153,6 +157,9 @@ function Anim.button(button: GuiButton, body: GuiObject?, feel: Feel?)
 			size, offset, seconds = options.press or 0.94, options.sink or 0, Anim.Time.press
 		elseif name == "Hover" then
 			size, offset = options.hover or 1.05, -(options.lift or 0)
+			if not released and not selected and UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch then
+				Anim.onHover()
+			end
 		end
 		-- letting go springs back past the resting size
 		if released then

@@ -10,6 +10,7 @@ local BookStage = require(script.Parent.BookStage)
 local Panels = require(script.Parent.Panels)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -34,6 +35,15 @@ export type View = {
 	show: (Show) -> (),
 	hide: () -> (),
 	isOpen: () -> boolean,
+}
+
+-- what a number means, said when it is pointed at or tapped
+local ABOUT: { [string]: string } = {
+	["Parts pay"] = "The coins you get for all its parts, before your bonuses.",
+	["Sell bonus"] = "Win this toy once and everything you sell pays this much more, forever.",
+	["Times won"] = "How often you have won it.",
+	Toughness = "How much power it takes to smash it all. Better weapons need fewer hits.",
+	["Ticket drop"] = "The chance of a claw ticket, a free play, when you finish smashing it.",
 }
 
 local LAYOUT = {
@@ -70,7 +80,7 @@ function BookView.new(parent: Instance, compact: boolean, position: UDim2, size:
 	local pads = body:FindFirstChildOfClass("UIPadding") :: UIPadding
 	pads.PaddingTop, pads.PaddingBottom = UDim.new(0, edge - L.block * 2), UDim.new(0, edge - L.block * 2)
 	local stageWide = if broad then math.floor(wide * 0.47) else wide
-	local stageTall = if broad then L.stage else L.tallStage
+	local stageTall = if broad then L.stage elseif compact and on.pin then 86 else L.tallStage
 	local stage = BookStage.new(body, UDim2.new(), stageWide, stageTall, on.step)
 	local about = Ui.clear({ Name = "About", Position = if broad then UDim2.fromOffset(stageWide + 8, 0) else UDim2.fromOffset(0, stageTall + L.gap),
 		Size = UDim2.fromOffset(if broad then wide - stageWide - 8 else wide, 0), Parent = body })
@@ -147,7 +157,13 @@ function BookView.new(parent: Instance, compact: boolean, position: UDim2, size:
 		if changed("stats", tall, table.concat(marks, ",")) then
 			Panels.clear(stats)
 			for i, info in list do
-				BookParts.benefit(stats, UDim2.fromOffset((i - 1) % columns * (each + L.gap), (i - 1) // columns * (tall + L.gap)), each, tall, info)
+				local plate = BookParts.benefit(stats, UDim2.fromOffset((i - 1) % columns * (each + L.gap), (i - 1) // columns * (tall + L.gap)), each, tall, info)
+				local about = ABOUT[info.label]
+				if about then
+					Tooltip.attach(plate, function()
+						return { title = info.label, icon = info.icon, face = info.hue, text = about, rows = { { icon = info.icon, name = "Now", value = info.value } } }
+					end, { tap = true, side = "left" })
+				end
 			end
 		end
 		local high = rows * (tall + L.gap) - L.gap

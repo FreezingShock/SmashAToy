@@ -23,11 +23,13 @@ PLACES = [
     (r"art/shop/sheets/shop_(\d+)\.png", "StoreIds", "sheets"),
     (r"art/ui/out/(\w+)\.png", "ArtIds", "names"),
     (r"art/particles/png/(\w+)\.png", "ParticleIds", "particles"),
+    (r"art/sky/(\w+)\.png", "SkyIds", "names"),
     (r"art/sounds/(\w+)\.ogg", "SoundIds", "names"),
     (r"art/music/(\w+)\.ogg", "SongIds", "names"),
     (r"art/meshes/\w+/(\w+)\.fbx", "ModelIds", "names"),
 ]
-# only the versions Nate picked are uploaded, so an audio file without an id is not waiting for one
+# only the versions Nate picked are uploaded, so an audio file without an id is not waiting for one.
+# Polished takes (_P1, _P2) are committed only after Nate liked them, so they are.
 BY_CHOICE = {"SoundIds", "SongIds"}
 NUMBER = re.compile(r"(?<![\w.])\d+(?![\w.])")
 
@@ -81,7 +83,7 @@ def write(text, how, key, asset):
         return entry(key, how).sub(lambda m: m.group(1) + value + m.group(3), text)
     if how == "particles":
         return None  # it also needs a picture to show until then
-    end = text.rindex("}")
+    end = [m.start() for m in re.finditer(r"^\}", text, re.M)][-1]  # not the } of a type after it
     return f"{text[:end]}\t{key} = {asset},\n{text[end:]}"
 
 
@@ -156,7 +158,7 @@ def pending(root=upload.ROOT):
         if path in last:
             if sha(full) != last[path]:
                 out.append((path, "changed since its upload"))
-        elif where and where[0] not in BY_CHOICE:
+        elif where and (where[0] not in BY_CHOICE or re.search(r"_P\d$", where[2])):
             with open(os.path.join(root, "src", "shared", f"{where[0]}.luau")) as f:
                 if not read(f.read(), where[1], where[2]):
                     out.append((path, f"no id in {where[0]}.luau"))

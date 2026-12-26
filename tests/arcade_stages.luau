@@ -20,12 +20,12 @@ end
 local data = Rules.newData()
 check(Stages.of(data, "floor") == 1 and Stages.write(data) == "", "a new Arcade is Classic")
 check(Rules.harder(data) == 1 and Rules.salesLift(data) == 1 and Stages.bonus(data, "crew") == 0, "and gives nothing")
-local gear = Rules.gearCost(data, Economy, "claw", 0)
+local gear = Rules.gearCost(data, Economy, "core", 0)
 data.arcade = { floor = 3, smash = 5, bench = 5, collection = 2 }
 check(math.abs(Rules.salesLift(data) - 1.02) < 1e-9, "two steps of the floor are 2% on every sale")
 check(math.abs(Rules.harder(data) - 1.1) < 1e-9, "a Cosmic smash zone hits 10% harder")
-check(Rules.gearCost(data, Economy, "claw", 0) == math.ceil(gear * 0.9), "gear is cheaper at a Cosmic workbench")
-check(Rules.nextCost(data, Economy, "claw") == Rules.gearStep(data, Economy, "claw").cost(0), "the same price everywhere")
+check(Rules.gearCost(data, Economy, "core", 0) == math.ceil(gear * 0.9), "gear is cheaper at a Cosmic workbench")
+check(Rules.nextCost(data, Economy, "core") == Rules.gearStep(data, Economy, "core").cost(0), "the same price everywhere")
 check(math.abs(Rules.toyBonus(data, Economy, {}) - 0.02) < 1e-9, "and the collection's bonus")
 check(Stages.read(Stages.write(data)).smash == 5 and Stages.read("floor=9,nope=2,,x").floor == 5 and Stages.read("nope=2").nope == nil, "the room's attribute reads back")
 

@@ -121,13 +121,14 @@ check(session.data.bagVoxels == 0, "not while the break is still being shown")
 Mock.step(5)
 check(session.data.bagVoxels > 0 and select(1, Loose.drain(session.player)) == 0, "the first toy's Core is not collected for a new player")
 
--- and the first sale takes no button: walking up to the counter is enough; later sales still ask
+-- and the first sale takes no button: stepping into the area before the counter is enough; later sales still ask
 local sellPoint = game.find("SellPoint")
 check(not session.data.sold and session.data.bagValue >= 1, "parts to sell and nothing sold yet")
 local before = session.data.coins
-game.goTo(sellPoint.Position)
+local InstantSell = Mock.require(Arcade.shared:FindFirstChild("InstantSell"))
+game.goTo(InstantSell.place(sellPoint.CFrame, InstantSell.Areas.SellPoint).Position)
 Mock.step(0.5)
-check(session.data.sold and session.data.coins > before and session.data.bagVoxels == 0, "walking up to the counter makes the first sale")
+check(session.data.sold and session.data.coins > before and session.data.bagVoxels == 0, "stepping in makes the first sale")
 session.data.bagVoxels, session.data.bagValue = 10, 10
 before = session.data.coins
 Mock.step(0.5)

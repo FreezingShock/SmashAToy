@@ -13,6 +13,7 @@ local Goals = require(Shared:WaitForChild("Goals"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Road = require(Shared:WaitForChild("Road"))
 
+local Device = require(script.Parent.Device)
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
@@ -40,6 +41,7 @@ export type Actions = {
 	home: () -> (), -- back to the player's room
 	open: (window: string, focus: { tab: string, item: string }?) -> (),
 	play: () -> (), -- a turn on the claw, standing at it
+	opened: ((on: boolean) -> ())?, -- the drawer has opened or shut
 }
 
 export type Quest = {
@@ -49,11 +51,19 @@ export type Quest = {
 	setVisible: (on: boolean) -> (),
 	aside: (on: boolean) -> (), -- the road tucks away for a phone's open chat; the saved choice stays
 	close: () -> (),
+	drawerTop: () -> number?, -- where the open drawer begins, down from the top of the screen
+	roadTop: () -> number?, -- the same for the road, while it shows
 }
 
 local function plain(label: TextLabel)
 	Theme.outline(label, nil, 0.14)
 	return label
+end
+
+-- one line, shrunk to its box if need be: a name never breaks in two
+local function oneLine(label: TextLabel, size: number)
+	label.TextWrapped, label.TextScaled, label.TextSize = false, true, size
+	Ui.make("UITextSizeConstraint", { MaxTextSize = size, Parent = label })
 end
 
 local function setIcon(holder: Frame, name: string)
@@ -162,8 +172,9 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		local tick = iconHolder(pip, slot - 4, UDim2.new(0, 4, 0.5, 0), Vector2.new(0, 0.5))
 		setIcon(tick, "check")
 		tick.ZIndex = 6
-		Ui.text({ Position = UDim2.fromOffset(slot, 0), Size = UDim2.new(1, -slot - 3, 1, 0), FontFace = Theme.Fonts.button,
-			TextSize = if compact then 14 else 18, TextColor3 = C.ink, Text = step.name, ZIndex = 5, Parent = pip })
+		oneLine(Ui.text({ Name = "StepName", Position = UDim2.fromOffset(slot, 0), Size = UDim2.new(1, -slot - 3, 1, 0),
+			FontFace = Theme.Fonts.button, TextColor3 = C.ink, Text = step.name, ZIndex = 5, Parent = pip }),
+			if compact then 14 else 18)
 		Tooltip.attach(pip, function()
 			return Tips.step(i)
 		end, { side = "top" })
@@ -211,28 +222,21 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	word.TextColor3 = C.cream
 
 	-- declared before the key that reads them: below it they were empty globals there, and V did nothing
-	local onRoad = false -- the road arrives with the first claw win
+	local onRoad = false -- the road arrives with the first upgrade
 	local roadUp: boolean? = nil -- nil until first drawn, which does not animate
 	local tucked = false -- a phone's chat is open over that side
 
 	-- its key (V, or R3 on a gamepad), shown while keys or a gamepad are what is in use
-	local function device(): string
-		local ok, last = pcall(function()
-			return UserInputService:GetLastInputType()
-		end)
-		local name: string = if ok and last then (last :: any).Name else ""
-		return if string.find(name, "Gamepad") then "pad" elseif name == "Touch" or (compact and not UserInputService.KeyboardEnabled) then "touch" else "key"
-	end
 	local cap = KeyCap.new({ parent = toggle.root, text = "V", size = 34, anchor = Vector2.new(0.5, 0.5),
 		position = UDim2.new(1, -2, 0, 2), zIndex = 8 })
 	local function dressKey()
-		local now = device()
+		local now = Device.current()
 		cap.root.Visible = now ~= "touch"
 		if now ~= "touch" then
 			cap.set(if now == "pad" then "R3" else "V", now :: any)
 		end
 	end
-	dressKey()
+	Device.watch(cap.root, dressKey)
 	local function key(input: InputObject)
 		if input.KeyCode ~= Enum.KeyCode.V and input.KeyCode ~= Enum.KeyCode.ButtonR3 then
 			return
@@ -243,7 +247,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			Settings.set("road", if Settings.on("road") then 0 else 1)
 		end
 	end
-	local links = { UserInputService.InputBegan:Connect(key), UserInputService.LastInputTypeChanged:Connect(dressKey) }
+	local links = { UserInputService.InputBegan:Connect(key) }
 	root.Destroying:Connect(function()
 		for _, link in links do
 			link:Disconnect()
@@ -262,10 +266,12 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		-- the same stamped plates and faces as the ticket's steps
 		local tile, face = plaque({ Name = `Step{i}`, Position = UDim2.fromOffset(8 + (i - 1) * (tileWidth + 6), 8),
 			Size = UDim2.fromOffset(tileWidth, tileHeight), Parent = drawer })
-		local size = tileHeight - (if compact then 8 else 14)
-		setIcon(iconHolder(tile, size, UDim2.new(0, 6, 0.5, 0), Vector2.new(0, 0.5)), step.icon)
-		plain(Ui.text({ Position = UDim2.fromOffset(size + 10, 0), Size = UDim2.new(1, -size - 14, 1, 0),
-			FontFace = Theme.Fonts.button, TextSize = if compact then 15 else 23, Text = step.name, Parent = tile }))
+		-- picture over name: beside it, the longest names broke in two
+		local size, wordHeight = if compact then 19 else 30, if compact then 13 else 20
+		setIcon(iconHolder(tile, size, UDim2.new(0.5, 0, 0, if compact then 1 else 2), Vector2.new(0.5, 0)), step.icon)
+		oneLine(plain(Ui.text({ Name = "StepName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -1),
+			Size = UDim2.new(1, -6, 0, wordHeight), FontFace = Theme.Fonts.button, Text = step.name, Parent = tile })),
+			if compact then 13 else 19)
 		local tick = iconHolder(tile, if compact then 16 else 22, UDim2.fromScale(0.96, 0.08), Vector2.new(0.5, 0.5))
 		setIcon(tick, "check")
 		Tooltip.attach(tile, function()
@@ -290,12 +296,14 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		Size = UDim2.fromOffset(unlockWidth, rowHeight / 2), FontFace = Theme.Fonts.name, TextSize = if compact then 13 else 18,
 		TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd, Parent = row }))
+	local priceWide = if compact then 124 else 164 -- "999,999 / 999,999" and its coin
 	local unlockTrack = Ui.clear({ Position = UDim2.fromOffset(rowHeight + 8, rowHeight / 2 + 4),
-		Size = UDim2.fromOffset(unlockWidth - 100, if compact then 10 else 16), Parent = row })
+		Size = UDim2.fromOffset(unlockWidth - priceWide - 8, if compact then 10 else 16), Parent = row })
 	local _, setUnlockBar = Ui.bar(unlockTrack, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
 	local _, setUnlockPrice, unlockPrice = Amount.new(row, { size = if compact then 13 else 18, outline = 0.14,
-		props = { Name = "Price", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(94, 20),
-			Position = UDim2.fromOffset(rowHeight + unlockWidth - 84, rowHeight / 2 + (if compact then 9 else 12)) } })
+		align = Enum.HorizontalAlignment.Right,
+		props = { Name = "Price", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(priceWide, 20),
+			Position = UDim2.fromOffset(rowHeight + 8 + unlockWidth, rowHeight / 2 + (if compact then 9 else 12)) } })
 	unlockPrice.Name = "UnlockPrice"
 
 	local unlock: Goals.Unlock? = nil
@@ -325,6 +333,12 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		roadUp = up
 	end
 
+	-- where a "DONE!" stamp stands: over the strip or the road, and over the drawer while that is open
+	local function stampAt(): UDim2
+		local over = if open then drawerHeight + 16 elseif roadUp then rise else bare
+		return UDim2.new(0, medal / 2 + 20, 0, -over - 4)
+	end
+
 	local function setOpen(on: boolean)
 		if open == on then
 			return
@@ -336,6 +350,14 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			Anim.hide(drawer)
 		end
 		placeRoad()
+		if actions.opened then
+			actions.opened(on)
+		end
+		for _, child in root:GetChildren() do
+			if child.Name == "Done" then -- two can be up at once
+				(child :: any).Position = stampAt()
+			end
+		end
 	end
 
 	local unlockButton = Ui.button({ parent = row, face = "grey", size = UDim2.fromOffset(buttonWidth, math.min(rowHeight, buttonHeight)),
@@ -399,7 +421,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	end
 
 	local function celebrate(done: string)
-		local stamp, face = plaque({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, medal / 2 + 20, 0, -(if roadUp then rise else bare) - 4),
+		local stamp, face = plaque({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = stampAt(),
 			Size = UDim2.fromOffset(if compact then 96 else 130, if compact then 24 else 32), ZIndex = 6, Parent = root })
 		face(Theme.Faces.lime)
 		plain(Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 18,
@@ -431,7 +453,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		local moved = shownStep ~= new.step
 		if moved then
 			-- only the loop going round in order counts as finishing a step
-			local finished = shownStep and new.step == shownStep % #Goals.Steps + 1
+			-- (selling with nothing to upgrade yet goes straight back to winning)
+			local finished = shownStep and (new.step == shownStep % #Goals.Steps + 1 or (shownStep == 3 and new.step == 1))
 			if finished then
 				celebrate(Goals.Steps[shownStep :: number].name)
 				Anim.slide(body, Vector2.new(0, 10))
@@ -450,7 +473,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			setBar(new.progress)
 		end
 		local said = new.count or ""
-		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") then "coins" elseif string.match(said, "^BAG %d") then "bag"
+		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") or string.match(said, "TO UPGRADE$") then "coins" elseif string.match(said, "^BAG %d") then "bag"
 			elseif string.match(said, "TICKETS?$") then "ticket" else "")
 		-- with neither a bar nor a count, the words take the middle of the space
 		local alone = new.progress == nil and said == ""
@@ -489,8 +512,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			unlockButton.label.Text = if not unlock.focus then "SHOW ME" elseif unlock.ready then "BUY IT" else "LOOK"
 			unlockButton.setFace(if unlock.ready then "lime" else "grey")
 		end
-		-- the road arrives with the first claw win
-		onRoad = not Goals.unplayed(s) and Builds.has(s, "claw")
+		-- the road arrives with the first upgrade, so the four steps stay up until the loop has gone round once
+		onRoad = not Goals.unplayed(s) and Builds.has(s, "claw") and Goals.upgraded(s)
 		road.root.Visible, nextPlate.Visible = onRoad, onRoad
 		toggle.setFace(if Settings.on("road") then "yellow" else "violet")
 		placeRoad()
@@ -534,6 +557,14 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		end,
 		close = function()
 			setOpen(false)
+		end,
+		drawerTop = function(): number?
+			local hint = layout.hint
+			return if open then layout.screen.h - hint.bottom - hint.height - 16 - drawerHeight else nil
+		end,
+		roadTop = function(): number?
+			local hint = layout.hint
+			return if roadUp and not open then layout.screen.h - hint.bottom - hint.height - rise else nil
 		end,
 	}
 end

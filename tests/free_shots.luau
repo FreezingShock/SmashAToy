@@ -157,6 +157,30 @@ blaster.Deactivated:Fire()
 check(count("launch") >= 3, "holding the button keeps firing, got " .. count("launch"))
 Mock.step(3)
 
+-- a drill is one motor for as long as the button is held, and none is left running after it
+Mock.require(Arcade.shared:FindFirstChild("SoundIds")).drill_loop_P1 = 950
+Mock.require(Arcade.client:FindFirstChild("Fx")).init()
+Mock.step(0.5)
+local function motors(): number
+	local n = 0
+	for _, sound in Mock.game:GetService("SoundService"):GetChildren() do
+		n += if sound.Name == "drill_held" then 1 else 0
+	end
+	return n
+end
+local drill = hold(Tools.get("drill"))
+Mock.step(1)
+drill.Activated:Fire()
+for _ = 1, 8 do
+	Mock.step(0.25, 1 / 60)
+	check(motors() == 1, "one motor runs while the drill is held, got " .. motors())
+end
+drill.Deactivated:Fire()
+Mock.step(1, 1 / 60)
+check(motors() == 0, "and it stops when the button is let go")
+hold(Tools.get("blaster"))
+Mock.step(1)
+
 -- the server does not trust the client
 local function send(aim, id: string?)
 	heard = {}

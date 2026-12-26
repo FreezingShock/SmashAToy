@@ -49,8 +49,11 @@ end
 
 -- big numbers shortened to fit a badge
 local function short(n: number): string
-	if n >= 1e6 then
-		return `{math.floor(n / 1e5 + 0.5) / 10}M`
+	for _, step in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" } } do
+		local size = step[1] :: number
+		if n >= size then
+			return `{math.floor(n / size * 10 + 0.5) / 10}{step[2]}`
+		end
 	end
 	return if n >= 10000 then `{math.floor(n / 1000 + 0.5)}k` else Ui.number(n)
 end
@@ -76,7 +79,7 @@ export type ToyHud = {
 	-- another weapon in hand
 	hits: (count: number?) -> (),
 	-- the smash meter: `share` 0 to 1, or nil to put it away; `left` is the seconds left of a frenzy
-	meter: (share: number?, left: number?, calm: boolean?) -> (),
+	meter: (share: number?, left: number?, calm: boolean?, team: boolean?) -> (),
 	-- the y just under everything showing, for pop-ups
 	bottom: () -> number,
 	-- false puts the whole ticket away (the player has left the pad) without losing what it shows
@@ -93,7 +96,8 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	-- the same margin on both sides, so the name, the bar, the smash meter and the labels share one middle
 	local left = math.max(math.floor(tall / 2 + size.medal / 2) + (if phone then 3 else 6), edge + stub + (if phone then 6 else 8))
 	local column = width - left * 2
-	local small, nameSize = if phone then 10 else 13, if phone then 14 else 21
+	-- (12 is the least a phone's small words can be: at 640 wide the screen is drawn at three quarters)
+	local small, nameSize = if phone then 12 else 13, if phone then 14 else 21
 	local barHeight = if phone then 14 else 19
 	local barTop = tall - edge - barHeight - (if phone then 2 else 3)
 	local face = Theme.Faces.cyan
@@ -323,6 +327,12 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		if moved then
 			moved()
 		end
+	end
+
+	-- whether anything hangs on the row under the ticket
+	local tagged = false
+	local function hanging(): boolean
+		return queue.Visible or variant.Visible or crew.Visible
 	end
 
 	local function setWaiting(count: number)
@@ -899,6 +909,10 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		queue.Visible = (waiting or 0) > 0 -- nothing waiting is nothing to say
 		setWaiting(waiting or 0)
 		showTeam(team or 0)
+		if hanging() ~= tagged then
+			tagged = hanging()
+			changed() -- the pop-ups below move to suit
+		end
 		if party then
 			local held = party.next
 			if not toy then
@@ -1001,10 +1015,10 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 				setHits(count, true)
 			end
 		end,
-		meter = function(amount: number?, seconds: number?, calm: boolean?)
+		meter = function(amount: number?, seconds: number?, calm: boolean?, team: boolean?)
 			local on = amount ~= nil
 			if on then
-				meter.set(amount :: number, seconds, calm)
+				meter.set(amount :: number, seconds, calm, team)
 			end
 			if on ~= meterOn then
 				meterOn = on
@@ -1021,7 +1035,9 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			if not up or shown == nil then
 				return size.top
 			end
-			return size.top + height() + size.tag
+			-- under the lowest thing showing, so pop-ups move up when there is no meter or label
+			-- (the seal reaches a little past a ticket with neither)
+			return size.top + (if hanging() then height() + size.tag else math.max(height(), (size.height + size.medal) // 2))
 		end,
 	}
 end

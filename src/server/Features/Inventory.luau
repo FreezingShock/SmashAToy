@@ -30,7 +30,7 @@ handlers.equipBag = function(session, index)
 		Gear.wearBag(session)
 		session.dirty = true
 	elseif Rules.ownsBag(session.data, index) then
-		toast(session.player, "That bag is too small for what you carry. Sell first.", "warn", { kind = "bagFull", bag = index })
+		toast(session.player, "Too small. Sell first", "warn", { kind = "bagFull", bag = index })
 	end
 end
 

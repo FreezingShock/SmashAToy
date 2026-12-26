@@ -39,7 +39,7 @@ local function finish(session: Session, round: any)
 	data.workerRolls += 1
 	data.workerSince = if WorkerRoll.lucky(ride) then 0 else data.workerSince + 1
 	session.game, session.dirty = nil, true
-	Sessions.send(session.player, "rideDone", { id = uid, worker = record, first = first, working = Workers.working(data, uid) })
+	Sessions.send(session.player, "rideDone", { id = uid, worker = record, first = first, working = Workers.working(data, uid), stations = Workers.places(data) })
 end
 
 -- whoever stops answering still gets their worker
@@ -70,15 +70,15 @@ function WorkerChute.play(session: Session)
 	end
 	local point = session.plot.prompts.chute.Parent :: BasePart
 	if not Reach.near(session.player, point.Position, K.PlayRange) then
-		Sessions.toast(session.player, "Walk up to the Worker Chute, at the back of your Arcade.", "info", { kind = "workerTicket" })
+		Sessions.toast(session.player, "Go to the Worker Chute", "info", { kind = "workerTicket" })
 		return
 	end
 	if data.workerTickets < 1 then
-		Sessions.toast(session.player, "Smash toys to find a worker ticket.", "warn", { kind = "workerTicket" })
+		Sessions.toast(session.player, "Smash toys to find one", "warn", { kind = "workerTicket" })
 		return
 	end
 	if Workers.full(data) then
-		Sessions.toast(session.player, "No room for more workers. Let one go or make more room.", "warn", { kind = "crewFull" })
+		Sessions.toast(session.player, "No room. Let a worker go", "warn", { kind = "crewFull" })
 		return
 	end
 	Reach.show(session, point, K.PlayRange)

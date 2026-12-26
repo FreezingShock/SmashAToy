@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local FrameCost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FrameCost"))
 
 local Actors = require(script.Actors)
+local Anim = require(script.Anim)
 local ArcadeShow = require(script.ArcadeShow)
 local Attack = require(script.Attack)
 local AutoAim = require(script.AutoAim)
@@ -60,6 +61,7 @@ local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local SoundLab = require(script.SoundLab)
 local Sprint = require(script.Sprint)
+local Steps = require(script.Steps)
 local Talk = require(script.Talk)
 local Teleport = require(script.Teleport)
 local TestLabel = require(script.TestLabel)
@@ -72,6 +74,7 @@ local Walk = require(script.Walk)
 local Weapons = require(script.Weapons)
 local WorkerNews = require(script.WorkerNews)
 local WorkerView = require(script.WorkerView)
+local WorkerSigns = require(script.WorkerSigns)
 local ZoneClaws = require(script.ZoneClaws)
 
 local player = Players.LocalPlayer
@@ -137,9 +140,14 @@ local function onTitle(showing: boolean)
 	end
 end
 Hud.onTitle = onTitle
-Ui.onPress = function()
+Ui.onPress = function(sound: string?)
 	if not SoundLab.showing() then -- its buttons play the sound being picked
-		Fx.play("button")
+		Fx.play(sound or "button")
+	end
+end
+Anim.onHover = function()
+	if not SoundLab.showing() then
+		Fx.play("hover")
 	end
 end
 if not MemorySwitches.skip("pictures") then
@@ -167,6 +175,8 @@ Prompts.init(function()
 	Fx.play("prompt")
 end)
 UpgradeCard.init(send)
+WorkerSigns.init(send)
+Builds.init(send)
 WorkerView.init()
 GearStands.init()
 KeeperShelf.init()
@@ -261,6 +271,7 @@ local frame = {
 	timed("cannonGame", CannonGame.update),
 	timed("chuteGame", ChuteGame.update),
 	timed("sprint", Sprint.update),
+	timed("steps", Steps.update),
 	timed("pace", Pace.update),
 	timed("clawIdle", ClawIdle.update),
 	timed("clawUpgrade", ClawUpgrade.update),
@@ -297,7 +308,7 @@ local frame = {
 		local root = me and me:FindFirstChild("HumanoidRootPart")
 		local floor = own and own:GetAttribute("Floor")
 		local atPad = floor ~= nil and root ~= nil and ((root :: BasePart).Position - floor.Position).Magnitude < 20
-		PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
+		PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active(), Builds.overlaps)
 	end),
 	timed("ownerBoards", function()
 		OwnerBoards.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active(), Hud.ceiling())
@@ -306,12 +317,20 @@ local frame = {
 	timed("auras", Auras.update),
 	timed("music", function(dt)
 		local diving, below = Rebirth.music()
-		Music.update(dt, { title = Panorama.active(), claw = ClawGame.playing(), window = Hud.isPanelOpen(), hush = SoundLab.showing() or diving, below = below })
+		Music.update(dt, { title = Panorama.active(), window = Hud.isPanelOpen(), hush = SoundLab.showing() or diving, below = below })
 	end),
 	timed("prompts", function(dt)
 		Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	end),
 	timed("upgradeCard", UpgradeCard.update),
+	timed("giveWay", function()
+		Hud.giveWay(function(from, to)
+			return Prompts.covers(from, to) or UpgradeCard.covers(from, to)
+		end)
+	end),
+	timed("workerSigns", function()
+		WorkerSigns.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or Prompts.quiet())
+	end),
 	timed("guide", Guide.update),
 	timed("firstHand", FirstView.update),
 	timed("teleport", Teleport.update), -- after everything that moves the camera

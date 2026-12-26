@@ -37,6 +37,7 @@ export type Round = {
 	x: number, -- the picked toy, where the cards start
 	z: number,
 	cards: { Drift.Card },
+	pick: number?, -- a first play's toy: the one won, whatever the dice roll
 	dice: Drift.Set?, -- when they were rolled
 	into: any, -- what the rare rolls make of the won toy (Drift.become), nil without any
 	hits: { number }, -- when each card reaches the claw
@@ -179,7 +180,7 @@ end
 -- whether there is a place for one more toy; tells the player when there is not
 function ClawGame.room(session: any): boolean
 	if session.pad and #session.data.stash >= Rules.StashMax then
-		host.toast(session.player, "Smash a toy to make room.", "warn", { kind = "shelfFull" })
+		host.toast(session.player, "Smash a toy first", "warn", { kind = "shelfFull" })
 		return false
 	end
 	return true
@@ -306,7 +307,7 @@ function ClawGame.play(session: any, tier: any)
 		return
 	end
 	if session.data.coins < fee then
-		host.toast(session.player, "To play, you still need", "warn", { kind = "broke", amount = math.ceil(fee - session.data.coins) })
+		host.toast(session.player, "You need", "warn", { kind = "broke", amount = math.ceil(fee - session.data.coins) })
 		return
 	end
 	local free = tier == 1 and fee == 0 and not ticket
@@ -349,7 +350,7 @@ function ClawGame.play(session: any, tier: any)
 		fee = fee,
 		ticket = ticket,
 		item = if ticket then "ticket" else "coin", -- what the screen puts into the machine
-		dice = Rules.diceSet(session.data, Economy),
+		dice = Rules.diceSet(session.data),
 		bonus = machinePay(session, free),
 	})
 	-- the client drops by itself when time is up; this catches one that never does
@@ -374,7 +375,7 @@ end
 function ClawGame.alongside(session: any, prize: { id: string, trait: string?, size: string? }, mult: number, why: string)
 	local data, toy = session.data, host.toys[prize.id]
 	if #data.stash >= Rules.StashMax then
-		host.toast(session.player, "A second toy came along, but there was no room for it.", "warn", { kind = "shelfFull" })
+		host.toast(session.player, "No room for a second toy", "warn", { kind = "shelfFull" })
 		return
 	end
 	Rules.recordWin(data, toy.id, if prize.trait or prize.size then Traits.key(prize.trait, prize.size) else nil)
@@ -428,7 +429,7 @@ end
 
 -- the player's dice, thrown at "drop" or "cannon" with so many toys on show
 function ClawGame.throw(session: any, machine: string, toys: number): (Drift.Set, { Drift.Card })
-	local set: Drift.Set = Rules.diceSet(session.data, Economy)
+	local set: Drift.Set = Rules.diceSet(session.data)
 	return set, Drift.roll(K, Economy, toys, math.random, set, nil, machine)
 end
 
@@ -488,7 +489,7 @@ local function finish(session: any, round: Round, index: number, prize: Claw.Pri
 	ClawGame.award(session, won, { grade = grade, golden = round.golden })
 	ClawGame.shout(session, round.dice :: Drift.Set, round.cards, won.toy, won.trait)
 	if round.lucky then
-		host.toast(session.player, "Lucky Ticket! That one is still yours.", "good")
+		host.toast(session.player, "Lucky Ticket! Still yours", "good")
 	end
 	local tier, stage = levelOf(session, round.free)
 	local draw, luck = draws(session, tier, stage, false)
@@ -534,7 +535,7 @@ function ClawGame.auto(session: any, luck: number): any
 			index = other
 		end
 	end
-	local set: Drift.Set = Rules.diceSet(data, Economy)
+	local set: Drift.Set = Rules.diceSet(data)
 	local cards = Drift.roll(K, Economy, #pit, math.random, set, pit[index])
 	local state = Drift.play(K, Economy, cards, #cards, pit[index].x, pit[index].z, pit)
 	index = Claw.settle(K, state.toys, shapesOf(state.toys), state.x, state.z)
@@ -581,6 +582,9 @@ end
 -- where the claw ends once the cards are through, and on which toy
 local function ending(session: any, round: Round): (Drift.State, number, number, boolean)
 	local state = Drift.play(K, Economy, round.cards, #round.cards, round.x, round.z, session.pit)
+	if round.pick then
+		return state, round.pick, 0, false -- not a taller neighbor under the same spot
+	end
 	local index, distance, slid = Claw.settle(K, state.toys, shapesOf(state.toys), state.x, state.z)
 	return state, index, distance, slid
 end
@@ -588,13 +592,12 @@ end
 -- The cards are done (or skipped): the claw goes down where they left it, onto the nearest toy. The toy is
 -- won right here; the client plays the grab, the lift and the reveal.
 local function land(session: any, round: Round)
-	local level = session.data.upgrades.claw
 	local state, index, distance, slid = ending(session, round)
 	local x, z, toys = state.x, state.z, state.toys
 	if slid then
 		x, z = toys[index].x, toys[index].z
 	end
-	local aim = Claw.aim(Economy, distance, level)
+	local aim = Claw.aim(Economy, distance, session.data.tier, session.data.clawStage)
 	if aim == "Miss" and Prestige.perk(session.data, "forgive") > 0 then
 		aim = "Good"
 	end
@@ -648,9 +651,13 @@ function ClawGame.drop(session: any, payload: any)
 	local x, z = prize.x, prize.z
 	round.phase = "drift"
 	round.x, round.z = x, z
-	local set: Drift.Set = Rules.diceSet(session.data, Economy)
+	local set: Drift.Set = Rules.diceSet(session.data)
 	round.dice = set
 	round.cards = Drift.roll(K, Economy, #session.pit, math.random, set, prize)
+	-- the first time ever, the lit toy is the one won (Nate)
+	if session.data.grabs == 0 then
+		round.cards, round.pick = Drift.steady(round.cards), toy
+	end
 	if Drift.top(round.cards) > 0 then
 		-- settled now, so that the show can say what the toy turns into
 		local state, index = ending(session, round)
@@ -679,7 +686,7 @@ function ClawGame.refuse(session: any)
 	local round: Round? = session.game
 	if round and round.phase == "aim" then
 		ClawGame.cancel(session)
-		host.toast(session.player, "Your claw machine is still loading. Nothing was charged, try again in a moment.", "warn", { kind = "claw" })
+		host.toast(session.player, "Still loading. Nothing charged", "warn", { kind = "claw" })
 	end
 end
 

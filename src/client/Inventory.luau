@@ -33,6 +33,7 @@ local DealCard = require(script.Parent.DealCard)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Particles = require(script.Parent.Particles)
+local PriceTag = require(script.Parent.PriceTag)
 local Prices = require(script.Parent.Prices)
 local Rich = require(script.Parent.Rich)
 local SectionWindow = require(script.Parent.SectionWindow)
@@ -324,7 +325,7 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 			end }
 		elseif owned and holds(bag) < state.bagVoxels then
 			main = { label = "SELL FIRST", face = "grey", icon = "lock", act = function()
-				actions.warn("That bag is too small for what you carry. Sell first.", { kind = "bagFull", bag = i })
+				actions.warn("Too small. Sell first", { kind = "bagFull", bag = i })
 			end }
 		elseif owned then
 			main = { label = "WEAR", face = "cyan", icon = "bag", act = function()
@@ -676,7 +677,7 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		shows.setFace(entry.main.face)
 		if priced then
 			buy.price(entry.main.price, entry.main.afford)
-		elseif entry.main.icon then
+		else
 			act.setIcon(entry.main.icon)
 		end
 		extra.root.Visible = entry.extra ~= nil
@@ -693,12 +694,17 @@ end
 
 -- "1 DIVINE, 2 RARE", the rarest first; empty while no Core is carried
 local function coresCarried(state: any): string
-	local names = {}
+	local names, rest = {}, 0
 	for i = #Rarity.All, 1, -1 do
 		local n = (state.bagCores or {})[Rarity.All[i]]
-		if n and n > 0 then
+		if n and n > 0 and #names < 2 then
 			table.insert(names, `{n} {string.upper(Rarity.All[i])}`)
+		else
+			rest += n or 0
 		end
+	end
+	if rest > 0 then -- there are two short lines
+		table.insert(names, `{rest} MORE`)
 	end
 	return table.concat(names, ", ")
 end
@@ -725,6 +731,10 @@ local function newFoot(foot: Frame, compact: boolean): (any) -> ()
 			Size = UDim2.new(1, -12, 0, if compact then 20 else 34) } })
 	local cores = line(if compact then 70 else 164, if compact then 22 else 34, if compact then 9 else 13, C.soft, Theme.Fonts.body)
 	cores.Name = "Cores"
+	if compact then -- two short lines in the little room there is: at its usual size the second is cut off
+		cores.TextScaled, cores.TextWrapped = true, true
+		Ui.make("UITextSizeConstraint", { MaxTextSize = 11, Parent = cores })
+	end
 	local worn = 0
 	return function(state)
 		local share = if state.endless then BagPose.endless(state.bagVoxels) else math.clamp(state.bagVoxels / state.capacity, 0, 1)
@@ -740,10 +750,11 @@ local function newFoot(foot: Frame, compact: boolean): (any) -> ()
 		else
 			Anim.stop(picture)
 		end
-		count.Text = if state.endless then `{Ui.number(math.floor(state.bagVoxels + 1e-6))} PARTS` else `{math.floor(state.bagVoxels + 1e-6)}/{Ui.number(state.capacity)}`
+		count.Text = if state.endless then `{Ui.number(math.floor(state.bagVoxels + 1e-6))} PARTS` else `{Ui.number(math.floor(state.bagVoxels + 1e-6))}/{Ui.number(state.capacity)}`
 		count.TextColor3 = if full then C.red else C.text
 		set(share, if full then "red" elseif share >= 0.8 and not state.endless then "yellow" else "cyan")
-		setWorth(Ui.number(math.floor(state.bagValue)))
+		local worth = math.floor(state.bagValue)
+		setWorth(if worth >= (if compact then 1e7 else 1e9) then PriceTag.short(worth) else Ui.number(worth)) -- every figure would run out of the card
 		local carried = coresCarried(state)
 		cores.Text = if full then "FULL! Sell at the counter." elseif carried ~= "" then `CORES: {carried}` else "Sell at the counter"
 		cores.TextColor3 = if full then C.red elseif carried ~= "" then C.gold else C.soft

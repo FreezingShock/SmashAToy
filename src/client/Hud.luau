@@ -30,6 +30,7 @@ local Coop = require(script.Parent.Coop)
 local Dock = require(script.Parent.Dock)
 local DropMenu = require(script.Parent.DropMenu)
 local Hotbar = require(script.Parent.Hotbar)
+local Fx = require(script.Parent.Fx)
 local Gains = require(script.Parent.Gains)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
@@ -102,6 +103,7 @@ local arriveHud: () -> () = function() end
 local quest: Quest.Quest
 local dealing = false -- a small deal card is on screen
 local chatOpen = false
+local taken = false -- a card in the world has the buttons' corner (Hud.giveWay)
 local layout: HudLayout.Layout
 local resize: () -> ()
 
@@ -141,6 +143,11 @@ local function showHud()
 	gui.DisplayOrder = if talking then 6 else 0
 	placePopups()
 	Popups.pause(busy or covered ~= nil)
+end
+
+-- the name of the window that is open, if any
+function Hud.panelName(): string?
+	return if openPanel then openPanel.name else nil
 end
 
 function Hud.isPanelOpen(): boolean
@@ -197,7 +204,7 @@ function placePopups()
 		-- a phone's window sits a little lower than the middle
 		slot = if openPanel and openPanel.notices then openPanel.notices + Vector2.new(0, HudLayout.windowDip(layout, 350)) else nil,
 		-- a conversation fills the lower half of a phone
-		max = if talking or openPanel ~= nil then 2 else nil,
+		max = if talking or openPanel ~= nil then 2 elseif onTitle and compact then 1 else nil, -- (a second lies on PLAY)
 	})
 end
 
@@ -249,6 +256,7 @@ end
 function Hud.closePanel()
 	shadeOn(false)
 	if openPanel then
+		Fx.play("window_shut")
 		Anim.close(openPanel.root)
 		openPanel = nil
 		-- back to the title screen, if the window was open over it
@@ -330,14 +338,14 @@ local function actions(): Panels.Actions
 				if clawReady() then
 					send("play", tier)
 				else
-					Hud.toast("Your claw machine is still loading. Try again in a moment.", "warn", { kind = "claw" })
+					Hud.toast("Machine still loading. Try again", "warn", { kind = "claw" })
 				end
 			end
 			roll("claw", fromTitle, go, function()
 				if fromTitle then
 					send("goRoom")
 				end
-				Hud.toast("Walk to your claw machine to play.", "warn", { kind = "claw" })
+				Hud.toast("Go to your claw machine", "warn", { kind = "claw" })
 			end)
 		end,
 		roll = function(play: string, go: () -> ())
@@ -377,9 +385,12 @@ function Hud.open(name: string, focus: Windows.Focus?)
 		name = "workers"
 	end
 	Preload.first(name)
-	if openPanel then
+	if openPanel then -- one window to the next is a tab, not a shut and an open
+		Fx.play("tab")
 		Anim.close(openPanel.root)
 		openPanel = nil
+	else
+		Fx.play("window_open")
 	end
 	if menuOpen and name == "settings" then
 		focus = { tab = "title" } -- its button says BACK
@@ -442,7 +453,7 @@ function Hud.openMenu()
 			if choice == "changelog" then
 				send("seenNews")
 			end
-			Hud.open(if choice == "prizes" then "machine" else choice)
+			Hud.open(choice)
 		end
 	end)
 	menu = controls
@@ -453,7 +464,7 @@ function Hud.openMenu()
 		send("tour", index)
 	end)
 	if state then
-		controls.update(state, Panels.affordable(state), Book.waiting(state))
+		controls.update(state)
 	end
 	controls.select()
 	showHud()
@@ -571,25 +582,30 @@ end
 
 -- what a new player has not met yet stays off the screen
 local dockRoot: GuiObject
+local dockShow: (has: (opens: string?) -> boolean) -> ()
 local beenOut = false
 local menuShown = true
 
 local function reveal(s: any)
-	local shown = Stages.of(s, beenOut)
+	local shown = Stages.of(s)
 	Purse.show(shown.money)
 	Hotbar.showBag(shown.money)
 	if shown.menu and not menuShown then
 		Anim.slide(dockRoot, Vector2.new(-320, 0))
 	end
-	menuShown, dockRoot.Visible = shown.menu, shown.menu and not (chatOpen and compact)
+	dockShow(function(opens: string?)
+		return Stages.button(s, opens)
+	end)
+	menuShown, dockRoot.Visible = shown.menu, shown.menu and not ((chatOpen or taken) and compact)
 	local tickets = Tickets.frame()
 	if tickets then
-		if shown.tickets and not tickets.Visible then
+		if shown.chips and not tickets.Visible then
 			Anim.slide(tickets, Vector2.new(0, -48)) -- drops in with a bounce
 		end
-		tickets.Visible = shown.tickets
+		tickets.Visible = shown.chips
 	end
 	Sprint.show(shown.sprint)
+	Leaderboard.show(shown.players)
 end
 
 local function paintToy(s: any)
@@ -618,7 +634,7 @@ local function paint(s: any)
 	rewardsBadge(if timed > 0 then tostring(timed) else nil)
 	Tips.setState(s, { buys = can, rewards = rewards })
 	if menu then
-		menu.update(s, can, rewards)
+		menu.update(s)
 	end
 	Hotbar.setState(s)
 	Tickets.setState(s)
@@ -673,7 +689,7 @@ function Hud.goal(): { spot: Vector3, kind: string, target: string, build: strin
 	if not goal or not spot then
 		return nil
 	end
-	return { spot = spot, kind = if goal.target == "door" then "door" else Goals.Steps[goal.step].id, target = goal.target, build = goal.build, room = state.plot, level = state.expansion }
+	return { spot = spot, kind = if goal.target == "door" then "door" elseif goal.grab then "grab" else Goals.Steps[goal.step].id, target = goal.target, build = goal.build, room = state.plot, level = state.expansion }
 end
 
 -- pop-ups ----------------------------------------------------------------------
@@ -697,12 +713,9 @@ end
 
 -- A big moment on the marquee: Hud.banner({ kind = "sold", amount = 120, sub = "coins for your parts" }).
 -- Shown as a ticket instead while a window is open, whose title it would cover. During a round at a machine
--- (a worker or a friend can smash your toy meanwhile) that ticket waits for the end; a frenzy would be over by then.
+-- (a worker or a friend can smash your toy meanwhile) that ticket waits for the end.
 function Hud.banner(data: { [string]: any })
 	local playing = busy and data.kind ~= "upgraded" -- the machine's own show has one too
-	if playing and data.kind == "frenzy" then
-		return
-	end
 	-- what waits for the first sale goes as a ticket, which can be held
 	if openPanel or menuOpen or playing or Popups.holds(data.kind) then
 		local line = table.clone(data)
@@ -789,6 +802,21 @@ function Hud.barBottom(): number
 	return (layout.toy.top + layout.toy.height + layout.toy.meter) * scaler.Scale
 end
 
+-- the top pixel of the guide card with its strip or road, over the hotbar, and half how wide they are
+function Hud.floor(): (number, number)
+	local hint = layout.hint
+	local taken = (hint.bottom + hint.height + hint.strip) * scaler.Scale
+	-- by the window as it is now: `layout` is only made again when the play screen is rebuilt
+	local view = Workspace.CurrentCamera.ViewportSize
+	local floor, half = view.Y - taken, math.max(layout.bar.maxWidth, hint.width) * scaler.Scale / 2
+	local left, right, top = Quest.spot() -- what is really up: the road stands higher and wider than the card
+	if left then
+		local middle = view.X / 2
+		floor, half = math.min(floor, top), math.max(half, middle - left, right - middle)
+	end
+	return floor, half
+end
+
 -- how far down the screen is taken: `barBottom` while the health bar is up, else nothing
 function Hud.ceiling(): number
 	return if toyHud.root.Visible then Hud.barBottom() else 0
@@ -805,8 +833,13 @@ function Hud.free(): boolean
 end
 
 -- the smash meter under the toy's health bar; nil puts it away. `left` is the seconds left of a frenzy
-function Hud.meter(share: number?, left: number?, calm: boolean?)
-	toyHud.meter(share, left, calm)
+function Hud.meter(share: number?, left: number?, calm: boolean?, team: boolean?)
+	toyHud.meter(share, left, calm, team)
+end
+
+-- a round at a machine has the screen
+function Hud.busy(): boolean
+	return busy
 end
 
 -- clears the screen for the claw machine and its reveal, and brings everything back after
@@ -834,9 +867,13 @@ function Hud.menuEdge(): number
 	return layout.dock.left + layout.dock.width
 end
 
--- how far in from the right and down from the top the coins, the bag and all three machines' tickets reach
-function Hud.purseEdge(): (number, number)
-	return layout.corner.right + layout.ticket.width + 2 * (layout.capsule.gap + layout.capsule.width), layout.boost.top
+-- how far in from the right the top-right column reaches, and the boost cards beside it when there are any
+function Hud.purseEdge(): number
+	local columns = boostRow.columns()
+	if columns == 0 then
+		return layout.corner.right + layout.corner.width
+	end
+	return layout.boost.right + columns * (layout.boost.width + layout.boost.gap) - layout.boost.gap
 end
 
 -- the small deal card (Deals.luau) ---------------------------------------------
@@ -856,6 +893,29 @@ function Hud.dealing(on: boolean)
 	if state then
 		drawHint(state)
 	end
+end
+
+-- On a phone a card at a thing reaches the corner where the chat and menu buttons stand, and the screen would
+-- draw over it. The buttons step aside for as long as it does.
+function Hud.giveWay(covers: (Vector2, Vector2) -> boolean)
+	local on = false
+	if compact and not chatOpen then
+		local f, dock, chat = layout.factor, layout.dock, layout.chat
+		local spare = Vector2.one * (if taken then 16 else 0) -- it bobs, so it has to clear by more than it came
+		local function over(left: number, top: number, right: number, bottom: number): boolean
+			return covers(Vector2.new(left, top) * f - spare, Vector2.new(right, bottom) * f + spare)
+		end
+		on = over(chat.left, 0, (layout.screen.w - layout.toy.width) / 2, chat.bar)
+			or (menuShown and over(dock.left, dock.top, dock.left + dock.width, dock.top + dock.height))
+	end
+	if on == taken then
+		return
+	end
+	taken = on
+	if dockRoot then
+		dockRoot.Visible = menuShown and not (compact and (chatOpen or taken))
+	end
+	Chat.yield(taken)
 end
 
 -- an UPGRADE card is open or gone: the guide card makes room for it
@@ -883,6 +943,7 @@ function Hud.update()
 	Hotbar.update()
 	Gains.update()
 	boostRow.update()
+	boostRow.aside(compact and Popups.showing())
 	if state then
 		watchPad(atToy(state))
 	end
@@ -917,8 +978,8 @@ local function build()
 	if layer then
 		layer:Destroy()
 	end
-	-- the settings window comes back, and so does any window that was open over the title
-	local reopen = if openPanel and (menuOpen or openAs == "settings") then openAs else nil
+	-- the settings window comes back, and the ODDS, and so does any window that was open over the title
+	local reopen = if openPanel and (menuOpen or openAs == "settings" or openAs == "machine" or openAs == "drop" or openAs == "cannon") then openAs else nil
 	openPanel, menuRoot, menu, shown, shade = nil, nil, nil, "", nil
 	local reopenMenu = menuOpen
 	menuOpen = false
@@ -928,14 +989,14 @@ local function build()
 	local view = Workspace.CurrentCamera.ViewportSize
 	layout = HudLayout.get(view.X, view.Y, UserInputService.TouchEnabled)
 
-	-- top right: the coins, the settings gear beside them and running boosts under them
+	-- top right: the coins, the settings gear beside them, and the one-use buys and boosts left of the counts
 	local corner = layout.corner
 	-- not inside `hud`: it sits above the flying coins and can show without the rest
 	purse = Purse.make(page, layout, compact, showHud)
 
 	local boosts = Ui.clear({ Name = "Boosts", AnchorPoint = Vector2.new(1, 0), ZIndex = 3,
-		Position = UDim2.new(1, -corner.right, 0, layout.boost.top), Size = UDim2.fromOffset(300, layout.boost.size), Parent = hud })
-	boostRow = Boosts.new(boosts, layout.boost.size, compact, HudLayout.reach(layout), function(id: string)
+		Position = UDim2.new(1, -layout.boost.right, 0, layout.boost.top), Size = UDim2.fromOffset(layout.boost.width, 0), Parent = hud })
+	boostRow = Boosts.new(boosts, layout.boost, compact, function(id: string)
 		send("useCharge", id)
 	end)
 
@@ -967,7 +1028,7 @@ local function build()
 		end
 	end)
 	upgradesBadge, bookBadge, rewardsBadge = side.badges.upgrades, side.badges.book, side.badges.rewards
-	dockRoot = side.root
+	dockRoot, dockShow = side.root, side.show
 
 	-- the toy being smashed
 	toyHud = ToyHud.new(hud, layout, function()
@@ -985,7 +1046,7 @@ local function build()
 	Chat.onOpen = function(open: boolean)
 		chatOpen = open
 		side.tuck(open)
-		side.root.Visible = menuShown and not (open and compact)
+		side.root.Visible = menuShown and not ((open or taken) and compact)
 		if compact and state then
 			drawHint(state)
 		end
@@ -1035,6 +1096,15 @@ local function build()
 				Hud.open(name, focus)
 			end
 		end,
+		opened = function(on: boolean)
+			if on then
+				Popups.cardOpened()
+			end
+			-- on a wide phone the open drawer reaches under the boost cards: they step aside
+			local boost, top = layout.boost, quest.drawerTop()
+			boosts.Visible = not (compact and top and top < boost.top + boost.per * (boost.height + boost.gap)
+				and (layout.screen.w + layout.hint.width) / 2 > layout.screen.w - boost.right - boost.width)
+		end,
 	})
 
 	-- what the HUD does each time it comes back into view
@@ -1049,6 +1119,7 @@ local function build()
 	end
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
 	Popups.mount(page, layout)
+	Popups.card(quest.drawerTop, quest.close, quest.roadTop)
 	placePopups()
 
 	if state then
@@ -1072,9 +1143,14 @@ resize = function()
 	local small = size.Y < 500
 	local factor = if small then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
 	factor = math.clamp(factor, 0.5, 1.6)
+	-- A claw game keeps the layout it started with. Should the window change kind under it (a desktop dragged
+	-- phone small), that layout is shrunk until it fits, or GRAB ends up off the screen.
+	if busy then
+		factor = if compact then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
+		factor = math.clamp(factor, 0.3, 1.6)
+	end
 	scaler.Scale = factor
 	root.Size = UDim2.fromScale(1 / factor, 1 / factor)
-	-- not in the middle of a claw game, which keeps the layout it started with
 	if busy then
 		return
 	end

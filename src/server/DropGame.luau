@@ -94,7 +94,7 @@ function DropGame.play(session: any)
 	end
 	if data.capsules < 1 then
 		local left = Economy.Drop.every - data.dropSmashed
-		host.toast(session.player, `Smash {left} more {if left == 1 then "toy" else "toys"} for a capsule.`, "warn", { kind = "capsule" })
+		host.toast(session.player, `Smash {left} more {if left == 1 then "toy" else "toys"} `, "warn", { kind = "capsule" })
 		return
 	end
 	data.capsules -= 1
@@ -102,7 +102,7 @@ function DropGame.play(session: any)
 	local round = { machine = "drop", phase = "chute", start = now, deadline = now + aim, fee = 0, ticket = false, capsule = true }
 	session.game, session.dirty = round, true
 	host.send(session.player, "dropAim", { start = now, deadline = round.deadline, tier = session.board.tier, stage = data.dropStage,
-		cups = session.board.cups, lit = session.board.lit, dice = Rules.diceSet(data, Economy) })
+		cups = session.board.cups, lit = session.board.lit, dice = Rules.diceSet(data) })
 	-- the client lets go by itself when time is up; this catches one that never does
 	task.delay(aim + Config.Claw.Latency, function()
 		if host.alive(session) and session.game == round and round.phase == "chute" then
@@ -220,7 +220,7 @@ function DropGame.refuse(session: any)
 	local round = session.game
 	if round and round.machine == "drop" and round.phase == "chute" then
 		ClawGame.cancel(session)
-		host.toast(session.player, "Toy Drop is still loading. You have your capsule back, try again in a moment.", "warn", { kind = "capsule" })
+		host.toast(session.player, "Still loading. Capsule returned", "warn", { kind = "capsule" })
 	end
 end
 

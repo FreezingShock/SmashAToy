@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Machines = require(Shared:WaitForChild("Models"):WaitForChild("DropMachines"))
 local Drop = require(Shared:WaitForChild("Drop"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
@@ -24,6 +25,10 @@ local KIND: OddsWindow.Kind = {
 	level = function(state)
 		return state.dropTier, state.dropStage
 	end,
+	made = Machines,
+	cost = function()
+		return { value = "1 CAPSULE", icon = "capsule" }
+	end,
 	after = function(state)
 		return Drop.upgradePath(state, Economy)[1]
 	end,
@@ -32,11 +37,12 @@ local KIND: OddsWindow.Kind = {
 		return { trait = other, size = 1, rarity = other > 1 }
 	end,
 	intro = "Every drop wins the toy it lands on. All seven are on show before you let go, and one cup holds a toy you have not won yet, while the machine has one to give.",
+	path = "droppath",
 	offer = function(state, actions)
 		local have = state.capsules
 		local ready = have > 0
 		return { text = if ready then "PLAY" else "NO CAPSULE", face = if ready then "lime" else "grey", icon = "capsule", ready = ready,
-			count = { icon = "capsule", words = `{have} {if have == 1 then "CAPSULE" else "CAPSULES"}`, coming = `Next one: {state.capsuleToys} of {Economy.Drop.every} toys smashed`, tip = Tips.capsule },
+			count = { have = have, icon = "capsule", words = `{have} {if have == 1 then "CAPSULE" else "CAPSULES"}`, coming = `Next one: {state.capsuleToys} of {Economy.Drop.every} toys smashed`, tip = Tips.capsule },
 			press = function()
 				if ready then
 					actions.roll("drop", function()
@@ -49,14 +55,14 @@ local KIND: OddsWindow.Kind = {
 	end,
 	traits = function(_, luck)
 		return {
-			{ note = `For the toys in the other cups. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` },
-			{ title = "In the two star cups, at the ends", color = C.gold, note = "A star cup's toy always has a trait.", lines = Odds.starTraits() },
+			{ head = "The other cups", face = "capsule", color = C.pink, note = `For the toys in the other cups. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` },
+			{ title = "In the two star cups, at the ends", color = C.gold, note = "A star cup's toy always has a trait.", lines = Odds.starTraits(), icon = OddsWindow.traitIcon },
 		}
 	end,
 	-- the faces of this player's own dice, which better dice change
-	cards = function(state)
+	dice = function(state)
 		local rules = Economy.Drop
-		return DiceOdds.cards(state, "drop", "before the capsule falls",
+		return DiceOdds.page(state, "drop", "before the capsule falls",
 			`Without wind a bounce goes left or right as often, and each gust moves that by {math.round(rules.gust * 100)} points. A shuffle moves all toys one cup over, Gold Pegs lights {rules.dicePegs} more, and an Extra Push is one more nudge. A perfect nudge always works, a good one {math.round(rules.goodChance * 100)}% of the time.`)
 	end,
 	parts = function()

@@ -40,6 +40,10 @@ for _, spot in { SellStand.CashierWait, SellStand.CashierWork } do
 	end
 end
 
+local Look = Mock.require(shared:FindFirstChild("InstantSell"))
+check(Look.inside(Look.place(stand.SellPoint.CFrame, Look.Areas.SellPoint), Look.Areas.SellPoint, (origin * SellStand.CashierWait) + roblox.Vector3.new(0, 3, 0)),
+	"a worker steps into the sell area to sell")
+
 local function inside(level: number)
 	local edge, back, front = Rooms.bounds(level)
 	for _, part in stand:GetDescendants() do

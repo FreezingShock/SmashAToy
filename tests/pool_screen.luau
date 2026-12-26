@@ -42,7 +42,7 @@ local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
 Hud.open("machine")
 Mock.step(0.5)
 local before = said()
-check(string.find(before, "Lucky Play after", 1, true), "the ODDS window is open:\n" .. before)
+check(string.find(before, "LUCKY PLAY AFTER", 1, true), "the ODDS window is open:\n" .. before)
 local state = game.last.state
 local Economy, Odds, Pool = Arcade.load("Economy"), Arcade.load("Odds"), Arcade.load("Pool")
 local common = Pool.odds(Economy, state.tier, state.clawStage)[1] / #state.tiers[1].toys

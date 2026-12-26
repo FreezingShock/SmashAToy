@@ -189,7 +189,7 @@ local DEFAULTS: { [string]: any } = {
 	Position = roblox.UDim2.new(), Rotation = 0, Interactable = true, AnchorPoint = roblox.Vector2.zero,
 	Anchored = false, CanCollide = true, CanQuery = true, Transparency = 0, Enabled = true, Visible = true,
 	CanvasPosition = roblox.Vector2.zero, CameraType = nil, WalkSpeed = 16, JumpPower = 50, JumpHeight = 7.2,
-	Health = 100, MoveDirection = roblox.Vector3.zero, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
+	Health = 100, CameraMaxZoomDistance = 128, CameraMinZoomDistance = 0.5, MoveDirection = roblox.Vector3.zero, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
 	AbsolutePosition = roblox.Vector2.zero, AbsoluteSize = roblox.Vector2.zero,
 	KeyboardKeyCode = roblox.Enum.KeyCode.E, GamepadKeyCode = roblox.Enum.KeyCode.ButtonX, HoldDuration = 0, ClickablePrompt = true,
 	LocalTransparencyModifier = 0, TextureID = "", TextureId = "",
@@ -320,6 +320,7 @@ function methods.BulkMoveTo(_, parts, frames)
 	end
 end
 function methods.Clear() end -- a Trail or an emitter forgetting what it drew
+function methods.Play() end -- a Sound in the world makes no noise here
 -- a Sound goes on or stops; its clock only moves when a suite moves it (tests/music.luau)
 function methods.Resume(self)
 	self.Playing = true
@@ -333,6 +334,9 @@ function methods.SetTextureOffset() end -- where a Beam's picture starts
 function methods.GetSunDirection(self)
 	local turn = (self.ClockTime or 14) / 24 * math.pi * 2
 	return roblox.Vector3.new(math.sin(turn), -math.cos(turn), -0.25).Unit
+end
+function methods.GetMoonDirection(self)
+	return -methods.GetSunDirection(self)
 end
 function methods.IsA(self, name)
 	return isA(self, name)
@@ -1062,8 +1066,20 @@ service("TweenService", {
 -- pictures arrive after this many seconds; an address in `broken` never does
 Mock.pictures = { seconds = 0.05, broken = {} :: { [string]: boolean }, order = {} :: { string } }
 service("ContentProvider", {
-	PreloadAsync = function(_, list)
+	PreloadAsync = function(_, list, each)
 		for _, object in list do
+			if type(object) == "string" or object.ClassName == "Sky" then
+				local bare = type(object) == "string"
+				taskLib.wait(Mock.pictures.seconds)
+				for _, face in if bare then { "" } else { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
+					local id = if bare then object else object["Skybox" .. face]
+					if each then
+						-- Roblox answers Failure for a sky's picture that is asked for by its bare id
+						each(id, if bare or Mock.pictures.broken[id] then Enum_.AssetFetchStatus.Failure else Enum_.AssetFetchStatus.Success)
+					end
+				end
+				continue
+			end
 			if object.ClassName == "Sound" then
 				object.IsLoaded = not Mock.noSounds
 				continue
@@ -1468,6 +1484,14 @@ function Mock.step(seconds: number, frame: number?)
 		services.RunService.RenderStepped:Fire(dt)
 		assert(#Mock.errors == 0, Mock.errors[1])
 	end
+end
+
+-- where a BillboardGui is drawn from. As Studio does it (seen 2026-12-26), StudsOffsetWorldSpace goes along
+-- the adornee's own axes, despite its name: on a part lying on its side, "up" goes sideways
+function Mock.billboardAnchor(gui: any): any
+	local on = gui.Adornee or gui.Parent
+	local at = if on.ClassName == "Attachment" then on.WorldCFrame else on.CFrame
+	return at.Position + at:VectorToWorldSpace(gui.StudsOffsetWorldSpace)
 end
 
 return Mock

@@ -78,7 +78,7 @@ handlers.releaseWorker = function(session, uid)
 	local coins = Workers.release(session.data, uid)
 	if record and coins then
 		Rules.refund(session.data, coins)
-		toast(session.player, `{record.name} says thanks and goodbye`, "good", { kind = "letGo", amount = coins })
+		toast(session.player, `Bye, {record.name}`, "good", { kind = "letGo", amount = coins })
 		session.dirty = true
 	end
 end

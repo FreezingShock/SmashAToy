@@ -1,11 +1,14 @@
 --!strict
 -- What every kind of worker wears: a Roblox R6 avatar dressed from the Roblox catalog. Everything here
--- was made by Roblox itself (creator 1), is only worn, never sold, and holds no scripts. `look` is the
+-- was made by Roblox itself (creator 1) except the winter clothes in SNOW, which players made. All of
+-- it is only worn, never sold, and holds no scripts. `look` is the
 -- number saved with a worker: it picks the skin, face and hair, so two of a kind are not twins.
 --
 --   WorkerLooks.outfit(kind, look)      plain data: colors and asset ids (pure)
 --   WorkerLooks.describe(outfit, bare)  the HumanoidDescription for it; bare leaves the catalog items out
 -- client/WorkerRig turns that into a model.
+local Winter = require(script.Parent.Winter)
+
 local WorkerLooks = {}
 
 type Wear = {
@@ -21,6 +24,8 @@ export type Outfit = {
 	skin: Color3, torso: Color3, arms: Color3, legs: Color3,
 	shirt: number, pants: number, face: number,
 	hat: number, hair: number, faceWear: { number }, neck: number, back: number, shoulders: number, aura: number,
+	scarf: number, -- a second thing round the neck, for winter
+	drop: number?, -- studs neck items are worn lower (shared/AvatarRig)
 }
 
 local SKINS = { { 255, 219, 172 }, { 241, 194, 125 }, { 224, 172, 105 }, { 198, 134, 66 }, { 141, 85, 36 }, { 92, 58, 34 } }
@@ -64,6 +69,46 @@ WorkerLooks.Kinds = {
 	dragon = { shirt = 424457133, pants = 667684668, torso = INK, legs = INK, hat = 58912267, shoulders = 321570172, back = 2998365729, smile = DARING },
 } :: { [string]: Wear }
 
+-- Winter (Winter.dressed): a scarf for everyone, a winter cap for bare hair, and a coat or sweater
+-- with boot trousers for everyone not in a costume. Armour, suits and robes stay, so a rare kind still
+-- reads as itself. The coats and trousers are players' classic clothing (see shared/Cast).
+local SCARVES = { crimson = 99860652, purple = 323420663, orange = 1149617482, frost = 562257932, red = 1149615697, plaid = 57781259 }
+local CAPS = { blue = 1309918, pink = 1279019, snowflake = 42846005 }
+local COATS = {
+	green = 14710418052, frostflake = 8001046903, festive = 11780383370, snowflake = 11674616357, fur = 144676339,
+	black = 6532642584, tan = 10666557839, yellow = 4532148910, white = 6950710228, maroon = 17525147026,
+	teal = 14469689990, purple = 6659665455, trench = 100535356716400,
+}
+local BOOTS = {
+	laced = 13429214787, navy = 9447137660, blue = 2943649019, black = 102902849871463, cargo = 5066706459,
+	plain = 335133628, snow = 1088738758,
+}
+
+type Snow = { scarf: string, cap: string?, coat: string?, boots: string?, drop: number? }
+local SNOW: { [string]: Snow } = {
+	sweeper = { scarf = "orange", coat = "green", boots = "navy" },
+	intern = { scarf = "red", cap = "blue", coat = "frostflake", boots = "black" },
+	popcorn = { scarf = "frost", coat = "festive", boots = "plain" },
+	cashier = { scarf = "crimson", coat = "snowflake", boots = "black" },
+	basher = { scarf = "plaid", coat = "fur", boots = "cargo" },
+	skater = { scarf = "purple", coat = "black", boots = "blue" },
+	stocker = { scarf = "red", coat = "tan", boots = "navy" },
+	mechanic = { scarf = "orange", cap = "snowflake", coat = "yellow", boots = "snow" },
+	chef = { scarf = "crimson", coat = "white", boots = "laced", drop = 0.35 }, -- clear of the moustache
+	boxer = { scarf = "frost", coat = "maroon", boots = "snow" },
+	magnet = { scarf = "purple", cap = "pink", coat = "teal", boots = "laced" },
+	dj = { scarf = "frost", coat = "purple", boots = "cargo" },
+	knight = { scarf = "crimson" },
+	ninja = { scarf = "red" },
+	pirate = { scarf = "plaid", boots = "plain" },
+	wizard = { scarf = "purple", coat = "trench", boots = "plain" },
+	astronaut = { scarf = "orange" },
+	robot = { scarf = "red" },
+	king = { scarf = "frost" },
+	captain = { scarf = "crimson" },
+	dragon = { scarf = "orange" },
+}
+
 local function color(rgb: { number }): Color3
 	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
 end
@@ -78,7 +123,7 @@ function WorkerLooks.outfit(kind: string, look: number?): Outfit
 	local n = math.max(0, math.floor(look or 1) - 1)
 	local skin = color(wear.skin or pick(SKINS, n, 1))
 	local bare = wear.torso[1] + wear.torso[2] + wear.torso[3] == 0 -- a boxer's own chest and legs
-	return {
+	local out = {
 		skin = skin,
 		torso = if bare then skin else color(wear.torso),
 		arms = if wear.arms then color(wear.arms) else skin,
@@ -93,7 +138,25 @@ function WorkerLooks.outfit(kind: string, look: number?): Outfit
 		back = wear.back or 0,
 		shoulders = wear.shoulders or 0,
 		aura = wear.aura or 0,
+		scarf = 0,
 	}
+	if Winter.dressed() then
+		local snow = SNOW[kind] or SNOW.sweeper
+		out.scarf = SCARVES[snow.scarf]
+		if snow.cap then
+			out.hat, out.hair = CAPS[snow.cap], 0 -- old hair pokes through a cap
+		end
+		out.shirt = if snow.coat then COATS[snow.coat] else out.shirt
+		out.pants = if snow.boots then BOOTS[snow.boots] else out.pants
+		out.drop = snow.drop
+		if snow.coat then
+			out.arms = skin -- bare hands under the sleeves, not the colour of the old clothes
+		end
+		if bare then -- the boxer pulls the coat on over bare arms and legs
+			out.torso, out.legs = color({ 110, 30, 40 }), color({ 40, 42, 52 })
+		end
+	end
+	return out
 end
 
 -- looks that are really different: a new worker rolls one of these
@@ -115,7 +178,8 @@ function WorkerLooks.describe(outfit: Outfit, bare: boolean?): HumanoidDescripti
 	out.HatAccessory = if outfit.aura > 0 then `{outfit.hat},{outfit.aura}` else list(outfit.hat)
 	out.HairAccessory, out.ShouldersAccessory = list(outfit.hair), list(outfit.shoulders)
 	out.FaceAccessory = table.concat(outfit.faceWear, ",")
-	out.NeckAccessory, out.BackAccessory = list(outfit.neck), list(outfit.back)
+	out.NeckAccessory = if outfit.scarf > 0 and outfit.neck > 0 then `{outfit.neck},{outfit.scarf}` else list(math.max(outfit.neck, outfit.scarf))
+	out.BackAccessory = list(outfit.back)
 	return out
 end
 
@@ -136,8 +200,8 @@ function WorkerLooks.assets(): { number }
 			add(id)
 		end
 	end
-	for _, group in { FACES, HAIR } do
-		for _, id in group do
+	for _, group in { FACES, HAIR, SCARVES, CAPS, COATS, BOOTS } do
+		for _, id in group :: any do
 			add(id)
 		end
 	end

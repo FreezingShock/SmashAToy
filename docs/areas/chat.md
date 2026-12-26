@@ -12,6 +12,7 @@ The CHAT and NEWS buttons, top left: what players say, and what the arcade tells
 - Any word a player had a hand in goes through `ChatLog.safe` before a label. Use `Chat.news` for the arcade's lines, not `Chat.note`.
 - Plain Roblox look for players, bold bands for the arcade, see-through behind both (Nate).
 - A new kind of news is a row in `ChatNews.Kinds`.
+- Nothing from the arcade floats over a phone's play screen (Nate).
 
 ## Lessons
 

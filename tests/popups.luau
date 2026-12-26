@@ -124,7 +124,7 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	check(#named(page, "Banner") == 0 and #named(page, "Notice") == 0, `{at}: the banner stays`)
 
 	-- a window opens: the banner goes, notices move to the bottom
-	Popups.banner({ kind = "frenzy", sub = "Smash faster!" })
+	Popups.banner({ kind = "upgraded", text = "TOYS PAY +5%", sub = "Claw upgraded" })
 	Popups.place({ x = 0.5, inset = 0, top = top, low = true, max = 2 })
 	Popups.notice({ text = "You still need", kind = "broke", amount = 45 })
 	check(#named(page, "Banner") == 0, `{at}: the banner covers a window`)
@@ -157,7 +157,7 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 
 	-- a machine for the book waits too: it is said on joining, when PRIZES may be open already
 	Popups.place({ x = 0.5, inset = 0, top = top, low = true, slot = roblox.Vector2.new(-100, -200) })
-	Popups.notice({ text = "Claw Machine", kind = "found", machine = "claw_common_1" })
+	Popups.notice({ text = "Claw Machine", kind = "ticketFound", machine = "claw_common_1" })
 	Mock.step(10)
 	check(#named(page, "Notice") == 0, `{at}: a find for the book over a window`)
 	Popups.notice({ text = "Ride the Worker Chute for a new worker!", kind = "ticketFound", tone = "good" })
@@ -206,7 +206,7 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	check(message.Text == long and message.Size.Y.Offset >= 2 * 13, `{at}: a long sentence is squeezed small`)
 	check(not heading.Visible or heading.Position.Y.Offset + heading.Size.Y.Offset <= message.Position.Y.Offset + 1, `{at}: the heading lies on the words`)
 	Mock.step(20)
-	Popups.notice({ text = "claw", kind = "found", machine = "claw_epic_1" })
+	Popups.notice({ text = "claw", kind = "ticketFound", machine = "claw_epic_1" })
 	check(#named(page, "Icon_claw_epic") == 1, `{at}: the machine is not drawn`)
 	Mock.step(20)
 end
@@ -284,6 +284,95 @@ do -- finds are said one at a time, after the first sale too
 	check(#named(page, "Banner") == 1 and #named(page, "Notice") == 0, "a ticket beside a charm on the marquee")
 	Mock.step(30)
 	check(#named(page, "Notice") <= 1, "both after all")
+end
+
+do -- no pop-up lies over the guide card's open drawer
+	local open, shut = false, 0
+	local over = 350
+	Popups.card(function(): number?
+		return if open then over else nil
+	end, function()
+		shut += 1
+		open = false
+	end)
+	local function bottom(banner: any): number
+		return banner.Position.Y.Offset + banner.Size.Y.Offset / 2 + 4
+	end
+	local function show(): any
+		local page = Mock.Instance.new("Frame")
+		Popups.mount(page, HudLayout.get(1280, 720, false))
+		Popups.place({ x = 0.5, inset = 0, top = 110, low = false })
+		return page
+	end
+	for _, kind in { "charm", "arcade", "smashIt" } do
+		-- arriving over the open drawer
+		local page = show()
+		open = true
+		Popups.banner({ kind = kind, text = "Lost Button", sub = "New charm!" })
+		Mock.step(1)
+		local banner = named(page, "Banner")[1]
+		check(open and bottom(banner) <= over, `a {kind} pop-up lands on the open card, {bottom(banner)}`)
+		-- and already up when the card is opened
+		page = show()
+		open = false
+		Popups.banner({ kind = kind, text = "Lost Button", sub = "New charm!" })
+		Mock.step(1)
+		open = true
+		Popups.cardOpened()
+		Mock.step(1)
+		banner = named(page, "Banner")[1]
+		check(banner and bottom(banner) <= over, `the card opens under a {kind} pop-up`)
+	end
+	-- no room above the card: it shuts for the news
+	local page = show()
+	open, over = true, 130
+	Popups.banner({ kind = "charm", text = "Lost Button", sub = "New charm!" })
+	Mock.step(1)
+	check(shut == 1 and #named(page, "Banner") == 1, "nowhere to go, and the card stays over it")
+	Popups.card(function(): number?
+		return nil
+	end, function() end)
+end
+
+for _, phone in { false, true } do -- on the title screen they stand at the right edge, and stay on the screen as they grow
+	local layout = if phone then HudLayout.get(844, 390, true) else HudLayout.get(1280, 720, false)
+	local page = Mock.Instance.new("Frame")
+	Popups.mount(page, layout)
+	Popups.place({ x = 1, inset = 16, top = 66, low = false })
+	Popups.notice({ text = "You still need", kind = "broke", amount = 1250 })
+	Mock.step(1)
+	local notice = named(page, "Notice")[1]
+	local ticket = named(notice, "Ticket")[1]
+	check(ticket and notice.Position.X.Offset + ticket.Size.X.Offset / 2 <= -15, "a notice with an amount runs off the title screen")
+	Mock.step(20)
+end
+
+do -- on a wide, low phone nothing lies over the road either, and what has no room comes later
+	local layout = HudLayout.get(844, 390, true)
+	local page = Mock.Instance.new("Frame")
+	Popups.mount(page, layout)
+	local top = 100
+	Popups.place({ x = 0.5, inset = 0, top = top, low = false })
+	local road = top + layout.pop.height + layout.pop.gap + 10 -- room for one
+	Popups.card(function(): number?
+		return nil
+	end, function() end, function(): number?
+		return road
+	end)
+	for i = 1, 3 do
+		Popups.notice({ text = `News {i}`, tone = "good" })
+	end
+	Mock.step(0.5)
+	check(#named(page, "Notice") == 1, "a notice lies over the road")
+	check(Popups.showing(), "one is up and the boost cards do not know")
+	Popups.banner({ kind = "sold", amount = 4000, level = 3, sub = "coins" })
+	Mock.step(0.5)
+	check(#named(page, "Banner") == 1 and #named(page, "Notice") == 0, "a banner pushes a notice onto the road")
+	Mock.step(40)
+	check(#named(page, "Notice") == 0 and not Popups.showing(), "the waiting ones never leave")
+	Popups.card(function(): number?
+		return nil
+	end, function() end)
 end
 
 print(`OK: {passed} checks passed`)

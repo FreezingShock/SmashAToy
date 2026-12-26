@@ -210,8 +210,8 @@ local function plan(view: DealCard.View, width: number, top: () -> ()): { Row }
 	return rows
 end
 
--- `start` is the section to open on
-function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?): Panels.Panel
+-- `start` is the section to open on, `item` the deal in it to open at
+function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?, item: string?): Panels.Panel
 	local pad, top = if compact then 16 else 28, if compact then 62 else 100
 	local gap = if compact then 8 else 14
 	local railWidth = if compact then 108 else 172
@@ -322,6 +322,13 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	local function jump(id: string, glide: boolean)
 		if glide then
 			pinned = nil -- the player is choosing now
+		end
+		-- the row of the deal somebody came for; one that isn't sold now leaves them at its section
+		for _, row in rows do
+			if not glide and item and table.find(string.split(row.key, "+"), item) then
+				goTo((row.y :: number) - (if compact then 2 else 4), row.section, false)
+				return
+			end
 		end
 		if id == SECTIONS[1].id then
 			goTo(0, id, glide)

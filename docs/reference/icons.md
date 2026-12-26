@@ -1,6 +1,6 @@
 # Icons
 
-One set, one look, 188 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
+One set, one look, 190 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
 
 ## The look
 
@@ -21,7 +21,7 @@ Rules:
 
 | Group | Names |
 |---|---|
-| Money | `coin`, `coins`, `coin_bag`, `ticket`, `ticket_gold`, `token`, `gem`, `scrap`, `core` |
+| Money | `coin`, `coins`, `coin_bag`, `sell_instantly` (the pass: a coin struck by a bolt), `ticket`, `ticket_gold`, `token`, `gem`, `scrap`, `core` |
 | Shards | `shard_common`, `shard_uncommon`, `shard_rare`, `shard_epic`, `shard_legendary`, `shard_mythic`, `shard_divine` |
 | Eggs | `egg_common`, `egg_uncommon`, `egg_rare`, `egg_epic`, `egg_legendary`, `egg_mythic`, `egg_divine`, `egg_mystery`, `egg_cracked`, `capsule`, `incubator` |
 | Tools | `hammer`, `nunchucks`, `bat`, `saw`, `dynamite`, `zapper`, `rocket`, `nuke`, `drill`, `blaster`, `anvil`, `chompers`, `disc`, `blackhole` |
@@ -50,7 +50,7 @@ An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets an
 
 ## Uploading
 
-The game loads twelve sheets of up to 25 icons, not one file each.
+The game loads fourteen sheets of up to 25 icons, not one file each.
 
 [Upload](../guides/uploading.md) the changed sheets; `ids.py apply` fills `src/shared/IconIds.luau`, in order.
 

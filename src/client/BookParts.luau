@@ -67,6 +67,27 @@ function BookParts.corners(over: GuiObject, border: Color3, block: number, where
 	end
 end
 
+-- Draws a panel's border again over what fills its face from edge to edge, 1 px over it on every side. Scaled
+-- to a screen, two things that touch can round to a pixel apart: the border then hides the gap, and nothing
+-- square shows past its stepped corners.
+function BookParts.over(root: Frame, border: Color3, block: number, zIndex: number): Frame
+	local over = Ui.clear({ Name = "Over", Size = UDim2.fromScale(1, 1), ZIndex = zIndex, Parent = root })
+	for side = 0, 1 do
+		local dir = 1 - 2 * side
+		Ui.box({ Name = "Side", AnchorPoint = Vector2.new(side, 0), Position = UDim2.new(side, block * dir, 0, block * 3), Size = UDim2.new(0, block, 1, -block * 6), BackgroundColor3 = border, Parent = over })
+		Ui.box({ Name = "Side", AnchorPoint = Vector2.new(0, side), Position = UDim2.new(0, block * 3, side, block * dir), Size = UDim2.new(1, -block * 6, 0, block), BackgroundColor3 = border, Parent = over })
+		for down = 0, 1 do
+			-- the outline's own pixels outside each corner
+			local at = 1 - 2 * down
+			Ui.box({ Name = "Out", AnchorPoint = Vector2.new(side, down), Position = UDim2.new(side, block * dir, down, block * at), Size = UDim2.fromOffset(block * 2, block), BackgroundColor3 = C.ink, Parent = over })
+			Ui.box({ Name = "Out", AnchorPoint = Vector2.new(side, down), Position = UDim2.new(side, block * dir, down, block * 2 * at), Size = UDim2.fromOffset(block, block), BackgroundColor3 = C.ink, Parent = over })
+		end
+	end
+	local face = Ui.clear({ Name = "Corners", Position = UDim2.fromOffset(block * 2, block * 2), Size = UDim2.new(1, -block * 4, 1, -block * 4), Parent = over })
+	BookParts.corners(face, border, block, { "tl", "tr", "bl", "br" })
+	return over
+end
+
 -- a number that shrinks to stay inside its box, however long it gets
 local function value(parent: Instance, position: UDim2, size: UDim2, textSize: number, text: string)
 	local label = Ui.text({ Name = "Value", Position = position, Size = size, FontFace = Theme.Fonts.value, TextSize = textSize,
@@ -95,10 +116,10 @@ function BookParts.benefit(parent: Instance, position: UDim2, width: number, hei
 		FontFace = Theme.Fonts.button, TextSize = if small then 12 elseif large then 17 else 13, TextColor3 = color:Lerp(C.text, 0.45),
 		TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd,
 		Text = string.upper(info.label), ZIndex = 3, Parent = panel.root })
-	if small then
-		-- as large as the narrow phone row has room for
+	if not large then
+		-- as large as the narrow row has room for, and never cut
 		name.TextScaled = true
-		Ui.make("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 9, Parent = name })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = if small then 12 else 13, MinTextSize = 8, Parent = name })
 	end
 	value(panel.root, UDim2.fromOffset(left, top), UDim2.new(1, -left - 6, 1, -top - (if large then 10 else 4)), if small then 16 elseif large then 28 else 19, info.value)
 	return panel.root

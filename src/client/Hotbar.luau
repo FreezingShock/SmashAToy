@@ -19,7 +19,9 @@ local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local WorkerJobs = require(Shared:WaitForChild("WorkerJobs"))
 
+local Device = require(script.Parent.Device)
 local Anim = require(script.Parent.Anim)
+local Fx = require(script.Parent.Fx)
 local BagMeter = require(script.Parent.BagMeter)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
@@ -96,10 +98,7 @@ local function use(id: string)
 end
 
 local function onPad(): boolean
-	local ok, kind = pcall(function()
-		return UserInputService:GetLastInputType()
-	end)
-	return ok and kind ~= nil and string.find(kind.Name, "Gamepad") ~= nil
+	return Device.current() == "pad"
 end
 
 -- the bag meter (BagMeter.luau draws it) -------------------------------------
@@ -180,12 +179,17 @@ local function drawTag()
 	Anim.punch(tag.root, 1.1)
 end
 
+local WAITED = 3 -- seconds of recharging before a weapon says that it is ready
+
 local function drawCooldowns()
 	local now = os.clock()
 	for id, slot in slots do
 		local left = (coolUntil[id] or 0) - now
 		if slot.cool.Visible and left <= 0 then
 			Anim.punch(slot.face, 1.2) -- recharged
+			if (coolTotal[id] or 0) >= WAITED then
+				Fx.play("weapon_ready")
+			end
 		end
 		slot.cool.Visible = left > 0
 		if left > 0 then
@@ -406,11 +410,14 @@ local function addSlot(tool: any, order: number, at: number, parent: Frame, on: 
 		TextSize = math.floor(size * 0.42), ZIndex = 4, Text = "", Parent = cool })
 	Theme.outline(seconds, nil, 0.12)
 
-	if layout.kind == "desktop" then
+	if layout.kind ~= "phone" then
 		-- a real keycap: it clicks down with the key
 		local cap = KeyCap.new({ parent = face, text = tostring(at % 10), size = 34,
 			position = UDim2.fromOffset(-8, -8), zIndex = 5, accent = Theme.Faces.violet[3] })
 		cap.bind({ Enum.KeyCode[KEYS[at]] })
+		Device.watch(cap.root, function(device)
+			cap.root.Visible = device == "key"
+		end)
 	end
 
 	slots[tool.id] = { button = button, face = face, icon = icon, setRim = setRim, cool = cool, shade = shade,
@@ -420,7 +427,7 @@ local function addSlot(tool: any, order: number, at: number, parent: Frame, on: 
 		use(tool.id)
 	end)
 	Tooltip.attach(button, function()
-		return Tips.weapon(tool.id, if layout.kind == "desktop" then tostring(at % 10) else nil, equipped ~= nil and equipped.id == tool.id)
+		return Tips.weapon(tool.id, if layout.kind ~= "phone" and Device.current() == "key" then tostring(at % 10) else nil, equipped ~= nil and equipped.id == tool.id)
 	end, { side = "top" })
 end
 
@@ -522,7 +529,7 @@ local function build()
 				end)
 			end
 			-- not bound to its key: E belongs to a prompt while one is up, so it clicks when the page turns
-			if layout.kind == "desktop" or UserInputService.KeyboardEnabled then
+			if layout.kind ~= "phone" then
 				turnCaps[i] = KeyCap.new({ parent = button, text = if way < 0 then "Q" else "E", size = 34,
 					anchor = Vector2.new(0.5, 1), position = UDim2.new(0.5, 0, 1, 14), zIndex = 5,
 					accent = Theme.Faces.violet[3] })
@@ -712,7 +719,9 @@ end
 
 function Hotbar.setCooldown(id: string, seconds: number)
 	coolUntil[id] = os.clock() + seconds
-	coolTotal[id] = seconds
+	if seconds > 0 then
+		coolTotal[id] = seconds
+	end
 	drawCooldowns()
 	drawTag()
 end
@@ -729,7 +738,7 @@ function Hotbar.update()
 		chip.Visible = pad
 	end
 	for _, cap in turnCaps do
-		cap.root.Visible = not pad
+		cap.root.Visible = Device.current() == "key"
 	end
 end
 

@@ -12,11 +12,14 @@ local Deals = require(Client.Deals)
 local GearStands = require(Client.GearStands)
 local Plays = require(Client.Plays)
 local UpgradeCard = require(Client.UpgradeCard)
+local WorkerSigns = require(Client.WorkerSigns)
 local UpgradeStand = require(Client.UpgradeStand)
 local Hud = require(Client.Hud)
 local KeeperShow = require(Client.KeeperShow)
 local Rebirth = require(Client.Rebirth)
 local Settings = require(Client.Settings)
+local SellArea = require(Client.SellArea)
+local SellSign = require(Client.SellSign)
 local ShopStands = require(Client.ShopStands)
 -- a pass bag's stand shows the pass in the Robux SHOP, where Roblox's own window sells it
 ShopStands.openShop = function(item: string)
@@ -44,7 +47,12 @@ return {
 		Builds.setState(data)
 		Plays.setState(data)
 		ShopStands.setState(data)
+		if message.instant then
+			SellSign.setState(data)
+			SellArea.setState(data)
+		end
 		UpgradeCard.setState(data)
+		WorkerSigns.setState(data)
 		UpgradeStand.setState(data)
 		KeeperShow.setState(data)
 		Voxels.setState(data)
@@ -94,9 +102,11 @@ return {
 		Hud.open("upgrades", { tab = "tools", item = data and data.item })
 	end,
 	toast = function(data)
-		Hud.toast(data.text, data.tone, data.info)
-		-- the pop-up goes by; the chat keeps what everyone was told
 		local line = data.info and ChatNews.FromPopups[data.info.kind]
+		-- someone else's lucky win is the chat's news alone; the rest pop up, and the chat keeps what everyone was told
+		if line ~= "lucky" then
+			Hud.toast(data.text, data.tone, data.info)
+		end
 		if line then
 			Chat.news(line, data.text)
 		end

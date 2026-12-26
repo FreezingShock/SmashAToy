@@ -99,7 +99,7 @@ local function greet(session: Session, host: Session, allowed: boolean)
 	seen[host.player.UserId] = now
 	local name = host.player.DisplayName
 	if allowed then
-		toast(session.player, `Help smash {name}'s toy and keep your own share of the parts!`, "good", { kind = "coop" })
+		toast(session.player, `Help {name} smash, keep your parts`, "good", { kind = "coop" })
 	elseif (host.data.settings.coop or 0) > 0 then
 		toast(session.player, `Only {name}'s friends can smash here.`, "info", { kind = "coopShut" })
 	else

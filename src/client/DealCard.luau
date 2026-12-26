@@ -157,9 +157,9 @@ function DealCard.sign(item: any, view: View): string
 end
 
 -- An item's name, the loudest words wherever it is shown: big capitals from white into the item's color, with a dark
--- edge. It shrinks to fit its box, never below 10.
+-- edge. It shrinks to fit its box, never below 10. `item.faces` is three shades for what has no hue of its own.
 function DealCard.title(item: any, props: { [string]: any }, size: number, banded: boolean?): TextLabel
-	local face = Theme.Faces[item.hue]
+	local face = item.faces or Theme.Faces[item.hue]
 	local label = Ui.text({ Name = "ItemName", FontFace = Theme.Fonts.button, TextScaled = true, TextWrapped = false, TextColor3 = C.text,
 		TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(item.name), ZIndex = 4 })
 	for key, value in props do

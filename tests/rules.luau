@@ -24,15 +24,16 @@ do
 	player.tier = 1
 	player.clawStage = 3
 	check(Rules.playFee(player, Economy, 1) == 0, "at any stage of the first machine")
-	check(not Rules.buy(data, Economy, "claw"), "cannot buy without coins")
+	check(not Rules.buy(data, Economy, "buyer"), "cannot buy without coins")
 	data.coins = 1e9
-	while Rules.buy(data, Economy, "claw") do
+	while Rules.buy(data, Economy, "buyer") do
 	end
-	check(data.upgrades.claw == #Economy.Upgrades.claw.cost, "the claw caps at max level")
+	check(data.upgrades.buyer == #Economy.Upgrades.buyer.cost, "the buyer caps at max level")
 	for _ = 1, 3 do
 		check(Rules.upgradeClaw(data, Economy), "the claw machine takes its next step")
 	end
 	check(data.tier == 2 and data.clawStage == 1, "two stages, then tier 2")
+	data.upgrades.buyer = 0
 	data.bagValue, data.bagVoxels = 10.7, 5
 	check(Rules.sell(data, Economy) == 10 and data.bagVoxels == 0, "sell floors and empties")
 	local shelf = { a = { rarity = "Common" }, b = { rarity = "Legendary" } }
@@ -42,8 +43,8 @@ do
 	data.upgrades.buyer = 0
 	data.bagValue, data.bagVoxels = 100, 5
 	check(Rules.sell(data, Economy, bonus) == 101, "toy bonus raises the sale")
-	local bad = Rules.sanitize({ coins = -5, tier = 99, upgrades = { claw = "x", bag = 500 }, pad = { id = 3 } }, Economy)
-	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == #Economy.Upgrades.bag.cost and bad.pad == nil, "sanitize")
+	local bad = Rules.sanitize({ coins = -5, tier = 99, upgrades = { buyer = "x", bag = 500 }, pad = { id = 3 } }, Economy)
+	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.buyer == 0 and bad.upgrades.bag == #Economy.Upgrades.bag.cost and bad.pad == nil, "sanitize")
 end
 
 -- settings ------------------------------------------------------------------

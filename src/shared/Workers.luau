@@ -276,6 +276,7 @@ function Workers.equip(data: any, uid: any): boolean
 	end
 	record.job = record.job or kinds[record.kind].favorite
 	table.insert(data.crew, uid)
+	data.crewOff = false
 	return true
 end
 
@@ -288,6 +289,7 @@ function Workers.unequip(data: any, uid: any): boolean
 	end
 	table.remove(data.crew, at)
 	record.job, record.weapon = nil, nil
+	data.crewOff = #data.crew == 0
 	return true
 end
 
@@ -314,6 +316,18 @@ function Workers.equipBest(data: any): boolean
 		changed = Workers.equip(data, all[i].id) or changed
 	end
 	return changed
+end
+
+-- Puts the best of the bench to work while a station stands empty, at most `most` of them: a new station
+-- never waits for a visit to WORKERS. Returns who started.
+function Workers.fillStations(data: any, most: number?): { Record }
+	local out = {}
+	for _, entry in Workers.sorted(data) do
+		if #out < (most or Workers.Slots) and Workers.equip(data, entry.id) then
+			table.insert(out, entry.worker)
+		end
+	end
+	return out
 end
 
 -- coins ---------------------------------------------------------------------------------------

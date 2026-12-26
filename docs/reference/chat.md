@@ -8,7 +8,7 @@
 - **Open:** the pressed button grows into the head of its page and pushes the one right of it along. One outline runs round head and page (`shell`). See-through pieces never overlap: they would show darker there.
 - **CHAT** has everything, newest at the bottom, with the text box under it. **NEWS** has only what the arcade says.
 - **Keys:** `/` opens CHAT ready to type, N opens or shuts NEWS. Each shows on its button.
-- **Playing:** a new line shows under the buttons and fades after 7 seconds. Numbers on the buttons count what came since. Pointing at the lines brings them back without opening.
+- **Playing:** a new line shows under the buttons and fades after 7 seconds. Numbers on the buttons count what came since. Pointing at the lines brings them back without opening. On a phone the arcade's bands never float (there is no room clear of the toy): they wait on NEWS, and only players' lines show.
 - **The menu tray** slides down, smaller, under the open page (`chat.tuck`). On a phone the page takes the place of the tray and guide card, and ends above the on-screen keyboard.
 - **A player's line** is plain: labels from `PlayerTag` (OWNER, rebirth), name in its color, words. The same words again within a minute become one line with "x3". "@name" for you is marked gold, a private message pink.
 - **The arcade's lines** are bands in the look of the SHOP's section ribbons. A new kind is a row in `ChatNews.Kinds`; one with a `title` is tall and counts on NEWS. Pop-ups everybody gets are kept too (`FromPopups`). A tip comes every 7 minutes, only when nobody has talked for one.

@@ -29,9 +29,10 @@ for _, entry in Pictures.list() do
 	groupsOf[entry.image] = entry.groups
 end
 do
-	-- numbers that are not pictures: fonts, sounds, songs, 3D models (the server fetches those), and what is sold for Robux
+	-- not for the preloader: fonts, sounds, songs, 3D models (the server fetches those), skies (Lighting loads the
+	-- one in use, and the other would only cost memory), and what is sold for Robux
 	local other = {}
-	for _, name in { "SoundIds", "SongIds", "ModelIds" } do
+	for _, name in { "SoundIds", "SongIds", "ModelIds", "SkyIds" } do
 		for _, id in load(name) do
 			other[tostring(id)] = true
 		end
@@ -47,6 +48,11 @@ do
 	end
 	for _, id in load("WorkerLooks").assets() do -- catalog clothes, which Roblox loads with the avatar
 		other[tostring(id)] = true
+	end
+	for _, character in load("Cast").List do -- and the characters' clothes, the same way
+		for _, look in { character.look, character.snow } do
+			other[tostring(look.shirt)], other[tostring(look.pants)] = true, true
+		end
 	end
 	for _, folder in { shared, client, server } do
 		for _, script in folder:GetDescendants() do

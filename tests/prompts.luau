@@ -201,6 +201,11 @@ do
 	local point = camera:WorldToViewportPoint(stand.Position + view.StudsOffsetWorldSpace)
 	local bottom = point.Y + view.Card.Position.Y.Offset + view.Card.Size.Y.Offset / 2 * view.Card.UIScale.Scale
 	check(bottom <= floor, `the card ends at {bottom}, the guide card starts at {floor}`)
+	-- the buttons at the screen's edge learn that the card is over them, and only then
+	local Prompts = Mock.require(client:FindFirstChild("Prompts"))
+	local middle = roblox.Vector2.new(point.X, bottom - 10)
+	check(Prompts.covers(middle - roblox.Vector2.one, middle + roblox.Vector2.one), "an open card does not say what it covers")
+	check(not Prompts.covers(roblox.Vector2.new(0, 389), roblox.Vector2.new(1, 390)), "a card says it covers the far corner")
 	service.PromptHidden:Fire(stand.ShopBuy)
 	rootPart.CFrame = CF.new(stand.Position + V.new(0, 500, 0))
 	Mock.step(0.8)
@@ -226,9 +231,89 @@ do
 		end
 		return found
 	end
-	rootPart.CFrame = CF.new(point.Position + V.new(0, 0, 5))
+	-- the sign from across the room: the card itself, folded up to its header
+	local out = point.Parent:GetAttribute("Origin"):VectorToWorldSpace(V.new(0, 0, 1))
+	Mock.workspace.CurrentCamera.CFrame = CF.lookAt(point.Position + out * 20 + V.new(0, 4, 0), point.Position)
+	local function sign(words: string?, tag: string?, stays: boolean?)
+		for _, prompt in { sell } do
+			prompt:SetAttribute("PromptSign", words)
+			prompt:SetAttribute("PromptSignTag", tag)
+			prompt:SetAttribute("PromptSignStays", stays)
+			prompt:SetAttribute("PromptNotice", if words then 48 else nil)
+		end
+	end
+	local function to(studs: number)
+		rootPart.CFrame = CF.new(point.Position + out * studs)
+		Mock.step(1)
+	end
+	sign("SELL INSTANTLY!", "7 LEFT", true)
+	to(44)
+	check(#cards() == 1 and cards()[1].Card.Visible and not cards()[1].Beacon.Visible, "a sign, not a beacon")
+	local folded = cards()[1].Card
+	local far = folded.Size
+	check(folded.Heading.Title.Text == "SELL INSTANTLY!" and not folded.Heading.Plate.Visible, "from afar only what it does")
+	check(not folded.Face.Visible and not folded.Face2.Visible and not folded.KeyCap.Visible and not folded.Tap1.Visible, "and no buttons")
+	-- shut, nothing of the card under the header shows, and the words are in the middle of the sign (Nate)
+	local band = folded.Window
+	local function centered(tall: number): boolean
+		return math.abs(folded.Heading.Position.Y.Offset + folded.Heading.Size.Y.Offset / 2 - tall / 2) <= 0.5
+	end
+	local function shut(): boolean
+		return not band.Rail.Visible and not band.Foot.Visible and band.Header.Size.Y.Offset == folded.Size.Y.Offset and centered(folded.Size.Y.Offset)
+	end
+	check(shut(), "the header fills the sign, with its words in the middle")
+	to(20)
+	check(shut(), "also with the plate beside them")
+	check(folded.Size.X.Offset > far.X.Offset and folded.Size.Y.Offset == far.Y.Offset and folded.Heading.Plate.Visible, "closer, how many are left")
+	service.PromptShown:Fire(sell, roblox.Enum.ProximityPromptInputType.Keyboard)
+	service.PromptShown:Fire(talk, roblox.Enum.ProximityPromptInputType.Keyboard)
+	local last, grew, railed = folded.Size.Y.Offset, true, true
+	for _ = 1, 40 do
+		Mock.step(1 / 60, 1 / 60)
+		grew = grew and folded.Size.Y.Offset >= last and folded.Visible
+		last = folded.Size.Y.Offset
+		railed = railed and (not band.Rail.Visible or (centered(band.Header.Size.Y.Offset) and last - band.Header.Size.Y.Offset >= 12))
+	end
+	check(railed and band.Rail.Visible and band.Header.Size.Y.Offset == 40, "the rail comes in over the card, never against the sign's edge")
+	check(grew and last > far.Y.Offset * 2 and cards()[1].Card == folded, "the same card unrolls, never away and back")
+	check(folded.Heading.Title.Text == "SELL INSTANTLY!" and folded.Face.Visible and folded.Face2.Visible and folded.KeyCap2.Visible, "its words stay over the buttons")
+	service.PromptHidden:Fire(talk)
+	service.PromptHidden:Fire(sell)
+	Mock.step(1)
+	check(folded.Size.Y.Offset == far.Y.Offset and not folded.Face.Visible, "and rolls up again")
+	check(shut(), "to the whole sign as before")
+	-- the last instant sale happens with the card open: it stays, as Penny's gold card, and closes as one
+	to(5)
+	service.PromptShown:Fire(sell, roblox.Enum.ProximityPromptInputType.Keyboard)
+	service.PromptShown:Fire(talk, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(1)
+	local green = cards()[1].Card
+	local lime = green.Heading.Title.Text
+	sign(nil, nil, nil)
+	for _ = 1, 30 do
+		Mock.step(1 / 60, 1 / 60)
+		check(#cards() == 1 and cards()[1].Card == green and green.Visible, "the card doesn't blink away")
+	end
+	check(lime == "SELL INSTANTLY!" and green.Heading.Title.Text == "PENNY", "and is Penny's again")
+	service.PromptHidden:Fire(talk)
+	service.PromptHidden:Fire(sell)
+	to(5)
+	service.PromptShown:Fire(sell, roblox.Enum.ProximityPromptInputType.Keyboard)
+	service.PromptShown:Fire(talk, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(1)
+	sign("SELL INSTANTLY!", nil, true) -- the pass is bought right at the stand
+	Mock.step(1)
+	check(#cards() == 1 and cards()[1].Card.Heading.Title.Text == "SELL INSTANTLY!" and cards()[1].Card.Face2.Visible, "bought at the stand, the open card is the new one")
+	sign(nil, nil, nil)
 	Mock.step(0.5)
-	check(#cards() == 1, "one beacon for the two")
+	service.PromptHidden:Fire(talk)
+	service.PromptHidden:Fire(sell)
+	-- without a sign: the small beacon, and none from across the room
+	to(5)
+	check(#cards() == 1 and cards()[1].Beacon.Visible and not cards()[1].Card.Visible, "a beacon again, not a sign")
+	to(44)
+	check(#cards() == 0, "nothing from afar")
+	to(5)
 	service.PromptShown:Fire(sell, roblox.Enum.ProximityPromptInputType.Keyboard)
 	service.PromptShown:Fire(talk, roblox.Enum.ProximityPromptInputType.Keyboard)
 	Mock.step(0.8)
@@ -368,10 +453,10 @@ end
 
 -- What draws over the world shows through walls and the goal trail's arrow. Only these may: the prompts,
 -- which hide their beacons themselves, the upgrade card, which is one of them and only opens within reach, the ring under the claw, which is there only during a claw game, and
--- the owner cards, which Nate wants in front of their Arcade's pillars and sign: they are put away wherever a wall stands between (tests/owner_boards).
+-- the owner cards, which Nate wants in front of their Arcade's pillars and sign: they are put away wherever a wall stands between (tests/owner_boards). And the new player's tapping hand, far off behind every other billboard (tests/pointers).
 do
 	local fs = require("@lune/fs")
-	local allowed = { ["Prompts.luau"] = true, ["ClawGame.luau"] = true, ["UpgradeCard.luau"] = true, ["OwnerBoards.luau"] = true }
+	local allowed = { ["Prompts.luau"] = true, ["ClawGame.luau"] = true, ["UpgradeCard.luau"] = true, ["OwnerBoards.luau"] = true, ["TapHand.luau"] = true }
 	local function scan(folder: string)
 		for _, name in fs.readDir(folder) do
 			local path = folder .. "/" .. name

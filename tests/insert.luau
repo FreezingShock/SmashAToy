@@ -141,6 +141,15 @@ callOff("ClawGame")
 check(data.tickets == tickets and Plays.shown("claw") == "ticket", "called off on the way: the ticket floats at the machine again")
 cleared("called off")
 
+-- a new player's first play is never skipped (client/ClawGame)
+begin("claw", "play", 6)
+Mock.step(T.Skip)
+claw:press()
+check(games.ClawGame.phase() == "insert" and flying(), "a press on a first play skips nothing")
+callOff("ClawGame")
+cleared("first play")
+data.grabs = 1
+
 -- a press skips it, and does nothing else
 begin("claw", "play", 6)
 Mock.step(T.Skip)
@@ -222,5 +231,17 @@ Mock.require(client:FindFirstChild("Anim")).setReducedMotion(true)
 begin("drop", "dropPlay")
 check(games.DropGame.phase() == "chute" and not flying(), "with less motion the game starts right away")
 callOff("DropGame")
+
+-- a death destroys every gui in PlayerGui that resets on spawn, and the count's board must not be one
+do
+	local boards = 0
+	for _, gui in game.gui:GetChildren() do
+		if gui.Name == "PlaysLeft" then
+			boards += 1
+			check(gui.ResetOnSpawn == false, "the count stays through a death")
+		end
+	end
+	check(boards > 0, "a machine says how many plays are left")
+end
 
 Arcade.done("insert")

@@ -305,7 +305,7 @@ check(glow.Color == Looks.Goals.sell.main, "selling is green")
 check(asked and asked.colors == Looks.Goals.sell.colors, "whoever buys is lit in the colors of selling")
 
 -- loose parts are lit up as a pile, with nothing else lit
-tell({ bagVoxels = 5, bagValue = 5, loose = 9 })
+tell({ bagVoxels = 0, bagValue = 0, loose = 9 })
 Mock.step(0.5)
 check(not asked and pile, "loose parts glow stronger")
 tell({ bagVoxels = state.capacity, bagValue = 50, loose = 0 })
@@ -326,6 +326,50 @@ do
 	check(not GuideTrail.covers(middle - through * 10), "not what is in front")
 	check(not GuideTrail.covers(middle + through * 6 + V.new(14, 0, 0)), "nor what is beside it")
 	camera.CFrame = was
+end
+
+-- the sell stand's own sign shows from across the room on the very first walk: the big arrow stays, behind it
+do
+	local camera, home, was = Mock.workspace.CurrentCamera, game.rootPart.CFrame, Mock.workspace.CurrentCamera.CFrame
+	local point = game.find("SellPoint")
+	local out = point.Parent:GetAttribute("Origin"):VectorToWorldSpace(V.new(0, 0, 1))
+	local function arrow(): boolean
+		for _, d in trail().GoalArrow:GetChildren() do
+			if d.Position.Y < 1000 then
+				return true
+			end
+		end
+		return false
+	end
+	local function sign(): boolean
+		for _, d in game.player.PlayerGui:GetDescendants() do
+			if d.Name == "Title" and d.ClassName == "TextLabel" and d.Text == "SELL INSTANTLY!" then
+				return true
+			end
+		end
+		return false
+	end
+	local function from(studs: number)
+		game.rootPart.CFrame = roblox.CFrame.new(point.Position + out * studs)
+		camera.CFrame = roblox.CFrame.lookAt(point.Position + out * (studs + 12) + V.new(0, 6, 0), point.Position)
+		Mock.step(1.5)
+	end
+	from(60)
+	check(arrow() and not sign(), "from far off the arrow says where")
+	for _, studs in { 40, 30, 20, 14 } do
+		from(studs)
+		check(sign(), `the sign shows from {studs} studs`)
+		check(arrow(), `and the arrow stays behind it from {studs}`)
+		check(trail():FindFirstChild("GoalGlow").Position.Y < 1000, "the light on the goal stays")
+		for _ = 1, 30 do
+			Mock.step(1 / 30, 1 / 30)
+			check(sign() and arrow(), "neither flickers")
+		end
+	end
+	from(60)
+	check(arrow() and not sign(), "and the sign goes as it came")
+	game.rootPart.CFrame, camera.CFrame = home, was
+	Mock.step(1)
 end
 
 -- the big arrow keeps off the SMASH ZONE sign, from wherever a player looks at the pad
@@ -433,6 +477,7 @@ check(trail(), "and returns after it")
 -- drawn, at any moment of the march and from any distance: its prompt has to work from there.
 do
 	local Guide = module(Arcade.client, "Guide")
+	local SellArea = module(Arcade.client, "SellArea")
 	local root = game.character.HumanoidRootPart
 	local set = Guide.setGoal
 	Guide.setGoal = function() end -- the walk below says where to
@@ -443,18 +488,32 @@ do
 		for _, away in { 24, 18, 14, 12, 11, 10, 9, 8, 7, 6 } do
 			root.CFrame = roblox.CFrame.new(V.new(spot.X, 3, spot.Z) + way * away)
 			Mock.step(0.8)
-			local farthest = 0
+			local farthest, closest, short = 0, math.huge, 0
 			for _ = 1, 14 do -- longer than one arrow takes to reach the next one's place
 				Mock.step(0.05)
-				local nearest = math.huge
+				local nearest, edge = math.huge, math.huge
 				for _, d in trail():GetChildren() do
 					if d.Name == "TrailVoxel" and d.Size.X > Looks.CUBE * 0.95 and d.Position.Y < 100 then
 						nearest = math.min(nearest, (V.new(d.Position.X, 3, d.Position.Z) - spot).Magnitude)
+						edge = math.min(edge, SellArea.gap(d.Position))
+					end
+					if d.Name == "TrailVoxel" and d.Position.Y < 100 then
+						for _, x in { -0.5, 0.5 } do
+							for _, z in { -0.5, 0.5 } do
+								closest = math.min(closest, SellArea.gap(d.CFrame * (d.Size * V.new(x, 0, z))))
+							end
+						end
 					end
 				end
-				farthest = math.max(farthest, nearest)
+				farthest, short = math.max(farthest, nearest), math.max(short, edge)
 			end
-			check(farthest <= range - 3, `{name}, from {away} studs: the last full arrow is {farthest} studs from a prompt that reaches {range}`)
+			if name == "claw" then
+				check(farthest <= range - 3, `{name}, from {away} studs: the last full arrow is {farthest} studs from a prompt that reaches {range}`)
+			else -- the glowing area is out, and sells at its gold edge
+				check(closest > 0, `{name}, from {away} studs: an arrow lies on the sell area`)
+				-- a player a step from the edge has the area itself before them
+				check(short < 3 and farthest < range or SellArea.gap(root.Position) < 4, `{name}, from {away} studs: the last full arrow is {short} studs from the gold edge`)
+			end
 		end
 	end
 	Guide.setGoal = set

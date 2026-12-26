@@ -33,7 +33,7 @@ local function keeps(): { Keep }
 		{ x = TREE.x, z = TREE.z, w = 11.4, d = 11.4, bank = 1.4 },
 		{ x = SMASH.x, z = SMASH.z, w = 11.6, d = 11.6, round = true, bank = 0.9 },
 		{ x = 132, z = 0, w = 16.5, d = 11.5, round = true, bank = 1.4 }, -- the pond
-		{ x = -18.4, z = 17.6, w = 5.4, d = 5.4 }, { x = -12, z = 12, w = 2.4, d = 2.4 }, -- Rusty's cart, Pip
+		{ x = -18.4, z = 17.6, w = 5.4, d = 5.4 }, { x = -14.6, z = 13.8, w = 4.8, d = 4.8 }, { x = -20.5, z = 9, w = 2.4, d = 2.4 }, -- Rusty's cart, its sell area, Pip
 		{ x = 172, z = 9, w = 2.4, d = 2.4 }, { x = -164, z = 3, w = 2.4, d = 2.4 }, -- Nova, Gus
 		{ x = -MAX_X, z = 0, w = 9, d = 9 }, -- the way in from the doors
 	}

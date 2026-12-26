@@ -81,7 +81,9 @@ function RewardsWindow.shownBy(s: any): string
 	if not r then
 		return ""
 	end
-	local parts = { r.ready, r.daily and r.daily.ready, r.daily and r.daily.opened, r.brought, s.store.member, s.tier }
+	local daily = r.daily or {}
+	-- as words at once: a missing one would leave a hole the sort trips over
+	local parts = { `{r.ready}`, `{daily.ready}`, `{daily.opened}`, `{r.brought}`, `{s.store.member}`, `{s.tier}` } :: { any }
 	for id in r.claimed do
 		table.insert(parts, id)
 	end
@@ -153,11 +155,11 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 
 	-- the page buttons ------------------------------------------------------------------------------------
 	local tabs: { [string]: Ui.Button } = {}
-	local tabWide, tabGap = if compact then 78 else 94, if compact then 5 else 7
+	local tabWide, tabGap = if compact then 75 else 88, if compact then 5 else 7 -- narrow enough to stay off the coin count
 	local timedBadge: (string?) -> ()
 	local dailyBadge: (string?) -> ()
 	for i, info in PAGES do
-		local button = Ui.button({ parent = header, face = "grey", text = info.text, glow = false, size = UDim2.fromOffset(tabWide, if compact then 44 else 52),
+		local button = Ui.button({ parent = header, face = "grey", text = info.text, glow = false, sound = "tab", size = UDim2.fromOffset(tabWide, if compact then 44 else 52),
 			position = UDim2.fromOffset((if compact then 208 else 366) + (i - 1) * (tabWide + tabGap), if compact then 2 else 4), textSize = if compact then 16 else 21 }, function()
 			if info.id == "daily" then
 				actions.open("daily")
@@ -490,7 +492,9 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 			{ id = "Tickets", icon = "ticket", title = if compact then "Fast Tickets" else "Faster Tickets", color = C.pink, big = `x{math.floor(slow / fast * 10 + 0.5) / 10}`, tag = on,
 				note = `A claw ticket every {Rich.paint(RewardParts.clock(fast), C.green)} of play, not every {Rich.paint(RewardParts.clock(slow), C.gold)}.` },
 			{ id = "Shop", icon = "deal", title = if compact then "Shop Prices" else "Lower Shop Prices", color = C.gold, big = "-10%", tag = if Store.Open then { tag = "premium", text = "Roblox Plus", theme = "premium" } else later,
-				note = `With {Rich.paint("Roblox Plus", C.blue)}, Roblox takes {Rich.paint("10% off", C.green)} the whole Robux shop, and {Rich.paint("20%", C.green)} from the third month.` },
+				note = if compact
+					then `{Rich.paint("10% off", C.green)} everything with {Rich.paint("Roblox Plus", C.blue)}, {Rich.paint("20%", C.green)} from month 3.`
+					else `With {Rich.paint("Roblox Plus", C.blue)}, Roblox takes {Rich.paint("10% off", C.green)} the whole Robux shop, and {Rich.paint("20%", C.green)} from the third month.` },
 			{ id = "Label", icon = "gem", title = if compact then "Your Label" else "Premium Label", color = COLORS.premium, tag = on,
 				note = "By your name: over your head, in the player list and on your card." },
 			{ id = "Soon", icon = "gift", title = if compact then "Coming Soon" else "More to Come", color = Theme.Faces.violet[1], tag = { tag = "soon", text = "Coming soon" },

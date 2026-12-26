@@ -599,8 +599,7 @@ local function fire(g: any)
 	local out = g.origin * g.tip
 	Particles.play("explosion", out, { color = C.orange, accent = C.gold, scale = 0.14 })
 	Particles.play("muzzle", out, { color = C.text, scale = 0.7 })
-	Fx.play("fist_slam", 1.25 - shot.power * 0.3)
-	Fx.play("arrow_fly", 0.9 + shot.power * 0.3)
+	Fx.play("cannon_fire", 1.15 - shot.power * 0.3) -- a harder shot is deeper
 	g.shot.part.CFrame = CFrame.new(out)
 	g.shot.part.Transparency, g.shot.trail.Enabled = 0, true
 end
@@ -624,7 +623,7 @@ local function stepFlight(g: any)
 		g.bumped = true
 		CannonHud.floater("BONK!", C.red, g.origin * at)
 		Particles.play("brace", g.origin * at, { color = C.red, scale = 0.7 })
-		Fx.play("claw_touch", 1.4)
+		Fx.play("cannon_bonk")
 		g.shake = 0.3
 	end
 	if t >= flight.seconds then
@@ -633,6 +632,8 @@ local function stepFlight(g: any)
 end
 
 -- input -------------------------------------------------------------------------------------------------
+
+local NOTCH = math.rad(2.5) -- the barrel clicks each time it has turned this far
 
 -- where the barrel should point for a place on the screen, in pixels: the spot on the slope of toys under it
 local function aimAt(g: any, at: Vector2)
@@ -783,12 +784,19 @@ local function stepAim(g: any, dt: number)
 		g.mouse = g.mouse or mouse
 	end
 	g.yaw = Motion.lerp(g.yaw, g.target, Motion.follow(18, dt))
+	local notch = math.floor(g.yaw / NOTCH + 0.5)
+	if notch ~= g.notch then
+		if g.notch then
+			Fx.play("cannon_turn", 0.95 + math.random() * 0.1)
+		end
+		g.notch = notch
+	end
 	if g.held then
 		local power = Cannon.power(g.rules, now() - g.held)
 		local tick = math.floor(power * 8)
 		if tick ~= g.tick then
 			g.tick = tick
-			Fx.play("claw_motor", 0.8 + power * 0.9)
+			Fx.play("cannon_charge", 0.8 + power * 0.9)
 		end
 		g.power = power
 	end

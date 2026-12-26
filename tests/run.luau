@@ -90,8 +90,8 @@ Mock.step(0.3)
 check(findButton("^ GEAR"), "the upgrades sign opens UPGRADES on the gear")
 buttonNamed("^ BUY 1 LEVEL ").Activated:Fire()
 Mock.step(0.3)
-check(coins() == earned - Economy.Upgrades.claw.cost[1], "claw upgrade charged")
-check(string.find(texts(), "LV 1/15", 1, true), "the open window redraws after buying")
+check(coins() == earned - Economy.Upgrades.bag.cost[1], "bag upgrade charged")
+check(string.find(texts(), "LV 1/16", 1, true), "the open window redraws after buying")
 buttonNamed("WEAPONS").Activated:Fire()
 click("Card_nuke")
 check(string.find(texts(), "Need ", 1, true), "a tool you cannot afford says how much more you need")
@@ -145,7 +145,7 @@ click("SettingsButton")
 check(not findButton("TITLE SCREEN"), "the gear closes settings again")
 click("SettingsButton")
 check(shadowed(), "shadows and glow are on by default")
-for _, pick in { "sound_50%", "shake_OFF", "particles_OFF", "calm_ON", "shadows_OFF", "glow_OFF", "guide_OFF" } do
+for _, pick in { "sound_75%", "shake_OFF", "particles_OFF", "calm_ON", "shadows_OFF", "glow_OFF", "guide_OFF" } do
 	Mock.step(0.1)
 	click("Choice_" .. pick)
 end
@@ -157,18 +157,20 @@ buttonNamed("TITLE SCREEN").Activated:Fire()
 check(findButton("^ PLAY$") and findButton("^ SETTINGS$"), "settings leads back to the title screen")
 buttonNamed("SHOP").Activated:Fire()
 check(findButton("BUNDLES") and not findButton("^ GEAR"), "SHOP on the title screen opens the Robux shop alone")
-buttonNamed("^ X$").Activated:Fire()
-Mock.step(0.5)
-click("Title_upgrades")
-check(findButton("^ GEAR") and not findButton("BUNDLES"), "UPGRADES on the title screen opens the coin menu alone")
-buttonNamed("^ X$").Activated:Fire()
+-- the window's own X: a deal card put away under the title has one too
+for _, d in game.gui:FindFirstChild("Windows", true):GetDescendants() do
+	if d.ClassName == "TextButton" and d.Interactable ~= false and string.find(game.words(d), "^ X$") then
+		d.Activated:Fire()
+		break
+	end
+end
 Mock.step(0.5)
 buttonNamed("^ PLAY$").Activated:Fire()
 Mock.step(0.5)
 goTo(V.new(0, 3, 0))
 buttonNamed("ODDS").Activated:Fire()
 Mock.step(0.3) -- what a section writes itself comes a frame at a time
-check(string.find(texts(), "Lucky Play after", 1, true), "ODDS counts to the Lucky Play")
+check(string.find(texts(), "LUCKY PLAY AFTER", 1, true), "ODDS counts to the Lucky Play")
 table.clear(last)
 buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
@@ -204,10 +206,8 @@ do
 	Mock.step(0.5)
 	check(coins() == before, "an unearned reward pays nothing")
 
-	click("SettingsButton")
-	buttonNamed("TITLE SCREEN").Activated:Fire()
-	click("Title_book")
-	check(findButton("MACHINES"), "BOOK on the title screen opens the book")
+	click("Side_book")
+	check(findButton("MACHINES"), "BOOK on the tray opens the book")
 	check(string.find(texts(), "COMMON", 1, true) and string.find(texts(), "DIVINE", 1, true), "every rarity is on one page")
 	click("Set_toys:Divine")
 	check(string.find(texts(), "0/8", 1, true), "a side button goes to its rarity")
@@ -220,8 +220,6 @@ do
 	buttonNamed("^ X$").Activated:Fire()
 	Mock.step(0.4)
 	check(not findButton("MACHINES"), "the book closes")
-	click("Title_play")
-	Mock.step(0.5)
 end
 
 -- swinging from across the map does nothing
@@ -258,7 +256,7 @@ check(save.version == Rules.VERSION and save.won, "the save is versioned")
 check(save and save.pad and save.pad.removed > 0, "half-smashed toy is saved")
 check(save.bagVoxels > 0, "loose parts are banked on leaving")
 check(save.tools.nuke and save.tools.bat, "unlocked tools are saved")
-check(save.settings.sound == 0.5 and save.settings.shake == 0 and save.settings.guide == 0, "settings are saved")
+check(save.settings.sound == 0.75 and save.settings.shake == 0 and save.settings.guide == 0, "settings are saved")
 check(save.seen.claw_machine and save.seen.claw_common_1, "machines found are saved")
 check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot is freed")
 players.PlayerAdded:Fire(player)
@@ -269,7 +267,7 @@ toServer:FireServer("setting", { id = "sound", value = 40 })
 Mock.step(0.3)
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
-check(saves.record(42).Data.settings.sound == 0.5, "a value the menu never offers is refused")
+check(saves.record(42).Data.settings.sound == 0.75, "a value the menu never offers is refused")
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 

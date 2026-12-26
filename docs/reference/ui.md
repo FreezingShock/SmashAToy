@@ -16,7 +16,7 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | Label | `Tag.new(parent, spec, textSize)` | pixel tag for every rarity, trait, size, bonus, name and badge; see [Labels](#labels) |
 | One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, the next step |
 | Small news | `Hud.toast(message, tone, { kind = ... })` | a prize ticket; see [Pop-ups](hud.md#pop-ups) |
-| Limit | `Ring.new(parent, size, color)` returns `root` and `set(share)` | a ring of blocks that empties clockwise: what is left of a whole. Boost badges (`Boosts.luau`); use it for cooldowns and caps |
+| Limit | `Ring.new(parent, size, color)` returns `root` and `set(share)` | a ring of blocks that empties clockwise: what is left of a whole. The claw's clock (`ClawHud.luau`); use it for cooldowns and caps |
 | "To continue" | `ContinuePanel.new(parent, compact, color, note?)` | `RevealCards` gives it to every machine |
 | Big moment | `Hud.banner({ kind = ... })` | a marquee with bulbs; see [Pop-ups](hud.md#pop-ups) |
 | Badge behind an icon | `Ticket.seal(parent, face, size, Badges.of({ ... }))` | the shape says what it is; see [Badges](hud.md#badges) |
@@ -59,7 +59,7 @@ Hover cards: [tooltips](tooltips.md).
 
 ## Title screen
 
-`Menu.luau`: logo, PLAY, the STORE and MY STUFF shelves, the title's own pages (`PAGES`). All but PLAY open over the title (gamepad B backs out). PLAY flies the camera into the character. A newcomer gets PLAY and SETTINGS only. `Panorama.luau` tours `src/shared/Tour.luau`.
+`Menu.luau`: logo, a very big PLAY, SHOP and REWARDS (`MAIN`), then small violet tiles for the title's own pages (`PAGES`). UPGRADES, ODDS, ITEMS and BOOK are on the play screen's tray only. All but PLAY open over the title (gamepad B backs out). PLAY flies the camera into the character. A newcomer gets the logo, PLAY with a tapping hand and a SETTINGS gear. `Panorama.luau` tours `src/shared/Tour.luau`.
 
 ## Fonts
 

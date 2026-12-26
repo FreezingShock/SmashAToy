@@ -25,6 +25,15 @@ local SoundIds = load("SoundIds")
 
 -- the list ---------------------------------------------------------------------------
 local files, ids = {}, {}
+-- takes off a sound's polished files, P1 and up; true when it has any
+local function polished(id: string): boolean
+	local take = 1
+	while files[`{id}_P{take}.ogg`] do
+		files[`{id}_P{take}.ogg`] = nil
+		take += 1
+	end
+	return take > 1
+end
 for _, file in fs.readDir(`{root}/art/sounds`) do
 	files[file] = true
 end
@@ -33,9 +42,10 @@ for _, group in Sounds.Groups do
 	for _, sound in group.list do
 		check(not ids[sound.id], `{sound.id} is listed twice`)
 		ids[sound.id] = true
+		local new = polished(sound.id) and not Sounds.Picks[sound.id] -- made after the four styles
 		for _, version in Sounds.Styles do
 			local file = `{sound.id}_{version}.ogg`
-			check(files[file], `no file {file}: run tools/sounds/make.py`)
+			check(files[file] or new, `no file {file}: run tools/sounds/make.py, or polish.py for a new sound`)
 			files[file] = nil
 		end
 		for _, layer in sound.old do
@@ -48,6 +58,7 @@ for _, sound in Sounds.Trip do
 	ids[sound.id] = true
 	check(files[sound.id .. "_C.ogg"] and Sounds.Picks[sound.id] == "C", `no file for {sound.id}: run tools/music/rebirth.py`)
 	files[sound.id .. "_C.ogg"] = nil
+	polished(sound.id)
 end
 for file in files do
 	check(not string.find(file, "%.ogg$"), `{file} belongs to no sound`)
@@ -56,7 +67,7 @@ for id, version in Sounds.Picks do
 	check(Sounds.valid(id, version), `Picks: {id} = {version}`)
 end
 for name in SoundIds do
-	local id, version = string.match(name, "^(.+)_(%u)$")
+	local id, version = string.match(name, "^(.+)_(%u%d*)$")
 	check(Sounds.valid(id, version), `SoundIds: {name} is no version of a sound`)
 end
 
@@ -88,10 +99,55 @@ for name, kind in Notices.Kinds do
 end
 for _, tool in load("Tools").List do
 	used["hit_" .. tool.id] = true
+	if ids[tool.id .. "_loop"] then -- a motor: Fx.hold(tool.id)
+		used[tool.id .. "_start"], used[tool.id .. "_loop"], used[tool.id .. "_stop"] = true, true, true
+	end
+end
+for _, material in { "metal", "glass", "rubber" } do -- ToyStyle.breaks
+	used["break_" .. material] = true
+end
+for _, group in Sounds.Groups do
+	for _, sound in group.list do
+		local stand = sound.stand
+		check(not stand or #sound.old == 0 and ids[stand[1]] and not Sounds.get(stand[1]).stand, `{sound.id}: its stand-in is no sound of its own`)
+	end
 end
 for id in ids do
 	check(used[id], `{id} is never played`)
 end
+
+-- many at once -----------------------------------------------------------------------
+local SoundMix = load("SoundMix")
+for id, name in SoundMix.Kinds do
+	check(ids[id] and SoundMix.Types[name], `SoundMix.Kinds: {id} = {name}`)
+end
+for id in SoundMix.Gaps do
+	check(ids[id], `SoundMix.Gaps: no sound {id}`)
+end
+local mix = SoundMix.new()
+local function row(id: string, every: number, seconds: number, from: number): { number }
+	local out = {}
+	for i = 0, math.floor(seconds / every) - 1 do
+		local loud = mix.ask(id, from + i * every, 0.3)
+		if loud then
+			table.insert(out, loud)
+		end
+	end
+	return out
+end
+local parts = row("pickup", 0.05, 2, 0)
+check(#parts >= 12 and #parts <= 20, `forty parts in two seconds make a run and not a rattle: {#parts} notes`)
+check(parts[1] == 1 and parts[#parts] < 0.7 and parts[#parts] >= 0.6, "and the run gets quieter as it goes")
+check(row("pickup", 1, 1, 10)[1] == 1, "after a rest a part is as loud as ever")
+check(#row("hit_hammer", 0.3, 6, 20) == 20, "the player's own blows are always heard")
+check(#row("swing", 0.55, 5.5, 30) == 5, "every other swing is heard")
+for i = 1, 6 do
+	check(mix.ask("claw_grab", 40 + i * 0.05, 0.5), "a machine's one-time sounds are never left out")
+end
+check((mix.ask("claw_open", 40.32, 0.5) or 0) < 1, "but play softer in a crowd")
+mix.ask("nuke_boom", 50, 3)
+check((mix.ask("pickup", 50.4, 0.3) or 0) <= 0.5 and mix.ask("hit_hammer", 50.4, 0.7) == 1, "a big moment hushes the small ones and not the blows")
+check(mix.ask("pickup", 52, 0.3) == 1, "for a second")
 
 table.clear(Sounds.Picks) -- the rest starts from nothing picked
 table.clear(SoundIds) -- and nothing uploaded, so the files' names show which one plays
@@ -138,6 +194,79 @@ check(not Fx.ready("core") and string.find(list[1].id, "electronicping"), "a fil
 Mock.noSounds = false
 Mock.game:GetService("SoundService"):FindFirstChild("core_D.ogg").IsLoaded = true -- found after all
 check(Sounds.address("core", "A", false) == nil, "live servers never look for a file on the player's computer")
+
+-- a sound that replaced another one's: that one is heard until the new file is there, and counts as the new sound
+Fx.pick("claw_touch", "C")
+Mock.step(2)
+list = heard(function()
+	Fx.play("cannon_bonk")
+	Fx.play("cannon_bonk")
+end)
+check(#list == 1 and string.find(list[1].id, "claw_touch_C") and math.abs(list[1].speed - 1.4) < 1e-6, "until a new sound is uploaded its stand-in plays, once")
+SoundIds.cannon_bonk_P1 = 990
+Fx.init()
+Mock.step(2)
+list = heard(function()
+	Fx.play("cannon_bonk")
+end)
+check(#list == 1 and string.find(list[1].id, "990") and list[1].speed == 1, "and then the new one, at its own pitch")
+
+-- what a hit broke off
+local ToyStyle = load("ToyStyle")
+local toy = { palette = { { color = { 1, 2, 3 }, kind = "Plastic" }, { color = { 1, 2, 3 }, kind = "Metal" }, { color = { 1, 2, 3 }, kind = "Glass" } }, grid = { 9, 9, 9 } }
+local function off(...: number): string?
+	local voxels = {}
+	for i, p in { ... } do
+		table.insert(voxels, { x = i, y = 1, z = 1, p = p })
+	end
+	return ToyStyle.breaks(toy, voxels)
+end
+check(off(1, 1, 1, 1, 1, 2) == nil and off(1, 1, 2, 2) == "metal" and off(3, 3, 2) == "glass" and off() == nil, "a break sounds like metal or glass when a third of what came off is")
+
+-- polished takes: they take turns, louder than they are drawn, with no second copy under them
+for take = 1, 3 do
+	SoundIds[`fist_slam_P{take}`] = 900 + take
+end
+Fx.init()
+Mock.step(0.1)
+local turns = {}
+for _ = 1, 4 do
+	Mock.step(2)
+	for _, one in heard(function()
+		Fx.play("fist_slam")
+	end) do
+		table.insert(turns, one)
+	end
+end
+check(#turns == 4 and turns[1].id ~= turns[2].id and turns[2].id ~= turns[3].id and turns[1].id == turns[4].id, "three takes go round, one sound each")
+check(math.abs(turns[1].volume - Sounds.get("fist_slam").volume * Sounds.Lift * 0.5) < 1e-6, "at the default volume, 50%")
+table.clear(SoundIds)
+
+-- a held sound
+check(Fx.hold("fist_slam") == nil, "nothing to hold while there is no loop")
+local testLoop = { id = "test_loop", name = "", about = "", old = {}, volume = 0.5 }
+table.insert(Sounds.Groups[1].list, testLoop)
+local get = Sounds.get
+Sounds.get = function(id: string)
+	return if id == "test_loop" then testLoop else get(id)
+end
+SoundIds.test_loop_P1 = 950
+Fx.init()
+Mock.step(0.1)
+local SoundService = Mock.game:GetService("SoundService")
+local held = Fx.hold("test")
+local loop = SoundService:FindFirstChild("test_held")
+check(held and loop and loop.Looped, "a loop goes round while it is held")
+held.set(1.3, 0.5)
+Mock.step(0.2)
+check(loop.PlaybackSpeed == 1.3 and math.abs(loop.Volume - 0.5 * Sounds.Lift * 0.5 * 0.5) < 1e-6, "its pitch and loudness follow")
+held.stop()
+held.stop()
+Mock.step(0.3)
+check(not SoundService:FindFirstChild("test_held"), "and it is gone when it is let go")
+SoundIds.test_loop_P1 = nil
+Sounds.get = get
+table.remove(Sounds.Groups[1].list)
 
 -- a blow on a toy: the weapon, then the toy breaking under it when a real chunk comes off
 local hammer = load("Tools").get("hammer")

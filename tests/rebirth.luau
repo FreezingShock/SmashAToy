@@ -76,7 +76,7 @@ local function rich()
 	data.tier, data.clawStage, data.run, data.earned = 7, 3, GOAL, GOAL * 2
 	data.coins, data.bagValue, data.bagVoxels, data.bag = 5000, 10, 10, 2
 	data.bagCores.Divine = 1
-	data.upgrades.bag, data.upgrades.claw = 4, 3
+	data.upgrades.bag, data.upgrades.core = 4, 3
 	Rules.addTool(data, "bat")
 	data.toolLevels.bat, data.toolLevels.hammer = 9, 8
 	data.workers.w1 = { kind = "stocker", name = "Kit", level = 4, stars = 3, look = 1, weapon = "bat", job = "claw" }
@@ -104,7 +104,7 @@ do
 	check(data.tier == 1 and data.clawStage == 1, "the machine goes")
 	check(data.dropTier == 1 and data.dropStage == 1 and data.cannonTier == 0 and data.cannonStage == 0, "so do the other two, or they would be better than the claw")
 	check(data.capsules == 9 and data.fuses == 8, "their capsules and fuses stay")
-	check(data.upgrades.bag == 0 and data.upgrades.claw == 0 and data.bag == 0, "gear goes")
+	check(data.upgrades.bag == 0 and data.upgrades.core == 0 and data.bag == 0, "gear goes")
 	check(data.upgrades.magnet == Rules.newData().upgrades.magnet, "back to what a new player has")
 	check(not data.tools.bat and Rules.toolLevel(data, "hammer") == (Economy.Start.weapons.hammer or 0), "weapons go")
 	check(data.workers.w1.level == 1 and data.workers.w1.stars == 3 and data.crew[1] == "w1", "workers stay, at level 1")

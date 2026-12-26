@@ -22,15 +22,23 @@ node tools/ui-preview/render.mjs /tmp/ui.json /tmp/ui [screen,screen]
 
 Name the screens you changed: drawing all of them is slow. Useful ones: `hud-busy`, `hud-tablet`, `hud-page2`, `shop-deals`. Look at desktop and phone, and a tablet for anything on the play screen.
 
+- **Any screen size:** `SIZE=640,360,touch lune run tools/ui-preview/dump /tmp/s.json`, then `node tools/ui-preview/check.mjs /tmp/s.json /tmp/s` draws the play screen and every window at that size (`WINDOWS=items,shop` for some, `BIG=1` for the longest names and largest numbers) and lists what spills, hangs off, is under 9 pixels or too small to tap. Worth running: `640,360`, `667,375`, `734,372` (a notch) and `932,430` with `touch`; `1024,768,touch`; `1366,768`; `1920,1080`; `2560,1080`.
 - **Cards over loose pieces:** `lune run tools/ui-preview/tags /tmp/tags.json`, then `render.mjs`: every rarity, piles, a Core, a full bag, far and phone sizes.
 - **Health bar arriving and leaving:** `lune run tools/ui-preview/healthbar /tmp/hb.json [phone]`, then `popups.mjs`.
 - **Player list, card and name plates:** `lune run tools/ui-preview/players <out>` with six players, then `world.mjs` on its `world.json` for the backgrounds and `render.mjs` on its `ui.json`.
+- **A new player's first two rounds, step by step:** `lune run tools/ui-preview/first_round <out> [phone]`, then `world.mjs` on each `*.world.json` and `render.mjs` on `ui.json` with those behind.
 - **The claw's toy card, all 15 rarities:** `lune run tools/ui-preview/cards /tmp/cards.json [phone] [calm] [still]`, then `popups.mjs`.
 - **Owner cards at the doors:** `lune run tools/ui-preview/owner_boards <out> [phone] [film] [pictures=<folder of name.png, as a path from here>]`, then `world.mjs` on its `world.json` and `render.mjs` on its `ui.json` with that folder behind (`film`: `popups.mjs` on `screen.json` over the picture).
 - **Admin panel:** `lune run tools/ui-preview/admin /tmp/ui.json`, then `render.mjs`: every tab, the picker, a question; desktop and phone.
 - **Chat:** `lune run tools/ui-preview/chat /tmp/chat.json`, then `render.mjs`: playing, closed, CHAT, NEWS, typing; desktop, tablet, phone, and with voice chat's buttons.
+- `lune run tools/ui-preview/popdeals <out folder>` draws and films the pop-up deals.
+- `lune run tools/ui-preview/shop_plan <out.json>` draws the shop, item pages, USE buttons (`burger_frog plus`: Roblox Plus).
+- **The glowing sell area:** `lune run tools/ui-preview/sell_area <out>`, then `world.mjs <out>/<name>.json <out>/<name>` for `on`, `off` and `stage2` to `stage5`. `Write.beams` in a world.json draws plain Beams.
+- **The sell stand's sign:** `lune run tools/ui-preview/sell_sign <out> [phone]`, `world.mjs` on its `world.json`, then `render.mjs <out>/ui.json <out>/ui "" <out> 1`: far, closer, unrolling, open, the pass offer, plain.
 - **Prompt motion:** `lune run tools/ui-preview/prompt_styles /tmp/p.json`, then `popups.mjs`: a computer's and a phone's, side by side.
 - **Pop-ups:** `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
+- **Leveling workers up in the Arcade:** `lune run tools/ui-preview/worker_signs /tmp/ws [phone]`, `world.mjs` on its `world.json`, then `render.mjs <out>/ui.json <out>/ui "" <out> 1`: far, closer, the card, a walking worker's tag.
+- **One still of every pop-up:** `lune run tools/ui-preview/popup_sheet /tmp/sh.json [phone]`, then `popups.mjs` with the shot names (`t-found`, `b-sold`, ...).
 - **Worker news flying to the HUD:** `lune run tools/ui-preview/worker_news /tmp/wn.json [phone]`, then `popups.mjs`.
 - **A sale:** `lune run tools/ui-preview/sale /tmp/s [small|huge] [phone]`, `trail.mjs /tmp/s`, then `popups.mjs /tmp/s/screen.json /tmp/s/ui "" /tmp/s/trail.mp4`.
 - **Badges:** `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
@@ -173,6 +181,8 @@ Toys: `art/source/sheet.py`, or `python art/source/sheet_high.py toys_high2 <ren
 
 ## Lessons
 
+- `KeyCap` is never under 34 px, whatever size you ask: place what follows it from `cap.root.Size`.
+- The line of help (`Controls.hint`) fills the bottom 50 px on a phone, 78 on a computer: draw no words there, and look for it in films.
 - `render.mjs` opens every screen at once and can run out of memory: pass names.
 - A tablet preview needs `TouchEnabled` set on the mock and a resize through the phone size.
 - Judge brightness only from a Studio photo.

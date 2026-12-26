@@ -20,6 +20,7 @@ local TEXT = {
 	quick_fuse = "Big tools recharge 70% faster. Yours forever.",
 	mega_magnet = "x5 pick-up range for toy parts. Yours forever.",
 	unlimited_bag = "A bag that never fills up. Yours forever.",
+	sell_instantly = "Walk up to your sell counter or Rusty's cart and your whole bag sells by itself. No button to press. Yours forever.",
 	confetti_smash = "Confetti on every toy you finish. Just for looks. Yours forever.",
 	rainbow_claw = "A claw that changes color as it moves. Just for looks. Yours forever.",
 	roll_anywhere = "Play your claw machine, Toy Drop, Toy Cannon and Worker Chute from anywhere. Each play still costs coins, a ticket, a capsule or a fuse. Yours forever.",

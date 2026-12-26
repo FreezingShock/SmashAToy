@@ -214,7 +214,7 @@ end
 
 local function ready(session: any, needsSave: boolean): boolean
 	if needsSave and not session.canSave then
-		host.toast(session.player, "Your progress can't be saved right now, so the shop is closed. Please rejoin.", "warn", { kind = "save" })
+		host.toast(session.player, "Saving failed, shop closed. Rejoin.", "warn", { kind = "save" })
 		return false
 	end
 	return true
@@ -514,6 +514,9 @@ function Checkout.join(session: any)
 			if has == "owned" or has == "trial" then
 				session.passes[item.id] = true
 				session.trials[item.id] = if has == "trial" then true else nil
+			elseif not has then
+				session.unsure = session.unsure or {}
+				session.unsure[item.id] = true
 			end
 		end
 	end

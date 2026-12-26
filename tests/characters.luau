@@ -57,6 +57,36 @@ do
 		check(model.Torso:FindFirstChild("BodyBackAttachment") and model.Head:FindFirstChild("HatAttachment"),
 			id .. " has the attachments its accessories sit by")
 	end
+	-- winter clothes, and the one switch back to the usual ones (Winter.outfits)
+	local Winter = Mock.require(Arcade.shared:FindFirstChild("Winter")) -- the copy Cast reads
+	local WorkerLooks = load("WorkerLooks")
+	local season = Winter.enabled
+	Winter.enabled = true
+	for _, on in { true, false } do
+		Winter.outfits = on
+		for id, info in Cast.List do
+			check(Cast.lookOf(id) == (if on then info.snow else info.look), `{id} dresses for the switch`)
+			check(info.snow.scarf == 0 and info.snow.neck > 0, `{id}'s winter outfit has a scarf`)
+		end
+		for kind in WorkerLooks.Kinds do
+			local outfit = WorkerLooks.outfit(kind, 1)
+			check((outfit.scarf > 0) == on, `the {kind} worker's scarf follows the switch`)
+		end
+	end
+	Winter.outfits, Winter.enabled = true, season
+	-- a scarf worn lower: moved by the point it holds on by and by the weld it arrived with
+	local item = Mock.Instance.new("Accessory")
+	local handle = Mock.Instance.new("Part", item)
+	handle.Name = "Handle"
+	local hold = Mock.Instance.new("Attachment", handle)
+	hold.Name, hold.CFrame = "NeckAttachment", CF.new()
+	handle.CFrame = CF.new()
+	local weld = Mock.Instance.new("Weld", handle)
+	weld.Part0, weld.C0 = handle, CF.new()
+	load("AvatarRig").lower(item, 0.35)
+	check(math.abs(handle.NeckAttachment.CFrame.Y - 0.35) < 0.001 and math.abs(weld.C0.Y - 0.35) < 0.001 and math.abs(handle.Position.Y + 0.35) < 0.001,
+		"a neck item sits lower, welded and by its attachment")
+	check(Cast.List.nova.snow.drop and Cast.List.nova.look.drop == nil, "only winter scarves are worn lower")
 	for id, tree in Dialogue.Trees do
 		check(Cast.List[id] and tree.hello, id .. " is a character with a greeting")
 		local reached = { hello = true }
@@ -308,6 +338,7 @@ do
 	-- the cart sells in the hall
 	rejoin(function(data)
 		data.bagValue, data.bagVoxels = 100, 20
+		data.instantSells = 10 -- the free walk-up sales are used, so this one is the press
 	end)
 	local point = hall:FindFirstChild("CartPoint", true)
 	goTo(point.Position)

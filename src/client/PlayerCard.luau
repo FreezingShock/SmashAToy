@@ -8,13 +8,13 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local PlayerTag = require(Shared:WaitForChild("PlayerTag"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
+local Device = require(script.Parent.Device)
 local Controls = require(script.Parent.Controls)
 local AvatarStage = require(script.Parent.AvatarStage)
 local Icons = require(script.Parent.Icons)
@@ -302,7 +302,7 @@ function PlayerCard.panel(parent: Instance, compact: boolean, actions: any, focu
 			add("Block", "BLOCK", "orange", "lock", prompt("PromptBlockPlayer"))
 		end
 		add("Report", "REPORT", "red", "bell", function()
-			local way = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "Tap the Roblox button at the top left"
+			local way = if Device.current() == "touch" then "Tap the Roblox button at the top left"
 				else "Press Esc"
 			say(`{way}, open Report and pick @{player.Name}. Roblox only takes reports through its own menu.`, C.cream)
 		end)

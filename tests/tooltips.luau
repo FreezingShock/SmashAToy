@@ -212,11 +212,20 @@ local chip = target("Frame")
 Tooltip.attach(chip, function()
 	return { title = "Chip" }
 end, { tap = true })
-chip.InputBegan:Fire(touch(Enum.UserInputState.Begin))
-Mock.step(0.3)
+local function tap(slide: number?)
+	local at = touch(Enum.UserInputState.Begin)
+	chip.InputBegan:Fire(at)
+	Mock.step(0.05)
+	at.Position += Roblox.Vector3.new(0, slide or 0, 0)
+	Mock.step(0.05)
+	at.UserInputState = Enum.UserInputState.End
+	Mock.step(0.3)
+end
+tap(60)
+check(not title(), "a swipe that starts on it only scrolls")
+tap()
 check(title() == "Chip" and chip.Active, "a tap opens what is no button")
-chip.InputBegan:Fire(touch(Enum.UserInputState.Begin))
-Mock.step(0.3)
+tap()
 check(not title(), "and another puts it away")
 
 -- every tip can be drawn, with pictures that exist -----------------------------------------
@@ -255,7 +264,7 @@ local function draw(tip: any, about: string)
 end
 
 -- a real player's state, from the server
-saves.put(42, { Data = { version = Rules.VERSION, coins = 5e6, starter = true, tier = 4, won = { biscuit_bot = 3 }, upgrades = { claw = 1 },
+saves.put(42, { Data = { version = Rules.VERSION, coins = 5e6, starter = true, tier = 4, won = { biscuit_bot = 3 }, upgrades = { buyer = 1 },
 	toolLevels = { hammer = 2 } }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 Mock.run(Mock.game:GetService("ServerScriptService"):FindFirstChild("Game"))
 local events = Mock.game:GetService("ReplicatedStorage")
@@ -380,7 +389,7 @@ do
 	local screen = Mock.Instance.new("Frame")
 	screen.Parent = home
 	load("Menu").build(screen, false, nothing)
-	check(#hung == 12, `the title screen has {#hung} tooltips, not one for each button`)
+	check(#hung == 9, `the title screen has {#hung} tooltips, not one for each button`)
 	for i, make in hung do
 		draw(make(), `title {i}`)
 	end

@@ -3,7 +3,6 @@
 -- list of things (UPGRADES, ITEMS) makes its tips from that list instead.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
@@ -22,6 +21,7 @@ local Tiers = require(Shared:WaitForChild("Tiers"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
+local Device = require(script.Parent.Device)
 local Icons = require(script.Parent.Icons)
 local Rich = require(script.Parent.Rich)
 local Tag = require(script.Parent.Tag)
@@ -79,10 +79,8 @@ end
 
 -- "CLICK TO OPEN", in the words of what the player holds
 function Tips.press(what: string): string
-	local ok, kind = pcall(function()
-		return UserInputService:GetLastInputType().Name
-	end)
-	local verb = if ok and string.find(kind, "Gamepad") then "PRESS A" elseif ok and kind == "Touch" then "TAP" else "CLICK"
+	local device = Device.current()
+	local verb = if device == "pad" then "PRESS A" elseif device == "touch" then "TAP" else "CLICK"
 	return `{verb} TO {what}`
 end
 
@@ -347,7 +345,7 @@ function Tips.sprint(): Tip
 			{ icon = "timer", name = "A full bar lasts", value = seconds(SprintRules.Seconds) },
 			{ icon = "heart", name = "Refills in", value = seconds(SprintRules.Refill) },
 		},
-		hint = if UserInputService.TouchEnabled then "TAP TO RUN OR WALK" else "HOLD SHIFT TO RUN" }
+		hint = if Device.current() == "touch" then "TAP TO RUN OR WALK" elseif Device.current() == "pad" then "PRESS L3 TO RUN" else "HOLD SHIFT TO RUN" }
 end
 
 -- weapons -----------------------------------------------------------------------------------
