@@ -37,7 +37,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 ## Gaps
 
-- Unfinished passes: `hidden` or SOON.
+- Unfinished passes: `hidden`, SOON.
 - A visitor can use a Mini Nuke or Frenzy only on their own pad.
 - Gifts (two players) and gamepad selection are untried in Studio.
 - Studio: `NoPasses` owns no pass, `PlusTest` shows Roblox Plus prices ([studio](../guides/studio.md)).
@@ -66,7 +66,8 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/server/Reach.luau` | ROLL ANYWHERE: playing from far off |
 | `src/client/RainbowClaw.luau` | The Rainbow Claw pass: colors on every marked claw |
 | `src/client/Shop.luau` | The SHOP window: the long page, its drawers, what opens over it |
-| `src/client/ShopItem.luau` | An item's page: for me or a friend, buy, cart |
+| `src/client/ShopItem.luau` | An item's page: buy, cart, gift |
+| `src/client/Loot.luau` | Its YOU GET |
 | `src/client/ShopCart.luau` | The cart and its page |
 | `src/client/ShopParts.luau` | Tiles, ribbons and strips |
 | `src/client/ShopTab.luau` | The section buttons |

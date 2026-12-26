@@ -121,6 +121,8 @@ shop("item-luck", "boosts", "boost_luck")
 shop("item-mogul", "bundles", "big_bang")
 shop("shop-bundles", "bundles")
 shop("shop-deals", "deals")
+shop("item-coins", "quick", "loose_change")
+shop("item-coins2", "coins", "coins_6")
 shop("item-nuke", "quick", "mini_nuke")
 shop("item-frenzy", "quick", "frenzy_now")
 shop("item-snack", "quick", "smash_snack") -- a saving and Roblox Plus together: two price lines

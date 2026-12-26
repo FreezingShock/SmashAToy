@@ -290,6 +290,9 @@ local function buyNow(id: string)
 	for _, from in { "Cart_", "Deal_" } do
 		tap(from .. id)
 		check(named("ItemPage"), from .. id .. " opens the page")
+		local loot = named("Loot")
+		check(loot == nil or (loot:FindFirstChild("Heading") and not loot:FindFirstChild("Benefit_Lasts") and not loot:FindFirstChild("Benefit_Yours")),
+			`{id}: YOU GET has its ribbon, and how long it lasts is said on it, not on a tile`)
 		tap("PageBack")
 		check(not named("ItemPage"), "BACK closes the page")
 	end
