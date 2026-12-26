@@ -29,6 +29,10 @@ PALETTE = {
     "void": ("141320", "Rubber"), "ash": ("4A4C5E", "Plastic"), "silver": ("D5DCE8", "Metal"), "bronze": ("A8662F", "Metal"),
     "neonorange": ("FF8A1F", "Neon"), "neonblue": ("4AA8FF", "Neon"), "neonwhite": ("FFF6DC", "Neon"), "neonmint": ("8CFFC8", "Neon"),
     "neonred": ("FF4A4A", "Neon"), "neonlilac": ("D9B0FF", "Neon"), "neonrose": ("FFA6C9", "Neon"),
+    # added for Astral, Primal and Abyssal (art/source/realms.py)
+    "indigo": ("3B2F96", "Plastic"), "peri": ("8E9BFF", "Plastic"), "starlight": ("FFF1B0", "Plastic"), "coral": ("FF7466", "Plastic"),
+    "jade": ("22B07D", "Plastic"), "pine": ("146B57", "Plastic"), "moss": ("7FA63C", "Plastic"), "sand": ("EBCB8B", "Plastic"),
+    "basalt": ("37303A", "Rubber"), "ember": ("FF5A2B", "Plastic"), "lagoon": ("0F7C93", "Plastic"), "abyss": ("0C3247", "Plastic"),
     # the Core: exactly one gem colour per toy
     "gempink": ("FF3D81", "Gem"), "gemblue": ("4F8BFF", "Gem"), "gemgreen": ("37D67A", "Gem"),
     "gemgold": ("FFB020", "Gem"), "gemviolet": ("C04DFF", "Gem"), "gemaqua": ("38F0C0", "Gem"),
