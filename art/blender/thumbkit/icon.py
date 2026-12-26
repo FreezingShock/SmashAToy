@@ -9,7 +9,7 @@ python icon.py page icons/*.json --out <layers> --page editor.html
 Then `node icon_export.js editor.html <folder>` saves every icon from that page, so the files match what it shows.
 
 Recipe: `camera`, `light` and `lights` as in stage.py; `slots` {name: {"options": {id: {"label", "items": [...]}}}};
-`design` is what the page starts with. Items are stage.py's, and a toy also takes
+an option with `from` ("smasher/player-grin") instead of `items` borrows another icon's layer. `design` is what the page starts with. Items are stage.py's, and a toy also takes
   eyes_at [x, y, z]: where the middle between its eyes goes, so any toy lands in the same place
   face: scared, wow, happy or none (its own eyes)
 Rendering needs bpy, numpy, Pillow and lune (see README)."""
@@ -142,7 +142,7 @@ def render(a):
     px = round((448 if a.draft else SIZE) * ROOM)
     recipes = {os.path.splitext(os.path.basename(p))[0]: json.load(open(p)) for p in a.recipes}
     jobs = [(icon, slot, key, r, opt["items"]) for icon, r in recipes.items() for slot, s in r["slots"].items() for key, opt in s["options"].items()
-            if not a.only or f"{slot}:{key}" in a.only or slot in a.only or f"{icon}/{slot}" in a.only]
+            if "items" in opt and (not a.only or f"{slot}:{key}" in a.only or slot in a.only or f"{icon}/{slot}" in a.only)]
     a.scenes = [{"layers": {"toy": items}} for *_, items in jobs]
     models = stage.game_files(a.cache)
     for icon, slot, key, r, items in jobs:
@@ -203,15 +203,22 @@ def page(a):
             im = im.resize((round(SIZE * ROOM),) * 2)
         im.save(out, "WEBP", quality=93, method=4)
         return uri(out.getvalue(), "image/webp")
+    path = lambda name, slot, key, o: f"{a.out}/{o.get('from', f'{name}/{slot}-{key}')}.png"
+    pics = {}  # each layer once, however many icons borrow it
+    def keep(file):
+        key = os.path.relpath(file, a.out)[:-4]
+        if key not in pics:
+            pics[key] = picture(file)
+        return key
     icons = []
     for p in a.recipes:
         r, name = json.load(open(p)), os.path.splitext(os.path.basename(p))[0]
-        slots = {s: {"label": v["label"], "options": [{"id": k, "label": o["label"], "src": picture(f"{a.out}/{name}/{s}-{k}.png"), "thumb": thumb(f"{a.out}/{name}/{s}-{k}.png")} for k, o in v["options"].items()]}
+        slots = {s: {"label": v["label"], "options": [{"id": k, "label": o["label"], "src": keep(path(name, s, k, o)), "thumb": thumb(path(name, s, k, o))} for k, o in v["options"].items()]}
                  for s, v in r["slots"].items()}
         icons.append({"id": name, "name": r["name"], "idea": r["idea"], "slots": slots, "design": r["design"]})
     font = uri(open(f"{HERE}/fonts/LuckiestGuy-Regular.ttf", "rb").read(), "font/ttf")
     html = open(f"{HERE}/icon.html", encoding="utf-8").read()
-    data = json.dumps({"icons": icons, "room": uri(open(f"{a.out}/room.jpg", "rb").read(), "image/jpeg")})
+    data = json.dumps({"icons": icons, "pics": pics, "room": uri(open(f"{a.out}/room.jpg", "rb").read(), "image/jpeg")})
     open(a.page, "w", encoding="utf-8").write(html.replace("/*FONT*/", font).replace("/*DATA*/null", data.replace("</", "<\\/")))
     print("PAGE", a.page, f"{os.path.getsize(a.page) / 1e6:.1f} MB")
 

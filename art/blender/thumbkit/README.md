@@ -67,7 +67,7 @@ python icon.py page icons/*.json --out <layers> --page editor.html              
 node icon_export.js editor.html <folder> [changes.json]                               # PNGs, with words and without
 ```
 
-`icons/<name>.json` has `slots` (toy, hammer, player, coins), each with options, and `design`: picks, places, lines, background, words. Each option is its own see-through layer, so a new color, word, toy or outline needs no render. A new toy is one more option, then `render --only toy:<id>`. `eyes_at` puts any toy's eyes on one spot, and `face` (`scared`, `wow`, `happy`, `none`) lays big blocky eyes and a mouth over its own. A toy whose eyes are not found goes in `KNOWN_EYES`.
+`icons/<name>.json` has `slots` (toy, hammer, player, coins), each with options, and `design`: picks, places, lines, background, words. Each option is its own see-through layer, so a new color, word, toy or outline needs no render. A new toy is one more option, then `render --only toy:<id>`. `eyes_at` puts any toy's eyes on one spot, and `face` (`scared`, `wow`, `happy`, `none`) lays big blocky eyes and a mouth over its own. An option with `from` borrows another icon's layer, so a new idea is mostly placing old parts (the `boom-*` recipes). `words.second` is a second line, `ratio` its size. `width` is a part's outline and `words.rim` the word's (14 if absent). A toy whose eyes are not found goes in `KNOWN_EYES`.
 
 `icon.html` both draws the icon and is its editor, so the exported file is what the page shows. It has no canvas filters, because Safari has none. `/*THEME*/` and `/*KIT*/` are filled by Nate's artifact styling skill before publishing; without them the page works unstyled. Parts show Roblox items: layers, pages and finished icons stay out of this repo.
 
