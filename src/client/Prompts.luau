@@ -43,6 +43,7 @@ local PRICE_W = 96 -- a card with a price on its buttons is wider
 local PRICE_MAX = 112 -- how far a plate grows for a long price
 local BAND = 66 -- a shop card (PromptShop) has a big price this tall between the name and the buttons
 local HEADER = 40 -- the name's band across the top of the card
+local TITLE_H = 30 -- the row of the name and its plate, in the middle of the band
 local ART, SHOP_ART = 80, 92 -- the picture's starburst tile, hanging off the card's left edge
 local ART_REACH = 0.57 -- of its size: how far the tilted, wobbling tile gets from its middle
 local PHONE_HEIGHT, PHONE_SIZE = 500, 0.82 -- a screen lower than this gets the card this much smaller
@@ -51,6 +52,8 @@ local SPENDS = { claw = "ticket", capsule = "capsule", fuse = "fuse" }
 local ROBUX_SIZE = 26 -- the Robux sign fills its font box, so it is set smaller than the figures beside it
 -- the card folded shut, as a sign (PromptSign): only its header, small from afar
 local SIGN_H, SIGN_ART = 50, 0.6 -- and how big its picture is then
+local SIGN_BODY = 12 -- pixels of the card under the header before the header's lower rail shows
+local SIGN_SLIDE = 30 -- pixels it opens while the header goes from the whole sign to a card's own
 local SIGN_ROOM = 52 -- wider by this, so its words stay big beside the plate
 local SIGN_NEAR, SIGN_SPARE = 24, 2 -- studs within which the sign's plate shows
 local SIGN_REF, SIGN_LEAST = 26, 0.5 -- full size this near the camera, and never smaller than this
@@ -90,6 +93,7 @@ type View = {
 	title: TextLabel,
 	art: CardKit.Art,
 	band: CardKit.Band,
+	heading: GuiObject, -- the row of the name and its plate
 	artX: number, -- where the picture's middle is on the open card
 	iconSize: number,
 	height: number,
@@ -379,8 +383,8 @@ local function build(prompt: ProximityPrompt): View
 	-- the rarity on its own pixel plate, then the name
 	local heading = Ui.clear({
 		Name = "Heading",
-		Position = UDim2.fromOffset(MARGIN, 5),
-		Size = UDim2.new(1, -MARGIN * 2, 0, 30), -- as wide as the card, which a sign changes
+		Position = UDim2.fromOffset(MARGIN, HEADER / 2 - TITLE_H / 2),
+		Size = UDim2.new(1, -MARGIN * 2, 0, TITLE_H), -- as wide as the card, which a sign changes
 		ZIndex = 5,
 		Parent = card,
 	})
@@ -607,6 +611,7 @@ local function build(prompt: ProximityPrompt): View
 		title = title,
 		art = art,
 		band = header,
+		heading = heading,
 		artX = art.root.Position.X.Offset,
 		iconSize = artSize - 14,
 		rows = rows,
@@ -773,6 +778,11 @@ local function fold(view: View, sign: Sign, dt: number, wantOpen: boolean, away:
 	view.card.Size = UDim2.fromOffset(width, tall)
 	view.art.root.Position = UDim2.fromOffset(math.floor(-10 + (view.artX + 10) * open), math.floor(tall / 2))
 	sign.scale.Scale = SIGN_ART + (1 - SIGN_ART) * open
+	-- shut, the header is the whole sign with its words in the middle; the rail comes in once there is a card under it
+	local header = math.round(SIGN_H + (HEADER - SIGN_H) * math.min(1, (tall - SIGN_H) / SIGN_SLIDE))
+	local closed = tall < header + SIGN_BODY
+	view.band.fit(if closed then tall else header, closed)
+	view.heading.Position = UDim2.fromOffset(MARGIN, math.round((header - TITLE_H) / 2))
 	showRows(view, tall)
 	if stays or sign.open < 0.5 then
 		if plate then

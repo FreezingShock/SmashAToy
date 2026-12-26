@@ -253,22 +253,35 @@ do
 	local far = folded.Size
 	check(folded.Heading.Title.Text == "SELL INSTANTLY!" and not folded.Heading.Plate.Visible, "from afar only what it does")
 	check(not folded.Face.Visible and not folded.Face2.Visible and not folded.KeyCap.Visible and not folded.Tap1.Visible, "and no buttons")
+	-- shut, nothing of the card under the header shows, and the words are in the middle of the sign (Nate)
+	local band = folded.Window
+	local function centered(tall: number): boolean
+		return math.abs(folded.Heading.Position.Y.Offset + folded.Heading.Size.Y.Offset / 2 - tall / 2) <= 0.5
+	end
+	local function shut(): boolean
+		return not band.Rail.Visible and not band.Foot.Visible and band.Header.Size.Y.Offset == folded.Size.Y.Offset and centered(folded.Size.Y.Offset)
+	end
+	check(shut(), "the header fills the sign, with its words in the middle")
 	to(20)
+	check(shut(), "also with the plate beside them")
 	check(folded.Size.X.Offset > far.X.Offset and folded.Size.Y.Offset == far.Y.Offset and folded.Heading.Plate.Visible, "closer, how many are left")
 	service.PromptShown:Fire(sell, roblox.Enum.ProximityPromptInputType.Keyboard)
 	service.PromptShown:Fire(talk, roblox.Enum.ProximityPromptInputType.Keyboard)
-	local last, grew = folded.Size.Y.Offset, true
+	local last, grew, railed = folded.Size.Y.Offset, true, true
 	for _ = 1, 40 do
 		Mock.step(1 / 60, 1 / 60)
 		grew = grew and folded.Size.Y.Offset >= last and folded.Visible
 		last = folded.Size.Y.Offset
+		railed = railed and (not band.Rail.Visible or (centered(band.Header.Size.Y.Offset) and last - band.Header.Size.Y.Offset >= 12))
 	end
+	check(railed and band.Rail.Visible and band.Header.Size.Y.Offset == 40, "the rail comes in over the card, never against the sign's edge")
 	check(grew and last > far.Y.Offset * 2 and cards()[1].Card == folded, "the same card unrolls, never away and back")
 	check(folded.Heading.Title.Text == "SELL INSTANTLY!" and folded.Face.Visible and folded.Face2.Visible and folded.KeyCap2.Visible, "its words stay over the buttons")
 	service.PromptHidden:Fire(talk)
 	service.PromptHidden:Fire(sell)
 	Mock.step(1)
 	check(folded.Size.Y.Offset == far.Y.Offset and not folded.Face.Visible, "and rolls up again")
+	check(shut(), "to the whole sign as before")
 	-- the last instant sale happens with the card open: it stays, as Penny's gold card, and closes as one
 	to(5)
 	service.PromptShown:Fire(sell, roblox.Enum.ProximityPromptInputType.Keyboard)

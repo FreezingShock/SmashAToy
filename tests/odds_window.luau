@@ -279,6 +279,16 @@ do
 			check(d.Position.Y.Offset == block * 2 and d.Size.Y.Offset == -block * 4, `{d.Name}: the same border above and below`)
 		end
 	end
+	local size: number? = nil
+	for _, d in bar:GetDescendants() do
+		if d.Name == "Picture" then
+			size = size or d.Size.X.Offset
+			check(d.Size.X.Offset == size, "every rarity's picture is the same size")
+		elseif d.Name == "ShareName" then
+			check(d.Position.X.Scale == 0.5 and d.Position.X.Offset == 0 and d.AnchorPoint.X == 0.5, "a rarity's name stands in the middle of its piece")
+		end
+	end
+	check(size and first:FindFirstChild("ShareName", true), "the pieces have pictures, and the widest its name")
 	check(inside + (pieces - 1) * block == bar.Size.X.Offset - block * 4, "and the same at both ends")
 	local widths = Mock.require(Arcade.client:FindFirstChild("OddsShow")).widths({ 61, 22, 11, 5, 1, 0.05, 0.0009 }, 300, 20)
 	local sum = 0
