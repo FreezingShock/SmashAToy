@@ -58,6 +58,19 @@ class Upload(unittest.TestCase):
         with self.assertRaises(upload.Refused):
             upload.check("")
 
+    def test_states_reads_what_was_in_review(self):
+        calls = []
+
+        def call(method, url, key):
+            calls.append((method, url.rsplit("/", 1)[1]))
+            if url.endswith("/3"):
+                raise upload.Refused("Roblox answered 404")
+            return {"moderationResult": {"moderationState": "Rejected"}}
+
+        done = [{"path": "a", "asset": 1, "moderation": "Approved"}, {"path": "b", "asset": 2, "moderation": "Reviewing"}, {"path": "c", "asset": 3}]
+        self.assertEqual(upload.states("key", done, call), {"b": "Rejected", "c": "Roblox answered 404"})
+        self.assertEqual(calls, [("GET", "2"), ("GET", "3")])
+
     def test_needs_the_key(self):
         with self.assertRaises(upload.Refused):
             upload.send(self.plan("art/meshes/ice_1.fbx"), "")
