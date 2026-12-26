@@ -790,10 +790,13 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 	local prompt, style = view.prompt, view.style
 	local body, sign = view.body, view.sign
 	local before = body.open
-	if sign then
+	local signs = prompt:GetAttribute("PromptSign") ~= nil -- what it said may end while it is up: then it leaves as any card
+	if sign and (signs or wantOpen) then
 		-- far off or gone it folds up first where it stands
 		fold(view, sign, dt, wantOpen, away)
-		wantOpen, wantNear = wantOpen or wantNear, false
+		if signs then
+			wantOpen, wantNear = wantOpen or wantNear, false
+		end
 	end
 	PromptBody.step(body, dt, wantOpen, 0, -100 * stackIndex(prompt) + clearOfHud(view, style.lift), view.holding ~= nil)
 	view.near = math.clamp(view.near + if wantNear then dt / 0.35 else -dt / 0.22, 0, 1)
@@ -825,7 +828,7 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		local rim = rimOf(prompt, style, faceName)
 		-- a plate beside the name: the machine's rarity in front of it, or a custom label behind it
 		local rarity, label = prompt:GetAttribute("PromptRarity"), prompt:GetAttribute("PromptLabel")
-		local signed = sign ~= nil and (prompt:GetAttribute("PromptSignStays") == true or sign.open < 0.5)
+		local signed = sign ~= nil and signs and (prompt:GetAttribute("PromptSignStays") == true or sign.open < 0.5)
 		if signed then
 			rarity = nil -- the sign's words and plate are up (fold)
 		elseif rarity then
@@ -1127,12 +1130,15 @@ function Prompts.update(dt: number, quiet: boolean)
 	settleKeys()
 	local signOverGoal = false
 	for prompt, view in views do
-		if view.sign and not quiet and (wantNear[prompt] or shownIn(view)) then
+		if view.sign and prompt:GetAttribute("PromptSign") and not quiet and (wantNear[prompt] or shownIn(view)) then
 			local at = positionOf(prompt)
 			signOverGoal = signOverGoal or (at ~= nil and GuideTrail.over(at))
 		end
 		-- a row that streamed in after its card was built: build it again with both
-		if view.body.age - view.painted >= REPAINT and (#view.rows ~= #membersOf(prompt) or (view.sign ~= nil) ~= (prompt:GetAttribute("PromptSign") ~= nil)) then
+		-- and one that became a sign; one that no longer is stays until it has closed, so it doesn't blink in your face
+		local signs = prompt:GetAttribute("PromptSign") ~= nil
+		local ended = view.sign ~= nil and not signs and view.body.open <= 0
+		if ended or (signs and not view.sign) or (view.body.age - view.painted >= REPAINT and #view.rows ~= #membersOf(prompt)) then
 			drop(prompt)
 			if shownIn(view) then
 				build(leadOf(view.rows[1].prompt))
