@@ -34,10 +34,10 @@ local GRADES = {
 -- every size, for a wide screen and for a phone
 local WIDE = { card = Vector2.new(262, 100), badge = 92, lean = 30, title = 16, value = 38, coin = 34, edge = 50, gap = 26,
 	chip = 24, name = 66, ribbon = 88, top = 20, art = 120, page = 1280,
-	low = 112, note = 32, under = 0.6, foot = 16, big = 30, head = 20 }
+	low = 112, note = 32, big = 30, head = 20, odds = 372 }
 local PHONE = { card = Vector2.new(166, 62), badge = 54, lean = 16, title = 11, value = 24, coin = 21, edge = 26, gap = 14,
 	chip = 14, name = 36, ribbon = 46, top = 8, art = 70, page = 844,
-	low = 62, note = 22, under = 0.56, foot = 8, big = 19, head = 14 }
+	low = 62, note = 22, big = 19, head = 14, odds = 214 }
 
 local LETTER = 0.52 -- how wide a letter of the name font is on average, in text sizes, with some to spare
 local VALUE = 0.46 -- and one of the value font
@@ -205,7 +205,33 @@ end
 -- ones first) and the line over the panel at the end.
 export type Sheet = { chips: { Tag.Spec }, name: string, glow: Color3, won: { any }, cards: { any }, note: { text: string, icon: string }?,
 	chance: number?, -- with a chance the rarity stands on its plate (OddsPlate) and not among the labels
-	under: boolean? } -- the claw still holds the toy: every word stands below it, and nothing waits for a press
+	held: boolean? } -- the claw still holds the toy: name over labels at the top, all else at the sides, and nothing waits for a press
+
+-- where the words of a toy in the claw's hand stand: the name's middle and its labels' top from the top of the page, and the
+-- place of a side's card `row` of `count` from its middle
+local function heldName(L: any): number
+	return L.top + math.max(L.art, L.ribbon) / 2
+end
+local function heldLabels(L: any): number
+	return heldName(L) + L.ribbon / 2 + 6
+end
+local function rowAt(L: any, row: number, count: number): number
+	return (row - (count + 1) / 2) * (L.card.Y + L.gap)
+end
+
+-- for the counter that becomes the first card of this reveal (client/ClawTally)
+function RevealCards.places(compact: boolean): { middle: UDim2, first: UDim2, labels: UDim2, label: number, high: number, wide: number }
+	local L = if compact then PHONE else WIDE
+	return { middle = UDim2.new(0, L.edge, 0.5, 0), first = UDim2.new(0, L.edge, 0.5, rowAt(L, 1, 2)), labels = UDim2.new(0.5, 0, 0, heldLabels(L)),
+		label = L.big, high = L.big + 12, wide = L.card.X }
+end
+
+function RevealCards.worth(layer: Instance, compact: boolean, total: number): (Frame, GuiObject, TextLabel)
+	local L = table.clone(if compact then PHONE else WIDE)
+	L.title = L.head
+	local root, badge, value = card(layer, L, { title = "Smash Value", icon = "worth", color = C.gold, coins = true, text = "0", total = total })
+	return root, badge, value
+end
 
 -- The cards of a toy. Its Smash Value, its Core Value and its set are always there. A beaten record, what the grab
 -- added and a new toy's bonus come only when they are true, and what is left of the rarity's places (FILL) goes to
@@ -360,7 +386,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean, held: boo
 		chips = chips, name = Traits.title(toy.name, result.trait, result.size), glow = if result.trait or result.size then s.accent else s.color, won = won, cards = specs,
 		chance = result.chance,
 		note = if result.stored and not held then { text = "Saved in your inventory", icon = "bag" } else nil,
-		under = held,
+		held = held,
 	}, current)
 end
 
@@ -372,7 +398,7 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 		return
 	end
 	local L = table.clone(if compact then PHONE else WIDE)
-	if sheet.under then
+	if sheet.held then
 		L.chip, L.title = L.big, L.head
 	end
 	local layer = Ui.clear({ Name = "Reveal", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = page })
@@ -406,16 +432,30 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 			(item.row - (count[item.side] + 1) / 2) * (L.card.Y + L.gap))
 	end
 	local rows = math.max(count[1], count[2])
-	if sheet.under then
-		-- from the toy down: its name, its labels, its rarity and chance
-		name.Position = UDim2.fromScale(0.5, L.under)
-		chips.Position = UDim2.new(0.5, 0, L.under, L.ribbon / 2 + 6)
+	local odds = if sheet.chance then OddsPlate.new(layer, compact, { chance = sheet.chance, tier = s.tier, low = L.low + (if sheet.note then L.note else 0), beat = s.beat }) else nil
+	if sheet.held then
+		-- the toy has the middle: its name and labels are over it, the rarity and its chance lead the right side
+		name.Position = UDim2.new(0.5, 0, 0, heldName(L))
+		chips.Position = UDim2.new(0.5, 0, 0, heldLabels(L))
+		local first = if odds then 1 else 0
 		for _, item in cards do
-			item.frame.Position = UDim2.new(item.frame.Position.X.Scale, item.frame.Position.X.Offset, if compact then 0.24 else 0.31, item.frame.Position.Y.Offset)
+			local many = if item.side == 2 then count[2] + first else count[1]
+			item.frame.Position = UDim2.new(item.side - 1, if item.side == 2 then -L.edge else L.edge, 0.5, rowAt(L, item.row + (if item.side == 2 then first else 0), many))
+		end
+		if odds then
+			local size = odds.root.Size
+			local seat = Ui.clear({ Name = "Seat", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -L.edge, 0.5, rowAt(L, 1, count[2] + 1) - L.gap / 2), Size = size, ZIndex = 3, Parent = layer })
+			Ui.make("UIScale", { Scale = math.min(1, L.odds / size.X.Offset), Parent = seat })
+			odds.root.AnchorPoint, odds.root.Position, odds.root.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), seat
 		end
 	end
-
-	local odds = if sheet.chance then OddsPlate.new(layer, compact, { chance = sheet.chance, tier = s.tier, low = if sheet.under then L.foot else L.low + (if sheet.note then L.note else 0), beat = s.beat }) else nil
+	-- the counter of the dice stands where its card is: they change places unseen
+	local function takeSeat()
+		if s.seat then
+			s.seat.destroy()
+			s.seat = nil
+		end
+	end
 
 	local function finish()
 		s.done = true
@@ -432,7 +472,8 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 			end
 			Anim.shimmer(item.badge, 5, 2.6)
 		end
-		if not sheet.under then
+		takeSeat()
+		if not sheet.held then
 			ContinuePanel.new(layer, compact, s.color, sheet.note, s.tier)
 		end
 	end
@@ -493,7 +534,11 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 			end
 			return
 		end
-		Anim.slide(item.frame, Vector2.new(if spec.right then 340 else -340, 0))
+		if spec.stands and s.seat then
+			takeSeat()
+		else
+			Anim.slide(item.frame, Vector2.new(if spec.right then 340 else -340, 0))
+		end
 		if spec.stands then
 			item.value.Text = Ui.number(spec.total)
 			Anim.punch(item.value)

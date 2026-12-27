@@ -17,6 +17,7 @@ local Anim = require(script.Parent.Anim)
 local ClawHud = require(script.Parent.ClawHud)
 local Controls = require(script.Parent.Controls)
 local Dice = require(script.Parent.Dice)
+local DiceNotes = require(script.Parent.DiceNotes)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Particles = require(script.Parent.Particles)
@@ -142,7 +143,7 @@ function Drift.open(setup: Setup)
 	local count = setup.dice.count
 	-- at the claw there is nothing but the toy and the dice, so they are as large as a row of them can be
 	local gap = if compact then 12 else 26
-	local size = if setup.quiet then (if compact then 74 else 136) elseif compact then 56 else 104
+	local size = if setup.quiet then (if compact then 62 else 116) elseif compact then 56 else 104
 	live = setup :: any
 	live.compact, live.scale, live.size = compact, scale, size
 	live.landed, live.since, live.show = 0, os.clock(), nil
@@ -216,6 +217,36 @@ end
 local function nameOf(card: Rules.Card): string
 	local trait = Traits.get(card.trait)
 	return if trait then string.upper(trait.name) else ""
+end
+
+-- at the claw: what a die did, on a plate at the side (client/DiceNotes)
+local function note(i: number, card: Rules.Card)
+	if not live.notes then
+		local count = 0
+		for _, one in live.cards do
+			count += if one.id == "none" then 0 else 1
+		end
+		live.notes = DiceNotes.new(live.layer.Parent, live.compact, count)
+	end
+	local roll = DiceKinds.roll(faceOf(card)) :: DiceKinds.Roll
+	local rare = Rules.rank(card) > 0
+	local kind, value, icon = roll.name, roll.short, roll.icon
+	if card.id == "star" then
+		local stars = 0
+		for k = 1, i do
+			stars += if live.cards[k].star then 1 else 0
+		end
+		value = `{stars} OF 3`
+	elseif card.id == "trait" then
+		kind, value, icon = "Three stars", nameOf(card), "trait_" .. card.trait
+	elseif card.id == "twin" then
+		kind, value = "Three stars", "TWO TOYS"
+	elseif card.id == "enchant" and card.trait then
+		value, icon = nameOf(card), "trait_" .. card.trait
+	elseif card.id == "grow" then
+		value = "+1 SIZE"
+	end
+	live.notes.add({ icon = icon, kind = kind, value = value, color = colorOf(card), rare = rare or card.id == "trait" or card.id == "twin" }, clawAt())
 end
 
 local function screen(name: string, at: Vector2, options: any)
@@ -309,6 +340,9 @@ local function startShow(i: number)
 		old.label:Destroy()
 	end
 	table.clear(live.said)
+	if live.notes then
+		live.notes.visible(false)
+	end
 	if slot.aura then
 		slot.aura.rate(if live.quiet then 0.35 else 2) -- at the claw it would hang before the toy as mist
 	end
@@ -338,6 +372,12 @@ local function endShow()
 	else
 		screen("tierup", at, { color = color, scale = 1.2 })
 	end
+	if live.quiet then
+		if live.notes then
+			live.notes.visible(true)
+		end
+		note(show.index, show.card)
+	end
 	live.onHit(state(show.index), show.card, color, show.index)
 end
 
@@ -366,8 +406,10 @@ local function hit(i: number)
 	else
 		screen(if look.rare then "tierup" elseif look.shout then "good" else "tap", at, { color = color, scale = 1.2 })
 	end
-	local shout = look.shout or if look.rare and live.quiet then string.format(look.rare, nameOf(card)) else nil
-	if look.rare and not live.quiet then -- the toy in the claw's hand is not written over
+	local shout = look.shout
+	if live.quiet then
+		note(i, card)
+	elseif look.rare then
 		ClawHud.pop(string.format(look.rare, nameOf(card)), color:Lerp(C.text, 0.25), math.max(0.9, Rules.show(K, card)))
 	elseif shout then
 		floater(
@@ -375,16 +417,8 @@ local function hit(i: number)
 			color,
 			if live.shoutAt
 				then live.shoutAt
-				elseif live.quiet then at + Vector2.new(if live.compact then 130 else 250, 0)
 				else at + Vector2.new(0, if live.compact then 44 else 84)
 		)
-	end
-	if card.id == "star" and live.quiet then
-		local stars = 0
-		for k = 1, i do
-			stars += if live.cards[k].star then 1 else 0
-		end
-		floater(`STAR {stars} OF 3`, color, at + Vector2.new(if live.compact then 130 else 250, 0))
 	end
 	if card.id ~= "star" or live.quiet then
 		live.onHit(state(i), card, color, i)
@@ -617,6 +651,9 @@ function Drift.close()
 			if slot.aura and not slot.spent then
 				slot.aura:stop()
 			end
+		end
+		if live.notes then
+			live.notes.leave()
 		end
 		live.folder:Destroy()
 		live.layer:Destroy()

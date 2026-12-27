@@ -1,6 +1,6 @@
 -- The one reveal of the claw, the same for a first, an everyday and a rare win (Nate): the toy stays in the claw's hand, and
 -- the prize chamber's show plays round it. The lamps climb to its rarity, everything goes dark for a beat, then it goes off,
--- the claw whirls the toy round once, and its name, labels, rarity and "1 in N" come in under it. The rarer it is, the longer the
+-- the toy is whirled round once, its name and labels come in over it, and its worth, rarity and "1 in N" at its sides. The rarer it is, the longer the
 -- climb and the bigger the bang.
 --
 -- ClawGame owns the claw and the camera; client/Reveal does the same for Toy Drop, the Toy Cannon and workers in the chamber.
@@ -46,7 +46,7 @@ export type Setup = {
 	hurry: number, -- times as fast
 	middle: () -> Vector3, -- of the toy
 	lens: (close: number) -> (), -- points the camera; 0 to 1 is nearer
-	twist: (angle: number) -> (), -- turns the claw on its cable
+	twist: (angle: number) -> (), -- turns the toy
 	shake: (by: number) -> (),
 }
 
@@ -126,6 +126,10 @@ end
 -- the words go, all together
 function ClawReveal.close(s: any)
 	s.over = true
+	if s.seat then
+		s.seat.destroy()
+		s.seat = nil
+	end
 	if s.spinning then
 		task.cancel(s.spinning)
 		s.spinning = nil
