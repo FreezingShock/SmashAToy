@@ -202,11 +202,18 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 		check(math.abs(from + still + #long.name * label.TextSize * 0.22 - column / 2) < 2, "a short name is not over the middle of the bar")
 		Mock.step(8)
 		check(label.Position.X.Offset == still, "a short name scrolls")
+		-- one a little too long gets smaller letters and stands still, so nothing is cut off beside the rarity
+		local size = label.TextSize
+		long.name, long.id = string.rep("m", math.ceil(room / (size * 0.44)) + 1), "pickle_sub"
+		bar.draw(long)
+		Mock.step(8)
+		check(label.TextSize < size and label.TextSize >= size * 0.75, `a name just too long is not a little smaller: {label.TextSize} of {size}`)
+		check(#long.name * label.TextSize * 0.44 <= window.Size.X.Offset, "a name just too long still does not fit")
 		long.name, long.id = "Kraken Treasure Galleon Deluxe Edition", "arcade_ape"
 		bar.draw(long)
 		local seen = {}
-		for _ = 1, 60 do
-			Mock.step(0.5)
+		for _ = 1, 300 do
+			Mock.step(0.1)
 			seen[label.Position.X.Offset] = true
 		end
 		local low, high = math.huge, -math.huge
@@ -214,7 +221,24 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 			low, high = math.min(low, x), math.max(high, x)
 		end
 		check(high > 0 and low < 0, "a long name does not scroll back and forth")
-		check(low + #long.name * label.TextSize * 0.44 <= room, "the end of a long name never shows")
+		check(low + #long.name * label.TextSize * 0.44 <= window.Size.X.Offset, "the end of a long name never shows")
+	end
+
+	-- the smallest phone has no room for a long name beside its rarity: the word leaves, and comes back for the next toy
+	do
+		local gui = Mock.Instance.new("Frame")
+		local small = ToyHud.new(gui, HudLayout.get(568, 320, true))
+		local function get(name: string)
+			return gui:FindFirstChild(name, true)
+		end
+		for i, one in { { "Pickle Submarine", "Uncommon" }, { "Penguin Ice Cream Cart", "Singularity" }, { "Taxi", "Uncommon" } } do
+			small.draw({ id = ({ "pickle_sub", "alarm_rooster", "arcade_ape" })[i], name = one[1], rarity = one[2], left = 1000, total = 1000, power = 1250 })
+			Mock.step(8)
+			local crowded = one[1] ~= "Taxi"
+			check(get("Rarity").Visible ~= crowded, `{one[1]}: the rarity word is {get("Rarity").Visible}`)
+			check((get("NameWindow").Position.X.Offset == 0) == crowded, `{one[1]}: the name does not start where the rarity ends`)
+			check(#one[1] * get("ToyName").TextSize * 0.44 <= get("NameWindow").Size.X.Offset, `{one[1]}: still too long for the bar`)
+		end
 	end
 
 	bar.draw(nil)

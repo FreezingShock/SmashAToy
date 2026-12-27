@@ -26,6 +26,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 - `HudLayout` units are not pixels (45 were 40 on a phone): give a small button `Ui.reach`.
 - Phones keep slots thumb-wide and page.
 - Phone pop-ups have no spare room under the toy bar: run `tests/popups` after changing its or the guide card's height.
+- A phone has no room for a long name beside its rarity in the toy bar (168 units for rarity, name and power): the rarity word leaves for that toy. Measure words only after they were drawn, a fresh text still has the last one's size.
 - A phone window with foot buttons returns `notices = kit.notices(compact, x)`.
 - Every prompt and `UpgradeCard` move alike, in `PromptBody.luau` and `PromptAnim.luau`: [why](../reference/prompts.md#motion).
 - Something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).

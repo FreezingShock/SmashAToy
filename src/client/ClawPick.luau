@@ -98,15 +98,28 @@ function ClawPick.panel(parent: Instance, compact: boolean, first: boolean?): (I
 		local tags = Ui.clear({ Name = "Tags", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, -(if compact then 8 else 12), 1, 0), ZIndex = 2, Parent = top })
 		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
 			HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, if compact then 4 else 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = tags })
-		local used = 0
+		local plates: { { root: Frame, guess: number } } = {}
 		for _, spec in { Tag.trait(info.trait) or false, Tag.size(info.size) or false, Tag.rarity(Rarity.All[info.tier]) } :: { any } do
 			if spec then
-				Tag.new(tags, spec, if compact then 11 else 18, if compact then 20 else 32)
-				used += (if compact then 26 else 44) + #tostring(spec.text or "RARITY") * (if compact then 8 else 13)
+				local plate = Tag.new(tags, spec, if compact then 11 else 18, if compact then 20 else 32)
+				table.insert(plates, { root = plate, guess = (if compact then 26 else 44) + #tostring(spec.text or "RARITY") * (if compact then 8 else 13) })
 			end
 		end
-		line({ Name = "Name", Position = UDim2.fromOffset(if compact then 10 else 16, if compact then 4 else 7), Size = UDim2.new(1, -used - (if compact then 22 else 34), 1, if compact then -8 else -14),
+		local name = line({ Name = "Name", Position = UDim2.fromOffset(if compact then 10 else 16, if compact then 4 else 7),
 			FontFace = Theme.Fonts.name, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = ink:Lerp(C.text, 0.75), Text = info.title, ZIndex = 2, Parent = top })
+		-- a label knows its width only once its words are drawn, so the name follows it; a guess holds until then
+		local function room()
+			local used = 0
+			for _, plate in plates do
+				local real = plate.root.Size.X.Offset
+				used += (if real > 0 then real else plate.guess) + (if compact then 4 else 6)
+			end
+			name.Size = UDim2.new(1, -used - (if compact then 24 else 36), 1, if compact then -8 else -14)
+		end
+		for _, plate in plates do
+			plate.root:GetPropertyChangedSignal("Size"):Connect(room)
+		end
+		room()
 		-- what it pays
 		local below = Ui.clear({ Name = "Below", Position = UDim2.fromOffset(inset, inset + band), Size = UDim2.new(1, -inset * 2, 1, -inset * 2 - band), Parent = over })
 		local split = if first then 1 else 0.54
