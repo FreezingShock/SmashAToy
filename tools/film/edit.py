@@ -433,7 +433,7 @@ def outro(spec, n):
     light = draw.rays().rotate(t * 14, Image.BILINEAR).resize((2300, 2300), Image.BILINEAR)
     put(frame, light, MIDDLE, 600, 1, min(1, t * 4))
     put(frame, draw.logo(860), MIDDLE, 600 + 8 * math.sin(t * 5), pop(t, 0.3))
-    put(frame, art("words", text=tail.get("line", "coming soon on *Roblox*"), size=92, width=860), MIDDLE, 1010, pop(t - 0.22))
+    put(frame, art("words", text=tail.get("line", "coming soon on *Roblox*"), size=tail.get("size", 92), width=960), MIDDLE, 1190 if "size" in tail else 1010, pop(t - 0.1))
     if tail.get("search"):
         typed = int(max(0, t - 0.5) / 0.055)
         put(frame, art("search", text=tail["search"], typed=min(typed, len(tail["search"]) + int(t * 3) % 2 * (typed > len(tail["search"])))), MIDDLE, 1190, pop(t - 0.34))

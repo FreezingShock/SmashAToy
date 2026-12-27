@@ -76,7 +76,7 @@ Every hit in a take gives the picture a small kick. For a `film`, list them in `
 
 `"style": "story"` makes a video that explains one thing, and the voice sets its pace. [Why it looks like this](../reference/short-videos.md). Every new video is one; `never-empty.json` and `not-indoors.json` are the models.
 
-- No `hook`: the first line is the hook, and starts on the first frame. No ending card either; the logo lands on the last cut.
+- No `hook`: the first line is the hook, and starts on the first frame. The voice ends on the question. Then a silent card says PLAY NOW ON ROBLOX AGES 16+ under the logo for 2.2 seconds (`story_outro` in `defaults.json`, the user's words); `"outro": null` leaves it out.
 - A line lasts as long as the voice needs. `len` only shares that time among the line's pictures, and `hold` adds seconds after it. Cuts do not wait for the song's beat.
 - `"more": true` on the next cut goes on with the same line over a new picture.
 - Captions show two or three words at a time, low in the picture, in step with the voice.

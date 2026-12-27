@@ -71,7 +71,7 @@ def line(at, text):
     return f"{stamp}Z,1564.478638,25d8,6,Info [FLog::CreatorOutput] [Film] {text}\n"
 
 
-STORIES = ("never-empty", "not-indoors", "start-over", "rare-hamster", "day-off", "nothing-in-it", "got-bored")
+STORIES = ("never-empty", "not-indoors", "start-over", "rare-hamster", "comeback-bear", "wrong-duck")
 
 
 def session(folder):
@@ -193,9 +193,11 @@ def story(folder):
         takes.run("ffmpeg", "-v", "error", "-y", "-i", home / f"{name}.wav", home / f"{name}.mp3")
     made = edit.plan(path, folder / "takes", home)
     line, last = takes.seconds(home / "01.mp3"), takes.seconds(home / "03.mp3")
-    check(abs(made["total"] / edit.FPS - (line + last + 2 * edit.BREATH + 0.5)) < 0.05, "no longer than its lines")
+    check(abs(made["body"] / edit.FPS - (line + last + 2 * edit.BREATH + 0.5)) < 0.05, "no longer than its lines")
     check(abs(made["cuts"][1]["frames"] - 3 * made["cuts"][0]["frames"]) < 4 and made["cuts"][1]["line_at"] > 0, "a line's pictures share its time")
-    check(not made["outro"] and made["cuts"][-1]["title"], "it ends on the logo, without an ending card")
+    check(not made["outro_voice"] and not made["cuts"][-1].get("title") and made["total"] - made["body"] == round(2.2 * edit.FPS), "a silent ending card of its own")
+    check(voice.spoken(made["outro"]["line"]).split() == "PLAY NOW ON ROBLOX AGES 16+".split(), "the card's words, as the user gave them")
+    check(next(edit.frames(made, made["total"] - 1, made["total"])).size == (1080, 1920), "the ending card's picture")
     check(next(edit.frames(made, made["cuts"][2]["first"] - 2, made["cuts"][2]["first"] - 1)).size == (1080, 1920), "a story's picture")
     parts = edit.phrases("i *never* lose it, so what is a toy worth?")
     check([p for p, _ in parts] == ["i *never* lose it,", "so what is", "a toy worth?"] and abs(sum(s for _, s in parts) - 1) < 1e-6, f"phrases: {parts}")

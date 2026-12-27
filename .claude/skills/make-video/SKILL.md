@@ -23,9 +23,9 @@ Once per computer: `python tools/film/make.py setup --takes <dir> --voices <dir>
 
 The user on "The claw that always wins" (`never-empty.json`) and "Not indoors, dear" (`not-indoors.json`): "exactly how the videos go", "great lines with great gameplay timing". Every new video is a story. Measure it against those two before showing the script:
 
-- **Order:** one idea; a claim that sounds wrong (10 words at most, in the first frame), "so" or "but", how it works in three or four short steps, the biggest moment, a question with two sides.
+- **Order:** one odd, specific thing (a toy, not a feature), every claim checked in the code; a claim that sounds wrong (10 words at most, in the first frame), "so" or "but", how it works in three or four short steps, the biggest moment, a hard choice.
 - **Timing:** name a thing only while it is on screen, change the picture every 1.5 to 2.5 seconds, no gap between lines, about 18 seconds in all. The biggest smash lands on the last lines.
-- **True:** check every claim against the game's code, numbers most of all.
+- **Ending:** after the question, a silent card: PLAY NOW ON ROBLOX AGES 16+ (the user's words, `story_outro`; it comes by itself).
 - **Voice:** `velvet`, who says "dear" once or twice.
 
 [Rules and keys](../../../docs/guides/film.md#a-story), [where they come from](../../../docs/reference/short-videos.md). The older kind, orders and a montage (`can-i-have-it.json`), only when the user asks for it.

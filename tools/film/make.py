@@ -96,7 +96,7 @@ def script(spec, folder):
         words = said.get(f"{i:02}", "(same line)" if cut.get("more") else "")
         out.append(f"| {i} | {seen} | {words} | {', '.join(x for x in extra if x)} |")
     if spec.get("outro"):
-        out += ["", f"**Ending on screen:** {plain(spec['outro']['line'])}", f"**She says:** \"{said['outro']}\""]
+        out += ["", f"**Ending on screen:** {plain(spec['outro']['line'])}", f"**She says:** \"{said['outro']}\"" if "outro" in said else "(silent)"]
     out += ["", f"**Cover:** {plain(spec['cover'].get('text'))} / {plain(spec['cover'].get('tag'))}", "", "**Captions**"]
     tube = spec["captions"]["youtube"]
     for app, text in (("TikTok", spec["captions"]["tiktok"]), ("Instagram", spec["captions"]["instagram"]), ("YouTube", tube["title"] + "\n" + tube["description"])):
@@ -105,7 +105,7 @@ def script(spec, folder):
 
 
 def faults(spec):
-    lines = [t for _, t in voice.lines(spec)[:-1 if spec.get("outro") else None]]
+    lines = [t for n, t in voice.lines(spec) if n != "outro"]
     out = [] if re.search(r"\bdears?\b", " ".join(lines), re.I) else ['no line before the ending says "dear"']
     return out + (story_faults(spec, lines) + caption_faults(spec) if spec.get("style") == "story" else [])
 

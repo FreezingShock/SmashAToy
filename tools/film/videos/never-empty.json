@@ -15,6 +15,7 @@
    "description": "Win a toy, smash it, sell the pieces, win a bigger one. Would you keep yours or smash it?\nPlay Smash a Toy free on Roblox.\n#roblox #clawmachine #satisfying"
   }
  },
+ "outro": null,
  "cuts": [
   {"shot": "C2", "from": "phase=drift+0.6", "len": 1.6, "say": "every claw machine *cheats,* dear."},
   {"shot": "C2", "from": "phase=drop-0.2", "len": 1.4, "say": "so i built one that *never* comes up empty.", "plate": "*never* empty"},

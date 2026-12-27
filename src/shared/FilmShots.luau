@@ -11,7 +11,7 @@
 --   seconds  how long it runs. A shot that waits for something (`untilMark`) ends 2.5 s after it, or here
 --   does     what the player does: { seconds, action, argument }. Screen: hold SECONDS, walk {x,z},
 --            open WINDOW, close, rebirth. Server: play MACHINE, upgrade (the claw, to its next rarity), sell, smash SHARE, toy { id, ... },
---            build { ids of shared/Builds }
+--            build { ids of shared/Builds }, set { fields of the save }
 --   aim      seconds the player looks around before pressing, when a story talks over the machine
 --   prize    the pad gets the toy this claw shot won, so film that one first, in the same Play session.
 --            `smashed` is how much of it is gone already
@@ -204,8 +204,35 @@ FilmShots.List = {
 		anchor = "pad", stand = { 0, 16 }, seconds = 7, does = { { 0.6, "hold", 0.4 } },
 		path = { fov = 74, keys = { { t = 0, eye = { 13, 4, 19 }, look = { 0, 10, 0 } }, { t = 7, eye = { 11, 4.5, 20.5 }, look = { 0, 7, 0 } } } } },
 	S13 = { about = "a Mini Nuke on the Horizon Hamster, face to the camera", state = "late", toy = { id = "horizon_hamster", size = "huge" }, tool = "nuke",
-		anchor = "pad", stand = { -9, 13 }, seconds = 7, does = { { 1.6, "hold", 0.4 } },
+		anchor = "pad", stand = { -5, 12 }, seconds = 7, does = { { 1.6, "hold", 0.4 } },
 		path = { fov = 60, keys = { { t = 0, eye = { 5, 4, 25 }, look = { 0, 8, 0 } }, { t = 7, eye = { 3, 4, 21 }, look = { 0, 8, 0 } } } } },
+
+	-- Bop Bag Bear, the Keeper that rebuilds itself: with nothing else won, it walks onto the empty pad by itself
+	K1 = { about = "the hammer on Bop Bag Bear", state = "late", tool = "hammer", set = { keepers = { bop_bear = true }, keeperOut = "bop_bear", keeperClock = 0 },
+		anchor = "pad", stand = { -3, 8 }, seconds = 8, does = { { 2.2, "hold", 5 } },
+		path = { fov = 56, keys = { { t = 0, eye = { 9, 5, 19 }, look = { 0, 6, 0 } }, { t = 7, eye = { 7, 5, 17 }, look = { 0, 6, 0 } } } } },
+	K2 = { about = "the buzz saw on Bop Bag Bear", state = "late", tool = "saw", set = { keepers = { bop_bear = true }, keeperOut = "bop_bear", keeperClock = 0 },
+		anchor = "pad", stand = { -4, 7 }, seconds = 8, does = { { 2.2, "hold", 5 } },
+		path = { fov = 56, keys = { { t = 0, eye = { -10, 5, 18 }, look = { 0, 6, 0 } }, { t = 7, eye = { -8, 5, 16 }, look = { 0, 6, 0 } } } } },
+	K3 = { about = "an anvil lands on Bop Bag Bear", state = "late", tool = "anvil", set = { keepers = { bop_bear = true }, keeperOut = "bop_bear", keeperClock = 0 },
+		anchor = "pad", stand = { 0, 9 }, seconds = 8, does = { { 2.2, "hold", 5 } },
+		path = { fov = 56, keys = { { t = 0, eye = { 7, 3, 20 }, look = { 0, 6, 0 } }, { t = 7, eye = { 6, 3, 18 }, look = { 0, 6, 0 } } } } },
+	K5 = { about = "a Mini Nuke falls on Bop Bag Bear", state = "late", tool = "nuke", set = { keepers = { bop_bear = true }, keeperOut = "bop_bear", keeperClock = 0 },
+		anchor = "pad", stand = { -5, 12 }, seconds = 8, does = { { 2.2, "hold", 0.4 } },
+		path = { fov = 56, keys = { { t = 0, eye = { 5, 4, 24 }, look = { 0, 6, 0 } }, { t = 7, eye = { 4, 4, 22 }, look = { 0, 6, 0 } } } } },
+	K4 = { about = "Bop Bag Bear puts itself back together, then stands there", state = "late", anchor = "pad", stand = { 15, 4 }, seconds = 14,
+		does = { { 0.3, "set", { keepers = { bop_bear = true }, keeperOut = "bop_bear", keeperClock = 0 } } },
+		path = { fov = 50, keys = { { t = 0, eye = { 4, 5, 22 }, look = { 0, 5, 0 } }, { t = 14, eye = { 1, 5, 14 }, look = { 0, 6.5, 0 } } } } },
+
+	-- the same duck twice from the same spot: as it should be, and Colossal
+	D1 = { about = "Sir Quackers at his normal size, the player beside him", state = "new", toy = { id = "sir_quackers" }, anchor = "pad", stand = { 7, 3 }, seconds = 6,
+		path = { fov = 60, keys = { { t = 0, eye = { 3, 4, 20 }, look = { 1, 4, 0 } }, { t = 6, eye = { 2.5, 4, 18 }, look = { 1, 4, 0 } } } } },
+	D2 = { about = "Sir Quackers, Colossal, from his feet up to his face", state = "new", toy = { id = "sir_quackers", size = "colossal" }, anchor = "pad", stand = { 12, 7 }, seconds = 6,
+		path = { fov = 60, keys = { { t = 0, eye = { 3, 4, 20 }, look = { 1, 3, 0 } }, { t = 1.5, eye = { 3, 4, 20 }, look = { 1, 4, 0 } }, { t = 4.5, eye = { 4, 3, 22 }, look = { 0, 15, 0 } } } } },
+	D3 = { about = "the starter hammer on the Colossal duck, from behind the player", state = "new", toy = { id = "sir_quackers", size = "colossal" }, tool = "hammer", anchor = "pad", stand = { 0, 11 }, seconds = 7,
+		does = { { 0.6, "hold", 6 } }, path = { fov = 66, keys = { { t = 0, eye = { 6, 3, 24 }, look = { 0, 10, 0 } }, { t = 7, eye = { 5, 3, 22 }, look = { 0, 10, 0 } } } } },
+	D4 = { about = "a Mini Nuke on the Colossal duck", state = "late", toy = { id = "sir_quackers", size = "colossal" }, tool = "nuke", anchor = "pad", stand = { -5, 13 }, seconds = 7,
+		does = { { 1, "hold", 0.4 } }, path = { fov = 66, keys = { { t = 0, eye = { 6, 5, 26 }, look = { 0, 10, 0 } }, { t = 7, eye = { 4, 5, 24 }, look = { 0, 9, 0 } } } } },
 
 	["$2"] = { about = "a full bag sold: the coin rain", state = "late", anchor = "sell", stand = { 0, 9 }, seconds = 9, keep = { "coins", "popups" },
 		path = { fov = 60, keys = { { t = 0, eye = { 6, 4, 14.5 }, look = { 0, 5, 0 } }, { t = 8, eye = { 4, 4, 13 }, look = { 0, 5, 0 } } } },

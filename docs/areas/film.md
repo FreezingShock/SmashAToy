@@ -10,7 +10,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 
 - Film on the `film` test save only; the director refuses a real one.
 - Show only what the game does. A number on screen comes from the take (`"to": "sale"`), and a card's line from the item's own text.
-- The game is out: endings and captions say "out now". No prices or Robux.
+- New videos end on a card: PLAY NOW ON ROBLOX AGES 16+ (the user). No prices or Robux.
 - The game page's video (`videos/game-page.json`) is the exception to the voice and the endings: 16:9, music and short captions only, because Roblox refuses voices, claims and ads there. `edit.py` checks it.
 - The user sees the whole script and says yes before anything is voiced, filmed or cut (`make.py` asks for its code).
 - Words stay below y=150, above y=1450 and out of the right 140 pixels: the apps cover the rest.
@@ -54,7 +54,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 
 ## Gaps
 
-- Not filmed yet: F1, F2, M2, B2, C10, S13, W5, W6. Wide takes only: B1, C7 to C9, E1, S11, S12, T1 to T5, U1, W1, W3, W4.
+- Not filmed yet: F1, F2, M2, B2, C10, D1 to D4, K1 to K5, S13, W5, W6. Wide takes only: B1, C7 to C9, E1, S11, S12, T1 to T5, U1, W1, W3, W4.
 - One player is filmed. Several real players in one shot is not built.
 
 ## Files

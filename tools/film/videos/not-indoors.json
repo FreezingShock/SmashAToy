@@ -15,6 +15,7 @@
    "description": "It starts with a hammer and ends with something much bigger. Too much, or not enough?\nPlay Smash a Toy free on Roblox.\n#roblox #destruction #satisfying"
   }
  },
+ "outro": null,
  "cuts": [
   {"shot": "S7", "from": "launch+0.3", "len": 2.0, "say": "i'm not allowed to use this one *indoors,* dear."},
   {"shot": "S1", "from": "hit-0.3", "len": 1.8, "say": "everyone starts with a *hammer.* sweet.", "plate": "*hammer*"},

@@ -32,8 +32,8 @@ def load(path):
     A new video writes its own `captions`; the older ones have only `line`, put into the shared template."""
     spec = json.loads(Path(path).read_text(encoding="utf-8"))
     usual = shared()
-    # A story ends on its question, with the logo over the last picture, so it loops without an ending card.
-    spec.setdefault("outro", None if spec.get("style") == "story" else usual["outro"])
+    # A story's spoken words end on its question; its ending card is silent.
+    spec.setdefault("outro", usual["story_outro" if spec.get("style") == "story" else "outro"])
     if "captions" not in spec:
         top, own, tags = usual["headline"], spec.get("line", spec["title"]), usual["hashtags"]
         spec["captions"] = {
@@ -41,7 +41,7 @@ def load(path):
             "instagram": f"{top}\n\n{own}\nPlay Smash a Toy on Roblox.\n{tags['instagram']}",
             "youtube": {"title": f"SMASH A TOY - OUT NOW! 🔨 #shorts", "description": f"{top}\n{own}\nPlay Smash a Toy on Roblox.\n{tags['youtube']}"},
         }
-    if spec.get("style") == "story":
+    if spec.get("style") == "story" and not spec["outro"]:
         spec["cuts"][-1].setdefault("title", True)
     spec.setdefault("cover", {"at": 0.3, "text": spec.get("hook") or spec["title"]})
     spec["cover"].setdefault("tag", "*out now!*")
@@ -56,7 +56,7 @@ def lines(spec):
         if words:
             out.append((f"{i:02}", words))
     tail = spec.get("outro") or {}
-    if tail:
+    if tail and tail.get("read") != "":
         out.append(("outro", tail.get("read") or spoken(tail.get("line", "coming soon on Roblox"))))
     return out
 
