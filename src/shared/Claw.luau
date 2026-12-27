@@ -63,7 +63,15 @@ end
 -- Puts a new toy where toy `index` was won, takes away those above the machine's rarity `own` that have
 -- waited their plays, and swaps `fresh` plain toys for new ones so there is always something new to spot.
 -- A toy with a trait or size, the one not won yet and one above the machine's rarity stay.
-function Claw.refill(config: any, pit: { Prize }, index: number, draw: Draw, random: (number) -> number, fresh: number, own: number)
+function Claw.refill(
+	config: any,
+	pit: { Prize },
+	index: number,
+	draw: Draw,
+	random: (number) -> number,
+	fresh: number,
+	own: number
+)
 	pit[index] = draw(index)
 	for i, prize in pit do
 		if i ~= index and prize.left then
@@ -192,6 +200,51 @@ function Claw.favorite(pit: { Prize }): number
 		end
 	end
 	return best
+end
+
+-- How likely the light stops on each toy, adding up to 1, when toy `called` is called. `luck` is the dice's, 0 to 1.
+-- The server rolls these and the screen shows them.
+function Claw.call(economy: any, pit: { Prize }, own: number, called: number, luck: number): { number }
+	local rules = economy.Call
+	local function rare(prize: Prize): boolean
+		return (prize.rarity or 1) > own
+	end
+	local mine = (rules.first + (rules.best - rules.first) * luck) * (if rare(pit[called]) then rules.rare else 1)
+	local all, out = 0, {}
+	for i, prize in pit do
+		out[i] = if i == called then 0 elseif rare(prize) then rules.stray else 1
+		all += out[i]
+	end
+	for i in out do
+		out[i] = if i == called then mine else out[i] / all * (1 - mine)
+	end
+	return out
+end
+
+-- the toy a roll from 0 up to 1 lands on
+function Claw.lit(shares: { number }, roll: number): number
+	for i, share in shares do
+		roll -= share
+		if roll < 0 then
+			return i
+		end
+	end
+	return #shares
+end
+
+-- When the light hops, in seconds from GRAB: quick at first, then slower and slower to the last one.
+function Claw.hops(config: any): { number }
+	local chase, out = config.Chase, {}
+	for i = 1, chase.Hops do
+		out[i] = chase.Time * (i / chase.Hops) ^ chase.Slow
+	end
+	return out
+end
+
+-- seconds from GRAB until the toy hangs before the camera and the dice fall
+function Claw.before(config: any): number
+	local chase = config.Chase
+	return chase.Time + chase.Hold + chase.Slam + chase.Lift
 end
 
 -- The toy one step from toy `from` toward dx, dz (one of them 1 or -1), for keys and a gamepad. Stays

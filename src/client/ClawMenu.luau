@@ -45,9 +45,15 @@ local KIND: OddsWindow.Kind = {
 	offer = function(state, actions)
 		local mine = state.tiers[state.tier]
 		local function play(text: string, icon: string, tier: number, ready: boolean): OddsWindow.Offer
-			return { text = text, icon = icon, ready = ready, face = if ready then "lime" else "grey", press = function()
-				actions.play(tier)
-			end }
+			return {
+				text = text,
+				icon = icon,
+				ready = ready,
+				face = if ready then "lime" else "grey",
+				press = function()
+					actions.play(tier)
+				end,
+			}
 		end
 		if mine.ticket then
 			return play("USE TICKET", "ticket", state.tier, true)
@@ -59,28 +65,70 @@ local KIND: OddsWindow.Kind = {
 			offer.common = true
 			return offer
 		end
-		return play(`PLAY {require(script.Parent.Ui).number(mine.playCost)}`, "coin", state.tier, state.coins >= mine.playCost)
+		return play(
+			`PLAY {require(script.Parent.Ui).number(mine.playCost)}`,
+			"coin",
+			state.tier,
+			state.coins >= mine.playCost
+		)
 	end,
 	traits = function(_, luck)
 		local blocks: { OddsWindow.Block } = {}
-		table.insert(blocks, { head = "Traits multiply", face = "star", color = Theme.Colors.pink, note = `A trait is rolled for each toy on show, and trait and size values multiply. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` })
+		table.insert(
+			blocks,
+			{
+				head = "Traits multiply",
+				face = "star",
+				color = Theme.Colors.pink,
+				note = `A trait is rolled for each toy on show, and trait and size values multiply. {if luck.trait
+						> 1
+					then OddsWindow.lucky(luck.trait)
+					else ""}`,
+			}
+		)
 		return blocks
 	end,
 	-- the faces of this player's own dice, which better dice change
 	dice = function(state)
-		return DiceOdds.page(state, "claw", "before the claw goes down",
-			`A slip knocks the claw one toy away, a chipped die takes {math.round(Economy.Drift.chipValue * 100)}% off the toy's worth, Pocket Gold adds {math.round(Economy.Drift.goldValue * 100)}%, and a magnet pulls the claw one toy back to your pick.`)
+		return DiceOdds.page(
+			state,
+			"claw",
+			"before the claw goes down",
+			`A slip knocks the claw one toy away, a chipped die takes {math.round(Economy.Drift.chipValue * 100)}% off the toy's worth, Pocket Gold adds {math.round(
+				Economy.Drift.goldValue * 100
+			)}%, and a magnet pulls the claw one toy back to your pick.`
+		)
 	end,
 	parts = function()
 		local cores = {}
 		for i, info in Economy.ToyTiers do
-			table.insert(cores, { name = `{info.rarity} Core`, percent = Economy.Tickets.chance[i] * 100, color = Rarity.Info[info.rarity].trim })
+			table.insert(
+				cores,
+				{
+					name = `{info.rarity} Core`,
+					percent = Economy.Tickets.chance[i] * 100,
+					color = Rarity.Info[info.rarity].trim,
+				}
+			)
 		end
-		return { { id = "tickets", title = "Claw tickets", color = Color3.fromRGB(255, 92, 190), icon = "ticket", blocks = {
-			{ head = "Win free plays", note = `Bag a toy's *Core* for this chance of a claw ticket, a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Plus or Premium).`, lines = cores, icon = function(line)
-				return `shard_{string.lower(string.match(line.name, "^%a+") :: string)}`
-			end },
-		} } }
+		return {
+			{
+				id = "tickets",
+				title = "Claw tickets",
+				color = Color3.fromRGB(255, 92, 190),
+				icon = "ticket",
+				blocks = {
+					{
+						head = "Win free plays",
+						note = `Bag a toy's *Core* for this chance of a claw ticket, a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Plus or Premium).`,
+						lines = cores,
+						icon = function(line)
+							return `shard_{string.lower(string.match(line.name, "^%a+") :: string)}`
+						end,
+					},
+				},
+			},
+		}
 	end,
 }
 

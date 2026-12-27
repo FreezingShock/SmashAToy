@@ -43,8 +43,24 @@ local KINDS: { [string]: { name: string, find: (string?) -> Model?, models: any,
 	cannon = { name = "Toy Cannon", find = Machine.cannon, models = CannonMachines, owner = CannonGame },
 }
 
-type Show = { data: any, show: MorphShow.Show, plan: any, started: number, origin: CFrame, listener: RBXScriptConnection, tell: boolean? }
-type Watch = { show: Show, from: CFrame, fov: number, side: number, ending: number?, input: RBXScriptConnection, hint: Controls.Hint }
+type Show = {
+	data: any,
+	show: MorphShow.Show,
+	plan: any,
+	started: number,
+	origin: CFrame,
+	listener: RBXScriptConnection,
+	tell: boolean?,
+}
+type Watch = {
+	show: Show,
+	from: CFrame,
+	fov: number,
+	side: number,
+	ending: number?,
+	input: RBXScriptConnection,
+	hint: Controls.Hint,
+}
 
 local shows: { [Instance]: Show } = {}
 local watch: Watch? = nil
@@ -136,8 +152,10 @@ local function beginWatch(show: Show, machine: Instance)
 		input = UserInputService.InputBegan:Connect(function(input)
 			local kind = input.UserInputType
 			local w = watch
-			local pressed = kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch
-				or input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA
+			local pressed = kind == Enum.UserInputType.MouseButton1
+				or kind == Enum.UserInputType.Touch
+				or input.KeyCode == Enum.KeyCode.Space
+				or input.KeyCode == Enum.KeyCode.ButtonA
 			if w and not w.ending and pressed and os.clock() - show.started > CAMERA_IN then
 				w.ending = os.clock() -- the machine keeps building behind the player's own camera
 			end
@@ -153,7 +171,8 @@ local function stepWatch(now: number)
 	end
 	local show, camera = w.show, Workspace.CurrentCamera
 	local t, total = now - show.started, show.plan.times.total
-	local eye, look = Morph.view(show.plan, show.data.grand, t, camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1))
+	local eye, look =
+		Morph.view(show.plan, show.data.grand, t, camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1))
 	local shot = CFrame.lookAt(show.origin * Vector3.new(eye.X * w.side, eye.Y, eye.Z), show.origin * look)
 	local f = Motion.smooth(math.clamp(t / CAMERA_IN, 0, 1))
 	if not w.ending and t >= total then
@@ -206,7 +225,11 @@ function ClawUpgrade.start(data: any)
 	end
 	-- without the machine there is nothing to hide behind the cubes
 	if not machine or (not data.mine and (Pace.light() or drawn >= MOST_SHOWS)) then
-		Particles.play("levelup", (origin * CFrame.new(0, 1, 5)).Position, { rarity = data.to.rarity, tier = data.tier })
+		Particles.play(
+			"levelup",
+			(origin * CFrame.new(0, 1, 5)).Position,
+			{ rarity = data.to.rarity, tier = data.tier }
+		)
 		return
 	end
 	local mine, rarity = data.mine, data.to.rarity
@@ -218,7 +241,8 @@ function ClawUpgrade.start(data: any)
 	local listener = machine.DescendantAdded:Connect(function(object)
 		track(show, origin, object, true)
 	end)
-	local entry: Show = { data = data, show = show, plan = nil, started = os.clock(), origin = origin, listener = listener }
+	local entry: Show =
+		{ data = data, show = show, plan = nil, started = os.clock(), origin = origin, listener = listener }
 	entry.plan = show.change({
 		from = models.parts(data.from.rarity, data.from.stage),
 		to = models.parts(rarity, data.to.stage),
@@ -229,12 +253,22 @@ function ClawUpgrade.start(data: any)
 		limit = MorphShow.budget(if mine then "machine" else "far"),
 		sound = if mine then Fx.play else nil, -- other players only see the sparks
 		sparks = function(name, at, scale)
-			Particles.play(name, origin * at, { rarity = if name == "chips" then data.from.rarity else rarity, tier = data.tier, scale = scale })
+			Particles.play(
+				name,
+				origin * at,
+				{ rarity = if name == "chips" then data.from.rarity else rarity, tier = data.tier, scale = scale }
+			)
 		end,
 		built = function()
 			if mine then
-				Hud.banner({ kind = "upgraded", machine = `{data.machine or "claw"}_{string.lower(rarity)}_{data.to.stage}`, rarity = rarity, level = if data.newRarity then 3 else 2,
-					text = if data.newRarity then `{string.upper(rarity)} TOYS!` else "RARER TOYS!", sub = `{kind.name} upgraded` })
+				Hud.banner({
+					kind = "upgraded",
+					machine = `{data.machine or "claw"}_{string.lower(rarity)}_{data.to.stage}`,
+					rarity = rarity,
+					level = if data.newRarity then 3 else 2,
+					text = if data.newRarity then `{string.upper(rarity)} TOYS!` else "RARER TOYS!",
+					sub = `{kind.name} upgraded`,
+				})
 			end
 		end,
 		ended = function()

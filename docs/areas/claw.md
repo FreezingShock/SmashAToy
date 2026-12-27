@@ -70,6 +70,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 | `src/shared/Pool.luau` | Pure: rarity odds, a toy's chance, price, pay, Lucky Play |
 | `src/client/ClawGame.luau` | The claw as played: the pick, the trip, camera, lift, fall |
 | `src/client/ClawHud.luau` | Its screen: clock, GRAB, BACK, keys, titles |
+| `src/client/ClawPick.luau`, `ClawTally.luau` | The pick's panel, medals and thumb stick; the climbing price and the stamp |
 | `src/client/ClawCard.luau` | The picked toy's card at the left |
 | `src/client/ClawOdds.luau` | The dice panel, the plate over every toy, the star specials |
 | `src/client/ClawMenu.luau` | The claw's ODDS window |
@@ -88,4 +89,4 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 | `src/client/Machine.luau` | Finds a room's machine on the client, and says when all of it has loaded |
 | `src/client/Motion.luau` | Easing for the claw's scenes |
 | `src/client/Pace.luau` | Whether the device is slow, so effects go easy |
-| `tools/claw/` | Films a whole claw game from the real client |
+| `tools/claw/` | Films a whole claw game from the real client; `times` prints each stage's seconds and presses |
