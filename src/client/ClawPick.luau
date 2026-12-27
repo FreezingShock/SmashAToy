@@ -152,7 +152,7 @@ function ClawPick.marks(parent: Instance, compact: boolean): ({ Mark }, number) 
 				one.said = said
 				one.label.Text = said
 				one.label.TextColor3 = if mark.picked then C.green else C.soft:Lerp(C.cream, math.clamp(mark.chance * 9, 0, 1))
-				one.label.TextSize = (if mark.picked then 30 else 17 + 60 * math.min(mark.chance, 0.12)) * (if compact then 0.72 else 1)
+				one.label.TextSize = (if mark.picked then 30 else 17 + 60 * math.min(mark.chance, 0.12)) * (if compact then 0.9 else 1)
 			end
 		end
 	end

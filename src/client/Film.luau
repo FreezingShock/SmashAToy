@@ -289,7 +289,7 @@ local function playMachine(t: Take)
 			CannonGame.press(false)
 		end
 	end
-	if phase == "done" and not t.seen.shown and Reveal.finished() then
+	if not t.seen.shown and (phase == "done" and Reveal.finished() or index == 1 and ClawGame.revealed()) then
 		t.seen.shown = os.clock()
 		mark("shown")
 	end

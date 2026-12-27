@@ -34,10 +34,10 @@ local GRADES = {
 -- every size, for a wide screen and for a phone
 local WIDE = { card = Vector2.new(262, 100), badge = 92, lean = 30, title = 16, value = 38, coin = 34, edge = 50, gap = 26,
 	chip = 24, name = 66, ribbon = 88, top = 20, art = 120, page = 1280,
-	low = 112, note = 32 }
+	low = 112, note = 32, under = 0.6, foot = 16, big = 30, head = 20 }
 local PHONE = { card = Vector2.new(166, 62), badge = 54, lean = 16, title = 11, value = 24, coin = 21, edge = 26, gap = 14,
 	chip = 14, name = 36, ribbon = 46, top = 8, art = 70, page = 844,
-	low = 62, note = 22 }
+	low = 62, note = 22, under = 0.56, foot = 8, big = 19, head = 14 }
 
 local LETTER = 0.52 -- how wide a letter of the name font is on average, in text sizes, with some to spare
 local VALUE = 0.46 -- and one of the value font
@@ -204,7 +204,8 @@ end
 -- What a reveal says: the labels at the top, the name, the pictures beside it, up to three cards a side (the left
 -- ones first) and the line over the panel at the end.
 export type Sheet = { chips: { Tag.Spec }, name: string, glow: Color3, won: { any }, cards: { any }, note: { text: string, icon: string }?,
-	chance: number? } -- with a chance the rarity stands on its plate (OddsPlate) and not among the labels
+	chance: number?, -- with a chance the rarity stands on its plate (OddsPlate) and not among the labels
+	under: boolean? } -- the claw still holds the toy: every word stands below it, and nothing waits for a press
 
 -- The cards of a toy. Its Smash Value, its Core Value and its set are always there. A beaten record, what the grab
 -- added and a new toy's bonus come only when they are true, and what is left of the rarity's places (FILL) goes to
@@ -290,8 +291,13 @@ function RevealCards.specs(s: any, result: any): { any }
 	return table.move(right, 1, #right, #left + 1, left)
 end
 
--- the words for a toy
-function RevealCards.show(s: any, result: any, current: () -> boolean)
+-- the ones beside a toy in the claw's hand (Nate): what all of it is worth, its core, and how far the collection of its
+-- rarity is. A record is a label there.
+local HELD = { worth = true, core = true, book = true }
+local MOST = 3 -- labels there
+
+-- the words for a toy; `held` for one the claw still holds
+function RevealCards.show(s: any, result: any, current: () -> boolean, held: boolean?)
 	local toy = ToyModel.data(result.id)
 	local isNew = result.won == 1
 
@@ -307,7 +313,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 	end
 	chip(Tag.trait(result.trait))
 	chip(Tag.size(result.size))
-	if Traits.get(result.trait) and Traits.size(result.size) then
+	if Traits.get(result.trait) and Traits.size(result.size) and not held then
 		chip({ tag = "double", text = "Double roll" })
 	end
 	if result.golden then
@@ -330,10 +336,31 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 		table.insert(won, { key = "trait_" .. result.trait, color = trait.color })
 	end
 	local specs = RevealCards.specs(s, result)
+	if held then
+		local few = {}
+		for _, spec in specs do
+			if HELD[spec.icon] then
+				spec.stands = spec.icon == "worth" -- the dice have counted it up already
+				table.insert(few, spec)
+			end
+		end
+		specs = few
+		local bests = result.bests or {}
+		if bests.rarest or bests.payout then
+			chip({ tag = "best", text = if bests.rarest then "Rarest yet!" else "Top payout!" })
+		end
+		if result.stored then
+			chip({ tag = "new", text = "Saved in inventory" })
+		end
+		while #chips > MOST do -- more than that and nobody reads any of them
+			table.remove(chips)
+		end
+	end
 	RevealCards.present(s, {
 		chips = chips, name = Traits.title(toy.name, result.trait, result.size), glow = if result.trait or result.size then s.accent else s.color, won = won, cards = specs,
 		chance = result.chance,
-		note = if result.stored then { text = "Saved in your inventory", icon = "bag" } else nil,
+		note = if result.stored and not held then { text = "Saved in your inventory", icon = "bag" } else nil,
+		under = held,
 	}, current)
 end
 
@@ -344,7 +371,10 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 	if not page then
 		return
 	end
-	local L = if compact then PHONE else WIDE
+	local L = table.clone(if compact then PHONE else WIDE)
+	if sheet.under then
+		L.chip, L.title = L.big, L.head
+	end
 	local layer = Ui.clear({ Name = "Reveal", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = page })
 	s.layer = layer
 	local tall = L.chip + 12
@@ -376,8 +406,16 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 			(item.row - (count[item.side] + 1) / 2) * (L.card.Y + L.gap))
 	end
 	local rows = math.max(count[1], count[2])
+	if sheet.under then
+		-- from the toy down: its name, its labels, its rarity and chance
+		name.Position = UDim2.fromScale(0.5, L.under)
+		chips.Position = UDim2.new(0.5, 0, L.under, L.ribbon / 2 + 6)
+		for _, item in cards do
+			item.frame.Position = UDim2.new(item.frame.Position.X.Scale, item.frame.Position.X.Offset, if compact then 0.24 else 0.31, item.frame.Position.Y.Offset)
+		end
+	end
 
-	local odds = if sheet.chance then OddsPlate.new(layer, compact, { chance = sheet.chance, tier = s.tier, low = L.low + (if sheet.note then L.note else 0), beat = s.beat }) else nil
+	local odds = if sheet.chance then OddsPlate.new(layer, compact, { chance = sheet.chance, tier = s.tier, low = if sheet.under then L.foot else L.low + (if sheet.note then L.note else 0), beat = s.beat }) else nil
 
 	local function finish()
 		s.done = true
@@ -394,7 +432,9 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 			end
 			Anim.shimmer(item.badge, 5, 2.6)
 		end
-		ContinuePanel.new(layer, compact, s.color, sheet.note, s.tier)
+		if not sheet.under then
+			ContinuePanel.new(layer, compact, s.color, sheet.note, s.tier)
+		end
 	end
 	s.finish = function()
 		if s.done then
@@ -454,7 +494,11 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 			return
 		end
 		Anim.slide(item.frame, Vector2.new(if spec.right then 340 else -340, 0))
-		if spec.total then
+		if spec.stands then
+			item.value.Text = Ui.number(spec.total)
+			Anim.punch(item.value)
+			Particles.screen("coins", item.frame, UDim2.fromScale(0.62, 0.62), { amount = 1 })
+		elseif spec.total then
 			Motion.over(rest / pace, function(t)
 				if live() then
 					item.value.Text = Ui.number(math.floor(spec.total * Motion.out(t)))
