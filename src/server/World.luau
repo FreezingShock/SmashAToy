@@ -144,6 +144,41 @@ local function light(part: BasePart, range: number, brightness: number?)
 	point.Parent = part
 end
 
+-- The main doors at the west end: two shut glass leaves in a dark frame, a lit inner line round each,
+-- brass pulls and kick plates, and a window either side of the ARCADE sign above them. `frame` is the
+-- wall's, +Z into the hall. Every part is named EntryDoors*, which the snow takes for building.
+local function entryDoors(hall: Instance, frame: CFrame)
+	local glass = { Material = Enum.Material.Glass }
+	local function piece(name: string, w: number, h: number, d: number, x: number, y: number, z: number, color: Color3, extra: { [string]: any }?)
+		block(hall, frame, name, Vector3.new(w, h, d), Vector3.new(x, y, z), color, extra)
+	end
+	piece("EntryDoors", 29, 17, 0.4, 0, 8.5, 0.3, Color3.fromRGB(70, 140, 200), glass)
+	-- the frame: each depth its own, so no two faces share a plane
+	piece("EntryDoorsSill", 29, 0.5, 0.8, 0, 0.25, 0.7, WALL_TRIM)
+	piece("EntryDoorsLintel", 29, 0.8, 0.7, 0, 11.4, 0.65, WALL_TRIM)
+	piece("EntryDoorsHead", 29, 0.8, 0.6, 0, 16.6, 0.6, WALL_TRIM)
+	for _, x in { -14.1, 0, 14.1 } do
+		local high = if x == 0 then 10.5 else 15.7
+		piece("EntryDoorsPost", 0.9, high, 0.5, x, 0.5 + high / 2, 0.55, WALL_TRIM)
+	end
+	for _, s in { -1, 1 } do
+		-- the window beside the sign
+		piece("EntryDoorsMullion", 0.5, 4.4, 0.45, s * 9, 14, 0.525, WALL_TRIM)
+		-- the leaf: kick plate, waist rail, pull and the inner line
+		piece("EntryDoorsKick", 12.9, 2.1, 0.3, s * 7.05, 1.55, 0.65, COLORS.gold, { Material = Enum.Material.Metal })
+		for i, y in { 3.1, 10.5 } do
+			piece("EntryDoorsLine" .. i, 11.6, 0.18, 0.2, s * 7.05, y, 0.6, COLORS.aqua, NEON)
+		end
+		for _, x in { 1.34, 12.76 } do
+			piece("EntryDoorsLineSide", 0.18, 7.22, 0.2, s * x, 6.8, 0.6, COLORS.aqua, NEON)
+		end
+		piece("EntryDoorsPull", 0.4, 3.6, 0.35, s * 2.4, 6.2, 1.15, COLORS.gold, { Material = Enum.Material.Metal })
+		for _, y in { 4.8, 7.6 } do
+			piece("EntryDoorsMount", 0.3, 0.3, 0.55, s * 2.4, y, 0.77, WALL_TRIM)
+		end
+	end
+end
+
 local function itemFrame(origin: CFrame, item: any): CFrame
 	return origin * CFrame.new(item.x, 0, item.z) * CFrame.Angles(0, math.rad(item.yaw), 0)
 end
@@ -647,9 +682,7 @@ local function buildHall(root: Folder): Hall
 		block(hall, west, "PillarGlow", Vector3.new(0.6, 18, 0.2), Vector3.new(x, 9, 3.1), COLORS.aqua, NEON)
 	end
 	PixelSign.new(hall, { name = "Welcome", at = west * CFrame.new(0, 20, 2), size = Vector3.new(35, 7, 1), title = "SMASH A TOY", color = COLORS.yellow, rim = COLORS.aqua, step = 0.5 })
-	block(hall, west, "EntryDoors", Vector3.new(29, 17, 0.4), Vector3.new(0, 8.5, 0.3), Color3.fromRGB(90, 170, 220), {
-		Material = Enum.Material.Glass,
-	})
+	entryDoors(hall, west)
 	PixelSign.new(hall, { name = "DoorSign", at = west * CFrame.new(0, 13.6, 0.75), size = Vector3.new(15, 3.4, 0.4), title = "ARCADE", rim = COLORS["light-purple"], step = 0.25 })
 
 	local east = CFrame.new(maxX, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0)

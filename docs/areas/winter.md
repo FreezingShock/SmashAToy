@@ -60,3 +60,4 @@ The snow, ice, lights and Christmas set pieces of the winter season, in the hall
 | `src/server/WinterMesh.luau` | A prop as its meshes, once they are imported |
 | `src/server/WinterWear.luau` | Scarves and Santa hats on the statues; the cast and workers: [characters](characters.md) |
 | `tools/winter/` | Previews of the kit, props and hall; the mesh bake; `meshes.py` models the snowflake and icicle bunches |
+- Roblox imports the winter FBX turned half way round. It shows only on one-sided things (benches sat backwards), and no test or preview can see it: `server/WinterMesh` turns each mesh back.

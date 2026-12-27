@@ -27,7 +27,7 @@ For other shapes, `pieces.write(path, { { name = "drift", parts = parts } })` in
 ## Upload (once per bake)
 
 1. Put the new file in `art/meshes/winter/winter_meshes.fbx` and [upload it](../guides/uploading.md). The game fetches it as `winter_meshes`, every mesh under its own name; no Studio import.
-2. Once in Studio, look at `winter_cocoa_cart`: 11.3 wide, 9.8 tall and 5.7 deep, upright, with the mug painted on its +Z side. If it lies down or faces away, fix the export.
+2. Once in Studio, look at a winter bench and `winter_cocoa_cart` (11.3 wide, 9.8 tall, 5.7 deep, mug on its +Z side). Roblox imports the FBX turned half way round, and `server/WinterMesh` turns each mesh back; the bake and `WinterMeshes.luau` stay in the recipe's own frame.
 
 ## Look at them
 
