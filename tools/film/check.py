@@ -71,6 +71,9 @@ def line(at, text):
     return f"{stamp}Z,1564.478638,25d8,6,Info [FLog::CreatorOutput] [Film] {text}\n"
 
 
+STORIES = ("never-empty", "not-indoors", "start-over", "rare-hamster", "day-off", "nothing-in-it", "got-bored")
+
+
 def session(folder):
     """20 seconds with two takes: the magenta screen ends at 4.0 and at 13.0."""
     began = 1_800_000_000.0
@@ -196,10 +199,21 @@ def story(folder):
     check(next(edit.frames(made, made["cuts"][2]["first"] - 2, made["cuts"][2]["first"] - 1)).size == (1080, 1920), "a story's picture")
     parts = edit.phrases("i *never* lose it, so what is a toy worth?")
     check([p for p, _ in parts] == ["i *never* lose it,", "so what is", "a toy worth?"] and abs(sum(s for _, s in parts) - 1) < 1e-6, f"phrases: {parts}")
-    check(len(make.faults(voice.load(path))) == 1, f"too short is found: {make.faults(voice.load(path))}")
-    for name in ("never-empty", "not-indoors", "start-over"):
+    check(len(make.story_faults(voice.load(path), [t for _, t in voice.lines(voice.load(path))])) == 1, f"too short is found: {make.faults(voice.load(path))}")
+    for name in STORIES:
         own = make.video(name)[1]
         check(not make.faults(own) and "She says" in make.script(own, "nowhere"), f"{name}: {make.faults(own)}")
+
+
+def captions():
+    """No two posts say the same, on any app, and the shared template is refused for a story."""
+    specs = [make.video(name)[1] for name in STORIES]
+    said = [t for s in specs for t in (s["captions"]["tiktok"], s["captions"]["instagram"], s["captions"]["youtube"]["title"], s["captions"]["youtube"]["description"])]
+    check(len({make.opening(t) for t in said}) == len(said), "every caption opens in its own way")
+    old = dict(specs[0], captions=make.video("can-i-have-it")[1]["captions"])
+    check(any("its own" in f for f in make.faults(old)), "the template is refused")
+    tags = dict(specs[0], captions=dict(specs[0]["captions"], tiktok="a? Smash a Toy Roblox #a #b #c #d #e #f"))
+    check(any("6 hashtags" in f for f in make.faults(tags)), "six hashtags are refused")
 
 
 def making():
@@ -215,11 +229,11 @@ def making():
         except SystemExit as why:
             check("not approved" in str(why), "refused without approval")
     check(make.code(spec) != make.code(dict(spec, hook="other")), "a changed script needs a new yes")
-    other = make.video("tour-loop")[1]
+    other = make.video("never-empty")[1]
     check(make.batch_code([spec]) == make.code(spec) and make.batch_code([spec, other]) != make.code(spec), "a batch has its own code")
     with tempfile.TemporaryDirectory() as folder:
         rows = make.queue([spec, other], make.datetime.date(2026, 12, 31), folder).read_text(encoding="utf-8-sig")
-        check("2026-12-31,can-i-have-it/video.mp4" in rows and "2027-01-01,tour-loop/video.mp4" in rows, "one video a day")
+        check("2026-12-31,can-i-have-it/video.mp4" in rows and "2027-01-01,never-empty/video.mp4" in rows, "one video a day")
 
 
 def plans():
@@ -269,6 +283,7 @@ check(record.tall(1080, 1920) == (0, 0, 1080, 1920) and record.tall(1920, 1080) 
 plans()
 letters()
 making()
+captions()
 with tempfile.TemporaryDirectory() as temp:
     session(Path(temp))
     small(Path(temp))

@@ -1,0 +1,31 @@
+{
+ "id": "got-bored",
+ "title": "The claw got boring",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 2.0,
+  "text": "so i bought | a *cannon*"
+ },
+ "captions": {
+  "tiktok": "The claw machine got boring, so now I shoot the toys 💣 Claw or cannon? Game: Smash a Toy on Roblox #roblox #robloxgames #arcade #cannon #smashatoy",
+  "instagram": "Five shelves, three cannonballs, and whatever you hit first is yours 🎯\n\nPick a side: team claw or team cannon?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #arcadegames #satisfying #gamedev",
+  "youtube": {
+   "title": "I Replaced the Claw Machine With a Cannon (Roblox)",
+   "description": "The best toys hide on the back shelf, so aim well. Which would you play?\nPlay Smash a Toy free on Roblox.\n#roblox #arcade #cannon"
+  }
+ },
+ "cuts": [
+  {"shot": "C1", "from": "phase=drift+0.6", "len": 1.1, "say": "the claw got *boring,* so i bought a *cannon.*"},
+  {"shot": "C10", "from": 0.6, "len": 1.5, "more": true},
+  {"shot": "C6", "from": "phase=aim+0.3", "len": 1.8, "say": "toys slide past on five shelves, and the *best* ones hide at the back."},
+  {"shot": "C6", "from": "phase=aim+2.4", "len": 2.0, "zoom": 1.7, "y": 0.3, "more": true},
+  {"shot": "C6", "from": "phase=fly-2.7", "len": 2.6, "say": "you get *three* balls, dear. hold for power, and let *go.*", "plate": "*3* balls"},
+  {"shot": "C6", "from": "phase=fly", "len": 1.9, "say": "the first toy it touches is *mine.*"},
+  {"shot": "C6", "from": "phase=land+0.1", "len": 1.0, "say": "and if all three *miss?* i still win one."},
+  {"shot": "C6", "from": "phase=reveal+0.3", "len": 1.6, "more": true},
+  {"shot": "C6", "from": "shown-0.4", "len": 1.2, "push": 0, "say": "hello, *handsome.*"},
+  {"shot": "C1", "from": "phase=carry+0.4", "len": 1.3, "say": "so pick a side. *claw,* or *cannon?*"},
+  {"shot": "C10", "from": 2.6, "len": 1.6, "hold": 0.6, "more": true}
+ ]
+}

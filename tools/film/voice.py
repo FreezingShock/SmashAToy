@@ -23,15 +23,19 @@ def spoken(text):
     return re.sub(r"\s+([,.!?])", r"\1", re.sub(r"\s+", " ", text)).strip()
 
 
+def shared():
+    return json.loads((HERE / "defaults.json").read_text(encoding="utf-8"))
+
+
 def load(path):
     """A video's file, with the outro and captions every video shares (defaults.json) filled in.
-    `line` is the video's own sentence in the captions; `outro: null` or written `captions` win."""
+    A new video writes its own `captions`; the older ones have only `line`, put into the shared template."""
     spec = json.loads(Path(path).read_text(encoding="utf-8"))
-    shared = json.loads((HERE / "defaults.json").read_text(encoding="utf-8"))
+    usual = shared()
     # A story ends on its question, with the logo over the last picture, so it loops without an ending card.
-    spec.setdefault("outro", None if spec.get("style") == "story" else shared["outro"])
+    spec.setdefault("outro", None if spec.get("style") == "story" else usual["outro"])
     if "captions" not in spec:
-        top, own, tags = shared["headline"], spec.get("line", spec["title"]), shared["hashtags"]
+        top, own, tags = usual["headline"], spec.get("line", spec["title"]), usual["hashtags"]
         spec["captions"] = {
             "tiktok": f"{top} {own} {tags['tiktok']}",
             "instagram": f"{top}\n\n{own}\nPlay Smash a Toy on Roblox.\n{tags['instagram']}",

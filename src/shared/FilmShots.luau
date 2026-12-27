@@ -12,6 +12,7 @@
 --   does     what the player does: { seconds, action, argument }. Screen: hold SECONDS, walk {x,z},
 --            open WINDOW, close, rebirth. Server: play MACHINE, upgrade (the claw, to its next rarity), sell, smash SHARE, toy { id, ... },
 --            build { ids of shared/Builds }
+--   aim      seconds the player looks around before pressing, when a story talks over the machine
 --   prize    the pad gets the toy this claw shot won, so film that one first, in the same Play session.
 --            `smashed` is how much of it is gone already
 --   clean    the machine's own screen is hidden until the reveal
@@ -38,6 +39,7 @@ export type Shot = {
 	prize: string?,
 	smashed: number?,
 	clean: boolean?,
+	aim: number?,
 }
 
 -- The camera ends up `Back` times as far as a path says, and up to half as far again for a tall toy. The
@@ -126,7 +128,7 @@ FilmShots.List = {
 	C5 = { about = "a whole Toy Drop game, to the reveal", state = "late", anchor = "drop", stand = { 0, 9 }, seconds = 45,
 		untilMark = "shown", does = { { 0.5, "play", "drop" } }, set = { capsules = 20 } },
 	C6 = { about = "a whole Toy Cannon game, to the reveal", state = "late", anchor = "cannon", stand = { 0, 11 }, seconds = 60,
-		untilMark = "shown", does = { { 0.5, "play", "cannon" } }, set = { fuses = 20 } },
+		untilMark = "shown", does = { { 0.5, "play", "cannon" } }, set = { fuses = 20 }, aim = 7 },
 
 	-- win it, then smash that same toy: once as a new player, once later
 	C2 = { about = "a new player's claw game, to the reveal", state = "new", anchor = "claw", stand = { 0, 9 }, seconds = 45,
@@ -147,6 +149,8 @@ FilmShots.List = {
 		path = { fov = 60, keys = { { t = 0, eye = { -22, 7, 27 }, look = { -41, 8, 22.5 } }, { t = 5, eye = { -26, 7, 23 }, look = { -41, 8, 22.5 } } } } },
 	C9 = { about = "all three toy machines side by side", state = "late", anchor = "room", stand = { 20, 10 }, seconds = 5,
 		path = { fov = 80, keys = { { t = 0, eye = { -18.5, 9, -5 }, look = { -41, 8, -1 } }, { t = 5, eye = { -20, 8.5, 2 }, look = { -41, 8, 1 } } } } },
+	C10 = { about = "a push toward the Toy Cannon, standing in the Arcade", state = "late", anchor = "room", stand = { 20, 10 }, seconds = 5,
+		path = { fov = 60, keys = { { t = 0, eye = { -20, 7, -12 }, look = { -41, 8, -23 } }, { t = 5, eye = { -24, 7, -15 }, look = { -41, 8, -23 } } } } },
 	S12 = { about = "the toy C7 won bursts", state = "late", prize = "C7", smashed = 0.6, tool = "bat",
 		anchor = "pad", stand = { 0, 8 }, keep = { "popups" }, seconds = 25, untilMark = "finish",
 		path = { fov = 60, keys = { { t = 0, eye = { -9, 2.2, 15 }, look = { 0, 4.5, 0 } }, { t = 6, eye = { -6, 2, 12 }, look = { 0, 4, 0 } } } },
@@ -156,6 +160,12 @@ FilmShots.List = {
 		does = { { 0.3, "build", { "claw" } }, { 1.5, "build", { "rail", "bench" } }, { 2.7, "build", { "shelves" } }, { 3.9, "build", { "drop", "plants" } },
 			{ 5.1, "build", { "chute", "art" } }, { 6.3, "build", { "zone1", "trim" } }, { 6.9, "build", { "zone2" } }, { 7.5, "build", { "zone3" } },
 			{ 8.1, "build", { "zone4" } }, { 8.9, "build", { "cannon" } }, { 10.4, "toy", { id = "geode_dragon", size = "large" } } } },
+	B2 = { about = "the same for a tall picture: empty for three seconds, then the camera follows what builds itself", state = "empty", anchor = "room", stand = { 20, 10 }, seconds = 14,
+		path = { fov = 74, keys = { { t = 0, eye = { -4, 9, 32 }, look = { -36, 5, 20 } }, { t = 5, eye = { -7, 9, 30 }, look = { -38, 5, 19 } },
+			{ t = 7.2, eye = { -20, 6, 8 }, look = { -40, 7, -1 } }, { t = 9.4, eye = { -2, 7, -21 }, look = { -8, 4, -40 } }, { t = 11.2, eye = { -8, 9, -8 }, look = { -40, 6, -22 } } } },
+		does = { { 3, "build", { "claw" } }, { 4.6, "build", { "rail", "bench" } }, { 5.6, "build", { "shelves", "plants" } }, { 6.7, "build", { "drop", "art" } },
+			{ 7.8, "build", { "chute", "trim" } }, { 8.4, "build", { "zone1" } }, { 8.8, "build", { "zone2" } }, { 9.2, "build", { "zone3" } },
+			{ 9.6, "build", { "zone4" } }, { 10.8, "build", { "cannon" } } } },
 
 	W2 = { about = "the crew at work, player walking past", state = "late", tool = "hammer", crew = true,
 		anchor = "pad", stand = { -11, 17 }, seconds = 9, does = { { 0.1, "toy", { id = "gumdrop_hydra", size = "colossal" } }, { 1.5, "walk", { 11, 17 } } },
@@ -168,6 +178,12 @@ FilmShots.List = {
 	W4 = { about = "two workers up close, each smashing a toy in its own zone", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 16,
 		set = crewOf(12),
 		path = { fov = 56, keys = { { t = 0, eye = { -1, 8, -24 }, look = { 8, 3, -43 } }, { t = 16, eye = { 4, 7.5, -25 }, look = { 9, 3, -43 } } } } },
+	W5 = { about = "one worker up close in a tall picture, smashing in its own zone", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 16,
+		set = crewOf(12),
+		path = { fov = 56, keys = { { t = 0, eye = { -3, 6, -27 }, look = { 1, 4, -41 } }, { t = 16, eye = { -1, 6, -25 }, look = { 1, 4, -41 } } } } },
+	W6 = { about = "the camera walks past all four workers, in a tall picture", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 16,
+		set = crewOf(12),
+		path = { fov = 60, keys = { { t = 0, eye = { -24, 7, -23 }, look = { -19, 3, -41 } }, { t = 16, eye = { 8, 7, -23 }, look = { 13, 3, -41 } } } } },
 	E1 = { about = "the last picture: from the toy on the pad up and back, until the whole Arcade is in view", state = "late", crew = true, anchor = "room", stand = { -9, 17 }, seconds = 9,
 		set = crewOf(12), does = { { 0.1, "toy", { id = "nebula_serpent", trait = "galaxy", size = "huge" } } },
 		path = { keys = { { t = 0, eye = { 5, 3.5, 20 }, look = { 0, 7, 0 }, fov = 58 }, { t = 7, eye = { 25, 11.5, 35 }, look = { -7, 7.5, -8 }, fov = 76 } } } },
@@ -187,6 +203,9 @@ FilmShots.List = {
 	S11 = { about = "a Mini Nuke on a Colossal Divine toy, wide", state = "late", toy = { id = "nebula_serpent", trait = "galaxy", size = "colossal" }, tool = "nuke",
 		anchor = "pad", stand = { 0, 16 }, seconds = 7, does = { { 0.6, "hold", 0.4 } },
 		path = { fov = 74, keys = { { t = 0, eye = { 13, 4, 19 }, look = { 0, 10, 0 } }, { t = 7, eye = { 11, 4.5, 20.5 }, look = { 0, 7, 0 } } } } },
+	S13 = { about = "a Mini Nuke on the Horizon Hamster, face to the camera", state = "late", toy = { id = "horizon_hamster", size = "huge" }, tool = "nuke",
+		anchor = "pad", stand = { -9, 13 }, seconds = 7, does = { { 1.6, "hold", 0.4 } },
+		path = { fov = 60, keys = { { t = 0, eye = { 5, 4, 25 }, look = { 0, 8, 0 } }, { t = 7, eye = { 3, 4, 21 }, look = { 0, 8, 0 } } } } },
 
 	["$2"] = { about = "a full bag sold: the coin rain", state = "late", anchor = "sell", stand = { 0, 9 }, seconds = 9, keep = { "coins", "popups" },
 		path = { fov = 60, keys = { { t = 0, eye = { 6, 4, 14.5 }, look = { 0, 5, 0 } }, { t = 8, eye = { 4, 4, 13 }, look = { 0, 5, 0 } } } },

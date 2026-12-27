@@ -107,7 +107,32 @@ def script(spec, folder):
 def faults(spec):
     lines = [t for _, t in voice.lines(spec)[:-1 if spec.get("outro") else None]]
     out = [] if re.search(r"\bdears?\b", " ".join(lines), re.I) else ['no line before the ending says "dear"']
-    return out + (story_faults(spec, lines) if spec.get("style") == "story" else [])
+    return out + (story_faults(spec, lines) + caption_faults(spec) if spec.get("style") == "story" else [])
+
+
+def caption_faults(spec):
+    """Each app gets words of its own, so a week of posts does not look like spam. The template of defaults.json is
+    only for the older videos. Tag limits: Instagram 5 (its Help Center), TikTok 5 (reported), YouTube shows 3."""
+    tube, out = spec["captions"]["youtube"], []
+    texts = {"tiktok": spec["captions"]["tiktok"], "instagram": spec["captions"]["instagram"], "youtube": tube["description"]}
+    if texts["tiktok"].startswith(voice.shared()["headline"]):
+        return ["write its own `captions`: tiktok, instagram, youtube title and description"]
+    for app, text in texts.items():
+        if "Smash a Toy" not in text or "Roblox" not in text:
+            out.append(f"the {app} caption does not name Smash a Toy and Roblox, so nobody can search for it")
+        if "?" not in text:
+            out.append(f"the {app} caption asks nothing to comment on")
+        if text.count("#") > (3 if app == "youtube" else 5):
+            out.append(f"the {app} caption has {text.count('#')} hashtags")
+    if len(tube["title"]) > 70:
+        out.append(f"the YouTube title has {len(tube['title'])} characters; 70 at most, or phones cut it")
+    if len({opening(t) for t in (*texts.values(), tube["title"])}) < 4:
+        out.append("two apps open with the same words")
+    return out
+
+
+def opening(text):
+    return " ".join(re.findall(r"[a-z']+", text.lower())[:4])
 
 
 PACE = 3.6  # words a second, measured on the velvet voice

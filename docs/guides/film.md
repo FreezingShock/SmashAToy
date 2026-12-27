@@ -54,7 +54,7 @@ Add `--voices <voices>`: the lines are read aloud in the video's own voice (`vel
 
 ## A video's file
 
-`id`, `title`, `hook`, `music` (a song in `art/music`), `cuts`, and `line`, its caption sentence. `outro`, `cover` and `captions` come from `tools/film/defaults.json` unless written. `"draft": true` marks one that is not for posting. In text, `*word*` is lit, `|` breaks the line and `{icon}` draws an icon from `IconSheet`.
+`id`, `title`, `hook`, `music` (a song in `art/music`), `cuts`, and `captions` (`tiktok`, `instagram`, `youtube` with `title` and `description`), its own for each app. `outro` and `cover` come from `tools/film/defaults.json` unless written. The older videos have `line` in place of `captions`. `"draft": true` marks one that is not for posting. In text, `*word*` is lit, `|` breaks the line and `{icon}` draws an icon from `IconSheet`.
 
 A cut:
 
@@ -74,7 +74,7 @@ Every hit in a take gives the picture a small kick. For a `film`, list them in `
 
 ## A story
 
-`"style": "story"` makes a video that explains one thing, and the voice sets its pace. [Why it looks like this](../reference/short-videos.md). `never-empty.json` is an example.
+`"style": "story"` makes a video that explains one thing, and the voice sets its pace. [Why it looks like this](../reference/short-videos.md). Every new video is one; `never-empty.json` and `not-indoors.json` are the models.
 
 - No `hook`: the first line is the hook, and starts on the first frame. No ending card either; the logo lands on the last cut.
 - A line lasts as long as the voice needs. `len` only shares that time among the line's pictures, and `hold` adds seconds after it. Cuts do not wait for the song's beat.
@@ -82,7 +82,7 @@ Every hit in a take gives the picture a small kick. For a `film`, list them in `
 - Captions show two or three words at a time, low in the picture, in step with the voice.
 - `plate` puts one or two big words on top, for a number or a name. `grey` takes the color out from that second of the cut on.
 
-`make.py script` prints a `FIX` line when the first line is over 10 words, the whole is not 45 to 110 words, one picture would stand for over 3.2 seconds, or it does not end on a question. `--voice none` gives a silent draft whose length is only a guess.
+`make.py script` prints a `FIX` line when the first line is over 10 words, the whole is not 45 to 110 words, one picture would stand for over 3.2 seconds, it does not end on a question, or a caption is missing, asks nothing or has too many hashtags. `--voice none` gives a silent draft whose length is only a guess.
 
 ## A new shot
 

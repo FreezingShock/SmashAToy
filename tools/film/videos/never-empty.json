@@ -3,10 +3,17 @@
  "title": "The claw that always wins",
  "style": "story",
  "music": "loose_change",
- "line": "Would you keep it or smash it? 👇🔨",
  "cover": {
   "at": 1.0,
   "text": "the claw that | *always* wins"
+ },
+ "captions": {
+  "tiktok": "I built a claw machine that never comes up empty, then gave everyone a hammer 🔨 Would you keep yours or smash it? Game: Smash a Toy on Roblox #roblox #robloxgames #clawmachine #satisfying #smashatoy",
+  "instagram": "Keep it or smash it? 🧸🔨\n\nIn Smash a Toy, the claw always gets you a toy. Then you break it and sell the pieces to win a bigger one. Tell me which you'd do.\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #clawmachine #oddlysatisfying #indiegame",
+  "youtube": {
+   "title": "This Claw Machine Never Comes Up Empty (Roblox)",
+   "description": "Win a toy, smash it, sell the pieces, win a bigger one. Would you keep yours or smash it?\nPlay Smash a Toy free on Roblox.\n#roblox #clawmachine #satisfying"
+  }
  },
  "cuts": [
   {"shot": "C2", "from": "phase=drift+0.6", "len": 1.6, "say": "every claw machine *cheats,* dear."},
