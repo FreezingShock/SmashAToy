@@ -63,15 +63,7 @@ end
 -- Puts a new toy where toy `index` was won, takes away those above the machine's rarity `own` that have
 -- waited their plays, and swaps `fresh` plain toys for new ones so there is always something new to spot.
 -- A toy with a trait or size, the one not won yet and one above the machine's rarity stay.
-function Claw.refill(
-	config: any,
-	pit: { Prize },
-	index: number,
-	draw: Draw,
-	random: (number) -> number,
-	fresh: number,
-	own: number
-)
+function Claw.refill(config: any, pit: { Prize }, index: number, draw: Draw, random: (number) -> number, fresh: number, own: number)
 	pit[index] = draw(index)
 	for i, prize in pit do
 		if i ~= index and prize.left then

@@ -54,17 +54,8 @@ function ClawHud.open(
 	local stick = ClawPick.stick(root)
 	local down: Vector2?, dragged = nil, false
 	-- catches presses anywhere
-	local zone = Ui.make(
-		"TextButton",
-		{
-			Name = "Zone",
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			AutoButtonColor = false,
-			Text = "",
-			Parent = root,
-		}
-	)
+	local zone = Ui.make("TextButton", { Name = "Zone", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+		AutoButtonColor = false, Text = "", Parent = root })
 	local function where(input: InputObject): Vector2
 		-- input places leave out Roblox's top bar, as AbsolutePosition does
 		return (Vector2.new(input.Position.X, input.Position.Y) - root.AbsolutePosition) / scaler.Scale
@@ -120,49 +111,23 @@ function ClawHud.open(
 	aimLayer = Ui.clear({ Name = "Aim", Size = UDim2.fromScale(1, 1), Parent = root })
 	local wide, high = if compact then 92 else 150, if compact then 48 else 66
 	local edge = if compact then 16 else 22
-	clockBox, clockRim = Ui.card(
-		{
-			Name = "Clock",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -edge, 0, if compact then 10 else 18),
-			Size = UDim2.fromOffset(wide, high),
-			BackgroundColor3 = C.window,
-			Parent = aimLayer,
-		},
-		C.gold
-	)
+	clockBox, clockRim = Ui.card({ Name = "Clock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge, 0, if compact then 10 else 18),
+		Size = UDim2.fromOffset(wide, high), BackgroundColor3 = C.window, Parent = aimLayer }, C.gold)
 	-- the time left is a ring of blocks round the clock, which empties
 	clockRing = Ring.new(clockBox, if compact then 28 else 42, C.gold)
 	local round = clockRing.root
 	round.AnchorPoint, round.Position, round.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, high * 0.5 + 2, 0.5, 0), 2
 	local timer = Icons.new("timer", if compact then 17 else 26, round)
 	timer.AnchorPoint, timer.Position, timer.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 4
-	clock = Ui.text({
-		Position = UDim2.new(0, high * 0.92, 0, 0),
-		Size = UDim2.new(1, -high * 0.92 - 10, 1, 0),
-		FontFace = Theme.Fonts.value,
-		TextSize = if compact then 22 else 34,
-		TextColor3 = C.gold,
-		Text = "",
-		ZIndex = 2,
-		Parent = clockBox,
-	})
+	clock = Ui.text({ Position = UDim2.new(0, high * 0.92, 0, 0), Size = UDim2.new(1, -high * 0.92 - 10, 1, 0), FontFace = Theme.Fonts.value,
+		TextSize = if compact then 22 else 34, TextColor3 = C.gold, Text = "", ZIndex = 2, Parent = clockBox })
 	Theme.outline(clock, nil, 0.1)
 	clockFull, clockSaid = 1, -1
 
 	local dropSize = if compact then UDim2.fromOffset(150, 78) else UDim2.fromOffset(268, 104)
-	local button = Ui.button(
-		{
-			parent = aimLayer,
-			face = if first then "lime" else "red",
-			text = "GRAB!",
-			size = dropSize,
-			anchor = Vector2.new(1, 1),
-			position = UDim2.new(1, if compact then -20 else -32, 1, if compact then -20 else -30),
-			textSize = if compact then 26 else 42,
-		},
-		onDrop
-	)
+	local button = Ui.button({ parent = aimLayer, face = if first then "lime" else "red", text = "GRAB!", size = dropSize, anchor = Vector2.new(1, 1),
+		position = UDim2.new(1, if compact then -20 else -32, 1, if compact then -20 else -30),
+		textSize = if compact then 26 else 42 }, onDrop)
 	grab, writePrice = button, nil
 	if first then
 		clockBox.Visible = false
@@ -173,22 +138,13 @@ function ClawHud.open(
 		Controls.badge(button, "action", { size = if compact then 34 else 38 }) -- the claw listens for it by itself
 	end
 
-	word = Ui.text({
-		Name = "Word",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.2),
-		Size = UDim2.fromOffset(700, 110),
-		FontFace = Theme.Fonts.hit,
-		TextSize = if compact then 44 else 76,
-		Text = "",
-		Visible = false,
-		ZIndex = 4,
-		Parent = root,
-	})
+	word = Ui.text({ Name = "Word", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2),
+		Size = UDim2.fromOffset(700, 110), FontFace = Theme.Fonts.hit, TextSize = if compact then 44 else 76, Text = "",
+		Visible = false, ZIndex = 4, Parent = root })
 	Theme.outline(word, nil, 0.1)
 	tip = Controls.hint(root, { compact = compact })
-	flash =
-		Ui.cover({ Name = "Flash", BackgroundColor3 = C.text, BackgroundTransparency = 1, ZIndex = 9, Parent = root })
+	flash = Ui.cover({ Name = "Flash", BackgroundColor3 = C.text, BackgroundTransparency = 1,
+		ZIndex = 9, Parent = root })
 end
 
 function ClawHud.close()
@@ -268,25 +224,10 @@ function ClawHud.price(price: string?)
 	if price and not writePrice then
 		grab.label.Text, grab.label.Size = "GRAB", UDim2.fromScale(1, 0.52)
 		-- the price lies in a dark slot, like the coin slot it goes into
-		StatRow.frame(
-			{
-				Name = "Slot",
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.72, 0.36),
-				Parent = grab.body,
-			},
-			C.gold,
-			if compact then 1 else 2
-		)
-		writePrice = StatRow.flow(
-			grab.body,
-			{ Name = "Price", Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.36), ZIndex = 2 },
-			if compact then 17 else 25,
-			Theme.Fonts.button,
-			Enum.HorizontalAlignment.Center,
-			0.14
-		)
+		StatRow.frame({ Name = "Slot", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.36), Parent = grab.body },
+			C.gold, if compact then 1 else 2)
+		writePrice = StatRow.flow(grab.body, { Name = "Price", Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.36), ZIndex = 2 },
+			if compact then 17 else 25, Theme.Fonts.button, Enum.HorizontalAlignment.Center, 0.14)
 	end
 	if price and writePrice then
 		writePrice(price, C.cream)
@@ -296,18 +237,9 @@ end
 function ClawHud.back(onBack: () -> ())
 	if aimLayer and not aimLayer:FindFirstChild("Back") then
 		-- beside the clock, far from GRAB
-		local button = Ui.button(
-			{
-				parent = aimLayer,
-				face = "violet",
-				text = "BACK",
-				size = if compact then UDim2.fromOffset(66, 42) else UDim2.fromOffset(122, 58),
-				anchor = Vector2.new(1, 0),
-				position = if compact then UDim2.new(1, -114, 0, 12) else UDim2.new(1, -184, 0, 21),
-				textSize = if compact then 17 else 26,
-			},
-			onBack
-		)
+		local button = Ui.button({ parent = aimLayer, face = "violet", text = "BACK", size = if compact then UDim2.fromOffset(66, 42) else UDim2.fromOffset(122, 58),
+			anchor = Vector2.new(1, 0), position = if compact then UDim2.new(1, -114, 0, 12) else UDim2.new(1, -184, 0, 21),
+			textSize = if compact then 17 else 26 }, onBack)
 		Controls.badge(button, "back", { press = onBack })
 		button.root.Name = "Back"
 	end
@@ -317,8 +249,7 @@ end
 function ClawHud.pop(text: string, color: Color3, seconds: number?)
 	word.Text, word.TextColor3, word.Visible = text, color, true
 	word.Position = UDim2.fromScale(0.5, 0.26)
-	TweenService:Create(word, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, 0.2) })
-		:Play()
+	TweenService:Create(word, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, 0.2) }):Play()
 	wordToken += 1
 	local token, mine = wordToken, word
 	task.delay(seconds or 0.7, function()

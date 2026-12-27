@@ -27,69 +27,13 @@ Economy.ToyTiers = {
 	-- the claw machine goes stage 1, 2, 3, then the next rarity: stageCost = price of stages 2 and 3,
 	-- unlockCost = price of this rarity once the one before it is at stage 3
 	-- value = coins for all parts at x1.0, health = base breaking power, voxels = target solid voxel count
-	{
-		value = 1200,
-		health = 75,
-		voxels = 200,
-		rarity = "Common",
-		unlockCost = 0,
-		stageCost = { 600, 1000 },
-		playCost = 200,
-	},
-	{
-		value = 4200,
-		health = 190,
-		voxels = 300,
-		rarity = "Uncommon",
-		unlockCost = 4800,
-		stageCost = { 8400, 13200 },
-		playCost = 1500,
-	},
-	{
-		value = 11000,
-		health = 600,
-		voxels = 430,
-		rarity = "Rare",
-		unlockCost = 36000,
-		stageCost = { 60000, 96000 },
-		playCost = 6000,
-	},
-	{
-		value = 31000,
-		health = 1800,
-		voxels = 640,
-		rarity = "Epic",
-		unlockCost = 216000,
-		stageCost = { 360000, 540000 },
-		playCost = 22000,
-	},
-	{
-		value = 84000,
-		health = 5400,
-		voxels = 850,
-		rarity = "Legendary",
-		unlockCost = 1680000,
-		stageCost = { 2160000, 3120000 },
-		playCost = 90000,
-	},
-	{
-		value = 220000,
-		health = 16000,
-		voxels = 1100,
-		rarity = "Mythic",
-		unlockCost = 10800000,
-		stageCost = { 10800000, 16800000 },
-		playCost = 360000,
-	},
-	{
-		value = 600000,
-		health = 48000,
-		voxels = 1400,
-		rarity = "Divine",
-		unlockCost = 60000000,
-		stageCost = { 48000000, 84000000 },
-		playCost = 1500000,
-	},
+	{ value = 1200, health = 75, voxels = 200, rarity = "Common", unlockCost = 0, stageCost = { 600, 1000 }, playCost = 200 },
+	{ value = 4200, health = 190, voxels = 300, rarity = "Uncommon", unlockCost = 4800, stageCost = { 8400, 13200 }, playCost = 1500 },
+	{ value = 11000, health = 600, voxels = 430, rarity = "Rare", unlockCost = 36000, stageCost = { 60000, 96000 }, playCost = 6000 },
+	{ value = 31000, health = 1800, voxels = 640, rarity = "Epic", unlockCost = 216000, stageCost = { 360000, 540000 }, playCost = 22000 },
+	{ value = 84000, health = 5400, voxels = 850, rarity = "Legendary", unlockCost = 1680000, stageCost = { 2160000, 3120000 }, playCost = 90000 },
+	{ value = 220000, health = 16000, voxels = 1100, rarity = "Mythic", unlockCost = 10800000, stageCost = { 10800000, 16800000 }, playCost = 360000 },
+	{ value = 600000, health = 48000, voxels = 1400, rarity = "Divine", unlockCost = 60000000, stageCost = { 48000000, 84000000 }, playCost = 1500000 },
 }
 -- The rarities past Divine (Rarity.Beyond), in order: tiers 8 to 15. No machine is one. A toy of one comes
 -- from a Divine machine once the player has rebirthed `rebirths` times (0: no rebirth needed). `oneIn` is its
@@ -104,15 +48,7 @@ Economy.Beyond = {
 	{ rarity = "Paradox", value = 60000000, health = 364500, voxels = 1400, rebirths = 2, oneIn = 10000, best = 200 },
 	{ rarity = "Infinite", value = 150000000, health = 546750, voxels = 1400, rebirths = 3, oneIn = 20000, best = 300 },
 	{ rarity = "Cosmic", value = 400000000, health = 820000, voxels = 1400, rebirths = 4, oneIn = 40000, best = 500 },
-	{
-		rarity = "Singularity",
-		value = 1000000000,
-		health = 1230000,
-		voxels = 1400,
-		rebirths = 5,
-		oneIn = 80000,
-		best = 800,
-	},
+	{ rarity = "Singularity", value = 1000000000, health = 1230000, voxels = 1400, rebirths = 5, oneIn = 80000, best = 800 },
 }
 
 -- what a toy of this tier is, 1 (Common) to 15 (Singularity)
@@ -145,13 +81,7 @@ Economy.Pool = {
 	-- what every toy from a machine pays on top, by rarity and stage: the best machines give few top toys.
 	-- Never less on a later stage of the same rarity: the UPGRADE card shows it (tests/claw_machines)
 	pay = {
-		{ 1, 1, 1 },
-		{ 1.25, 1.25, 1.25 },
-		{ 1.2, 1.2, 1.2 },
-		{ 1.05, 1.05, 1.05 },
-		{ 1.15, 1.3, 1.5 },
-		{ 1.3, 1.55, 1.85 },
-		{ 2.4, 3.1, 4 },
+		{ 1, 1, 1 }, { 1.25, 1.25, 1.25 }, { 1.2, 1.2, 1.2 }, { 1.05, 1.05, 1.05 }, { 1.15, 1.3, 1.5 }, { 1.3, 1.55, 1.85 }, { 2.4, 3.1, 4 },
 	},
 	ease = 1.5, -- each rarity above the machine's own is only this much tougher to break
 	stay = 3, -- plays a toy above the machine's rarity waits in the claw before it leaves
@@ -229,23 +159,7 @@ Economy.Cannon = {
 }
 
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
-Economy.ToyBonus = {
-	Common = 0.005,
-	Uncommon = 0.005,
-	Rare = 0.01,
-	Epic = 0.01,
-	Legendary = 0.01,
-	Mythic = 0.0125,
-	Divine = 0.015,
-	Astral = 0.02,
-	Primal = 0.025,
-	Abyssal = 0.03,
-	Eternal = 0.03,
-	Paradox = 0.03,
-	Infinite = 0.03,
-	Cosmic = 0.03,
-	Singularity = 0.03,
-}
+Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.01, Mythic = 0.0125, Divine = 0.015, Astral = 0.02, Primal = 0.025, Abyssal = 0.03, Eternal = 0.03, Paradox = 0.03, Infinite = 0.03, Cosmic = 0.03, Singularity = 0.03 }
 
 -- How hard each voxel kind is to break (the toy's "type"), beside plastic. A toy's breaking power
 -- is its rarity's health x this averaged over its voxels x trait x size (shared/Breaking).
@@ -316,24 +230,8 @@ Economy.CodexRewards = {
 -- rarity's income), and what finding one pays on the spot (about one). Their powers are in Charms.luau.
 Economy.Charms = {
 	chance = 1 / 8,
-	coins = {
-		Common = 30000,
-		Uncommon = 90000,
-		Rare = 300000,
-		Epic = 1000000,
-		Legendary = 3600000,
-		Mythic = 12000000,
-		Divine = 42000000,
-	},
-	find = {
-		Common = 5000,
-		Uncommon = 15000,
-		Rare = 50000,
-		Epic = 170000,
-		Legendary = 600000,
-		Mythic = 2000000,
-		Divine = 7000000,
-	},
+	coins = { Common = 30000, Uncommon = 90000, Rare = 300000, Epic = 1000000, Legendary = 3600000, Mythic = 12000000, Divine = 42000000 },
+	find = { Common = 5000, Uncommon = 15000, Rare = 50000, Epic = 170000, Legendary = 600000, Mythic = 2000000, Divine = 7000000 },
 }
 
 -- What a player on each rarity typically earns in a minute by hand, Common to Divine, traits and sizes
@@ -398,50 +296,13 @@ Economy.Keepers = {
 -- Four levels make a tier (Tiers.luau).
 Economy.Weapon = {
 	price = {
-		{ 1, 0.2 },
-		{ 1, 0.3 },
-		{ 1, 0.4 },
-		{ 1, 0.5 },
-		{ 1, 0.6 },
-		{ 1, 1.8 },
-		{ 1, 4 },
-		{ 2, 3 },
-		{ 3, 2 },
-		{ 3, 4.4 },
-		{ 4, 2.94 },
-		{ 5, 1.67 },
-		{ 5, 3.67 },
-		{ 6, 2.1 },
-		{ 6, 4 },
-		{ 7, 2.14 },
-		{ 7, 5 },
-		{ 7, 7.86 },
-		{ 7, 12.14 },
-		{ 7, 17.14 },
+		{ 1, 0.2 }, { 1, 0.3 }, { 1, 0.4 }, { 1, 0.5 },
+		{ 1, 0.6 }, { 1, 1.8 }, { 1, 4 }, { 2, 3 },
+		{ 3, 2 }, { 3, 4.4 }, { 4, 2.94 }, { 5, 1.67 },
+		{ 5, 3.67 }, { 6, 2.1 }, { 6, 4 }, { 7, 2.14 },
+		{ 7, 5 }, { 7, 7.86 }, { 7, 12.14 }, { 7, 17.14 },
 	},
-	damage = {
-		10,
-		14,
-		21,
-		30,
-		44,
-		64,
-		93,
-		135,
-		195,
-		283,
-		411,
-		596,
-		864,
-		1253,
-		1816,
-		2633,
-		3818,
-		4770,
-		5960,
-		7450,
-		9310,
-	},
+	damage = { 10, 14, 21, 30, 44, 64, 93, 135, 195, 283, 411, 596, 864, 1253, 1816, 2633, 3818, 4770, 5960, 7450, 9310 },
 	-- levels your best weapon already has cost this share on the others, so trying a new one is cheap
 	catchUp = 0.25,
 	-- each tier adds one of these, by the kind of weapon
@@ -454,109 +315,30 @@ Economy.GearOrder = { "bag", "buyer", "magnet", "core", "frenzy" }
 Economy.Upgrades = {
 	-- 17 bags: each holds about 1.4 times the last and costs about 2 times as much, up to 14 million (Nate: further apart)
 	bag = {
-		price = {
-			{ 1, 0.4 },
-			{ 1, 1 },
-			{ 1, 2.4 },
-			{ 1, 5 },
-			{ 2, 3.33 },
-			{ 3, 2 },
-			{ 3, 4 },
-			{ 4, 2.35 },
-			{ 4, 4.71 },
-			{ 5, 2.5 },
-			{ 5, 5 },
-			{ 6, 3 },
-			{ 7, 1.71 },
-			{ 7, 4.29 },
-			{ 7, 10 },
-			{ 7, 20 },
-		},
+		price = { { 1, 0.4 }, { 1, 1 }, { 1, 2.4 }, { 1, 5 }, { 2, 3.33 }, { 3, 2 }, { 3, 4 }, { 4, 2.35 },
+			{ 4, 4.71 }, { 5, 2.5 }, { 5, 5 }, { 6, 3 }, { 7, 1.71 }, { 7, 4.29 }, { 7, 10 }, { 7, 20 } },
 		-- a whole toy of the rarity you are on fits in the bag you have by then (see ToyTiers voxels). Never lower one:
 		-- a save only knows how many bags were bought
-		capacity = {
-			450,
-			650,
-			900,
-			1250,
-			1750,
-			2400,
-			3300,
-			4500,
-			6200,
-			8500,
-			11500,
-			16000,
-			22000,
-			30000,
-			42000,
-			58000,
-			80000,
-		},
+		capacity = { 450, 650, 900, 1250, 1750, 2400, 3300, 4500, 6200, 8500, 11500, 16000, 22000, 30000, 42000, 58000, 80000 },
 	},
 	buyer = {
-		price = {
-			{ 1, 0.5 },
-			{ 1, 1.2 },
-			{ 1, 3 },
-			{ 2, 2 },
-			{ 2, 4 },
-			{ 3, 2.4 },
-			{ 3, 5 },
-			{ 4, 3.53 },
-			{ 5, 2 },
-			{ 5, 4.17 },
-			{ 6, 2.5 },
-			{ 6, 4 },
-			{ 7, 2.14 },
-			{ 7, 3.57 },
-			{ 7, 5.71 },
-		},
+		price = { { 1, 0.5 }, { 1, 1.2 }, { 1, 3 }, { 2, 2 }, { 2, 4 }, { 3, 2.4 }, { 3, 5 }, { 4, 3.53 },
+			{ 5, 2 }, { 5, 4.17 }, { 6, 2.5 }, { 6, 4 }, { 7, 2.14 }, { 7, 3.57 }, { 7, 5.71 } },
 		sellMultiplier = { 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5 },
 	},
 	magnet = {
-		price = {
-			{ 1, 0.6 },
-			{ 1, 1.2 },
-			{ 1, 2 },
-			{ 2, 2.67 },
-			{ 3, 2.4 },
-			{ 4, 2.06 },
-			{ 5, 1.5 },
-			{ 5, 3.67 },
-			{ 6, 3 },
-			{ 7, 2 },
-		},
+		price = { { 1, 0.6 }, { 1, 1.2 }, { 1, 2 }, { 2, 2.67 }, { 3, 2.4 }, { 4, 2.06 }, { 5, 1.5 }, { 5, 3.67 },
+			{ 6, 3 }, { 7, 2 } },
 		pull = { 1, 1.2, 1.35, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2 }, -- times how far the bag reaches for loose parts
 	},
 	core = {
-		price = {
-			{ 1, 2 },
-			{ 1, 5 },
-			{ 2, 4 },
-			{ 3, 2.8 },
-			{ 4, 1.76 },
-			{ 4, 4.12 },
-			{ 5, 2.5 },
-			{ 6, 1.6 },
-			{ 6, 3.5 },
-			{ 7, 2.14 },
-		},
+		price = { { 1, 2 }, { 1, 5 }, { 2, 4 }, { 3, 2.8 }, { 4, 1.76 }, { 4, 4.12 }, { 5, 2.5 }, { 6, 1.6 },
+			{ 6, 3.5 }, { 7, 2.14 } },
 		coreValue = { 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5 }, -- times what a Core sells for
 	},
 	frenzy = {
-		price = {
-			{ 1, 2 },
-			{ 1, 5 },
-			{ 2, 4 },
-			{ 3, 2.8 },
-			{ 4, 1.76 },
-			{ 4, 4.12 },
-			{ 5, 2.5 },
-			{ 6, 1.6 },
-			{ 6, 3.5 },
-			{ 7, 2.14 },
-		},
+		price = { { 1, 2 }, { 1, 5 }, { 2, 4 }, { 3, 2.8 }, { 4, 1.76 }, { 4, 4.12 }, { 5, 2.5 }, { 6, 1.6 },
+			{ 6, 3.5 }, { 7, 2.14 } },
 		seconds = { 6, 6.4, 6.8, 7.2, 7.6, 8, 8.4, 8.8, 9.2, 9.6, 10 }, -- how long a frenzy lasts
 	},
 }
@@ -576,8 +358,7 @@ end
 (Economy.Weapon :: any).cost = costs(Economy.Weapon.price)
 
 -- what levels 2 to 10 of a worker cost, times Workers.weight below
-Economy.WorkerPrice =
-	{ { 2, 0.7 }, { 3, 0.4 }, { 3, 1 }, { 4, 0.5 }, { 4, 1.1 }, { 5, 1 }, { 6, 1 }, { 7, 0.7 }, { 7, 1.5 } }
+Economy.WorkerPrice = { { 2, 0.7 }, { 3, 0.4 }, { 3, 1 }, { 4, 0.5 }, { 4, 1.1 }, { 5, 1 }, { 6, 1 }, { 7, 0.7 }, { 7, 1.5 } }
 
 -- Rolling for workers at the Worker Chute (shared/WorkerRoll) and keeping them (shared/Workers).
 -- Worker tickets only come from playing: never sold and never swapped for coins, and every ride brings
@@ -592,13 +373,7 @@ Economy.Workers = {
 	weight = { 0.6, 0.8, 1, 1.3, 1.7, 2.2, 3 }, -- of a level's price, by rarity
 	farewell = { 2000, 7000, 25000, 90000, 280000, 850000, 3200000 }, -- coins for letting one go, before its levels
 	room = { 20, 25, 30, 40, 50, 60 }, -- workers a player can keep
-	roomCost = {
-		Economy.price(2, 1),
-		Economy.price(3, 1.5),
-		Economy.price(4, 2),
-		Economy.price(5, 3),
-		Economy.price(7, 2),
-	},
+	roomCost = { Economy.price(2, 1), Economy.price(3, 1.5), Economy.price(4, 2), Economy.price(5, 3), Economy.price(7, 2) },
 	roll = {
 		floors = 6,
 		up = { 0.16, 0.17, 0.17, 0.15, 0.12, 0.1 }, -- chance of a rarer door on each floor, by the rarity so far
@@ -611,51 +386,12 @@ Economy.Workers = {
 		-- up = times the chance of a rarer door, times = how often the door counts
 		events = {
 			{ id = "calm", name = "Calm", about = "Straight down", chance = 0.42, icon = "check" },
-			{
-				id = "wind_left",
-				name = "Wind",
-				about = "Blown to the left",
-				chance = 0.13,
-				icon = "drop_wind_left",
-				wind = -1,
-			},
-			{
-				id = "wind_right",
-				name = "Wind",
-				about = "Blown to the right",
-				chance = 0.13,
-				icon = "drop_wind_right",
-				wind = 1,
-			},
+			{ id = "wind_left", name = "Wind", about = "Blown to the left", chance = 0.13, icon = "drop_wind_left", wind = -1 },
+			{ id = "wind_right", name = "Wind", about = "Blown to the right", chance = 0.13, icon = "drop_wind_right", wind = 1 },
 			{ id = "shift", name = "Shift", about = "The doors slide over", chance = 0.12, icon = "drop_cups_right" },
-			{
-				id = "gold",
-				name = "Gold floor",
-				about = "Twice the chance to go up",
-				chance = 0.12,
-				icon = "star",
-				up = 2,
-			},
-			{
-				id = "twin",
-				name = "Twin floor",
-				about = "This door counts twice",
-				chance = 0.08,
-				icon = "double",
-				times = 2,
-			},
-		} :: {
-			{
-				id: string,
-				name: string,
-				about: string,
-				chance: number,
-				icon: string,
-				wind: number?,
-				up: number?,
-				times: number?,
-			}
-		},
+			{ id = "gold", name = "Gold floor", about = "Twice the chance to go up", chance = 0.12, icon = "star", up = 2 },
+			{ id = "twin", name = "Twin floor", about = "This door counts twice", chance = 0.08, icon = "double", times = 2 },
+		} :: { { id: string, name: string, about: string, chance: number, icon: string, wind: number?, up: number?, times: number? } },
 	},
 }
 
@@ -709,16 +445,8 @@ Economy.Drift = {
 		-- the claw's dice only add: which toy comes up is the light's business (Economy.Call). `ups` is how much more
 		-- often the everyday power-ups come than elsewhere, at luck 0 and at luck 1: it pays back what a freer light costs
 		claw = { bad = {}, gold = { { "gold", 2 } }, pull = {}, ups = { 5, 1.2 } },
-		drop = {
-			bad = { { "gust_left", 0.3 }, { "gust_right", 0.3 }, { "shift", 0.4 } },
-			gold = { { "pegs", 1 } },
-			pull = { { "nudge", 1 } },
-		},
-		cannon = {
-			bad = { { "gust_left", 0.35 }, { "gust_right", 0.35 }, { "fuse", 0.3 } },
-			gold = { { "bigball", 1 } },
-			pull = { { "slow", 0.5 }, { "extra", 0.5 } },
-		},
+		drop = { bad = { { "gust_left", 0.3 }, { "gust_right", 0.3 }, { "shift", 0.4 } }, gold = { { "pegs", 1 } }, pull = { { "nudge", 1 } } },
+		cannon = { bad = { { "gust_left", 0.35 }, { "gust_right", 0.35 }, { "fuse", 0.3 } }, gold = { { "bigball", 1 } }, pull = { { "slow", 0.5 }, { "extra", 0.5 } } },
 	} :: { [string]: { [string]: { { any } } } },
 	ups = { "sweet", "grow", "enchant", "rankup" }, -- what `ups` of a machine's deck counts for
 	-- the rare rolls, one in so many dice at luck 0 and at luck 1, least rare first

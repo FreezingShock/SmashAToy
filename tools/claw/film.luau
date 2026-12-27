@@ -115,33 +115,20 @@ end
 local function burst(emitter, count)
 	local at = emitter.Parent
 	local turned = if at.ClassName == "Attachment" then rawget(at, "_props").WorldCFrame else nil
-	local where = if turned
-		then turned.Position
-		elseif at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position
-		else at.Position
+	local where = if turned then turned.Position elseif at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position else at.Position
 	local box = if at.ClassName == "Attachment" then nil else at.Size
 	local one = roblox.NumberSequence.new(1, 0)
 	table.insert(events, {
-		n = count,
-		at = { where.X, where.Y, where.Z },
-		color = rgb(emitter.Color.Keypoints[1].Value),
+		n = count, at = { where.X, where.Y, where.Z }, color = rgb(emitter.Color.Keypoints[1].Value),
 		color2 = rgb(emitter.Color.Keypoints[#emitter.Color.Keypoints].Value),
-		speed = { emitter.Speed.Min, emitter.Speed.Max },
-		life = { emitter.Lifetime.Min, emitter.Lifetime.Max },
-		pull = emitter.Acceleration and emitter.Acceleration.Y or 0,
-		drag = emitter.Drag or 0,
-		size = keys(emitter.Size or one),
-		fade = keys(emitter.Transparency or roblox.NumberSequence.new(0)),
-		spread = emitter.SpreadAngle and emitter.SpreadAngle.X or 0,
-		sprite = sprites[emitter.Texture or ""] or "star",
-		light = emitter.LightEmission or 0,
-		z = emitter.ZOffset or 0,
-		spin = emitter.RotSpeed and emitter.RotSpeed.Max or 0,
-		along = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityParallel,
+		speed = { emitter.Speed.Min, emitter.Speed.Max }, life = { emitter.Lifetime.Min, emitter.Lifetime.Max },
+		pull = emitter.Acceleration and emitter.Acceleration.Y or 0, drag = emitter.Drag or 0, size = keys(emitter.Size or one),
+		fade = keys(emitter.Transparency or roblox.NumberSequence.new(0)), spread = emitter.SpreadAngle and emitter.SpreadAngle.X or 0,
+		sprite = sprites[emitter.Texture or ""] or "star", light = emitter.LightEmission or 0, z = emitter.ZOffset or 0,
+		spin = emitter.RotSpeed and emitter.RotSpeed.Max or 0, along = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityParallel,
 		flat = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityPerpendicular,
 		up = turned and { turned.UpVector.X, turned.UpVector.Y, turned.UpVector.Z },
-		box = box and { box.X, box.Y, box.Z },
-		inward = emitter.ShapeInOut == roblox.Enum.ParticleEmitterShapeInOut.Inward,
+		box = box and { box.X, box.Y, box.Z }, inward = emitter.ShapeInOut == roblox.Enum.ParticleEmitterShapeInOut.Inward,
 	})
 end
 -- looping emitters, as a burst each frame
@@ -159,15 +146,7 @@ local function loops(seconds: number)
 		end
 	end
 	for _, child in Mock.workspace:GetChildren() do
-		if
-			child.Name == "ParticleVolume"
-			or child.Name == "ClawToys"
-			or child.Name == "ClawDice"
-			or child.Name == "DropToys"
-			or child.Name == "CannonToys"
-			or child.Name == "ChuteRide"
-			or child.Name == "PrizeChamber"
-		then
+		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "ClawDice" or child.Name == "DropToys" or child.Name == "CannonToys" or child.Name == "ChuteRide" or child.Name == "PrizeChamber" then
 			take(child)
 		end
 	end
@@ -185,11 +164,7 @@ local function cardOf(word: string): any
 	local id, what = string.match(word, "^(%a+)_?(.*)$")
 	-- a face of a die (push_left, hold, gold, pull, star; gust_left, pegs, bigball and the like at the other
 	-- machines) or a star special (trait_golden, twin, scramble)
-	local face = if id == "gust"
-		then word
-		elseif id == "push" then what
-		elseif id == "trait" or id == "twin" or id == "scramble" then "star"
-		else id
+	local face = if id == "gust" then word elseif id == "push" then what elseif id == "trait" or id == "twin" or id == "scramble" then "star" else id
 	local stars = if id == "trait" or id == "twin" then 3 elseif id == "scramble" then 4 else 1
 	local at = K.Cells[spot]
 	local card = Drift.card(K, face, TOYS or #K.Cells, math.random, stars, id, { x = at[1], z = at[2] })
@@ -214,8 +189,7 @@ if args.toy or args.size or args.trait then
 		list[spot].trait, list[spot].size = args.trait, args.size
 		-- the toy's own rarity and the real chance of it from this machine
 		local Pool = Mock.require(shared:FindFirstChild("Pool"))
-		local Config, Economy =
-			Mock.require(shared:FindFirstChild("Config")), Mock.require(shared:FindFirstChild("Economy"))
+		local Config, Economy = Mock.require(shared:FindFirstChild("Config")), Mock.require(shared:FindFirstChild("Economy"))
 		local toys = shared:FindFirstChild("Toys")
 		local rarity = Config.Rarity[Mock.run(toys:FindFirstChild(list[spot].id)).rarity].tier
 		local of = 0
@@ -319,13 +293,7 @@ claw.toServer:FireServer("ready")
 Mock.step(1)
 
 -- recording ------------------------------------------------------------------------
-local machine = claw:find(
-	if args.chute
-		then "WorkerChute"
-		elseif args.cannon then "CannonMachine"
-		elseif args.drop then "DropMachine"
-		else "ClawMachine"
-)
+local machine = claw:find(if args.chute then "WorkerChute" elseif args.cannon then "CannonMachine" elseif args.drop then "DropMachine" else "ClawMachine")
 local centre = machine:GetAttribute("Origin").Position
 local ids: { [any]: number } = {}
 local known: { [any]: string } = {}
@@ -346,15 +314,7 @@ local function collect(): { any }
 		end
 	end
 	take(machine)
-	take(
-		Mock.workspace:FindFirstChild(
-			if args.chute
-				then "ChuteRide"
-				elseif args.cannon then "CannonToys"
-				elseif args.drop then "DropToys"
-				else "ClawToys"
-		)
-	)
+	take(Mock.workspace:FindFirstChild(if args.chute then "ChuteRide" elseif args.cannon then "CannonToys" elseif args.drop then "DropToys" else "ClawToys"))
 	take(Mock.workspace:FindFirstChild("PrizeChamber"))
 	take(Mock.workspace:FindFirstChild("ClawDice"))
 	-- what goes into the machine
@@ -377,13 +337,7 @@ local function collect(): { any }
 end
 local room = {}
 local ownParts = {}
-for _, moving in
-	{
-		machine,
-		if args.leave then plot:FindFirstChild("Conveyor") else machine,
-		if args.leave then plot:FindFirstChild("Toy") else machine,
-	}
-do
+for _, moving in { machine, if args.leave then plot:FindFirstChild("Conveyor") else machine, if args.leave then plot:FindFirstChild("Toy") else machine } do
 	for _, d in moving:GetDescendants() do
 		ownParts[d] = true
 	end
@@ -419,13 +373,7 @@ local function describe(part): string?
 	elseif part.Name == "Body" or part.Name == "Plate" then
 		local skin = part:FindFirstChildOfClass("Texture")
 		if skin and skin.Transparency < 1 then
-			extra = {
-				skin = string.match(skin.Texture, "surface_(%w+)"),
-				clear = skin.Transparency,
-				tile = r3(skin.StudsPerTileU or 1),
-				u = r3(skin.OffsetStudsU or 0),
-				v = r3(skin.OffsetStudsV or 0),
-			}
+			extra = { skin = string.match(skin.Texture, "surface_(%w+)"), clear = skin.Transparency, tile = r3(skin.StudsPerTileU or 1), u = r3(skin.OffsetStudsU or 0), v = r3(skin.OffsetStudsV or 0) }
 		end
 	elseif part.Name == "Lamp" and part:FindFirstChildOfClass("PointLight") then
 		local light = part:FindFirstChildOfClass("PointLight")
@@ -436,15 +384,9 @@ local function describe(part): string?
 		c[i] = r3(v)
 	end
 	return net.encode("json", {
-		c = c,
-		s = { r3(size.X), r3(size.Y), r3(size.Z) },
-		k = rgb(part.Color or roblox.Color3.new(0.6, 0.6, 0.6)),
-		t = r3(clear or 0),
-		m = part.Material and part.Material.Name or "Plastic",
-		h = part.Shape and part.Shape.Name or "Block",
-		r = part.Reflectance or 0,
-		x = extra,
-		wedge = if part.ClassName == "WedgePart" then true else nil,
+		c = c, s = { r3(size.X), r3(size.Y), r3(size.Z) }, k = rgb(part.Color or roblox.Color3.new(0.6, 0.6, 0.6)), t = r3(clear or 0),
+		m = part.Material and part.Material.Name or "Plastic", h = part.Shape and part.Shape.Name or "Block",
+		r = part.Reflectance or 0, x = extra, wedge = if part.ClassName == "WedgePart" then true else nil,
 	})
 end
 
@@ -512,13 +454,7 @@ local function record()
 		end
 	end
 	local screenText = net.encode("json", screens)
-	table.insert(
-		frames,
-		`\{"t":{r3(Mock.now)},"cam":{net.encode("json", c)},"fov":{r3(camera.FieldOfView)},"parts":[{table.concat(
-			changed,
-			","
-		)}],"gone":{array(gone)},"emit":{array(events)}{if screenText ~= lastGui then `,"gui":{screenText}` else ""}}`
-	)
+	table.insert(frames, `\{"t":{r3(Mock.now)},"cam":{net.encode("json", c)},"fov":{r3(camera.FieldOfView)},"parts":[{table.concat(changed, ",")}],"gone":{array(gone)},"emit":{array(events)}{if screenText ~= lastGui then `,"gui":{screenText}` else ""}}`)
 	lastGui = screenText
 	events = {}
 end
@@ -606,8 +542,7 @@ if args.insert then
 	end
 	local at = machine:GetAttribute("Origin")
 	local point = machine:FindFirstChild("PromptPoint", true)
-	player.Character:FindFirstChild("HumanoidRootPart").CFrame =
-		roblox.CFrame.new(point.Position + roblox.Vector3.new(0, 1, 0))
+	player.Character:FindFirstChild("HumanoidRootPart").CFrame = roblox.CFrame.new(point.Position + roblox.Vector3.new(0, 1, 0))
 	Mock.step(1)
 	eye = roblox.CFrame.lookAt(at * roblox.Vector3.new(-1, 8.5, 21), at * roblox.Vector3.new(1.5, 5, 0))
 	local prompts = game_:GetService("ProximityPromptService")
@@ -721,15 +656,10 @@ local function filmClaw()
 	end
 end
 local function filmCannon()
-	local Cannon, Economy =
-		Mock.require(shared:FindFirstChild("Cannon")), Mock.require(shared:FindFirstChild("Economy"))
+	local Cannon, Economy = Mock.require(shared:FindFirstChild("Cannon")), Mock.require(shared:FindFirstChild("Economy"))
 	local bound, Enum = Mock.bound, roblox.Enum
 	local function key(name: string, down: boolean)
-		bound.ToyCannon(
-			"ToyCannon",
-			if down then Enum.UserInputState.Begin else Enum.UserInputState.End,
-			{ KeyCode = Enum.KeyCode[name] }
-		)
+		bound.ToyCannon("ToyCannon", if down then Enum.UserInputState.Begin else Enum.UserInputState.End, { KeyCode = Enum.KeyCode[name] })
 	end
 	local aim = claw.last.cannonAim
 	mark("cards")
@@ -760,12 +690,7 @@ local function filmCannon()
 		for _ = 1, 300 do
 			Mock.step(1 / 30)
 			local held = Mock.now - began
-			local flight = real(
-				rules,
-				rolled.toys,
-				{ yaw = yaw, power = Cannon.power(rules, held), at = Mock.now - aim.start },
-				rolled.winds[ball]
-			)
+			local flight = real(rules, rolled.toys, { yaw = yaw, power = Cannon.power(rules, held), at = Mock.now - aim.start }, rolled.winds[ball])
 			if held > 0.9 and wantRow(flight.hit and rolled.toys[flight.hit].row) then
 				break
 			end

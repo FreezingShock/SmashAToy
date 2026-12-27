@@ -143,19 +143,9 @@ Config.Claw = {
 	ToyMax = 2.2, -- the most a big size can stretch that; spots are 2.2 apart
 	-- one toy per spot: two full rows, and a short front row beside the shaft
 	Cells = {
-		{ -4.4, -2.5 },
-		{ -2.2, -2.5 },
-		{ 0, -2.5 },
-		{ 2.2, -2.5 },
-		{ 4.4, -2.5 },
-		{ -4.4, -0.25 },
-		{ -2.2, -0.25 },
-		{ 0, -0.25 },
-		{ 2.2, -0.25 },
-		{ 4.4, -0.25 },
-		{ 0, 2.05 },
-		{ 2.2, 2.05 },
-		{ 4.4, 2.05 },
+		{ -4.4, -2.5 }, { -2.2, -2.5 }, { 0, -2.5 }, { 2.2, -2.5 }, { 4.4, -2.5 },
+		{ -4.4, -0.25 }, { -2.2, -0.25 }, { 0, -0.25 }, { 2.2, -0.25 }, { 4.4, -0.25 },
+		{ 0, 2.05 }, { 2.2, 2.05 }, { 4.4, 2.05 },
 	},
 	HardCells = { 8, 9, 7, 3 }, -- the spots the claw lands on least: toys above the machine's rarity stand here
 	Jitter = 0.08, -- studs a toy may stand off its spot
@@ -210,20 +200,8 @@ Config.Claw = {
 		-- extra seconds the last dice keep tumbling before a rare roll, by its rank (DiceKinds)
 		Tease = { 0, 0.15, 0.3, 0.5, 0.7, 0.9, 1, 1.1, 1.3 },
 		-- how long an effect plays before the next card
-		Show = {
-			twin = 0.3,
-			trait = 0.5,
-			scramble = 0.5,
-			sweet = 1.2,
-			grow = 1.6,
-			enchant = 2.2,
-			rankup = 2.4,
-			jackpot = 2.8,
-			mythic = 3.8,
-			bigbang = 4.4,
-			vault = 4.4,
-			divine = 6.4,
-		},
+		Show = { twin = 0.3, trait = 0.5, scramble = 0.5, sweet = 1.2, grow = 1.6, enchant = 2.2, rankup = 2.4,
+			jackpot = 2.8, mythic = 3.8, bigbang = 4.4, vault = 4.4, divine = 6.4 },
 		Settle = 0.2, -- after the last one, before the claw goes down
 		Follow = 11, -- how fast the claw swings to where a push sends it
 		Hop = 2.6, -- how high toys jump when they trade places

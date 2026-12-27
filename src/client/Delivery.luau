@@ -45,10 +45,7 @@ local pressed: { [any]: boolean } = {} -- the game's presses that are still down
 
 local function pressOf(input: InputObject): any
 	local kind = input.UserInputType
-	return if kind == Enum.UserInputType.Touch
-		then input
-		elseif kind == Enum.UserInputType.MouseButton1 then kind
-		else nil
+	return if kind == Enum.UserInputType.Touch then input elseif kind == Enum.UserInputType.MouseButton1 then kind else nil
 end
 
 local function watchPresses()
@@ -96,43 +93,14 @@ local function pass(f: number)
 		return
 	end
 	if not wall then
-		local frame = Ui.make(
-			"Frame",
-			{
-				Name = "ShaftWall",
-				Size = UDim2.fromScale(Ui.Cover, Plan.WallHigh),
-				BackgroundColor3 = C.well,
-				BorderSizePixel = 0,
-				ZIndex = 50,
-				Parent = page,
-			}
-		)
+		local frame = Ui.make("Frame", { Name = "ShaftWall", Size = UDim2.fromScale(Ui.Cover, Plan.WallHigh), BackgroundColor3 = C.well,
+			BorderSizePixel = 0, ZIndex = 50, Parent = page })
 		for i = 0, STRIPES - 1 do
 			-- a rung with its glow, as in the shaft
-			Ui.make(
-				"Frame",
-				{
-					Name = "Rung",
-					Position = UDim2.fromScale(0, (i + 0.1) / STRIPES),
-					Size = UDim2.fromScale(1, 0.016),
-					BackgroundColor3 = if i % 2 == 0 then C.gold else C.blue,
-					BorderSizePixel = 0,
-					ZIndex = 51,
-					Parent = frame,
-				}
-			)
-			Ui.make(
-				"Frame",
-				{
-					Name = "Shade",
-					Position = UDim2.fromScale(0, (i + 0.1) / STRIPES + 0.016),
-					Size = UDim2.fromScale(1, 0.04),
-					BackgroundColor3 = C.edge,
-					BorderSizePixel = 0,
-					ZIndex = 51,
-					Parent = frame,
-				}
-			)
+			Ui.make("Frame", { Name = "Rung", Position = UDim2.fromScale(0, (i + 0.1) / STRIPES), Size = UDim2.fromScale(1, 0.016),
+				BackgroundColor3 = if i % 2 == 0 then C.gold else C.blue, BorderSizePixel = 0, ZIndex = 51, Parent = frame })
+			Ui.make("Frame", { Name = "Shade", Position = UDim2.fromScale(0, (i + 0.1) / STRIPES + 0.016), Size = UDim2.fromScale(1, 0.04),
+				BackgroundColor3 = C.edge, BorderSizePixel = 0, ZIndex = 51, Parent = frame })
 		end
 		wall = frame
 	end

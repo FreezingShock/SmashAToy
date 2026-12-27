@@ -69,14 +69,7 @@ local function scan()
 			local anim, rest = PartAnim.read(part)
 			local model = owner(part)
 			if anim and rest and model then
-				entry = {
-					part = part,
-					anim = anim,
-					rest = rest,
-					model = model,
-					color = part.Color,
-					reach = part.Size.Magnitude / 2,
-				}
+				entry = { part = part, anim = anim, rest = rest, model = model, color = part.Color, reach = part.Size.Magnitude / 2 }
 				known[part] = entry
 			end
 		end
@@ -91,9 +84,7 @@ local function thin(light: boolean)
 	local factories = Workspace:FindFirstChild("Factories")
 	for _, plot in if factories then factories:GetChildren() else {} do
 		local hide = light and plot:GetAttribute("Owner") ~= Players.LocalPlayer.UserId
-		for _, name in
-			{ "ClawMachine", "DropMachine", "CannonMachine", "WorkerChute", "ClawStand", "DropStand", "CannonStand" }
-		do
+		for _, name in { "ClawMachine", "DropMachine", "CannonMachine", "WorkerChute", "ClawStand", "DropStand", "CannonStand" } do
 			local machine = plot:FindFirstChild(name)
 			local look = machine and `{machine:GetAttribute("Look")} {hide}`
 			local id = machine and Builds.thingOf(plot, machine)
@@ -136,11 +127,7 @@ function ClawIdle.update()
 		local origin = origins[m.model]
 		if origin == nil then
 			local at = m.model:GetAttribute("Origin")
-			origin = if at
-					and (at.Position - eye).Magnitude < near
-					and (at.Position - eye):Dot(look) > -BEHIND
-				then at
-				else false
+			origin = if at and (at.Position - eye).Magnitude < near and (at.Position - eye):Dot(look) > -BEHIND then at else false
 			origins[m.model] = origin
 		end
 		-- a clock must be right from across the hall, and it is only a few parts

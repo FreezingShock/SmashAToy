@@ -101,8 +101,7 @@ function Drift.traits(economy: any, set: Set, id: string): { { trait: Traits.Tra
 	local own = DiceKinds.get(set.worn).trait
 	local out, all = {}, 0
 	for i = first, #list do
-		local weight = (if id == "bigbang" then 1 else 1 / list[i].oneIn)
-			* (if id == "enchant" and list[i].id == own then economy.Drift.favor else 1)
+		local weight = (if id == "bigbang" then 1 else 1 / list[i].oneIn) * (if id == "enchant" and list[i].id == own then economy.Drift.favor else 1)
 		table.insert(out, { trait = list[i], share = weight })
 		all += weight
 	end
@@ -119,15 +118,7 @@ end
 
 -- the card a face makes. `stars` counts the star faces so far in this play, this one included: three set a
 -- trait on every toy or bring a twin (`first` says which), four scramble, five do the other one too.
-function Drift.card(
-	config: any,
-	face: string,
-	toys: number,
-	random: (number) -> number,
-	stars: number,
-	first: string,
-	pick: { x: number, z: number }?
-): Card
+function Drift.card(config: any, face: string, toys: number, random: (number) -> number, stars: number, first: string, pick: { x: number, z: number }?): Card
 	local card: Card = { id = "none" }
 	local roll = DiceKinds.roll(face)
 	if roll and roll.rank or face == "chip" then
@@ -142,8 +133,7 @@ function Drift.card(
 		card.id, card.way = "shift", if random(2) == 1 then "left" else "right"
 	elseif face == "star" then
 		card.star = true
-		card.id = if stars == 3
-			then first
+		card.id = if stars == 3 then first
 			elseif stars == 4 then "scramble"
 			elseif stars == 5 then (if first == "trait" then "twin" else "trait")
 			else "star"
@@ -171,15 +161,7 @@ end
 
 -- One throw of the player's dice at a machine with so many toys; only the claw has a `pick`. The rare rolls come last, the rarest at the very end: they never move the
 -- claw, so the order changes nothing but the suspense.
-function Drift.roll(
-	config: any,
-	economy: any,
-	toys: number,
-	random: (number) -> number,
-	set: Set,
-	pick: { x: number, z: number }?,
-	machine: string?
-): { Card }
+function Drift.roll(config: any, economy: any, toys: number, random: (number) -> number, set: Set, pick: { x: number, z: number }?, machine: string?): { Card }
 	local plain: { Card }, rare: { Card } = {}, {}
 	local chances = Drift.chances(economy, set, machine)
 	local stars, first = 0, if random(2) == 1 then "trait" else "twin"
@@ -213,17 +195,7 @@ function Drift.roll(
 end
 
 -- the faces that move the claw or the toys, bring another toy or take from its worth
-local UNSTEADY = {
-	push = true,
-	pull = true,
-	shift = true,
-	scramble = true,
-	twin = true,
-	chip = true,
-	rankup = true,
-	mythic = true,
-	divine = true,
-}
+local UNSTEADY = { push = true, pull = true, shift = true, scramble = true, twin = true, chip = true, rankup = true, mythic = true, divine = true }
 
 -- A first play wins the toy that is lit: every face that would win a different one comes up gold instead,
 -- which adds to it.
@@ -254,17 +226,11 @@ local BIGGER = { tiny = "huge", small = "large", large = "huge", huge = "colossa
 
 -- What the claw's toy, of rarity `tier`, turns into once the rare rolls are through. `pick` gives a random toy
 -- of a rarity. Writes on each card that changes the rarity which one it ends on. `lifted` counts the rarities.
-function Drift.become(
-	cards: { Card },
-	prize: { id: string, trait: string?, size: string? },
-	tier: number,
-	pick: (tier: number) -> string
-): { id: string, trait: string?, size: string?, tier: number, lifted: number }
+function Drift.become(cards: { Card }, prize: { id: string, trait: string?, size: string? }, tier: number, pick: (tier: number) -> string): { id: string, trait: string?, size: string?, tier: number, lifted: number }
 	local out = { id = prize.id, trait = prize.trait, size = prize.size, tier = tier, lifted = 0 }
 	local top, mythic = Drift.Divine, Drift.Divine - 1
 	for _, card in cards do
-		local to = if card.id == "rankup"
-			then math.min(out.tier + 1, top)
+		local to = if card.id == "rankup" then math.min(out.tier + 1, top)
 			elseif card.id == "mythic" then mythic
 			elseif card.id == "divine" then top
 			else nil
@@ -401,15 +367,7 @@ function Drift.scramble(toys: { Claw.Prize }, order: { number }): { Claw.Prize }
 end
 
 -- the machine once the first `count` cards have hit, for a claw let go at x, z. The rails stop it at the edges.
-function Drift.play(
-	config: any,
-	economy: any,
-	cards: { Card },
-	count: number,
-	x: number,
-	z: number,
-	toys: { Claw.Prize }
-): State
+function Drift.play(config: any, economy: any, cards: { Card }, count: number, x: number, z: number, toys: { Claw.Prize }): State
 	local state: State = { x = x, z = z, toys = toys, twin = false }
 	local step = economy.Drift.step
 	for i = 1, count do

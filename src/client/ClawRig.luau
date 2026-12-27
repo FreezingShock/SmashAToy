@@ -45,10 +45,7 @@ end
 
 -- the hub's place in the world
 function ClawRig.hub(g: any): CFrame
-	return g.origin
-		* CFrame.new(g.x, K.Pivot, g.z)
-		* CFrame.Angles(g.ax, 0, g.az)
-		* CFrame.new(0, K.Hub - K.Pivot - g.lower, 0)
+	return g.origin * CFrame.new(g.x, K.Pivot, g.z) * CFrame.Angles(g.ax, 0, g.az) * CFrame.new(0, K.Hub - K.Pivot - g.lower, 0)
 end
 
 -- puts every part, and what hangs from it, where `g` says they are

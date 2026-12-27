@@ -74,14 +74,7 @@ end
 local NEON = { Material = Enum.Material.Neon }
 local UPRIGHT = CFrame.Angles(0, 0, math.pi / 2) -- a cylinder's length runs along its own X
 
-local function disc(
-	name: string,
-	y: number,
-	height: number,
-	width: number,
-	color: Color3,
-	extra: { [string]: any }?
-): Part
+local function disc(name: string, y: number, height: number, width: number, color: Color3, extra: { [string]: any }?): Part
 	local p = part(name, Vector3.new(height, width, width), CFrame.new(0, y, 0) * UPRIGHT, color, extra)
 	p.Shape = Enum.PartType.Cylinder
 	return p
@@ -96,19 +89,8 @@ local function lamp(at: Vector3, range: number): PointLight
 end
 
 local function build()
-	room = {
-		folder = Instance.new("Folder"),
-		body = {},
-		trim = {},
-		glow = {},
-		rungs = {},
-		rays = {},
-		beams = {},
-		ticks = {},
-		cubes = {},
-		ladder = {},
-		gears = {},
-	}
+	room = { folder = Instance.new("Folder"), body = {}, trim = {}, glow = {}, rungs = {}, rays = {}, beams = {}, ticks = {},
+		cubes = {}, ladder = {}, gears = {} }
 	room.folder.Name = "PrizeChamber"
 	local dark, deep = Theme.hex("1B1538"), Theme.hex("0F0B22")
 
@@ -119,10 +101,7 @@ local function build()
 		if i ~= 0 then
 			local x = i * 9.5
 			table.insert(room.body, part("Column", Vector3.new(1.6, 40, 1.4), CFrame.new(x, 19, BACK + 0.4), dark))
-			table.insert(
-				room.glow,
-				part("Strip", Vector3.new(0.3, 40, 0.2), CFrame.new(x, 19, BACK + 1.2), C.blue, NEON)
-			)
+			table.insert(room.glow, part("Strip", Vector3.new(0.3, 40, 0.2), CFrame.new(x, 19, BACK + 1.2), C.blue, NEON))
 		end
 	end
 	table.insert(room.trim, part("Skirting", Vector3.new(100, 1, 0.6), CFrame.new(0, 0.5, BACK + 0.2), dark))
@@ -131,39 +110,19 @@ local function build()
 	for i, spec in { { -14.6, 9.4, 3.1, 1 }, { -18.9, 4.6, 2.5, -1 }, { 14.6, 9.4, 3.1, -1 }, { 18.9, 4.6, 2.5, 1 } } do
 		local x, y, radius, way = spec[1], spec[2], spec[3], spec[4]
 		local gear = { at = CFrame.new(x, y, BACK + 2.2), way = way / radius * 1.4, parts = {} :: { Turner } }
-		local function tooth(
-			name: string,
-			size: Vector3,
-			offset: CFrame,
-			color: Color3,
-			group: { BasePart },
-			extra: { [string]: any }?
-		)
+		local function tooth(name: string, size: Vector3, offset: CFrame, color: Color3, group: { BasePart }, extra: { [string]: any }?)
 			local p = part(name, size, gear.at * offset, color, extra)
 			table.insert(gear.parts, { part = p, offset = offset })
 			table.insert(group, p)
 			return p
 		end
 		local flat = CFrame.Angles(0, math.pi / 2, 0)
-		tooth(
-			"Gear",
-			Vector3.new(0.7, radius * 1.7, radius * 1.7),
-			flat,
-			C.edge,
-			if i % 2 == 1 then room.trim else room.body
-		).Shape =
-			Enum.PartType.Cylinder
-		tooth("GearHub", Vector3.new(0.9, radius * 0.6, radius * 0.6), flat, C.blue, room.glow, NEON).Shape =
-			Enum.PartType.Cylinder
+		tooth("Gear", Vector3.new(0.7, radius * 1.7, radius * 1.7), flat, C.edge, if i % 2 == 1 then room.trim else room.body).Shape = Enum.PartType.Cylinder
+		tooth("GearHub", Vector3.new(0.9, radius * 0.6, radius * 0.6), flat, C.blue, room.glow, NEON).Shape = Enum.PartType.Cylinder
 		for t = 1, 8 do
 			local turn = CFrame.Angles(0, 0, t / 8 * math.pi * 2)
-			tooth(
-				"Tooth",
-				Vector3.new(radius * 0.42, radius * 0.42, 0.7),
-				turn * CFrame.new(radius * 0.95, 0, 0),
-				C.edge,
-				if i % 2 == 1 then room.trim else room.body
-			)
+			tooth("Tooth", Vector3.new(radius * 0.42, radius * 0.42, 0.7), turn * CFrame.new(radius * 0.95, 0, 0), C.edge,
+				if i % 2 == 1 then room.trim else room.body)
 		end
 		table.insert(room.gears, gear)
 	end
@@ -181,13 +140,7 @@ local function build()
 		table.insert(room.beams, beam)
 	end
 	local function plate(name: string, width: number, forward: number, color: Color3, extra: { [string]: any }?): Part
-		local p = part(
-			name,
-			Vector3.new(0.12, width, width),
-			room.sun * CFrame.new(0, 0, forward) * CFrame.Angles(0, math.pi / 2, 0),
-			color,
-			extra
-		)
+		local p = part(name, Vector3.new(0.12, width, width), room.sun * CFrame.new(0, 0, forward) * CFrame.Angles(0, math.pi / 2, 0), color, extra)
 		p.Shape = Enum.PartType.Cylinder
 		return p
 	end
@@ -195,16 +148,8 @@ local function build()
 	room.plate = plate("Plate", 13.6, 0.35, deep)
 
 	for i = 1, TICKS do
-		table.insert(
-			room.ticks,
-			part(
-				"Tick",
-				Vector3.new(if i % 4 == 0 then 0.8 else 0.4, if i % 4 == 0 then 0.8 else 0.4, 0.3),
-				room.sun,
-				C.text,
-				NEON
-			)
-		)
+		table.insert(room.ticks, part("Tick", Vector3.new(if i % 4 == 0 then 0.8 else 0.4, if i % 4 == 0 then 0.8 else 0.4, 0.3), room.sun,
+			C.text, NEON))
 	end
 	-- one lamp for each rarity up both sides, lit in turn on the way to the toy's
 	for step, rarity in Rarity.Order do
@@ -235,23 +180,11 @@ local function build()
 	local tall = TUBE_HIGH - TUBE_LOW
 	local middle = (TUBE_HIGH + TUBE_LOW) / 2
 	for _, s in { -1, 1 } do
-		table.insert(
-			room.body,
-			part("ShaftWall", Vector3.new(0.6, tall, TUBE * 2 + 1.2), CFrame.new(s * (TUBE + 0.3), middle, 0), dark)
-		)
-		table.insert(
-			room.body,
-			part("ShaftWall", Vector3.new(TUBE * 2, tall, 0.6), CFrame.new(0, middle, s * (TUBE + 0.3)), dark)
-		)
+		table.insert(room.body, part("ShaftWall", Vector3.new(0.6, tall, TUBE * 2 + 1.2), CFrame.new(s * (TUBE + 0.3), middle, 0), dark))
+		table.insert(room.body, part("ShaftWall", Vector3.new(TUBE * 2, tall, 0.6), CFrame.new(0, middle, s * (TUBE + 0.3)), dark))
 		for y = TUBE_LOW, TUBE_HIGH - 4, 5 do
-			table.insert(
-				room.rungs,
-				part("Rung", Vector3.new(0.4, 0.5, TUBE * 2), CFrame.new(s * (TUBE - 0.1), y, 0), C.text, NEON)
-			)
-			table.insert(
-				room.rungs,
-				part("Rung", Vector3.new(TUBE * 2, 0.5, 0.4), CFrame.new(0, y, s * (TUBE - 0.1)), C.text, NEON)
-			)
+			table.insert(room.rungs, part("Rung", Vector3.new(0.4, 0.5, TUBE * 2), CFrame.new(s * (TUBE - 0.1), y, 0), C.text, NEON))
+			table.insert(room.rungs, part("Rung", Vector3.new(TUBE * 2, 0.5, 0.4), CFrame.new(0, y, s * (TUBE - 0.1)), C.text, NEON))
 		end
 	end
 
@@ -329,10 +262,7 @@ local function begin(color: Color3, theme: any, tier: number, prize: any)
 	local own = theme
 	if not prize.actor then
 		local rarity = ToyModel.data(prize.id).rarity
-		tier, color, own =
-			table.find(Rarity.All, rarity) :: number,
-			rgb(Rarity.Info[rarity].trim),
-			ClawThemes[rarity] or ClawThemes.Divine
+		tier, color, own = table.find(Rarity.All, rarity) :: number, rgb(Rarity.Info[rarity].trim), ClawThemes[rarity] or ClawThemes.Divine
 	end
 	if not room then
 		build()
@@ -345,8 +275,7 @@ local function begin(color: Color3, theme: any, tier: number, prize: any)
 	-- a trait shines in its own color beside the rarity's
 	local special = if prize.actor then nil else Traits.color(prize.trait, prize.size)
 	-- past Divine no machine has its color, so the second color is its own, paler
-	local accent = prize.accent
-		or (if special then rgb(special) elseif tier > #Rarity.Order then color:Lerp(C.text, 0.5) else rgb(own.glow))
+	local accent = prize.accent or (if special then rgb(special) elseif tier > #Rarity.Order then color:Lerp(C.text, 0.5) else rgb(own.glow))
 	dress(theme, color, accent)
 	-- `actor` puts something else than a toy in the show: it moves, hides in the dark and leaves as a toy does
 	local toy: any
@@ -354,42 +283,11 @@ local function begin(color: Color3, theme: any, tier: number, prize: any)
 		toy = prize.actor(room.folder, HOME * CFrame.new(0, 50, 0))
 	else
 		local g = ToyModel.data(prize.id).grid
-		toy = ToyModel.new(
-			room.folder,
-			prize.id,
-			K.RevealSize / math.max(g[1], g[2], g[3]),
-			HOME * CFrame.new(0, 50, 0),
-			prize.trait,
-			prize.size,
-			"glow"
-		)
+		toy = ToyModel.new(room.folder, prize.id, K.RevealSize / math.max(g[1], g[2], g[3]), HOME * CFrame.new(0, 50, 0),
+			prize.trait, prize.size, "glow")
 	end
-	now_ = {
-		color = color,
-		accent = accent,
-		theme = theme,
-		tier = tier,
-		toy = toy,
-		faces = prize.actor ~= nil,
-		pace = prize.pace or 1,
-		y = 50,
-		spin = 0,
-		spinSpeed = 0,
-		tumble = 0,
-		lit = 0,
-		rays = 0,
-		orbit = 0,
-		ring = 5.6,
-		lift = 0,
-		turn = 0,
-		shake = 0,
-		eye = Vector3.new(0, 58, 1.2),
-		look = Vector3.new(0, 40, 0),
-		fov = 82,
-		whirl = 0.7,
-		stage = "fall",
-		done = false,
-	}
+	now_ = { color = color, accent = accent, theme = theme, tier = tier, toy = toy, faces = prize.actor ~= nil, pace = prize.pace or 1, y = 50, spin = 0, spinSpeed = 0, tumble = 0, lit = 0,
+		rays = 0, orbit = 0, ring = 5.6, lift = 0, turn = 0, shake = 0, eye = Vector3.new(0, 58, 1.2), look = Vector3.new(0, 40, 0), fov = 82, whirl = 0.7, stage = "fall", done = false }
 	return now_
 end
 
@@ -413,42 +311,27 @@ function Reveal.update(dt: number)
 	s.turn += dt * (if Settings.on("calm") then 0.06 else 0.22)
 	local bob = if s.stage == "show" then math.sin(os.clock() * 1.8) * 0.12 else 0
 	local half = s.toy.height / 2
-	local jitter = if s.stage == "charge"
-		then Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * s.tremble
-		else Vector3.zero
+	local jitter = if s.stage == "charge" then Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * s.tremble else Vector3.zero
 	-- shorter toys are lifted so every toy's middle sits in the middle of the view
-	s.toy:move(
-		HOME
-			* CFrame.new(jitter + Vector3.new(0, s.y + half + bob, 0))
-			* CFrame.Angles(s.tumble, s.spin, 0)
-			* CFrame.new(0, -half, 0)
-	)
+	s.toy:move(HOME * CFrame.new(jitter + Vector3.new(0, s.y + half + bob, 0)) * CFrame.Angles(s.tumble, s.spin, 0) * CFrame.new(0, -half, 0))
 	for i, ray in room.rays do
 		local angle = CFrame.Angles(0, 0, s.turn + i / RAYS * math.pi * 2)
 		ray.CFrame = HOME * room.sun * angle * CFrame.new(0, 13 * s.rays + 1, 0)
 		ray.Transparency = 1 - 0.5 * s.rays
 	end
 	for i, beam in room.beams do
-		beam.CFrame = HOME
-			* room.sun
-			* CFrame.Angles(0, 0, -s.turn * 1.7 + i / BEAMS * math.pi * 2)
-			* CFrame.new(0, 14 * s.rays + 1, 0.05)
+		beam.CFrame = HOME * room.sun * CFrame.Angles(0, 0, -s.turn * 1.7 + i / BEAMS * math.pi * 2) * CFrame.new(0, 14 * s.rays + 1, 0.05)
 		beam.Transparency = 1 - 0.55 * s.rays
 	end
 	for i, tick in room.ticks do
-		tick.CFrame = HOME
-			* room.sun
-			* CFrame.Angles(0, 0, -s.turn * 2.4 + i / TICKS * math.pi * 2)
-			* CFrame.new(0, 7.75, 0.3)
+		tick.CFrame = HOME * room.sun * CFrame.Angles(0, 0, -s.turn * 2.4 + i / TICKS * math.pi * 2) * CFrame.new(0, 7.75, 0.3)
 	end
 	for i, cube in room.cubes do
 		local angle = s.orbit + i / CUBES * math.pi * 2
 		local wave_ = math.sin(s.orbit * 1.7 + i * 2)
 		-- they only rise behind the table, so none passes in front of the toy
 		local behind = (1 + math.sin(angle)) / 2
-		cube.CFrame = HOME
-			* CFrame.Angles(0, angle, 0)
-			* CFrame.new(s.ring + i % 2 * 0.5, 0.7 + (s.lift + 0.6) * behind + wave_ * 0.25, 0)
+		cube.CFrame = HOME * CFrame.Angles(0, angle, 0) * CFrame.new(s.ring + i % 2 * 0.5, 0.7 + (s.lift + 0.6) * behind + wave_ * 0.25, 0)
 			* CFrame.Angles(angle * 2, angle, i)
 	end
 	for _, gear in room.gears do
@@ -466,9 +349,7 @@ function Reveal.update(dt: number)
 	local jolt = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * s.shake * Settings.get("shake")
 	local camera = Workspace.CurrentCamera
 	-- the camera breathes a little while the toy is on show
-	local sway = if s.settled and not Settings.on("calm")
-		then Vector3.new(math.sin(os.clock() * 0.5) * 0.55, math.sin(os.clock() * 0.37) * 0.2, 0)
-		else Vector3.zero
+	local sway = if s.settled and not Settings.on("calm") then Vector3.new(math.sin(os.clock() * 0.5) * 0.55, math.sin(os.clock() * 0.37) * 0.2, 0) else Vector3.zero
 	camera.CFrame = CFrame.lookAt(HOME * (s.eye + jolt + sway), HOME * (s.look + jolt * 0.6))
 	camera.FieldOfView = s.fov
 end
@@ -485,11 +366,7 @@ local function wave(color: Color3, width: number, seconds: number)
 	end
 	local w = room.wave
 	w.Color, w.Size, w.Transparency = color, Vector3.new(0.06, 8, 8), 0.1
-	TweenService:Create(
-		w,
-		TweenInfo.new(seconds, Enum.EasingStyle.Quad),
-		{ Size = Vector3.new(0.06, width, width), Transparency = 1 }
-	):Play()
+	TweenService:Create(w, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { Size = Vector3.new(0.06, width, width), Transparency = 1 }):Play()
 end
 
 -- `pace` in a prize plays the show that many times as fast (1 when it says nothing)
@@ -632,11 +509,7 @@ function Reveal.show(result: any, quick: boolean)
 	s.shake = 0.35 + s.tier * 0.09
 	room.heart.CFrame = HOME * CFrame.new(0, MIDDLE, 0)
 	-- every rarity goes off in its own way, behind the toy
-	Particles.play(
-		Effects.reveal(Rarity.All[s.tier]),
-		(HOME * CFrame.new(0, MIDDLE, -1.5)).Position,
-		{ color = s.color, accent = s.accent }
-	)
+	Particles.play(Effects.reveal(Rarity.All[s.tier]), (HOME * CFrame.new(0, MIDDLE, -1.5)).Position, { color = s.color, accent = s.accent })
 	attach(s, "shine")
 	ladder(s.tier, 0.4) -- dimmer from here on, since the cards are in front
 	show(room.ticks, 0.05)
@@ -659,10 +532,7 @@ function Reveal.show(result: any, quick: boolean)
 			s.ring = 5.6 + math.sin(t * math.pi) * 5
 			s.lift = Motion.lerp(5, 1.4, out)
 			s.whirl = Motion.lerp(7, 0.45, out)
-			s.y = STAND
-				+ (K.RevealSize - s.toy.height) / 2
-				+ HOVER * out
-				+ math.sin(math.min(1, t * 1.3) * math.pi) * 1.1
+			s.y = STAND + (K.RevealSize - s.toy.height) / 2 + HOVER * out + math.sin(math.min(1, t * 1.3) * math.pi) * 1.1
 			-- timed so its face comes past while the words come in
 			s.spin, s.spinSpeed = Motion.lerp(-14, -0.7, out), 0
 			s.settled = t >= 1
