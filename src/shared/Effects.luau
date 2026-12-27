@@ -199,6 +199,10 @@ Effects.List = {
 		layer(SPARKS, { n = 8, speed = { 4, 8 }, size = { 0.5, 0.36, 0 }, life = { 0.2, 0.4 } }),
 		layer(CUBES, { n = 7, speed = { 2.5, 5 }, spread = 120, size = { 0.16, 0.14, 0 }, pull = -12, life = { 0.35, 0.6 } }),
 	},
+	dice_hit = { -- a die goes into the toy in the claw. Played behind the toy, with no flash and nothing white: the toy must keep its colors
+		layer(CUBES, { n = 14, speed = { 7, 13 }, spread = 180, size = { 0.32, 0.28, 0 }, pull = -10, life = { 0.4, 0.8 } }),
+		layer(STARS, { n = 10, speed = { 10, 17 }, size = { 0.3, 0.6, 0 }, life = { 0.45, 0.8 }, pull = -3, tint = "main", light = 0.4, z = -1 }),
+	},
 	dice_good = {
 		layer(FLASH, { size = { 0.8, 2.2, 0.8 } }),
 		layer(RING, { size = { 0.3, 2.4, 3.2 }, life = { 0.4, 0.4 } }),
@@ -553,6 +557,9 @@ Effects.Screen = {
 		layer(SHOCK, { life = 0.3, size = { 30, 110 } }),
 		{ sprite = "star", n = 7, life = 0.45, speed = { 90, 240 }, size = { 24, 0 }, tint = "accent", spin = 200 },
 		layer(TWINKLES, { size = { 64, 64 } }),
+	},
+	hit_ring = { -- round the toy in the claw as a die goes in: it starts outside the toy, and nothing is drawn over it
+		layer(SHOCK, { life = 0.35, size = { 230, 380 }, fade = { 0.25, 0.5, 1 } }),
 	},
 	perfect = {
 		layer(BOOK, { sprite = "bloom", life = 0.55, size = { 210, 260 } }),

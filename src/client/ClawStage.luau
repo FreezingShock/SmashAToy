@@ -1,5 +1,6 @@
 -- What stands behind the toy while it hangs before the camera: the machine goes dark, and a glow in the toy's color with
--- slowly turning rays stands behind it, so the toy and the dice are all there is to see. Every die that hits lights it up.
+-- slowly turning rays stands behind it, so the toy and the dice are all there is to see. Every die that hits lights the rays up;
+-- the glow right behind the toy hardly changes, or the toy washes out in its bloom.
 local Workspace = game:GetService("Workspace")
 
 local Anim = require(script.Parent.Anim)
@@ -61,13 +62,13 @@ function ClawStage.new(color: Color3): Stage
 		for i, disc in discs do
 			disc.CFrame = middle * CFrame.new(0, 0, 0.02 * i) * CFrame.Angles(0, math.pi / 2, 0)
 			disc.Color = now
-			disc.Transparency = 1 - f * (0.1 + 0.05 * i + 0.16 * flash)
+			disc.Transparency = 1 - f * (0.1 + 0.05 * i + 0.05 * flash)
 		end
 		local turn = if Anim.reduced() then 0 else clock * 0.35
 		for i, ray in rays do
 			ray.CFrame = middle * CFrame.Angles(0, 0, turn + i / #rays * 2 * math.pi) * CFrame.new(0, REACH / 2 + 1.2, 0)
 			ray.Color = now
-			ray.Transparency = 1 - f * (0.09 + 0.14 * flash)
+			ray.Transparency = 1 - f * (0.09 + 0.12 * flash)
 		end
 	end
 	function self.hit(with: Color3)
