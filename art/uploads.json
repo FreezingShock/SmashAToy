@@ -473,5 +473,6 @@
   {"path": "art/ui/out/speech.png", "sha256": "d7e54d590051c4eee5fbb69a48abd69d6a90f706ebb33e861fc5365a110c7528", "asset": 118142137162019, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/ui/out/news.png", "sha256": "6c002cfffeb6f4a40fe027c430ca960ba25a3e6796ecd3917395258f0ac9c0fe", "asset": 77690609747895, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/ui/out/badges.png", "sha256": "0d4261d3635c3be9ea32b8e16eb1801b89b4e7f3f8bfd57e64f03ed6f76da3f5", "asset": 128949378569749, "type": "Image", "moderation": "Reviewing"},
-  {"path": "art/ui/out/badges_face.png", "sha256": "6af6bda446066a6b0b4605e84b56ed524efb10f55cc732d5e4aa4400de2212ef", "asset": 131246514698975, "type": "Image", "moderation": "Reviewing"}
+  {"path": "art/ui/out/badges_face.png", "sha256": "6af6bda446066a6b0b4605e84b56ed524efb10f55cc732d5e4aa4400de2212ef", "asset": 131246514698975, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/icons/sheets/icons_7.png", "sha256": "6feee464b8fb574061a5cf42ff03105d9611c477075a0fded0792348df26f6fc", "asset": 96286368242277, "type": "Image", "moderation": "Reviewing"}
 ]

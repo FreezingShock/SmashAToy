@@ -240,9 +240,10 @@ send("play", 1)
 check(session().game and data().tickets == 1, "nothing is spent while picking")
 send("drop", { toy = 1, time = Mock.now })
 check(data().tickets == 0, "a ticket pays for the go at the grab")
+local won = data().wins
 humanoid.Died:Fire()
 Mock.step(0.3)
-check(session().game == nil and data().tickets == 1 and data().coins == 500, "dying mid-claw gives the ticket back")
+check(session().game == nil and data().tickets == 0 and data().wins == won + 1 and data().pad, "dying after the grab keeps the toy, and the ticket is spent")
 
 data().tickets = 0
 goToClaw()
@@ -252,16 +253,18 @@ send("drop", { toy = 1, time = Mock.now })
 local paid = 500 - data().coins
 humanoid.Died:Fire()
 Mock.step(0.3)
-check(paid > 0 and data().coins == 500, "and the coins")
+check(paid > 0 and data().coins == 500 - paid and data().wins == won + 2, "the same for coins")
 
 -- leaving in the middle of a claw go
+data().coins = 500
 goToClaw()
 send("play", 1)
 send("drop", { toy = 1, time = Mock.now })
-check(data().coins < 500, "the fee is taken at the grab")
+local left = data().coins
+check(left < 500, "the fee is taken at the grab")
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
-check(record().coins == 500, "leaving mid-claw gives the fee back")
+check(record().coins == left and record().wins == won + 3, "leaving after the grab saves the toy that was won")
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 
@@ -419,7 +422,7 @@ local closed = shutdownWith(function()
 	toServer:FireServer("drop", { toy = 1, time = Mock.now })
 	Mock.step(0.04)
 	check(session().game and data().coins < 500, "a claw go is under way")
-	before = { removed = data().pad.removed, value = parts(data()) }
+	before = { removed = data().pad.removed, value = parts(data()), coins = data().coins, wins = data().wins }
 end, function()
 	for _, kind in { "play", "buy" } do
 		toServer:FireServer(kind, if kind == "play" then 1 else "magnet")
@@ -432,7 +435,8 @@ end, function()
 	swing()
 end)
 check(closed.MetaData.ActiveSession == nil, "shutdown lets the save go")
-check(closed.Data.coins == 500 and closed.Data.upgrades.magnet == 0, "nothing is bought, charged or sold once the server is closing")
+check(closed.Data.coins == before.coins and closed.Data.upgrades.magnet == 0, "nothing is bought, charged or sold once the server is closing")
+check(closed.Data.wins == before.wins + 1 and #closed.Data.stash == 1, "the claw go that was under way saves its toy")
 check(closed.Data.pad.removed == before.removed, "and no more comes off the toy")
 check(math.abs(closed.Data.bagValue - before.value) < 1e-6, "with every part that was on the floor in the bag")
 
