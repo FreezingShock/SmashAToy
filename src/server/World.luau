@@ -1,6 +1,8 @@
 -- Builds the arcade: one building with a central hall (spawn, belts, machines, shops) and six
 -- player rooms, three a side. Every position comes from Shared/MapLayout.json, the same file the
--- three.js greybox walks (tools/greybox). Each room is a player's Arcade.
+-- three.js greybox walks (tools/greybox). Each room is a player's Arcade. A room nobody owns holds only
+-- its shell, front and smash pad: `World.furnish` puts the rest in when somebody moves in, and
+-- `World.strip` takes it out again when they leave.
 local Lighting = game:GetService("Lighting")
 local PhysicsService = game:GetService("PhysicsService")
 local CollectionService = game:GetService("CollectionService")
@@ -13,6 +15,7 @@ local ClawMachines = require(Shared.Models.ClawMachines)
 local CannonMachines = require(Shared.Models.CannonMachines)
 local DropMachines = require(Shared.Models.DropMachines)
 local Layout = require(Shared.MapLayout)
+local LightLooks = require(Shared.LightLooks)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
 local UpgradeBoard = require(Shared.Models.UpgradeBoard)
@@ -32,8 +35,9 @@ local Flush = require(Shared.Flush)
 local PixelSign = require(script.Parent.PixelSign)
 local RebirthStand = require(script.Parent.RebirthStand)
 local SellStand = require(script.Parent.SellStand)
-local PlayStand = require(script.Parent.PlayStand)
-local PlayStands = require(Shared.PlayStands)
+local PlayPrompts = require(script.Parent.PlayPrompts)
+local ToyMachines = require(Shared.ToyMachines)
+local UpgradeStand = require(script.Parent.UpgradeStand)
 local KeeperShelf = require(script.Parent.KeeperShelf)
 local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
@@ -46,6 +50,7 @@ local Statues = require(script.Parent.Statues)
 local Surfaces = require(script.Parent.Surfaces)
 local WallSigns = require(script.Parent.WallSigns)
 local WinterShell = require(script.Parent.WinterShell)
+local MemorySwitches = require(game:GetService("ReplicatedStorage").Shared.MemorySwitches)
 
 local World = {}
 
@@ -55,6 +60,8 @@ export type Plot = {
 	origin: CFrame, -- room centre on the floor; the door is toward +Z
 	model: Model,
 	owner: Player?,
+	furnished: boolean,
+	base: { [Instance]: true }, -- what a free room keeps
 	padCFrame: CFrame,
 	padPosition: Vector3,
 	bayCFrame: CFrame, -- floor centre of the smash bay; moves with World.movePad
@@ -99,9 +106,9 @@ local COLORS: { [string]: Color3 } = {
 }
 local DARK = Color3.fromRGB(34, 36, 52)
 local STEEL = Color3.fromRGB(154, 167, 184)
-local WALL_COLOR = Color3.fromRGB(46, 40, 88)
+local WALL_COLOR = LightLooks.Paint.wall
 local WALL_TRIM = Color3.fromRGB(92, 66, 150)
-local HALL_FLOOR = Color3.fromRGB(46, 34, 92)
+local HALL_FLOOR = LightLooks.Paint.carpet
 local NEON = { Material = Enum.Material.Neon, CastShadow = false }
 
 local function folder(parent: Instance, name: string): Folder
@@ -197,9 +204,9 @@ local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: 
 	part("Floor", Vector3.new(width, 1, depth), Vector3.new(0, -0.5, middle), tiles, { Material = tile })
 	Surfaces.roomFloor(shell, centre, width, depth, accent)
 
-	part("BackWall", Vector3.new(width + 2 * THICK, HEIGHT, THICK), Vector3.new(0, HEIGHT / 2, back - THICK / 2), WALL_COLOR)
+	part("BackWall", Vector3.new(width + 2 * THICK, HEIGHT, THICK), Vector3.new(0, HEIGHT / 2, back - THICK / 2), LightLooks.paint(WALL_COLOR))
 	for _, sx in { -1, 1 } do
-		part("SideWall", Vector3.new(THICK, HEIGHT, depth), Vector3.new(sx * (edge + THICK / 2), HEIGHT / 2, middle), WALL_COLOR)
+		part("SideWall", Vector3.new(THICK, HEIGHT, depth), Vector3.new(sx * (edge + THICK / 2), HEIGHT / 2, middle), LightLooks.paint(WALL_COLOR))
 	end
 	Surfaces.room(shell, origin, width, depth, accent, level)
 
@@ -243,68 +250,17 @@ local function buildPlot(root: Folder, index: number): Plot
 	local accent = ArcadeColors.of(index)
 	local model = Build.model(root, "Plot" .. index)
 
-	local sign = Entrance.build(folder(model, "Front"), origin, accent)
+	local front = folder(model, "Front")
+	local sign = Entrance.build(front, origin, accent)
+	-- the lintel and marquee over the doorway: low enough to catch the camera of someone walking in
+	Ceiling.low(front, origin * CFrame.new(0, (Layout.door.height + Layout.wall.height) / 2, Layout.roomSize / 2 + 1.8),
+		Vector3.new(37, Layout.wall.height - Layout.door.height + 1, 4))
 	local shell = folder(model, "Shell")
 	buildShell(shell, origin, accent, 0)
 
-	-- the claw machine: its owner's client moves the claw and shows the toys in it
-	local clawItem = item(Layout.items, "claw")
-	local clawAt = itemFrame(origin, clawItem)
-	local machine = spawnModel(model, "claw_machine", clawAt)
-	machine.Name = "ClawMachine"
-	machine:SetAttribute("Origin", clawAt)
-	machine.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
-	local clawPoint = machine:FindFirstChild("PromptPoint", true) :: BasePart
-	-- the machine's own prompt upgrades it, on a card the owner's client draws (UpgradeCard)
-	local function upgradePrompt(point: BasePart, id: string, name: string): ProximityPrompt
-		local prompt = Build.prompt(point, name, "Upgrade", "Machine", "machine", { UpgradeCard = id })
-		return prompt
-	end
-	local upPrompt = upgradePrompt(clawPoint, "claw", "ClawUpgrade")
-
-	-- the other two: the owner's client moves their parts and shows the toys in them
-	local function machinePair(id: string, name: string): (Model, ProximityPrompt)
-		local at = itemFrame(origin, item(Layout.items, id))
-		local made = spawnModel(model, id .. "_machine", at)
-		made.Name = name .. "Machine"
-		made:SetAttribute("Origin", at)
-		made.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
-		local buyPrompt = upgradePrompt(made:FindFirstChild("PromptPoint", true) :: BasePart, id, name .. "Upgrade")
-		return made, buyPrompt
-	end
-	local drop, dropUpPrompt = machinePair("drop", "Drop")
-	local cannon, cannonUpPrompt = machinePair("cannon", "Cannon")
-
-	local chuteAt = itemFrame(origin, item(Layout.items, "chute"))
-	local chute = spawnModel(model, "worker_chute", chuteAt)
-	chute.Name = "WorkerChute"
-	chute:SetAttribute("Origin", chuteAt)
-	chute.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
-	local chutePrompt = Build.prompt(chute:FindFirstChild("PromptPoint", true) :: BasePart, "Chute", "Roll", "Worker Chute", "chute")
-
 	local padCFrame, padPosition = SmashPad.build(model, origin, accent)
 	local rebirthPrompt = RebirthStand.build(model:FindFirstChild("Bay") :: Model, origin)
-	Stations.build(model, origin, accent)
-	Conveyor.build(model, origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z), accent)
-	local _, sellPrompt = SellStand.build(model, itemFrame(origin, item(Layout.items, "sell")))
-	local shopPrompt = buildBoard(model, origin, accent)
-	GearStands.build(model, function(spec)
-		return itemFrame(origin, spec)
-	end, accent)
-	-- a play starts at the stand beside its machine
-	local play = PlayStand.build(model, function(spec)
-		return itemFrame(origin, spec)
-	end)
-	local keeperPrompt = KeeperShelf.build(model, itemFrame(origin, item(Layout.items, "keepers")))
-	local shelves = folder(model, "Shelves")
-	buildShelves(shelves, origin, 0)
-	local blueprintPrompt = BlueprintTable.build(model, itemFrame(origin, item(Layout.items, "blueprint")))
-	CharmCabinet.build(model, itemFrame(origin, item(Layout.items, "charms")))
-	Decor.room(folder(model, "Dressing"), origin, 0)
-	machineSign(folder(model, "MachineSign"), origin, accent)
-	WallSigns.build(model, function(spec)
-		return itemFrame(origin, spec)
-	end, accent)
+	local toy, decor = folder(model, "Toy"), folder(model, "Decor")
 
 	local function standing(x: number, z: number, lookAt: Vector3): CFrame
 		local position = (origin * CFrame.new(x, 3.5, z)).Position
@@ -316,12 +272,18 @@ local function buildPlot(root: Folder, index: number): Plot
 	local hallAt = Vector3.new(room.x / 8, 3.5, zSide * 8)
 	local doorAt = (origin * CFrame.new(0, 3.5, HALF)).Position
 
+	local base: { [Instance]: true } = {}
+	for _, child in model:GetChildren() do
+		base[child] = true
+	end
 	return {
 		index = index,
 		level = 0,
 		origin = origin,
 		model = model,
 		owner = nil,
+		furnished = false,
+		base = base,
 		padCFrame = padCFrame,
 		padPosition = padPosition,
 		bayCFrame = bayCFrame,
@@ -329,15 +291,137 @@ local function buildPlot(root: Folder, index: number): Plot
 		spawnCFrame = standing(start.x, start.z, (origin * CFrame.new(start.x, 0, -HALF)).Position),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
 		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + 11, padPosition), -- close, so the toy is big on a phone
-		machine = machine,
-		drop = drop,
-		cannon = cannon,
-		chute = chute,
-		toy = folder(model, "Toy"),
-		decor = folder(model, "Decor"),
+		toy = toy,
+		decor = decor,
 		sign = sign,
-		prompts = { claw = play.claw, clawOdds = play.clawOdds, drop = play.drop, dropOdds = play.dropOdds, cannonOdds = play.cannonOdds, clawUp = upPrompt, dropUp = dropUpPrompt, cannon = play.cannon, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt, blueprint = blueprintPrompt },
-	}
+		prompts = { rebirth = rebirthPrompt },
+	} :: any -- the machines come with `World.furnish`
+end
+
+-- Everything in a room but what a free one keeps, the machines first, as a new owner needs them. `pause` is
+-- called between the steps, to spread the work over frames.
+local function furnishings(plot: Plot, pause: () -> ())
+	local model, origin = plot.model, plot.origin
+	local accent = ArcadeColors.of(plot.index)
+
+	-- the claw machine: its owner's client moves the claw and shows the toys in it
+	local clawItem = item(Layout.items, "claw")
+	local clawAt = itemFrame(origin, clawItem)
+	local machine = spawnModel(model, "claw_machine", clawAt)
+	machine.Name = "ClawMachine"
+	machine:SetAttribute("Origin", clawAt)
+	machine.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+	local clawPoint = machine:FindFirstChild("PromptPoint", true) :: BasePart
+	-- a play starts at the machine, and the stand beside it upgrades it (Nate)
+	local clawPlay, clawOdds = PlayPrompts.build("claw", clawPoint)
+	pause()
+
+	-- the other two: the owner's client moves their parts and shows the toys in them
+	local function machinePair(id: string, name: string): (Model, ProximityPrompt, ProximityPrompt)
+		local at = itemFrame(origin, item(Layout.items, id))
+		local made = spawnModel(model, id .. "_machine", at)
+		made.Name = name .. "Machine"
+		made:SetAttribute("Origin", at)
+		made.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+		return made, PlayPrompts.build(id, made:FindFirstChild("PromptPoint", true) :: BasePart)
+	end
+	local drop, dropPlay, dropOdds = machinePair("drop", "Drop")
+	pause()
+	local cannon, cannonPlay, cannonOdds = machinePair("cannon", "Cannon")
+	pause()
+
+	local chuteAt = itemFrame(origin, item(Layout.items, "chute"))
+	local chute = spawnModel(model, "worker_chute", chuteAt)
+	chute.Name = "WorkerChute"
+	chute:SetAttribute("Origin", chuteAt)
+	chute.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+	local chutePrompt = Build.prompt(chute:FindFirstChild("PromptPoint", true) :: BasePart, "Chute", "Roll", "Worker Chute", "chute")
+	pause()
+
+	local _, sellPrompt = SellStand.build(model, itemFrame(origin, item(Layout.items, "sell")))
+	local shopPrompt = buildBoard(model, origin, accent)
+	pause()
+	Stations.build(model, origin, accent)
+	pause()
+	Conveyor.build(model, origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z), accent)
+	pause()
+	GearStands.build(model, function(spec)
+		return itemFrame(origin, spec)
+	end, accent)
+	pause()
+	local upgrade = UpgradeStand.build(model, function(spec)
+		return itemFrame(origin, spec)
+	end)
+	local keeperPrompt = KeeperShelf.build(model, itemFrame(origin, item(Layout.items, "keepers")))
+	pause()
+	local shelves = folder(model, "Shelves")
+	buildShelves(shelves, origin, 0)
+	pause()
+	local blueprintPrompt = BlueprintTable.build(model, itemFrame(origin, item(Layout.items, "blueprint")))
+	CharmCabinet.build(model, itemFrame(origin, item(Layout.items, "charms")))
+	pause()
+	Decor.room(folder(model, "Dressing"), origin, 0)
+	pause()
+	machineSign(folder(model, "MachineSign"), origin, accent)
+	WallSigns.build(model, function(spec)
+		return itemFrame(origin, spec)
+	end, accent)
+
+	plot.machine, plot.drop, plot.cannon, plot.chute = machine, drop, cannon, chute
+	local rebirth = plot.prompts.rebirth
+	plot.prompts = { claw = clawPlay, clawOdds = clawOdds, drop = dropPlay, dropOdds = dropOdds, cannon = cannonPlay, cannonOdds = cannonOdds, clawUp = upgrade.claw, dropUp = upgrade.drop, cannonUp = upgrade.cannon, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirth, keepers = keeperPrompt, blueprint = blueprintPrompt }
+end
+
+local furnishedListeners: { (plot: Plot) -> () } = {}
+local allPlots: { Plot } = {}
+
+-- `run` is called for every room that is furnished, now and from now on: what connects to its prompts or
+-- stands someone in it
+function World.whenFurnished(run: (plot: Plot) -> ())
+	table.insert(furnishedListeners, run)
+	for _, plot in allPlots do
+		if plot.furnished then
+			run(plot)
+		end
+	end
+end
+
+-- Puts the machines, stands and dressing into a room. Yields when `pause` does.
+function World.furnish(plot: Plot, pause: (() -> ())?)
+	if plot.furnished then
+		return
+	end
+	furnishings(plot, pause or function() end)
+	World.firstMachines(plot)
+	plot.furnished = true
+	for _, run in furnishedListeners do
+		run(plot)
+	end
+	Flush.separate(plot.model:GetDescendants(), 0) -- whatever was left level with its neighbour would flicker
+	plot.model:SetAttribute("Furnished", true) -- last: a screen builds it in from here (client/Builds)
+end
+
+-- every room at once, for the suites that look round them with nobody in (and nothing to spread it over)
+function World.furnishAll()
+	for _, plot in allPlots do
+		World.furnish(plot)
+	end
+end
+
+-- takes it all out again: what the room was before anyone moved in
+function World.strip(plot: Plot)
+	plot.model:SetAttribute("Furnished", nil)
+	plot.furnished = false
+	for _, child in plot.model:GetChildren() do
+		if not plot.base[child] then
+			child:Destroy()
+		end
+	end
+	plot.toy:ClearAllChildren()
+	plot.decor:ClearAllChildren()
+	plot.decor:SetAttribute("Stage", nil)
+	plot.machine, plot.drop, plot.cannon, plot.chute = nil :: any, nil :: any, nil :: any, nil :: any
+	plot.prompts = { rebirth = plot.prompts.rebirth } :: any
 end
 
 -- pushes apart any faces of a room that lie in the same plane, after it has been rebuilt
@@ -356,8 +440,7 @@ end
 function World.skinClaw(plot: Plot, rarity: string, stage: number)
 	plot.prompts.claw:SetAttribute("PromptRarity", rarity) -- the prompt wears the machine's rarity
 	plot.prompts.clawOdds:SetAttribute("PromptRarity", rarity)
-	PlayStand.dress(plot.model, "tickets", rarity)
-	PlayStand.beside(plot.model, "tickets", PlayStands.reach(ClawMachines.parts(rarity, stage)))
+	UpgradeStand.dress(plot.model, "claw", rarity, stage, ToyMachines.reach(ClawMachines.parts(rarity, stage)))
 	local id = ClawMachines.id(rarity, stage)
 	if plot.machine:GetAttribute("Look") == id then
 		return
@@ -391,15 +474,14 @@ local function skin(plot: Plot, machine: Model, prompt: ProximityPrompt, models:
 end
 
 function World.skinDrop(plot: Plot, rarity: string, stage: number)
-	PlayStand.dress(plot.model, "capsules", rarity)
-	PlayStand.beside(plot.model, "capsules", PlayStands.reach(DropMachines.parts(rarity, stage)))
+	plot.prompts.dropOdds:SetAttribute("PromptRarity", rarity)
+	UpgradeStand.dress(plot.model, "drop", rarity, stage, ToyMachines.reach(DropMachines.parts(rarity, stage)))
 	skin(plot, plot.drop, plot.prompts.drop, DropMachines, rarity, stage)
 end
 
 function World.skinCannon(plot: Plot, rarity: string, stage: number)
 	plot.prompts.cannonOdds:SetAttribute("PromptRarity", rarity)
-	PlayStand.dress(plot.model, "fuses", rarity)
-	PlayStand.beside(plot.model, "fuses", PlayStands.reach(CannonMachines.parts(rarity, stage)))
+	UpgradeStand.dress(plot.model, "cannon", rarity, stage, ToyMachines.reach(CannonMachines.parts(rarity, stage)))
 	skin(plot, plot.cannon, plot.prompts.cannon, CannonMachines, rarity, stage)
 end
 
@@ -435,7 +517,7 @@ function World.setSize(plot: Plot, level: number)
 		model:PivotTo(shiftOf(spec) * model:GetPivot())
 	end
 	GearStands.shift(plot.model, shiftOf)
-	PlayStand.shift(plot.model, shiftOf)
+	UpgradeStand.shift(plot.model, shiftOf)
 	WallSigns.shift(plot.model, shiftOf)
 	KeeperShelf.shift(plot.model, shiftOf(item(Layout.items, "keepers")))
 	Stations.setLevel(plot, level)
@@ -507,9 +589,6 @@ function World.setStage(plot: Plot, stage: number, trim: boolean?, arch: boolean
 			piece(Vector3.new(0.3, 0.5, depth - 2), x, 1, (back + HALF) / 2, accent, NEON).Name = "WallTrim"
 		end
 		piece(Vector3.new(width - 2, 0.5, 0.3), 0, 1, back + 0.2, accent, NEON).Name = "WallTrim"
-		for _, x in { -7, 7 } do
-			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, HALF - 11, accent, NEON).Name = "WallTrim"
-		end
 	end
 	if arch then -- golden, round the door on both sides (server/Gold)
 		Gold.arch(plot.decor, plot.origin)
@@ -533,16 +612,16 @@ local function buildHall(root: Folder): Hall
 		return block(hall, at, name, size, offset, color, extra)
 	end
 
-	part("Floor", Vector3.new((maxX + THICK) * 2, 1, HALL_HALF * 2), Vector3.new(0, -0.5, 0), HALL_FLOOR)
+	part("Floor", Vector3.new((maxX + THICK) * 2, 1, HALL_HALF * 2), Vector3.new(0, -0.5, 0), LightLooks.paint(HALL_FLOOR))
 	for _, s in { -1, 1 } do
 		-- floor under the doorways and between the rooms
-		part("Floor", Vector3.new(roomEdge * 2, 0.9, zEdge - HALL_HALF), Vector3.new(0, -0.55, s * (HALL_HALF + zEdge) / 2), HALL_FLOOR)
-		part("EndWall", Vector3.new(THICK, HEIGHT, HALL_HALF * 2), Vector3.new(s * (maxX + THICK / 2), HEIGHT / 2, 0), WALL_COLOR)
+		part("Floor", Vector3.new(roomEdge * 2, 0.9, zEdge - HALL_HALF), Vector3.new(0, -0.55, s * (HALL_HALF + zEdge) / 2), LightLooks.paint(HALL_FLOOR))
+		part("EndWall", Vector3.new(THICK, HEIGHT, HALL_HALF * 2), Vector3.new(s * (maxX + THICK / 2), HEIGHT / 2, 0), LightLooks.paint(WALL_COLOR))
 		-- close the hall where it runs past the end rooms
 		local len = maxX - roomEdge
 		for _, sz in { -1, 1 } do
 			-- flush with the Arcade fronts, and stopping at the end wall's face
-			part("Wall", Vector3.new(len, HEIGHT, THICK), Vector3.new(s * (roomEdge + len / 2), HEIGHT / 2, sz * (HALL_HALF - THICK / 2)), WALL_COLOR)
+			part("Wall", Vector3.new(len, HEIGHT, THICK), Vector3.new(s * (roomEdge + len / 2), HEIGHT / 2, sz * (HALL_HALF - THICK / 2)), LightLooks.paint(WALL_COLOR))
 		end
 		-- and the slivers between neighbouring rooms
 		for i = 1, 2 do
@@ -598,7 +677,6 @@ local function buildHall(root: Folder): Hall
 	Decor.hall(hall)
 	Belts.build(hall)
 	Showcase.hall(hall)
-	WinterShell.build(hall) -- last: it lies on everything else
 
 	local spawn = SpawnPad.build(hall)
 
@@ -612,7 +690,9 @@ local function buildHall(root: Folder): Hall
 	}
 end
 
-function World.build(): ({ Plot }, Hall)
+-- `empty` leaves the rooms bare until `World.furnish`, as the game does; without it every room is furnished,
+-- as Studio's map preview and the render tools want it
+function World.build(empty: boolean?): ({ Plot }, Hall)
 	PhysicsService:RegisterCollisionGroup("Players")
 	PhysicsService:RegisterCollisionGroup("Toy")
 	-- characters nobody has to walk round (workers): a Humanoid makes a torso solid again, so
@@ -634,7 +714,13 @@ function World.build(): ({ Plot }, Hall)
 	local plots = {}
 	for i = 1, #Layout.rooms do
 		plots[i] = buildPlot(root, i)
-		World.firstMachines(plots[i])
+		allPlots[i] = plots[i]
+		if not empty then
+			World.furnish(plots[i])
+		end
+	end
+	if not MemorySwitches.skip("winter") then
+		WinterShell.build(hall.model) -- last: it lies round everything else
 	end
 	return plots, hall
 end

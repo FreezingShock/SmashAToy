@@ -15,7 +15,6 @@ local Fx = require(Client.Fx)
 local Hud = require(Client.Hud)
 local Impact = require(Client.Impact)
 local Meter = require(Client.Meter)
-local Music = require(Client.Music)
 local Particles = require(Client.Particles)
 local React = require(Client.React)
 local Voxels = require(Client.Voxels)
@@ -23,6 +22,8 @@ local Weapons = require(Client.Weapons)
 local FinalSmash = require(Client.FinalSmash)
 
 local CONFETTI = { Color3.fromRGB(255, 90, 200), Color3.fromRGB(255, 215, 64), Color3.fromRGB(80, 230, 255) }
+
+local broke: string? = nil -- what the last hit took off, for the blow that finishes the toy
 
 return {
 	cooldown = function(data)
@@ -57,7 +58,7 @@ return {
 		data.tint, data.second, data.stage = Attack.glow((data.who or Players.LocalPlayer).Character, info.id)
 		Impact.hit(info, data)
 		if data.team then
-			Fx.play("news_good", 1.35)
+			Fx.play("team_hit")
 		end
 		if not data.who then
 			AutoAim.hit(data.count)
@@ -70,8 +71,8 @@ return {
 			return -- no shaking for somebody else's hits
 		end
 		Hud.struck()
-		Music.hit()
-		Fx.hit(info, data.share, data.big, CombatCam.calm(), CombatCam.active())
+		broke = data.material
+		Fx.hit(info, data.share, data.big, CombatCam.calm(), CombatCam.active(), broke)
 		CombatCam.hit(info)
 		React.hit(info.shake, Weapons.shoveOf(info, data.position))
 	end,
@@ -82,8 +83,8 @@ return {
 			for _, tool in Tools.List do
 				Weapons.setCooldown(tool.id, 0)
 			end
-			if not data.quiet then
-				Hud.banner({ kind = "frenzy", sub = if data.team then "Everyone smashes faster!" else "Smash faster!" })
+			if not data.quiet and not Hud.busy() then
+				Fx.play("news_frenzy") -- the smash meter shows the rest (SmashMeter)
 			end
 		end
 	end,
@@ -105,7 +106,8 @@ return {
 	core = function(data)
 		Fx.burst(data.position, data.color, 30)
 		Attack.hold(Players.LocalPlayer.Character, 0.09)
-		Fx.finish()
+		Fx.finish(broke)
+		broke = nil
 		FinalSmash.play(data)
 		if data.first then
 			-- the first smash of the game ends bigger: three more bursts in other colors and a harder shake
@@ -122,6 +124,6 @@ return {
 			elseif data.twin then `{data.name}: a Twin Core, worth double`
 			elseif data.helpers then `Grab the Core! With {data.helpers}`
 			else `{data.name}: grab the Core`
-		Hud.banner({ kind = "smashed", toy = data.toy, trait = data.trait, size = data.size, rarity = data.rarity, sub = sub })
+		Hud.smashed({ sub = sub, core = not data.keeper, toy = data.toy, name = data.name, trait = data.trait, size = data.size, rarity = data.rarity })
 	end,
 } :: { [string]: (any) -> () }

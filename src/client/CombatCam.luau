@@ -32,6 +32,7 @@ local CombatShot = require(Shared:WaitForChild("CombatShot"))
 local Anim = require(script.Parent.Anim)
 local Attack = require(script.Parent.Attack)
 local Combos = require(script.Parent.Combos)
+local Lens = require(script.Parent.Lens)
 local React = require(script.Parent.React)
 local Settings = require(script.Parent.Settings)
 
@@ -155,7 +156,11 @@ local function clearWeapon(eye: Vector3?)
 	end
 end
 
+-- the stage looks of an Arcade answer no ray, so the guard watches them for every shot
+local lens = Lens.new({}, "ArcadeLooks")
+
 local function reset(why: string)
+	lens.restore()
 	clearWeapon(nil)
 	if on then
 		tell("reset", { why = why })
@@ -598,6 +603,7 @@ local function after(dt: number)
 		end
 		under, shown, wanted, aimed = nil, camera.CFrame, at, want.look
 		clearWeapon(camera.CFrame.Position)
+		lens.look(camera.CFrame)
 		return
 	end
 	local goal, rate = { 0, 0, 0, 0, 0, 0, 0, 0 }, HOME
@@ -731,6 +737,11 @@ local function after(dt: number)
 	camera.CFrame, camera.FieldOfView = view, math.clamp(ownFov + off[FOV], 30, 100)
 	shown = camera.CFrame
 	clearWeapon(view.Position)
+	if play then
+		lens.look(view)
+	else
+		lens.restore() -- on the way home, with the room whole
+	end
 end
 
 function CombatCam.init()

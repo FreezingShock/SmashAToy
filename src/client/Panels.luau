@@ -11,6 +11,7 @@ local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
@@ -117,7 +118,7 @@ local function frame(parent: Instance, compact: boolean, rim: Color3, title: str
 	Theme.neon(sign, rim)
 	Anim.flicker(sign)
 	if Art.ready("rays") then
-		local edge, bottom = if compact then 8 else 12, if compact then 58 else 90
+		local edge, bottom = if compact then 5 else 8, if compact then 58 else 90 -- tucked under the frame
 		Art.new("rays", { Position = UDim2.fromOffset(edge, edge), Size = UDim2.new(1, -edge * 2, 0, bottom - edge),
 			ScaleType = Enum.ScaleType.Crop, ImageColor3 = rim, ZIndex = 0, Parent = window })
 	end
@@ -126,12 +127,14 @@ end
 
 local function closeAndCoins(header: Frame, compact: boolean, close: () -> ()): (TextLabel, Frame)
 	local size = if compact then 50 else 58 -- a thumb's width, even on the smallest phones
-	Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0),
+	local shut = Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, close)
+	Controls.badge(shut, "back", { press = close, corner = "bottomLeft", scale = 0.85 })
 	local wallet = Ui.clear({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -size - 18, 0, 4),
 		Size = UDim2.fromOffset(200, size), Parent = header })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = wallet })
 	local pill, coins = Ui.coins(wallet, if compact then 18 else 28)
+	coins:SetAttribute("Short", true)
 	Tooltip.attach(pill, Tips.coins, { side = "bottom", tap = true })
 	return coins, wallet
 end
@@ -170,7 +173,7 @@ local function clear(parent: Instance)
 end
 
 -- for other windows, so they look like these
-Panels.kit = { notices = notices, frame = frame, closeAndCoins = closeAndCoins, scroller = scroller, clear = clear }
+Panels.kit = { dip = dip, notices = notices, frame = frame, closeAndCoins = closeAndCoins, scroller = scroller, clear = clear }
 
 -- settings ----------------------------------------------------------------------
 
@@ -181,8 +184,9 @@ function Panels.settings(parent: Instance, compact: boolean, actions: Actions, f
 	local violet = Theme.Faces.violet[1]
 	local window, header = frame(parent, compact, violet, "SETTINGS", if compact then 200 else 350)
 	local close = if compact then 50 else 58
-	Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
+	local shut = Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, actions.close)
+	Controls.badge(shut, "back", { press = actions.close, corner = "bottomLeft", scale = 0.85 })
 	-- opened from the title screen, this is the way back to it
 	local back = focus ~= nil and focus.tab == "title"
 	Ui.button({ parent = header, face = "violet", text = if back then "BACK" else "TITLE SCREEN", glow = false,
@@ -228,7 +232,7 @@ function Panels.settings(parent: Instance, compact: boolean, actions: Actions, f
 			Parent = row })
 		buttons[setting.id] = {}
 		for j, choice in setting.choices do
-			local button = Ui.button({ parent = row, face = "grey", text = choice.label, glow = false,
+			local button = Ui.button({ parent = row, face = "grey", text = choice.label, glow = false, sound = "switch",
 				size = UDim2.fromOffset(width, height), anchor = Vector2.new(0, 0.5),
 				position = UDim2.new(1, -used + (j - 1) * (width + gap) - 4, 0.5, 0),
 				textSize = if compact then 17 else 22 }, function()

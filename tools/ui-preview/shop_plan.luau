@@ -65,7 +65,7 @@ local state = {
 	grabs = 3, plot = 1, expansion = 0, workers = {}, crew = {}, workerRoom = 0, workerTickets = 0, workerSince = 0, workerRolls = 0, loose = 0, playing = false, sold = 3,
 	toy = { id = toy.id, name = toy.name, number = 1, power = power, mult = 1, rarity = toy.rarity, left = 820, total = 1000 },
 	keepers = {}, keeperClock = {}, charms = {}, stars = 0, tree = {},
-	store = { boosts = {}, full = {}, charges = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 900, scale = 1 },
+	store = { boosts = {}, full = {}, charges = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, tier = 1 },
 }
 local actions = { send = function() end, equip = function() end, held = function()
 	return "hammer"
@@ -121,8 +121,11 @@ shop("item-luck", "boosts", "boost_luck")
 shop("item-mogul", "bundles", "big_bang")
 shop("shop-bundles", "bundles")
 shop("shop-deals", "deals")
+shop("item-coins", "quick", "loose_change")
+shop("item-coins2", "coins", "coins_6")
 shop("item-nuke", "quick", "mini_nuke")
 shop("item-frenzy", "quick", "frenzy_now")
+shop("item-snack", "quick", "smash_snack") -- a saving and Roblox Plus together: two price lines
 state.store.passes = {}
 shop("item-pass", "passes", "rainbow_claw")
 shop("item-vip", "passes", "vip")
@@ -166,7 +169,7 @@ for _, one in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
 	Hud.setState(state)
 	Hud.meter(0.3)
 	Mock.step(0.5)
-	Hud.banner({ kind = "smashed", toy = toy.id, rarity = toy.rarity, sub = `{toy.name}: grab the Core` })
+	Hud.smashed({ sub = `{toy.name}: grab the Core`, core = true })
 	Mock.step(1)
 	snap("act-boom" .. one[1])
 	Mock.step(6)
@@ -175,7 +178,7 @@ for _, one in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
 	state.store.charges = { frenzy = 1 }
 	Hud.setState(state)
 	Hud.meter(0.87, 13)
-	Hud.banner({ kind = "frenzy", sub = "Smash faster!" })
+	Hud.meter(1, 8)
 	Mock.step(1)
 	snap("act-frenzy" .. one[1])
 	Mock.step(6)

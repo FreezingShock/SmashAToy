@@ -13,7 +13,9 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [drop](areas/drop.md) | Toy Drop: capsules, the peg board |
 | [cannon](areas/cannon.md) | Toy Cannon: fuses, the five rows |
 | [smashing](areas/smashing.md) | Weapons, attacks, breaking, loose parts, reactions, frenzy |
+| [coop](areas/coop.md) | Watching others play, smashing together |
 | [economy](areas/economy.md) | Prices, payouts, bags, codex rewards, saves |
+| [coin-shops](areas/coin-shops.md) | The walk-in WEAPONS and BACKPACKS shops in the hall |
 | [tycoon](areas/tycoon.md) | The buttons that build a new Arcade: order, colors, animation, saves |
 | [arcade_looks](areas/arcade_looks.md) | Five stages of the floor, walls, signs, stands and more; the Blueprint Table |
 | [book](areas/book.md) | The BOOK: its five pages and the panel a card opens |
@@ -22,10 +24,12 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [toys](areas/toys.md) | Toy design and generation, traits and sizes |
 | [models](areas/models.md) | Machines, held weapons, props, meshes |
 | [map](areas/map.md) | Arcade hall, player rooms, light, teleport |
+| [sky](areas/sky.md) | The day and night cycle: its pictures, clock, sun and moon |
 | [winter](areas/winter.md) | The winter season: its switch, snow, ice, fairy lights |
 | [characters](areas/characters.md) | Characters, conversations |
 | [workers](areas/workers.md) | The Worker Chute, rarities, traits, inventory, jobs |
 | [hud](areas/hud.md) | The play screen, pop-ups, prompts |
+| [chat](areas/chat.md) | Chat and news, top left |
 | [ui](areas/ui.md) | Design system, title, settings, icons |
 | [effects](areas/effects.md) | Sounds, particles and highlights |
 | [rewards](areas/rewards.md) | Timed rewards, member perks, friends and invites |
@@ -47,6 +51,8 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [blender](guides/blender.md) | When to use Blender and how to get a mesh into the game |
 | [saves](guides/saves.md) | The save format: adding fields and versions |
 | [publishing](guides/publishing.md) | Putting a tested build live, and rolling back |
+| [uploading](guides/uploading.md) | Sending models, pictures and sounds to Roblox without Studio |
+| [update announcements](guides/update-announcements.md) | Telling opted-in players about an update |
 | [hub-files](guides/hub-files.md) | Plan for splitting the files every feature edits |
 
 ## Reference: how the game is meant to work
@@ -58,15 +64,17 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [funnels](reference/funnels.md) | The analytics funnels on the Creator Hub and their steps |
 | [game-feel](reference/game-feel.md) | Smashing feedback targets |
 | [attacks](reference/attacks.md) | How weapons swing, hit and show to other players |
+| [short-videos](reference/short-videos.md) | What makes short vertical videos work, measured on ten |
 | [shots](reference/shots.md) | What weapons shoot and throw: glowing sheets, blasts, limits |
 | [weapon-stages](reference/weapon-stages.md) | The look, glow and effects of a weapon at each stage |
-| [coop](reference/coop.md) | Smashing together in another player's Arcade |
+| [coop](reference/coop.md) | Watching others play, and smashing together in another player's Arcade |
 | [traits](reference/traits.md) | Random toy traits and sizes |
 | [collection](reference/collection.md) | The toy collection shelves in each room |
 | [toy-style](reference/toy-style.md) | The "Toybox Chunk" look |
 | [modelling](reference/modelling.md) | Making a toy that smashes well |
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |
 | [models](reference/models.md) | Model catalog and swap-in |
+| [winter-props](reference/winter-props.md) | The Great Tree and set pieces, their mesh bake and import |
 | [ui](reference/ui.md) | The look, fonts, colors, motion, preloading, Roblox text limits |
 | [changelog](reference/changelog.md) | The changelog window and how version numbers are made |
 | [tooltips](reference/tooltips.md) | The one hover card: attaching it, what it holds, rarity colors, pictures in text |
@@ -89,6 +97,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [chat](reference/chat.md) | The custom chat, Roblox's chat rules and the 2027 change |
 | [players](reference/players.md) | The player list, the card with its avatar, name plates, OWNER and PREMIUM |
 | [shop](reference/shop.md) | How the Robux shop works, its cart and gifts, Roblox's rules |
+| [sell-instantly](reference/sell-instantly.md) | The walk-up selling pass: its ten free sells, its sign, its rules |
 | [pop-deals](reference/pop-deals.md) | Which deal pops up when, its limits, the short-on-coins offer |
 | [upgrades-window](reference/upgrades-window.md) | The UPGRADES menu and the gear standing in every Arcade |
 | [shop-launch](reference/shop-launch.md) | Putting it on sale: steps, prices, descriptions |

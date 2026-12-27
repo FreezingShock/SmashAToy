@@ -141,6 +141,69 @@ do
 	check(drawn.t2:FindFirstChild("WorkerTool") and drawn.t2["Right Arm"]:FindFirstChild("RightGrip"), "a lent weapon is in its hand")
 	check(drawn.t2.WorkerTool:GetAttribute("SmashTool") == "bat" and not drawn.t1:FindFirstChild("WorkerTool"), "and others show their fists")
 
+	-- a sale and a win show on the screen and then fly into the HUD, instead of a pop-up
+	local function news(): number
+		local found = 0
+		for _, d in player:FindFirstChildOfClass("PlayerGui"):GetDescendants() do
+			found += if d.Name == "WorkerNews" then 1 else 0
+		end
+		return found
+	end
+	Mock.step(5)
+	local state = bots().t1
+	state:SetAttribute("Sold", 40)
+	state:SetAttribute("SaleSeq", (state:GetAttribute("SaleSeq") or 0) + 1)
+	state:SetAttribute("PrizeToy", "biscuit_bot")
+	state:SetAttribute("PrizeRarity", "Common")
+	state:SetAttribute("Prize", "Biscuit Bot")
+	state:SetAttribute("PrizeRoll", "divine")
+	state:SetAttribute("PrizeSeq", (state:GetAttribute("PrizeSeq") or 0) + 1)
+	Mock.step(0.2)
+	check(news() == 2, "a worker's coins and toy are shown: " .. news())
+	local anchor = Mock.workspace:FindFirstChild("WorkerPops")
+	local toy = anchor:FindFirstChildOfClass("Model")
+	check(toy and #toy:GetChildren() > 0, "the toy is over the worker in real blocks, which always draw")
+	for _, block in toy:GetChildren() do
+		check(block.Anchored and not block.CanCollide and not block.CanQuery, "that stay out of the way")
+	end
+	local box, size = toy:GetBoundingBox()
+	local rolled = false
+	for _, spot in anchor:GetChildren() do
+		local gui = spot:IsA("Attachment") and spot:FindFirstChildOfClass("BillboardGui")
+		local words = gui and gui:FindFirstChildOfClass("TextLabel")
+		if words and words.Text == "DIVINE ROLL!" then
+			rolled = true
+			check(spot.WorldPosition.Y - 0.6 > box.Position.Y + size.Y / 2, "the rare roll's word is clear over the toy")
+		end
+	end
+	check(rolled, "a rare roll says so over the toy")
+	do
+		local gui = player:FindFirstChildOfClass("PlayerGui")
+		local function find(name: string): any
+			for _, d in gui:GetDescendants() do
+				if d.Name == name then
+					return d
+				end
+			end
+			error("no " .. name)
+		end
+		local tile = find("WorkerNews")
+		check(tile.Parent.ZIndex < find("Side").ZIndex and tile.Parent.ZIndex < find("Chat").ZIndex and tile.Parent.Parent == find("Side").Parent,
+			"the news is drawn under the menu tray and the chat")
+		-- a tray over the whole left half: the news rests beside it
+		find("Side").Visible = true
+		rawget(find("Side"), "_props").AbsoluteSize = roblox.Vector2.new(600, 2000)
+		Mock.step(0.1)
+		for _, d in tile.Parent:GetChildren() do
+			check(d.Name ~= "WorkerNews" or d.Position.X.Offset - d.Size.X.Offset / 2 >= 600, "news under the open tray")
+		end
+		rawget(find("Side"), "_props").AbsoluteSize = roblox.Vector2.zero
+	end
+
+	Mock.step(4)
+	check(not anchor:FindFirstChildOfClass("Model"), "and go again")
+	check(news() == 0, "and fly away into the HUD")
+
 	-- every piece is held by offsets of its own, never by a WeldConstraint, which would leave it behind
 	for _, id in { "t2", "t3" } do
 		local tool = drawn[id].WorkerTool

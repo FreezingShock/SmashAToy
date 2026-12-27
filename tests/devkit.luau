@@ -13,7 +13,7 @@ for name, tier in DevPresets.Named do
 	local data = DevPresets.build(name)
 	check(data.tier == tier, `preset {name} stands on rarity {tier}`)
 	local same = Rules.sanitize(data, Economy)
-	check(same.coins == data.coins and same.upgrades.claw == data.upgrades.claw, `preset {name} is a save the game accepts`)
+	check(same.coins == data.coins and same.upgrades.bag == data.upgrades.bag, `preset {name} is a save the game accepts`)
 end
 check(DevPresets.build("tier3").tier == 3 and not DevPresets.build("tier9") and not DevPresets.build("nope"), "tierN works, others do not")
 local max = DevPresets.build("max")
@@ -81,9 +81,26 @@ local log = run(server, "advance", { toys = 6 })
 check(string.find(log, "toy 6:", 1, true) and not string.find(log, "did nothing", 1, true), log)
 check(run(server, "state").coins >= 0, "advance keeps the books straight")
 
+for _, day in { 3, 7 } do
+	run(server, "daily", day)
+	Mock.step(0.3)
+	local chests = game.last.state.rewards.daily
+	check(chests.ready and chests.opened == day - 1, `daily {day} makes that day's chest the next to open`)
+end
+
 run(server, "win", {})
 run(server, "goto", "pad")
 run(server, "goto", "hall")
+
+run(client, "light", { look = "lantern", light = { Brightness = 2.1 } })
+local lighting = Mock.game:GetService("Lighting")
+check(lighting.Brightness == 2.1 and not lighting.DepthOfField.Enabled, "a look can be tried on, with a number changed")
+local slab, looks = Mock.workspace.Factories:FindFirstChild("Slab", true), Mock.require(Mock.game.ReplicatedStorage.Shared.LightLooks).Looks
+check(slab.Color:ToHex() == looks.lantern.paint.slab:ToHex(), "paint and all")
+run(client, "light", "moonlight")
+run(client, "light", "before")
+check(slab.Color:ToHex() == looks.before.paint.slab:ToHex(), "and the old paint comes back")
+check(lighting.DepthOfField.Enabled, "and changed for another")
 
 run(client, "open", "upgrades")
 check(game.findButton("^ GEAR"), "a window opens by name")

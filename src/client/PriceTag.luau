@@ -36,11 +36,15 @@ local rate = 1 -- coins a raw coin of parts sells for now
 local bagFull = false
 local scale = 1 -- bigger on a phone
 
--- 0.5, 3, 12, 1,250, 12.5K, 3.2M
+-- 0.5, 3, 12, 1,250, 12.5K, 3.2M, 88.9B
 function PriceTag.short(n: number): string
-	if n >= 1e6 then
-		return `{string.gsub(string.format("%.1f", n / 1e6), "%.0$", "")}M`
-	elseif n >= 1e4 then
+	for _, step in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" } } do
+		local size = step[1] :: number
+		if n >= size then
+			return string.gsub(string.format("%.1f", n / size), "%.0$", "") .. step[2]
+		end
+	end
+	if n >= 1e4 then
 		return `{string.gsub(string.format("%.1f", n / 1e3), "%.0$", "")}K`
 	elseif n < 9.95 then
 		return (string.gsub(string.format("%.1f", n), "%.0$", ""))

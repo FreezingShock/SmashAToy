@@ -103,7 +103,7 @@ for _, tool in Tools.List do
 	own()
 	local plain, _, wait = hit(tool)
 	local quick: number? = nil
-	for id, times in { vip = 1.25, titan_arms = 1.5 } do
+	for id, times in { vip = 1.5, titan_arms = 2 } do
 		own(id, if id == "vip" then "quick_fuse" else nil) -- two in one hit: they change different things
 		local wanted, broke, recharge = hit(tool)
 		if id == "vip" then
@@ -117,12 +117,12 @@ for _, tool in Tools.List do
 	check((wait ~= nil) == (tool.cooldown > 0), tool.id .. " recharges only if it is a big tool")
 	if wait and quick then
 		recharging += 1
-		near(quick / wait, 0.5, `quick_fuse, the recharge of {tool.id}`)
+		near(quick / wait, 0.3, `quick_fuse, the recharge of {tool.id}`)
 	end
 end
 check(recharging >= 7, "every big tool was measured")
 own("vip", "titan_arms")
-near(game_("Checkout").perk(me, "power"), 1.75, "both add up")
+near(game_("Checkout").perk(me, "power"), 2.5, "both add up")
 
 -- pick-up range ----------------------------------------------------------------------------------
 do
@@ -143,7 +143,7 @@ do
 	local range = shared("Bags").get(Rules.equippedBag(data)).reach * Rules.stat(data, Economy, "magnet")
 	check(picks(range * 0.98) and not picks(range * 1.02), `without it parts come from {range} studs`)
 	own("mega_magnet")
-	check(picks(range * 3 * 0.98) and not picks(range * 3 * 1.02), "mega_magnet: from three times as far")
+	check(picks(range * 5 * 0.98) and not picks(range * 5 * 1.02), "mega_magnet: from five times as far")
 end
 
 Cuts.pick = pick

@@ -18,7 +18,7 @@ Skill `refine` is one pass of 1 to 4. The list of passes is `docs/memory/roadmap
 
 ## Start here
 
-1. Read `docs/memory/lessons.md`, then **only the card of your area**. The card names everything else worth reading, its rules, its test suites and the files it owns. Reading more costs time and makes the rules you need easier to miss.
+1. Read `docs/memory/lessons.md`, then **only the card of your area**. The card names everything else worth reading, its rules, its test suites and the files it owns. Reading more costs time and makes the rules you need easier to miss. Search with `grep -n` and read the lines you need: every later call pays again for all you opened.
 2. Branch from `integration`; pull requests go back into it. With other threads around, `docs/guides/threads.md` first.
 3. Start the matching skill below before the work, not after.
 
@@ -27,17 +27,17 @@ Skill `refine` is one pass of 1 to 4. The list of passes is `docs/memory/roadmap
 | Playing the claw, reveal, odds, upgrading at the machine; its dice and rare rolls | `docs/areas/claw.md`, `docs/areas/dice.md` |
 | Toy Drop, the peg board machine | `docs/areas/drop.md` |
 | Toy Cannon, the late shooting machine | `docs/areas/cannon.md` |
-| Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |
+| Weapons, breaking, loose parts, reactions, frenzy; co-op, watching others play | `docs/areas/smashing.md`, `docs/areas/coop.md` |
 | Prices, payouts, bags, codex rewards, saves | `docs/areas/economy.md` |
 | Build buttons: a new Arcade bought thing by thing; the Arcade's five looks | `docs/areas/tycoon.md`, `docs/areas/arcade_looks.md` |
 | The BOOK's pages; charms: figures, powers, their cabinet | `docs/areas/book.md`, `docs/areas/charms.md` |
 | Rebirth, Stars, the upgrade tree, the space room | `docs/areas/rebirth.md` |
 | Toys, traits, sizes | `docs/areas/toys.md` |
 | Machines, props, Blender, meshes | `docs/areas/models.md` |
-| Arcade hall, player rooms, lights, teleport; the winter season | `docs/areas/map.md`, `docs/areas/winter.md` |
+| Arcade hall, player rooms, lights, teleport; walk-in coin shops; the winter season; the day and night sky | `docs/areas/map.md`, `docs/areas/coin-shops.md`, `docs/areas/winter.md`, `docs/areas/sky.md` |
 | Characters, conversations | `docs/areas/characters.md` |
 | Workers: the Worker Chute, WORKERS window, jobs, traits | `docs/areas/workers.md` |
-| Play screen: health bar, hotbar, guide, pop-ups, prompts | `docs/areas/hud.md` |
+| Play screen: health bar, hotbar, guide, pop-ups, prompts; chat and news | `docs/areas/hud.md`, `docs/areas/chat.md` |
 | Design system, title, settings, icons | `docs/areas/ui.md` |
 | Sounds, particles and highlights | `docs/areas/effects.md` |
 | Rewards: timed chests, Roblox Plus perks, friends, invites | `docs/areas/rewards.md` |
@@ -56,7 +56,7 @@ Whose file is it? `grep -l "<file name>" docs/areas/*.md`. Full index: `docs/REA
 | Make or change a toy, tool, trait | `make-toy`, `make-tool`, `make-trait` |
 | Draw or upload an icon or image | `make-icon` |
 | Give something its own themed label, or several prompts one card | `make-label` |
-| Make a thumbnail or ad picture, or a video | `make-thumbnail`, `make-video` |
+| Make a thumbnail or ad picture, or a video; post a video | `make-thumbnail`, `make-video`, `post-video` |
 | Add a machine, prop or character model | `add-model` |
 | Touch a screen, button or popup | `build-screen` |
 | Change the hall, rooms or world | `map-work` |
@@ -65,13 +65,15 @@ Whose file is it? `grep -l "<file name>" docs/areas/*.md`. Full index: `docs/REA
 | Hand off your branch, or merge others | `handoff`, `merge-branches` |
 | Finish a task, or prune the docs | `retro`, `doc-audit` |
 
-A skill the Skill tool does not list is in `.claude/skills/<name>/SKILL.md`: read it and follow it, its last step included.
+A skill the Skill tool does not list is in `.claude/skills/<name>/SKILL.md`: read it and follow it, its last step included. When `freezingnexus:` skills are listed, load the matching one beside it (`ui` for screens, `models` for toys and models, `feel` for sounds and effects, `economy`, `showcase`): they hold what is true of Roblox in general. This repo wins where they differ.
 
 ## Commands
 
 - `bash tools/test.sh claw landing`: the suites your card names, side by side. Do not run all of them here: that takes about 25 minutes, and GitHub does it on every pull request in about 7
 - `python3 tools/check_docs.py`: broken paths, files without an owner, oversized docs, economy drift
 - `python3 tools/studio/queue.py [area]`: what still has to be looked at in Studio
+- `python3 tools/upload/ids.py pending`: models and pictures still to upload; [how](docs/guides/uploading.md), without Studio
+- `python3 tools/publish/status.py`: what is live, what goes next, what stops it
 - `docs/guides/previews.md`: draw or film anything without Studio
 - `rojo build -o SmashAToy.rbxlx`: the whole game as one file; `bash tools/studio/sync.sh integration` before a Studio test
 
@@ -82,7 +84,7 @@ A skill the Skill tool does not list is in `.claude/skills/<name>/SKILL.md`: rea
 - The server decides wins, cash and breaks. Loose parts have a per-player cap.
 - Publish only through `docs/guides/publishing.md`, and only a commit that passed tests and its Studio check. Never insert Toolbox assets that contain scripts. This repo is public: no secrets, nothing personal about anyone.
 - Studio MCP: call `list_roblox_studios` and confirm the dev place before changing anything.
-- `Store.Open` turns Robux sales on. Nate approves every id, price and upload; `docs/reference/shop.md` has the rules to recheck first.
+- `Store.Open` turns Robux sales on. Nate approves every price and everything sold; [uploads](docs/guides/uploading.md) from `art/` need no approval (Nate, 2026-12-24); `docs/reference/shop.md` has the rules to recheck first.
 
 ## Finishing a task
 

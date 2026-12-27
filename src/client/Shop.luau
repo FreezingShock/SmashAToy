@@ -89,7 +89,7 @@ end
 -- what this shop shows, so it is only drawn again when that changes
 function Shop.shownBy(state: any): string
 	local store = state.store
-	local parts = { tostring(store.member), tostring(store.restricted), tostring(store.earned) }
+	local parts = { tostring(store.member), tostring(store.restricted), tostring(store.tier) }
 	for _, item in Store.All do
 		table.insert(parts, if store.passes[item.id] then (if store.trials and store.trials[item.id] then "t" else "p") else tostring(store.purchases[item.id] or 0))
 	end
@@ -210,8 +210,8 @@ local function plan(view: DealCard.View, width: number, top: () -> ()): { Row }
 	return rows
 end
 
--- `start` is the section to open on
-function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?): Panels.Panel
+-- `start` is the section to open on, `item` the deal in it to open at
+function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?, item: string?): Panels.Panel
 	local pad, top = if compact then 16 else 28, if compact then 62 else 100
 	local gap = if compact then 8 else 14
 	local railWidth = if compact then 108 else 172
@@ -221,6 +221,9 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	local innerWidth, innerHeight = window.Size.X.Offset - pad * 2, window.Size.Y.Offset - top - pad
 
 	local last: any = nil
+	-- The section asked for is held for a moment: the window has no real size until a frame or two in, and
+	-- rows grow when Roblox's prices arrive, either of which leaves the page on the section above it.
+	local pinned: string? = nil
 	local prices = 0
 	local rows: { Row } = {}
 	local byKey: { [string]: Row } = {}
@@ -286,7 +289,10 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 				row.holder.Visible = near
 			end
 			if row.shine then
-				row.shine.lit = not covered and y + row.height > at and y < at + windowHeight
+				local lit = not covered and y + row.height > at and y < at + windowHeight
+				if row.shine.lit ~= lit then
+					row.shine.light(lit)
+				end
 			end
 			if y <= at + windowHeight * 0.35 then
 				section = row.section
@@ -314,6 +320,16 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		look()
 	end
 	local function jump(id: string, glide: boolean)
+		if glide then
+			pinned = nil -- the player is choosing now
+		end
+		-- the row of the deal somebody came for; one that isn't sold now leaves them at its section
+		for _, row in rows do
+			if not glide and item and table.find(string.split(row.key, "+"), item) then
+				goTo((row.y :: number) - (if compact then 2 else 4), row.section, false)
+				return
+			end
+		end
 		if id == SECTIONS[1].id then
 			goTo(0, id, glide)
 			return
@@ -350,6 +366,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 
 	local view: DealCard.View
 	local function cover(on: boolean)
+		pinned = nil
 		over.Visible = on
 		list.Visible, rail.Visible = not on, not on
 		look()
@@ -510,7 +527,20 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		rows, byKey, canvas = wanted, kept, y - gap + 16
 		list.CanvasSize = UDim2.fromOffset(0, canvas)
 		if first and start then
-			jump(start, false)
+			pinned = start
+			task.spawn(function()
+				for _ = 1, 10 do
+					task.wait(0.1)
+					if not window.Parent or not pinned then
+						return
+					end
+					jump(pinned, false)
+				end
+				pinned = nil
+			end)
+		end
+		if pinned then
+			jump(pinned, false)
 		end
 		look()
 		fill()

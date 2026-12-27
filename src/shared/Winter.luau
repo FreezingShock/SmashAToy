@@ -3,7 +3,15 @@
 -- of a file, so a test or a preview can turn it on first.
 local Winter = {}
 
-Winter.enabled = false
+Winter.enabled = true
+
+-- Whether the characters and workers dress for the snow (Nate). Set false and everyone is back in
+-- their usual clothes; the rest of the season stays. Read through `Winter.dressed()`.
+Winter.outfits = true
+
+function Winter.dressed(): boolean
+	return Winter.enabled and Winter.outfits
+end
 
 export type RGB = { number }
 

@@ -9,18 +9,22 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FilmPath = require(Shared:WaitForChild("FilmPath"))
 local FilmShots = require(Shared:WaitForChild("FilmShots"))
 
+local Arrivals = require(script.Parent.Arrivals)
 local CannonGame = require(script.Parent.CannonGame)
 local ChuteGame = require(script.Parent.ChuteGame)
 local ClawGame = require(script.Parent.ClawGame)
+local ClawHud = require(script.Parent.ClawHud)
 local CombatCam = require(script.Parent.CombatCam)
 local DropGame = require(script.Parent.DropGame)
 local Hud = require(script.Parent.Hud)
+local Prompts = require(script.Parent.Prompts)
 local React = require(script.Parent.React)
 local Rebirth = require(script.Parent.Rebirth)
 local Reveal = require(script.Parent.Reveal)
@@ -92,22 +96,19 @@ local function put(piece: Instance)
 	end
 end
 
+-- out of sight rather than off, which its own code would undo
+local function away(sign: BillboardGui)
+	if not plates[sign] then
+		plates[sign] = sign.MaxDistance
+		sign.MaxDistance = 0.1
+	end
+end
+
 -- Every frame, because the HUD shows its pieces again by itself. What a machine's game or a window
 -- draws is left alone: when it is on screen, the shot wants it.
 local function hide(shot: FilmShots.Shot)
 	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if not gui then
-		return
-	end
-	for _, screen in gui:GetChildren() do
-		if screen:IsA("ScreenGui") and SCREENS[screen.Name] then
-			screen.Enabled = false
-		end
-	end
-	local screen = gui:FindFirstChild("FactoryHud")
-	local root = screen and screen:FindFirstChild("Root")
-	local layer = root and root:FindFirstChild("Layer")
-	if not layer then
 		return
 	end
 	local function set(parent: Instance, name: string, on: boolean)
@@ -116,27 +117,48 @@ local function hide(shot: FilmShots.Shot)
 			put(piece)
 		end
 	end
+	for _, screen in gui:GetChildren() do
+		if screen:IsA("ScreenGui") and SCREENS[screen.Name] then
+			screen.Enabled = false
+		elseif screen:IsA("ScreenGui") and string.find(screen.Name, "^Topbar") then
+			set(screen, "Holders", false)
+		end
+	end
+	local screen = gui:FindFirstChild("FactoryHud")
+	local root = screen and screen:FindFirstChild("Root")
+	local layer = root and root:FindFirstChild("Layer")
+	if not layer then
+		return
+	end
 	set(layer, "Corner", has(shot.keep, "coins"))
 	set(layer, "Popups", has(shot.keep, "popups"))
 	set(layer, "Overlay", false)
-	local corner = layer:FindFirstChild("Corner")
-	if corner then
-		set(corner, "SettingsButton", false)
-	end
 	local hud = layer:FindFirstChild("Hud")
 	for _, piece in if hud then hud:GetChildren() else {} do
 		if not (piece.Name == "NearPad" and has(shot.keep, "health")) then
 			put(piece)
 		end
 	end
+	-- a machine's own screen comes back for the reveal, which is a show of its own
+	local page = ClawHud.page()
+	if shot.clean and page then
+		local phase = take and take.phase
+		page.Visible = phase == "reveal" or phase == "done"
+	end
+	Prompts.setHidden("film", true) -- its own frame turns the service on again otherwise
 	ProximityPromptService.Enabled = false
-	-- names over heads: out of sight rather than off, which PlayerPlates would undo
+	-- the signs over the build buttons, which their own code switches on again
+	for _, sign in gui:GetChildren() do
+		if sign:IsA("BillboardGui") and sign.Name == "BuildSign" then
+			away(sign)
+		end
+	end
+	-- and names over heads
 	for _, player in Players:GetPlayers() do
 		local head = player.Character and player.Character:FindFirstChild("Head")
 		local plate = head and head:FindFirstChild("PlayerPlate")
-		if plate and plate:IsA("BillboardGui") and not plates[plate] then
-			plates[plate] = plate.MaxDistance
-			plate.MaxDistance = 0.1
+		if plate and plate:IsA("BillboardGui") then
+			away(plate)
 		end
 	end
 end
@@ -252,15 +274,16 @@ local function playMachine(t: Take)
 		end
 	end
 	local waited = os.clock() - t.phaseAt
-	if index == 1 and phase == "aim" and waited > AIM then
+	local aim = t.shot.aim or AIM
+	if index == 1 and phase == "aim" and waited > aim then
 		ClawGame.press()
-	elseif index == 2 and phase == "chute" and waited > AIM then
+	elseif index == 2 and phase == "chute" and waited > aim then
 		DropGame.press()
-	elseif index == 3 and phase == "aim" and waited > AIM then
+	elseif index == 3 and phase == "aim" and waited > aim then
 		if not t.charged then
 			t.charged = true
 			CannonGame.press(true)
-		elseif waited > AIM + CHARGE then
+		elseif waited > aim + CHARGE then
 			CannonGame.press(false)
 		end
 	end
@@ -384,6 +407,8 @@ local function leave()
 		choose(kept)
 		kept = nil
 	end
+	UserInputService.MouseIconEnabled = true
+	Prompts.setHidden("film", false)
 	ProximityPromptService.Enabled = true
 	if not Rebirth.active() then
 		Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
@@ -398,6 +423,11 @@ local ops: { [string]: (any) -> () } = {}
 
 function ops.ready(data)
 	leave()
+	-- what opens by itself when a player comes in would lie over the shot
+	Hud.closeMenu()
+	Arrivals.drop("welcome")
+	Arrivals.drop("daily")
+	UserInputService.MouseIconEnabled = false -- the game draws its own pointer, which OBS cannot leave out
 	local shot = FilmShots.List[data.shot]
 	-- game sounds only: the video has its own music. The fight camera would fight ours
 	kept = choose({ music = 0, guide = 0, cinema = if shot.path then 0 else 1, sound = 1 })

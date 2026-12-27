@@ -77,10 +77,7 @@ function Shell.floor(pen: Pen, stage: number)
 			put(at(i * 8, 0.012, 0), V(0.14, 0.03, 73), "#7a35e8", "Neon")
 			put(at(0, 0.012, i * 8), V(73, 0.032, 0.14), "#7a35e8", "Neon")
 		end
-		for _, x in { -8, 8 } do
-			put(at(x, 0.06, 36.5), V(0.4, 0.05, 21), "#28e6ff", "Neon")
-		end
-		for i = 0, 3 do
+		for i = 2, 3 do
 			for _, s in { -1, 1 } do
 				put(at(s * 1.1, 0.06, 43 - i * 4.4), V(3.4, 0.05, 0.55), if i % 2 == 0 then "#ff3dc8" else "#28e6ff", "Neon", { ry = s * 38, move = "chase", phase = i / 4 })
 			end
@@ -97,10 +94,6 @@ function Shell.floor(pen: Pen, stage: number)
 				end
 			end
 		end
-		put(at(0, 0.05, 33.5), V(15, 0.05, 28), "#a3203f", "Carpet")
-		for _, x in { -7.3, 7.3 } do
-			put(at(x, 0.06, 33.5), V(0.6, 0.06, 28), "#ffc23a", "Gold")
-		end
 	elseif stage == 4 then
 		-- every tile is cut in two, and the colors run through the rainbow from corner to corner
 		local n, cell = 8, 74 / 8
@@ -115,9 +108,6 @@ function Shell.floor(pen: Pen, stage: number)
 		for i = 0, 3 do
 			Kit.spectrum(pen, CFrame.Angles(0, i * math.pi / 2, 0) * at(0, 0.05, 37), 74, 0.05, 0.4, 14, i / 4)
 		end
-		for _, x in { -8, 8 } do
-			put(at(x, 0.06, 36.5), V(0.35, 0.05, 21), "#f4fbff", "Neon")
-		end
 	elseif stage == 5 then
 		for _ = 1, 44 do
 			local x, z = (pen.roll() - 0.5) * 90, (pen.roll() - 0.5) * 90
@@ -128,11 +118,6 @@ function Shell.floor(pen: Pen, stage: number)
 		Kit.ring(pen, at(0, 0.07, 0), 26.5, 0.12, 0.05, "#5aebff", "Neon", 60)
 		for _, spot in { { 0.5, 22.5, "#ffd36a", 1.3 }, { 2.6, 26.5, "#ff7fd0", 1.7 }, { 4.4, 22.5, "#6fd0ff", 1 } } :: { { any } } do
 			put(at(math.cos(spot[1]) * spot[2], 0.1, math.sin(spot[1]) * spot[2]), V(0.06, spot[4] * 2, spot[4] * 2), spot[3], "Neon", { shape = "Cylinder", rz = 90, move = "orbit", pivot = Vector3.zero })
-		end
-		for _, x in { -8, 8 } do
-			for i = 0, 5 do
-				put(at(x, 0.06, 45 - i * 3.6), V(0.5, 0.05, 2.4), "#5aebff", "Neon", { move = "chase", phase = i / 6 })
-			end
 		end
 	end
 end

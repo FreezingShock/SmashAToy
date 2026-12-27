@@ -75,12 +75,14 @@ local machine = room:FindFirstChild("ClawMachine")
 check(machine:GetAttribute("Look") == "claw_rare_2", "the room shows its owner's claw machine")
 leave(here[3])
 check(not roomOf(3) and room:GetAttribute("Owner") == nil, "the room is free")
-check(machine:GetAttribute("Look") == "claw_common_1", "and back to how it began")
+check(machine.Parent == nil and not room:GetAttribute("Furnished") and not room:FindFirstChild("ClawMachine"), "and bare again")
 check(not warned("[Leave]"), "nothing failed on the way out")
 check(saves.record(3).Data.coins == 300, "their coins are saved")
 save(8, 800)
 here[8] = join(8)
+Mock.step(1) -- the room goes in over a few frames
 check(roomOf(8) == room and not kicked[here[8]], "the next player gets that room")
+machine = room:FindFirstChild("ClawMachine")
 check(table.find(machine:GetPersistentPlayers(), here[8]), "with its machine kept loaded for them")
 
 -- steps that fail stop neither the save nor the room

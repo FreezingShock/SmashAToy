@@ -2,12 +2,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
+local Machines = require(Shared:WaitForChild("Models"):WaitForChild("ClawMachines"))
 local Economy = require(Shared:WaitForChild("Economy"))
-local Odds = require(Shared:WaitForChild("Odds"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 
+local DiceOdds = require(script.Parent.DiceOdds)
 local OddsWindow = require(script.Parent.OddsWindow)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
@@ -24,6 +24,14 @@ local KIND: OddsWindow.Kind = {
 	level = function(state)
 		return state.tier, state.tiers[state.tier].stage or 1
 	end,
+	made = Machines,
+	cost = function(state)
+		if state.tiers[state.tier].ticket then
+			return { value = "1 TICKET", icon = "ticket" }
+		end
+		local cost = state.tiers[state.tier].playCost
+		return { value = if cost == 0 then "FREE" else require(script.Parent.Ui).number(cost), icon = "coin" }
+	end,
 	after = function(state)
 		return Rules.nextClawStep(state, Economy)
 	end,
@@ -33,6 +41,7 @@ local KIND: OddsWindow.Kind = {
 	end,
 	intro = `You always win the toy you touch, and one spot holds a toy you have not won yet. Toys rarer than your machine stand in the hardest spots, leave after {Economy.Pool.stay} plays and are tougher to smash.`,
 	-- the machine's own play, or a free Common I one for a player who cannot pay it
+	path = "clawpath",
 	offer = function(state, actions)
 		local mine = state.tiers[state.tier]
 		local function play(text: string, icon: string, tier: number, ready: boolean): OddsWindow.Offer
@@ -41,40 +50,26 @@ local KIND: OddsWindow.Kind = {
 			end }
 		end
 		if mine.ticket then
-			return play(`TICKET x{state.tickets}`, "ticket", state.tier, true)
+			return play("USE TICKET", "ticket", state.tier, true)
 		elseif mine.playCost == 0 then
 			return play("PLAY FREE", "play", state.tier, true)
 		elseif state.coins < mine.playCost and state.tiers[1].playCost == 0 then
-			return play("PLAY FREE", "play", 1, true)
+			-- too few coins: the free play is on a Common I machine, so its chances are on show first
+			local offer = play("FREE COMMON", "play", 1, true)
+			offer.common = true
+			return offer
 		end
 		return play(`PLAY {require(script.Parent.Ui).number(mine.playCost)}`, "coin", state.tier, state.coins >= mine.playCost)
 	end,
 	traits = function(_, luck)
 		local blocks: { OddsWindow.Block } = {}
-		table.insert(blocks, { note = `A trait is rolled for each toy on show, and trait and size values multiply. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` })
+		table.insert(blocks, { head = "Traits multiply", face = "star", color = Theme.Colors.pink, note = `A trait is rolled for each toy on show, and trait and size values multiply. {if luck.trait > 1 then OddsWindow.lucky(luck.trait) else ""}` })
 		return blocks
 	end,
 	-- the faces of this player's own dice, which better dice change
-	cards = function(state)
-		local list = {}
-		local set = Rules.diceSet(state, Economy)
-		for i, line in Odds.cards(set) do
-			list[i] = { id = `face_{line.id}`, name = line.name, icon = (DiceKinds.roll(line.id :: string) :: DiceKinds.Roll).icon, line = line }
-		end
-		local lines = {}
-		for _, roll in DiceKinds.Rolls do
-			if roll.rank then
-				table.insert(lines, `{roll.name}: {string.lower(string.sub(roll.line, 1, 1))}{string.sub(roll.line, 2)}.`)
-			end
-		end
-		return list, {
-			{ note = `You roll {set.count} {DiceKinds.get(set.worn).name} dice before the claw goes down. These are the chances for one die. A slip knocks the claw one toy away, a chipped die takes {math.round(Economy.Drift.chipValue * 100)}% off the toy's worth, steady does nothing, Pocket Gold adds {math.round(Economy.Drift.goldValue * 100)}%, and a magnet pulls the claw one toy back to your pick. Three stars put a trait on every toy or grab a second one, four scramble the toys, five do all of it. Better and more dice are in UPGRADES, under DICE.` },
-			{ title = "Rare rolls in a play", color = C.gold, note = `The chance that at least one of your {set.count} dice shows it. {table.concat(lines, " ")}`, lines = Odds.rolls(set) },
-			{ title = "Enchantment: which trait", color = C.pink, note = `{DiceKinds.get(set.worn).name} dice favor their own. A toy whose own trait is worth more keeps it.`, lines = Odds.rollTraits(set, "enchant") },
-			{ title = "Big Bang: which trait", color = C.violet, lines = Odds.rollTraits(set, "bigbang") },
-			{ title = "Divine Roll: which trait", color = C.gold, lines = Odds.rollTraits(set, "divine") },
-			{ title = "Trait for all: which trait every toy gets", color = C.pink, note = "A toy whose own trait is worth more keeps it.", lines = Odds.starTraits() },
-		}
+	dice = function(state)
+		return DiceOdds.page(state, "claw", "before the claw goes down",
+			`A slip knocks the claw one toy away, a chipped die takes {math.round(Economy.Drift.chipValue * 100)}% off the toy's worth, Pocket Gold adds {math.round(Economy.Drift.goldValue * 100)}%, and a magnet pulls the claw one toy back to your pick.`)
 	end,
 	parts = function()
 		local cores = {}
@@ -82,7 +77,9 @@ local KIND: OddsWindow.Kind = {
 			table.insert(cores, { name = `{info.rarity} Core`, percent = Economy.Tickets.chance[i] * 100, color = Rarity.Info[info.rarity].trim })
 		end
 		return { { id = "tickets", title = "Claw tickets", color = Color3.fromRGB(255, 92, 190), icon = "ticket", blocks = {
-			{ note = `Bag a toy's Core for this chance of a claw ticket, a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Plus or Premium).`, lines = cores },
+			{ head = "Win free plays", note = `Bag a toy's *Core* for this chance of a claw ticket, a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Plus or Premium).`, lines = cores, icon = function(line)
+				return `shard_{string.lower(string.match(line.name, "^%a+") :: string)}`
+			end },
 		} } }
 	end,
 }

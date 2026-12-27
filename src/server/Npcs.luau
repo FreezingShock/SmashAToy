@@ -11,6 +11,7 @@ local Layout = require(Shared.MapLayout)
 local Build = require(script.Parent.Build)
 local PixelSign = require(script.Parent.PixelSign)
 local SellStand = require(script.Parent.SellStand)
+local World = require(script.Parent.World)
 
 local Npcs = {}
 
@@ -128,7 +129,7 @@ end
 -- ends conversations with anyone who has walked off or started something else
 function Npcs.step()
 	for player, talk in talking do
-		if not inRange(player, talk.model) or not host.context(player) then
+		if not talk.model.Parent or not inRange(player, talk.model) or not host.context(player) then
 			Npcs.stop(player)
 		end
 	end
@@ -149,14 +150,16 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 			Color = Color3.fromRGB(34, 36, 52) })
 		floor *= CFrame.new(0, step, 0)
 	end
-	local model = Cast.build(id, parent, floor, { solid = true })
+	-- parented last: client/Actors reads its name plate the moment it appears, and it can appear mid-game
+	local model = Cast.build(id, nil, floor, { solid = true })
 	local head = model:FindFirstChild("Head") :: BasePart
 	model:SetAttribute("Job", info.job)
 
 	local plate = Instance.new("BillboardGui")
 	plate.Name = "NamePlate"
 	plate.Size = UDim2.fromScale(6, 1.7)
-	plate.StudsOffsetWorldSpace = Vector3.new(0, 2.4 + (info.tall or 0), 0)
+	local _, tall = Cast.lookOf(id)
+	plate.StudsOffsetWorldSpace = Vector3.new(0, 2.4 + tall, 0)
 	plate.MaxDistance = 55
 	plate.LightInfluence = 0
 	for i, line in { { info.name, info.color, 0, 0.62 }, { info.title, Color3.fromRGB(255, 255, 255), 0.62, 0.38 } } do
@@ -174,6 +177,7 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 		label.Parent = plate
 	end
 	plate.Parent = head
+	model.Parent = parent
 
 	local prompt = Build.prompt(model.PrimaryPart :: BasePart, "Talk", "Talk", info.name, "talk")
 	prompt.KeyboardKeyCode = key
@@ -210,7 +214,8 @@ end
 
 -- Rusty's cart, facing the spawn, and the spot in front of it that buys parts
 local CART = facing(-19, 18, 0, 0)
-Npcs.CartSpot = (CART * CFrame.new(0, 3.3, -3.8)).Position
+Npcs.CartFrame = CART * CFrame.new(0, 3.3, -3.8)
+Npcs.CartSpot = Npcs.CartFrame.Position
 
 local function itemFrame(origin: CFrame, id: string): CFrame
 	for _, spec in Layout.items do
@@ -273,14 +278,14 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	host = given
 
 	-- one buyer behind every room's counter; E sells at once (World's prompt), F chats
-	for _, plot in plots do
+	World.whenFurnished(function(plot)
 		local stand = plot.model:FindFirstChild("Sell")
 		-- the stand's front faces its local +Z, and a character faces its CFrame's -Z
 		local floor = itemFrame(plot.origin, "sell") * CFrame.new(SellStand.BuyerSpot) * CFrame.Angles(0, math.pi, 0)
 		-- inside the stand's model, so they move with it when the room grows
 		local model, talk = place(stand, "penny", floor, Enum.KeyCode.F, SellStand.BuyerStep)
 		shareCard(talk, (stand :: any).SellPoint.Sell, model, "coin")
-	end
+	end)
 
 	-- shopkeepers stand wherever the walk-in shops leave a KeeperSpot (server/Shops)
 	local staffed: { [string]: boolean } = {}
@@ -312,13 +317,13 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	local stand = Build.model(hall.model, "Cart")
 	cart(stand, cartAt)
 	local rusty, talk = place(hall.model, "rusty", cartAt, Enum.KeyCode.F, 0.9)
-	local sell = sellPrompts(stand, CFrame.new(Npcs.CartSpot) * cartAt.Rotation, function(player)
+	local sell = sellPrompts(stand, Npcs.CartFrame, function(player)
 		if host.context(player) then
 			host.sell(player, Npcs.CartSpot)
 		end
 	end)
 	shareCard(talk, sell, rusty, "coin")
-	place(hall.model, "pip", facing(-12, 12, 0, 0), Enum.KeyCode.E)
+	place(hall.model, "pip", facing(-20.5, 9, 0, 0), Enum.KeyCode.E) -- beside the cart's sell area, not in the way into it
 	-- these two follow what they stand beside: the statue and the seating
 	local statue, bench = hallItem("statue"), hallItem("bench3")
 	place(hall.model, "nova", facing(statue.x - 22, 9, statue.x - 34, 4), Enum.KeyCode.E)

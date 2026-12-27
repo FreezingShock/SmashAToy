@@ -46,7 +46,7 @@ data.bagValue, data.bagVoxels = 100, 10
 Rules.sell(data, Economy)
 check(next(data.bagCores) == nil, "selling empties them")
 local plain, core = Rules.toyValues(Economy, 1, 1, 100, 1)
-check(math.abs(plain * 99 - 96) < 1e-6 and math.abs(core - 60) < 1e-6, "a Core is worth 2.5 times its old share")
+check(math.abs(plain * 99 - 960) < 1e-6 and math.abs(core - 600) < 1e-6, "a Core is worth 2.5 times its old share")
 
 -- in the game ------------------------------------------------------------------------------
 Arcade.tickets = true
@@ -57,8 +57,12 @@ Mock.step(0.4)
 local Tickets = Mock.require(Arcade.client:FindFirstChild("Tickets"))
 Mock.step(0.3)
 check(Tickets.shown() == 3, "the counter shows the 3 to start with")
-local PlayStand = Mock.require(Arcade.client:FindFirstChild("PlayStand"))
-check(PlayStand.shown("tickets") == 3, "and three lie on the stand beside the claw")
+local Plays = Mock.require(Arcade.client:FindFirstChild("Plays"))
+local function left(kind: string, count: number): boolean
+	local is, n = Plays.shown("claw")
+	return is == kind and n == count
+end
+check(left("ticket", 3), "and one floats at the claw machine, saying x3")
 
 game.smashAll()
 game.collectAll()
@@ -74,12 +78,12 @@ check(played.aim.item == "ticket", "the screen is told a ticket paid, for the on
 check(game.last.state.tickets == 3 and game.last.state.coins >= coins, "it cost a ticket")
 
 Mock.step(3)
-check(PlayStand.shown("tickets") == 3, "the stack is one shorter")
-PlayStand.setState({ tickets = 500 })
-check(PlayStand.shown("tickets") == 30, "a big pile stops at 30")
-PlayStand.setState({ tickets = 0 })
-local stand = game.plot:FindFirstChild("TicketStand")
-check(PlayStand.shown("tickets") == 0 and stand:FindFirstChild("Ticket") == nil and stand:FindFirstChild("Stub") == nil, "none leaves a bare stand")
+Mock.step(1)
+check(left("ticket", 3), "one fewer at the machine")
+local state = table.clone(game.last.state)
+state.tickets = 0
+Plays.setState(state)
+check(left("coin", 0), "without any, a coin floats there instead")
 -- how it goes into the machine is in tests/insert
 
 Arcade.done("claw ticket")

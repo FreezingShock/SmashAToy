@@ -15,7 +15,7 @@ local Workers = require(script.Parent.Workers)
 local Rules = {}
 
 -- The save format. How to add a field or a version: docs/guides/saves.md.
-Rules.VERSION = 2
+Rules.VERSION = 4
 
 -- MIGRATIONS[n] turns a version n save into a version n + 1 save, in place. Never edit or remove a
 -- step once it is in the game. Add one only when a field is renamed, reshaped or changes meaning.
@@ -26,6 +26,27 @@ Rules.MIGRATIONS = MIGRATIONS
 MIGRATIONS[1] = function(saved)
 	saved.workers, saved.crew, saved.workerNext = Workers.fromHired(saved.workers)
 	saved.resting = nil
+end
+
+-- 2 to 3: every price and payout in coins became ten times as large (2026-12-25), so what a save holds in
+-- coins does too. Coins paid for with Robux keep their worth in minutes of play: a minute on each claw
+-- machine pays this many times what it did (Economy.Income), which is more than ten
+local PAID_GROWTH = { 36, 38, 35, 31, 38, 46, 42 }
+MIGRATIONS[2] = function(saved)
+	local paid = 0
+	if type(saved.coins) == "number" and type(saved.paidCoins) == "number" then
+		paid = math.clamp(saved.paidCoins, 0, math.max(0, saved.coins))
+	end
+	for _, key in { "coins", "earned", "run", "paidCoins", "bagValue", "bestPayout" } do
+		if type(saved[key]) == "number" then
+			saved[key] *= 10
+		end
+	end
+	if paid > 0 then
+		local tier = if type(saved.tier) == "number" then math.clamp(math.floor(saved.tier), 1, #PAID_GROWTH) else 1
+		saved.paidCoins = paid * PAID_GROWTH[tier]
+		saved.coins += paid * (PAID_GROWTH[tier] - 10)
+	end
 end
 
 -- trait and size are ids from Traits.luau, nil for a plain toy
@@ -40,8 +61,10 @@ export type Data = {
 	coins: number,
 	bagValue: number,
 	bagVoxels: number,
-	upgrades: { claw: number, bag: number, buyer: number, magnet: number, core: number, frenzy: number },
+	upgrades: { bag: number, buyer: number, magnet: number, core: number, frenzy: number },
 	toolLevels: { [string]: number }, -- each owned weapon's own level, by tool id
+	usual: { number },
+	pinned: { [string]: boolean },
 	diceKind: number, -- the best kind of dice owned (DiceKinds), and every kind before it
 	diceWorn: number, -- the one rolled, 0 for the best
 	diceCount: number, -- how many are rolled at once
@@ -56,6 +79,9 @@ export type Data = {
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
 	starter: boolean, -- the free first toy has been given
 	sold: boolean,
+	instantSells: number, -- free Sell Instantly sales used (InstantSell)
+	soldByHand: boolean, -- has sold with a press since those ran out; nothing reads it now
+	crewOff: boolean, -- took every worker off, so joining leaves it that way
 	tickets: number, -- free claw plays (Economy.Tickets)
 	ticketClock: number, -- seconds in the game toward the next one
 	capsules: number, -- plays of the Toy Drop machine (Economy.Drop)
@@ -81,6 +107,7 @@ export type Data = {
 	workerRolls: number, -- rides taken
 	workerSince: number, -- rides since one ended Rare or better
 	lastSeen: number, -- when the player was last here, in os.time seconds; 0 before the first time
+	seenVersion: string, -- the newest changelog version this player was told about (Welcome.luau)
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
 	purchases: { [string]: number }, -- Robux products bought, by item id (Store.luau)
 	boosts: { [string]: number }, -- seconds left of each boost, by boost id
@@ -107,6 +134,10 @@ export type Data = {
 	rewardDay: number, -- the day the timed rewards below belong to (Rewards.luau)
 	rewardClock: number, -- seconds in the game toward them
 	rewardClaimed: { [string]: boolean }, -- the ones opened, by id
+	dailyDay: number, -- the day the last of the seven daily chests was opened (Daily.luau)
+	dailyStep: number, -- how many of the row are open, 0 to 7
+	dailyRow: number, -- how many whole rows are behind the one on show
+	dailyToys: { { id: string, trait: string? } }, -- their toys that are still owed: there was no place for them
 	invitedBy: number, -- whose invite brought this player here the first time, 0 for nobody's
 	inviteGift: boolean, -- this player's own gift for that has been paid
 	invitePaid: boolean, -- and the one of whoever invited them
@@ -117,13 +148,14 @@ export type Data = {
 	keeperOut: string, -- the one that stands on the pad, "" for none
 	keeperClock: number, -- when it has rebuilt itself, in os.time seconds
 	charms: { [string]: boolean }, -- the ones found, by id (Charms.luau); a rebirth keeps them
+	gearBack: number, -- coins paid back for the claw gear that was taken out, until the player is told
 	built: { [string]: boolean }, -- what the buttons have built, by id (Builds.luau); a rebirth keeps it
 	funnel: { [string]: any }, -- how far down each analytics funnel (server/Funnels)
 }
 
 function Rules.newData(): Data
 	local start = Economy.Start
-	local upgrades = { claw = 0, bag = 0, buyer = 0, magnet = 0, core = 0, frenzy = 0 }
+	local upgrades = { bag = 0, buyer = 0, magnet = 0, core = 0, frenzy = 0 }
 	local built: { [string]: boolean } = {}
 	for _, id in start.built do
 		built[id] = true
@@ -150,8 +182,13 @@ function Rules.newData(): Data
 		stash = {},
 		bag = 0,
 		tools = {},
+		usual = {}, -- how tough the last toys on the pad were (shared/Loadout)
+		pinned = {}, -- weapons taken back onto the hotbar by hand, never put away again
 		starter = false,
 		sold = false, -- has sold parts at least once
+		instantSells = 0,
+		soldByHand = false,
+		crewOff = false,
 		tickets = Economy.Tickets.start,
 		ticketClock = 0,
 		capsules = Economy.Drop.start,
@@ -177,6 +214,7 @@ function Rules.newData(): Data
 		workerRolls = 0,
 		workerSince = 0,
 		lastSeen = 0,
+		seenVersion = "",
 		settings = {},
 		purchases = {},
 		boosts = {},
@@ -202,6 +240,10 @@ function Rules.newData(): Data
 		rewardDay = 0,
 		rewardClock = 0,
 		rewardClaimed = {},
+		dailyDay = 0,
+		dailyStep = 0,
+		dailyRow = 0,
+		dailyToys = {},
 		invitedBy = 0,
 		inviteGift = false,
 		invitePaid = false,
@@ -213,6 +255,7 @@ function Rules.newData(): Data
 		keeperClock = 0,
 		built = built,
 		charms = {},
+		gearBack = 0,
 		funnel = {},
 	}
 end
@@ -242,6 +285,32 @@ end
 
 local function whole(value: any, fallback: number): number
 	return math.floor(number(value, fallback))
+end
+
+-- 3 to 4: the claw gear ("Dice polish") is gone. Every level bought comes back as the coins it cost, and
+-- `gearBack` keeps the sum until the player has been told. The prices are its last ones, written out: nobody
+-- ever paid more, not even before 2026-12-25 with those coins counted ten times.
+local CLAW_GEAR = { 1000, 1500, 3000, 6000, 10000, 20000, 50000, 100000, 250000, 600000, 1200000, 2500000, 5000000, 9000000,
+	16000000 }
+MIGRATIONS[3] = function(saved)
+	local upgrades = saved.upgrades
+	local level = if type(upgrades) == "table" then math.min(whole(upgrades.claw, 0), #CLAW_GEAR) else 0
+	local back = 0
+	for i = 1, level do
+		back += CLAW_GEAR[i]
+	end
+	if type(upgrades) == "table" then
+		upgrades.claw = nil
+	end
+	if saved.diceKind == nil then
+		saved.oldClaw = level -- a save from before dice had kinds: it picks the kind (sanitizeDice)
+	end
+	if back > 0 then
+		local coins = whole(saved.coins, 0)
+		saved.paidCoins = math.min(whole(saved.paidCoins, 0), coins)
+		saved.coins = coins + back
+		saved.gearBack = back
+	end
 end
 
 local function flags(saved: any): { [string]: boolean }
@@ -285,10 +354,10 @@ end
 -- matches the default's, so a plain new field needs nothing here.
 local CHECKED = {}
 for _, key in string.split("version coins tickets ticketClock bagCores bagValue bagVoxels grabs tier clawStage upgrades "
-	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
+	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew crewOff workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
 	.. "purchases boosts boostFull charges receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons "
-	.. "playSeconds rewardDay rewardClock rewardClaimed friendsBrought keepers built diceKind diceWorn diceCount arcade", " ") do
+	.. "playSeconds rewardDay rewardClock rewardClaimed dailyDay dailyStep dailyRow dailyToys friendsBrought keepers built diceKind diceWorn diceCount arcade instantSells", " ") do
 	CHECKED[key] = true
 end
 
@@ -375,6 +444,14 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.rewardDay = whole(saved.rewardDay, 0)
 	data.rewardClock = number(saved.rewardClock, 0)
 	data.rewardClaimed = flags(saved.rewardClaimed)
+	data.dailyDay = whole(saved.dailyDay, 0)
+	data.dailyStep = math.clamp(whole(saved.dailyStep, 0), 0, 7)
+	data.dailyRow = whole(saved.dailyRow, 0)
+	for _, toy in if type(saved.dailyToys) == "table" then saved.dailyToys else {} do
+		if type(toy) == "table" and type(toy.id) == "string" and #data.dailyToys < 7 then
+			table.insert(data.dailyToys, { id = toy.id, trait = if type(toy.trait) == "string" then toy.trait else nil })
+		end
+	end
 	data.friendsBrought = whole(saved.friendsBrought, 0)
 	data.keepers = flags(saved.keepers)
 	data.built = Builds.sanitize(saved.built)
@@ -388,7 +465,9 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.starter = saved.starter == true
+	data.crewOff = saved.crewOff == true
 	data.sold = saved.sold == true
+	data.instantSells = whole(saved.instantSells, 0)
 	data.workers = Workers.sanitize(saved.workers)
 	data.crew = Workers.sanitizeCrew(saved.crew, data.workers)
 	data.workerNext = whole(saved.workerNext, 0)
@@ -465,8 +544,9 @@ end
 function Rules.sanitizeDice(data: Data, saved: any, economy: any)
 	local rules = economy.Drift
 	local kind, count = 1, rules.start
+	;(data :: any).oldClaw = nil
 	if saved.diceKind == nil and whole(saved.grabs, 0) > 0 then
-		kind = rules.legacy.kinds[math.clamp(math.floor(data.upgrades.claw / 5) + 1, 1, #rules.legacy.kinds)]
+		kind = rules.legacy.kinds[math.clamp(math.floor(whole(saved.oldClaw, 0) / 5) + 1, 1, #rules.legacy.kinds)]
 		count = rules.legacy.dice
 	end
 	data.diceKind = math.clamp(whole(saved.diceKind, kind), 1, #rules.cost)
@@ -478,11 +558,8 @@ function Rules.sanitizeDice(data: Data, saved: any, economy: any)
 end
 
 -- the dice this player rolls (Drift.Set). Works on the save and on the state the screen gets.
-function Rules.diceSet(data: any, economy: any): { kind: number, worn: number, count: number, polish: number }
-	local claw = data.upgrades.claw
-	local level = if type(claw) == "table" then claw.level else claw
-	return { kind = data.diceKind, worn = if data.diceWorn > 0 then data.diceWorn else data.diceKind, count = data.diceCount,
-		polish = level / #economy.Upgrades.claw.cost }
+function Rules.diceSet(data: any): { kind: number, worn: number, count: number }
+	return { kind = data.diceKind, worn = if data.diceWorn > 0 then data.diceWorn else data.diceKind, count = data.diceCount }
 end
 
 -- the next kind of dice, or one more die: what it costs, nil when there is none
@@ -569,7 +646,13 @@ function Rules.load(saved: any, economy: any): Data?
 		MIGRATIONS[step](upgraded)
 	end
 	upgraded.version = Rules.VERSION
-	return Rules.sanitize(upgraded, economy)
+	local data = Rules.sanitize(upgraded, economy)
+	-- stations built before they filled themselves: nobody at work means nobody was ever put there.
+	-- Only on joining: the owner's panel and filming empty a crew on purpose, and so may the player.
+	if #data.crew == 0 and not data.crewOff then
+		Workers.fillStations(data)
+	end
+	return data
 end
 
 -- A half-smashed toy whose id this build lacks is set aside, and comes back once the id does.
@@ -590,7 +673,7 @@ function Rules.restorePad(data: Data, known: (string) -> boolean)
 	end
 end
 
-local STAT_FIELD = { claw = "reach", bag = "capacity", buyer = "sellMultiplier", magnet = "pull", core = "coreValue", frenzy = "seconds" }
+local STAT_FIELD = { bag = "capacity", buyer = "sellMultiplier", magnet = "pull", core = "coreValue", frenzy = "seconds" }
 Rules.StatField = STAT_FIELD
 
 -- The bags that come with a pass or a membership (Bags.Special), for as long as the player has that. Never saved:
@@ -1240,6 +1323,7 @@ function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): n
 	data.dropTier, data.dropStage = 1, 1
 	data.cannonTier, data.cannonStage = 0, 0
 	data.tools = {}
+	data.usual = {} -- the old run's toys say nothing about the new one's
 	data.toolLevels = levels
 	for id in data.kept do
 		Rules.addTool(data, id)
@@ -1283,6 +1367,8 @@ function Rules.storeStage(data: Data, stages: { number }): number
 			levels += level
 		end
 	end
+	-- the dice count as gear: a kind is a level, one more die is two
+	levels += data.diceKind - 1 + 2 * (data.diceCount - Economy.Drift.start)
 	-- what everyone starts with is not progress
 	for _, level in Economy.Start.weapons do
 		levels -= level

@@ -25,6 +25,7 @@ Pictures.Groups = {
 	{ id = "claw", icons = { "drift_none", "drift_up" } },
 	{ id = "book", window = "book", art = { "burst" }, icons = { "badge" }, cards = true },
 	{ id = "rewards", window = "rewards", art = { "burst", "stripes" }, icons = { "gift", "timer", "gem", "ticket", "deal", "friends", "plus", "check" } },
+	{ id = "daily", window = "daily", art = { "burst" }, icons = { "coin", "ticket", "toys", "double", "potion_luck", "potion_power", "check" } },
 	{ id = "changelog", window = "changelog", icons = { "update_1" } },
 } :: { any }
 

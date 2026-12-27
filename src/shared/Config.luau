@@ -2,6 +2,7 @@
 local Config = {}
 
 Config.VoxelSize = 0.7 -- studs per voxel of a toy on the smash pad
+Config.PlainGrid = { 22, 24, 20 } -- the most voxels a toy has at that size; a finer one (Eternal and up) gets smaller voxels
 Config.MaxToyWidth = 27 -- studs; the room the smash pad has, enough for every Colossal toy
 Config.MaxToyHeight = 30 -- the skylight over the pad is what makes room for this
 Config.MaxMergeEdge = 4 -- voxels; longer runs are split into more parts
@@ -76,7 +77,7 @@ Config.Workers = {
 	Tell = 95, -- studs within which players are told what a worker does
 	Ring = 9, -- studs from the middle of a zone's toy that a strike comes from
 	-- its own smash zone. A toy pays this share of a minute's Economy.Income at the player's rarity
-	Pay = 0.015,
+	Pay = 0.006,
 	Longest = 14, -- seconds a zone's toy lasts at most, however weak the crew is
 	Gold = 0.04, -- chance of a golden toy, times the worker's luck
 	GoldPay = 4,
@@ -119,6 +120,21 @@ Config.Coop = {
 
 Config.PullRange = 11 -- studs from the pad centre that pulled pieces may land
 
+-- What other players see of a play at a machine, a sale or a rebirth (server/Spectate, client/Spectate)
+Config.Spectate = {
+	Near = 80, -- studs from the machine within which others are told, and the further point where that stops
+	Far = 95,
+	Peek = 0.2, -- seconds between two words on where the player aims
+	Longest = 32, -- seconds a prize is held up at most, when its owner's screen never says it is done
+	Worker = 6, -- and a new worker, which stays nowhere
+	Shows = 3, -- plays drawn at once, the nearest first; on a slow device one
+	Idle = 60, -- studs from the camera within which the nearest other Arcade's machines show their toys
+	Hold = 1.1, -- seconds the prize takes from its machine into the player's hands
+	Prize = 2.6, -- its longest side there
+	Loud = 0.45, -- of the owner's own loudness, close by; silent at Hear
+	Hear = 60,
+}
+
 -- The claw machine. Positions are studs from the machine's floor centre, front toward +Z.
 -- The model (Models/claw_machine.luau), the server and the client all read these.
 Config.Claw = {
@@ -147,13 +163,14 @@ Config.Claw = {
 	TipBelow = 2.35, -- hub centre to the prong tips
 	Range = { x = 4.9, z = 3 }, -- how far the cards can push the claw from the centre
 	TouchRadius = 0.3, -- the claw touches a toy this far past its edge
-	-- where the claw waits while a toy is picked
+	-- the middle of the toys, from which the trip after GRAB! is timed (Claw.travel)
 	Start = { x = 0.6, z = -0.7 },
-	Glide = 7, -- how fast the claw gets there from over the shaft
-	-- the trip to the picked toy (Claw.travel): studs per second, and never shorter than this
+	-- while picking, the claw follows the lit toy on a spring: how hard it pulls, how fast it calms, studs per second
+	Glide = { Pull = 70, Calm = 11.5, Speed = 15 },
+	-- how long the claw takes from GRAB! to the dice: studs per second, and never shorter than this
 	Travel = { Speed = 6.5, Least = 0.6 },
 
-	AimLower = 2, -- how far the claw hangs while aiming
+	AimLower = 2.6, -- how far the claw hangs while aiming: its tips stay clear of the tallest toy
 	CarryLower = 0.9,
 
 	-- timing, in seconds
@@ -225,9 +242,6 @@ Config.Drop = {
 	Beat = 0.3, -- from one row to the next
 	Last = 0.36, -- from the last peg into the cup
 	Aim = 14, -- the chute lets go by itself after this
-	Card = 0.42, -- between two cards
-	CardIn = 0.35, -- before the first one stops spinning
-	Ready = 0.35, -- after the last, before the capsule falls
 	Slide = 0.32, -- the toys moving over by a cup
 	Open = 0.3, -- the capsule bursting and the trapdoor under the toy opening
 	Dive = 0.48, -- the toy falling through it, with the camera behind
@@ -343,7 +357,7 @@ Config.Rarity = {
 	Astral = { tier = 8, color = Color3.fromRGB(255, 232, 140) },
 	Primal = { tier = 9, color = Color3.fromRGB(255, 70, 48) },
 	Abyssal = { tier = 10, color = Color3.fromRGB(0, 214, 178) },
-	Eternal = { tier = 11, color = Color3.fromRGB(255, 128, 168) },
+	Eternal = { tier = 11, color = Color3.fromRGB(214, 164, 92) },
 	Paradox = { tier = 12, color = Color3.fromRGB(232, 230, 250) },
 	Infinite = { tier = 13, color = Color3.fromRGB(170, 120, 255) },
 	Cosmic = { tier = 14, color = Color3.fromRGB(127, 168, 255) },
@@ -379,5 +393,11 @@ Config.Frenzy = {
 
 -- a Keeper putting itself back together on the pad (client/KeeperShow): nobody hits it before it stands
 Config.Keepers = { Rebuild = 1.7 }
+
+-- studs per voxel of a plain toy on the smash pad: the end-game toys have more voxels in the same space
+function Config.voxel(grid: { number }): number
+	local most = Config.PlainGrid
+	return Config.VoxelSize * math.min(1, most[1] / grid[1], most[2] / grid[2], most[3] / grid[3])
+end
 
 return Config

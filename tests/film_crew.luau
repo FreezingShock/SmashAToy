@@ -71,4 +71,19 @@ check(said("value=reveal") and said("name=shown") and said("done takes=1"), "a w
 film({ "U1" }, 60)
 check(said("name=upgrade value=Divine"), "and the upgrade is marked:\n" .. table.concat(lines, "\n"))
 
+-- an empty Arcade builds itself, with no signs or prompts over it
+local Prompts = Mock.require(Arcade.client:FindFirstChild("Prompts"))
+local quiet = false
+Mock.task.spawn(function()
+	while true do
+		Mock.task.wait(0.2)
+		quiet = quiet or (said("name=start") ~= nil and Prompts.quiet())
+	end
+end)
+film({ "B1" }, 60)
+check(late.data.built.claw and late.data.built.drop and late.data.built.zone4 and late.data.cannonTier > 0, "the whole row of machines is built:\n" .. table.concat(lines, "\n"))
+check(said("done takes=1") and quiet, "and no prompt stands in the picture")
+Mock.step(1)
+check(not Prompts.quiet(), "the prompts come back after the shot")
+
 Arcade.done("film crew")

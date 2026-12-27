@@ -59,8 +59,9 @@ local function card(layer: Instance, L: any, spec: any): (Frame, GuiObject, Text
 	local words = Ui.clear({ Position = UDim2.new(0, if spec.right then 8 else L.badge - L.lean + 6, 0, 0),
 		Size = UDim2.new(1, -(L.badge - L.lean) - 14, 1, 0), ZIndex = 7, Parent = root })
 	-- under the plaque's own label, over the set's bar
-	Ui.text({ Position = UDim2.fromScale(0, if spec.best then 0.19 elseif spec.share then 0.07 else 0.1), Size = UDim2.fromScale(1, 0.28), FontFace = Theme.Fonts.body, TextSize = L.title,
-		TextWrapped = false, TextColor3 = C.soft, Text = spec.title, Parent = words })
+	local title = Ui.text({ Position = UDim2.fromScale(0, if spec.best then 0.19 elseif spec.share then 0.07 else 0.1), Size = UDim2.fromScale(1, 0.28), FontFace = Theme.Fonts.body, TextSize = L.title,
+		TextWrapped = false, TextScaled = true, TextColor3 = C.soft, Text = spec.title, Parent = words })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = L.title, Parent = title }) -- a long one shrinks before it leaves the card
 	local line = Ui.clear({ Position = UDim2.fromScale(0, if spec.best then 0.44 elseif spec.share then 0.3 else 0.38), Size = UDim2.fromScale(1, 0.52), Parent = words })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
@@ -219,7 +220,7 @@ function RevealCards.specs(s: any, result: any): { any }
 	local bests = result.bests or {}
 	if bests.rarest then
 		table.insert(left, { best = true, icon = "trophy", color = C.gold, text = "RAREST YET",
-			title = if bests.payout then "And your biggest payout" else `Before: {Pool.oneIn(1 / bests.rarest)}` })
+			title = if bests.payout then "Biggest payout too" else `Before: {Pool.oneIn(1 / bests.rarest)}` })
 	elseif bests.payout then
 		table.insert(left, { best = true, icon = "trophy", color = C.gold, text = "TOP PAYOUT", title = `Before: {Ui.number(bests.payout)} coins` })
 	end
@@ -230,8 +231,8 @@ function RevealCards.specs(s: any, result: any): { any }
 		local missing = set.total - set.found
 		local count = `{set.found}/{set.total}`
 		table.insert(right, { icon = "book", color = if isNew then C.green else C.blue,
-			title = if missing == 0 then `{rarity} collection` elseif isNew and missing <= 3 then `{missing} more for every {rarity}!`
-				elseif isNew then `New {rarity} in your collection` else `{rarity} collection`,
+			title = if missing == 0 then `{rarity} collection` elseif isNew and missing <= 3 then `{missing} more {rarity} to find!`
+				elseif isNew then `New {rarity} toy!` else `{rarity} collection`,
 			text = if missing == 0 and isNew then "COMPLETE!" else count,
 			before = if isNew then `{set.found - 1}/{set.total}` else nil,
 			from = (set.found - (if isNew then 1 else 0)) / set.total, share = set.found / set.total })
@@ -241,6 +242,11 @@ function RevealCards.specs(s: any, result: any): { any }
 	local grade = GRADES[result.grade] or GRADES.Win
 	-- to the hundredth: gold faces add up to numbers like 1.2999999999999998
 	local times = math.round((result.gold or 1) * 100) / 100
+	if (result.dice or 1) > 1 then
+		-- at Toy Drop and the Toy Cannon the dice have a card to themselves
+		table.insert(right, { title = "Your dice", icon = "luck", color = C.gold, text = `VALUE x{math.round(result.dice * 100) / 100}`, tint = C.gold, stamp = true })
+		times = math.round((result.gold or 1) / result.dice * 100) / 100
+	end
 	local gold = if times > 1 then `, gold x{times}` else ""
 	if result.machine == "drop" then
 		-- Toy Drop has no grab to grade: the gold pegs are its extra

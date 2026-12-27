@@ -2,6 +2,7 @@
 -- Pure: the Arcade's decorations, made for all five stages, the first included: a rug before each toy machine
 -- and along the collection, lamps at the door and pennants under the ceiling's beams.
 local Kit = require(script.Parent.Kit)
+local Winter = require(script.Parent.Parent.Winter)
 
 type Pen = Kit.Pen
 
@@ -26,9 +27,10 @@ local LOOKS = {
 	{ field = "#4a3fb8", edge = "#f4fbff", inner = "#6f6af0", art = "#8ff5ff", heart = "#ff9be8", cloth = "Facet", trim = "Neon", pop = "Neon" },
 	{ field = "#0b0628", edge = "#5aebff", inner = "#1b1050", art = "#c07bff", heart = "#ffd36a", cloth = "Black", trim = "Neon", pop = "Neon" },
 }
+local WINTER = { field = "#a8243c", edge = "#eaf6ff", inner = "#1f6e55", art = "#eaf6ff", heart = "#ff5266", cloth = "Carpet", trim = "Carpet", pop = "Carpet" }
 
 local function rug(pen: Pen, stage: number, spec: any)
-	local look, put, on = LOOKS[stage], pen.put, at(spec.x, 0, spec.z)
+	local look, put, on = if stage == 1 and Winter.enabled then WINTER else LOOKS[stage], pen.put, at(spec.x, 0, spec.z)
 	local w, d = spec.w, spec.d
 	local more: Kit.More = { move = nil }
 	put(on * at(0, 0.09, 0), V(w, 0.06, d), look.field, look.cloth, more)
@@ -135,6 +137,9 @@ function Decor.decor(pen: Pen, stage: number, has: (id: string) -> boolean)
 		if has(spec.thing) then
 			rug(pen, stage, spec)
 		end
+	end
+	if stage == 1 and Winter.enabled then
+		return -- fir trees and fairy lights in their place (ArcadePieces/Winter)
 	end
 	for _, spot in LAMPS do
 		lamp(pen, stage, spot[1], spot[2])

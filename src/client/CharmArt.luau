@@ -36,6 +36,18 @@ function CharmArt.template(id: string): Model
 	return templates[id]
 end
 
+-- Returns a function that drops the blocks made from now on; they are made again when next needed
+function CharmArt.hold(): () -> ()
+	local had = table.clone(templates)
+	return function()
+		for id in templates do
+			if not had[id] then
+				templates[id] = nil
+			end
+		end
+	end
+end
+
 -- makes every charm's blocks ahead of time, in the background
 function CharmArt.warm()
 	for _, row in Charms.Rows do

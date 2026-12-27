@@ -1,0 +1,27 @@
+{
+ "id": "button-helped",
+ "title": "Button helped",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "my worker | *helped*"
+ },
+ "captions": {
+  "tiktok": "I pay him for this 😐 Fire Button, or give him a raise? Game: Smash a Toy on Roblox #roblox #robloxgames #coworker #funny #smashatoy",
+  "instagram": "Employee of the month, unfortunately 🏆\n\nButton keeps finishing my toys before my nuke lands. Raise, or fired?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #workhumor #funny #gamedev",
+  "youtube": {
+   "title": "My Worker Keeps Beating Me to It (Roblox)",
+   "description": "I aimed. I waited. Button did not wait. Would you keep him?\nPlay Smash a Toy free on Roblox.\n#roblox #funny #tycoon"
+  }
+ },
+ "cuts": [
+  {"take": "S6_1223-005215_S6-1", "from": "start+0.2", "len": 2.0, "say": "i was about to nuke this *dinosaur,* dear."},
+  {"take": "S6_1223-003239_S6-1", "from": "start+0.25", "len": 1.8, "zoom": 1.35, "x": 0.75, "y": 0.5, "say": "my worker got there *first.*"},
+  {"take": "S6_1223-003239_S6-1", "from": "start+0.0", "len": 1.6, "zoom": 2.2, "x": 0.95, "y": 0.6, "speed": 0.25, "say": "that's *button.* he's helping."},
+  {"take": "S7_1223-003239_S7-1", "from": "start+1.0", "len": 1.6, "zoom": 1.8, "x": 0.5, "y": 0.52, "say": "so i tried again, with *sushi.*"},
+  {"take": "S7_1223-003239_S7-1", "from": "start+2.3", "len": 1.0, "zoom": 1.6, "x": 0.8, "y": 0.5, "say": "and *look* who's helping."},
+  {"take": "S7_1223-003239_S7-1", "from": "start+2.95", "len": 2.0, "zoom": 1.7, "x": 0.36, "y": 0.44, "say": "by the time my nuke landed, it was just *crumbs.*"},
+  {"take": "S6_1223-003239_S6-1", "from": "start+0.0", "len": 2.0, "zoom": 2.2, "x": 0.95, "y": 0.6, "speed": 0.2, "hold": 0.4, "say": "do i *fire* him, or give him a *raise?*"}
+ ]
+}

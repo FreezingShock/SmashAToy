@@ -90,6 +90,24 @@ function Motion.covered(from: Vector3, front: number, low: Vector3, high: Vector
 	return a, b
 end
 
+-- How a piece of winter goes when its part of the Arcade is upgraded, `u` from 0 to 1: snow sinks, spreads and turns
+-- to water, icicles drop, bulbs flare and pop, and the rest shrinks. Returns its size, place, color and clearness.
+Motion.Melt = 0.45 -- seconds
+local WATER = Color3.fromRGB(150, 200, 240)
+function Motion.melt(piece: Piece, u: number): (Vector3, CFrame, Color3, number)
+	u = math.clamp(u, 0, 1)
+	local size, at, clear = piece.size, piece.at, piece.clear or 0
+	if piece.kind == "snow" then
+		local flat = Vector3.new(size.X * (1 + 0.25 * u), size.Y * (1 - 0.85 * u), size.Z * (1 + 0.25 * u))
+		return flat, at * CFrame.new(0, (flat.Y - size.Y) / 2, 0), piece.color:Lerp(WATER, u), clear + (1 - clear) * u * u
+	elseif piece.kind == "ice" then
+		return size, at - Vector3.new(0, 7 * u * u, 0), piece.color:Lerp(WATER, u), clear + (1 - clear) * u * u * u
+	elseif piece.kind == "bulb" then
+		return size * (if u < 0.5 then 1 + u else 1.5 * (1 - u) * 2), at, piece.color:Lerp(WHITE, math.min(1, u * 2)), clear
+	end
+	return size * (1 - u), at, piece.color, clear
+end
+
 -- how big a piece is while it pops in (0 to 1 of its time), a little past its size on the way
 function Motion.grow(u: number): number
 	u = math.clamp(u, 0, 1) - 1

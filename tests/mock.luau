@@ -6,11 +6,58 @@ local luau = require("@lune/luau")
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
-local db = roblox.getReflectionDatabase()
+local database = roblox.getReflectionDatabase()
+-- classes newer than the list Lune comes with, as Roblox documents them
+local NEWER: { [string]: any } = {
+	ParticleEmitter2D = { Name = "ParticleEmitter2D", Superclass = "Instance", Properties = {} },
+}
+for _, name in { "Acceleration", "Blend", "Brightness", "Color", "Drag", "EmissionAngle", "EmissionMode", "EmissionOffset", "EmissionSpread", "Enabled",
+	"FlipbookBlendFrames", "FlipbookFramerate", "FlipbookLayout", "FlipbookMode", "FlipbookSizeX", "FlipbookSizeY", "FlipbookStartRandom", "Lifetime",
+	"LightInfluence", "LockedToParent", "Rate", "Rotation", "RotSpeed", "Size", "Speed", "SpreadAngle", "Squash", "TextureContent", "TimeScale", "Transparency", "ZIndex" } do
+	NEWER.ParticleEmitter2D.Properties[name] = { Name = name }
+end
+-- and what else is newer than Lune: an enum, and Content (kept as the address itself)
+local Enum_ = setmetatable({ ParticleEmitter2DEmissionMode = { Point = "Point", BoundingBox = "BoundingBox" } }, { __index = roblox.Enum :: any })
+local Content_ = { fromUri = function(uri: string)
+	return { Uri = uri }
+end }
+local db = {}
+function db.GetClass(_, name: string): any
+	return NEWER[name] or database:GetClass(name)
+end
+-- What Roblox refuses and Lune lets through. Seen in Studio 2026-12-24: a size of -9e-16 after rounding made an
+-- envelope negative, and half the effects on a screen drew nothing.
+local Strict = {}
+local function sequenceOf(kind: string): any
+	return { new = function(first: any, second: any)
+		if type(first) == "table" then
+			assert(#first >= 2, kind .. ": requires at least 2 keypoints")
+			assert(#first <= 20, kind .. ": max. number of keypoints exceeded")
+			assert(first[1].Time == 0, kind .. ": must start at time=0.0")
+			assert(math.abs(first[#first].Time - 1) < 1e-4, kind .. ": must end at time=1.0")
+			for i, key in first do
+				assert(i == 1 or key.Time >= first[i - 1].Time, kind .. ": all keypoints must be ordered by time")
+				if kind == "NumberSequence" then
+					assert(key.Value == key.Value and key.Envelope == key.Envelope, kind .. ": not a number")
+					assert(key.Envelope >= 0, kind .. ": envelope must be non-negative")
+				end
+			end
+			return (roblox :: any)[kind].new(first)
+		end
+		return if second == nil then (roblox :: any)[kind].new(first) else (roblox :: any)[kind].new(first, second)
+	end }
+end
+Strict.NumberSequence, Strict.ColorSequence = sequenceOf("NumberSequence"), sequenceOf("ColorSequence")
+Strict.NumberRange = { new = function(low: number, high: number?)
+	assert(low == low and high == high and low <= (high or low), "NumberRange: invalid range")
+	return roblox.NumberRange.new(low, high or low)
+end }
+
 local Mock = { tracks = {} :: { any }, dressed = {} :: { any }, now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, onPrint = nil :: any, lastInput = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
 local timers: { { at: number, thread: thread, args: { any } } } = {}
+local started = setmetatable({}, { __mode = "k" }) :: { [thread]: boolean } -- threads the scheduler can bring back
 local function resume(thread: thread, ...)
 	local ok, err = coroutine.resume(thread, ...)
 	if not ok then
@@ -19,12 +66,14 @@ local function resume(thread: thread, ...)
 end
 local function schedule(delay: number, fn: any, ...)
 	local thread = if type(fn) == "thread" then fn else coroutine.create(fn)
+	started[thread] = true
 	table.insert(timers, { at = Mock.now + delay, thread = thread, args = { ... } })
 	return thread
 end
 local taskLib = {
 	spawn = function(fn, ...)
 		local thread = if type(fn) == "thread" then fn else coroutine.create(fn)
+		started[thread] = true
 		resume(thread, ...)
 		return thread
 	end,
@@ -44,18 +93,23 @@ local taskLib = {
 		end
 	end,
 	wait = function(seconds: number?)
+		-- a suite that waits stops for good, and Lune then calls it a pass
+		if not started[coroutine.running()] then
+			error("the suite itself would wait here and never go on: call it inside Mock.task.spawn, then Mock.step", 2)
+		end
 		schedule(seconds or 0, coroutine.running())
 		return coroutine.yield()
 	end,
 }
 
 -- signals --------------------------------------------------------------------
+local connections = setmetatable({}, { __mode = "k" }) -- what `typeof` calls a connection, as Roblox does
 local function signal()
 	local handlers = {}
 	local s = {}
 	function s.Connect(_, fn)
 		table.insert(handlers, fn)
-		return {
+		local connection = {
 			Disconnect = function()
 				local i = table.find(handlers, fn)
 				if i then
@@ -63,6 +117,16 @@ local function signal()
 				end
 			end,
 		}
+		connections[connection] = true
+		return connection
+	end
+	function s.Once(_, fn)
+		local once
+		once = s.Connect(nil, function(...)
+			once.Disconnect()
+			fn(...)
+		end)
+		return once
 	end
 	function s.Fire(_, ...)
 		for _, fn in table.clone(handlers) do
@@ -109,10 +173,10 @@ local function findProperty(className: string, key: string)
 end
 
 local EVENTS = {
-	AttributeChanged = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
+	AttributeChanged = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, HealthChanged = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, TouchPinch = true, LastInputTypeChanged = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
-	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true, MenuOpened = true, MenuClosed = true,
+	PreSimulation = true, MouseButton1Click = true, TouchTap = true, TouchEnded = true, Event = true, SelectionGained = true, SelectionLost = true, Destroying = true, MenuOpened = true, MenuClosed = true,
 }
 
 local Instance_ = {}
@@ -136,7 +200,7 @@ local DEFAULTS: { [string]: any } = {
 	Position = roblox.UDim2.new(), Rotation = 0, Interactable = true, AnchorPoint = roblox.Vector2.zero,
 	Anchored = false, CanCollide = true, CanQuery = true, Transparency = 0, Enabled = true, Visible = true,
 	CanvasPosition = roblox.Vector2.zero, CameraType = nil, WalkSpeed = 16, JumpPower = 50, JumpHeight = 7.2,
-	Health = 100, MoveDirection = roblox.Vector3.zero, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
+	Health = 100, CameraMaxZoomDistance = 128, CameraMinZoomDistance = 0.5, MoveDirection = roblox.Vector3.zero, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
 	AbsolutePosition = roblox.Vector2.zero, AbsoluteSize = roblox.Vector2.zero,
 	KeyboardKeyCode = roblox.Enum.KeyCode.E, GamepadKeyCode = roblox.Enum.KeyCode.ButtonX, HoldDuration = 0, ClickablePrompt = true,
 	LocalTransparencyModifier = 0, TextureID = "", TextureId = "",
@@ -267,6 +331,7 @@ function methods.BulkMoveTo(_, parts, frames)
 	end
 end
 function methods.Clear() end -- a Trail or an emitter forgetting what it drew
+function methods.Play() end -- a Sound in the world makes no noise here
 -- a Sound goes on or stops; its clock only moves when a suite moves it (tests/music.luau)
 function methods.Resume(self)
 	self.Playing = true
@@ -280,6 +345,9 @@ function methods.SetTextureOffset() end -- where a Beam's picture starts
 function methods.GetSunDirection(self)
 	local turn = (self.ClockTime or 14) / 24 * math.pi * 2
 	return roblox.Vector3.new(math.sin(turn), -math.cos(turn), -0.25).Unit
+end
+function methods.GetMoonDirection(self)
+	return -methods.GetSunDirection(self)
 end
 function methods.IsA(self, name)
 	return isA(self, name)
@@ -394,6 +462,13 @@ function methods.FindFirstAncestorWhichIsA(self, class: string)
 		at = at.Parent
 	end
 	return nil
+end
+function methods.FindFirstAncestor(self, name: string)
+	local node = rawget(self, "_parent")
+	while node and node.Name ~= name do
+		node = rawget(node, "_parent")
+	end
+	return node
 end
 function methods.FindFirstAncestorOfClass(self, class: string)
 	local node = rawget(self, "_parent")
@@ -746,7 +821,27 @@ function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
 	Instance_.new("Shirt", model)
 	return model
 end
+-- Particles on a screen draw from numbers of their own, as a player's screen does in the real game: a new effect
+-- then changes no toy, charm or payout in any suite.
+local dressed = 1
+local function dressing(low: number?, high: number?): number
+	dressed = (dressed * 48271) % 2147483647
+	local share = dressed / 2147483647
+	return if low and high then low + math.floor(share * (high - low + 1)) elseif low then 1 + math.floor(share * low) else share
+end
 function methods.Emit(self, count)
+	if self.ClassName == "ParticleEmitter2D" then
+		-- what it was asked for, for suites and for the pictures of tools/ui-preview
+		local shots = rawget(self, "_shots") or {}
+		rawset(self, "_shots", shots)
+		local holder = self.Parent
+		local shot = { t = Mock.now, n = count, seed = dressing(1, 2 ^ 30), props = table.clone(rawget(self, "_props")), at = holder and holder.Position }
+		table.insert(shots, shot)
+		if Mock.onEmit2D then
+			Mock.onEmit2D(self, count, shot)
+		end
+		return
+	end
 	if Mock.onEmit then
 		Mock.onEmit(self, count)
 	end
@@ -780,6 +875,7 @@ end
 local camera = Instance_.new("Camera")
 rawget(camera, "_props").ViewportSize = roblox.Vector2.new(1280, 720)
 rawget(camera, "_props").FieldOfView = 70
+rawget(camera, "_props").Focus = roblox.CFrame.new(0, 0, -5)
 rawget(camera, "_props").WorldToViewportPoint = function(self, point)
 	local seen, view = self.CFrame:PointToObjectSpace(point), self.ViewportSize
 	local depth = -seen.Z
@@ -979,6 +1075,7 @@ service("TweenService", {
 				end
 			end,
 			Cancel = function() end,
+			Completed = signal(), -- never fires: what waits for the end of a tween uses task.delay
 		}
 	end,
 	GetValue = function(_, alpha)
@@ -988,8 +1085,23 @@ service("TweenService", {
 -- pictures arrive after this many seconds; an address in `broken` never does
 Mock.pictures = { seconds = 0.05, broken = {} :: { [string]: boolean }, order = {} :: { string } }
 service("ContentProvider", {
-	PreloadAsync = function(_, list)
+	GetAssetFetchStatus = function()
+		return Enum_.AssetFetchStatus.Success
+	end,
+	PreloadAsync = function(_, list, each)
 		for _, object in list do
+			if type(object) == "string" or object.ClassName == "Sky" then
+				local bare = type(object) == "string"
+				taskLib.wait(Mock.pictures.seconds)
+				for _, face in if bare then { "" } else { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
+					local id = if bare then object else object["Skybox" .. face]
+					if each then
+						-- Roblox answers Failure for a sky's picture that is asked for by its bare id
+						each(id, if bare or Mock.pictures.broken[id] then Enum_.AssetFetchStatus.Failure else Enum_.AssetFetchStatus.Success)
+					end
+				end
+				continue
+			end
 			if object.ClassName == "Sound" then
 				object.IsLoaded = not Mock.noSounds
 				continue
@@ -1070,7 +1182,22 @@ do
 		table.insert(Mock.sent, text)
 	end
 end
-service("StarterGui", { SetCoreGuiEnabled = function() end })
+service("StarterGui", { SetCoreGuiEnabled = function() end, GetCore = function()
+	return false
+end, GetCoreGuiEnabled = function()
+	return false
+end })
+-- Roblox's own strip along the top: its menu button ends at 64, and 58 is how tall it is
+service("GuiService", {
+	GetGuiInset = function()
+		return roblox.Vector2.new(0, 58), roblox.Vector2.zero
+	end,
+	IsTenFootInterface = function()
+		return false
+	end,
+	PreferredTransparency = 1,
+	TopbarInset = { Min = roblox.Vector2.new(64, 0), Max = roblox.Vector2.new(1280, 58), Width = 1216, Height = 58 },
+})
 service("ReplicatedFirst", { RemoveDefaultLoadingScreen = function() end })
 rawget(game, "_props").IsLoaded = function() -- on `game` alone: sounds and pictures have their own
 	return true
@@ -1170,6 +1297,12 @@ service("HttpService", {
 		return `guid-{guids}`
 	end,
 })
+-- no test reaches Roblox; tests/models.luau puts its own answer here
+service("InsertService", {
+	LoadAsset = function()
+		error("no uploaded models in a test")
+	end,
+})
 service("StarterPlayer", { CharacterWalkSpeed = 16, CharacterJumpPower = 50, CharacterJumpHeight = 7.2 })
 rawget(game, "_props").GetService = function(_, name)
 	return service(name)
@@ -1193,48 +1326,86 @@ Mock.task = taskLib
 -- scripts --------------------------------------------------------------------
 local loaded: { [any]: any } = {}
 
-local random = {
-	-- with a seed it repeats itself, as the real one does
-	new = function(seed: number?)
-		local state = if seed then (math.floor(seed) * 48271 + 11) % 2147483647 else 0
-		local function roll(): number
-			local loose = math.random() -- drawn either way, so tests that seed math.random keep their numbers
-			if not seed then
-				return loose
-			end
-			state = (state * 48271 + 1) % 2147483647
-			return state / 2147483647
-		end
-		for _ = 1, if seed then 3 else 0 do
-			state = (state * 48271 + 1) % 2147483647
-		end
-		return {
-			NextNumber = function(_, a, b)
-				return if a then a + roll() * (b - a) else roll()
-			end,
-			NextInteger = function(_, a, b)
-				local loose = math.random(a, b)
+-- `quiet` is for the winter scripts: their seeded draws leave math.random alone, so the season being on or off does
+-- not change what every other suite rolls
+local function randoms(quiet: boolean): any
+	return {
+		-- with a seed it repeats itself, as the real one does
+		new = function(seed: number?)
+			local state = if seed then (math.floor(seed) * 48271 + 11) % 2147483647 else 0
+			local function roll(): number
+				local loose = if quiet and seed then 0 else math.random() -- drawn either way, so tests that seed math.random keep their numbers
 				if not seed then
 					return loose
 				end
 				state = (state * 48271 + 1) % 2147483647
-				return math.min(b, a + math.floor(state / 2147483647 * (b - a + 1)))
-			end,
-			NextUnitVector = function()
-				return roblox.Vector3.new(math.random() - 0.5, 1, math.random() - 0.5).Unit
-			end,
-		}
+				return state / 2147483647
+			end
+			for _ = 1, if seed then 3 else 0 do
+				state = (state * 48271 + 1) % 2147483647
+			end
+			return {
+				NextNumber = function(_, a, b)
+					return if a then a + roll() * (b - a) else roll()
+				end,
+				NextInteger = function(_, a, b)
+					local loose = if quiet and seed then a else math.random(a, b)
+					if not seed then
+						return loose
+					end
+					state = (state * 48271 + 1) % 2147483647
+					return math.min(b, a + math.floor(state / 2147483647 * (b - a + 1)))
+				end,
+				NextUnitVector = function()
+					return roblox.Vector3.new(math.random() - 0.5, 1, math.random() - 0.5).Unit
+				end,
+			}
+		end,
+	}
+end
+local random, quietRandom = randoms(false), randoms(true)
+
+local run: (script: any) -> any
+
+-- Packages of other people read properties nobody set, so what they make starts with Roblox's own values
+local filled: { [string]: { [string]: any } } = {}
+local Whole_ = {
+	new = function(className: string, parent: any?)
+		local start = filled[className]
+		if not start then
+			start = {}
+			for _, class in classChain(className) do
+				for key, value in class.DefaultProperties do
+					if start[key] == nil then
+						start[key] = value
+					end
+				end
+			end
+			start.Name, start.Parent = nil, nil
+			start.TextBounds, start.AbsoluteCanvasSize = roblox.Vector2.zero, roblox.Vector2.zero
+			filled[className] = start
+		end
+		local object = Instance_.new(className)
+		local props = rawget(object, "_props")
+		for key, value in start do
+			props[key] = value
+		end
+		if parent then
+			object.Parent = parent
+		end
+		return object
 	end,
 }
 
-local function run(script: any)
+-- what a script finds as its globals
+local function around(script: any): any
 	local env: { [string]: any } = {
 		game = game,
 		workspace = workspace,
 		script = script,
 		task = taskLib,
-		Instance = Instance_,
-		Random = random,
+		Instance = if script:FindFirstAncestor("TopbarPlus") or script.Name == "TopbarPlus" then Whole_ else Instance_,
+		Random = if string.find(script.Name, "Winter") then quietRandom else random,
 		RaycastParams = {
 			new = function()
 				return { FilterDescendantsInstances = {} }
@@ -1253,6 +1424,8 @@ local function run(script: any)
 		typeof = function(v)
 			if type(v) == "table" and getmetatable(v) == meta then
 				return "Instance"
+			elseif type(v) == "table" and connections[v] then
+				return "RBXScriptConnection"
 			end
 			return typeof(v)
 		end,
@@ -1266,6 +1439,9 @@ local function run(script: any)
 			table.insert(Mock.warnings, table.concat({ ... }, " "))
 		end,
 		setmetatable = setmetatable,
+		tick = function()
+			return Mock.now
+		end,
 		os = {
 			clock = function() return Mock.now end,
 			time = function() return 1800000000 + math.floor(Mock.now) end,
@@ -1280,12 +1456,39 @@ local function run(script: any)
 	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Rect", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
 		env[name] = (roblox :: any)[name]
 	end
+	env.Enum = Enum_
+	env.NumberSequence, env.ColorSequence, env.NumberRange = Strict.NumberSequence, Strict.ColorSequence, Strict.NumberRange
+	env.Content = Content_
+	if script.Name == "ScreenLook" then
+		env.math = setmetatable({ random = dressing }, { __index = math })
+	end
+	return env
+end
+Mock.around = around
+
+function run(script: any): any
+	local env = around(script)
 	local source = sources[script]
 	assert(source, "no source for " .. script.Name)
+	if script.Name == "Attribute" then
+		return {} -- TopbarPlus naming its maker in the console
+	end
 	if source:sub(1, 1) == "{" then
 		return serde.decode("json", source)
 	end
-	return luau.load(source, { debugName = script.Name, environment = env, injectGlobals = true, codegenEnabled = true })()
+	local module = luau.load(source, { debugName = script.Name, environment = env, injectGlobals = true, codegenEnabled = true })()
+	if script.Name == "Janitor" then
+		-- it adds its lower case names while walking the same table, and here that walk misses some
+		for name, value in table.clone(module.__index) do
+			if type(name) == "string" then
+				module.__index[string.lower(string.sub(name, 1, 1)) .. string.sub(name, 2)] = value
+			end
+		end
+	end
+	if script.Name == "VERSION" then
+		module.latestVersion = module.appVersion -- it asks Roblox otherwise
+	end
+	return module
 end
 Mock.run = run
 -- the same copy of a module the game's own scripts get from require, for tests that change one
@@ -1315,7 +1518,9 @@ local function addFolder(parent: any, directory: string)
 	for _, file in fs.readDir(directory) do
 		local path = directory .. "/" .. file
 		if fs.isDir(path) then
-			addFolder(add(parent, "Folder", file), path)
+			-- a folder with an init is a module holding the rest, as Rojo makes it
+			local whole = fs.isFile(path .. "/init.luau")
+			addFolder(add(parent, if whole then "ModuleScript" else "Folder", file, if whole then path .. "/init.luau" else nil), path)
 		elseif file:match("^init%.") == nil then
 			add(parent, "ModuleScript", (file:gsub("%.luau$", ""):gsub("%.json$", "")), path)
 		end
@@ -1377,6 +1582,14 @@ function Mock.step(seconds: number, frame: number?)
 		services.RunService.RenderStepped:Fire(dt)
 		assert(#Mock.errors == 0, Mock.errors[1])
 	end
+end
+
+-- where a BillboardGui is drawn from. As Studio does it (seen 2026-12-26), StudsOffsetWorldSpace goes along
+-- the adornee's own axes, despite its name: on a part lying on its side, "up" goes sideways
+function Mock.billboardAnchor(gui: any): any
+	local on = gui.Adornee or gui.Parent
+	local at = if on.ClassName == "Attachment" then on.WorldCFrame else on.CFrame
+	return at.Position + at:VectorToWorldSpace(gui.StudsOffsetWorldSpace)
 end
 
 return Mock

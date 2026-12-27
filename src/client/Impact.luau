@@ -265,7 +265,7 @@ local function stepNumber(number: Number, now: number, dt: number)
 		if from and seen.X > from - half and seen.X < to + half then
 			up = math.max(up, seen.Y + number.tall * 1.1 + EDGE - top)
 		end
-		-- and out from under the SMASHED banner, which comes up with a toy's last hit
+		-- and out from under a marquee, such as FRENZY!
 		local left, right, bottom = Popups.bannerSpot()
 		local over = if left and seen.X > left - half and seen.X < right + half
 			then up - (seen.Y - bottom - number.tall * (if number.extra.Visible then 1.3 else 0.8) - EDGE) else 0

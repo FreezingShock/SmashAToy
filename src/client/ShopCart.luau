@@ -157,7 +157,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 		local left = edge + wide + (if compact then 8 else 14)
 		local priceWidth = if compact then 64 else 110
 		local size = if compact then 32 else 46
-		local room = listWidth - left - priceWidth - size - (if compact then 22 else 36)
+		local room = listWidth - left - priceWidth - size - (if compact then 26 else 42)
 		DealCard.title(item, { Position = UDim2.fromOffset(left, if compact then 4 else 7), Size = UDim2.fromOffset(room, if compact then 21 else 33), Parent = panel.root },
 			if compact then 20 else 32)
 		local note = DealCard.line(item, contents)
@@ -171,7 +171,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 		Ui.text({ Name = "Note", Position = UDim2.fromOffset(left, if compact then 24 else 38), Size = UDim2.fromOffset(room, if compact then 28 else 40),
 			TextSize = if compact then 13 else 17, RichText = true, TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top, Text = note, ZIndex = 3, Parent = panel.root })
-		local price = Ui.text({ Position = UDim2.new(1, -size - priceWidth - (if compact then 16 else 24), 0, 0), Size = UDim2.new(0, priceWidth, 1, if compact then -5 else -8),
+		local price = Ui.text({ Position = UDim2.new(1, -size - priceWidth - (if compact then 20 else 30), 0, 0), Size = UDim2.new(0, priceWidth, 1, if compact then -5 else -8),
 			FontFace = Theme.Fonts.value, TextSize = if compact then 19 else 30, TextColor3 = C.green, TextXAlignment = Enum.TextXAlignment.Right,
 			Text = DealCard.robux(Prices.of(item)), ZIndex = 3, Parent = panel.root })
 		Theme.outline(price)
@@ -180,7 +180,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 			-- both prices as one block in the middle of the row
 			local small = if compact then 13 else 18
 			price.Position -= UDim2.fromOffset(0, small // 2)
-			Struck.text({ Name = "Before", Position = UDim2.new(1, -size - priceWidth - (if compact then 16 else 24), 0.5, if compact then 4 else 8), Size = UDim2.fromOffset(priceWidth, small + 3),
+			Struck.text({ Name = "Before", Position = UDim2.new(1, -size - priceWidth - (if compact then 20 else 30), 0.5, if compact then 4 else 8), Size = UDim2.fromOffset(priceWidth, small + 3),
 				FontFace = Theme.Fonts.value, TextSize = small, RichText = true, TextXAlignment = Enum.TextXAlignment.Right, Text = struck, ZIndex = 3, Parent = panel.root })
 		end
 		local x = Ui.button({ parent = panel.root, face = if paying then "grey" else "red", text = "X", glow = false, size = UDim2.fromOffset(size, size),
@@ -208,7 +208,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 		showWithout(if full > sum then full else 0)
 		pay.setFace(if #items > 0 and not paying then "lime" else "grey")
 		pay.label.Text = if paying then "PAYING..." else "CHECK OUT"
-		local inside = Store.cart(items, view.tools, view.store.purchases, view.store.scale)
+		local inside = Store.cart(items, view.tools, view.store.purchases, view.store.tier)
 		local signs = { tostring(paying), tostring(sum), tostring(full) }
 		for i, item in items do
 			table.insert(signs, item.id .. (at[item.id] or "") .. DealCard.line(item, inside[i].contents))

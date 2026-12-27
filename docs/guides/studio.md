@@ -44,7 +44,7 @@ return Kit.run({ { "preset", "late" }, { "toy", { trait = "galaxy", size = "colo
 return Kit.run({ { "autosmash", { tool = "nuke", seconds = 20 } }, { "wait", 20 }, { "report" } })
 -- Server: the money loop, played through
 return Kit.run({ { "preset", "fresh" }, { "advance", { toys = 20 } } })
--- Client: every window timed; or hold a camera, hide the HUD, then screen_capture
+-- Client (the server has no "windows"): every window timed; or hold a camera, hide the HUD, then screen_capture
 return Kit.run({ { "windows" } })
 return Kit.run({ { "hud", false }, { "shot", { view = "claw", cut = 20 } } })
 return Kit.run({ { "open", { name = "upgrades", tab = "weapons" } }, { "where", "upgrade" } })
@@ -92,6 +92,8 @@ A Studio Play can "buy" finished items that have no id yet, and shows passes tha
 ## Map preview
 
 The map is built by code, so the edit view is empty without the preview plugin. Install it once: copy `tools/studio-preview/MapPreview.lua` into `%LOCALAPPDATA%\Roblox\Plugins` and restart Studio. Copy it again when it changes. It rebuilds two seconds after a synced change, is never saved or copied into Play, and the "Map preview" toolbar button hides it.
+
+The day and night sky in the edit view is a second plugin: `rojo build tools/studio-preview/sky.project.json --plugin SkyPreview.rbxm`, then Plugins > Day sky. Pick a time, drag the slider or run the whole day; closing the window takes it away. It leaves Lighting alone, so walls keep the edit view's light. A place without the sky's code uses the copies in the plugin, but its glass roof still hides the sky from inside.
 
 ## See every model
 

@@ -1,0 +1,28 @@
+{
+ "id": "nobody-stopped-me",
+ "title": "Nobody stopped me",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "nobody | *stopped* me"
+ },
+ "captions": {
+  "tiktok": "Somebody take the button away from me ☢️ One more, or am I done? Game: Smash a Toy on Roblox #roblox #robloxgames #explosion #satisfying #smashatoy",
+  "instagram": "The first one was an accident. The second one was not ☢️\n\nOne more, or take my button away?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #oddlysatisfying #boom #indiegame",
+  "youtube": {
+   "title": "I Dropped One Nuke and Nobody Stopped Me (Roblox)",
+   "description": "The sushi did nothing wrong. Should somebody stop me?\nPlay Smash a Toy free on Roblox.\n#roblox #explosion #satisfying"
+  }
+ },
+ "cuts": [
+  {"take": "S7_1223-173813_S7-1", "from": "start+3.0", "len": 2.0, "say": "i dropped one nuke, dear. nobody *stopped* me."},
+  {"take": "S7_1226-174921_S7-1", "from": "start+2.4", "len": 1.0, "say": "so i did it again. *bigger.*"},
+  {"take": "S7_1226-174921_S7-1", "from": "start+3.7", "len": 1.4, "more": true},
+  {"take": "S6_1223-005914_S6-1", "from": "start+3.2", "len": 2.0, "say": "then from down *here,* so you could feel it."},
+  {"take": "S7_1223-003239_S7-1", "from": "start+0.8", "len": 1.2, "zoom": 1.8, "x": 0.5, "y": 0.52, "say": "then i did it to a piece of *sushi.* he'd done nothing wrong."},
+  {"take": "S7_1223-003239_S7-1", "from": "start+3.2", "len": 1.3, "zoom": 1.7, "x": 0.36, "y": 0.44, "more": true},
+  {"take": "S6_1223-005914_S6-1", "from": "start+0.2", "len": 2.0, "zoom": 1.8, "x": 0.5, "y": 0.22, "say": "that hole in the roof? that's a *skylight.*"},
+  {"take": "S7_1223-005914_S7-1", "from": "start+3.2", "len": 2.4, "hold": 0.6, "say": "should somebody *stop* me, or should i do one *more?*"}
+ ]
+}

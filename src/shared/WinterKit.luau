@@ -151,6 +151,51 @@ function Kit.field(out: { Piece }, frame: CFrame, nx: number, nz: number, cell: 
 	end
 end
 
+-- How high snow may lie in the cell round a point without reaching into any of `things`: the lowest underside over
+-- that cell, 0 where something stands on the floor, math.huge where it is free.
+export type Thing = { at: CFrame, size: Vector3 }
+function Kit.headroom(things: { Thing }, cell: number): (x: number, z: number) -> number
+	local SQUARE = 4
+	local squares: { [number]: { any } } = {}
+	local half = cell / 2 - 0.01
+	for _, thing in things do
+		local r, u, l, size = thing.at.RightVector, thing.at.UpVector, thing.at.LookVector, thing.size / 2
+		local p = thing.at.Position
+		local wide = math.abs(r.X) * size.X + math.abs(u.X) * size.Y + math.abs(l.X) * size.Z
+		local tall = math.abs(r.Y) * size.X + math.abs(u.Y) * size.Y + math.abs(l.Y) * size.Z
+		local deep = math.abs(r.Z) * size.X + math.abs(u.Z) * size.Y + math.abs(l.Z) * size.Z
+		local low = p.Y - tall
+		if low > 4 or p.Y + tall < 0.02 then
+			continue -- above any snow, or part of the floor
+		end
+		local entry = { x = p.X, z = p.Z, wide = wide, deep = deep, low = math.max(0, low), turned = nil :: any }
+		if math.abs(u.Y) > 0.999 and math.abs(r.X) > 0.02 and math.abs(r.Z) > 0.02 then
+			entry.turned = { r.X, r.Z, l.X, l.Z, size.X, size.Z } -- upright but turned: its own sides count too
+		end
+		for i = math.floor((p.X - wide - cell) / SQUARE), math.floor((p.X + wide + cell) / SQUARE) do
+			for j = math.floor((p.Z - deep - cell) / SQUARE), math.floor((p.Z + deep + cell) / SQUARE) do
+				local key = i * 10000 + j
+				squares[key] = squares[key] or {}
+				table.insert(squares[key], entry)
+			end
+		end
+	end
+	return function(x: number, z: number): number
+		local least = math.huge
+		for _, e in squares[math.floor(x / SQUARE) * 10000 + math.floor(z / SQUARE)] or {} do
+			if e.low < least and math.abs(x - e.x) < e.wide + half and math.abs(z - e.z) < e.deep + half then
+				local t = e.turned
+				local dx, dz = x - e.x, z - e.z
+				if not t or (math.abs(dx * t[1] + dz * t[2]) < t[5] + half * (math.abs(t[1]) + math.abs(t[2]))
+					and math.abs(dx * t[3] + dz * t[4]) < t[6] + half * (math.abs(t[3]) + math.abs(t[4]))) then
+					least = e.low
+				end
+			end
+		end
+		return least
+	end
+end
+
 -- A cap of snow on something `sx` by `sz`; `top` is the middle of its top face. It bulges past the edges, hangs
 -- over the front and back in uneven lips, and is heaped up in rounded voxel mounds.
 function Kit.snowCap(out: { Piece }, top: CFrame, sx: number, sz: number, opts_: Opts?)
@@ -271,7 +316,7 @@ function Kit.icicles(out: { Piece }, a: Vector3, b: Vector3, opts_: Opts?)
 		side = -side
 		local spot = line * at(side * dice:NextNumber(0.02, 0.12), 0, -s) * CFrame.Angles(0, dice:NextNumber(-0.5, 0.5), 0)
 		local y = 0
-		local blocks = if full > 1.5 and not opts.plain then { { 0.3, 1 }, { 0.36, 0.62 }, { 0.34, 0.3 } } else { { 0.58, 1 }, { 0.42, 0.5 } }
+		local blocks = if full > 1.5 and not opts.plain then { { 0.3, 1 }, { 0.36, 0.62 }, { 0.34, 0.3 } } elseif full < 0.95 and opts.plain then { { 1, 0.75 } } else { { 0.58, 1 }, { 0.42, 0.5 } }
 		for i, share in blocks do
 			local tall, w = full * share[1], wide * share[2]
 			local last = i == #blocks

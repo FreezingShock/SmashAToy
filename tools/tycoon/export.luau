@@ -41,9 +41,9 @@ local stand = plot.model.Bay:FindFirstChild("RebirthStand")
 -- the order is the order they are looked for: a part goes to the first thing that holds it
 local THINGS = {
 	{ "rebirth", { stand } }, { "pad", { model.Bay } }, { "sell", { model.Sell } },
-	{ "claw", { model.ClawMachine, model.TicketStand, model.MachineSign } },
-	{ "drop", { model.DropMachine, model.CapsuleStand } },
-	{ "cannon", { model.CannonMachine, model:FindFirstChild("FuseStand") } },
+	{ "claw", { model.ClawMachine, model.ClawStand, model.MachineSign } },
+	{ "drop", { model.DropMachine, model.DropStand } },
+	{ "cannon", { model.CannonMachine, model:FindFirstChild("CannonStand") } },
 	{ "chute", { model.WorkerChute, model.WallSigns:FindFirstChild("workers") } },
 	{ "zone1", { model.Stations:FindFirstChild("Station1") } }, { "zone2", { model.Stations:FindFirstChild("Station2") } },
 	{ "zone3", { model.Stations:FindFirstChild("Station3") } }, { "zone4", { model.Stations:FindFirstChild("Station4") } },

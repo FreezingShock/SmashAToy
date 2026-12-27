@@ -6,6 +6,8 @@ local Mock = require("./mock")
 
 local check = Arcade.check
 
+-- the server makes this, and some message modules reach for it as they load
+Mock.Instance.new("RemoteEvent", Mock.game:GetService("ReplicatedStorage")).Name = "ToServer"
 local handled: { [string]: boolean } = {}
 for _, module in Arcade.client:FindFirstChild("Messages"):GetChildren() do
 	for kind in Mock.require(module) do
@@ -17,10 +19,14 @@ end
 local VARIABLE: { [string]: { string } } = {
 	["Loose.luau send(viewer, kind"] = {}, -- tell(player, pile, "...")
 	["Teleport.luau send(player, kind"] = {}, -- tell("...")
-	["Features/Smash.luau send(player, kind, payload"] = {}, -- tellNearby(session, "...")
+	["Coop.luau send(player, kind, payload"] = {}, -- tellNearby(session, "...")
+	["Coop.luau send(session.player, kind"] = {}, -- Team.tell(session, "...")
+	["Coop.luau tell(session, kind"] = {},
+	["Checkout.luau tell(session, asking"] = {}, -- not a message: it shows the news that waited
 	["WorkerFight.luau send(player, kind, payload"] = { "workerSwing", "workerLaunch", "workerHit" },
 	["Features/Talk.luau send(player, kind)"] = {}, -- screen("...")
 	["Features/Rebirth.luau send(other, kind"] = {}, -- tellOthers(player, "...")
+	["Doors.luau send(player, if offer.kind"] = { "openBags", "openTools" },
 	["Doors.luau send(player, message"] = { "openBags", "openTools" },
 }
 
@@ -30,7 +36,9 @@ local function scan(folder: string, under: string)
 	for _, name in fs.readDir(folder) do
 		local path, short = `{folder}/{name}`, under .. name
 		if fs.isDir(path) then
-			scan(path, short .. "/")
+			if name ~= "OwnerKit" then -- the owner's panel has a line of its own
+				scan(path, short .. "/")
+			end
 			continue
 		end
 		for line in string.gmatch(fs.readFile(path), "[^\n]+") do
@@ -54,7 +62,7 @@ local function scan(folder: string, under: string)
 				end
 				local found = false
 				for key, kinds in VARIABLE do
-					local file, start = string.match(key, "^(%S+) send(.*)$")
+					local file, start = string.match(key, "^(%S+) %l+(%(.*)$")
 					if file == short and string.sub(args, 1, #start) == start then
 						found, seen[key] = true, true
 						for _, one in kinds do

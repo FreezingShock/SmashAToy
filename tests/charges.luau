@@ -17,9 +17,9 @@ do
 		Rules.give(data, content)
 	end
 	Rules.give(data, { charge = "nuke", count = 3 })
-	check(data.charges.nuke == 6 and data.charges.frenzy == 1, "charges add up")
+	check(data.charges.nuke == 8 and data.charges.frenzy == 1, "charges add up")
 	local again = Rules.sanitize(data, Economy)
-	check(again.charges.nuke == 6 and again.charges.frenzy == 1, "and survive a save")
+	check(again.charges.nuke == 8 and again.charges.frenzy == 1, "and survive a save")
 	again = Rules.sanitize({ charges = { nuke = -2, frenzy = "x", confetti = 2.7, later = 1 } }, Economy)
 	check(not again.charges.nuke and not again.charges.frenzy and again.charges.confetti == 2 and again.charges.later == 1, "broken ones are dropped, unknown ones kept")
 	check(next(Rules.sanitize({ coins = 5 }, Economy).charges) == nil, "a save from before has none")

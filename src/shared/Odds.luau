@@ -66,7 +66,7 @@ end
 
 -- `luck` is what this player has right now: Roblox wants the true chance on show, not the usual one
 function Odds.traits(luck: number?): { Line }
-	return extras(Traits.List, "No trait", luck or 1)
+	return extras(Traits.live(), "No trait", luck or 1)
 end
 
 function Odds.sizes(luck: number?): { Line }
@@ -78,10 +78,10 @@ local function faceLine(id: string, chance: number): Line
 	return { id = id, name = roll.name, percent = chance * 100, oneIn = math.floor(10 / chance + 0.5) / 10, value = nil, color = roll.color }
 end
 
--- each face one die of a set can show, with its chance
-function Odds.cards(set: Drift.Set): { Line }
+-- each face one die of a set can show at a machine ("claw", "drop" or "cannon"), with its chance
+function Odds.cards(set: Drift.Set, machine: string?): { Line }
 	local out = {}
-	for i, one in Drift.chances(Economy, set) do
+	for i, one in Drift.chances(Economy, set, machine) do
 		out[i] = faceLine(one.id, one.chance)
 	end
 	return out
@@ -105,32 +105,28 @@ function Odds.rollTraits(set: Drift.Set, id: string): { Line }
 	return out
 end
 
--- Toy Drop: each of its cards, and the trait of a toy in a star cup, which always has one
-function Odds.dropCards(): { Line }
-	local out = {}
-	for _, card in Economy.Drop.deck do
-		table.insert(out, { name = card.name, percent = card.chance * 100, color = if card.id == "gold" then { 255, 217, 46 } else nil })
-	end
-	return out
-end
-
 -- every trait, for a toy that has one `share` of the time
-local function traitLines(share: number): { Line }
+local function traitLines(chanceOf: (Traits.Trait) -> number): { Line }
 	local out = {}
-	for _, trait in Traits.List do
-		local chance = Drop.starChance(trait) * share
-		table.insert(out, { id = trait.id, name = trait.name, percent = chance * 100, oneIn = math.floor(1 / chance * 10 + 0.5) / 10, value = trait.value, color = trait.color })
+	for _, trait in Traits.live() do
+		local chance = chanceOf(trait)
+		if chance > 0 then
+			table.insert(out, { id = trait.id, name = trait.name, percent = chance * 100, oneIn = math.floor(1 / chance * 10 + 0.5) / 10, value = trait.value, color = trait.color })
+		end
 	end
 	return out
 end
 
+-- of a toy that always has one: in a star cup, or when the stars give every toy a trait
 function Odds.starTraits(): { Line }
-	return traitLines(1)
+	return traitLines(Drop.starChance)
 end
 
 -- the Toy Cannon: the trait of a toy in one of its rows
 function Odds.rowTraits(row: number, luck: number?): { Line }
-	return traitLines(Cannon.traitChance(Economy, row, luck))
+	return traitLines(function(trait)
+		return Cannon.chanceOf(Economy, row, trait, luck)
+	end)
 end
 
 -- As short as Roblox allows: four decimal places past the first digit that is not zero.

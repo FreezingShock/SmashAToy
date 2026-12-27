@@ -45,7 +45,7 @@ local C = Theme.Colors
 
 local Upgrades = {}
 
-type Row = { name: string, now: string, next: string? }
+type Row = { name: string, now: string, next: string?, same: boolean? }
 type Press = { label: string, face: string, icon: string?, act: () -> () }
 export type Entry = {
 	id: string,
@@ -64,7 +64,7 @@ export type Entry = {
 	style: string, -- how its cubes move (Shared/MorphStyles)
 	parts: () -> any, -- as it stands on the podium: UpgradeShow.Parts, or an ArcadeView.Picture
 	main: Press,
-	bulk: { price: number, what: string, act: () -> () }?, -- every level up to the next tier
+	bulk: { price: number, what: string, face: string?, act: () -> () }?, -- every level up to the next tier, or MAX on the weapon in hand
 	extra: Press?,
 	stages: boolean?, -- a part of the Arcade: `level` runs over its five stages (shared/ArcadeStages) instead of the six tiers
 	-- something without levels, such as a Keeper or a kind of dice, which says this instead. `toy`: its tile
@@ -104,12 +104,25 @@ local function seconds(value: number): string
 	return (string.format("%.2f", value):gsub("0$", ""):gsub("%.0$", "")) .. "s"
 end
 
--- a value now and after the next level; no `next` when it stays the same
 -- the rows whose number gets a picture
 local ROW_KINDS = { ["Each smash pays"] = "coins", Damage = "damage", ["Per second"] = "damage", Holds = "bag" }
 
+-- a value now and after the next level; no `next` when it stays the same, and `same` says it could have
 local function row(name: string, now: string, following: string?): Row
-	return { name = name, now = now, next = if following ~= now then following else nil }
+	return { name = name, now = now, next = if following ~= now then following else nil, same = following == now }
+end
+
+-- The rows the window shows: what the next level changes, and what is only ever told (a perk, the next bag).
+-- With nothing to change (maxed, or not yours yet) it is every row, as the thing's description.
+local function shownRows(entry: Entry): { Row }
+	local out, changes = {}, false
+	for _, info in entry.rows do
+		changes = changes or info.next ~= nil
+		if not info.same then
+			table.insert(out, info)
+		end
+	end
+	return if changes then out else entry.rows
 end
 
 -- what everything that climbs levels has in common: the big button and the one for a whole tier
@@ -141,6 +154,22 @@ local function climbing(state: any, actions: Panels.Actions, step: Rules.Step, m
 		end }
 	end
 	return main, bulk, price
+end
+
+-- MAX, yellow as in the walk-in shops: every level the coins cover, and the next one's price while they cover none
+local function reaching(state: any, actions: Panels.Actions, step: Rules.Step, message: string, id: string): any
+	local count, total = Rules.reach(state.coins, step, "all")
+	if not total then
+		return nil -- fully upgraded
+	end
+	local ready = state.coins >= total
+	return { price = total, what = if ready then `MAX + {count} LEVEL{if count == 1 then "" else "S"}` else "MAX", face = "yellow", act = function()
+		if state.coins >= total then
+			actions.send(message, { id = id, all = true })
+		else
+			actions.warn("You still need", { kind = "broke", amount = math.ceil(total - state.coins) })
+		end
+	end }
 end
 
 local function buying(state: any, actions: Panels.Actions, price: number, label: string, act: () -> ()): Press
@@ -182,11 +211,15 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 			table.insert(rows, row("Per second", speed(level), speed(after)))
 			table.insert(rows, row("Double hits", percent(double), percent(doubleAfter)))
 		end
-		table.insert(rows, row("Speed", seconds(tool.interval) .. " a hit"))
+		table.insert(rows, row("Speed", seconds(tool.interval) .. " a hit", seconds(tool.interval) .. " a hit"))
 
 		local main, bulk, price
 		if mine then
-			main, bulk, price = climbing(state, actions, Rules.weaponStep(state, Economy, tool.id), "upgradeTool", tool.id)
+			local step = Rules.weaponStep(state, Economy, tool.id)
+			main, bulk, price = climbing(state, actions, step, "upgradeTool", tool.id)
+			if actions.held() == tool.id then
+				bulk = reaching(state, actions, step, "upgradeTool", tool.id)
+			end
 		else
 			price = tool.cost
 			main = buying(state, actions, tool.cost, "BUY WEAPON", function()
@@ -227,12 +260,6 @@ end
 
 -- the lines beside each gear upgrade at a level; names and icons are in Shared/GearInfo
 local GEAR_ROWS: { [string]: (number, any) -> { { string } } } = {
-	claw = function(at, state)
-		local set = Rules.diceSet(state, Economy)
-		set.polish = at / #Economy.Upgrades.claw.cost
-		local bad, _, rare = diceShares(set)
-		return { { "Bad rolls", percent(bad) }, { "Rare roll a play", percent(rare) }, { "Dead center", times(Economy.Upgrades.claw.reach[at + 1]) } }
-	end,
 	bag = function(at, state)
 		local bag = Bags.List[at + 1]
 		return { { "Holds", Ui.number(Rules.lifted(state, "bag", bag.capacity)) .. " parts" }, { "Reach", bag.reach .. " studs" } }
@@ -250,6 +277,13 @@ local GEAR_ROWS: { [string]: (number, any) -> { { string } } } = {
 		return { { "Frenzy", seconds(Rules.lifted(state, "frenzy", Economy.Upgrades.frenzy.seconds[at + 1])) } }
 	end,
 }
+
+-- what the next kind of dice, or one more die, changes: for the card at the dice stand
+function Upgrades.diceRows(now: Drift.Set, after: Drift.Set): { Row }
+	local bad, _, rare = diceShares(now)
+	local badAfter, _, rareAfter = diceShares(after)
+	return { row("Bad rolls", percent(bad), percent(badAfter)), row("Rare roll a play", percent(rare), percent(rareAfter)) }
+end
 
 -- the same lines for the card at a gear stand: what it gives now, and after the next level
 function Upgrades.gearRows(id: string, level: number, state: any): { Row }
@@ -361,7 +395,7 @@ local function diceEntries(state: any, actions: Panels.Actions): { Entry }
 	local out = {}
 	local missing = not Builds.has(state, "claw")
 	local build: Press = { label = "BUILD THE CLAW", face = "grey", icon = "lock", act = nothing }
-	local mine = Rules.diceSet(state, Economy)
+	local mine = Rules.diceSet(state)
 	local function rows(after: Drift.Set): { Row }
 		local bad, good, rare, divine = diceShares(mine)
 		local badAfter, goodAfter, rareAfter, divineAfter = diceShares(after)
@@ -376,7 +410,7 @@ local function diceEntries(state: any, actions: Panels.Actions): { Entry }
 	list[1] = row("Dice a play", tostring(mine.count), tostring(more.count)) -- a die's own faces stay the same
 	table.remove(list, 2)
 	table.insert(out, {
-		id = "count", name = `{mine.count} Dice`, about = "Every die gets its own roll. More dice, more rare rolls", icon = "luck", owned = true, level = mine.count, max = most,
+		id = "count", name = `{mine.count} Dice`, about = "They roll at the claw, Toy Drop and the Toy Cannon, for you and your workers", icon = "luck", owned = true, level = mine.count, max = most,
 		price = if missing then nil else price, locked = missing, rows = list, perk = "", arrive = `{mine.count} Dice`, look = `count{mine.count}{mine.worn}`, style = "claw",
 		parts = function()
 			return UpgradeShow.fit(UpgradeShow.fromSpecs(DiceModels.heap(DiceKinds.get(mine.worn).id, mine.count)))
@@ -563,7 +597,7 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 		local tier = tierOf(now, now.level)
 		local can = now.price ~= nil and not now.locked and coins >= now.price
 		local key = `{tier}{on}{now.owned}{can}`
-		setTag(if keeper and now.owned then keeper.tag elseif now.owned and not now.locked then (if now.level >= now.max then "MAX" elseif now.stages then `STAGE {now.level + 1}` else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0),
+		setTag(if keeper and now.owned then keeper.tag elseif now.owned and not now.locked then (if now.level >= now.max then "MAX" elseif now.stages then `STAGE {now.level + 1}` else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.short(now.price or 0),
 			if now.owned or now.locked then "" else "coins")
 		if key == shown then
 			return
@@ -674,11 +708,12 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		current.main.act()
 	end)
 	act.root.Name = "Act"
-	-- how far off the price is, just over the buttons
-	local waitHeight = if compact then 14 else 22
-	local wait = Ui.text({ Name = "Wait", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, pad, 1, -floor - middle - big - between - 2),
-		Size = UDim2.new(1, -pad * 2, 0, waitHeight), FontFace = Theme.Fonts.body, TextSize = if compact then 10 else 15, TextColor3 = C.muted,
-		TextWrapped = false, Text = "", Parent = parent })
+	-- how far off the price is, just over the buttons: the bar of the card at a stand
+	local waitHeight = if compact then 16 else 22
+	local wait, fill = Ui.bar(parent, UDim2.new(0, pad, 1, -floor - middle - big - between - 3 - waitHeight), UDim2.new(1, -pad * 2, 0, waitHeight), "yellow")
+	wait.Name = "Saving"
+	local togo = Ui.text({ Name = "ToGo", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value, TextSize = if compact then 13 else 18,
+		TextColor3 = C.text, TextStrokeTransparency = 0.15, Text = "", ZIndex = 5, Parent = wait })
 
 	local ahead, paintAhead = StatRow.frame({ Name = "NextTier", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, pad, 1, -floor - middle - big - between - 28),
 		Size = UDim2.new(1, -pad * 2, 0, 50), Visible = not compact, Parent = parent }, C.edge, 2)
@@ -686,8 +721,9 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		RichText = true, TextColor3 = C.text, Text = "", TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2, Parent = ahead })
 
 	local punched = { punch = function()
+		local shown = shownRows(current)
 		for i, one in rows do
-			if one.root.Visible and current.rows[i].next or i == 1 then
+			if one.root.Visible and shown[i].next or i == 1 then
 				Anim.punch(one.root, 1.08)
 			end
 		end
@@ -698,9 +734,10 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		current = entry
 		ahead.Visible = not compact and not entry.keeper
 		about.Text = Rich.marks(entry.about, C.green)
-		about.Visible = not compact or #entry.rows < 5 -- a phone has room for five rows or the line, not both
+		about.Visible = not compact -- a phone has no room for a sentence over its numbers
+		local shown = shownRows(entry)
 		for i, one in rows do
-			local info = entry.rows[i]
+			local info = shown[i]
 			one.root.Visible = info ~= nil
 			one.root.Position = UDim2.fromOffset(pad, (if about.Visible then rowY else 8) + (i - 1) * (rowHeight + gap))
 			if info then
@@ -723,23 +760,20 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		paintAhead(tierColor(if entry.owned then math.min(tier + 1, Tiers.Top) else tier))
 		act.label.Text = entry.main.label
 		act.setFace(entry.main.face)
-		if entry.main.icon then
-			act.setIcon(entry.main.icon)
-		end
+		act.setIcon(if entry.price then nil else entry.main.icon)
 		local affordable = entry.price ~= nil and not entry.locked and state.coins >= entry.price
 		act.price(entry.price, affordable)
-		wait.Text = ""
-		if entry.price and not entry.locked then
-			local minutes = entry.price / Economy.Income[state.tier]
-			local time = if minutes < 0.75 then "under a minute" elseif minutes > 59 then "over an hour" else `{math.floor(minutes + 0.5)} min`
-			wait.Text = if affordable then "" else `Need {Ui.number(entry.price - state.coins)} more: {time} of play`
+		wait.Visible = entry.price ~= nil and not entry.locked and not affordable
+		if wait.Visible then
+			fill(state.coins / entry.price)
+			togo.Text = `NEED {Ui.short(math.ceil(entry.price - state.coins))} MORE`
 		end
 		bulk.root.Visible = entry.bulk ~= nil
 		if entry.bulk then
 			local can = state.coins >= entry.bulk.price
 			bulk.label.Text = entry.bulk.what
 			bulk.price(entry.bulk.price, can)
-			bulk.setFace(if can then "lime" else "grey")
+			bulk.setFace(if can then entry.bulk.face or "lime" else "grey")
 		end
 		extra.root.Visible = entry.extra ~= nil
 		if entry.extra then

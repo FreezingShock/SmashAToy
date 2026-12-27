@@ -26,6 +26,7 @@ return {
 	dropRolls = DropGame.onRolls,
 	cannonToys = CannonGame.setToys,
 	cannonAim = CannonGame.start,
+	cannonRolls = CannonGame.onRolls,
 	rideFloor = ChuteGame.onFloor,
 	rideDone = ChuteGame.onDone,
 	clawUpgrade = ClawUpgrade.start,

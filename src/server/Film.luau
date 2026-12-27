@@ -19,6 +19,7 @@ local Rules = require(Shared.Rules)
 local Tools = require(Shared.Tools)
 
 local Server = script.Parent
+local BuildPads = require(Server.BuildPads)
 local Sessions = require(Server.Sessions)
 
 local Film = {}
@@ -90,6 +91,7 @@ local lastState: { [any]: string } = setmetatable({} :: any, { __mode = "k" })
 
 local function prepare(kit: Kit, id: string, shot: FilmShots.Shot)
 	local s = kit.session()
+	s.filming = true -- nothing sells by itself before the shot does
 	local state = FilmShots.States[shot.state]
 	if s.below then
 		kit.press(s, "surface") -- the shot before this one was a rebirth
@@ -126,7 +128,7 @@ local function prepare(kit: Kit, id: string, shot: FilmShots.Shot)
 	end
 	if shot.prize then
 		local prize = assert(won[shot.prize], `film {shot.prize} first: {id} smashes the toy it wins`)
-		kit.act("toy", { id = prize.id, trait = prize.trait, size = prize.size })
+		kit.act("toy", { id = prize.id, trait = prize.trait, size = prize.size, smashed = shot.smashed })
 	elseif shot.toy then
 		kit.act("toy", shot.toy)
 	end
@@ -161,11 +163,20 @@ local act: { [string]: (Kit, any, any) -> () } = {
 			end
 		end
 	end,
+	-- things of the Arcade build themselves, bought as if the player stood on their buttons
+	build = function(_, s, ids)
+		for _, id in ids do
+			assert(BuildPads.buy(s, id), `{id} cannot be built yet`)
+		end
+	end,
 	sell = function(kit)
 		kit.act("sell")
 	end,
 	toy = function(kit, _, info)
 		kit.act("toy", info)
+	end,
+	set = function(kit, _, fields)
+		kit.act("set", fields)
 	end,
 	smash = function(kit, _, share)
 		kit.act("smash", share)
@@ -223,11 +234,8 @@ local function film(kit: Kit, id: string, number: number)
 	show(s.player, { op = "leave" })
 	if shot.anchor == "claw" and found then
 		local view, info = s.pad, s.padInfo
-		local kept = s.data.stash[1] -- with the Toy Line built it is still on the rail
-		won[id] = if view and info then { id = view.toy.id, trait = info.trait, size = info.size }
-			elseif kept then { id = kept.id, trait = kept.trait, size = kept.size }
-			else nil
-		say(`prize shot={id} toy={if won[id] then won[id].id else "none"}`)
+		won[id] = if view and info then { id = view.toy.id, trait = info.trait, size = info.size } else nil
+		say(`prize shot={id} toy={if view then view.toy.id else "none"}`)
 	end
 	if shot.untilMark and not found and not me.stopped then
 		say(`drop take={take} why=never reached "{shot.untilMark}"`)
@@ -263,6 +271,9 @@ local function direct(kit: Kit, ids: { string }, takes: number, from: number)
 	end
 	for _, player in Players:GetPlayers() do
 		show(player, { op = "leave" })
+		if Sessions.all[player] then
+			Sessions.all[player].filming = nil
+		end
 	end
 	say(`done takes={me.done}{if #me.failed > 0 then ` failed={table.concat(me.failed, ",")}` else ""}`)
 	if run == me then

@@ -3,7 +3,6 @@
 -- list of things (UPGRADES, ITEMS) makes its tips from that list instead.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
@@ -22,6 +21,7 @@ local Tiers = require(Shared:WaitForChild("Tiers"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
+local Device = require(script.Parent.Device)
 local Icons = require(script.Parent.Icons)
 local Rich = require(script.Parent.Rich)
 local Tag = require(script.Parent.Tag)
@@ -79,10 +79,8 @@ end
 
 -- "CLICK TO OPEN", in the words of what the player holds
 function Tips.press(what: string): string
-	local ok, kind = pcall(function()
-		return UserInputService:GetLastInputType().Name
-	end)
-	local verb = if ok and string.find(kind, "Gamepad") then "PRESS A" elseif ok and kind == "Touch" then "TAP" else "CLICK"
+	local device = Device.current()
+	local verb = if device == "pad" then "PRESS A" elseif device == "touch" then "TAP" else "CLICK"
 	return `{verb} TO {what}`
 end
 
@@ -125,7 +123,7 @@ local MENU: { [string]: { text: string, rows: ((any) -> { Row })? } } = {
 	end },
 	items = { text = "Pick the toy, the bag and the weapon you want to use.", rows = function(s)
 		return { { icon = "toys", name = "Toys in line", value = `{#s.stash} of {s.stashMax}` },
-			{ icon = "bag", name = "Bag space used", value = if s.endless then Ui.number(math.floor(s.bagVoxels)) else `{Ui.number(math.floor(s.bagVoxels))} / {Ui.number(s.capacity)}` } }
+			{ icon = "bag", name = "Bag space used", value = if s.endless then Ui.number(math.floor(s.bagVoxels + 1e-6)) else `{Ui.number(math.floor(s.bagVoxels + 1e-6))} / {Ui.number(s.capacity)}` } }
 	end },
 }
 
@@ -160,6 +158,12 @@ end
 function Tips.settings(): Tip
 	return { title = "Settings", kicker = "Menu", icon = "gear", face = "violet", text = "Sound, camera, particles and flashing.",
 		hint = Tips.press("OPEN") }
+end
+
+-- the arrow that slides the menu buttons away and back
+function Tips.menuArrow(folded: boolean): Tip
+	return { title = if folded then "Show the menu" else "Hide the menu", kicker = "Menu", icon = if folded then "next" else "back", face = "violet",
+		hint = Tips.press(if folded then "SHOW" else "HIDE") }
 end
 
 -- the title screen's own pages
@@ -347,7 +351,7 @@ function Tips.sprint(): Tip
 			{ icon = "timer", name = "A full bar lasts", value = seconds(SprintRules.Seconds) },
 			{ icon = "heart", name = "Refills in", value = seconds(SprintRules.Refill) },
 		},
-		hint = if UserInputService.TouchEnabled then "TAP TO RUN OR WALK" else "HOLD SHIFT TO RUN" }
+		hint = if Device.current() == "touch" then "TAP TO RUN OR WALK" elseif Device.current() == "pad" then "PRESS L3 TO RUN" else "HOLD SHIFT TO RUN" }
 end
 
 -- weapons -----------------------------------------------------------------------------------
@@ -458,7 +462,7 @@ function Tips.variant(kind: string, id: string): Tip?
 	end
 	return { title = info.name, kicker = if kind == "size" then "Toy size" else "Toy trait", icon = `{kind}_{id}`, color = rgb(info.color),
 		glow = if rare >= 1000 then 7 elseif rare >= 400 then 6 elseif rare >= 200 then 5 elseif rare >= 80 then 4 else 2,
-		text = if kind == "size" then "Rolled for each toy. It multiplies with a trait." else "Rolled for each toy. It multiplies with a size.", rows = rows }
+		text = if kind == "size" then "Rolled for each toy. It multiplies with a trait." elseif info.season then "Only in winter. It multiplies with a size." else "Rolled for each toy. It multiplies with a size.", rows = rows }
 end
 
 -- the traits and size of the toy on the pad: one label at a time, or both on a phone's joined label

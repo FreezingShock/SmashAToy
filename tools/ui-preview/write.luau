@@ -52,7 +52,7 @@ local PROPS = { "Name", "Size", "Position", "AnchorPoint", "LayoutOrder", "ZInde
 	"ImageTransparency", "ImageRectOffset", "ImageRectSize", "ScaleType", "SliceCenter", "SliceScale", "TileSize",
 	"CornerRadius", "Thickness", "Color", "ApplyStrokeMode", "StrokeSizingMode", "Transparency", "Enabled", "Mode",
 	"BlurRadius", "Offset", "PaddingTop", "PaddingBottom", "PaddingLeft", "PaddingRight", "Padding", "FillDirection",
-	"HorizontalAlignment", "VerticalAlignment", "CellSize", "CellPadding", "Scale", "CanvasPosition", "MaxTextSize",
+	"HorizontalAlignment", "VerticalAlignment", "CellSize", "CellPadding", "Scale", "CanvasPosition", "CanvasSize", "ScrollBarThickness", "ScrollBarImageColor3", "MaxTextSize",
 	"RichText", "PlaceholderText", "PlaceholderColor3" }
 local function plainValue(value: any): any
 	local kind = typeof(value)
@@ -115,7 +115,9 @@ function Write.gui(object: any): any
 		return node
 	end
 	for _, child in object:GetChildren() do
-		table.insert(node.children, Write.gui(child))
+		if child.ClassName ~= "ParticleEmitter2D" then -- the previewer draws none
+			table.insert(node.children, Write.gui(child))
+		end
 	end
 	return node
 end
@@ -150,11 +152,13 @@ local function shapeOf(d: any, props: any): string?
 	return if props.Shape then props.Shape.Name else nil
 end
 
--- every visible part and sign, for world.js
-function Write.world(workspace: any): { any }
+-- every visible part and sign, for world.js. `near` keeps what is within so many studs of a place and leaves
+-- out what this screen hides, such as the things an Arcade does not have yet
+function Write.world(workspace: any, near: { at: any, far: number }?): { any }
 	local parts = {}
 	for _, d in workspace:GetDescendants() do
-		if d:IsA("BasePart") and (d.Transparency or 0) < 0.98 then
+		if d:IsA("BasePart") and (d.Transparency or 0) < 0.98
+			and (not near or ((d.LocalTransparencyModifier or 0) < 0.98 and (d.Position - near.at).Magnitude < near.far)) then
 			local props = rawget(d, "_props")
 			local c = d.Color
 			if c then
@@ -171,6 +175,24 @@ function Write.world(workspace: any): { any }
 		end
 	end
 	return parts
+end
+
+-- the plain Beams that shine now, for `beams` beside `parts` in world.json. One with a picture on it is left out.
+function Write.beams(workspace: any): { any }
+	local out = {}
+	for _, d in workspace:GetDescendants() do
+		if d.ClassName == "Beam" and d.Enabled ~= false and (d.Texture or "") == "" and d.Attachment0 and d.Attachment1 then
+			local from, to = d.Attachment0.Parent.CFrame * d.Attachment0.CFrame, d.Attachment1.Parent.CFrame * d.Attachment1.CFrame
+			local fade = {}
+			for _, key in d.Transparency.Keypoints do
+				local c = d.Color.Keypoints[1].Value:Lerp(d.Color.Keypoints[#d.Color.Keypoints].Value, key.Time)
+				table.insert(fade, Write.round({ key.Time, key.Value, c.R * 255, c.G * 255, c.B * 255 }))
+			end
+			table.insert(out, { from = Write.round({ from.X, from.Y, from.Z }), to = Write.round({ to.X, to.Y, to.Z }), w0 = d.Width0, w1 = d.Width1,
+				side = if d.FaceCamera then nil else Write.round({ from.YVector.X, from.YVector.Y, from.YVector.Z }), fade = fade })
+		end
+	end
+	return out
 end
 
 -- Signs with their real fonts: a screen for render.mjs for every SurfaceGui of `inside`, and the

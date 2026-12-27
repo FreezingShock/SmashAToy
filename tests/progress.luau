@@ -127,15 +127,15 @@ send("play", 1)
 check(session().game and data().coins == 0, "with no coins the cheapest claw is free, so nobody is stuck")
 send("noshow")
 check(session().game == nil and data().coins == 0, "and giving that go back pays nothing out")
-local price = Economy.Upgrades.claw.cost[data().upgrades.claw + 1]
+local price = Economy.Upgrades.buyer.cost[data().upgrades.buyer + 1]
 data().coins = price - 1
-send("buy", "claw")
-check(data().coins == price - 1 and data().upgrades.claw == 0, "one coin short buys nothing")
+send("buy", "buyer")
+check(data().coins == price - 1 and data().upgrades.buyer == 0, "one coin short buys nothing")
 send("buyTool", "nuke")
 check(data().coins == price - 1 and not data().tools.nuke, "nor a weapon")
 data().coins = price
-send("buy", "claw")
-check(data().coins == 0 and data().upgrades.claw == 1, "exactly enough buys it and leaves nothing")
+send("buy", "buyer")
+check(data().coins == 0 and data().upgrades.buyer == 1, "exactly enough buys it and leaves nothing")
 
 -- the same press twice ------------------------------------------------------------------------
 fresh(function(saved)

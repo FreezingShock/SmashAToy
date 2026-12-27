@@ -33,7 +33,7 @@ end
 -- the loop, in order
 local function step(over: { [string]: any }?): (string, any)
 	local goal = Goals.now(state(over))
-	return Goals.Steps[goal.step].id, goal
+	return if goal.grab then "grab" else Goals.Steps[goal.step].id, goal
 end
 local id, goal = step()
 check(id == "win" and goal.target == "claw" and goal.count == "PLAY 20" and goal.progress == 0, "a new player is not sent to the claw")
@@ -43,25 +43,19 @@ id, goal = step({ loose = 12 })
 check(id == "grab" and goal.count == "12 LEFT" and not goal.progress, "loose parts")
 id, goal = step({ loose = 12, grabs = 0, sold = false })
 check(id == "grab" and goal.count == nil, "the first round counts no parts")
-local function left(over: { [string]: any }): string
-	local s = { loose = 3, looseVoxels = 24, coins = 500 }
-	for key, value in over do
-		s[key] = value
-	end
-	return (step(s))
-end
-check(left({}) == "win", "three scraps after a sale hold up the next toy")
-check(left({ stash = { {} } }) == "smash", "or the one that is waiting")
-check(left({ bagValue = 5, bagVoxels = 8 }) == "sell", "scraps picked up in passing are not sold")
-check(left({ coins = 0 }) == "grab", "without coins for a toy every part counts")
-check(left({ looseCore = true }) == "grab", "a Core is left behind")
-check(left({ looseVoxels = 90 }) == "grab", "a few big piles are left behind")
-check(left({ loose = 30 }) == "grab", "a floor full of parts is left behind")
-check(left({ bagValue = 90, bagVoxels = 180 }) == "grab", "the last parts of a toy, before the sale")
+check(step({ loose = 3 }) == "grab", "an empty bag sends them for what is lying")
+check(step({ loose = 3, looseCore = true, bagValue = 90, bagVoxels = 180 }) == "grab", "a Core is left behind")
+check(step({ loose = 30, bagValue = 5, bagVoxels = 8 }) == "sell", "missed parts hold nobody back from selling")
+check(step({ loose = 12, coming = true }) == "sell", "parts on their way are as good as in the bag")
+check(step({ loose = 1, looseCore = true, coming = true }) == "sell", "a Core on its way is not fetched")
 id, goal = step({ bagValue = 40, bagVoxels = 110 })
 check(id == "sell" and goal.target == "sell" and goal.count == "BAG 50%", "selling")
 id, goal = step({ bagValue = 195, bagVoxels = 1200, endless = true, capacity = 1e9, load = 450 })
 check(id == "sell" and goal.count == "1,200 PARTS" and not goal.progress, "a bag that never fills shows its parts, not a share")
+for held, said in { [399.9999999999991] = "400 PARTS", [1200.4] = "1,200 PARTS", [1.0000000001] = "1 PART" } do
+	id, goal = step({ bagValue = 195, bagVoxels = held, endless = true, capacity = 1e9, load = 450 })
+	check(goal.count == said, `{held} in the bag reads {goal.count}, not {said}`)
+end
 id, goal = step({ bagValue = 90, bagVoxels = 220, toy = { name = "x", left = 1, total = 2 } })
 check(id == "sell" and goal.count == "BAG FULL", "a full bag does not come first")
 id, goal = step({ stash = { {} } })
@@ -101,7 +95,7 @@ check(goal.count == "FREE PLAY" and not string.find(goal.words, "Common"), "a ti
 -- the claw machine's next step, once it can be paid for, comes before another play
 local stage = Economy.ToyTiers[1].stageCost[1]
 id, goal = step({ coins = stage })
-check(goal.target == "clawUp" and goal.action == "upgrade" and goal.count == `UPGRADE {stage}`, "no upgrade step")
+check(id == "upgrade" and goal.target == "clawUp" and goal.action == "upgrade" and goal.count == `UPGRADE {stage}`, "no upgrade step")
 -- a new player is sent to the claw first, however many coins they have
 id, goal = step({ coins = stage, grabs = 0 })
 check(id == "win" and goal.target == "claw", "asked to upgrade before the first claw play")
@@ -114,6 +108,11 @@ check(goal.count == "FREE PLAY, 1 TICKET", "one ticket: " .. tostring(goal.count
 check(step({ coins = stage, toy = { name = "x", left = 1, total = 2 } }) == "smash", "not while there is a toy to smash")
 id, goal = step({ coins = stage - 1 })
 check(goal.target == "claw", "not before it can be paid")
+check(id == "win" and goal.count == "1 TO UPGRADE" and goal.progress > 0.9, "the win step says what is left: " .. tostring(goal.count))
+check(not Goals.upgraded(state()), "a new save has bought nothing")
+check(Goals.upgraded(state({ clawStage = 2 })), "stage")
+check(Goals.upgraded(state({ toolLevels = { hammer = 5 } })), "level")
+check(Goals.upgraded(state({ built = { later = true } })), "building")
 
 -- what to save for: the next claw machine, however cheap the rest is
 local unlock = Goals.unlock(state({ coins = 15 }))
@@ -125,7 +124,7 @@ for _, tool in Tools.List do
 	all[tool.id], maxed[tool.id] = true, #Economy.Weapon.cost
 end
 -- at the top of the claw, the cheapest thing left
-local top = { tier = #Economy.ToyTiers, clawStage = #Economy.ToyTiers[#Economy.ToyTiers].stageCost + 1 }
+local top = { tier = #Economy.ToyTiers, clawStage = #Economy.ToyTiers[#Economy.ToyTiers].stageCost + 1, upgrades = {} }
 unlock = Goals.unlock(state(top))
 check(unlock.name == "Hammer level 1" and unlock.focus.tab == "tools" and unlock.focus.item == "hammer", "cheapest: " .. unlock.name)
 top.tools, top.toolLevels, top.upgrades = all, maxed, {}
@@ -161,7 +160,13 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 		end
 		return nil
 	end
+	-- the road waits for the first upgrade, so the four steps stay up until the loop has gone round once
+	local function seasoned(): any
+		return state({ toolLevels = { hammer = 5 } })
+	end
 	quest.draw(state())
+	check(not find("RoadPanel").Visible and find("Strip").Visible, "the road covers the steps before the first upgrade")
+	quest.draw(seasoned())
 	quest.setVisible(true)
 	Mock.step(1)
 	local button = find("QuestButton")
@@ -171,6 +176,44 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 		return button:FindFirstChild("Body"):FindFirstChild("Label").Text
 	end
 	check(quest.root.Visible and find("Done") == nil, "a first draw celebrates")
+	-- the road stands over the card from the first upgrade, and a press shows all of it
+	check(find("Road").Visible and string.find(find("NextWords").Text, "NEXT: COMMON II", 1, true), "no road after the first upgrade")
+	find("RoadButton").Activated:Fire()
+	check(opened[1] == "progress", "the road does not open PROGRESS")
+	table.clear(opened)
+	-- the button beside the card hides the road and brings it back (Hud redraws on the setting)
+	local height = find("Strip").Size.Y.Offset
+	local function flip()
+		find("RoadToggle").Activated:Fire()
+		quest.draw(seasoned())
+		Mock.step(1)
+	end
+	check(find("RoadPanel").Visible and not find("Strip").Visible, "the road does not stand in the strip's place")
+	flip()
+	check(not find("RoadPanel").Visible and find("Strip").Visible, "the button does not hide the road")
+	-- the strip's ticket is drawn for one height: resized under it, the game showed through
+	check(find("Strip").Size.Y.Offset == height, "the strip changed height")
+	flip()
+	check(find("RoadPanel").Visible, "the button does not bring the road back")
+	-- V and R3 do what the button does
+	for _, name in { "V", "ButtonR3" } do
+		for _ = 1, 2 do
+			local was = find("RoadPanel").Visible
+			Mock.game:GetService("UserInputService").InputBegan:Fire({ KeyCode = require("@lune/roblox").Enum.KeyCode[name] }, false)
+			quest.draw(seasoned())
+			Mock.step(1)
+			check(find("RoadPanel").Visible ~= was, name .. " does not show or hide the road")
+		end
+	end
+	quest.aside(true)
+	Mock.step(1)
+	check(not find("RoadPanel").Visible and not find("RoadToggle").Visible and find("Strip").Visible, "the road stays up under an open phone chat")
+	quest.aside(false)
+	Mock.step(1)
+	check(find("RoadPanel").Visible and find("RoadToggle").Visible, "the road does not come back when the chat closes")
+	quest.draw(state({ grabs = 0, won = {} }))
+	check(not find("Road").Visible and not find("UpNext").Visible, "a road before the first claw win")
+	quest.draw(seasoned())
 	check(press(40) == "SHOW ME" and shown == 1, "far from the claw")
 	check(press(8) == "PLAY" and played == 1 and #opened == 0, "no PLAY at the claw")
 	check(press(300) == "MY ARCADE" and homes == 1, "no way home")
@@ -179,36 +222,41 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	find("Card").Activated:Fire()
 	Mock.step(1)
 	check(find("Drawer").Visible, "tapping does not open the drawer")
+	-- the price ends before its button, however long it is; pop-ups are told where the drawer begins
+	local price, look = find("Price"), find("UnlockButton")
+	check(price.AnchorPoint.X == 1 and price.Position.X.Offset <= layout.hint.width - 16 - look.Size.X.Offset,
+		"the price runs under the button")
+	check(quest.drawerTop() ~= nil, "nobody knows the drawer is open")
 	check(string.find(find("UnlockName").Text, "Claw machine stage 2", 1, true), "no next unlock")
-	quest.draw(state({ coins = 50 }))
+	quest.draw(state({ coins = Economy.ToyTiers[1].stageCost[1] }))
 	check(find("UnlockPrice").Text == "READY!" and find("Badge").Visible, "an affordable unlock is not flagged")
 	find("UnlockButton").Activated:Fire()
 	Mock.step(1)
 	check(shown == 2 and #opened == 0 and not find("Drawer").Visible, "the claw's row does not point at the sign")
 	check(press(40) == "SHOW ME", "far from the sign")
 	check(press(8) == "UPGRADE" and opened[1] == "clawpath", "no UPGRADE at the sign")
-	quest.draw(state())
+	quest.draw(seasoned())
 
 	quest.draw(state({ toy = { name = "Biscuit Bot", left = 900, total = 1000 } }))
 	check(find("Done") ~= nil, "no celebration for winning a toy")
+	-- opened over a stamp, the drawer keeps its lines: the stamp steps above it
+	local function stampBottom(): number
+		return find("Done").Position.Y.Offset
+	end
+	local under = stampBottom()
+	find("Card").Activated:Fire()
+	Mock.step(0.1)
+	check(find("Drawer").Visible and stampBottom() <= -(find("Drawer").Size.Y.Offset + 16), "the DONE! stamp covers the open drawer")
+	find("Card").Activated:Fire()
+	Mock.step(0.1)
+	check(stampBottom() == under, "the stamp does not come back down")
 	check(string.find(find("Words").Text, if layout.compact then "Smash" else "Biscuit Bot", 1, true), "words: " .. find("Words").Text)
 	Mock.step(3)
 	check(find("Done") == nil, "the stamp stays")
-	quest.draw(state())
+	quest.draw(seasoned())
 	check(find("Done") == nil, "going backwards is not finishing")
 	quest.setVisible(false)
 	check(not quest.root.Visible, "the guide switch does not hide it")
-end
-
-do -- the line over the card: what to save for, from the first claw win on
-	local base = { grabs = 1, won = { biscuit_bot = 1 }, coins = 100, clawStage = 1, clawTier = 1, tier = 1, tools = {}, upgrades = {}, rebirths = 0, perks = {} }
-	local smash = { step = 2, words = "", short = "", target = "pad" }
-	local saving = Goals.saving(base, smash)
-	check(saving ~= nil and saving.cost > 0 and saving.progress > 0, "nothing to save for after the first win")
-	check(Goals.saving(base, { step = 1, words = "", short = "", target = "clawUp" }) == nil, "said twice while the card asks to buy it")
-	local new = table.clone(base)
-	new.grabs, new.won = 0, {}
-	check(Goals.saving(new, smash) == nil, "shown before the first claw win")
 end
 
 print(`OK: {passed} checks passed`)

@@ -1,0 +1,57 @@
+{
+ "look": {
+  "base": "punchy",
+  "bg_blur": 3,
+  "saturation": 1.1,
+  "contrast": 1.04,
+  "sharpen": 40
+ },
+ "sparks": [
+  {
+   "at": [
+    520,
+    820
+   ],
+   "spread": 330,
+   "count": 5
+  }
+ ],
+ "bursts": [
+  {
+   "kind": "spikes",
+   "at": [
+    880,
+    330
+   ],
+   "radius": 430,
+   "color": [
+    255,
+    250,
+    200
+   ],
+   "alpha": 0.95
+  }
+ ],
+ "outlines": {
+  "object": {
+   "color": [
+    222,
+    84,
+    255
+   ],
+   "width": 30,
+   "gap": 6
+  }
+ },
+ "glow": {
+  "around": "object",
+  "color": [
+   140,
+   0,
+   255
+  ],
+  "width": 52,
+  "soft": 26,
+  "strength": 1.3
+ }
+}

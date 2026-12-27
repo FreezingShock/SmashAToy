@@ -44,7 +44,7 @@ function CoinFlight.size(amount: number, full: number?): number
 	if amount < 1 then
 		return 0
 	end
-	local worth = math.clamp((math.log10(amount) - 1) / 4, 0, 1) -- 10 coins to 100,000
+	local worth = math.clamp((math.log10(amount) - 2) / 4, 0, 1) -- 100 coins to 1,000,000
 	return if full then math.clamp(full, 0, 1) * (0.6 + 0.4 * worth) else worth
 end
 

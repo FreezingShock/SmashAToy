@@ -15,6 +15,7 @@ local Workers = require(Shared.Workers)
 local Server = script.Parent
 local Reach = require(Server.Reach)
 local Sessions = require(Server.Sessions)
+local Spectate = require(Server.Spectate)
 
 type Session = Sessions.Session
 
@@ -39,7 +40,8 @@ local function finish(session: Session, round: any)
 	data.workerRolls += 1
 	data.workerSince = if WorkerRoll.lucky(ride) then 0 else data.workerSince + 1
 	session.game, session.dirty = nil, true
-	Sessions.send(session.player, "rideDone", { id = uid, worker = record, first = first, working = Workers.working(data, uid) })
+	Spectate.win(session, { worker = record }, Config.Spectate.Worker)
+	Sessions.send(session.player, "rideDone", { id = uid, worker = record, first = first, working = Workers.working(data, uid), stations = Workers.places(data) })
 end
 
 -- whoever stops answering still gets their worker
@@ -60,6 +62,8 @@ local function showFloor(session: Session, round: any, again: boolean)
 		rarity = ride.rarity, stars = ride.stars, sparks = ride.sparks, level = ride.level,
 		fan = WorkerRoll.canFan(ride), sure = ride.sure,
 	})
+	round.shown = (round.shown or 0) + 1
+	Spectate.add(session, { ride = { nth = round.shown, floor = ride.now, number = ride.floor + 1, again = again, rarity = ride.rarity, fan = WorkerRoll.canFan(ride) } })
 	watch(session, round)
 end
 
@@ -70,21 +74,22 @@ function WorkerChute.play(session: Session)
 	end
 	local point = session.plot.prompts.chute.Parent :: BasePart
 	if not Reach.near(session.player, point.Position, K.PlayRange) then
-		Sessions.toast(session.player, "Walk up to the Worker Chute, at the back of your Arcade.", "info", { kind = "workerTicket" })
+		Sessions.toast(session.player, "Go to the Worker Chute", "info", { kind = "workerTicket" })
 		return
 	end
 	if data.workerTickets < 1 then
-		Sessions.toast(session.player, "Smash toys to find a worker ticket.", "warn", { kind = "workerTicket" })
+		Sessions.toast(session.player, "Smash toys to find one", "warn", { kind = "workerTicket" })
 		return
 	end
 	if Workers.full(data) then
-		Sessions.toast(session.player, "No room for more workers. Let one go or make more room.", "warn", { kind = "crewFull" })
+		Sessions.toast(session.player, "No room. Let a worker go", "warn", { kind = "crewFull" })
 		return
 	end
 	Reach.show(session, point, K.PlayRange)
 	data.workerTickets -= 1
 	local round = { machine = "worker", phase = "ride", fee = 0, ticket = false, turn = 0, ride = WorkerRoll.begin(data.workerSince) }
 	session.game, session.dirty = round :: any, true
+	Spectate.begin(session, "worker", {})
 	WorkerRoll.floor(round.ride, math.random)
 	showFloor(session, round, false)
 end

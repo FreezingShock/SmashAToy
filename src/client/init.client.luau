@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local FrameCost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FrameCost"))
 
 local Actors = require(script.Actors)
+local Anim = require(script.Anim)
 local ArcadeShow = require(script.ArcadeShow)
 local Attack = require(script.Attack)
 local AutoAim = require(script.AutoAim)
@@ -21,6 +22,7 @@ local Builds = require(script.Builds)
 local Book = require(script.Book)
 local RewardsWindow = require(script.RewardsWindow)
 local Chat = require(script.Chat)
+local ChatFeed = require(script.ChatFeed)
 local ClawGame = require(script.ClawGame)
 local CannonGame = require(script.CannonGame)
 local ChuteGame = require(script.ChuteGame)
@@ -37,7 +39,7 @@ local Fx = require(script.Fx)
 local GearStands = require(script.GearStands)
 local KeeperShelf = require(script.KeeperShelf)
 local KeeperShow = require(script.KeeperShow)
-local PlayStand = require(script.PlayStand)
+local Plays = require(script.Plays)
 local Guide = require(script.Guide)
 local Highlighter = require(script.Highlighter)
 local Hud = require(script.Hud)
@@ -45,11 +47,13 @@ local Map = require(script.Map)
 local Meter = require(script.Meter)
 local Music = require(script.Music)
 local NameTags = require(script.NameTags)
+local OwnerBoards = require(script.OwnerBoards)
 local Pace = require(script.Pace)
 local React = require(script.React)
 local RainbowClaw = require(script.RainbowClaw)
 local Rebirth = require(script.Rebirth)
 local Panorama = require(script.Panorama)
+local Particles = require(script.Particles)
 local Preload = require(script.Preload)
 local PlayerPlates = require(script.PlayerPlates)
 local PurchaseReveal = require(script.PurchaseReveal)
@@ -57,16 +61,22 @@ local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local SoundLab = require(script.SoundLab)
 local Sprint = require(script.Sprint)
+local Peek = require(script.Peek)
+local Spectate = require(script.Spectate)
+local Steps = require(script.Steps)
 local Talk = require(script.Talk)
 local Teleport = require(script.Teleport)
 local TestLabel = require(script.TestLabel)
 local Theme = require(script.Theme)
 local Ui = require(script.Ui)
 local UpgradeCard = require(script.UpgradeCard)
+local UpgradeStand = require(script.UpgradeStand)
 local Voxels = require(script.Voxels)
 local Walk = require(script.Walk)
 local Weapons = require(script.Weapons)
+local WorkerNews = require(script.WorkerNews)
 local WorkerView = require(script.WorkerView)
+local WorkerSigns = require(script.WorkerSigns)
 local ZoneClaws = require(script.ZoneClaws)
 
 local player = Players.LocalPlayer
@@ -109,8 +119,11 @@ Settings.changed(function(id)
 		Lighting.GlobalShadows = Settings.on("shadows")
 	end
 end)
-Music.init()
-Fx.init()
+local MemorySwitches = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MemorySwitches"))
+if not MemorySwitches.skip("sounds") then
+	Music.init()
+	Fx.init()
+end
 TestLabel.start()
 
 -- the player stands still while the title screen's camera is away
@@ -129,32 +142,47 @@ local function onTitle(showing: boolean)
 	end
 end
 Hud.onTitle = onTitle
-Ui.onPress = function()
+Ui.onPress = function(sound: string?)
 	if not SoundLab.showing() then -- its buttons play the sound being picked
-		Fx.play("button")
+		Fx.play(sound or "button")
 	end
 end
-Preload.start(Theme.Fonts)
+Anim.onHover = function()
+	if not SoundLab.showing() then
+		Fx.play("hover")
+	end
+end
+if not MemorySwitches.skip("pictures") then
+	Preload.start(Theme.Fonts)
+end
+Particles.sharpen(Preload.loaded)
 Hud.onShow = Guide.show
 Hud.init(send, Weapons.use)
 Map.init()
 SoundLab.init(send)
 BeltQueue.init()
-Book.warm()
-RewardsWindow.warm()
+Peek.init(send)
+Spectate.init()
+if not MemorySwitches.skip("previews") then
+	Book.warm()
+	RewardsWindow.warm()
+end
 Actors.init()
 PlayerPlates.onTall = Chat.raise
 PlayerPlates.init()
+OwnerBoards.init()
 Talk.init(send, function(busy: boolean)
 	Hud.setTalking(busy)
 end)
+Plays.init()
 Prompts.init(function()
 	Fx.play("prompt")
 end)
 UpgradeCard.init(send)
+WorkerSigns.init(send)
+Builds.init(send)
 WorkerView.init()
 GearStands.init()
-PlayStand.init()
 KeeperShelf.init()
 ArcadeShow.covered = function()
 	return Hud.isPanelOpen() or Panorama.active()
@@ -171,6 +199,7 @@ Voxels.init()
 AutoAim.init()
 Sprint.init()
 Chat.init()
+ChatFeed.start()
 
 -- claw machine --------------------------------------------------------------
 
@@ -245,10 +274,18 @@ local frame = {
 	timed("dropGame", DropGame.update),
 	timed("cannonGame", CannonGame.update),
 	timed("chuteGame", ChuteGame.update),
+	timed("spectate", function(dt)
+		Spectate.update(dt, ClawGame.playing() or Panorama.active())
+	end),
 	timed("sprint", Sprint.update),
+	timed("steps", Steps.update),
 	timed("pace", Pace.update),
 	timed("clawIdle", ClawIdle.update),
 	timed("clawUpgrade", ClawUpgrade.update),
+	timed("plays", function()
+		Plays.update(ClawGame.playing() or ClawUpgrade.watching())
+	end),
+	timed("upgradeStand", UpgradeStand.update),
 	timed("rainbowClaw", RainbowClaw.update),
 	timed("rebirth", Rebirth.update),
 	timed("gearStands", function()
@@ -270,6 +307,7 @@ local frame = {
 	timed("workerView", function()
 		WorkerView.update(ClawGame.playing())
 	end),
+	timed("workerNews", WorkerNews.update),
 	timed("zoneClaws", ZoneClaws.update),
 	timed("playerPlates", function()
 		-- your own name stays off while you stand at your toy, which it would cover
@@ -277,19 +315,31 @@ local frame = {
 		local root = me and me:FindFirstChild("HumanoidRootPart")
 		local floor = own and own:GetAttribute("Floor")
 		local atPad = floor ~= nil and root ~= nil and ((root :: BasePart).Position - floor.Position).Magnitude < 20
-		PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
+		PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active(), Builds.overlaps)
+	end),
+	timed("ownerBoards", function()
+		OwnerBoards.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active(), Hud.ceiling())
 	end),
 	timed("nameTags", NameTags.update),
 	timed("auras", Auras.update),
 	timed("music", function(dt)
 		local diving, below = Rebirth.music()
-		Music.update(dt, { title = Panorama.active(), claw = ClawGame.playing(), window = Hud.isPanelOpen(), hush = SoundLab.showing() or diving, below = below })
+		Music.update(dt, { title = Panorama.active(), window = Hud.isPanelOpen(), hush = SoundLab.showing() or diving, below = below })
 	end),
 	timed("prompts", function(dt)
 		Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	end),
 	timed("upgradeCard", UpgradeCard.update),
+	timed("giveWay", function()
+		Hud.giveWay(function(from, to)
+			return Prompts.covers(from, to) or UpgradeCard.covers(from, to)
+		end)
+	end),
+	timed("workerSigns", function()
+		WorkerSigns.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or Prompts.quiet())
+	end),
 	timed("guide", Guide.update),
+	timed("firstHand", FirstView.update),
 	timed("teleport", Teleport.update), -- after everything that moves the camera
 	timed("highlighter", Highlighter.update), -- last, so outlines sit on where things are now
 }

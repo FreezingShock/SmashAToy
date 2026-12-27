@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Prestige = require(Shared:WaitForChild("Prestige"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local CombatCam = require(script.Parent.CombatCam)
 local Cosmos = require(script.Parent.Cosmos)
@@ -71,7 +72,7 @@ type Trip = {
 	glide: any, float: number, floated: number, -- how much the camera wanders, and when that last changed
 	folder: Folder, builder: thread?, room: any, tree: any, hatch: any, tail: any, card: any,
 	coming: any, old: any, -- the hatch while it is being built; the room while it is taken down
-	turned: number, dark: number, -- how far the way down has turned; how dark the room is
+	hint: any, turned: number, dark: number, -- how far the way down has turned; how dark the room is
 	rushed: number, said: { [string]: boolean }, skip: boolean, plain: boolean,
 	lit: boolean, landed: CFrame?, input: RBXScriptConnection?, gain: any, lastBuilt: number,
 	died: RBXScriptConnection?, dead: boolean?, -- the body it started with
@@ -142,6 +143,7 @@ end
 -- `rate` is how fast the camera forgets the part before, `carry` the move to another place
 local function go(t: Trip, phase: string, rate: number?, carry: CFrame?)
 	t.phase, t.since, t.skip = phase, os.clock(), false
+	t.hint.root.Visible = phase ~= "tree" -- nothing left to skip there
 	t.glide:cut(rate or 4, carry)
 end
 
@@ -253,6 +255,7 @@ local function finish()
 		return
 	end
 	trip = nil
+	t.hint.root:Destroy()
 	if t.input then
 		t.input:Disconnect()
 	end
@@ -323,6 +326,9 @@ function Rebirth.start(data: { at: CFrame, room: number })
 			Music.moment(nil)
 		end)
 	end
+	local page, compact = Hud.stage()
+	new.hint = Controls.hint(page, { compact = compact })
+	new.hint.set({ { "action", "skip" } })
 	new.input = UserInputService.InputBegan:Connect(function(input)
 		local kind = input.UserInputType
 		local pressed = kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch
@@ -426,8 +432,8 @@ function step.open(t, now, dt)
 	once(t, "dive", now > 2.3, function()
 		RebirthSound.play("rebirth_dive")
 	end)
-	-- its chord lands with the words, a moment later
-	once(t, "title", now > OPEN - 0.2 and t.gain ~= nil, function()
+	-- its chord lands with the words, a moment later (0.09 s into the file)
+	once(t, "title", now > OPEN - 0.11 and t.gain ~= nil, function()
 		RebirthSound.play("rebirth_title")
 	end)
 	light(t, now > 2.3 and Workspace.CurrentCamera.CFrame.Position.Y < t.at.Y - 1)

@@ -114,14 +114,18 @@ end
 -- walks up, opens the ODDS window from the stand and plays from it
 function ClawPlayer.start(self, _tier: number?)
 	self.last, self.picked = {}, nil
-	local point = self:find("TicketStand"):FindFirstChild("PromptPoint")
+	local point = self:find("ClawMachine"):FindFirstChild("PromptPoint", true)
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("ClawOdds").Triggered:Fire(self.player)
 	Mock.step(0.3)
 	assert(self.last.openMachine, "machine menu opens")
-	-- Roblox wants every chance on show before a play
-	assert(string.find(self:texts(), "Steady", 1, true), "so are the dice faces") -- every kind of die has it
+	-- Roblox wants every chance on show before a play: each is behind one of the window's three tabs
 	assert(string.find(self:texts(), "Chances are rounded", 1, true), "the window says how they are rounded")
+	self:gui("Tab_dice").Activated:Fire()
+	Mock.step(0.5)
+	assert(string.find(self:texts(), "Steady", 1, true), "so are the dice faces") -- every kind of die has it
+	self:gui("Tab_traits").Activated:Fire()
+	Mock.step(0.5)
 	if Mock.state.luck.claw.trait > 1 then -- a potion or the rebirth tree
 		assert(string.find(self:texts(), "Your luck is up", 1, true) and not string.find(self:texts(), "1 in 8,000", 1, true), "with this player's own chances")
 	else
@@ -137,7 +141,7 @@ end
 -- walks up to Toy Drop and drops a capsule; the chute sweeps after it
 function ClawPlayer.startDrop(self)
 	self.last = {}
-	local point = self:find("CapsuleStand"):FindFirstChild("PromptPoint")
+	local point = self:find("DropMachine"):FindFirstChild("PromptPoint", true)
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("DropOdds").Triggered:Fire(self.player)
 	Mock.step(0.3)
@@ -149,7 +153,7 @@ end
 
 function ClawPlayer.startCannon(self)
 	self.last = {}
-	local point = self:find("FuseStand"):FindFirstChild("PromptPoint")
+	local point = self:find("CannonMachine"):FindFirstChild("PromptPoint", true)
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("CannonOdds").Triggered:Fire(self.player)
 	Mock.step(0.3)
@@ -229,11 +233,18 @@ function ClawPlayer.play(self, tier: number): any
 	assert(self.last.grab and self.last.grab.index == spot, "the claw takes the toy that was picked")
 	self:lift()
 	assert(self.last.result.id == prize.id, "the toy that was grabbed is the toy that is won")
-	-- skip the flight, then leave. A short reveal may already be over, and then one press would leave.
+	-- skip the flight, then leave. A first play can't be skipped, so it is watched out. A short reveal may already be over, and then one press would leave.
 	if not string.find(self:texts(), "TO CONTINUE", 1, true) then
 		self:press()
 		Mock.step(0.8)
 	end
+	for _ = 1, 100 do
+		if string.find(self:texts(), "TO CONTINUE", 1, true) then
+			break
+		end
+		Mock.step(0.1)
+	end
+	Mock.step(0.6)
 	assert(string.find(self:texts(), "Smash Value", 1, true), "the reveal says what the toy is worth")
 	self:press()
 	-- the claw takes the toy to its place first

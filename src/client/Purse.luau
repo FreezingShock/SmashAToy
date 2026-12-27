@@ -29,6 +29,7 @@ local compact = false
 local landed: () -> () = function() end
 local known = 0 -- the coins the server last told us about
 local pending = 0 -- of those, the coins still in the air, not on the counter yet
+local held: number? = nil -- the number stays at this until the coins it waits for are thrown
 local thrown = 0 -- what the running show started with, to know how far it is
 local show = 0 -- how big it is, 0 to 1
 local lastTick, lastSpark = 0, 0
@@ -53,9 +54,9 @@ end
 local function makeChip(purse: Frame, left: number, height: number)
 	local small = height < 50
 	local high = if small then 16 else 22
-	-- on the counter's top edge; a phone has no room above it, so there it hangs under the gear
-	local root = Ui.clear({ Name = "Change", AnchorPoint = if small then Vector2.new(1, 0) else Vector2.new(0, 0.5),
-		Position = if small then UDim2.fromOffset(left - 2, height) else UDim2.fromOffset(left + height - 4, 3),
+	-- on the counter's top edge; a phone has no room above it, so there it stands left of it
+	local root = Ui.clear({ Name = "Change", AnchorPoint = if small then Vector2.new(1, 0.5) else Vector2.new(0, 0.5),
+		Position = if small then UDim2.new(0, left - 6, 0.5, 0) else UDim2.fromOffset(left + height - 4, 3),
 		Size = UDim2.fromOffset(0, high), ZIndex = 9, Visible = false, Parent = purse })
 	Pixel.box({ Size = UDim2.fromScale(1, 1), Parent = root }, C.ink, 2)
 	local _, set = Pixel.box({ Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), Parent = root }, C.green, 2, { 1 })
@@ -122,17 +123,17 @@ function Purse.make(parent: Frame, fitted: HudLayout.Layout, small: boolean, onL
 	local corner = layout.corner
 	local purse = Ui.clear({ Name = "Corner", ZIndex = 28, AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -corner.right, 0, corner.top),
-		Size = UDim2.fromOffset(corner.width + corner.gap + corner.gear, corner.height), Parent = page })
+		Size = UDim2.fromOffset(corner.width + corner.gap, corner.height), Parent = page })
 	CoinFly.make(page, 27, onCoins)
 	wallet, coins, plate = HudParts.wallet(purse, layout)
-	makeChip(purse, corner.gap + corner.gear, corner.height)
+	makeChip(purse, corner.gap, corner.height)
 	wallet.AnchorPoint = Vector2.new(1, 0)
 	wallet.Position = UDim2.fromScale(1, 0)
 	Tooltip.attach(wallet, Tips.coins, { side = "bottom", tap = true })
 	return purse
 end
 
--- the coin counter itself; the settings gear beside it always shows
+-- the coin counter itself
 function Purse.show(on: boolean)
 	wallet.Visible = on
 	if not on then
@@ -150,9 +151,24 @@ function Purse.draw(total: number)
 	seen = true
 	known = total
 	if CoinFly.flying() > 0 then
-		Anim.set(coins, math.max(0, known - pending), Ui.number)
+		Anim.set(coins, math.min(held or math.huge, math.max(0, known - pending)), Ui.number)
 	else
-		Ui.setCoins(coins, known)
+		Ui.setCoins(coins, math.min(held or math.huge, known))
+	end
+end
+
+-- Coins are on their way that the server may count before they are thrown: the number does not pass `most`
+-- until Purse.throw or Purse.release.
+function Purse.hold(most: number)
+	held = most
+end
+
+function Purse.release()
+	if held then
+		held = nil
+		if seen then
+			Purse.draw(known)
+		end
 	end
 end
 
@@ -160,6 +176,7 @@ end
 function Purse.reset()
 	CoinFly.cancel()
 	pending, thrown = 0, 0
+	held = nil
 end
 
 -- the counter is about to be covered, so flying coins count at once
@@ -195,6 +212,7 @@ function Purse.throw(earned: number, total: number?, sale: Sale): boolean
 		note(earned)
 	end
 	known = total or known + earned
+	held = nil
 	pending += worth
 	thrown, show = pending, sale.size
 	Anim.set(coins, math.max(0, known - pending), Ui.number)

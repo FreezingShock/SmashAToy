@@ -1,10 +1,11 @@
--- The REWARDS window: a home page that says what is waiting, and a page each for the timed rewards, Roblox
+-- The REWARDS window, whose 7 DAYS button opens DailyWindow.luau: a home page that says what is waiting, and a page each for the timed rewards, Roblox
 -- Plus and friends. Rules and amounts come from Shared/Rewards, so the words here can't drift from what is
 -- paid. The clock runs on this side between the server's messages.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Daily = require(Shared:WaitForChild("Daily"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rewards = require(Shared:WaitForChild("Rewards"))
 local Rules = require(Shared:WaitForChild("Rules"))
@@ -38,6 +39,7 @@ local RewardsWindow = {}
 local PAGES = {
 	{ id = "home", text = "HOME", face = "mint" },
 	{ id = "timed", text = "TIMED", face = "yellow" },
+	{ id = "daily", text = "7 DAYS", face = "violet" }, -- a window of its own (DailyWindow.luau)
 	{ id = "premium", text = "PREMIUM", face = "cyan" },
 	{ id = "friends", text = "FRIENDS", face = "lime" },
 }
@@ -45,8 +47,10 @@ local BEAT = 0.2 -- seconds between looks at the clock
 
 function RewardsWindow.tabs(): { string }
 	local ids = {}
-	for i, page in PAGES do
-		ids[i] = page.id
+	for _, page in PAGES do
+		if page.id ~= "daily" then
+			table.insert(ids, page.id)
+		end
 	end
 	return ids
 end
@@ -68,6 +72,7 @@ function RewardsWindow.warm()
 	for _, stage in Rewards.Stages do
 		RewardStage.warm(stage.id)
 	end
+	RewardStage.warm(Daily.Days[Daily.Last].model)
 end
 
 -- changes when a page has to be drawn again; the clock is not in it
@@ -76,7 +81,9 @@ function RewardsWindow.shownBy(s: any): string
 	if not r then
 		return ""
 	end
-	local parts = { r.ready, r.brought, s.store.member, s.tier }
+	local daily = r.daily or {}
+	-- as words at once: a missing one would leave a hole the sort trips over
+	local parts = { `{r.ready}`, `{daily.ready}`, `{daily.opened}`, `{r.brought}`, `{s.store.member}`, `{s.tier}` } :: { any }
 	for id in r.claimed do
 		table.insert(parts, id)
 	end
@@ -148,17 +155,24 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 
 	-- the page buttons ------------------------------------------------------------------------------------
 	local tabs: { [string]: Ui.Button } = {}
-	local tabWide, tabGap = if compact then 78 else 94, if compact then 5 else 7
+	local tabWide, tabGap = if compact then 75 else 88, if compact then 5 else 7 -- narrow enough to stay off the coin count
 	local timedBadge: (string?) -> ()
+	local dailyBadge: (string?) -> ()
 	for i, info in PAGES do
-		local button = Ui.button({ parent = header, face = "grey", text = info.text, glow = false, size = UDim2.fromOffset(tabWide, if compact then 44 else 52),
+		local button = Ui.button({ parent = header, face = "grey", text = info.text, glow = false, sound = "tab", size = UDim2.fromOffset(tabWide, if compact then 44 else 52),
 			position = UDim2.fromOffset((if compact then 208 else 366) + (i - 1) * (tabWide + tabGap), if compact then 2 else 4), textSize = if compact then 16 else 21 }, function()
-			go(info.id)
+			if info.id == "daily" then
+				actions.open("daily")
+			else
+				go(info.id)
+			end
 		end)
 		button.root.Name = "Page_" .. info.id
 		tabs[info.id] = button
 		if info.id == "timed" then
 			timedBadge = Ui.badge(button.body, if compact then 20 else 28)
+		elseif info.id == "daily" then
+			dailyBadge = Ui.badge(button.body, if compact then 20 else 28)
 		end
 	end
 
@@ -478,7 +492,9 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 			{ id = "Tickets", icon = "ticket", title = if compact then "Fast Tickets" else "Faster Tickets", color = C.pink, big = `x{math.floor(slow / fast * 10 + 0.5) / 10}`, tag = on,
 				note = `A claw ticket every {Rich.paint(RewardParts.clock(fast), C.green)} of play, not every {Rich.paint(RewardParts.clock(slow), C.gold)}.` },
 			{ id = "Shop", icon = "deal", title = if compact then "Shop Prices" else "Lower Shop Prices", color = C.gold, big = "-10%", tag = if Store.Open then { tag = "premium", text = "Roblox Plus", theme = "premium" } else later,
-				note = `With {Rich.paint("Roblox Plus", C.blue)}, Roblox takes {Rich.paint("10% off", C.green)} the whole Robux shop, and {Rich.paint("20%", C.green)} from the third month.` },
+				note = if compact
+					then `{Rich.paint("10% off", C.green)} everything with {Rich.paint("Roblox Plus", C.blue)}, {Rich.paint("20%", C.green)} from month 3.`
+					else `With {Rich.paint("Roblox Plus", C.blue)}, Roblox takes {Rich.paint("10% off", C.green)} the whole Robux shop, and {Rich.paint("20%", C.green)} from the third month.` },
 			{ id = "Label", icon = "gem", title = if compact then "Your Label" else "Premium Label", color = COLORS.premium, tag = on,
 				note = "By your name: over your head, in the player list and on your card." },
 			{ id = "Soon", icon = "gift", title = if compact then "Coming Soon" else "More to Come", color = Theme.Faces.violet[1], tag = { tag = "soon", text = "Coming soon" },
@@ -643,7 +659,10 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 		end
 		last = state
 		Ui.setCoins(coins, state.coins)
-		timedBadge(if state.rewards.ready > 0 then tostring(state.rewards.ready) else nil)
+		local due = if state.rewards.daily and state.rewards.daily.ready then 1 else 0
+		local waits = state.rewards.ready - due
+		timedBadge(if waits > 0 then tostring(waits) else nil)
+		dailyBadge(if due > 0 then "1" else nil)
 		-- not while a chest is being opened over it
 		if (scene and scene.root.Parent) or not changed("page", shown, RewardsWindow.shownBy(state)) then
 			return

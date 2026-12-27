@@ -10,6 +10,7 @@ local Layout = require(Shared.MapLayout)
 local Rooms = require(Shared.Rooms)
 local Build = require(script.Parent.Build)
 local Lights = require(script.Parent.Lights)
+local WinterEntrance = require(script.Parent.WinterEntrance)
 
 local Entrance = {}
 
@@ -262,6 +263,7 @@ function Entrance.build(front: Instance, origin: CFrame, accent: Color3): TextLa
 	stroke.Thickness = 4
 	stroke.Color = deep
 	stroke.Parent = sign
+	WinterEntrance.build(front, origin)
 	return sign
 end
 

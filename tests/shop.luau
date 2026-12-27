@@ -83,13 +83,13 @@ for _, item in Store.Products.hot do
 end
 do
 	local buffet = Store.get("boost_buffet")
-	check(Store.separately(buffet, plain) == 2 * (29 + 29) + 59, "a bundle is compared with buying its boosts one by one")
+	check(Store.separately(buffet, plain) == 2 * (29 + 29) + 2 * 59, "a bundle is compared with buying its boosts one by one")
 	check(not Store.separately(Store.get("boom_box"), plain), "no made-up saving for things not sold by themselves")
 	local big, small = Store.get("coins_6"), Store.get("coins_1")
-	check(big.contents[1].coins / big.price > small.contents[1].coins / small.price, "bigger coin packs are better value")
+	check(big.contents[1].income / big.price > small.contents[1].income / small.price, "bigger coin packs are better value")
 	for i, item in Store.Products.coins do
 		local before = Store.Products.coins[i - 1]
-		check(not before or item.contents[1].coins / item.price > before.contents[1].coins / before.price, item.id .. " beats the pack below it")
+		check(not before or item.contents[1].income / item.price > before.contents[1].income / before.price, item.id .. " beats the pack below it")
 	end
 end
 
@@ -119,8 +119,8 @@ end
 do
 	local pack = Store.get("coins_1")
 	local contents = Store.contents(pack, {}, {})
-	check(contents[1].coins == 3400, "the first coin pack is doubled")
-	check(Store.contents(pack, {}, { coins_1 = 1 })[1].coins == 1700, "only the first one")
+	check(contents[1].coins == 2 * Economy.price(1, 11), "the first coin pack is doubled")
+	check(Store.contents(pack, {}, { coins_1 = 1 })[1].coins == Economy.price(1, 11), "only the first one")
 	local gadget, swapped = Store.contents(Store.get("gadget_crate"), { saw = true }, {})
 	check(#swapped == 1 and swapped[1] == Tools.get("saw").name, "an owned tool is swapped and named")
 	local fizz = false
@@ -130,7 +130,7 @@ do
 	end
 	check(fizz, "it becomes Double Fizz")
 	local double = Store.contents(Store.get("hot_double"), {}, {})
-	check(#double == 1 and double[1].minutes == 120, "four Double Fizz add up to two hours")
+	check(#double == 1 and double[1].minutes == 240, "four Double Fizz add up to four hours")
 	for _, item in Store.All do
 		for _, content in (Store.contents(item, {}, {})) do
 			check(Store.describe(content) ~= "" and IconSheet.Icons[Store.contentIcon(content)], item.id .. " can be described and drawn")
@@ -173,9 +173,9 @@ end
 do
 	check(Store.perk("sell", {}, {}) == 1, "nothing changes without passes")
 	check(Store.perk("sell", { double_coins = true }, { double = 5 }) == 3, "two doubles make triple")
-	check(math.abs(Store.perk("recharge", { quick_fuse = true }, {}) - 0.5) < 1e-9, "Quick Fuse leaves half the wait")
+	check(math.abs(Store.perk("recharge", { quick_fuse = true }, {}) - 0.3) < 1e-9, "Quick Fuse leaves three tenths of the wait")
 	check(Store.perk("luck", {}, { luck = 5 }) == 2 and Store.perk("luck", {}, {}) == 1, "a Lucky Potion doubles")
-	check(Store.perk("reach", { mega_magnet = true }, {}) == 3, "the magnet reaches three times as far")
+	check(Store.perk("reach", { mega_magnet = true }, {}) == 5, "the magnet reaches five times as far")
 	local data = Rules.newData()
 	Rules.give(data, { coins = 500 })
 	Rules.give(data, { tool = "bat" })
@@ -290,6 +290,9 @@ local function buyNow(id: string)
 	for _, from in { "Cart_", "Deal_" } do
 		tap(from .. id)
 		check(named("ItemPage"), from .. id .. " opens the page")
+		local loot = named("Loot")
+		check(loot == nil or (loot:FindFirstChild("Heading") and not loot:FindFirstChild("Benefit_Lasts") and not loot:FindFirstChild("Benefit_Yours")),
+			`{id}: YOU GET has its ribbon, and how long it lasts is said on it, not on a tile`)
 		tap("PageBack")
 		check(not named("ItemPage"), "BACK closes the page")
 	end
@@ -442,8 +445,8 @@ check(Mock.account.prompts[2].id == 601, "Roblox's own window opens for a produc
 check(not state().store.boosts.power, "nothing is given before Roblox says so")
 check(receipt("A", 601) == Granted, "a paid receipt is granted")
 local power = state().store.boosts.power
-check(power > 1790 and power <= 1800, "half an hour of Power Pepper")
-check(receipt("A", 601) == Granted and state().store.boosts.power < 1800, "the same receipt never pays twice")
+check(power > 3590 and power <= 3600, "an hour of Power Pepper")
+check(receipt("A", 601) == Granted and state().store.boosts.power < 3600, "the same receipt never pays twice")
 check(receipt("B", 601) == Granted and state().store.boosts.power > 3500, "a second one adds up")
 check(receipt("C", 999) == Later, "an unknown product is not swallowed")
 check(named("Boost_power").Visible and not named("Boost_double").Visible, "running boosts show on the main screen")
@@ -454,7 +457,7 @@ check(receipt("D", 603) == Later, "an unsaved purchase is not confirmed to Roblo
 Mock.saveFails = false
 check(receipt("D", 603) == Granted, "it is confirmed when saving works again")
 local double = state().store.boosts.double
-check(double > 3550 and double <= 3600, "and was still given only once") -- boosts ran while the store was down
+check(double > 7150 and double <= 7200, "and was still given only once") -- boosts ran while the store was down
 check(state().store.purchases.first_warmup == 1, "the first-time deal is used up")
 press("Section_deals")
 check(not named("Deal_first_warmup") and named("Deal_first_smash"), "a used deal leaves the shop")
@@ -465,14 +468,14 @@ check(not named("ForFriend") and Store.giftStatus(Store.get("coins_1"), { passes
 local before = state().coins
 buyNow("first_smash")
 local after = state()
-check(after.coins == before + 1500 and after.tools.drill, "a test purchase gives coins and the tool")
+check(after.coins == before + 40000 and after.tools.drill, "a test purchase gives coins and the tool")
 local topped = after.store.boosts.double -- a number, since the mock hands over the server's own table
 check(topped > double, "boost time adds up")
 toServer:FireServer("buyRobux", "first_smash")
 toServer:FireServer("buyRobux", "unlimited_bag")
 toServer:FireServer("buyRobux", { "coins_6" })
 toServer:FireServer("buyRobux", "nonsense")
-check(state().coins == before + 1500, "made-up and used-up requests do nothing")
+check(state().coins == before + 40000, "made-up and used-up requests do nothing")
 
 -- the coin menu: every card can be described
 menu("upgrades")
@@ -549,6 +552,10 @@ do
 	menu("shop")
 	press("Section_coins")
 	buyNow("coins_2")
+	-- a player who has sold before: a brand new one is offered nothing (PopupDeals.early)
+	local me = Mock.require(server:FindFirstChild("Sessions")).all[player]
+	me.data.sold, me.dirty = true, true
+	Mock.step(0.6)
 	menu("upgrades")
 	press("Section_gear")
 	press("Card_magnet")
@@ -561,7 +568,7 @@ do
 
 	-- the button follows the coins without being replaced
 	earn(1, 1)
-	check(named("Act") == held and shows("Need "), "the same button stays, and the line over it says what is missing")
+	check(named("Act") == held and shows("NEED "), "the same button stays, and the bar over it says what is missing")
 	dismiss()
 	held.Activated:Fire()
 	Mock.step(0.3)
@@ -695,6 +702,31 @@ do
 	Prices.of, Prices.before = of, before
 end
 
+-- on a phone every section button shows: none hides under ITEMS's bag card (TICKETS did)
+do
+	for _, name in { "Inventory", "Upgrades" } do
+		local page = Mock.Instance.new("Frame")
+		local shut = { close = nothing, send = nothing }
+		local module = Mock.require(client:FindFirstChild(name))
+		if name == "Inventory" then
+			module.new(page, true, shut)
+		else
+			module.panel(page, true, shut)
+		end
+		local rail = page:FindFirstChild("Sections", true)
+		local tall, buttons = 0, 0
+		for _, child in rail:GetChildren() do
+			if child:IsA("GuiButton") then
+				tall, buttons = tall + child.Size.Y.Offset, buttons + 1
+			end
+		end
+		tall += (buttons - 1) * rail:FindFirstChildOfClass("UIListLayout").Padding.Offset
+		-- the list's own padding takes 8 at each end
+		local room = rail.Parent.Size.Y.Offset + rail.Size.Y.Offset - 16
+		check(tall <= room, `{name}'s {buttons} sections fit a phone: {tall} in {room}`)
+	end
+end
+
 -- while nothing is on sale the shop says so once, and no card has a dead button
 do
 	local closed = table.clone(state())
@@ -716,6 +748,10 @@ do
 		check(sign.Visible and cards >= 2, section .. " looks finished while the shop is closed")
 	end
 end
+
+-- a window's header has little room beside its tabs: long counts are said short, the hover card has them whole
+local Ui = Mock.require(client:FindFirstChild("Ui"))
+check(Ui.shortCoins(99999) == "99,999" and Ui.shortCoins(85340169) == "85.3M" and Ui.shortCoins(988698383445) == "988.6B", "header coin counts")
 
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)

@@ -1,6 +1,6 @@
 # Icons
 
-One set, one look, 188 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
+One set, one look, 190 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
 
 ## The look
 
@@ -21,7 +21,7 @@ Rules:
 
 | Group | Names |
 |---|---|
-| Money | `coin`, `coins`, `coin_bag`, `ticket`, `ticket_gold`, `token`, `gem`, `scrap`, `core` |
+| Money | `coin`, `coins`, `coin_bag`, `sell_instantly` (the pass: a coin struck by a bolt), `ticket`, `ticket_gold`, `token`, `gem`, `scrap`, `core` |
 | Shards | `shard_common`, `shard_uncommon`, `shard_rare`, `shard_epic`, `shard_legendary`, `shard_mythic`, `shard_divine` |
 | Eggs | `egg_common`, `egg_uncommon`, `egg_rare`, `egg_epic`, `egg_legendary`, `egg_mythic`, `egg_divine`, `egg_mystery`, `egg_cracked`, `capsule`, `incubator` |
 | Tools | `hammer`, `nunchucks`, `bat`, `saw`, `dynamite`, `zapper`, `rocket`, `nuke`, `drill`, `blaster`, `anvil`, `chompers`, `disc`, `blackhole` |
@@ -50,11 +50,9 @@ An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets an
 
 ## Uploading
 
-The game loads twelve sheets of up to 25 icons, not one file each.
+The game loads fourteen sheets of up to 25 icons, not one file each.
 
-1. In Studio, open Asset Manager, press the import button and pick the files in `art/icons/sheets/`.
-2. When they pass moderation, set the filter to Image, right-click each and choose Copy Asset ID.
-3. Put the numbers in `src/shared/IconIds.luau`, in order. Use the Image id, not the Decal id.
+[Upload](../guides/uploading.md) the changed sheets; `ids.py apply` fills `src/shared/IconIds.luau`, in order.
 
 Until a sheet has an id, `Icons.luau` draws 43 icons from pixel art with no upload: the ten update icons, `star`, the nine arrow cards, the 14 tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name draws nothing.
 

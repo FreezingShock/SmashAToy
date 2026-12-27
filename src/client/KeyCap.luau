@@ -7,6 +7,7 @@
 --   cap.tap()                           -- one quick click
 local UserInputService = game:GetService("UserInputService")
 
+local Device = require(script.Parent.Device)
 local Anim = require(script.Parent.Anim)
 local Pixel = require(script.Parent.Pixel)
 local Theme = require(script.Parent.Theme)
@@ -49,6 +50,7 @@ function KeyCap.new(
 		order: number?,
 		zIndex: number?,
 		accent: Color3?, -- color of the sides, usually the dark shade of the button it belongs to
+		plain: boolean?, -- no outline round the letter: many caps at once would pass Roblox's limit on strokes
 		onDown: ((down: boolean) -> ())?, -- for a button that presses in along with its key
 	}
 ): KeyCap
@@ -127,7 +129,9 @@ function KeyCap.new(
 		ZIndex = z + 2,
 		Parent = top,
 	})
-	Theme.outline(legend, nil, 0.08)
+	if not props.plain then
+		Theme.outline(legend, nil, 0.08)
+	end
 
 	local round = false -- a controller button keeps its own color
 	local function paint(color: Color3)
@@ -163,11 +167,18 @@ function KeyCap.new(
 		end
 	end
 
+	-- a keyboard key is never drawn for somebody playing by touch, whoever made the cap
+	local function dress()
+		local on = kind ~= "key" or Device.current() ~= "touch"
+		sides.Visible, top.Visible = on, on
+	end
+
 	local function set(newText: string, newKind: Kind?, newAccent: Color3?)
 		local wanted: Kind = newKind or "key"
 		accent = newAccent or accent
 		paint(accent or C.edge)
 		if newText == text and wanted == kind then
+			dress()
 			return
 		end
 		text, kind = newText, wanted
@@ -188,6 +199,7 @@ function KeyCap.new(
 			paint(accent or C.edge)
 		end
 		dishColor(color or C.card)
+		dress()
 	end
 
 	local function press(source: string?)
@@ -234,6 +246,7 @@ function KeyCap.new(
 	end
 
 	set(props.text, props.kind, props.accent)
+	Device.watch(root, dress)
 	return {
 		root = root,
 		set = set,

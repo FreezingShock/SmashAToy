@@ -58,7 +58,7 @@ end, true)
 drawn("worker", workers, function(id)
 	return Badges.of({ worker = id }) -- by rarity, so some share
 end, false)
-check(Badges.of({ rarity = "Epic", kind = "smashed" }) == Badges.Rarity.Epic, "a toy's rarity beats the kind of news")
+check(Badges.of({ rarity = "Epic", kind = "smashIt" }) == Badges.Rarity.Epic, "a toy's rarity beats the kind of news")
 check(Badges.of({}) == nil and Badges.of({ kind = "nonsense" }) == nil, "nothing known means the star")
 
 -- drawing ----------------------------------------------------------------------------

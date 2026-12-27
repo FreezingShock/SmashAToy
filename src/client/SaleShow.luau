@@ -115,7 +115,7 @@ local function landedOne(flier: Flier, at: Vector3)
 	landings += 1
 	if landings % 2 == 1 then
 		Particles.play("sale_part", at, { color = flier.part.Color })
-		Fx.play("pickup", math.min(1.9, 0.9 * 2 ^ (landings / 14)))
+		Fx.play("pickup", math.min(1.9, 0.9 * 2 ^ (landings / 14)), nil, 0.7)
 	end
 end
 
@@ -198,6 +198,9 @@ function SaleShow.play(at: Vector3?, size: number): number
 	-- a sale on top of a running one keeps to the same limits
 	local free = math.max(0, math.floor((GOODS + COINS) * share) - #fliers)
 	local goods = math.min(free, math.ceil((5 + (GOODS - 5) * size) * share))
+	if goods > 0 then
+		Fx.play("sale_pour")
+	end
 	for i = 1, goods do
 		local jitter = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2
 		throw(false, here + Vector3.new(0, 0.6, 0) + jitter, clock + (i - 1) / goods * (0.12 + 0.3 * size))

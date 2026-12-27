@@ -10,10 +10,11 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Breaking = require(Shared:WaitForChild("Breaking"))
 local Claw = require(Shared:WaitForChild("Claw"))
 local Config = require(Shared:WaitForChild("Config"))
+local Layout = require(Shared:WaitForChild("MapLayout"))
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
-local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
 local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Drift"))
@@ -22,9 +23,11 @@ local Landing = require(Shared:WaitForChild("Landing"))
 local Odds = require(Shared:WaitForChild("Odds"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
+local WinFacts = require(Shared:WaitForChild("WinFacts"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 
 local ClawHud = require(script.Parent.ClawHud)
+local ClawRig = require(script.Parent.ClawRig)
 local Delivery = require(script.Parent.Delivery)
 local CombatCam = require(script.Parent.CombatCam)
 local Drift = require(script.Parent.Drift)
@@ -38,15 +41,16 @@ local Insert = require(script.Parent.Insert)
 local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
+local Peek = require(script.Parent.Peek)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
+local Sight = require(script.Parent.Sight)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local ToyModel = require(script.Parent.ToyModel)
 local Unbuilt = require(script.Parent.Unbuilt)
 
 local K = Config.Claw
-local OPEN, SHUT = 0.36, 0.05 -- prong angles, in radians
 local GRABS: { [string]: { any } } = { -- how centred the claw came down
 	Perfect = { "DEAD CENTER!", Theme.Colors.gold, "beat_perfect" },
 	Good = { "NICE GRAB!", Theme.Colors.green, "beat_good" },
@@ -56,7 +60,8 @@ local HOP_LAG, DRESS_LAG = 0.35, 0.8 -- share of a scramble, and of a trait for 
 local OPEN_WAIT = 2 -- seconds a paid game waits for the machine before the coins go back
 local OVER_PIT = 1.4 -- studs of trolley travel per tick of the motor sound
 
-local partsOf, hide, view = PlayStage.partsOf, PlayStage.hide, PlayStage.view
+local hide, view = PlayStage.hide, PlayStage.view
+local OPEN, SHUT, hubFrame, pose = ClawRig.Open, ClawRig.Shut, ClawRig.hub, ClawRig.pose
 local hideCharacters, stepCamera = PlayStage.hideCharacters, PlayStage.stepCamera
 
 local ClawGame = {}
@@ -160,79 +165,6 @@ function ClawGame.showToys(on: boolean)
 	end
 end
 
--- machine parts --------------------------------------------------------------------
-
-local function rig(machine: Model, origin: CFrame): any
-	local out = { swing = {}, prongs = {}, stick = {}, button = {}, rest = {}, parts = {}, frames = {} }
-	local hub = CFrame.new(0, K.Hub, 0)
-	for _, part in partsOf(machine, "Claw") do
-		local offset = origin:ToObjectSpace(part.CFrame)
-		out.rest[part] = part.CFrame
-		local prong = tonumber(string.match(part.Name, "^Prong(%d)$"))
-		if part.Name == "Bridge" then
-			out.bridge, out.bridgeOffset = part, offset
-		elseif part.Name == "Trolley" then
-			out.trolley, out.trolleyOffset = part, offset
-		elseif part.Name == "Cable" then
-			out.cable, out.cableSize = part, part.Size
-		elseif prong then
-			local hinge = CFrame.Angles(0, math.rad(K.Prongs[prong]), 0) * CFrame.new(K.Hinge.r, K.Hinge.y, 0)
-			table.insert(out.prongs, { part = part, hinge = hinge, offset = (hub * hinge):ToObjectSpace(offset) })
-		else
-			table.insert(out.swing, { part = part, offset = hub:ToObjectSpace(offset) })
-		end
-	end
-	for _, name in { "Stick", "Button" } do
-		for _, part in partsOf(machine, name) do
-			out.rest[part] = part.CFrame
-			table.insert(out[string.lower(name)], { part = part, offset = origin:ToObjectSpace(part.CFrame) })
-		end
-	end
-	return out
-end
-
--- the hub's position in the world
-local function hubFrame(g: any): CFrame
-	return g.origin * CFrame.new(g.x, K.Pivot, g.z) * CFrame.Angles(g.ax, 0, g.az) * CFrame.new(0, K.Hub - K.Pivot - g.lower, 0)
-end
-
-local function pose(g: any)
-	local r = g.rig
-	local n = 0
-	local function put(part: BasePart, cframe: CFrame)
-		n += 1
-		r.parts[n], r.frames[n] = part, cframe
-	end
-	local hub = hubFrame(g)
-	put(r.bridge, g.origin * CFrame.new(g.x, 0, 0) * r.bridgeOffset)
-	put(r.trolley, g.origin * CFrame.new(g.x, 0, g.z) * r.trolleyOffset)
-	local length = K.Pivot - K.Hub + g.lower
-	r.cable.Size = Vector3.new(r.cableSize.X, length, r.cableSize.Z)
-	put(r.cable, hub * CFrame.new(0, length / 2, 0))
-	for _, item in r.swing do
-		put(item.part, hub * item.offset)
-	end
-	for _, item in r.prongs do
-		put(item.part, hub * item.hinge * CFrame.Angles(0, 0, g.prong) * item.offset)
-	end
-	local base = CFrame.new(K.Stick.x, K.Floor, K.Stick.z)
-	local tilt = base * CFrame.Angles(g.stick.Y * 0.42, 0, -g.stick.X * 0.42) * base:Inverse()
-	for _, item in r.stick do
-		put(item.part, g.origin * tilt * item.offset)
-	end
-	for _, item in r.button do
-		put(item.part, g.origin * CFrame.new(0, -0.22 * g.pressed, 0) * item.offset)
-	end
-	Workspace:BulkMoveTo(r.parts, r.frames, Enum.BulkMoveMode.FireCFrameChanged)
-	for _, held in { g.held or false, g.second or false } :: { any } do
-		if held then
-			-- the toy hangs from the palm, tipped toward its heavy side
-			local palm = CFrame.new(0, -K.PalmBelow, 0)
-			held.toy:move(hub * palm * CFrame.Angles(g.tipX * g.sag, 0, g.tipZ * g.sag) * palm:Inverse() * held.offset)
-		end
-	end
-end
-
 -- toys near the claw rock when it lands or pulls one out
 local function rock(g: any, x: number, z: number, strength: number, except: number?)
 	for i, slot in shown do
@@ -309,6 +241,40 @@ local function shapes(): { Claw.Shape }
 	return out
 end
 
+local LANDED, LANDED_FIRST = 0.3, 1.2 -- seconds the camera stays on a toy that has landed on the pad
+local FAR_ZOOM, NEAR_ZOOM = 22, 16 -- studs: past the first, a first play's end is brought in to the second
+local SHADE = 0.6 -- how dark the other toys go in a new player's first play
+
+local spotlight: { Part } = {} -- the gold column and floor disc over that one toy
+
+local function beam(at: Vector3, high: number, wide: number, see: number)
+	local part = Instance.new("Part")
+	part.Name, part.Shape = "Spot", Enum.PartType.Cylinder
+	part.Anchored = true
+	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
+	part.Size = Vector3.new(high, wide, wide)
+	part.Color, part.Material, part.Transparency = Theme.Colors.gold, Enum.Material.Neon, see
+	part.CFrame = CFrame.new(at + Vector3.new(0, high / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	part.Parent = folder
+	table.insert(spotlight, part)
+end
+
+-- every toy but `index` steps back into the dark and a spotlight stands on that one; nil brings all of them up again
+local function shade(index: number?)
+	for _, part in spotlight do
+		part:Destroy()
+	end
+	table.clear(spotlight)
+	if index and shown[index] then
+		local at = shown[index].toy.cframe.Position
+		beam(at, 0.12, 3, 0.15)
+		beam(at, 7, 2.6, 0.82)
+	end
+	for i, slot in shown do
+		slot.toy:shade(if index and i ~= index then SHADE else 0)
+	end
+end
+
 -- lights toy `index` as the one the claw is for, or nothing
 local function light(g: any, index: number?)
 	if index == g.over then
@@ -320,45 +286,83 @@ local function light(g: any, index: number?)
 		end
 	end
 	g.over = index
+	-- the first play has one toy to see: in gold at full strength, with the rest dark
+	local only = g.first and g.phase == "aim"
+	shade(if only then index else nil)
 	Highlighter.set("claw", if index and shown[index]
-		then { model = shown[index].toy.body, colors = g.glow, priority = Highlighter.Priority.claw, speed = 0.6, strength = 0.3 }
+		then { model = shown[index].toy.body, colors = if only then GlowLooks.of(Theme.Colors.gold) else g.glow,
+			priority = Highlighter.Priority.claw, speed = if only then 1.2 else 0.6, strength = if only then 1 else 0.3 }
 		else nil)
 end
 
 -- what the player's dice can show
 local function panel(g: any)
-	ClawHud.dice(Odds.cards(g.dice), Odds.rolls(g.dice), `{g.dice.count} {DiceKinds.get(g.dice.worn).name}`)
+	-- a first play shows its dice, and leaves the star specials for later
+	ClawHud.dice(Odds.cards(g.dice), Odds.rolls(g.dice), g.dice, if g.first then nil else Landing.specials(Economy, g.dice))
+end
+
+-- the coins a whole toy sells for, as the reveal says it when the dice change nothing
+local function worth(g: any, prize: Claw.Prize): number
+	local state = Hud.state()
+	return Economy.toy(prize.rarity or g.tier).value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) * (if state then state.sellRate or 1 else 1)
 end
 
 -- a chance over every toy, and the price on GRAB!. Nothing that costs can be grabbed before they show.
 local function show(g: any)
-	ClawHud.price(g.price)
+	if not g.first then
+		ClawHud.price(g.price) -- a first play is a ticket's, so its button just says GRAB!
+	end
 	panel(g)
+	if g.first then
+		return -- the lit toy is the one won; chances over twelve toys are for the second play
+	end
 	local page = ClawHud.page()
 	if not page then
 		return
 	end
 	g.odds[g.picked] = g.odds[g.picked] or Landing.odds(K, Economy, g.toys, g.shapes, g.dice, g.picked)
-	local odds, specials = g.odds[g.picked], Landing.specials(Economy, g.dice)
+	local odds = g.odds[g.picked]
 	local tags = {}
 	for i, prize in g.toys do
 		local top = g.origin * Vector3.new(prize.x, K.Floor + g.shapes[i].height + 0.3, prize.z)
 		local point = Workspace.CurrentCamera:WorldToScreenPoint(top)
-		tags[i] = { at = Vector2.new(point.X, point.Y) - page.AbsolutePosition, chance = odds[i], picked = i == g.picked }
+		tags[i] = { at = Vector2.new(point.X, point.Y) - page.AbsolutePosition, chance = odds[i], picked = i == g.picked,
+			rarity = prize.rarity or g.tier, worth = math.floor(worth(g, prize) + 1e-6), trait = prize.trait, size = prize.size }
 	end
-	local function percent(chance: number): string
-		return `{math.floor(chance * 1000 + 0.5) / 10}%`
-	end
-	local touch = if UserInputService.TouchEnabled then "Tap a toy to see its odds. " else ""
-	ClawHud.landing(tags, `{touch}Where this grab can end. Twin grab {percent(specials.twin)}  •  Trait for all {percent(specials.trait)}  •  Scramble {percent(specials.scramble)}`)
+	ClawHud.landing(tags)
 end
 
-local function card(g: any, prize: Claw.Prize)
-	ClawHud.aim(g.deadline - now(), Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size),
-		math.floor(Economy.toy(prize.rarity or g.tier).value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5),
-		if prize.chance then Pool.oneIn(prize.chance) else nil, prize.trait, prize.size,
-		Economy.toy(prize.rarity or g.tier).rarity,
-		if prize.new then "NEW!" elseif prize.left then `{prize.left} {if prize.left == 1 then "play" else "plays"} left` else nil)
+-- what the card at the left says of toy `index`, looked up once for each
+local function facts(g: any, index: number): any
+	if g.facts[index] then
+		return g.facts[index]
+	end
+	local prize, state = g.toys[index], Hud.state()
+	local tier, toy, value = prize.rarity or g.tier, ToyModel.data(prize.id), worth(g, prize)
+	local place = 1
+	for _, other in g.toys do
+		place += if worth(g, other) > value then 1 else 0
+	end
+	local highest = #Rarity.Order
+	if g.tier == highest then -- only the last machine holds rarities past its own
+		for _, info in Economy.Beyond do
+			highest += if (state and state.rebirths or 0) >= info.rebirths then 1 else 0
+		end
+	end
+	local toughness = Breaking.power(toy, tier, prize.trait, prize.size) * Pool.ease(Economy, tier, g.tier)
+	g.facts[index] = {
+		key = `{index}`, id = prize.id, name = Traits.title(toy.name, prize.trait, prize.size), title = toy.name, rarity = Economy.toy(tier).rarity,
+		trait = prize.trait, size = prize.size, worth = math.floor(value + 1e-6), core = math.floor(value * Economy.CoreShare + 1e-6),
+		oneIn = if prize.chance then Pool.oneIn(prize.chance) else nil, new = prize.new == true, left = prize.left,
+		won = if state and state.won then state.won[prize.id] or 0 else 0,
+		hits = if state then WinFacts.hits(state, Economy, toughness) else nil, place = place, of = #g.toys, highest = highest,
+	}
+	return g.facts[index]
+end
+
+local function card(g: any)
+	local odds = g.odds[g.picked]
+	ClawHud.aim(g.deadline - now(), facts(g, g.picked), if g.first then nil else odds and odds[g.picked])
 end
 
 -- a ring on toy `index`, `wide` studs across
@@ -386,9 +390,9 @@ local function stepGuides(g: any)
 		circle(g, g.ring, g.picked, wide)
 		g.ringStroke.Color = if locked then Theme.Colors.gold else Theme.Colors.text
 		light(g, g.picked)
-		card(g, g.toys[g.picked])
 		if g.phase == "aim" then
 			show(g)
+			card(g)
 		end
 	end
 end
@@ -396,7 +400,8 @@ end
 -- camera -----------------------------------------------------------------------------------
 
 local function viewPit(g: any)
-	view(g, Vector3.new(g.x * 0.1, 17.4, 9.6), Vector3.new(g.x * 0.08, 4.4, 1.35), 50, 6)
+	-- leans after the claw, or it would leave the top of the screen over the back row
+	view(g, Vector3.new(g.x * 0.1, 17.4, 9.6), Vector3.new(g.x * 0.08, 4.4, 1.35 + math.min(g.z, 0) * 0.22), 50.5, 6)
 end
 
 -- scenes -------------------------------------------------------------------------------------
@@ -429,7 +434,7 @@ local function startAiming(g: any)
 	g.over = nil
 	g.picked = Claw.favorite(g.toys)
 	g.ring.Parent = folder
-	labels(true)
+	labels(g.first) -- else the plates over the toys show their traits
 	ClawHud.setAiming(true)
 	if g.golden then
 		ClawHud.pop("LUCKY PLAY! BETTER TOYS", Theme.Colors.gold, 1.6)
@@ -442,11 +447,32 @@ local startReveal: (any) -> ()
 
 -- the machine as it stands when nobody plays
 local function putBack(g: any)
-	for part, cframe in g.rig.rest do
-		part.CFrame = cframe
-	end
-	g.rig.cable.Size = g.rig.cableSize
+	ClawRig.rest(g)
 	hide(g.hidden, false)
+end
+
+-- A toy that lands on the pad is the next thing to smash, so every such play ends at the pad's edge, a swing from
+-- it. From the machine no view was sure to show it: the claw stands behind the player and signs stand between.
+local function endAtPad(g: any, root: BasePart, pad: Vector3)
+	local spot = Delivery.standing(Layout.smashBay.padSize / 2 + Config.Attack.Edge)
+	if not spot then
+		return
+	end
+	root.CFrame = spot
+	root.AssemblyLinearVelocity = Vector3.zero
+	g.oldView = CFrame.lookAt(spot.Position + Vector3.new(0, 6, 0), pad + Vector3.new(0, 3, 0))
+	-- zoomed far out, the camera would stand outside the Arcade with a wall over the toy
+	if g.oldZoom > FAR_ZOOM then
+		local last = math.huge
+		Sight.closer(NEAR_ZOOM, g.oldZoom, function(): boolean
+			local state = Hud.state()
+			local toy = state and state.toy
+			local left = toy and toy.left or 0
+			local same = left > 0 and left <= last -- it is still the toy that was won
+			last = left
+			return same and (root.Position - pad).Magnitude < 30
+		end)
+	end
 end
 
 -- the reveal has been read: the claw takes the toy to its place, then the game is over
@@ -456,10 +482,31 @@ local function deliver(g: any)
 	end
 	phase(g, "deliver")
 	scene(g, function()
-		Delivery.run(g.result, function()
+		local landed = Delivery.run(g.result, function()
 			putBack(g)
-		end, g.oldView)
-		task.defer(ClawGame.leave)
+		end, g.oldView, g.first)
+		if landed then
+			-- it is on the pad: a beat on it, then the player's own view comes back facing it, ready to smash
+			local pad = Delivery.pad()
+			if pad then
+				Particles.play("drop", pad + Vector3.new(0, 0.5, 0), { color = g.color, tier = g.tier })
+				Fx.play("claw_prize")
+				Motion.over(if g.first then LANDED_FIRST else LANDED, function() end)
+			end
+			g.oldView = Workspace.CurrentCamera.CFrame
+			local body = Players.LocalPlayer.Character
+			local root = body and body:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if pad and root then
+				endAtPad(g, root, pad)
+			end
+		end
+		local first = g.first
+		task.defer(function()
+			ClawGame.leave()
+			if first and landed then
+				Hud.banner({ kind = "smashIt", sub = "Click or tap your new toy", seconds = 1.6 })
+			end
+		end)
 	end)
 end
 
@@ -509,7 +556,9 @@ local function carry(g: any)
 			Fx.play("claw_lift", 1 + t)
 		end
 	end)
-	ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
+	if not g.first then
+		ClawHud.tip({ { "action", "to skip" } })
+	end
 	-- across to the shaft; the sway comes from the trolley's own movement
 	local x0, z0 = g.x, g.z
 	local x1, z1 = K.Hole.x, K.Hole.z
@@ -591,6 +640,10 @@ startReveal = function(g: any)
 	Reveal.hush()
 	phase(g, "done") -- before the show: a press during the count finishes it, and never starts a second one
 	Reveal.show(g.result, false)
+	if g.first and game_ == g then
+		g.asked = os.clock() -- the card is all in: now a press puts the toy on the pad
+		ClawHud.nudge()
+	end
 	Motion.over(K.AutoClose, function() end)
 	task.defer(deliver, g)
 end
@@ -630,7 +683,7 @@ local function become(g: any)
 	slot.toy:destroy()
 	shown[g.index] = { prize = prize, toy = ToyModel.new(folder :: Folder, prize.id, shape(prize).scale, standing(prize), prize.trait, prize.size, "label", 2.1, true) }
 	shown[g.index].toy:label(false)
-	local rarity = Economy.ToyTiers[into.tier].rarity
+	local rarity = Economy.toy(into.tier).rarity
 	g.shake = 0.5
 	Fx.play("up_built")
 	Particles.play("reveal", standing(prize).Position + Vector3.new(0, 1, 0), { rarity = rarity, trait = into.trait, tier = into.tier, scale = 0.45 })
@@ -919,26 +972,35 @@ local function stepDrift(g: any, dt: number)
 	end
 end
 
--- the claw's own trip to the picked toy
+-- The trolley on a spring to toy `g.picked`: quick, a touch past it, then still. The claw under it swings
+-- (stepSwing), the stick leans the way it goes, and the prongs draw in while it moves and spring open over the toy.
+local function glide(g: any, dt: number)
+	local prize = g.toys[g.picked]
+	local toX, toZ = Claw.limit(K, prize.x, prize.z)
+	local x, z = g.x, g.z
+	ClawRig.glide(g, toX, toZ, dt)
+	local speed = math.sqrt(g.goX * g.goX + g.goZ * g.goZ)
+	local share = math.min(speed / 8, 1)
+	g.stick = g.stick:Lerp(if share > 0.1 then Vector2.new(g.goX, g.goZ) / speed * share else Vector2.zero, Motion.follow(16, dt))
+	g.prong = Motion.lerp(g.prong, OPEN + (SHUT - OPEN) * 0.4 * share, Motion.follow(14, dt))
+	g.travel += math.sqrt((g.x - x) ^ 2 + (g.z - z) ^ 2)
+	if g.travel > OVER_PIT then
+		g.travel = 0
+		Fx.play("claw_motor", 1 + 0.4 * share)
+	end
+end
+
+-- once a toy is chosen: the claw is over it already or about to be, and snaps its prongs, ready to go
 local function stepTravel(g: any, dt: number)
 	local t = math.min(1, (os.clock() - g.since) / g.tripTime)
 	local prize = g.toys[g.picked]
-	-- speeds up, then runs a touch past and comes back
-	local s = if t < 0.5 then 4 * t * t * t else 1 + 2.1 * (t - 1) ^ 3 + 1.1 * (t - 1) ^ 2
-	local x, z = Claw.limit(K, Motion.lerp(g.fromX, prize.x, s), Motion.lerp(g.fromZ, prize.z, s))
-	local moved = Vector2.new(x - g.x, z - g.z)
-	g.travel += moved.Magnitude
-	g.stick = g.stick:Lerp(if moved.Magnitude > 0.001 and t < 0.7 then moved.Unit else Vector2.zero, Motion.follow(18, dt))
-	g.x, g.z = x, z
-	if g.travel > OVER_PIT then
-		g.travel = 0
-		Fx.play("claw_motor", 1 + 0.5 * t)
-	end
+	glide(g, dt)
+	g.prong = OPEN + (SHUT - OPEN) * 0.55 * math.abs(math.sin(t * math.pi * 2)) * (1 - t * 0.5)
 	g.pressed *= math.exp(-6 * dt)
 	view(g, Vector3.new(g.x * 0.35, 16, 10.6), Vector3.new(g.x * 0.45, 4.8, 0.6 + g.z * 0.35), 47, 5)
 	stepGuides(g)
 	if t >= 1 then
-		g.x, g.z = prize.x, prize.z
+		g.x, g.z, g.goX, g.goZ, g.prong = prize.x, prize.z, 0, 0, OPEN
 		g.shake = 0.18
 		Fx.play("claw_lined")
 		Particles.play("beat_good", shown[g.picked].toy.cframe.Position + Vector3.new(0, 1.4, 0), { color = Theme.Colors.gold, scale = 0.7 })
@@ -947,10 +1009,11 @@ local function stepTravel(g: any, dt: number)
 end
 
 local function travel(g: any)
+	shade(nil)
 	ClawHud.landing(nil)
 	phase(g, "travel")
 	local prize = g.toys[g.picked]
-	g.fromX, g.fromZ, g.travel, g.homing = g.x, g.z, 0, false
+	g.travel = 0
 	g.tripTime = Claw.travel(K, prize.x, prize.z)
 	g.pressed = 1
 	ClawHud.setAiming(false)
@@ -965,12 +1028,12 @@ grab = function(g: any, index: number?)
 	end
 	-- when the play costs something, the first tap on a toy only picks it, so its odds are seen before
 	-- anything is paid; a second tap on it, GRAB! or SPACE pays
-	if g.price and index and (index ~= g.picked or index ~= g.tapped) then
+	if g.price and not g.first and index and (index ~= g.picked or index ~= g.tapped) then
 		g.picked, g.tapped = index, index
 		Fx.play("claw_over")
 		return
 	end
-	if g.price and not g.odds[g.picked] then
+	if g.price and not g.first and not g.odds[g.picked] then
 		return
 	end
 	g.picked = index or g.picked
@@ -1022,6 +1085,14 @@ local function press()
 	if not g then
 		return
 	end
+	-- A new player's first play is shown whole: they are still tapping where the hand was, and no press may skip any
+	-- of it. The one that counts comes after the reveal's card, to send the toy to the pad.
+	if g.first and g.phase ~= "aim" then
+		if g.phase == "done" and g.asked and os.clock() - g.asked >= 0.5 then
+			deliver(g)
+		end
+		return
+	end
 	local settled = os.clock() - g.since >= K.SkipAfter
 	if g.phase == "insert" then
 		Insert.skip(g)
@@ -1069,28 +1140,10 @@ local function stepAim(g: any, dt: number)
 		end
 		return
 	end
-	if g.homing then
-		-- from over the shaft to the toys
-		local f = Motion.follow(K.Glide, dt)
-		g.x, g.z = Motion.lerp(g.x, K.Start.x, f), Motion.lerp(g.z, K.Start.z, f)
-		g.homing = math.abs(g.x - K.Start.x) > 0.03
-	end
-	g.stick = g.stick:Lerp(Vector2.zero, Motion.follow(8, dt))
+	Peek.toy(g.picked)
+	glide(g, dt)
 	viewPit(g)
 	stepGuides(g)
-end
-
--- the claw hangs from a cable: it lags behind the trolley and swings when it stops
-local function stepSwing(g: any, dt: number)
-	local vx, vz = (g.x - g.lastX) / dt, (g.z - g.lastZ) / dt
-	local ax, az = (vx - g.lastVx) / dt, (vz - g.lastVz) / dt
-	g.lastX, g.lastZ, g.lastVx, g.lastVz = g.x, g.z, vx, vz
-	local calm = if g.phase == "drop" then 14 else 2.4
-	local push = 0.05
-	g.sx += (-24 * g.ax - calm * g.sx + push * math.clamp(az, -60, 60)) * dt
-	g.sz += (-24 * g.az - calm * g.sz - push * math.clamp(ax, -60, 60)) * dt
-	g.ax = math.clamp(g.ax + g.sx * dt, -0.3, 0.3)
-	g.az = math.clamp(g.az + g.sz * dt, -0.3, 0.3)
 end
 
 -- start and stop ---------------------------------------------------------------------------------
@@ -1115,20 +1168,22 @@ local function open(data: any, machine: Model)
 	end
 	local look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12)
 	local g: any = {
-		origin = origin, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
+		origin = origin, rig = ClawRig.new(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
 		tier = data.tier, dice = data.dice, bonus = data.bonus or 1, golden = data.golden, first = data.first,
 		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline,
 		toys = pit.toys, shapes = shapes(), rocking = {},
-		odds = {}, -- by picked toy
-		price = if data.ticket then "1 TICKET" elseif (data.fee or 0) > 0 then Ui.number(data.fee) else nil,
-		homing = true, x = K.Hole.x, z = K.Hole.z, picked = 1, lower = K.AimLower, prong = OPEN, travel = 0,
+		odds = {}, facts = {}, -- by picked toy
+		price = if data.ticket then "{ticket} 1 TICKET" elseif (data.fee or 0) > 0 then "{coin} " .. Ui.number(data.fee) else nil,
+		goX = 0, goZ = 0, x = K.Hole.x, z = K.Hole.z, picked = 1, lower = K.AimLower, prong = OPEN, travel = 0,
 		lastX = K.Hole.x, lastZ = K.Hole.z, lastVx = 0, lastVz = 0, ax = 0, az = 0, sx = 0, sz = 0,
 		stick = Vector2.zero, pressed = 0, shake = 0, sag = 0, tipX = 0, tipZ = 0,
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = look, fov = camera.FieldOfView or 70,
 		oldFov = camera.FieldOfView or 70, oldView = camera.CFrame,
+		oldZoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude,
 	}
 	game_ = g
 	Delivery.hold()
+	PlayStage.face(origin)
 	g.ring, g.ringStroke = reticle()
 	g.ring.Parent = nil -- until picking starts
 	local markStroke
@@ -1141,8 +1196,10 @@ local function open(data: any, machine: Model)
 	Hud.setBusy(true)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
-	ClawHud.open(page, compact, scale, Economy.ToyTiers[data.tier].rarity, g.color, press, tap)
-	ClawHud.price(g.price)
+	ClawHud.open(page, compact, scale, press, tap, g.first)
+	if not (g.first and data.ticket) then
+		ClawHud.price(g.price)
+	end
 	ContextActionService:BindActionAtPriority("Claw", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
 			local key = if input then input.KeyCode else Enum.KeyCode.Space
@@ -1151,6 +1208,11 @@ local function open(data: any, machine: Model)
 				step(g, way[1], way[2])
 			elseif key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
 				press()
+			elseif g.phase == "aim" and key == Enum.KeyCode.ButtonB then
+				local back = ClawHud.page()
+				if back and back:FindFirstChild("Back", true) then
+					send("back")
+				end
 			elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonB then
 				skipDrift(g)
 			end
@@ -1165,7 +1227,7 @@ local function open(data: any, machine: Model)
 		hide(hidden, true)
 		Fx.play("claw_start")
 		startAiming(g)
-		if g.price then
+		if g.price and not g.first then
 			ClawHud.back(function()
 				if g.phase == "aim" then
 					send("back")
@@ -1220,6 +1282,7 @@ function ClawGame.leave()
 	g.ring:Destroy()
 	g.mark:Destroy()
 	Highlighter.set("claw", nil)
+	shade(nil)
 	putBack(g)
 	PlayStage.showCharacters(g)
 	-- the won toy's spot is refilled from the server's new list; anything knocked stands up again
@@ -1237,7 +1300,7 @@ function ClawGame.leave()
 	end
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = g.oldFov
-	camera.CameraType = Enum.CameraType.Custom
+	Sight.giveBack(g.oldView)
 	ProximityPromptService.Enabled = true
 	setFrozen(false)
 end
@@ -1260,7 +1323,7 @@ function ClawGame.onDrift(data: any)
 		-- The server picked by itself while this screen stood still (a phone in the background): go along
 		-- with it.
 		g.picked, g.lower, g.prong = data.toy, K.AimLower, OPEN
-		g.x, g.z, g.homing = data.x, data.z, false
+		g.x, g.z, g.goX, g.goZ = data.x, data.z, 0, 0
 		ClawHud.setAiming(false)
 		drift(g)
 	end
@@ -1331,7 +1394,7 @@ function ClawGame.update(dt: number)
 	elseif g.phase == "drift" then
 		stepDrift(g, dt)
 	end
-	stepSwing(g, dt)
+	ClawRig.swing(g, dt)
 	pose(g)
 	stepRocking(g, dt)
 	stepCamera(g, dt)

@@ -28,6 +28,7 @@ function DevPresets.build(name: string): Rules.Data?
 	end
 	local share = (tier - 1) / (#Economy.ToyTiers - 1)
 	data.starter = true
+	data.sold = true -- past the first sale, so walking up to the counter does not sell by itself
 	data.built = Builds.all()
 	data.tier = tier
 	data.clawStage = if name == "max" then #Economy.StageValue else 1

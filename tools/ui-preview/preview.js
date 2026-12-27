@@ -101,6 +101,9 @@ function layout(node, pw, ph, given) {
     layout(k, w, h); k.box[0] = q[0] * w + q[1] - a[0] * k.box[2]; k.box[1] = y; } }
   if (auto.includes('Y')) h = Math.max(h, ch + pt + pb);
   node.box = [0, 0, w, h];
+  // a chat line's back is as wide as its longest line of words; in the game client/ChatLine.luau measures that
+  const back = node.children.find((k) => k.Name === 'LineBack' && k.box), said = back && node.children.find((k) => k.Name === 'Words');
+  if (said) back.box[2] = Math.min(w, textWidth(said, said.size, lines(said, said.size, said.box[2])) + 18);
 }
 
 const gradientCss = (g) => `linear-gradient(${(g.Rotation || 0) + 90}deg, ${(g.Color || [[0, [255, 255, 255]], [1, [255, 255, 255]]]).map(([t, c]) => `${rgb(c)} ${t * 100}%`).join(',')})`;
@@ -238,6 +241,7 @@ function viewport(node, w, h, dpr) {
 
 function draw(node, parent, images, dpr) {
   const [x, y, w, h] = node.box, el = document.createElement('div'), st = el.style;
+  Object.assign(el.dataset, { kind: node.class, name: node.Name || '' }); // for check.mjs
   Object.assign(st, { position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', zIndex: node.ZIndex ?? 1, isolation: 'isolate' });
   if (node.Rotation) st.transform = `rotate(${node.Rotation}deg)`;
   const scale = all(node, 'UIScale').reduce((a, s) => a * (s.Scale ?? 1), 1);
@@ -278,6 +282,10 @@ function draw(node, parent, images, dpr) {
   if (node.class === 'ScrollingFrame' || node.ClipsDescendants) { into = document.createElement('div'); Object.assign(into.style, { position: 'absolute', inset: 0, overflow: 'hidden' }); el.append(into); }
   if (node.CanvasPosition) { const inner = document.createElement('div'); Object.assign(inner.style, { position: 'absolute', left: -node.CanvasPosition[0] + 'px', top: -node.CanvasPosition[1] + 'px', width: w + 'px', height: h + 'px' }); into.append(inner); into = inner; }
   for (const k of visible(node)) draw(k, into, images, dpr);
+  // the scroll bar, for a list that says how tall it is
+  const tall = node.CanvasSize?.[3];
+  if (tall > h + 1 && node.ScrollBarThickness) { const b = document.createElement('div'), t = node.ScrollBarThickness; Object.assign(b.style, { position: 'absolute', right: 0, width: t + 'px', height: h * h / tall + 'px', top: h * Math.min(node.CanvasPosition?.[1] || 0, tall - h) / tall + 'px', background: rgb(node.ScrollBarImageColor3 || [0, 0, 0], 0) }); el.append(b); }
+  if (node.CanvasPosition?.[1] > 1e5) into.style.top = Math.min(0, h - Math.max(0, ...[...into.children].map((k) => parseFloat(k.style.top) + parseFloat(k.style.height)))) + 'px'; // to its end
   parent.append(el);
 }
 

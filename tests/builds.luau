@@ -10,7 +10,7 @@ local V = roblox.Vector3
 local check, load = Arcade.check, Arcade.load
 local Economy = Mock.require(Arcade.shared:FindFirstChild("Economy"))
 Economy.Start.built = Mock.newPlayer.built -- the suites' player has everything; this one starts empty
-Economy.Start.coins = 100
+Economy.Start.coins = 1000
 local Builds, BuildIcons, BuildShow, Rules, Cannon, Layout =
 	load("Builds"), load("BuildIcons"), load("BuildShow"), load("Rules"), load("Cannon"), load("MapLayout")
 
@@ -42,8 +42,8 @@ check(#vip == 2 and vip[1] == "arch" and vip[2] == "stand", "the Golden Arch and
 local data = Rules.newData()
 check(data.built.pad and data.built.sell and not data.built.claw, "a new player has the smash zone and the sell stand")
 check(#Builds.offers(data) == 1 and Builds.offers(data)[1].id == "claw", "the first button is the claw machine")
-data.coins = 20
-check(Builds.view(data, "claw", false).state == "ready" and Builds.price(data, "claw") == 20, "nobody is stuck without a claw machine")
+data.coins = 200
+check(Builds.view(data, "claw", false).state == "ready" and Builds.price(data, "claw") == 200, "nobody is stuck without a claw machine")
 data.coins = 0
 check(Builds.ready(data, "claw", false), "not even at zero")
 data.coins = 1e9
@@ -88,6 +88,37 @@ check(Builds.stations(data) == 4 and Builds.stations({ built = { zone1 = true } 
 check(Rules.sanitize({ coins = 5 }, Economy).built.zone4 and Rules.sanitize({ coins = 5 }, Economy).built.claw, "a save from before the buttons keeps its Arcade")
 check(not Rules.sanitize({ coins = 5 }, Economy).built.arch, "but not an arch it did not have")
 check(not Rules.sanitize({ coins = 5, built = { pad = true } }, Economy).built.claw, "a newer save keeps what it had")
+
+-- a station fills itself from the bench, best first
+do
+	local Workers = load("Workers")
+	local room = Rules.newData()
+	room.built.chute = true
+	local first = Workers.add(room, { kind = "sweeper", name = "Dot", level = 1, stars = 1, look = 1 })
+	local best = Workers.add(room, { kind = "king", name = "Rex", level = 1, stars = 3, look = 1 })
+	check(#room.crew == 0, "nobody works before a station stands")
+	room.built.zone1 = true
+	local started = Workers.fillStations(room)
+	check(#started == 1 and Workers.working(room, best) and not Workers.working(room, first), "the best one starts at it")
+	room.built.zone2 = true
+	check(#Workers.fillStations(room) == 1 and Workers.working(room, first), "the next station takes the next one")
+	check(#Workers.fillStations(room) == 0, "and a full crew stays as it is")
+
+	-- a save stuck with a station and an empty crew starts working when it loads
+	local saved = { version = Rules.VERSION, coins = 0, built = { chute = true, zone1 = true }, workers = room.workers, crew = {} }
+	check(#Rules.load(saved, Economy).crew == 1, "an empty station fills on joining")
+
+	-- a player who takes everyone off keeps it that way, until a station or a new worker
+	for _, uid in table.clone(room.crew) do
+		Workers.unequip(room, uid)
+	end
+	check(room.crewOff, "an emptied crew is remembered")
+	saved.crewOff = true
+	check(#Rules.load(saved, Economy).crew == 0, "and joining leaves it empty")
+	check(#Workers.fillStations(room, 0) == 0, "buying anything else takes nobody on")
+	room.built.zone3 = true
+	check(#Workers.fillStations(room, 1) == 1 and not room.crewOff, "a new station takes on one")
+end
 
 -- the tiles fill each block exactly
 local CF = roblox.CFrame
@@ -151,7 +182,7 @@ off, all = hidden(plot.Bay.Deck)
 check(off == all, "a new player's smash zone waits for PLAY")
 for _, room in Mock.workspace.Factories:GetChildren() do
 	if room ~= plot and string.match(room.Name, "^Plot") and room:GetAttribute("Owner") == nil then
-		check(select(1, hidden(room.ClawMachine)) == 0, "a free room shows everything")
+		check(not room:FindFirstChild("ClawMachine") and select(1, hidden(room.Shell)) == 0, "a free room holds no machines, and shows what it has")
 		break
 	end
 end
@@ -173,7 +204,7 @@ Mock.step(3)
 check(health(), "it comes with the toy")
 check(Unbuilt.stands(plot, "pad") and not Unbuilt.stands(plot, "sell"), "the sell stand waits behind the player's back")
 eye.CFrame = session.plot.origin * roblox.CFrame.lookAt(roblox.Vector3.new(0, 10, 0), roblox.Vector3.new(26, 4, 26))
-Mock.step(1.5)
+Mock.step(0.6)
 check(pieces() > 10 and not Unbuilt.stands(plot, "sell"), "it builds itself when they turn to it")
 Mock.step(4.5)
 check(Unbuilt.stands(plot, "pad") and Unbuilt.stands(plot, "sell"), "both stand")
@@ -190,10 +221,10 @@ local function standOn(id: string)
 	Mock.step(0.5)
 end
 local toServer = game.toServer
-saved.coins = 60
+saved.coins = 600
 check(not BuildPads.allows(session, "play", nil), "the claw cannot be played before it stands")
 game.goTo((origin * roblox.CFrame.new(-34, 1, 20)).Position)
-Mock.step(1.5)
+Mock.step(0.6)
 check(next(saved.seen) == nil, "the BOOK finds no machine that is not built")
 do
 	-- near the edge of its plate, and only for a moment
@@ -201,7 +232,7 @@ do
 	game.goTo((origin * roblox.CFrame.new(at[1] + 2.6, 1, at[2])).Position)
 	Mock.step(0.1)
 end
-check(saved.built.claw and saved.coins == 10, `stepping on it buys it at once, {saved.coins} coins left`)
+check(saved.built.claw and saved.coins == 100, `stepping on it buys it at once, {saved.coins} coins left`)
 check(not Unbuilt.stands(plot, "claw"), "it is on its way")
 Mock.step(1)
 check(pieces() > 60, `voxels fly, {pieces()}`)
@@ -252,7 +283,7 @@ do
 		end
 		return n
 	end
-	eye.CFrame = roblox.CFrame.lookAt(back + up * 7, at("bench") + up * 1)
+	eye.CFrame = roblox.CFrame.lookAt(back + up * 7, at("bench") - up * 3)
 	Mock.step(2)
 	check(shown() == 1, "with no room under the health bar only the nearer one shows")
 	eye.CFrame = roblox.CFrame.lookAt(back + up * 7, at("bench") + up * 9)
@@ -260,7 +291,7 @@ do
 	local signs = {}
 	for _, gui in game.gui:GetChildren() do
 		if gui.Name == "BuildSign" and gui.Enabled then
-			local spot = eye:WorldToViewportPoint(gui.Adornee.Position + gui.StudsOffsetWorldSpace)
+			local spot = eye:WorldToViewportPoint(Mock.billboardAnchor(gui))
 			local card = gui:FindFirstChild("Card")
 			local size = card:FindFirstChildOfClass("UIScale").Scale
 			local foot = spot.Y - (gui.SizeOffset.Y - 0.5) * gui.Size.Y.Offset
@@ -275,16 +306,193 @@ do
 	local a, b = signs[1], signs[2]
 	check(math.abs(a.x - b.x) < a.half + b.half, "one behind the other")
 	check(a.top > b.foot - 3 or b.top > a.foot - 3, "and neither covers the other")
-	check(math.min(a.up, b.up) < 0.51, "the nearer one stays over its button")
+	local HudLayout = Mock.require(Arcade.shared:FindFirstChild("HudLayout"))
+	local layout = HudLayout.get(eye.ViewportSize.X, eye.ViewportSize.Y, false)
+	local floor = eye.ViewportSize.Y - (layout.hint.bottom + layout.hint.height + layout.hint.strip) * layout.factor
+	check(math.min(a.up, b.up) < 0.51 or math.max(a.foot, b.foot) <= floor + 3, "the nearer one stays over its button, or on the guide card")
+end
+
+-- "up" must be up: a billboard with a world offset never hangs on a tipped part
+for _, gui in game.gui:GetChildren() do
+	if gui.Name == "BuildSign" then
+		check(gui.Adornee.CFrame.UpVector.Y > 0.999, "the billboard's part stands upright")
+		local lifted = Mock.billboardAnchor(gui) - gui.Adornee.Position
+		check(math.abs(lifted.X) < 0.01 and math.abs(lifted.Z) < 0.01, "its lift goes straight up")
+	end
+end
+
+-- a billboard low on the screen keeps over the hotbar and guide card, which are drawn on top of it
+do
+	local HudLayout = Mock.require(Arcade.shared:FindFirstChild("HudLayout"))
+	local spot = Builds.get("rail").at
+	local rail = (origin * roblox.CFrame.new(spot[1], 0, spot[2])).Position
+	game.goTo(rail + roblox.Vector3.new(0, 1, 14))
+	-- looking well over it, so its button is near the bottom of the screen
+	local from = rail + roblox.Vector3.new(0, 10, 22)
+	local desktop = eye.ViewportSize
+	local view = desktop
+	local layout = HudLayout.get(view.X, view.Y, false)
+	local floor = view.Y - (layout.hint.bottom + layout.hint.height + layout.hint.strip) * layout.factor
+	local low: any = nil
+	for up = 0, 30, 0.5 do
+		eye.CFrame = roblox.CFrame.lookAt(from, rail + roblox.Vector3.new(0, up, 0))
+		local y = eye:WorldToViewportPoint(rail).Y
+		if y > view.Y - 30 and y < view.Y then
+			low = y
+			break
+		end
+	end
+	check(low, "the camera sees the rail's button near the bottom")
+	Mock.step(3)
+	local seen = false
+	for _, gui in game.gui:GetChildren() do
+		if gui.Name == "BuildSign" and gui.Enabled then
+			local at = eye:WorldToViewportPoint(Mock.billboardAnchor(gui))
+			local foot = at.Y - (gui.SizeOffset.Y - 0.5) * gui.Size.Y.Offset
+			if math.abs(at.X - view.X / 2) < 100 then
+				seen = true
+				check(foot <= floor + 3, `over the guide card: {foot} above {floor}`)
+			end
+		end
+	end
+	check(seen, "and its billboard shows")
+end
+
+-- and wherever its button is, from above the guide card to under the bottom edge: with the road open and shut,
+-- in several windows. Whatever of it would be on the screen stands clear above what the HUD draws there
+do
+	local HudLayout = Mock.require(Arcade.shared:FindFirstChild("HudLayout"))
+	local Quest = Mock.require(Arcade.client:FindFirstChild("Quest"))
+	local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
+	local realSpot, before = Quest.spot, eye.ViewportSize
+	local spot = Builds.get("rail").at
+	local rail = (origin * roblox.CFrame.new(spot[1], 0, spot[2])).Position
+	game.goTo(rail + roblox.Vector3.new(0, 1, 3))
+	local from = rail + roblox.Vector3.new(0, 10, 22)
+	local failures: { string } = {}
+	for _, size in { { 1280, 720 }, { 1189, 804 }, { 1000, 900 }, { 1920, 1080 }, { 640, 480 }, { 844, 390 } } do
+		for _, road in { false, true } do
+			eye.ViewportSize = roblox.Vector2.new(size[1], size[2])
+			local layout = HudLayout.get(size[1], size[2], false)
+			local card = size[2] - (layout.hint.bottom + layout.hint.height + layout.hint.strip) * layout.factor
+			local floor = if road then size[2] - (layout.hint.bottom + layout.hint.height + layout.hint.saving) * layout.factor else card
+			Quest.spot = function()
+				if not road then
+					return nil, 0, 0
+				end
+				local half = layout.hint.road * layout.factor / 2
+				return size[1] / 2 - half, size[1] / 2 + half, floor
+			end
+			Mock.step(0.5)
+			local seen, sunk = 0, 0
+			for up = 0, 36, 1.2 do
+				eye.CFrame = roblox.CFrame.lookAt(from, rail + roblox.Vector3.new(0, up, 0))
+				Mock.step(0.6)
+				for _, gui in game.gui:GetChildren() do
+					local at = gui.Name == "BuildSign" and gui.Enabled and eye:WorldToViewportPoint(Mock.billboardAnchor(gui))
+					if not at or math.abs(at.X - size[1] / 2) > 100 or at.Y <= floor then
+						continue
+					end
+					local sign = gui.Card:FindFirstChild("Sign")
+					local tall = sign.Size.Y.Offset * gui.Card:FindFirstChildOfClass("UIScale").Scale
+					if at.Y - tall >= size[2] then
+						continue -- none of it was on the screen to begin with
+					end
+					seen += 1
+					sunk = math.max(sunk, at.Y - size[2])
+					local foot = at.Y - (gui.SizeOffset.Y - 0.5) * gui.Size.Y.Offset
+					local where = `{size[1]}x{size[2]} road {road} anchor {math.floor(at.Y)}`
+					if foot > floor + 3 then
+						table.insert(failures, `{where}: foot {math.floor(foot)} under {math.floor(floor)}`)
+					end
+					if foot - tall < Hud.ceiling() - 3 then
+						table.insert(failures, `{where}: top {math.floor(foot - tall)} over the health bar`)
+					end
+				end
+			end
+			check(seen > 2 and sunk > 0, `{size[1]}x{size[2]} road {road}: the sweep reaches below the screen ({seen}, {sunk})`)
+		end
+	end
+	Quest.spot, eye.ViewportSize = realSpot, before
+	Mock.step(0.5)
+	check(#failures == 0, `{#failures} covered, first: {table.concat(failures, "; ", 1, math.min(6, #failures))}`)
+end
+
+-- a billboard: name and price from far, the line and rarity closer, the rest right by it, and a click buys
+local function billboard(title: string): (any, any)
+	for _, gui in game.gui:GetChildren() do
+		local label = gui.Name == "BuildSign" and gui:FindFirstChild("Title", true)
+		if label and label.Text == title then
+			return gui, gui.Card.Sign
+		end
+	end
+	return nil, nil
+end
+local function walkTo(id: string, studs: number)
+	local at = Builds.get(id).at
+	local spot = (origin * roblox.CFrame.new(at[1], 1, at[2])).Position
+	local toward = (origin.Position - spot) * roblox.Vector3.new(1, 0, 1)
+	game.goTo(spot + toward.Unit * studs)
+	eye.CFrame = roblox.CFrame.lookAt(spot + toward.Unit * (studs + 6) + roblox.Vector3.new(0, 30, 0), spot) -- over the toy
+	Mock.step(1)
+end
+do
+	local function seen(sign: any, name: string): boolean
+		return sign:FindFirstChild(name, true).Visible
+	end
+	walkTo("bench", 45)
+	local gui, sign = billboard("WORKBENCH")
+	check(gui.Enabled, "seen from across the room")
+	check(not seen(sign, "About") and not seen(sign, "ToGoRow"), "far off, only the name and the price")
+	local far = sign.Size.Y.Offset
+	walkTo("bench", 24)
+	check(seen(sign, "About") and not seen(sign, "ToGoRow"), "closer, what it is")
+	check(sign.Size.Y.Offset > far, "and it has grown")
+	walkTo("bench", 9)
+	check(seen(sign, "ToGoRow"), "right by it, what is missing")
+	walkTo("bench", 45)
+	check(not seen(sign, "About") and sign.Size.Y.Offset == far, "and it shrinks again on the way out")
+	sign.Press.Activated:Fire()
+	Mock.step(1)
+	check(not saved.built.bench and saved.coins == 100, "clicking a red one takes nothing")
+	check(seen(sign, "ToGoRow"), "but shows what is missing for a while")
+	Mock.step(5)
+	check(not seen(sign, "ToGoRow"), "then goes back")
 end
 
 standOn("bench")
-check(not saved.built.bench and saved.coins == 10, "a red button takes nothing")
+check(not saved.built.bench and saved.coins == 100, "a red button takes nothing")
 check(string.find(game.texts(), "TO GO"), "and says how much is missing")
 saved.coins = 1e6
 session.dirty = true
 Mock.step(1)
 check(saved.built.bench, "until there are enough coins")
+do
+	walkTo("bags", 30)
+	local _, sign = billboard("BAG RACK")
+	local gui = billboard("BAG RACK")
+	check(not gui.AlwaysOnTop, "walls, machines and players cover a billboard")
+	-- your own name plate steps aside while it would lie over one
+	local Plates = Mock.require(Arcade.client:FindFirstChild("PlayerPlates"))
+	local head = Mock.Instance.new("Part", game.player.Character)
+	head.Name, head.Position = "Head", game.player.Character.HumanoidRootPart.Position + roblox.Vector3.new(0, 1.5, 0)
+	Mock.step(0.2)
+	if not head:FindFirstChild("PlayerPlate") then
+		Plates.init()
+	end
+	local plate = head:FindFirstChild("PlayerPlate")
+	Plates.update(false, function()
+		return false
+	end)
+	check(plate.Enabled, "your name is over your head")
+	Plates.update(false, function()
+		return true
+	end)
+	check(not plate.Enabled, "and steps aside from a billboard behind it")
+	sign.Press.Activated:Fire()
+	Mock.step(1)
+	check(saved.built.bags, "a click on a green billboard buys it from where you stand")
+end
 -- the arch without VIP
 for id in Builds.all() do
 	if id ~= "arch" and id ~= "cannon" then

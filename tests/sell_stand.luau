@@ -15,6 +15,7 @@ end
 local server, _, shared = Mock.loadProject(root)
 Mock.run(server)
 local World = Mock.require(server:FindFirstChild("World"))
+World.furnishAll()
 local SellStand = Mock.require(server:FindFirstChild("SellStand"))
 local Rooms = Mock.require(shared:FindFirstChild("Rooms"))
 
@@ -38,6 +39,10 @@ for _, spot in { SellStand.CashierWait, SellStand.CashierWork } do
 		end
 	end
 end
+
+local Look = Mock.require(shared:FindFirstChild("InstantSell"))
+check(Look.inside(Look.place(stand.SellPoint.CFrame, Look.Areas.SellPoint), Look.Areas.SellPoint, (origin * SellStand.CashierWait) + roblox.Vector3.new(0, 3, 0)),
+	"a worker steps into the sell area to sell")
 
 local function inside(level: number)
 	local edge, back, front = Rooms.bounds(level)

@@ -1,14 +1,17 @@
 -- The hall's centrepiece, "the big smash": a stepped stage, a giant mallet caught mid-swing
 -- and the cubes it knocks loose. The toy it is hitting is a real one, stood at (0, ToyY, 0) by
 -- server/Decor.
+local Frost = require(script.Parent.Frost)
 local Kit = require(script.Parent.Kit)
+local Santa = require(script.Parent.Santa)
+local Winter = require(script.Parent.Parent.Parent.Winter)
 
 local Center = {}
 
 Center.ToyY = 2.6
 Center.ToySize = 9 -- studs across its longest side
 
-function Center.props(add: (string, string, { any }) -> ())
+local function draw(winter: boolean): { any }
 	local s = Kit.new()
 	-- two octagon steps and a podium, edged in neon
 	local function octagon(name: string, across: number, y: number, height: number, color: { number }, extra: { [string]: any }?)
@@ -49,10 +52,18 @@ function Center.props(add: (string, string, { any }) -> ())
 		s.box(name, head[1] + math.cos(r) * along, head[2] + math.sin(r) * along, 0, size[1], size[2], size[3], color,
 			{ collide = false, rot = tilt, material = material })
 	end
-	onHead("Head", 0, { 7, 4.6, 4.6 }, Kit.RED)
+	if winter then -- a candy cane of a mallet
+		for i = -3, 3 do
+			onHead("Stripe", i, { 1, 4.6 + i % 2 * 0.06, 4.6 + i % 2 * 0.06 }, if i % 2 == 0 then Winter.RED else Winter.WHITE)
+		end
+	else
+		onHead("Head", 0, { 7, 4.6, 4.6 }, Kit.RED)
+	end
 	for _, side in { -1, 1 } do
 		onHead("Face", side * 3.9, { 0.9, 5.2, 5.2 }, Kit.YELLOW)
-		onHead("Band", side * 1.9, { 0.6, 4.9, 4.9 }, Kit.WHITE)
+		if not winter then
+			onHead("Band", side * 1.9, { 0.6, 4.9, 4.9 }, Kit.WHITE)
+		end
 	end
 	onHead("Knot", 0, { 1.6, 5, 5 }, Kit.GOLD, "Metal")
 
@@ -81,7 +92,27 @@ function Center.props(add: (string, string, { any }) -> ())
 		s.box("Halo", math.sin(t) * 8, 21, math.cos(t) * 8, 3.2, 0.3, 0.3, if i % 2 == 0 then Kit.PINK else Kit.AQUA,
 			{ material = "Neon", collide = false, rot = { 0, i * 30, 0 }, anim = { kind = "spin", at = { 0, 21, 0 }, speed = 8 } })
 	end
-	add("centerpiece_smash", "The big smash", s.parts)
+	if winter then
+		-- snow on the steps, more on the side the mallet does not shake, and along the handle
+		local roll = Frost.dice(131)
+		for i = 0, 15 do
+			local t = math.rad(i * 22.5 + roll(-5, 5))
+			local ring = if i % 2 == 0 then { 9.7, 0.9 } else { 6.7, 1.8 }
+			if math.abs(math.sin(t)) < 0.94 or ring[1] > 9 then
+				s.box("StepSnow", math.sin(t) * ring[1], ring[2] + 0.12, math.cos(t) * ring[1], roll(2, 3.6), roll(0.24, 0.42), roll(1, 1.7), Winter.SNOW[i % 3 + 1],
+					{ material = "Snow", collide = false, rot = { 0, math.deg(t), 0 } })
+			end
+		end
+		-- the toy's Santa hat, knocked clean off
+		Santa.draw(s, -6.4, 13.4, 2.6, 2.6, { kind = "bob", speed = 1.1, lift = 0.5 })
+		s.bar("HandleSnow", 7.4, 12.3, 11, 9.2, 0, 0.5, Winter.SNOW[1], Frost.SNOWY)
+	end
+	return s.parts
+end
+
+function Center.props(add: (string, string, { any }) -> ())
+	add("centerpiece_smash", "The big smash", draw(false))
+	add("centerpiece_smash_winter", "The big smash", draw(true))
 end
 
 return Center

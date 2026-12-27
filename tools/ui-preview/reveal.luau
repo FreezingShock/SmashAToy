@@ -50,7 +50,7 @@ screen("Prices").load = nothing
 local root = Mock.Instance.new("Frame")
 root.BackgroundTransparency, root.Size = 1, roblox.UDim2.fromScale(1, 1)
 local shop = screen("Shop").panel(root, phone, { send = nothing, equip = nothing, held = nothing, play = nothing, close = nothing, menu = nothing, open = nothing, warn = nothing })
-shop.draw({ coins = 4250, tools = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 } })
+shop.draw({ coins = 4250, tools = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, tier = 2 } })
 -- the reveal over it, without the rest of the game
 Hud.stage = function()
 	return root, phone, nil

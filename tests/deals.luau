@@ -15,7 +15,7 @@ local function yes(): boolean
 	return true
 end
 local function now(more: { [string]: any }): any
-	local s: { [string]: any } = { now = 0, clock = 0, tier = 3, hits = 5, nukes = 0, frenzies = 0, doubled = false, sells = yes }
+	local s: { [string]: any } = { now = 0, clock = 0, tier = 3, sold = true, upgraded = true, won = true, hits = 5, nukes = 0, frenzies = 0, doubled = false, sells = yes }
 	for key, value in more do
 		s[key] = value
 	end
@@ -35,7 +35,10 @@ do
 		return false
 	end }) == nil, "nothing that can't be bought")
 	PopupDeals.sold(memory, true)
-	check(which(memory, { hits = 60 }) == "first_smash", "the first sale goes first")
+	check(which(memory, { hits = 0, won = false }) == nil, "the first sale's kit waits for the first claw win")
+	check(which(memory, { hits = 60 }) ~= "first_smash", "and for a second sale")
+	PopupDeals.sold(memory, false)
+	check(which(memory, { hits = 60 }) == "first_smash", "then it goes first")
 	PopupDeals.came(memory, { id = "first_smash" }, 0)
 	check(which(memory, { now = PopupDeals.Gap - 1, hits = 60 }) == nil, "a gap between two")
 	check(which(memory, { now = PopupDeals.Gap, hits = 60 }) == "mini_nuke", "then the next")
@@ -44,6 +47,21 @@ do
 	check(which(memory, { now = PopupDeals.Rest, hits = 60, tier = 2 }) ~= nil, "for half an hour")
 	memory.shown = PopupDeals.Most
 	check(which(memory, { now = 1e5, hits = 60 }) == nil, "only so many a visit")
+end
+do
+	local memory = PopupDeals.new(0)
+	check(which(memory, { hits = 60, sold = false }) == nil, "a new player is offered nothing before a sale")
+	do
+		local fresh = PopupDeals.new(0)
+		PopupDeals.sold(fresh, true)
+		PopupDeals.sold(fresh, false)
+		check(PopupDeals.early(fresh, true, false) and not PopupDeals.early(fresh, true, true), "nor before their first upgrade")
+	end
+	PopupDeals.sold(memory, true)
+	check(which(memory, { hits = 60 }) == nil, "nor after only the first")
+	PopupDeals.sold(memory, false)
+	check(which(memory, { hits = 60 }) == "first_smash", "after the second they come")
+	check(not PopupDeals.early(PopupDeals.new(0), true), "a player back from an earlier visit is not new")
 end
 do
 	local memory = PopupDeals.new(0)
@@ -75,7 +93,7 @@ do
 end
 do
 	local function holds(id: string): number
-		return Store.get(id).contents[1].coins
+		return Store.contents(Store.get(id), {}, { [id] = 1 }, 1)[1].coins
 	end
 	for _, missing in { 1, 90, 101, 650, 1400, 3000, 8000 } do
 		local offer = PopupDeals.short(PopupDeals.new(0), missing, 0, yes, holds)
@@ -96,7 +114,7 @@ for _, view in { { 1280, 720, false }, { 1920, 1080, false }, { 1024, 768, true 
 	local l = HudLayout.get(view[1], view[2], view[3])
 	local top = l.screen.h - l.deal.bottom - l.deal.height
 	if l.deal.right then
-		check(top >= l.boost.top + l.boost.size, `the card is under the boosts at {view[1]}`)
+		check(top >= l.cores.top + l.cores.height, `the card is under the counts at {view[1]}`)
 		check(l.deal.bottom >= l.hint.bottom + l.hint.height, "over the guide card")
 	else
 		local chip = l.players.chip :: any
@@ -130,7 +148,12 @@ local function press(name: string)
 	Mock.step(1, 0.1)
 end
 data.sold, data.bagValue, data.bagVoxels = false, 50, 10
+data.won = { sir_quackers = 1 } -- the kit waits for a claw win
+data.toolLevels.hammer = 5 -- and for the first upgrade
 Sales.sell(me, home)
+Mock.step(0.5)
+data.bagValue, data.bagVoxels = 50, 10
+Sales.sell(me, home) -- the kit comes after the second sale
 Mock.step(0.5)
 check(not find("SmallDeal"), "not on top of the sale")
 Mock.step(9, 0.1)
@@ -175,11 +198,12 @@ end
 check(Hud.free(), "the reveal is over")
 Deals.init(function() end)
 Deals.sold(true)
+Deals.sold(false)
 Mock.step(4, 0.1)
 check(find("SmallDeal"), "another visit, another card")
 -- at a machine its upgrade card has the corner: the deal steps aside, keeps its time and comes back
 local prompts, clawPrompt = Mock.game:GetService("ProximityPromptService"), nil
-for _, d in game.find("ClawMachine"):GetDescendants() do
+for _, d in game.find("ClawStand"):GetDescendants() do
 	if d:IsA("ProximityPrompt") and d:GetAttribute("UpgradeCard") then
 		clawPrompt = d
 	end
@@ -195,6 +219,7 @@ if find("DealPopup") then
 	press("NoThanks")
 	Deals.init(function() end)
 	Deals.sold(true)
+	Deals.sold(false)
 	Mock.step(4, 0.1)
 	check(not find("SmallDeal"), "and none starts at the machine")
 end

@@ -31,7 +31,7 @@ for _, group in { StoreIds.passes, StoreIds.products, StoreIds.gifts } do
 end
 local nothing = function() end
 screen("Prices").load = nothing -- the test engine's own prices are made up
-local state = { coins = 4250, tools = { bat = true }, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 } }
+local state = { coins = 4250, tools = { bat = true }, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, tier = 2 } }
 
 local root = Mock.Instance.new("Frame")
 root.BackgroundTransparency, root.Size = 1, roblox.UDim2.fromScale(1, 1)

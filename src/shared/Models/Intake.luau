@@ -15,13 +15,20 @@ Intake.Coin = Vector3.new(4.3, DESK + 0.24, 5.2)
 Intake.Tube = Vector3.new(3.6, DROP + 1.92, 3.5)
 Intake.Breech = Vector3.new(0, Config.Cannon.Deck + 1.16, Config.Cannon.Mouth + 1.92)
 
+-- where what a play costs floats, waiting, on each machine (client/Plays): over its opening, or for the cannon
+-- beside the gun, clear of the toys
+Intake.Floats = {
+	claw = Vector3.new(4.3, DESK + 1.75, 6.5),
+	drop = Intake.Tube + Vector3.new(0, 1.7, 0.3),
+	cannon = Vector3.new(3.6, Config.Cannon.Deck + 3.3, 6.4),
+} :: { [string]: Vector3 }
+
 export type Way = {
-	stand: string?, -- PlayStands: whose big floating one goes in; a coin is made on the spot
-	from: string, -- the stand it comes from
+	from: string, -- the machine whose floating one goes in (ToyMachines)
 	at: CFrame, -- the thing just outside the opening, turned the way it goes in
 	push: Vector3, -- and how far in from there
 	mouth: Vector3,
-	size: number, -- against the one on the stand
+	size: number, -- against the one that floats
 	keep: boolean?, -- it stays where it went in while the game is on
 	eye: Vector3, -- the camera, close to the opening
 	look: Vector3,
@@ -31,7 +38,7 @@ export type Way = {
 
 Intake.Ways = {
 	ticket = {
-		stand = "tickets", from = "tickets",
+		from = "claw",
 		-- lying flat, its picture up, one short end first
 		at = CFrame.fromMatrix(Intake.Reader + Vector3.new(0, 0, 1.5), Vector3.new(0, 0, -1), Vector3.new(1, 0, 0)),
 		push = Vector3.new(0, 0, -3.1), mouth = Intake.Reader, size = 1,
@@ -39,19 +46,19 @@ Intake.Ways = {
 		edge = { x = 4.3, y = DESK - 0.45, z = 6.43, wide = 11.4 },
 	},
 	coin = {
-		from = "tickets",
-		at = CFrame.new(Intake.Coin + Vector3.new(0, 0.6, 0)), push = Vector3.new(0, -1.15, 0), mouth = Intake.Coin, size = 1,
+		from = "claw",
+		at = CFrame.new(Intake.Coin + Vector3.new(0, 0.6, 0)), push = Vector3.new(0, -1.15, 0), mouth = Intake.Coin, size = 0.63,
 		eye = Vector3.new(1.9, 7.4, 11.4), look = Vector3.new(4.1, 4.1, 5.4), fov = 46,
 		edge = { x = 4.3, y = DESK - 0.45, z = 6.43, wide = 11.4 },
 	},
 	capsule = {
-		stand = "capsules", from = "capsules",
+		from = "drop",
 		at = CFrame.new(Intake.Tube + Vector3.new(0, 0.75, 0)), push = Vector3.new(0, -1.5, 0), mouth = Intake.Tube, size = 0.42,
 		eye = Vector3.new(1.7, 8.6, 11), look = Vector3.new(3.4, 5.6, 3.4), fov = 48,
 		edge = { x = 3.6, y = 3.3, z = 4.5, wide = 10.4 },
 	},
 	fuse = {
-		stand = "fuses", from = "fuses",
+		from = "cannon",
 		at = CFrame.new(Intake.Breech + Vector3.new(0, 0.62, 0)), push = Vector3.new(0, -0.44, 0), mouth = Intake.Breech, size = 0.5, keep = true,
 		eye = Vector3.new(-2.2, 7.3, 12), look = Vector3.new(0, 4.5, 6.6), fov = 44,
 		edge = { x = 0, y = Config.Cannon.Deck - 0.15, z = 7.1, wide = 13.4 },

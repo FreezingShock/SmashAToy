@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 import publish
+import status
 
 GOOD = {
     "target": {"placeChecked": True, "placeId": 1, "universeId": 2},
@@ -45,6 +46,13 @@ class Gate(unittest.TestCase):
         self.assertEqual(publish.last_published([], fallback), ("a", 15))
         tags = [("published/v17", "b"), ("published/v9", "c"), ("published/v100x", "d")]
         self.assertEqual(publish.last_published(tags, fallback), ("b", 17))
+
+
+class Status(unittest.TestCase):
+    def test_takes_the_newest_seen_in_studio(self):
+        studio = {"c": "none", "b": "success", "a": "success"}
+        self.assertEqual(status.candidate(["c", "b", "a"], studio.get), "b")
+        self.assertEqual(status.candidate(["c"], studio.get), "c")
 
 
 class Upload(unittest.TestCase):

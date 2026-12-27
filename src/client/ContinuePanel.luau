@@ -1,9 +1,8 @@
 -- "TO CONTINUE" at the bottom of every reveal: a pixel plate in the reveal's color with a cap that says what
--- to press (CLICK, TAP, or the controller's A) and clicks by itself. It follows a change of controls.
+-- to press (SPACE, TAP, or the controller's A; a click works too) and clicks by itself. It follows a change of controls.
 -- A press anywhere goes on, so the panel is no button and lets presses through.
-local UserInputService = game:GetService("UserInputService")
-
 local Anim = require(script.Parent.Anim)
+local Controls = require(script.Parent.Controls)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local RarityDress = require(script.Parent.RarityDress)
@@ -17,13 +16,13 @@ local WIDE = { size = Vector2.new(300, 64), cap = 42, text = 28, note = 18, icon
 local PHONE = { size = Vector2.new(196, 42), cap = 28, text = 18, note = 12, icon = 16, plate = 24, edge = 10, gap = 8 }
 local EVERY = 1.5 -- seconds between the cap's clicks
 
-local function cap(last: Enum.UserInputType?): (string, KeyCap.Kind)
-	if last and string.find(last.Name, "Gamepad") then
+local function cap(device: Controls.Device): (string, KeyCap.Kind)
+	if device == "pad" then
 		return "A", "pad"
-	elseif last == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and (not last or not UserInputService.KeyboardEnabled)) then
+	elseif device == "touch" then
 		return "TAP", "touch"
 	end
-	return "CLICK", "key"
+	return "SPACE", "key"
 end
 
 -- a dark plate with a color washing in from the middle
@@ -66,10 +65,7 @@ function ContinuePanel.new(parent: Instance, compact: boolean, color: Color3, no
 		RarityDress.new(dressed, L.size.X, L.size.Y, compact, { delay = 1.2 })(math.min(tier, 5), color)
 	end
 	local line = row(face, L.gap)
-	local ok, last = pcall(function()
-		return UserInputService:GetLastInputType()
-	end)
-	local text, kind = cap(if ok then last else nil)
+	local text, kind = cap(Controls.device())
 	local key = KeyCap.new({ parent = line, text = text, kind = kind, size = L.cap, order = 1, zIndex = 2, accent = Theme.Faces.lime[1] })
 	-- the word on the cap is half of the sentence here, so it is as easy to read as the rest
 	local function enlarge(word: string)
@@ -84,13 +80,10 @@ function ContinuePanel.new(parent: Instance, compact: boolean, color: Color3, no
 		TextSize = L.text, TextWrapped = false, TextColor3 = C.cream, Text = "TO CONTINUE", LayoutOrder = 2, Parent = line })
 	Theme.outline(words, nil, 0.12)
 
-	local changed = UserInputService.LastInputTypeChanged:Connect(function(now: Enum.UserInputType)
-		local word, shape = cap(now)
+	Controls.watch(root, function(device)
+		local word, shape = cap(device)
 		key.set(word, shape)
 		enlarge(word)
-	end)
-	root.Destroying:Connect(function()
-		changed:Disconnect()
 	end)
 	Anim.open(root, { from = 0.7, rise = L.size.Y / 2, seconds = 0.28 })
 	task.spawn(function()

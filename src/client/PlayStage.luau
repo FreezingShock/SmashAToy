@@ -52,6 +52,18 @@ function PlayStage.showCharacters(g: any)
 	end
 end
 
+-- The player turns to the machine they play at. Their own camera never shows it, but the others see them stand there.
+function PlayStage.face(origin: CFrame)
+	local body = Players.LocalPlayer.Character
+	local root = body and body:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		local to = (origin.Position - root.Position) * Vector3.new(1, 0, 1)
+		if to.Magnitude > 1 and to.Magnitude < 24 then
+			root.CFrame = CFrame.lookAt(root.Position, root.Position + to)
+		end
+	end
+end
+
 -- moves toward a view given in the machine's space; quick to follow and safe to interrupt
 function PlayStage.view(g: any, eye: Vector3, look: Vector3, fov: number, rate: number)
 	g.want = { eye = eye, look = look, fov = fov, rate = rate }

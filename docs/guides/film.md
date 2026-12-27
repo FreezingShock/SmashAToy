@@ -19,8 +19,14 @@ Once: `python -m venv <film>/env`, then `<film>/env/Scripts/python -m pip instal
 
 Roblox shows one 16:9 video first on the game's page: mp4, 60 seconds and 100 MB at most, 3 uploads a month, and a refused one counts. No voice, no ads or claims ("free", "best", "out now"), few words, only what the live game has. The user uploads it, once the build it shows is live.
 
-1. Record with `record.py --takes <folder> --landscape` (no screen is turned) and `Kit.run({{"film", "page"}})`.
+1. Record with `record.py --takes <folder> --landscape` (no screen is turned) and `Kit.run({{"film", "page"}})`: 22 shots, in one Play session because S12 smashes the toy C7 won.
 2. `python tools/film/edit.py tools/film/videos/game-page.json --takes <folder> --out <page folder>`. It uses wide takes only; `"draft": true` lets it use tall ones, for a rough cut.
+
+`"wanted"` in the file lists words the user asked for although they read as an ad ("PLAY NOW"). Roblox's page allows words that describe the game and nothing that promotes it, so also make `--wordless-end`: the same video with only the logo at the end, to upload if the first is refused.
+
+Its captions are blocks like the logo (`tools/film/blocks.py`), capitals only: `*words*` take the colors of the cut's `look` (`roll`, `smash`, `sell`, `build`, `green`, `star`), the rest are white; `block` is a block's size in pixels (15; 22 for the opening lines), `|` breaks the line.
+
+Look at a camera before anybody records it: `lune run tools/film/preview /tmp/pv B1:0.2,5,12`, then `node tools/ui-preview/trail.mjs /tmp/pv 0,1,2`.
 
 ## 2. Voices (the computer with an NVIDIA card)
 
@@ -48,7 +54,7 @@ Add `--voices <voices>`: the lines are read aloud in the video's own voice (`vel
 
 ## A video's file
 
-`id`, `title`, `hook`, `music` (a song in `art/music`), `cuts`, and `line`, its caption sentence. `outro`, `cover` and `captions` come from `tools/film/defaults.json` unless written. `"draft": true` marks one that is not for posting. In text, `*word*` is lit, `|` breaks the line and `{icon}` draws an icon from `IconSheet`.
+`id`, `title`, `hook`, `music` (a song in `art/music`), `cuts`, and `captions` (`tiktok`, `instagram`, `youtube` with `title` and `description`), its own for each app. `outro` and `cover` come from `tools/film/defaults.json` unless written. The older videos have `line` in place of `captions`. `"draft": true` marks one that is not for posting. In text, `*word*` is lit, `|` breaks the line and `{icon}` draws an icon from `IconSheet`.
 
 A cut:
 
@@ -65,6 +71,18 @@ A cut:
 | `sfx`, `sound`, `hush` | More game sounds, the take's own volume, no sound for the drawings |
 
 Every hit in a take gives the picture a small kick. For a `film`, list them in `kicks`.
+
+## A story
+
+`"style": "story"` makes a video that explains one thing, and the voice sets its pace. [Why it looks like this](../reference/short-videos.md). Every new video is one; `never-empty.json` and `not-indoors.json` are the models.
+
+- No `hook`: the first line is the hook, and starts on the first frame. The voice ends on the question. Then a silent card says PLAY NOW ON ROBLOX AGES 16+ under the logo for 2.2 seconds (`story_outro` in `defaults.json`, the user's words); `"outro": null` leaves it out.
+- A line lasts as long as the voice needs. `len` only shares that time among the line's pictures, and `hold` adds seconds after it. Cuts do not wait for the song's beat.
+- `"more": true` on the next cut goes on with the same line over a new picture.
+- Captions show two or three words at a time, low in the picture, in step with the voice.
+- `plate` puts one or two big words on top, for a number or a name. `grey` takes the color out from that second of the cut on.
+
+`make.py script` prints a `FIX` line when the first line is over 10 words, the whole is not 45 to 110 words, one picture would stand for over 3.2 seconds, it does not end on a question, or a caption is missing, asks nothing or has too many hashtags. `--voice none` gives a silent draft whose length is only a guess.
 
 ## A new shot
 

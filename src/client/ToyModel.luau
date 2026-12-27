@@ -30,11 +30,12 @@ end
 -- glow, and "label" also its floating name, `wide` studs across. `small` builds it from fewer parts, for a
 -- toy that is only seen at shelf size (VoxelGrid.display).
 function ToyModel.new(parent: Instance, id: string, scale: number, cframe: CFrame, trait: string?, size: string?, aura: string?, wide: number?, small: boolean?)
-	local toy = ToyModel.data(id)
+	local toy = Traits.dress(ToyModel.data(id), trait)
 	local from = if small then shelfBoxes else boxes
-	if not from[id] then
+	local key = if toy == library[id] then id else `{id}:{trait}`
+	if not from[key] then
 		local grid = VoxelGrid.new(toy)
-		from[id] = if small then VoxelGrid.display(grid, toy.palette) else VoxelGrid.shell(grid, toy.palette)
+		from[key] = if small then VoxelGrid.display(grid, toy.palette) else VoxelGrid.shell(grid, toy.palette)
 	end
 	local self = setmetatable({
 		id = id,
@@ -54,7 +55,7 @@ function ToyModel.new(parent: Instance, id: string, scale: number, cframe: CFram
 	local info = Traits.get(trait)
 	local look = info and info.look
 	local turn = CFrame.Angles(0, math.pi, 0)
-	for i, box in from[id] do
+	for i, box in from[key] do
 		local style = ToyStyle.of(toy, box, look)
 		local part = Instance.new("Part")
 		part.Anchored = true
@@ -119,6 +120,13 @@ function ToyModel.paint(self, color: Color3?)
 	-- a dark toy keeps its trait secret
 	for _, effect in if self.aura then self.aura:GetChildren() else {} do
 		(effect :: any).Enabled = color == nil
+	end
+end
+
+-- its own colors, `by` (0 to 1) of the way to black: the toys round the one to look at
+function ToyModel.shade(self, by: number)
+	for i, look in self.looks do
+		self.parts[i].Color = look.color:Lerp(Color3.new(0, 0, 0), by)
 	end
 end
 

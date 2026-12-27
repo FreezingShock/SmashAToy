@@ -23,6 +23,7 @@ end
 -- a floating name: keep it to toys people look at closely, a full shelf of auras is too much for a phone.
 function ToyView.new(parent: Instance, toy: any, cframe: CFrame, scale: number, interactive: boolean, variant: Variant?, aura: string?)
 	local trait = variant and Traits.get(variant.trait)
+	toy = Traits.dress(toy, variant and variant.trait)
 	local self = setmetatable({
 		toy = toy,
 		grid = VoxelGrid.new(toy),

@@ -73,6 +73,7 @@ local spareParts: { Part } = {}
 local spareRibbons: { any } = {}
 local ribbons = 0
 local lastClick, streak, lastPickup, sparked = 0, 0, -10, 0
+local climbed = 0 -- pickup notes heard in this streak
 local sorted = 0 -- when the price tags were last handed out
 local firstRound = false -- a first smash breaks into a wall of prices, so only a few show
 local embers = 0
@@ -270,12 +271,13 @@ local function pileOf(who: number): ({ [number]: Piece }, boolean)
 	return pile, who == Players.LocalPlayer.UserId
 end
 
-local function click(name: string, pitch: number)
+local function click(name: string, pitch: number): boolean
 	local now = os.clock()
-	if now - lastClick > 0.045 then
-		lastClick = now
-		Fx.play(name, pitch)
+	if now - lastClick <= 0.045 then
+		return false
 	end
+	lastClick = now
+	return Fx.play(name, pitch)
 end
 
 -- messages -------------------------------------------------------------------------------------
@@ -352,7 +354,9 @@ function Voxels.merge(data: any)
 		end
 	end
 	if joined > 0 then
-		click("up_cubes", 0.7)
+		if own then
+			Fx.play("parts_pile")
+		end
 		sorted = 0
 	end
 end
@@ -490,15 +494,18 @@ local function arrive(pull: Pull, now: number)
 		return
 	end
 	streak = if now - lastPickup < D.Streak then streak + 1 else 1
+	climbed = if streak == 1 then 0 else climbed
 	lastPickup = now
 	Gains.land(pull.voxels, pull.value)
 	SaleShow.saw(pull.color)
-	-- up a scale while they keep coming
-	click("pickup", if pull.core then 0.8 else math.min(1.9, 0.9 * 2 ^ (math.min(streak, 14) / 12)))
+	-- up a scale while they keep coming, a step for each note that is heard
+	if not pull.core and click("pickup", 0.9 * 2 ^ (math.min(climbed + 1, 10) / 14)) then
+		climbed += 1
+	end
 	if pull.core then
 		Tickets.landed(pull.id, pull.last)
 		Particles.play("unlock", pull.last, { color = pull.color, scale = 0.7 })
-		Fx.play("coin_total")
+		Fx.play("core_grab")
 		Fx.shake(0.4)
 	elseif streak % 2 == 1 and now - sparked > 0.06 then
 		sparked = now
@@ -560,7 +567,7 @@ local function stepPiece(piece: Piece, now: number): boolean
 		piece.touched = true
 		sorted = math.min(sorted, now - 0.15) -- its price tag goes up any moment
 		if piece.own then
-			click("up_cubes", 0.8 + math.random() * 0.4)
+			Fx.play("parts_land", 0.85 + math.random() * 0.3)
 		end
 		if piece.core or #moving < 24 then
 			Particles.play("thud", path.to - Vector3.new(0, piece.size.Y / 2, 0), { color = piece.color, scale = if piece.core then 1.5 else 1 })

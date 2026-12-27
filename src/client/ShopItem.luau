@@ -9,10 +9,12 @@ local Store = require(Shared:WaitForChild("Store"))
 local StoreIds = require(Shared:WaitForChild("StoreIds"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local BookParts = require(script.Parent.BookParts)
 local DealCard = require(script.Parent.DealCard)
 local Icons = require(script.Parent.Icons)
+local Loot = require(script.Parent.Loot)
 local Panels = require(script.Parent.Panels)
 local Prices = require(script.Parent.Prices)
 local Rich = require(script.Parent.Rich)
@@ -69,8 +71,8 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 	local frame = Ui.clear({ Position = art.Position, Size = art.Size, ZIndex = 4, Parent = root })
 	shine.chase(frame, artSize.X, artSize.Y, { count = 3, color = color, block = if compact then 4 else 6 })
 	local bigger: Frame? = nil
-	if view.store.scale > 1 and Store.holdsCoins(item) then
-		bigger = DealCard.badge(art, `x{view.store.scale} coins`, "worth", if compact then 12 else 17, UDim2.fromOffset(8, 8))
+	if view.store.tier > 1 and Store.holdsCoins(item) then
+		bigger = DealCard.badge(art, `x{Store.growth(view.store.tier)} coins`, "worth", if compact then 12 else 17, UDim2.fromOffset(8, 8))
 	end
 
 	local tileTop = L.pad + L.art.Y + (if compact then 6 else 12)
@@ -102,15 +104,23 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 	local back = Ui.button({ parent = root, face = "violet", text = "BACK", glow = false, size = UDim2.fromOffset(if compact then 84 else 150, L.button),
 		position = UDim2.fromOffset(L.pad, barTop), textSize = if compact then 17 else 27 }, actions.back)
 	back.root.Name, back.root.ZIndex = "PageBack", 4
+	Controls.badge(back, "back", { press = actions.back, scale = 0.85 })
 	local buyWidth, cartWidth = if compact then 190 else 300, if compact then 136 else 220
-	local priceLine: GuiObject? = nil
-	local function showPrice(text: string)
-		if priceLine then
-			priceLine:Destroy()
+	local priceLines: { GuiObject } = {}
+	-- up to two lines, one over the other: side by side they would run under the buttons
+	local function showPrice(lines: { string })
+		for _, line in priceLines do
+			line:Destroy()
 		end
-		priceLine = Struck.text({ Name = "Price", Position = UDim2.fromOffset(L.pad + (if compact then 96 else 172), barTop), FontFace = Theme.Fonts.body,
-			Size = UDim2.fromOffset(width - buyWidth - cartWidth - L.pad * 2 - (if compact then 116 else 204), L.button), Text = text,
-			TextSize = if compact then 11 else 17, TextColor3 = C.soft, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = root })
+		table.clear(priceLines)
+		local size = if compact then 11 else 17
+		local high = if #lines > 1 then size + 5 else L.button
+		for i, text in lines do
+			table.insert(priceLines, Struck.text({ Name = "Price" .. i, FontFace = Theme.Fonts.body,
+				Position = UDim2.fromOffset(L.pad + (if compact then 96 else 172), barTop + (L.button - high * #lines) // 2 + (i - 1) * high),
+				Size = UDim2.fromOffset(width - buyWidth - cartWidth - L.pad * 2 - (if compact then 116 else 204), high), Text = text,
+				TextSize = size, TextColor3 = C.soft, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = root }))
+		end
 	end
 	local cart = Ui.button({ parent = root, face = "cyan", text = "ADD TO CART", icon = "cart", together = true, glow = false, size = UDim2.fromOffset(cartWidth, L.button),
 		position = UDim2.fromOffset(width - L.pad - buyWidth - cartWidth - (if compact then 8 else 14), barTop), textSize = if compact then 14 else 23 }, function()
@@ -154,12 +164,12 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 
 	-- what is good to know before paying, on a plate at the bottom; returns the height it takes
 	local function notes(list: { string }): number
-		local line, size = if compact then 18 else 27, if compact then 13 else 18
-		local high = #list * line + (if compact then 10 else 22)
-		local board = BookParts.panel({ Name = "Notes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, if compact then -4 else -10), Size = UDim2.fromOffset(room, high),
+		local line, size = if compact then 15 else 27, if compact then 12 else 18
+		local high = #list * line + (if compact then 8 else 22)
+		local board = BookParts.panel({ Name = "Notes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, if compact then -1 else -10), Size = UDim2.fromOffset(room, high),
 			ZIndex = 3, Parent = middle }, C.edge, C.well, if compact then 3 else 5, 2)
 		for i, text in list do
-			local y = (if compact then 4 else 8) + (i - 1) * line
+			local y = (if compact then 3 else 8) + (i - 1) * line
 			local mark = Icons.new("check", line - 4, board.root)
 			mark.Position, mark.ZIndex = UDim2.fromOffset(if compact then 7 else 12, y + 1), 3
 			Ui.text({ Position = UDim2.fromOffset(line + (if compact then 8 else 14), y), Size = UDim2.new(1, -line - 20, 0, line), TextSize = size,
@@ -200,13 +210,10 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		if item.soon then
 			y = small(y, item.about, C.text)
 		else
-			-- the panels fill the page down to the notes
-			local count = #DealFacts.panels(item, contents)
-			local across = if count > 2 then 2 else 1
-			local rows = math.ceil(count / across)
-			y = title(y, if #contents > 0 then "YOU GET" else "WHAT IT DOES")
-			local space = middle.Size.Y.Offset - taken - y - (if #swapped > 0 then (if compact then 24 else 36) else 0) - (if compact then 8 else 16)
-			y = inside(y, contents, across, math.clamp(DealCard.fill(space, rows), if compact then 28 else 46, if compact then 90 else 150))
+			-- the tiles fill the page down to the notes
+			local space = middle.Size.Y.Offset - taken - (if #swapped > 0 then (if compact then 24 else 36) else 0) - (if compact then 2 else 14)
+			local heading = if #contents > 0 then "YOU GET" else "WHAT IT DOES"
+			y = Loot.draw(middle, 0, room, space, heading, DealFacts.panels(item, contents), compact) + (if compact then 2 else 10)
 		end
 		if #swapped > 0 then
 			y = small(y, DealCard.swapNote(swapped, "You own") .. ".", C.cream)
@@ -356,20 +363,21 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		local open = status == "ok" or forFriend
 		if open then
 			local line = if forFriend then "Gifts cost the normal price." elseif saving > 0 then `{note}. {Rich.paint(`You save {saving}%`, C.green)}` else note
-			-- a saving takes the card's one line, so the page is where Roblox Plus shows beside it
+			local lines = { line }
+			-- a saving takes the card's one line, so the page is where Roblox Plus shows under it
 			local before = Prices.before(item)
 			if before and saving > 0 and not forFriend then
-				line ..= `. {Rich.paint(`{DealCard.robux(before)} without Roblox Plus`, C.blue)}`
+				table.insert(lines, Rich.paint(`{DealCard.robux(before)} without Roblox Plus`, C.blue))
 			end
-			showPrice(line)
+			showPrice(lines)
 		else
-			showPrice("")
+			showPrice({})
 		end
 		cart.root.Visible = open and not forFriend
 		buy.root.Visible = open
 		if open then
 			local ready = not forFriend or chosen ~= nil
-			eager.lit = ready
+			eager.light(ready)
 			local glint = buy.body:FindFirstChild("Glint")
 			if glint and not ready then
 				(glint :: Frame).Visible = false

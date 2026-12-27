@@ -1,7 +1,8 @@
 -- The arcade's mood, on this player's screen only: haze, a colour grade that shifts from area
--- to area, floating dust, the coloured accent lights and the light shafts. The "mood" setting turns it all off for
--- slower phones. The base lighting is set by server/Lights.
+-- to area, lens effects, floating dust, the coloured accent lights and the light shafts. The "mood" setting turns
+-- it all off for slower phones. The numbers are in shared/LightLooks; server/Lights sets the base lighting.
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,33 +10,41 @@ local Workspace = game:GetService("Workspace")
 
 local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MapLayout"))
 local ArcadeColors = require(ReplicatedStorage.Shared.ArcadeColors)
+local DaySky = require(ReplicatedStorage.Shared.DaySky)
+local LightLooks = require(ReplicatedStorage.Shared.LightLooks)
 local Winter = require(ReplicatedStorage.Shared.Winter)
 local Settings = require(script.Parent.Settings)
 
 local Atmosphere = {}
 
-type Mood = { tint: Color3, haze: Color3, density: number, saturation: number, contrast: number }
+type Mood = LightLooks.Mood
 
 local WHITE = Color3.new(1, 1, 1)
+local SHOP: Mood = { tint = Color3.fromRGB(255, 244, 230), haze = Color3.fromRGB(170, 120, 110), density = 0.16, saturation = 0.1, contrast = 0.05, brightness = 0 }
 
--- Tints stay close to white, so toys, rarity colours and text keep their own colours.
-local HALL: Mood = { tint = Color3.fromRGB(240, 238, 255), haze = Color3.fromRGB(112, 92, 170), density = 0.2, saturation = 0.16, contrast = 0.12 }
-local SNOWY: Mood = { tint = Color3.fromRGB(232, 244, 255), haze = Color3.fromRGB(120, 160, 210), density = 0.22, saturation = 0.18, contrast = 0.1 } -- the hall in winter
-local SHOP: Mood = { tint = Color3.fromRGB(255, 244, 230), haze = Color3.fromRGB(170, 120, 110), density = 0.16, saturation = 0.1, contrast = 0.05 }
+local look = LightLooks.current()
+local rooms: { Mood } = {}
 
 local function roomMood(accent: Color3): Mood
+	local hall = look.hall
+	if look.accent then
+		return {
+			tint = hall.tint:Lerp(accent, look.accent),
+			haze = hall.haze:Lerp(accent, 0.2),
+			density = hall.density * 0.8,
+			saturation = hall.saturation,
+			contrast = hall.contrast,
+			brightness = hall.brightness,
+		}
+	end
 	return {
 		tint = WHITE:Lerp(accent, 0.07),
 		haze = accent:Lerp(Color3.fromRGB(60, 45, 110), 0.65),
 		density = 0.16,
 		saturation = 0.12,
 		contrast = 0.1,
+		brightness = 0,
 	}
-end
-
-local rooms: { Mood } = {}
-for i in Layout.rooms do
-	rooms[i] = roomMood(ArcadeColors.of(i))
 end
 
 -- the mood of the area around a point
@@ -55,10 +64,15 @@ local function moodAt(position: Vector3): Mood
 			return SHOP
 		end
 	end
-	return if Winter.enabled then SNOWY else HALL
+	return look.hall
 end
 
-local haze: any, grade: any, dust: any, emitter: any
+local haze: any, grade: any, depth: any, rays: any, dust: any, emitter: any
+local shown: Mood? = nil -- the mood on screen, once it has faded in all the way
+local hour: DaySky.Light? = nil -- how the time of day bends the light (client/DayNight)
+local daily: { [string]: string }? = nil -- the time of day's sky, while one is up
+local sunny = 0 -- how much of the sun the day's sky shows
+local lent = false -- a scene of its own holds the lighting (client/RevealLight)
 local held = false -- a place with a fog of its own is on screen
 
 local function lights(on: boolean)
@@ -81,27 +95,157 @@ local function apply()
 		bloom.Enabled = on
 	end
 	grade.Enabled = on
+	depth.Enabled = on and look.depth ~= nil
+	rays.Enabled = on and (look.rays ~= nil or sunny > 0)
 	haze.Parent = if on and not held then Lighting else nil
 	emitter.Rate = if on then (if Winter.enabled then 4 else 14) * Settings.get("particles") else 0 -- snow falls in winter
 	lights(on)
 end
 
+local function fill(into: any, values: { [string]: any }?)
+	for key, value in values or {} do
+		if key == "StartDistance" then
+			-- new to Roblox: an app that does not have it yet starts its haze at the camera instead
+			pcall(function()
+				into[key] = value
+			end)
+		else
+			into[key] = value
+		end
+	end
+end
+
+local function times(a: Color3, b: Color3): Color3
+	return Color3.new(math.min(1, a.R * b.R), math.min(1, a.G * b.G), math.min(1, a.B * b.B))
+end
+
+-- a look tried on in Studio keeps its own light, whatever the hour
+local function hourly(): DaySky.Light?
+	return if look == LightLooks.current() then hour else nil
+end
+
+local function tinted(tint: Color3): Color3
+	local now = hourly()
+	return if now then times(tint, now.tint) else tint
+end
+
+local function show(mood: Mood)
+	grade.TintColor, grade.Saturation, grade.Contrast, grade.Brightness = tinted(mood.tint), mood.saturation, mood.contrast, mood.brightness
+	haze.Color, haze.Density = mood.haze, mood.density
+end
+
+local function lay()
+	for i in Layout.rooms do
+		rooms[i] = roomMood(ArcadeColors.of(i))
+	end
+	fill(haze, look.air)
+	fill(depth, look.depth)
+	fill(rays, look.rays)
+	shown = nil
+end
+
+local function effect(class: string, name: string): any
+	local made: any = Lighting:FindFirstChild(name) or Instance.new(class)
+	made.Name = name
+	made.Parent = Lighting
+	return made
+end
+
+local SKY_TRIES, SKY_WAIT = 3, 10
+
+-- The look's own sky goes up only when all six faces have arrived. A face that is refused or slow would be a black
+-- hole over the glass roof, so until then, or for good, the clouds stay. `OwnSky` on Lighting tells Studio which it is
+local function hangSky()
+	local wanted = look
+	task.spawn(function()
+		local sky = Lighting:WaitForChild("ArcadeSky", 60)
+		if not sky or look ~= wanted or daily then
+			return
+		end
+		fill(sky, LightLooks.sky())
+		Lighting:SetAttribute("OwnSky", false)
+		local faces = LightLooks.faces(wanted)
+		if not faces then
+			return
+		end
+		-- Asked for as a Sky: a sky's picture asked for by its bare id answers Failure though it draws (Studio, 2026-12-26)
+		local ask = Instance.new("Sky")
+		fill(ask, faces)
+		for try = 1, SKY_TRIES do
+			local missing = {}
+			for _, id in faces do
+				missing[string.match(id, "%d+")] = true
+			end
+			pcall(function()
+				ContentProvider:PreloadAsync({ ask }, function(id: string, status: Enum.AssetFetchStatus)
+					if status == Enum.AssetFetchStatus.Success then
+						missing[string.match(id, "%d+") or ""] = nil
+					end
+				end)
+			end)
+			if look ~= wanted or daily then
+				return
+			end
+			if next(missing) == nil then
+				fill(sky, LightLooks.sky(faces))
+				Lighting:SetAttribute("OwnSky", true)
+				return
+			end
+			if try < SKY_TRIES then
+				task.wait(SKY_WAIT * try)
+			end
+		end
+	end)
+end
+
+-- the glare round the sun and, for glass, the real sun behind the cubes, as far as the sun is out
+local GLARE = { Intensity = 0.04, Spread = 0.6 }
+local function sunlit()
+	if not look.rays then
+		rays.Intensity, rays.Spread = GLARE.Intensity * sunny, GLARE.Spread
+		rays.Enabled = sunny > 0 and Settings.on("mood")
+	end
+	local sky = Lighting:FindFirstChild("ArcadeSky") :: any
+	if sky and daily then
+		sky.CelestialBodiesShown, sky.StarCount, sky.SunAngularSize = sunny > 0, 0, LightLooks.Sun.degrees * sunny
+	end
+end
+
+-- The day's sky (client/DayNight) puts its picture on the real sky too, which shows in glass and on metal. Call it
+-- only while the cubes hide the change; nil hangs the look's own sky again
+function Atmosphere.behind(faces: { [string]: string }?)
+	daily = faces
+	local sky = Lighting:FindFirstChild("ArcadeSky")
+	if faces and sky then
+		fill(sky, LightLooks.sky(faces))
+		sunlit()
+	elseif not faces then
+		hangSky()
+	end
+end
+
+-- Another look, on this screen only and base lighting included: for comparing them in Studio
+function Atmosphere.wear(another: LightLooks.Look)
+	look = another
+	fill(Lighting, look.light)
+	fill(Lighting:FindFirstChild("ArcadeBloom"), look.bloom)
+	hangSky()
+	lay()
+	apply()
+	if hour then
+		Atmosphere.day(hour)
+	end
+end
+
 function Atmosphere.init()
 	haze = Instance.new("Atmosphere")
 	haze.Name = "ArcadeHaze"
-	haze.Offset = 0
-	haze.Glare = 0
-	haze.Haze = 1
-	haze.Density = HALL.density
-	haze.Color = HALL.haze
-	haze.Decay = Color3.fromRGB(58, 40, 100)
-
-	grade = Instance.new("ColorCorrectionEffect")
-	grade.Name = "MoodColor"
-	grade.TintColor = HALL.tint
-	grade.Saturation = HALL.saturation
-	grade.Contrast = HALL.contrast
-	grade.Parent = Lighting
+	grade = effect("ColorCorrectionEffect", "MoodColor")
+	depth = effect("DepthOfFieldEffect", "DepthOfField")
+	rays = effect("SunRaysEffect", "ArcadeRays")
+	lay()
+	hangSky()
+	show(look.hall)
 
 	-- an unseen box of slow glowing motes that travels with the player
 	dust = Instance.new("Part")
@@ -155,11 +299,51 @@ function Atmosphere.hold(on: boolean)
 	end
 end
 
+-- The time of day, on this screen: the look's own fill light, sun and tint, multiplied. A small step each time
+function Atmosphere.day(light: DaySky.Light)
+	hour = light
+	local now = hourly()
+	if not now or lent then
+		return
+	end
+	local l: any, own = Lighting, look.light
+	l.Ambient, l.OutdoorAmbient = times(own.Ambient, now.shade), times(own.OutdoorAmbient, now.shade)
+	l.Brightness = own.Brightness * now.sun
+	if shown then
+		grade.TintColor = tinted(shown.tint)
+	end
+end
+
+-- How much of the sun is out in the day's sky, 0 to 1
+function Atmosphere.sun(much: number)
+	much = math.floor(much * 20 + 0.5) / 20
+	if much == sunny then
+		return
+	end
+	sunny = much
+	if not lent then
+		sunlit()
+	end
+end
+
+-- A scene with lighting of its own begins or ends. It puts back what it found, so the hour is laid on again
+function Atmosphere.lend(on: boolean)
+	lent = on
+	if not on and hour then
+		Atmosphere.day(hour)
+		sunlit()
+	end
+end
+
+local FADE = 2.5 -- seconds until what is left of the change cannot be seen
 local last = os.clock()
+local fading: Mood? = nil
+local faded = 0
 
 function Atmosphere.update()
 	local now = os.clock()
 	local ease = 1 - math.exp(-3 * math.clamp(now - last, 0, 0.1))
+	local before = last
 	last = now
 
 	local character = Players.LocalPlayer.Character
@@ -167,11 +351,23 @@ function Atmosphere.update()
 	local position: Vector3 = if root then root.Position else Workspace.CurrentCamera.CFrame.Position
 	local mood = moodAt(position)
 
-	grade.TintColor = grade.TintColor:Lerp(mood.tint, ease)
-	grade.Saturation += (mood.saturation - grade.Saturation) * ease
-	grade.Contrast += (mood.contrast - grade.Contrast) * ease
-	haze.Color = haze.Color:Lerp(mood.haze, ease)
-	haze.Density += (mood.density - haze.Density) * ease
+	-- once a mood has faded in there is nothing to send until you walk somewhere else
+	if mood ~= shown then
+		grade.TintColor = grade.TintColor:Lerp(tinted(mood.tint), ease)
+		grade.Saturation += (mood.saturation - grade.Saturation) * ease
+		grade.Contrast += (mood.contrast - grade.Contrast) * ease
+		grade.Brightness += (mood.brightness - grade.Brightness) * ease
+		haze.Color = haze.Color:Lerp(mood.haze, ease)
+		haze.Density += (mood.density - haze.Density) * ease
+		if fading ~= mood then
+			fading, faded = mood, 0
+		end
+		faded += now - before
+		if faded > FADE then
+			show(mood)
+			shown = mood
+		end
+	end
 	dust.CFrame = CFrame.new(position.X, 11, position.Z)
 end
 

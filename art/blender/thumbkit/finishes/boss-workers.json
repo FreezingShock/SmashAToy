@@ -1,0 +1,20 @@
+{
+ "look": {
+  "base": "punchy",
+  "bg_blur": 3,
+  "saturation": 1.1,
+  "contrast": 1.04,
+  "sharpen": 40
+ },
+ "captions": [
+  {
+   "text": "BOSS",
+   "at": [
+    960,
+    155
+   ],
+   "size": 310,
+   "max_width": 800
+  }
+ ]
+}

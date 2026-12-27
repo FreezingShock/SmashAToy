@@ -260,11 +260,14 @@ function ChuteHud.fan(left: number?)
 end
 
 function ChuteHud.hint(fan: boolean)
-	local last = UserInputService:GetLastInputType()
-	local pad = last ~= nil and string.find(last.Name, "Gamepad") ~= nil
-	local touch = UserInputService.TouchEnabled
-	local skip = if pad then "A to skip" elseif touch then "Tap to skip" else "Click to skip"
-	ClawHud.tip(if not fan then skip elseif pad then "X: fall again, once.  " .. skip elseif touch then "FAN: fall again, once.  " .. skip else "F: fall again, once.  " .. skip)
+	ClawHud.tip(function(device)
+		if not fan then
+			return { { "action", "skip" } }
+		elseif device == "touch" then
+			return "FAN: fall again, once. Tap to skip."
+		end
+		return { { "use", "fall again, once" }, { "action", "skip" } }
+	end)
 end
 
 -- a word that jumps up from a place in the world

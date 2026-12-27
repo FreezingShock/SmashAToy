@@ -1,6 +1,7 @@
 """Writes src/shared/ChangelogData.luau from the history of `integration`.
 
     python3 tools/changelog/build.py        # run by tools/studio/sync.sh before every Studio test
+    python3 tools/changelog/build.py game   # another checkout's history and file; run by publish.yml
 
 Every merge into `integration` that changes the game (src/ or assets/) is one version, 0.0.1 first:
 the third number goes up by one. A major update raises the second number and starts a named release.
@@ -13,7 +14,7 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).parent
-ROOT = HERE.parent.parent
+ROOT = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE.parent.parent
 OUT = 'src/shared/ChangelogData.luau'
 ICONS = 10  # update_1 to update_10; they repeat after that
 

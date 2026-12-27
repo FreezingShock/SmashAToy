@@ -1,4 +1,4 @@
--- Buying steps at a machine's upgrade card (the claw, Toy Drop, the Toy Cannon): stages 1 to 3, then
+-- Buying steps at the upgrade stand beside a machine (the claw, Toy Drop, the Toy Cannon): stages 1 to 3, then
 -- the next rarity. A tap buys at once, and the machine rebuilds once the tapping stops, so several
 -- quick taps play one animation from the old look to the last one. A new rarity does not wait.
 -- What differs between the machines is a Kind; one machine of a room rebuilds at a time.
@@ -108,7 +108,7 @@ function MachineUpgrade.new(kind: Kind): any
 		if not path[1] then
 			local needs = kind.wait(data)
 			host.toast(session.player, if needs then `Upgrade your claw machine to {needs} first.` else `Your {kind.name} is at the very top!`,
-				if needs then "warn" else "good", { kind = kind.notice })
+				if needs then "warn" else "good", { kind = if needs then kind.notice else "top" })
 			return
 		end
 		local step = if target == nil then path[1] else nil
@@ -121,7 +121,7 @@ function MachineUpgrade.new(kind: Kind): any
 			return -- not a step ahead of this player
 		end
 		if data.coins < step.total then
-			host.toast(session.player, "This upgrade still needs", "warn", { kind = "broke", amount = math.ceil(step.total - data.coins) })
+			host.toast(session.player, "You need", "warn", { kind = "broke", amount = math.ceil(step.total - data.coins) })
 			return
 		end
 		local newRarity = step.tier > kind.here(data)

@@ -2,7 +2,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
-local Builds = require(Shared.Builds)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
@@ -14,6 +13,7 @@ local Reach = require(Server.Reach)
 local Room = require(Server.Room)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
+local Spectate = require(Server.Spectate)
 local ToyList = require(Server.ToyList)
 local ToyPad = require(Server.ToyPad)
 
@@ -49,9 +49,8 @@ function Claw.init()
 			ToyPad.stepAside(session) -- a Keeper makes room
 			-- with a line waiting the new toy joins the back of it
 			local lined = ToyPad.queued(session) and #session.data.stash < Rules.StashMax
-			-- with the Toy Line built every win comes up a chute onto the rail; the arm then takes it to the pad
-			local rail = Builds.has(session.data, "rail") and #session.data.stash < Rules.StashMax
-			if session.pad or lined or rail then
+			-- an empty pad takes the toy straight from the claw; only a taken one sends it up its machine's chute
+			if session.pad or lined then
 				session.fromRecord = { id = toy.id, mult = mult, removed = 0, trait = trait, size = size }
 				table.insert(session.data.stash, session.fromRecord)
 				-- it stays up there while its owner watches: `seen` says when they are done
@@ -114,6 +113,7 @@ end
 
 -- the reveal is over and the toy is on the pad, or dropping onto it
 handlers.seen = function(session)
+	Spectate.finish(session)
 	if session.lineHold then
 		-- long enough for it to get down the rail to the front
 		session.lineHold, session.feedAt = nil, os.clock() + SEEN_HOLD

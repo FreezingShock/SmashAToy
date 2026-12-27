@@ -84,7 +84,7 @@ return {
 	stayGiven = function(data)
 		if data.kind == "smash" then
 			Hud.closePanel() -- the toy bursting on the pad is the show
-			Hud.toast("Smashed! Your parts are waiting on the pad.", "good", { kind = "stay" })
+			Hud.toast("Your parts wait on the pad", "good", { kind = "stay" })
 		else
 			Hud.closePanel()
 			reveal(data.toy)

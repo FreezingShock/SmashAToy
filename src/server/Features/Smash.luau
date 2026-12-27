@@ -16,6 +16,7 @@ local Rules = require(Shared.Rules)
 local Store = require(Shared.Store)
 local Starter = require(Shared.Starter)
 local Tools = require(Shared.Tools)
+local ToyStyle = require(Shared.ToyStyle)
 local WorkerJobs = require(Shared.WorkerJobs)
 
 local Server = script.Parent.Parent
@@ -58,6 +59,7 @@ function Smash.burst(session: Session)
 	local removed, fallen = view:carve(view.grid:ordinary())
 	table.move(fallen, 1, #fallen, #removed + 1, removed)
 	ToyPad.spill(session, removed, view.cframe.Position, { pieces = 40, fling = 1.6 })
+	session.hitAt = os.clock()
 	Coop.took(session, session.player, #removed)
 	Coop.finish(session)
 	session.dirty = true
@@ -74,6 +76,7 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 		Loose.gather(session.player, toward)
 	end
 	Funnels.hit(session)
+	session.hitAt = os.clock()
 	local data = session.data
 	local big = math.random() < Rules.toolPerk(Economy, tool, Rules.toolLevel(data, tool.id)) + Prestige.perk(data, "bigHit")
 	-- the first hit on a toy nobody has touched yet
@@ -129,6 +132,7 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 			else Color3.new(1, 1, 1),
 		count = #removed + #fallen,
 		big = big,
+		material = ToyStyle.breaks(view.toy, removed, view.look), -- what the break sounds like
 		-- how much of the whole toy this took off, and what those voxels are worth before the sale's bonuses
 		share = (before - (view.grid.count - view.grid.coreCount)) / math.max(1, view.grid.total - view.grid.coreTotal),
 		worth = (#removed + #fallen) * info.perVoxel * rate * (if helper then helper.value else 1),

@@ -6,6 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 const matrix = (c, s = [1, 1, 1]) => new THREE.Matrix4().set(c[3] * s[0], c[4] * s[1], c[5] * s[2], c[0], c[6] * s[0], c[7] * s[1], c[8] * s[2], c[1], c[9] * s[0], c[10] * s[1], c[11] * s[2], c[2], 0, 0, 0, 1);
 let composer, camera, world, renderer, stage, moving, day, night, bloom;
+const signs = [];
 
 window.setup = (data, width, height) => {
   world = data;
@@ -62,6 +63,7 @@ window.setup = (data, width, height) => {
     const at = new THREE.Matrix4().makeRotationY(side[1]);
     at.setPosition(side[2] === 0 ? side[4] * (p.size[0] / 2 + 0.03) : 0, 0, side[2] === 2 ? side[4] * (p.size[2] / 2 + 0.03) : 0);
     m.applyMatrix4(matrix(p.cf).multiply(at));
+    if (p.sign.frames) signs.push([m, p.sign.frames]);
     scene.add(m);
   }
   renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -109,6 +111,27 @@ const drawRays = () => {
   }
 };
 
+// plain Beams (Write.beams): strips of light, turned to the camera unless they have a `side`
+let strips;
+const drawBeams = () => {
+  if (strips) stage.remove(strips);
+  strips = new THREE.Group(); stage.add(strips);
+  const v = (a) => new THREE.Vector3(...a);
+  for (const b of world.beams || []) {
+    const from = v(b.from), to = v(b.to), points = [], colors = [], index = [];
+    b.fade.forEach(([t, clear, r, g, bl], i) => {
+      const p = from.clone().lerp(to, t), side = b.side ? v(b.side) : to.clone().sub(from).cross(camera.position.clone().sub(p)).normalize();
+      side.multiplyScalar((b.w0 + (b.w1 - b.w0) * t) / 2);
+      const c = new THREE.Color(`rgb(${[r, g, bl].map(Math.round)})`).toArray();
+      points.push(...p.clone().add(side).toArray(), ...p.clone().sub(side).toArray()); colors.push(...c, 1 - clear, ...c, 1 - clear);
+      if (i) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4)); g.setIndex(index);
+    strips.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })));
+  }
+};
+
 const pose = (c) => { const m = matrix(c), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); m.decompose(p, q, s); return [p, q]; };
 window.glow = async (url) => { world.map = await new THREE.TextureLoader().loadAsync(url); };
 window.light = (rays) => { world.rays = rays; };
@@ -120,24 +143,27 @@ window.look = (spot, alpha) => {
   camera.fov = fov; camera.aspect = view[0] / view[1]; camera.updateProjectionMatrix();
   renderer.setSize(...view); composer.setSize(...view);
   drawRays();
+  drawBeams();
   composer.render();
   return document.querySelector('canvas').toDataURL('image/jpeg', 0.9);
 };
 
 // the pieces that move from frame to frame (a film such as teleport.mjs), seen from `from`
-window.frame = ({ parts, camera: from, view, fov, space, glow = 0, black = 0 }) => {
+// a sign with `frames` shows only in those
+window.frame = ({ i, parts, camera: from, view, fov, space, glow = 0, black = 0 }) => {
   if (space !== undefined) window.space(space);
   if (glow) [bloom.strength, bloom.radius, bloom.threshold] = [0.35 + 0.2 * glow, 0.4 + 0.2 * glow, 0.92 - 0.12 * glow]; // what is left of space's
+  for (const [m, seen] of signs) m.visible = seen.includes(i);
   if (!moving) {
     const kinds = [new THREE.BoxGeometry(1, 1, 1), new THREE.CylinderGeometry(0.5, 0.5, 1, 20).rotateZ(Math.PI / 2), new THREE.SphereGeometry(0.5, 14, 10)];
-    moving = kinds.flatMap((shape) => [new THREE.MeshStandardMaterial({ roughness: 0.6 }), new THREE.MeshBasicMaterial()].map((mat) => new THREE.InstancedMesh(shape, mat, 4000)));
+    moving = kinds.flatMap((shape) => [new THREE.MeshStandardMaterial({ roughness: 0.6 }), new THREE.MeshBasicMaterial()].map((mat) => new THREE.InstancedMesh(shape, mat, 16000)));
     moving.push(new THREE.InstancedMesh(kinds[0], new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 40)); // see-through light
     for (const mesh of moving) { mesh.frustumCulled = false; stage.add(mesh); }
   }
   moving.forEach((mesh, kind) => {
     const neon = kind % 2, shape = ['Box', 'Cylinder', 'Ball'][kind >> 1];
     const glass = kind === 6, of = (p) => (p.s === 'Cylinder' || p.s === 'Ball' ? p.s : 'Box'), clear = (p) => (p.t || 0) > 0.05;
-    const list = glass ? parts.filter(clear).slice(0, 40) : parts.filter((p) => !clear(p) && (p.m === 'Neon') === !!neon && of(p) === shape).slice(0, 4000);
+    const list = glass ? parts.filter(clear).slice(0, 40) : parts.filter((p) => !clear(p) && (p.m === 'Neon') === !!neon && of(p) === shape).slice(0, 16000);
     if (glass && list.length) mesh.material.opacity = 1 - list[0].t;
     mesh.count = list.length;
     list.forEach((p, i) => { mesh.setMatrixAt(i, matrix(p.cf, p.size)); mesh.setColorAt(i, new THREE.Color(`rgb(${p.color.map(Math.round)})`).multiplyScalar(neon ? 1.25 : 1)); });

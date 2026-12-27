@@ -16,8 +16,10 @@ local templates: { [string]: Model } = {}
 local function build(toy: any, traitId: string?): Model
 	local trait = Traits.get(traitId)
 	local model = Instance.new("Model")
+	toy = Traits.dress(toy, traitId)
 	local grid = VoxelGrid.new(toy)
-	for _, box in grid:merge(grid:allKeys(), 16) do
+	-- a trait's colors run across the toy, so its boxes stay small enough to show them
+	for _, box in if trait then grid:merge(grid:allKeys(), 16) else VoxelGrid.shell(grid, toy.palette) do
 		local entry = toy.palette[box.p]
 		local part = Instance.new("Part")
 		part.Anchored = true
@@ -37,6 +39,18 @@ local function build(toy: any, traitId: string?): Model
 		part.Parent = model
 	end
 	return model
+end
+
+-- Returns a function that drops the blocks made from now on; they are made again when next needed
+function ToyPreview.hold(): () -> ()
+	local had = table.clone(templates)
+	return function()
+		for key in templates do
+			if not had[key] then
+				templates[key] = nil
+			end
+		end
+	end
 end
 
 -- the toy's blocks, made once and kept; nil for an id there is no toy for

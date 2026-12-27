@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Builds = require(Shared.Builds)
+local Workers = require(Shared.Workers)
 local Cannon = require(Shared.Cannon)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
@@ -31,6 +32,7 @@ function BuildPads.buy(session: Session, id: string): boolean
 	if not Builds.ready(data, id, vip) then
 		return false
 	end
+	local places = Workers.places(data)
 	if id == "cannon" then
 		local step = Cannon.upgradePath(data, Economy)[1]
 		if not step or not Cannon.upgradeTo(data, Economy, step.index) then
@@ -41,9 +43,21 @@ function BuildPads.buy(session: Session, id: string): boolean
 	elseif not Rules.build(data, id, vip) then
 		return false
 	end
+	-- only a new station takes someone on, and one for the place it adds: the rest stay as the player left them
+	for _, worker in Workers.fillStations(data, Workers.places(data) - places) do
+		Sessions.toast(session.player, `{worker.name} is at work`, "good", { kind = "crewJoined" })
+	end
 	Room.refresh(session) -- also tells the clients
 	session.dirty = true
 	return true
+end
+
+-- a click or a tap on the button's billboard: the same purchase as a step on it, from anywhere in reach of the
+-- screen, so only the same states stop it
+function BuildPads.click(session: Session, id: any)
+	if type(id) == "string" and not session.below and not session.game and not session.closing and not ClawUpgrade.busy(session) then
+		BuildPads.buy(session, id)
+	end
 end
 
 -- from the server's tick: whoever stands on a button they can pay for has bought it

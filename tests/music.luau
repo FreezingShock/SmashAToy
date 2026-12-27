@@ -21,7 +21,7 @@ rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
 local function load(name: string)
 	return Mock.require(shared:FindFirstChild(name))
 end
-local Songs, SongIds, Sounds, Layout = load("Songs"), load("SongIds"), load("Sounds"), load("MapLayout")
+local Songs, SongIds, Sounds, Layout, Rooms = load("Songs"), load("SongIds"), load("Sounds"), load("MapLayout"), load("Rooms")
 
 -- the list ---------------------------------------------------------------------------
 local files, inSection = {}, {}
@@ -72,7 +72,7 @@ local room = Layout.rooms[1]
 local HALL, ROOM = roblox.Vector3.new(0, 3, 0), roblox.Vector3.new(room.x, 3, room.z)
 body.Position = HALL
 
-local state = { title = true, claw = false, window = false, hush = false }
+local state = { title = true, window = false, hush = false }
 local loudest, quietest = 0, 1
 local function songs(): { any }
 	local out = {}
@@ -116,61 +116,63 @@ local function on(): number
 end
 
 run(0.5)
-check(Music.playing() == "neon_after_closing", "the title screen has music")
-check(sound("neon_after_closing").Volume < Songs.Volume * 0.5, "which fades in")
+check(Music.playing() == "corner_booth", "the title screen has music")
+check(sound("corner_booth").Volume < Songs.Volume * 0.5, "which fades in")
 run(4)
-check(math.abs(sound("neon_after_closing").Volume - Songs.Volume) < 1e-6, "to full")
-state.title = false
-run(5)
-local song, section = Music.playing()
-check(song == "neon_after_closing" and section == "hall", "into the hall the same song plays on")
-
+check(math.abs(sound("corner_booth").Volume - Songs.Volume) < 1e-6, "to full")
 body.Position = ROOM
-run(2)
-check(Music.playing() == "neon_after_closing", "looking in at a door does not change the song")
+state.title = false
+run(8)
+local song, section = Music.playing()
+check(song == "corner_booth" and section == "room" and on() == 1, "into the Arcade the same song plays on")
+
+body.Position = HALL
+run(3)
+check(Music.playing() == "corner_booth", "stepping out for a moment does not change the song")
+body.Position = ROOM
+run(3)
+body.Position = HALL
+run(3)
+check(Music.playing() == "corner_booth", "nor does going in and out")
 run(1.5)
-check(Music.playing() == "corner_booth" and on() == 2, "staying in an Arcade does, and the two overlap")
+check(Music.playing() == "token_lounge" and on() == 2, "staying in the hall does, and the two overlap")
 run(4)
 check(on() == 1 and quietest > Songs.Volume * 0.5 and loudest < Songs.Volume * 1.25, `with no hole or bump: {quietest} to {loudest}`)
 
 local before = sound("corner_booth").TimePosition
-Music.hit()
-run(1)
-check(Music.playing() == "corner_booth", "the song does not jump at the first hit")
-for _ = 1, 4 do
-	Music.hit()
-	run(1)
-end
-check(Music.playing() == "loose_change", "smashing has its own song")
-run(8)
-check(Music.playing() == "loose_change", "which stays between two toys")
-state.claw = true
-run(1)
-check(Music.playing() == "steady_hands", "a claw game has its own too")
-state.claw = false
-run(8)
-check(Music.playing() == "steady_hands", "and keeps it for the next go")
-run(8)
-check(Music.playing() == "corner_booth", "then the Arcade's song comes back")
-check(sound("corner_booth").TimePosition > before, "where it left off")
-
--- the end of a song
-sound("corner_booth").TimePosition = LENGTH - 6
+body.Position = ROOM
 run(5)
-check(Music.playing() == "slow_quarters" and sound("corner_booth").Playing, "the next song starts over the last chord")
-check(math.abs(sound("corner_booth").Volume - Songs.Volume) < 1e-6, "which is left to ring out")
-run(6)
-check(not sound("corner_booth").Playing and on() == 1, "and is then put away")
-sound("slow_quarters").TimePosition = LENGTH - 2
-run(6)
-check(Music.playing() == "corner_booth" and sound("corner_booth").TimePosition < 10, "the first one comes round again, from its start")
+check(Music.playing() == "corner_booth" and sound("corner_booth").TimePosition > before, "back in, the Arcade's song goes on where it left off")
+
+-- an Arcade built out as far as it goes is still the Arcade
+local width, depth = Rooms.size(Rooms.MAX)
+body.Position = roblox.Vector3.new(room.x + width / 2 - 2, 3, room.z - (depth - Layout.roomSize / 2) + 2)
+run(8)
+check(Music.playing() == "corner_booth", "to its far corner")
+
+-- one after another, each to its end
+for _, want in { "loose_change", "slow_quarters", "happy_little_pieces", "steady_hands", "corner_booth" } do
+	local now = Music.playing() :: string
+	run(30)
+	check(Music.playing() == now, `{now} is not cut short`)
+	sound(now).TimePosition = LENGTH - 6
+	run(5)
+	check(Music.playing() == want and sound(now).Playing, `{want} starts over the last chord of {now}`)
+	check(math.abs(sound(now).Volume - Songs.Volume) < 1e-6, "which is left to ring out")
+	run(6)
+	check(not sound(now).Playing and on() == 1, "and is then put away")
+end
+check(sound("corner_booth").TimePosition < 12, "the first one comes round again, from its start")
 -- one that was nearly over is not picked up again
 sound("corner_booth").TimePosition = LENGTH - 20
 body.Position = HALL
 run(8)
 body.Position = ROOM
 run(8)
-check(Music.playing() == "slow_quarters", "a song with little left makes way for the next")
+check(Music.playing() == "loose_change", "a song with little left makes way for the next")
+sound("loose_change").TimePosition = LENGTH - 6
+run(12)
+check(Music.playing() == "slow_quarters", "and on down the list")
 
 -- the other sounds
 Fx.init()
@@ -251,7 +253,7 @@ check(on() == 0, "switched off, nothing plays")
 Settings.set("music", 0.5)
 run(4)
 check(math.abs(sound("slow_quarters").Volume - Songs.Volume / 2) < 1e-6 and sound("slow_quarters").TimePosition < place + 5, "and on again it goes on from there, at the chosen volume")
-check(Settings.get("sound") == 1, "sound effects have their own setting")
+check(Settings.get("sound") == 0.5, "sound effects have their own setting")
 
 print(`music: {passed} checks passed`)
 process.exit(0)

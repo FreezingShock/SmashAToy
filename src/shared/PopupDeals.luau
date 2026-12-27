@@ -49,6 +49,8 @@ export type Now = {
 	now: number, -- a clock in seconds
 	clock: number, -- the server's time, for the weekly deals
 	tier: number, -- of their claw machine, 1 to 7
+	won: boolean, -- they have won a toy from a claw machine
+	upgraded: boolean?, -- and bought their first upgrade
 	hits: number?, -- the toy on their own pad still needs
 	nukes: number, -- Mini Nukes and Frenzies they already hold
 	frenzies: number,
@@ -81,8 +83,9 @@ end
 
 -- the moments, the most fitting first
 local MOMENTS: { (Memory, Now) -> Offer? } = {
-	function(memory)
-		return if memory.first then { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." } else nil
+	-- after the first claw win, not at the sale itself, when a new player is looking for what to do next (Nate)
+	function(memory, s)
+		return if memory.first and s.won then { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." } else nil
 	end,
 	function(_, s)
 		return if s.tier >= 2 and s.nukes == 0 and (s.hits or 0) >= HITS
@@ -118,9 +121,15 @@ local MOMENTS: { (Memory, Now) -> Offer? } = {
 	end,
 }
 
+-- A new player is offered nothing, however it would be asked for, before their second sale and their first upgrade.
+-- `sold`: the save has ever sold; a player from an earlier visit is not new.
+function PopupDeals.early(memory: Memory, sold: boolean, upgraded: boolean?): boolean
+	return not sold or (memory.first and (memory.sales < 2 or not upgraded))
+end
+
 -- the deal that fits this moment, or nil
 function PopupDeals.next(memory: Memory, s: Now): Offer?
-	if memory.shown >= PopupDeals.Most or s.now - memory.last < PopupDeals.Gap then
+	if PopupDeals.early(memory, s.sold, s.upgraded) or memory.shown >= PopupDeals.Most or s.now - memory.last < PopupDeals.Gap then
 		return nil
 	end
 	for _, moment in MOMENTS do

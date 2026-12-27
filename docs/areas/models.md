@@ -40,9 +40,11 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 | `src/shared/Models/` | The catalog, specs, claw machines, weapon models |
 | `src/shared/Flush.luau` | Finds faces in one plane that would flicker and pushes them apart |
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
+| `src/server/Uploads.luau` | Fetches models uploaded from GitHub when a server starts ([how](../guides/uploading.md#models)) |
+| `src/shared/ModelIds.luau` | Uploaded models |
 | `src/server/Lineup.luau` | Every model in labelled lines, for looking over in Studio |
 | `assets/models/` | Studio-built replacements, `<id>.rbxm` |
-| `art/meshes/` | The first claw machine mesh, unused |
+| `art/meshes/` | Meshes to upload ([how](../guides/uploading.md)): `winter/`; the first claw machine, unused |
 | `art/source/machines.py` | Renders the game's own model specs |
 | `art/source/store.py` | Roblox page icon and thumbnail ([store page](../reference/store-page.md)) |
 | `art/source/storefront.py` | The page set: four icons, ten thumbnails, with and without the title |

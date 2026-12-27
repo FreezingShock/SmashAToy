@@ -1,0 +1,34 @@
+{
+ "look": {
+  "base": "punchy",
+  "bg_blur": 7,
+  "bg_brightness": 0.9,
+  "saturation": 1.08,
+  "contrast": 1.0,
+  "brightness": 1.0,
+  "sharpen": 0,
+  "vignette": 0.15
+ },
+ "captions": [
+  {
+   "text": "+1,200",
+   "icon": "coin",
+   "style": "money",
+   "at": [
+    1350,
+    150
+   ],
+   "tilt": -3,
+   "size": 250,
+   "max_width": 940
+  }
+ ],
+ "outlines": {
+  "player": {
+   "width": 5
+  },
+  "object": {
+   "width": 4
+  }
+ }
+}

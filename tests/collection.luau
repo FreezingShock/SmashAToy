@@ -77,6 +77,7 @@ game.rejoin(function(data)
 	data.won[won.id], data.won[divine.id] = 2, 1
 	data.finds[won.id] = { ["golden:huge"] = 1 }
 end)
+cabinet = plot.Shelves -- the room emptied and was built again
 check(cabinet:GetAttribute("Find_" .. won.id) == "golden:huge", "a won toy is marked with its best find")
 check(cabinet:GetAttribute("Find_" .. other.id) == nil, "the rest are not")
 

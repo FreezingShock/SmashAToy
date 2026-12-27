@@ -168,16 +168,16 @@ local machine = plot:FindFirstChild("ClawMachine")
 local shopSign = plot:FindFirstChild("Upgrades"):FindFirstChild("UpgradesSign")
 check(shopSign and shopSign:GetAttribute("Origin"), "the UPGRADES sign has the origin its arrows move from")
 local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
-local prompt = machine:FindFirstChild("ClawUpgrade", true)
-check(prompt and prompt:GetAttribute("UpgradeCard") == "claw", "the machine has the prompt its upgrade card answers to")
+local prompt = plot:FindFirstChild("ClawStand"):FindFirstChild("ClawUpgrade", true)
+check(prompt and prompt:GetAttribute("UpgradeCard") == "claw", "its stand has the prompt the upgrade card answers to")
 rootPart.CFrame = CF.new(prompt.Parent.Position)
 local camera = Mock.workspace.CurrentCamera
 camera.CFrame = CF.new(prompt.Parent.Position + V.new(0, 5, 0))
 
 -- close the title screen, whose camera tour comes first
 for _, d in player:FindFirstChild("PlayerGui"):GetDescendants() do
-	if d.ClassName == "TextLabel" and d.Text == "PLAY" then
-		d.Parent.Parent.Activated:Fire()
+	if d.Name == "Title_play" then
+		d.Activated:Fire()
 	end
 end
 Mock.step(1.5)
@@ -201,6 +201,9 @@ local function rejoin(change)
 	Mock.step(1)
 	toServer:FireServer("ready")
 	Mock.step(0.3)
+	-- the room emptied and was built again
+	machine = plot:FindFirstChild("ClawMachine")
+	prompt = plot:FindFirstChild("ClawStand"):FindFirstChild("ClawUpgrade", true)
 end
 local function cubes(): any
 	return Mock.workspace:FindFirstChild("MachineMorph")
@@ -214,6 +217,10 @@ local function buyNext()
 end
 
 check(look() == "claw_common_1", "a new player starts at Common stage 1")
+-- with a sale behind them: a brand new player is offered nothing (PopupDeals.early)
+local me = Mock.require(server:FindFirstChild("Sessions")).all[player]
+me.data.sold, me.dirty = true, true
+Mock.step(0.6)
 buyNext()
 Mock.step(0.5)
 check(look() == "claw_common_1" and not cubes() and claw.last.state.coins == 20, "too few coins buy nothing")
@@ -225,7 +232,7 @@ rejoin(function(save)
 end)
 buyNext()
 Mock.step(0.3)
-check(claw.last.state.coins == 1e6 - 30 and claw.last.state.clawStage == 2, "the coins go and the stage is saved at once")
+check(claw.last.state.coins == 1e6 - Economy.ToyTiers[1].stageCost[1] and claw.last.state.clawStage == 2, "the coins go and the stage is saved at once")
 check(not cubes() and look() == "claw_common_1", "the rebuild waits for the tapping to stop")
 check(prompt.Enabled, "and the next step can be bought meanwhile")
 buyNext()
@@ -304,6 +311,12 @@ local result = claw:play(1)
 check(look() == "claw_rare_3", "only the player's own machine is played")
 local Pool = Mock.require(shared:FindFirstChild("Pool"))
 check(math.abs(result.mult - result.gradeMult * Pool.pay(Economy, 3, 3)) < 1e-9 or result.trait or result.size, "its toys are worth more")
+-- the UPGRADE card shows what toys pay before and after, so a later stage never pays less
+for tier in Economy.ToyTiers do
+	for stage = 2, #Economy.StageValue do
+		check(Pool.pay(Economy, tier, stage) >= Pool.pay(Economy, tier, stage - 1), `stage {stage} of machine {tier} pays no less than the one before`)
+	end
+end
 Mock.step(1)
 
 -- a slow device gets fewer cubes and the same ending

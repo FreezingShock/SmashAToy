@@ -1,6 +1,12 @@
 # Toy traits and sizes
 
-Every toy in the claw machine rolls at most one trait and, separately, at most one size: "Huge Galaxy Sushi Sumo". The roll floats over the toy, and its odds show while the claw is over it, so players can aim for it. There are 20 traits and 5 sizes. About 9.5% of toys get a trait and 15% a size; `tests/traits` keeps traits under 10%.
+Every toy in the claw machine rolls at most one trait and, separately, at most one size: "Huge Galaxy Sushi Sumo". The roll floats over the toy, and its odds show while the claw is over it, so players can aim for it. There are 20 year-round traits, one winter trait (below) and 5 sizes. About 9.5% of toys get a trait and 15% a size; `tests/traits` keeps the year-round traits under 10%.
+
+## Season traits
+
+A trait with `season` in `Traits.luau` rolls only while that season is on: today **Snowcapped** (winter, `Winter.enabled`, 1 in 30, sells x1.3, health x1.05), on top of the usual traits, so their odds do not move. It rolls on ordinary toys at the claw, Toy Drop and the Toy Cannon (luck multiplies it) and never where a trait is certain: `Traits.sure`, star cups, sure cannon rows, dice. A saved snowy toy stays one all year. Roll and show odds from `Traits.live()`; `Traits.Always` is the year-round list, `Traits.List` everything.
+
+A snowy look does not recolor. `Traits.dress(toy, traitId)` returns a copy of the toy with snow voxels on whatever sees the sky and up to 8 icicles where they cover no face; every view draws that copy, while pay and toughness come from the plain toy.
 
 | Where | What |
 |---|---|

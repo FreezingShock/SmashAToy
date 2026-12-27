@@ -844,3 +844,22 @@ def roll_anywhere(i):
         i.front((a - px) ** 2 + (b - py) ** 2 < 4.4, 'purple')
     i.poly(i.star(-11, -13, 3.4), 'cyan', z=(3, 6), neon=True).poly(i.star(11.6, -12, 4.2), 'pink', z=(3, 6), neon=True)
     i.poly(i.star(2, 14.6, 3.6), 'white', z=(3, 6), neon=True)
+
+
+@model('cyan')
+def footprint(i):
+    i.add((((X/7.5)**2 + ((Y-4.5)/11)**2) < 1) & (abs(Z) < 2.6), 'white')
+    i.add((((X/6)**2 + ((Y+12)/5)**2) < 1) & (abs(Z) < 2.6), 'white')
+
+@model('lime')
+def sell_stand(i):
+    # the game's own sell stand: a green bank counter under a marquee with a gold coin, on a walk-on pad
+    for s in (-1, 1):
+        i.tube(s*11.5, -4, 1.8, -8, 6, 'teal')
+    i.rbox(-14, 4, 14, 9, 1.5, 'green', z=(-7, 3))
+    i.box(-11.5, 5.6, 11.5, 7.4, 'white', z=(3, 5), neon=True)
+    i.disc(0, 1, 8, 'steel', z=(-8, -5)).disc(0, 1, 5.4, 'white', z=(-5, -4)).disc(0, 1, 2, 'teal', z=(-4, -2))
+    coin_mark(i, 0, 13, 6.2, (-4, 0))
+    i.rbox(-13, -12, 13, -2, 1.5, 'green', z=(-7, 3)).rbox(-14, -3.4, 14, -.8, 1, 'yellow', z=(-7, 5))
+    i.tube(0, 3, 16, -17.6, -14.6, 'lime').tube(0, 3, 12.4, -15.2, -14, 'yellow', neon=True)
+    i.poly(bolt(0, -7.4, .95), 'yellow', z=(3, 6.5), neon=True)

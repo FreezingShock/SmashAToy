@@ -31,12 +31,13 @@ end
 local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
 check(shown("Title_play"), "joining lands on the title screen")
 
--- someone who has not played yet gets PLAY and SETTINGS alone
-check(shown("Title_settings"), "a new player has SETTINGS")
-for _, id in { "shop", "upgrades", "prizes", "items", "book", "howto", "progress", "changelog" } do
+-- someone who has not played yet gets PLAY and the SETTINGS gear alone
+check(shown("Title_gear"), "a new player has the SETTINGS gear")
+check(game.gui:FindFirstChild("TapHand", true), "and a hand on PLAY")
+for _, id in { "shop", "rewards", "howto", "progress", "settings", "changelog" } do
 	check(not shown("Title_" .. id), "a new player is not shown " .. id)
 end
-press("Title_settings")
+press("Title_gear")
 game.findButton("^ ?X$").Activated:Fire()
 Mock.step(0.6)
 check(shown("Title_play") and not shown("Title_shop"), "a window shutting keeps the slim title")
@@ -50,6 +51,10 @@ check(game.coins() > 0, "the starter toy sold")
 Hud.openMenu()
 Mock.step(0.6)
 check(shown("Title_shop") and shown("Title_howto"), "a returning player has the whole title")
+check(shown("Title_settings") and not shown("Title_gear"), "SETTINGS moved from the corner into the row")
+for _, id in { "upgrades", "prizes", "items", "book" } do
+	check(not shown("Title_" .. id), id .. " waits on the play screen's tray, not the title")
+end
 
 -- PLAY flies; the title or the claw machine can cut the flight short
 local Panorama = Mock.require(Arcade.client:FindFirstChild("Panorama"))
@@ -71,7 +76,7 @@ if deal then
 	deal.Activated:Fire()
 	Mock.step(0.6)
 end
-for _, id in { "shop", "upgrades", "prizes", "items", "book", "settings", "howto", "progress", "changelog" } do
+for _, id in { "shop", "rewards", "settings", "howto", "progress", "changelog" } do
 	press("Title_" .. id)
 	check(Hud.isPanelOpen() and not shown("Title_play"), id .. " opens over the title")
 	if id == "settings" then
@@ -91,15 +96,15 @@ end
 
 -- one window from another stays over the title
 press("Title_howto")
-press("Go_grab")
+press("Go_upgrade")
 check(not shown("Title_play"), "a page's button opens its window")
 game.findButton("^ ?X$").Activated:Fire()
 Mock.step(0.6)
 check(shown("Title_play"), "and that shuts back to the title")
 
 press("Title_progress")
-check(string.find(game.texts(), "TOYS FOUND", 1, true), "progress counts the toys")
-press("OpenBook")
+check(string.find(game.texts(), "TOYS  %d+/%d+") and string.find(game.texts(), "REBIRTH", 1, true), "progress shows the toys and the road")
+press("Count1") -- the toys' card leads to the BOOK
 game.findButton("^ ?X$").Activated:Fire()
 Mock.step(0.6)
 
@@ -110,12 +115,12 @@ local function fire(button: any)
 end
 local shop = shown("Title_shop")
 fire(shop)
-check(not shown("Title_book"), "a title button on its way out answers no second press")
+check(not shown("Title_rewards"), "a title button on its way out answers no second press")
 fire(game.findButton("^ ?X$")) -- shut while it is still arriving
-fire(shown("Title_book")) -- and straight into another
+fire(shown("Title_rewards")) -- and straight into another
 fire(game.findButton("^ ?X$"))
 Mock.step(1)
-for _, name in { "Title_play", "Title_shop", "Title_upgrades", "Title_book", "Title_howto", "Title_changelog" } do
+for _, name in { "Title_play", "Title_shop", "Title_rewards", "Title_settings", "Title_howto", "Title_changelog" } do
 	check(shown(name), name .. " is back and answers")
 end
 check(not game.findButton("^ ?X$"), "no window is left behind")

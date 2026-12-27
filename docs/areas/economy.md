@@ -8,15 +8,16 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 ## Money
 
-- `Economy.luau` is the truth. `design/economy_sim.py` keeps a copy; change both, run it, and put the new pacing in [design](../reference/design.md).
+- `Economy.luau` is the truth. `design/economy_sim.py` keeps a copy; change both, run it (walking, every sink), and put the new pacing in [design](../reference/design.md).
 - A whole toy pays `Economy.Worth` times its value (the Core's bonus). Use it wherever a toy's worth is shown.
 - The first two toys have their own pacing (`shared/Starter`), whatever Commons are tuned to: the free one about 7 hits (`Economy.Start.first`), the first Common won from the claw about 5 (`Economy.Start.prize`; it died in 2). "First won" is read from `data.won` (one win ever), not saved.
 - `Economy.Start` is what a new player gets. `tests/mock.luau` zeroes it for every suite; `tests/start.luau` covers it.
 - New payments go through `saleBonus(session)`, so boosts and passes count.
-- `Economy.Income` is a price yardstick set below real earnings since the 2026-12-22 payout raise. Raising it raises every upgrade price, so change it only on purpose.
-- Judge pacing with walking and every coin sink counted. A simulation without sinks looked far kinder than play.
-- Scale per-item bonuses to the number of items: a sell bonus sized for 8 toys stacked to +344% with 50.
-- After adding a toy, price, weapon or unlock, check the player can get it and that nothing advertises what does not exist.
+- `Economy.Income` is a minute's hand earnings by rarity; prices, rewards and workers' pay follow it, so change it only on purpose.
+- A chance past Divine grows with rebirths: `Pool.beyond(info, rebirths)`.
+- A play costs about a tenth of a typical sale; a machine step 1 to 20 minutes of the level before.
+- Scale per-item bonuses to the item count: one sized for 8 toys stacked to +344% with 50.
+- After adding anything, check the player can get it and nothing advertises what isn't there.
 
 ## Saves
 
@@ -31,6 +32,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 - Bag n of the 17 is level n-1 of the `bag` upgrade. Read capacity with `Rules.stat(data, economy, "bag")`, which follows the bag worn (`data.bag`, 0 = biggest). Never lower one: a save only knows how many bags were bought.
 - The three special bags (`Bags.Special`, numbers from 101: VIP, members, the `unlimited_bag` pass) are lent, not saved: `Gear.lendBags` asks ten times a second and `Rules.lend` keeps it. VIP's and the members' hold a share more than the best bag bought. An endless bag has a room of 1e9, so read `state.endless` before showing a share or "of N", and `state.load` for a full load.
+- `bagVoxels` collects crumbs (399.9999999): show `math.floor(n + 1e-6)`.
 - `Bags.List` is for buying, `Bags.All` and `Bags.get(number)` for anything that may be worn.
 - `data.stash` holds the toys waiting (up to `Rules.StashMax`), the same record as `data.pad`, and is the queue on the ceiling line, front first (`ToyPad.sendNext` moves one there): an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, a new win joins the back. Picking one in ITEMS (`placeToy`) swaps it with the toy on the pad; there is no putting a toy away.
 - Every toy has a number while its player is on (`ToyPad.number`), the same on the pad and in the queue. Clients ask by it, never by position: the queue moves by itself, and a late press moved the wrong toy.
@@ -38,7 +40,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 ## Gaps
 
-- The simulation leaves out frenzies, codex rewards, workers and their stations. Its walking times are guesses: time a fresh save and correct `WALK` and `HUMAN`.
+- The simulation leaves out double hits and worker levels, and guesses frenzies. Walking times are guesses: time a fresh save and correct `WALK` and `HUMAN`.
 - Not built: the Prize Drum spin (earned tokens only), pets, player levels and skills.
 - Saving across two real servers has not been tried.
 - Past Divine (`Economy.Beyond`) are toys, not machine levels: take a won toy's numbers from `Economy.toy(tier)`, never `Economy.ToyTiers[tier]`.

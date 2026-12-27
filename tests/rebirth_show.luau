@@ -22,7 +22,7 @@ local before = look()
 prompt.Triggered:Fire(game.player)
 Mock.step(0.5)
 local words = game.texts()
-for _, said in { "STARTS OVER", "YOU KEEP", "Everything bought with Robux", "%+3 STARS" } do
+for _, said in { "STARTS OVER", "YOU KEEP", "Everything bought with Robux", "REBIRTH 1 GIVES YOU", "%+3", "STARS", "%+25%%" } do
 	check(string.find(words, said), `the window says {said}`)
 end
 check(not (game.findButton("SPEND STARS") :: any).Visible, "nothing to spend before the first one")

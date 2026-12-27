@@ -8,7 +8,7 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import draw, edit, make, obs, record, takes, voice
+import blocks, draw, edit, make, obs, record, takes, voice
 
 done = 0
 
@@ -71,6 +71,12 @@ def line(at, text):
     return f"{stamp}Z,1564.478638,25d8,6,Info [FLog::CreatorOutput] [Film] {text}\n"
 
 
+STORIES = ("never-empty", "not-indoors", "start-over", "rare-hamster", "comeback-bear", "wrong-duck",
+           "toaster-dog", "gold-dino", "wanted-a-duck", "wooden-deer", "tortoise-volcano", "loud-bulldog",
+           "candy-hydra", "planet-snake", "arcade-ape", "nobody-stopped-me", "six-hits", "pocket-black-hole", "button-helped",
+           "sir-quackers", "zombie-toaster", "hiding-inside", "sawing-nothing", "expensive-bang")
+
+
 def session(folder):
     """20 seconds with two takes: the magenta screen ends at 4.0 and at 13.0."""
     began = 1_800_000_000.0
@@ -108,6 +114,18 @@ def session(folder):
     check("magenta" in bad[0][1], "a take without its slate is refused")
 
 
+def letters():
+    for path in (HERE / "videos").glob("*.json"):
+        spec = json.loads(path.read_text(encoding="utf-8"))
+        for cut in spec["cuts"] if spec.get("format") == "wide" else []:
+            check(cut.get("look", "smash") in blocks.LOOKS, f"{path.name}: a look the blocks have")
+            for word, _, x, _ in blocks.layout(cut["say"], cut.get("block", 15), 1780)[0] if cut.get("say") else []:
+                check(abs(x) < 890 and blocks.word(word, "smash", 8), f"{path.name}: {word} is drawn inside the picture")
+    for letter, rows in blocks.GLYPHS.items():
+        rows = rows.split()
+        check(len(rows) == blocks.TALL and len({len(r) for r in rows}) == 1, f"the block letter {letter} is a full box")
+
+
 def video(folder):
     spec = {"id": "t", "title": "T", "music": "loose_change", "hook": "a *hook*", "outro": {"line": "soon", "search": "Smash a Toy", "len": 0.6},
             "cuts": [{"shot": "S2", "from": "hit-0.4", "len": 0.9, "in": "whip", "say": "one *two* {nuke}", "title": True},
@@ -125,12 +143,16 @@ def video(folder):
         check((out / "t" / name).stat().st_size > 1, name)
     check(Image.open(out / "t/cover.jpg").size == (1080, 1920), "the cover's size")
     page = {"id": "w", "title": "W", "format": "wide", "voice": "none", "outro": None, "captions": None, "badge": False, "music": "loose_change", "draft": True,
-            "cuts": [{"shot": "S2", "from": "hit-0.4", "len": 0.9, "say": "Smash toys", "title": True}]}
+            "cuts": [{"shot": "S2", "from": "hit-0.4", "len": 0.9, "say": "*Smash* | toys!", "look": "smash", "block": 22, "title": True}]}
     (folder / "w.json").write_text(json.dumps(page))
     told = subprocess.run([sys.executable, HERE / "edit.py", folder / "w.json", "--takes", folder / "takes", "--out", folder / "page", "--workers", "2"], capture_output=True, text=True)
     check(told.returncode == 0, told.stdout + told.stderr)
     info = takes.probe(folder / "page/w/video.mp4")
     check((info["width"], info["height"]) == (1920, 1080) and not (folder / "page/index.json").exists(), "the game page's video is wide, and not in the apps' list")
+    (out / "undated").mkdir()
+    (out / "undated/info.json").write_text('{"id": "undated"}')
+    edit.index(out)
+    check(json.loads((out / "index.json").read_text())["videos"][-1]["id"] == "undated", "a clip without a date goes last in the list")
     check(len(edit.page_faults(dict(page, voice="velvet", hook="x", cuts=[{"say": "50% *off*!"}, {"say": "Free toys"}, {"say": "Sell the parts"}]))) == 4, "what Roblox refuses is found")
     page["draft"] = False
     (folder / "w.json").write_text(json.dumps(page))
@@ -163,6 +185,46 @@ def spoken(folder):
     check(info["voice"] == "island" and info["seconds"] > 6 * 60 / 94 / 2 + 1.5, f"cuts wait for the voice: {info['seconds']}")
 
 
+def story(folder):
+    """A story: the voice sets the pace, one line can have two pictures, and the captions follow it."""
+    spec = {"id": "s", "title": "S", "style": "story", "music": "loose_change", "captions": {"tiktok": "a", "instagram": "b", "youtube": {"title": "c", "description": "d"}},
+            "cuts": [{"shot": "S2", "from": "hit-0.4", "len": 1, "say": "this *one* does nothing at all, dear", "plate": "zero"},
+                     {"shot": "S6", "from": "finish-0.6", "len": 3, "more": True, "grey": 0.5}, {"shot": "S2", "from": 0, "len": 1, "hold": 0.5, "say": "or does it?"}]}
+    path = folder / "s.json"
+    path.write_text(json.dumps(spec))
+    check([n for n, _ in voice.lines(voice.load(path))] == ["01", "03"], "a cut that goes on with a line has none of its own")
+    home = folder / "voices/s/velvet"
+    home.mkdir(parents=True)
+    for name in ("01", "03"):
+        takes.run("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=600:d=1.6", "-ar", 48000, home / f"{name}.wav")
+        takes.run("ffmpeg", "-v", "error", "-y", "-i", home / f"{name}.wav", home / f"{name}.mp3")
+    made = edit.plan(path, folder / "takes", home)
+    line, last = takes.seconds(home / "01.mp3"), takes.seconds(home / "03.mp3")
+    check(abs(made["body"] / edit.FPS - (line + last + 2 * edit.BREATH + 0.5)) < 0.05, "no longer than its lines")
+    check(abs(made["cuts"][1]["frames"] - 3 * made["cuts"][0]["frames"]) < 4 and made["cuts"][1]["line_at"] > 0, "a line's pictures share its time")
+    check(not made["outro_voice"] and not made["cuts"][-1].get("title") and made["total"] - made["body"] == round(2.2 * edit.FPS), "a silent ending card of its own")
+    check(voice.spoken(made["outro"]["line"]).split() == "PLAY NOW ON ROBLOX AGES 16+".split(), "the card's words, as the user gave them")
+    check(next(edit.frames(made, made["total"] - 1, made["total"])).size == (1080, 1920), "the ending card's picture")
+    check(next(edit.frames(made, made["cuts"][2]["first"] - 2, made["cuts"][2]["first"] - 1)).size == (1080, 1920), "a story's picture")
+    parts = edit.phrases("i *never* lose it, so what is a toy worth?")
+    check([p for p, _ in parts] == ["i *never* lose it,", "so what is", "a toy worth?"] and abs(sum(s for _, s in parts) - 1) < 1e-6, f"phrases: {parts}")
+    check(len(make.story_faults(voice.load(path), [t for _, t in voice.lines(voice.load(path))])) == 1, f"too short is found: {make.faults(voice.load(path))}")
+    for name in STORIES:
+        own = make.video(name)[1]
+        check(not make.faults(own) and "She says" in make.script(own, "nowhere"), f"{name}: {make.faults(own)}")
+
+
+def captions():
+    """No two posts say the same, on any app, and the shared template is refused for a story."""
+    specs = [make.video(name)[1] for name in STORIES]
+    said = [t for s in specs for t in (s["captions"]["tiktok"], s["captions"]["instagram"], s["captions"]["youtube"]["title"], s["captions"]["youtube"]["description"])]
+    check(len({make.opening(t) for t in said}) == len(said), "every caption opens in its own way")
+    old = dict(specs[0], captions=make.video("can-i-have-it")[1]["captions"])
+    check(any("its own" in f for f in make.faults(old)), "the template is refused")
+    tags = dict(specs[0], captions=dict(specs[0]["captions"], tiktok="a? Smash a Toy Roblox #a #b #c #d #e #f"))
+    check(any("6 hashtags" in f for f in make.faults(tags)), "six hashtags are refused")
+
+
 def making():
     """make.py: shared ending and captions, and nothing built without the script's code."""
     path, spec = make.video("can-i-have-it")
@@ -171,11 +233,16 @@ def making():
     check(not make.faults(spec) and "She says" in make.script(spec, "nowhere") and make.missing(spec, "nowhere") is None, "the script")
     for wrong in (None, "00000000"):
         try:
-            make.build(path, spec, wrong)
+            make.build([(path, spec)], wrong)
             check(False, "built without approval")
         except SystemExit as why:
             check("not approved" in str(why), "refused without approval")
     check(make.code(spec) != make.code(dict(spec, hook="other")), "a changed script needs a new yes")
+    other = make.video("never-empty")[1]
+    check(make.batch_code([spec]) == make.code(spec) and make.batch_code([spec, other]) != make.code(spec), "a batch has its own code")
+    with tempfile.TemporaryDirectory() as folder:
+        rows = make.queue([spec, other], make.datetime.date(2026, 12, 31), folder).read_text(encoding="utf-8-sig")
+        check("2026-12-31,can-i-have-it/video.mp4" in rows and "2027-01-01,never-empty/video.mp4" in rows, "one video a day")
 
 
 def plans():
@@ -223,10 +290,13 @@ check(waiting.find(20) == ((10, 150, 1080, 1920), (1100, 2100)) and not seen, "t
 check(record.crop(1920, 1080, 16 / 9) == (0, 0, 1920, 1080) and record.crop(1920, 1040, 16 / 9) == (36, 0, 1848, 1040), "the wide middle")
 check(record.tall(1080, 1920) == (0, 0, 1080, 1920) and record.tall(1920, 1080) == (656, 0, 608, 1080), "the tall middle")
 plans()
+letters()
 making()
+captions()
 with tempfile.TemporaryDirectory() as temp:
     session(Path(temp))
     small(Path(temp))
     video(Path(temp))
     spoken(Path(temp))
+    story(Path(temp))
 print(f"OK: {done} film tool checks")

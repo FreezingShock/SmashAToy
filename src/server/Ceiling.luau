@@ -1,10 +1,13 @@
--- Roofs and ceiling lights for the rooms and the hall. Nothing here collides, so the camera
--- passes through; client/Roofs hides these parts from a camera above them.
+-- Roofs and ceiling lights for the rooms and the hall, and the other low things overhead. Nothing here
+-- collides, so the camera passes through; client/Roofs hides ceilings from a camera above them and
+-- makes a low roof see-through when it is in the way.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage.Shared.MapLayout)
 local Rooms = require(ReplicatedStorage.Shared.Rooms)
 local Build = require(script.Parent.Build)
+local DaySky = require(ReplicatedStorage.Shared.DaySky)
+local LightLooks = require(ReplicatedStorage.Shared.LightLooks)
 local Lights = require(script.Parent.Lights)
 local Surfaces = require(script.Parent.Surfaces)
 local ArcadeColors = require(ReplicatedStorage.Shared.ArcadeColors)
@@ -14,15 +17,16 @@ local Ceiling = {}
 local THICK = Layout.wall.thickness
 -- the opening over each smash pad, so the tallest toys fit under a raised skylight
 local OPENING, LANTERN = 29, 34
-local SLAB = Color3.fromRGB(34, 29, 66)
-local BEAM = Color3.fromRGB(74, 55, 128)
-local FRAME = Color3.fromRGB(24, 24, 38)
-local WARM = Color3.fromRGB(255, 238, 214)
-local COOL = Color3.fromRGB(214, 224, 255)
+-- the paint of the rest of the year: `roof` swaps in the season's (shared/LightLooks)
+local Paint = LightLooks.Paint
+local SLAB, BEAM, FRAME = Paint.slab, Paint.beam, Paint.frame
+local WARM, COOL = Paint.lampWarm, Paint.lampCool
 local CYAN = Color3.fromRGB(75, 225, 225)
 local PINK = Color3.fromRGB(255, 100, 235)
 local YELLOW = Color3.fromRGB(255, 232, 90)
 local GLASS = Color3.fromRGB(130, 190, 255)
+-- Roblox's Glass material hides every see-through thing behind it, the day and night sky's pictures too
+local PANE = if DaySky.enabled then { Material = Enum.Material.SmoothPlastic, Transparency = 0.88 } else { Material = Enum.Material.Glass, Transparency = 0.7 }
 local PLASTER = { Material = Enum.Material.Plaster }
 local METAL = { Material = Enum.Material.Metal }
 
@@ -31,7 +35,7 @@ local function roof(parent: Instance, frame: CFrame, name: string, size: Vector3
 		Name = name,
 		Size = size,
 		CFrame = frame * CFrame.new(offset),
-		Color = color,
+		Color = LightLooks.paint(color),
 		CanCollide = false,
 		CanQuery = false,
 		CastShadow = false,
@@ -83,6 +87,24 @@ local function replace(parent: Instance): Folder
 	return folder
 end
 
+-- Makes a roof low enough to meet the camera (a shop's, an Arcade's doorway) let it through: every part
+-- of `container` at or above the bottom of the box `size` round `at` stops colliding and is tagged
+-- "LowRoof", with the box for client/Roofs. The box's yaw is 0 or 180 degrees. `near` studs round the box,
+-- for a room to look into from outside, turn it see-through for a player that close too.
+function Ceiling.low(container: Instance, at: CFrame, size: Vector3, near: number?)
+	local bottom = at.Position.Y - size.Y / 2
+	for _, part in container:GetDescendants() do
+		-- what reaches the ground is a wall, however high its middle: the door wall is as tall as the lintel's box
+		if part:IsA("BasePart") and part.Position.Y >= bottom and part.Position.Y - part.Size.Y / 2 > 1 then
+			part.CanCollide, part.CanQuery = false, false
+			part:SetAttribute("RoofAt", at.Position)
+			part:SetAttribute("RoofSize", size)
+			part:SetAttribute("RoofNear", near)
+			part:AddTag("LowRoof")
+		end
+	end
+end
+
 -- A room `width` by `depth` whose door wall stays at local z = +roomSize/2. Call it again
 -- after the room changes size.
 function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: number, height: number, accent: Color3)
@@ -115,7 +137,7 @@ function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: nu
 	for _, z in { north - 0.5, south + 0.5 } do
 		flat("LanternWall", west, east, z - 0.5, z + 0.5, height + 1 + (rise - 1) / 2, rise - 1, BEAM)
 	end
-	flat("Skylight", west, east, north, south, LANTERN + 0.2, 0.4, GLASS, { Material = Enum.Material.Glass, Transparency = 0.7 })
+	flat("Skylight", west, east, north, south, LANTERN + 0.2, 0.4, GLASS, PANE)
 	for i = 1, 3 do
 		local x = west + i * OPENING / 4
 		flat("Mullion", x - 0.25, x + 0.25, north, south, LANTERN + 0.7, 0.6, BEAM)
@@ -217,10 +239,7 @@ function Ceiling.hall(parent: Instance, maxX: number, roomEdge: number, half: nu
 		local belt = math.abs(Layout.beltLoop.z0)
 		glow(folder, at, "BeltLine", Vector3.new(Layout.beltLoop.x1 - Layout.beltLoop.x0, 0.2, 0.6), Vector3.new(0, height - 0.1, s * belt), YELLOW)
 	end
-	roof(folder, at, "Skylight", Vector3.new(length, 0.4, 2 * sky), Vector3.new(0, height + 0.5, 0), GLASS, {
-		Material = Enum.Material.Glass,
-		Transparency = 0.7,
-	})
+	roof(folder, at, "Skylight", Vector3.new(length, 0.4, 2 * sky), Vector3.new(0, height + 0.5, 0), GLASS, PANE)
 	for x = -maxX + 8, maxX - 8, 12 do
 		roof(folder, at, "Mullion", Vector3.new(0.5, 0.6, 2 * sky), Vector3.new(x, height + 0.3, 0), BEAM)
 	end

@@ -50,7 +50,7 @@ for key, upgrade in Economy.Upgrades do
 end
 local state = { coins = 6200, bagValue = 312, toyBonus = 0, bagVoxels = 60, capacity = stats.bag, tier = 1, upgrades = costs, stats = stats, tiers = {},
 	bag = 3, bags = 3, stash = {}, stashMax = 9, tools = { nunchucks = true, bat = true }, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3,
-	workers = {}, crew = {}, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, loose = 0, playing = false, toy = { id = "biscuit_bot", name = "Biscuit Bot", rarity = "Common", left = 600, total = 1000 },
+	workers = {}, crew = {}, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, loose = 0, keepers = {}, expansion = 0, clawStage = 1, playing = false, toy = { id = "biscuit_bot", name = "Biscuit Bot", rarity = "Common", left = 600, total = 1000 },
 	store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false } }
 for i, info in Economy.ToyTiers do
 	state.tiers[i] = { rarity = info.rarity, value = info.value, playCost = 10, toys = {} }
@@ -88,16 +88,13 @@ end
 
 film(0.3)
 mark("small-sale")
-Hud.banner({ kind = "sold", amount = 48, sub = "coins for your parts" })
+Hud.banner({ kind = "sold", amount = 48, sub = "for your parts" })
 film(2.8)
 mark("huge-sale")
-Hud.banner({ kind = "sold", amount = 4366, sub = "coins for your parts" })
+Hud.banner({ kind = "sold", amount = 4366, sub = "for your parts" })
 film(3.6)
-mark("smashed")
-Hud.banner({ kind = "smashed", toy = "biscuit_bot", trait = "golden", rarity = "Legendary", sub = "Golden Biscuit Bot: grab the Core" })
-film(2.9)
-mark("frenzy")
-Hud.banner({ kind = "frenzy", sub = "Smash faster!" })
+mark("upgraded")
+Hud.banner({ kind = "upgraded", text = "TOYS PAY +5%", sub = "Claw upgraded" })
 film(2.8)
 mark("upgraded")
 Hud.banner({ kind = "upgraded", machine = "claw_epic_1", rarity = "Epic", level = 3, text = "EPIC TOYS!", sub = "Claw machine upgraded" })
@@ -111,7 +108,7 @@ Hud.toast("Sell your parts at the counter.", "warn", { kind = "bagFull", bag = 3
 film(2.6)
 mark("sale")
 for _, amount in { 120, 85, 310 } do
-	Hud.toast("Dealer sold your bag", "good", { kind = "sale", amount = amount })
+	Hud.toast("Goodbye, Dealer", "good", { kind = "letGo", amount = amount })
 	film(0.7)
 end
 Hud.toast("You still need", "warn", { kind = "broke", amount = 1250 })
@@ -119,7 +116,6 @@ film(2.2)
 mark("tool")
 Hud.toast("Laser Blaster unlocked!", "good", { kind = "tool", tool = "blaster" })
 film(1.2)
-Hud.toast("Claw Machine", "good", { kind = "found", machine = "claw_common_1" })
 film(1.4)
 mark("room")
 Hud.toast("Arcade expanded to 60 x 48!", "good", { kind = "room" })

@@ -253,7 +253,10 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 		end
 		local all, have = {}, 0
 		for _, info in Traits.List do
-			table.insert(all, { "trait", info })
+			-- a season's trait is only listed while it can roll, or once this toy came with it
+			if Traits.inSeason(info) or counts["trait_" .. info.id] then
+				table.insert(all, { "trait", info })
+			end
 		end
 		for _, info in Traits.Sizes do
 			table.insert(all, { "size", info })

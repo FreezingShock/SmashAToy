@@ -95,5 +95,65 @@ check(camera.FieldOfView == 70, "a left-over wide view is put back")
 Sprint.fit(HudLayout.get(1024, 768, true))
 check(page:FindFirstChild("SprintBar") and page:FindFirstChild("SprintBar") ~= button, "rebuilt for a tablet")
 
+-- touch screens: a round button whose ring empties and fills
+local wide = HudLayout.get(844, 390, true)
+check(wide.sprint.round and wide.sprint.width == wide.sprint.height, "a square spot for the round button")
+check(wide.sprint.width * wide.factor >= 60, "a thumb's width and more")
+check(not HudLayout.get(1280, 720, false).sprint.round, "a computer keeps the bar")
+Sprint.fit(wide)
+local round = page:FindFirstChild("SprintBar")
+local function lit(): number
+	local n = 0
+	for _, d in round:GetDescendants() do
+		if d.Name == "Lit" then
+			n += 1
+		end
+	end
+	return n
+end
+check(round:FindFirstChild("Ring", true) and not round:FindFirstChild("Stamina", true), "a ring, and no bar")
+frames(Rules.Refill + 2)
+local full = lit()
+check(full > 40, `a full ring: {full}`)
+round.Activated:Fire()
+frames(Rules.Seconds / 2)
+check(math.abs(lit() - full / 2) < full * 0.1, `half a run, half a ring: {lit()} of {full}`)
+frames(Rules.Seconds)
+frames(Rules.Refill + 2)
+check(lit() == full, "and full again")
+
+-- the feet
+local Fx = Mock.require(client:FindFirstChild("Fx"))
+local Steps = Mock.require(client:FindFirstChild("Steps"))
+local heard: { [string]: number } = {}
+Fx.play = function(name: string)
+	heard[name] = (heard[name] or 0) + 1
+	return true
+end
+local V, Material = Roblox.Vector3, Roblox.Enum.Material
+local body = Mock.Instance.new("Part", character)
+body.Name, body.Position = "HumanoidRootPart", V.new(0, 3, 0)
+humanoid.Health, humanoid.WalkSpeed, humanoid.FloorMaterial = 100, 16, Material.Plastic
+local function go(seconds: number, velocity: any)
+	for _ = 1, math.floor(seconds * 20 + 0.5) do
+		body.Position += velocity * 0.05
+		Steps.update(0.05)
+	end
+end
+go(1, V.new(0, 0, 0))
+check(not heard.step, "standing still is silent")
+go(4, V.new(16, 0, 0))
+check(heard.step >= 9 and heard.step <= 12, `about three steps a second: {heard.step}`)
+humanoid.FloorMaterial = Material.Air
+go(0.3, V.new(0, 30, 0))
+go(0.3, V.new(0, -30, 0))
+humanoid.FloorMaterial = Material.Plastic
+go(0.1, V.new(0, 0, 0))
+check(heard.jump == 1 and heard.land == 1, "a jump is heard once, and its landing")
+local before = heard.step
+body.Position += V.new(500, 0, 0)
+go(0.1, V.new(0, 0, 0))
+check(heard.step == before, "a teleport is no step")
+
 print(`OK: {passed} checks passed`)
 process.exit(0)

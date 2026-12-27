@@ -2,7 +2,6 @@
 -- help, the hit words and the full-screen cover. The machine stands in the middle, so everything here
 -- keeps to the sides, apart from the chance under each cup and the hoop round the capsule.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -12,10 +11,10 @@ local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
-local ClawHud = require(script.Parent.ClawHud)
 local Fx = require(script.Parent.Fx)
+local ClawHud = require(script.Parent.ClawHud)
+local Controls = require(script.Parent.Controls)
 local Icons = require(script.Parent.Icons)
-local Particles = require(script.Parent.Particles)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -23,9 +22,7 @@ local C = Theme.Colors
 
 local DropHud = {}
 
-local FLIP = 0.075 -- seconds each picture shows while a card spins
 local HOOP = 1.6 -- how much wider the hoop starts
-local COLORS: { [string]: Color3 } = { wind_left = C.blue, wind_right = C.blue, cups_left = C.pink, cups_right = C.pink, gold = C.gold, none = C.edge }
 
 export type Setup = {
 	rarity: string,
@@ -36,7 +33,6 @@ export type Setup = {
 }
 
 local live: any = nil
-local onPad: boolean? = nil -- whether the last press came from a gamepad; nil before the first
 
 local function onPage(at: Vector3): Vector2
 	local seen = Workspace.CurrentCamera:WorldToViewportPoint(at)
@@ -45,12 +41,6 @@ end
 
 local function put(object: GuiObject, at: Vector2)
 	object.Position = UDim2.fromOffset(at.X, at.Y)
-end
-
-local function picture(name: string, size: number, parent: Instance): GuiObject
-	local icon = Icons.new(name, size, parent)
-	icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.42)
-	return icon
 end
 
 local function pick(phone: any, wide: any): any
@@ -90,7 +80,7 @@ function DropHud.open(setup: Setup)
 	if not page then
 		return
 	end
-	live = { compact = compact, scale = scale, setup = setup, slots = {}, chances = {} }
+	live = { compact = compact, scale = scale, setup = setup, chances = {} }
 	live.layer = Ui.clear({ Name = "Drop", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = page })
 	drawPrize(setup)
 
@@ -103,29 +93,30 @@ function DropHud.open(setup: Setup)
 		TextSize = pick(20, 34), TextColor3 = C.gold, Text = "", ZIndex = 2, Parent = box }), rim, box
 
 	local corner = UDim2.new(1, pick(-26, -44), 1, pick(-22, -44))
-	live.stop = Ui.button({ parent = live.layer, face = "red", text = "DROP!", size = pick(UDim2.fromOffset(136, 78), UDim2.fromOffset(220, 108)),
-		anchor = Vector2.new(1, 1), position = corner, textSize = pick(32, 50) }, setup.stop).root
-	live.skip = Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = pick(UDim2.fromOffset(96, 46), UDim2.fromOffset(150, 66)),
-		anchor = Vector2.new(1, 0), position = pick(UDim2.new(1, -20, 0, 12), UDim2.new(1, -34, 0, 28)), textSize = pick(21, 32) }, setup.skip).root
+	local stop = Ui.button({ parent = live.layer, face = "red", text = "DROP!", size = pick(UDim2.fromOffset(136, 78), UDim2.fromOffset(220, 108)),
+		anchor = Vector2.new(1, 1), position = corner, textSize = pick(32, 50) }, setup.stop)
+	Controls.badge(stop, "action")
+	local skip = Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = pick(UDim2.fromOffset(96, 46), UDim2.fromOffset(150, 66)),
+		anchor = Vector2.new(1, 0), position = pick(UDim2.new(1, -20, 0, 12), UDim2.new(1, -34, 0, 28)), textSize = pick(21, 32) }, setup.skip)
+	Controls.badge(skip, "skip", { corner = "bottomLeft" })
+	live.stop, live.skip = stop.root, skip.root
 
 	-- the nudges: a big button at each thumb, and how many are left over the right one
 	live.pushes = {}
 	for _, side in { -1, 1 } do
 		local size = pick(82, 116)
-		live.pushes[side] = Ui.button({ parent = live.layer, face = "yellow", text = if side < 0 then "<" else ">", size = UDim2.fromOffset(size, size),
+		local push = Ui.button({ parent = live.layer, face = "yellow", text = if side < 0 then "<" else ">", size = UDim2.fromOffset(size, size),
 			anchor = Vector2.new(if side < 0 then 0 else 1, 1), position = if side < 0 then UDim2.new(0, pick(26, 44), 1, pick(-20, -44)) else corner,
 			textSize = pick(50, 72) }, function()
 			setup.nudge(side)
-		end).root
+		end)
+		Controls.badge(push, if side < 0 then "left" else "right", { corner = if side < 0 then "topRight" else "topLeft" })
+		live.pushes[side] = push.root
 	end
 	live.pips = Ui.clear({ Name = "Nudges", AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(pick(92, 136), pick(18, 28)),
 		Position = corner - UDim2.fromOffset(0, pick(88, 128)), Parent = live.layer })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, pick(6, 10)), Parent = live.pips })
-	for i = 1, Economy.Drop.nudges do
-		local wide = pick(14, 22)
-		Ui.border(Ui.box({ Name = "Pip" .. i, Size = UDim2.fromOffset(wide, wide), BackgroundColor3 = C.gold, Parent = live.pips }, 999), 3, C.edge)
-	end
 
 	-- a chance under every cup
 	for cup = 1, Drop.Cups do
@@ -150,33 +141,19 @@ end
 -- the line of help, for the buttons in the player's hands
 local function hint()
 	local name = live.phase
-	local last = UserInputService:GetLastInputType()
-	local pad = if onPad ~= nil then onPad else last ~= nil and string.find(last.Name, "Gamepad") ~= nil
-	local touch = UserInputService.TouchEnabled
-	if name == "chute" then
-		ClawHud.tip(if pad then "Press A to let go" elseif touch then "Tap to let go" else "Click or press SPACE to let go")
-	elseif name == "cards" then
-		ClawHud.tip(if pad then "A for all cards at once, B for the prize" elseif touch then "Tap for all cards at once" else "Click for all cards at once. F skips to the prize.")
-	elseif name == "hurry" then
-		ClawHud.tip(if pad then "Press A to skip to the prize" elseif touch then "Tap to skip to the prize" else "Click to skip to the prize")
-	else
-		ClawHud.tip(if pad then "LB and RB nudge as the ring closes. A speeds up." elseif touch then "Nudge as the ring closes. Tap the machine to speed up."
-			else "A and D nudge as the ring closes. Click to speed up.")
-	end
-end
-
--- a press by key, button, click or tap; moving the mouse or a stick is none, so it cannot flip the hint
-function DropHud.pressed(input: Enum.UserInputType?)
-	if not input then
-		return
-	end
-	local pad = string.find(input.Name, "Gamepad") ~= nil
-	if pad ~= onPad then
-		onPad = pad
-		if live and live.phase and live.phase ~= "land" then
-			hint()
+	ClawHud.tip(function(device)
+		local touch = device == "touch"
+		if name == "chute" then
+			return { { "action", "let go" } }
+		elseif name == "cards" then
+			return if touch then { { "action", "skip to the fall" } } else { { "action", "skip to the fall" }, { "skip", "to the prize" } }
+		elseif name == "hurry" then
+			return { { "action", "skip to the prize" } }
+		elseif touch then
+			return "Nudge as the ring closes. Tap the machine to speed up."
 		end
-	end
+		return { "Nudge as the ring closes:", { "left", "" }, { "right", "" }, { "action", "speed up" } }
+	end)
 end
 
 function DropHud.phase(name: string)
@@ -189,6 +166,11 @@ function DropHud.phase(name: string)
 	live.pips.Visible = name == "fall"
 	for _, button in live.pushes do
 		button.Visible = name == "fall"
+	end
+	-- the dice lie where the chances stand
+	for _, item in live.chances do
+		item.label.Parent = if name == "cards" then nil else live.layer
+		item.holder.Parent = item.label.Parent
 	end
 	live.hoop.Visible = false
 	live.phase = name
@@ -203,6 +185,9 @@ function DropHud.clock(seconds: number)
 	local left = math.max(0, math.ceil(seconds))
 	if live and live.left ~= left then
 		live.left = left
+		if left > 0 and left <= 3 then
+			Fx.play("clock_tick", 1 + 0.06 * (3 - left))
+		end
 		live.clock.Text = tostring(left)
 		local tone = if left <= 4 then C.red else C.gold
 		live.clock.TextColor3 = tone
@@ -211,7 +196,7 @@ function DropHud.clock(seconds: number)
 end
 
 -- the chance of every cup, and the likeliest toy in the corner. `places` are in the world.
-function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 }, below: Vector3, gold: number, stage: number, names: (string) -> string, tier: number)
+function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 }, gold: number, stage: number, names: (string) -> string, tier: number)
 	if not live then
 		return
 	end
@@ -221,10 +206,15 @@ function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 },
 			best = cup
 		end
 	end
+	-- one trait on every toy (a rare roll): one tag says it, seven would touch
+	local same = cups[1].trait ~= nil
+	for _, cup in cups do
+		same = same and cup.trait == cups[1].trait
+	end
 	local room = (onPage(places[2]).X - onPage(places[1]).X) * 0.96
 	for cup, slot in live.chances do
-		put(slot.label, onPage(places[cup]))
-		put(slot.holder, onPage(places[cup] + below))
+		local at = onPage(places[cup])
+		put(slot.label, at)
 		local chance = odds[cup]
 		local text = if chance <= 0 then "0%" elseif chance < 0.01 then "<1%" else `{math.floor(chance * 100 + 0.5)}%`
 		if slot.text ~= text then
@@ -232,7 +222,7 @@ function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 },
 		end
 		slot.label.TextColor3 = if cup == best then C.gold elseif chance <= 0 then C.muted else C.text
 		local trait = cups[cup].trait
-		slot.holder.Visible = trait ~= nil
+		slot.holder.Visible = trait ~= nil and (not same or cup == best)
 		if trait and slot.trait ~= trait then
 			local spec = Tag.trait(trait) :: Tag.Spec
 			spec.value = nil -- there is only room for the name
@@ -240,6 +230,8 @@ function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 },
 			slot.set(spec)
 		end
 		slot.zoom.Scale = math.clamp(room / math.max(1, slot.tag.Size.X.Offset), 0.3, pick(0.5, 1))
+		-- over the number, at the toy's feet: under it is the line of help
+		put(slot.holder, at - Vector2.new(0, pick(8, 13) + 14 * slot.zoom.Scale))
 	end
 	-- the corner card only when something in it changed
 	local percent = math.floor(odds[best] * 100 + 0.5)
@@ -253,66 +245,6 @@ function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 },
 	live.kicker.Text = `{string.upper(rarity.rarity)}{if held.new then "  •  NEW" else ""}{if gold > 1 then `  •  GOLD x{gold}` else ""}`
 	live.name.Text = Traits.title(names(held.id), held.trait, held.size)
 	live.worth.Text = `{percent}%  •  Worth {Ui.number(math.floor(rarity.value * Economy.Worth * gold * stage * Traits.value(held.trait, held.size) + 0.5))}`
-end
-
--- the cards ----------------------------------------------------------------------------------------
-
-function DropHud.cards()
-	if not live then
-		return
-	end
-	local size, gap = pick(58, 100), pick(8, 14)
-	live.size = size
-	local top = pick(82, 150) + below(pick(10, 24)) - pick(10, 24)
-	for i = 1, Economy.Drop.cards do
-		local holder = Ui.clear({ Name = "Card" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(size, size), ZIndex = 4,
-			-- a phone lays them in a row: a column would run into the nudge button
-			Position = if live.compact then UDim2.fromOffset(22 + size / 2 + (i - 1) * (size + gap), top + size / 2)
-				else UDim2.fromOffset(36 + size / 2, top + size / 2 + (i - 1) * (size + gap)), Parent = live.layer })
-		local plate, rim = Ui.card({ Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, ClipsDescendants = true, Parent = holder }, C.edge)
-		local reel = {}
-		for _, card in Economy.Drop.deck do
-			table.insert(reel, picture("drop_" .. card.id, size * 0.72, plate))
-		end
-		local word = Ui.text({ Name = "Word", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, pick(-3, -5)), Size = UDim2.new(1, -4, 0, pick(11, 18)),
-			FontFace = Theme.Fonts.button, TextSize = pick(8, 13), TextWrapped = false, TextColor3 = C.text, Text = "", ZIndex = 3, Parent = plate })
-		live.slots[i] = { holder = holder, plate = plate, rim = rim, reel = reel, word = word, turn = i * 2 }
-		Anim.open(holder)
-	end
-end
-
-function DropHud.spin()
-	for _, slot in if live then live.slots else {} do
-		if not slot.locked then
-			local turn = math.floor(os.clock() / FLIP) + slot.turn
-			for i, icon in slot.reel do
-				icon.Visible = turn % #slot.reel + 1 == i
-			end
-		end
-	end
-end
-
-function DropHud.lock(i: number, id: string, quiet: boolean)
-	local slot = live and live.slots[i]
-	if not slot or slot.locked then
-		return
-	end
-	slot.locked = true
-	for _, icon in slot.reel do
-		icon:Destroy()
-	end
-	local color = COLORS[id]
-	picture("drop_" .. id, live.size * 0.76, slot.plate)
-	slot.word.Text = string.upper(Drop.card(Economy, id).name)
-	slot.word.TextColor3 = if id == "none" then C.muted else color:Lerp(C.text, 0.35)
-	slot.rim(color)
-	Anim.punch(slot.holder, if id == "gold" then 1.35 else 1.18)
-	if not quiet then
-		Fx.play(if id == "none" then "arrow_none" elseif id == "gold" then "arrow_gold" else "arrow_stop", 1 + (i - 1) * 0.07)
-		if id ~= "none" then
-			Particles.screen(if id == "gold" then "perfect" else "tap", live.layer, slot.holder.Position, { color = color, scale = pick(0.6, 1) })
-		end
-	end
 end
 
 -- the fall ------------------------------------------------------------------------------------------
@@ -332,8 +264,26 @@ function DropHud.floater(text: string, color: Color3, at: Vector3)
 	end)
 end
 
+-- a pip for each push of this drop: the dice can add some
+function DropHud.pushes(count: number)
+	if not live then
+		return
+	end
+	local wide, gap = pick(14, 22), pick(6, 10)
+	live.pips.Size = UDim2.fromOffset(math.max(pick(92, 136), count * (wide + gap)), pick(18, 28))
+	for i = 1, count do
+		Ui.border(Ui.box({ Name = "Pip" .. i, Size = UDim2.fromOffset(wide, wide), BackgroundColor3 = C.gold, Parent = live.pips }, 999), 3, C.edge)
+	end
+	live.most = count
+end
+
+-- this screen, for the dice to hide during a huge roll
+function DropHud.layer(): GuiObject?
+	return live and live.layer
+end
+
 function DropHud.nudged(left: number)
-	for i = 1, if live then Economy.Drop.nudges else 0 do
+	for i = 1, if live then live.most or 0 else 0 do
 		live.pips["Pip" .. i].BackgroundColor3 = if i <= left then C.gold else C.well
 	end
 	if live and left == 0 then

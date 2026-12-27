@@ -4,15 +4,44 @@
 --
 -- Rules the tests hold this to (tests/decor.luau): the belt, the doorways, the spawn and the
 -- walking lines stay clear, and nothing overlaps a shop, stall or the statue.
+--
+-- While Shared.Winter is on, the hall is dressed by DecorLayoutWinter instead. Ask `center()` and
+-- `hallItems()` for what stands there now, never MapLayout.hallItems for a stall or the centrepiece.
 local Layout = require(script.Parent.MapLayout)
+local Gates = require(script.Parent.Models.Props.Gates)
 local Rooms = require(script.Parent.Rooms)
+local Winter = require(script.Parent.Winter)
+local WinterLayout = require(script.Parent.DecorLayoutWinter)
 
 local DecorLayout = {}
 
 export type Place = { id: string, x: number, y: number, z: number, yaw: number }
 
 -- the hall's centrepiece, and the toy its mallet is coming down on
+DecorLayout.Tree = WinterLayout.Tree -- winter's own
 DecorLayout.Center = { x = 44, z = 0, yaw = 90, toy = "cupcake_pug", toyYaw = 90 }
+
+function DecorLayout.center(): { x: number, z: number, yaw: number, toy: string, toyYaw: number }
+	return if Winter.enabled then WinterLayout.Center else DecorLayout.Center
+end
+
+-- MapLayout.hallItems as the season has them: winter puts the two stalls away and moves the centrepiece
+function DecorLayout.hallItems(): { any }
+	if not Winter.enabled then
+		return Layout.hallItems
+	end
+	local out = {}
+	for _, spec: any in Layout.hallItems do
+		if spec.kind == "centerpiece" then
+			local moved = table.clone(spec)
+			moved.x, moved.z = WinterLayout.Center.x, WinterLayout.Center.z
+			table.insert(out, moved)
+		elseif spec.kind ~= "display" then
+			table.insert(out, spec)
+		end
+	end
+	return out
+end
 
 -- where the hall's trusses cross (Ceiling.hall); hanging things hang from these
 local TRUSSES = { -198, -154, -110, -66, -22, 22, 66, 110, 154, 198 }
@@ -34,7 +63,6 @@ local function center(put)
 	put("centerpiece_smash", c.x, c.z, c.yaw)
 	put("bench_arcade_aqua", c.x, c.z + 17.5, 180)
 	put("bench_arcade_aqua", c.x, c.z - 17.8, 0)
-	put("bench_cushion_berry", c.x - 17, c.z, 90)
 	put("bench_cushion_sea", c.x + 17, c.z, 270)
 	put("tree_blossom", c.x - 16, c.z + 17.5, 8)
 	put("tree_green", c.x + 16, c.z + 17.5, 52)
@@ -44,23 +72,19 @@ end
 
 -- the floor between the two runs of the belt
 local function middle(put)
-	-- around the spawn (the pad itself is server/SpawnPad)
-	put("arrows_aqua", 15, 0, 90)
-	put("arrows_gold", -20, 5, -71)
-	put("arrows_gold", -20, -5, -109)
-	put("planter_flowers", -10, -22.5, 0)
+	-- around the spawn (the pad itself is server/SpawnPad): its step, and a gate each way
+	put("spawn_step", 0, 0)
+	for _, gate in { { -27, "gate_shops", 90 }, { 27, "gate_smash", -90 } } do
+		local x, sign, yaw = gate[1] :: number, gate[2] :: string, gate[3] :: number
+		put(sign, x, 0, yaw, Gates.SIGN_Y)
+		put("gate_post", x, Gates.POSTS)
+		put("gate_post", x, -Gates.POSTS)
+	end
 	put("plant_palm", -29, 19.5, 20)
 	put("plant_palm", -29, -19.5, 140)
 	put("plant_topiary", 17, 22.5, 0)
 	put("plant_leafy", 16, -22.5, 70)
 	-- between the two shops
-	put("rug_long", -41, 0)
-	put("bench_cushion_berry", -37, 22.5, 180)
-	put("bench_cushion_sea", -37, -22.5, 0)
-	put("plant_leafy", -50, 22.5, 15)
-	put("plant_cactus", -50, -22.5, -20)
-	put("floor_lamp", -26.5, 14)
-	put("floor_lamp", -26.5, -14)
 
 	-- west lounge: the benches themselves are hallItems in MapLayout.json
 	put("rug_round_pink", -167, 0)
@@ -78,11 +102,11 @@ local function middle(put)
 	put("tree_blossom", -112, 0, 24)
 	put("bench_cushion_sea", -112, 11, 180)
 	put("bench_cushion_berry", -112, -11, 0)
-	put("plant_topiary", -99, 6)
-	put("plant_blades", -99, -7, 90)
-	put("die_red", -99, 19, 28)
+	put("plant_topiary", -95, 6) -- against the shop's end, leaving the walk past it open
+	put("plant_blades", -95, -7, 90)
+	put("die_red", -96, 19, 28)
 	put("die_blue", -103, -19, -17)
-	put("tokens", -97, 15)
+	put("tokens", -95.5, 15)
 
 	-- round the fizz bar and the toy showcase
 	put("plant_palm", 72, 20, 80)
@@ -204,6 +228,10 @@ end
 function DecorLayout.hall(): { Place }
 	local list: { Place } = {}
 	local put = placer(list)
+	if Winter.enabled then
+		WinterLayout.fill(put)
+		return list
+	end
 	center(put)
 	middle(put)
 	walkways(put)

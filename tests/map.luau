@@ -82,6 +82,7 @@ do
 	local Layout0 = load("MapLayout")
 	local root = Mock.workspace.Factories
 	check(root:FindFirstChild("Hall") and root.Hall:FindFirstChild("Belts"), "the hall and its belts are built")
+	Mock.require(Arcade.server:FindFirstChild("World")).furnishAll() -- the rooms nobody is in, to look round them
 	for i = 1, 6 do
 		local room = root:FindFirstChild("Plot" .. i)
 		check(room and not room:FindFirstChild("Vending") and room:FindFirstChild("ClawMachine"), "room " .. i .. " has one claw machine")
@@ -101,15 +102,17 @@ do
 		end
 		local stand = tools:FindFirstChild("Stand_" .. tool.id)
 		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), tool.id .. " is on a stand")
+		check(stand.ShopItemPoint:FindFirstChild("ShopBuy") and stand.ShopItemPoint:FindFirstChild("ShopMax"), tool.id .. " can be bought there")
 		check(stand.ShopItemPoint:GetAttribute("ShopItem") == tool.id, tool.id .. " stand names its item")
 	end
 	for _, bag in load("Bags").List do
-		if bag.cost == 0 then
-			continue -- everyone starts with it
-		end
-		local stand = bags:FindFirstChild("Stand_" .. bag.id)
+				local stand = bags:FindFirstChild("Stand_" .. bag.id)
 		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), bag.id .. " is on a stand")
 	end
+	for _, bag in load("Bags").Special do
+		check(bags:FindFirstChild("Stand_" .. bag.id), bag.id .. " is on show")
+	end
+	check(tools:FindFirstChild("Stand_fists") and tools:FindFirstChild("MaxStation") and bags:FindFirstChild("MaxStation"), "gloves and both BUY MAX stations stand there")
 	for _, shop in { tools, bags } do
 		check(shop:FindFirstChild("KeeperSpot") and shop.KeeperSpot:GetAttribute("Shop"), shop.Name .. " has a keeper spot")
 	end
@@ -127,13 +130,13 @@ do
 	Mock.game:GetService("ReplicatedStorage").ToClient.OnClientEvent:Connect(function(kind, payload)
 		table.insert(sent, { kind = kind, item = payload and payload.item })
 	end)
-	tools.Stand_bat.ShopItemPoint.ShopItem.Triggered:Fire(player)
+	tools.ToolShopPoint.ToolShop.Triggered:Fire(player)
 	Mock.step(0.1)
 	local asked = false
 	for _, message in sent do
-		asked = asked or (message.kind == "openTools" and message.item == "bat")
+		asked = asked or message.kind == "openTools"
 	end
-	check(asked, "a stand opens the tool screen on its item")
+	check(asked, "the counter opens the tool screen")
 	toServer:FireServer("goRoom")
 	Mock.step(1)
 	local door = plot.Shell.Floor.Position
@@ -268,12 +271,65 @@ do
 	local set = (project.tree.Lighting and project.tree.Lighting["$properties"]) or {}
 	for _, name in {
 		"Ambient", "OutdoorAmbient", "ClockTime", "TimeOfDay", "Brightness", "GeographicLatitude",
-		"ExposureCompensation", "EnvironmentSpecularScale", "EnvironmentDiffuseScale",
+		"ExposureCompensation", "EnvironmentSpecularScale", "EnvironmentDiffuseScale", "ShadowSoftness", "ColorShift_Top", "ColorShift_Bottom",
 	} do
 		check(set[name] == nil, `only Lights sets the lighting numbers, not the project file: {name}`)
 	end
-	local sun = Lights.Looks[Lights.Look]
-	check(Lighting.Brightness == sun.Brightness and Lighting.ClockTime == sun.ClockTime, "the running arcade has Lights' numbers")
+	local LightLooks = load("LightLooks")
+	-- tests/day_sky has the day and night. This is about the look by itself: no lean with the hour, no day's sky
+	local DaySky, DaySkyIds = Mock.require(Arcade.shared:FindFirstChild("DaySky")), Mock.require(Arcade.shared:FindFirstChild("DaySkyIds"))
+	local DayNight = Mock.require(client:FindFirstChild("DayNight"))
+	DaySky.Shift = 0
+	Mock.step(0.5)
+	DaySkyIds.noon_px = 0
+	DayNight.try(false)
+	Mock.step(0.5)
+	for key, value in LightLooks.current().light do
+		check(Lighting[key] == value, `the running arcade has the look's {key}: {Lighting[key]} not {value}`)
+	end
+	for name, look in LightLooks.Looks do
+		-- the sun rays need a sun at least 30 degrees up, and snow must not melt into the glow
+		local up = -math.cos(look.light.ClockTime / 24 * math.pi * 2) * (if look.shafts.moon then -1 else 1)
+		check(up > 0.6 and look.bloom.Threshold >= 1.5, `{name} keeps the sun rays and the snow`)
+		local seen = {}
+		for swatch, color in look.paint do
+			check(LightLooks.Paint[swatch] and not seen[color:ToHex()], `{name}'s {swatch} is a paint of its own`)
+			seen[color:ToHex()] = true
+		end
+		for _, channel in { "R", "G", "B" } do
+			check(look.hall.tint[channel] > 0.9, `{name} leaves toy colors alone`)
+			check(look.light.Ambient[channel] <= look.light.OutdoorAmbient[channel], `{name} is not darker outdoors than in`)
+		end
+	end
+	local slab = Mock.workspace.Factories:FindFirstChild("Slab", true)
+	check(slab.Color:ToHex() == LightLooks.current().paint.slab:ToHex(), "the building wears the look's paint")
+	local skies = 0
+	Mock.Instance.new("Sky", Lighting)
+	Lights.apply(Lighting)
+	for _, child in Lighting:GetChildren() do
+		skies += if child:IsA("Sky") then 1 else 0
+	end
+	check(skies == 1 and Lighting:FindFirstChild("ArcadeSky"), "one sky, and it is ours")
+	-- a face that never loads would be a black hole over the glass roof
+	local Air = Mock.require(client:FindFirstChild("Atmosphere"))
+	local own, clouds = LightLooks.faces(LightLooks.Looks.bluehour), LightLooks.sky().SkyboxUp
+	check(Lighting.ArcadeSky.SkyboxUp == clouds, "the server hangs the clouds")
+	Mock.pictures.broken[own.SkyboxUp] = true
+	Air.wear(LightLooks.Looks.bluehour)
+	Mock.step(5)
+	check(Lighting.ArcadeSky.SkyboxBk == LightLooks.sky().SkyboxBk and Lighting:GetAttribute("OwnSky") == false, "one face missing: clouds all round")
+	Mock.pictures.broken[own.SkyboxUp] = nil
+	Mock.step(12)
+	local whole = Lighting:GetAttribute("OwnSky") == true
+	for face, id in own do
+		whole = whole and Lighting.ArcadeSky[face] == id
+	end
+	check(whole, "all six faces in: our own sky")
+	Air.wear(LightLooks.Looks.before)
+	Mock.step(1)
+	check(Lighting.ArcadeSky.SkyboxUp == clouds, "a look without a sky brings the clouds back")
+	Air.wear(LightLooks.current())
+	Mock.step(1)
 	local stray = Mock.Instance.new("BloomEffect", Lighting)
 	Lights.apply(Lighting)
 	local blooms, grades = 0, 0
@@ -295,11 +351,22 @@ do
 	check(math.abs(hall.R - room.R) + math.abs(hall.G - room.G) + math.abs(hall.B - room.B) > 0.05, "a room has its own mood")
 	local accents = Collection:GetTagged("MoodLight")
 	check(#accents > 0, "there are accent lights")
+	-- a faded-in mood is left alone, exactly on its numbers
+	tintAt(V.new(0, 3, 0))
+	check(grade.TintColor == LightLooks.current().hall.tint, "the mood arrives")
+	local rest = grade.Saturation
+	grade.Saturation = 0.9
+	Mock.step(1)
+	check(grade.Saturation == 0.9, "a settled mood sends nothing")
+	grade.Saturation = rest
 	local choices = Mock.require(client:FindFirstChild("Settings"))
 	for _, value in { 0, 1 } do
 		choices.set("mood", value)
 		Mock.step(0.3)
 		local follows = grade.Enabled == (value == 1)
+		local wants = LightLooks.current()
+		follows = follows and Lighting.DepthOfField.Enabled == (value == 1 and wants.depth ~= nil)
+		follows = follows and Lighting.ArcadeRays.Enabled == (value == 1 and wants.rays ~= nil)
 		for _, light in accents do
 			follows = follows and light.Enabled == (value == 1)
 		end
@@ -345,7 +412,8 @@ do
 	end
 	check(old == 0, "no old vending machine stands anywhere")
 	check(shown == 0 and not hall:FindFirstChild("Gallery"), "no machine is on display in the hall")
-	for _, id in { "fizz-bar", "toy-showcase", "Decor" } do
+	local built = if Mock.require(shared:FindFirstChild("Winter")).enabled then { "Decor" } else { "fizz-bar", "toy-showcase", "Decor" } -- winter puts the stalls away
+	for _, id in built do
 		local piece = hall:FindFirstChild(id)
 		check(piece and #piece:GetChildren() > 10, id .. " is built")
 	end
@@ -379,7 +447,7 @@ do
 	check(not Economy.RoomExpansions.open, "room expansions are switched off for now")
 	Economy.RoomExpansions.open = true -- the rest keeps the switched-off code working
 	rejoin(function(data)
-		data.coins = 100000
+		data.coins = 1e7
 	end)
 	local function toyOffset()
 		local toy = plot:FindFirstChild("Toy")
@@ -422,7 +490,7 @@ do
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
 	check(saves.record(42).Data.expansion == Rooms.MAX, "the room size is saved")
-	check(plot.Shell.Floor.Size.Z == startD and (plot.ClawMachine:GetPivot().Position - claw).Magnitude < 0.01, "a freed room shrinks back")
+	check(plot.Shell.Floor.Size.Z == startD and not plot:FindFirstChild("ClawMachine"), "a freed room shrinks back, and is bare")
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
 	check(plot.Shell.Floor.Size.Z == maxD, "the room is restored on rejoin")
@@ -484,11 +552,11 @@ do
 	local shelf = {}
 	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 		local toy = Mock.run(module)
-		local g = toy.grid
-		biggest = V.new(math.max(biggest.X, g[1]), math.max(biggest.Y, g[2]), math.max(biggest.Z, g[3]))
+		local g, voxel = toy.grid, Config.voxel(toy.grid)
+		biggest = V.new(math.max(biggest.X, g[1] * voxel), math.max(biggest.Y, g[2] * voxel), math.max(biggest.Z, g[3] * voxel))
 		table.insert(shelf, toy)
 	end
-	biggest *= Config.VoxelSize * 1.75 -- a Colossal toy
+	biggest *= 1.75 -- a Colossal toy
 
 	local bay = room:FindFirstChild("Bay")
 	local deck = bay:FindFirstChild("PadTop")

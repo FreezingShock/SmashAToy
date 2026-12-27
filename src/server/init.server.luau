@@ -16,6 +16,7 @@ local Doors = require(Server.Doors)
 local Funnels = require(Server.Funnels)
 local Gear = require(Server.Gear)
 local HallShow = require(Server.HallShow)
+local InstantSell = require(Server.InstantSell)
 local Join = require(Server.Join)
 local Loose = require(Server.Loose)
 local Npcs = require(Server.Npcs)
@@ -25,7 +26,9 @@ local Reach = require(Server.Reach)
 local Room = require(Server.Room)
 local Sessions = require(Server.Sessions)
 local Snapshot = require(Server.Snapshot)
+local Spectate = require(Server.Spectate)
 local ToyPad = require(Server.ToyPad)
+local Uploads = require(Server.Uploads)
 local World = require(Server.World)
 local Book = require(Server.Features.Book)
 local Talk = require(Server.Features.Talk)
@@ -43,7 +46,8 @@ if lineup then
 end
 
 Loose.init(Sessions.send)
-local plots, hall = World.build()
+Uploads.load()
+local plots, hall = World.build(true) -- rooms are furnished as players move in (server/Join)
 Room.init(plots)
 
 -- Every module in Features may return `init`, run once here, and `handlers`, one per message a client sends.
@@ -61,7 +65,7 @@ end
 
 -- these come in close together and are limited by the state of the game itself
 local UNGUARDED = { press = true, drop = true, settle = true, swing = true, noshow = true, dropStop = true, dropLand = true, dropNoshow = true, dropReady = true,
-	cannonFire = true, cannonNoshow = true, cannonReady = true, rideOn = true, rideSkip = true }
+	cannonFire = true, cannonRoll = true, cannonNoshow = true, cannonReady = true, rideOn = true, rideSkip = true }
 
 Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 	local session = sessions[player]
@@ -70,7 +74,7 @@ Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 		return
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
-	if kind == "seen" or kind == "sync" or kind == "titlePlay" or kind == "shopSeen" or kind == "sawDeal" then
+	if kind == "seen" or kind == "sync" or kind == "titlePlay" or kind == "shopSeen" or kind == "sawDeal" or kind == "peek" then
 		handler(session, payload) -- goes out as a game closes: a lost one would lock the won toy, and it must not cost the next message
 		return
 	end
@@ -108,6 +112,7 @@ RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 	local step = elapsed
 	elapsed = 0
 	Npcs.step()
+	Spectate.step()
 	for player, session in sessions do
 		if session.closing then
 			continue
@@ -127,6 +132,7 @@ RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 		Away.step(session, step)
 		Funnels.step(session, step)
 		local full = Pickup.step(session, if session.below then nil else root)
+		InstantSell.step(session, if session.below then nil else root)
 		Crew.step(session)
 		Gear.step(session)
 		Coop.step(session)
@@ -147,7 +153,7 @@ RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 end))
 
 Talk.open(plots, hall)
-Doors.open(plots, hall)
+Doors.open(hall)
 HallShow.open(plots, hall)
 -- everything is standing now: whatever is left level with its neighbour would flicker
 Flush.separate(workspace.Factories:GetDescendants(), 0)

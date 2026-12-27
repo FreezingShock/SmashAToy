@@ -16,7 +16,7 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | Label | `Tag.new(parent, spec, textSize)` | pixel tag for every rarity, trait, size, bonus, name and badge; see [Labels](#labels) |
 | One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, the next step |
 | Small news | `Hud.toast(message, tone, { kind = ... })` | a prize ticket; see [Pop-ups](hud.md#pop-ups) |
-| Limit | `Ring.new(parent, size, color)` returns `root` and `set(share)` | a ring of blocks that empties clockwise: what is left of a whole. Boost badges (`Boosts.luau`); use it for cooldowns and caps |
+| Limit | `Ring.new(parent, size, color)` returns `root` and `set(share)` | a ring of blocks that empties clockwise: what is left of a whole. The claw's clock (`ClawHud.luau`); use it for cooldowns and caps |
 | "To continue" | `ContinuePanel.new(parent, compact, color, note?)` | `RevealCards` gives it to every machine |
 | Big moment | `Hud.banner({ kind = ... })` | a marquee with bulbs; see [Pop-ups](hud.md#pop-ups) |
 | Badge behind an icon | `Ticket.seal(parent, face, size, Badges.of({ ... }))` | the shape says what it is; see [Badges](hud.md#badges) |
@@ -27,7 +27,7 @@ Ready but not placed yet: `stage` (inside of a prize cabinet), `shelf` (lit boar
 
 **Adding a picture.** Frames are functions in `art/ui/kit.py`, voxel figures in `art/ui/scenes.py`. Run `python3 art/ui/build.py [name]` (needs numpy and Pillow), add the name to `src/shared/ArtIds.luau` as 0, and use it through `Art`.
 
-**Uploading.** Import `art/ui/out/*.png` in Studio's Asset Manager, then put each Image id (not the Decal id) in `ArtIds.luau`. Nothing else changes.
+**Uploading.** [Upload](../guides/uploading.md) the changed files of `art/ui/out/`; `ids.py apply` fills `ArtIds.luau`. Nothing else changes.
 
 See any screen without Studio: [previews](../guides/previews.md#screens).
 
@@ -50,7 +50,7 @@ Hover cards: [tooltips](tooltips.md).
 
 - "1 in N" is written by `Pool.oneIn` and nothing else; `Tag.odds(rarity, chance)` is the label with both.
 - A reveal says it on `OddsPlate`: the number rolls up on wheels while the plate climbs from Common to the toy's own rarity. `OddsRoll` sets the pace: the exponent climbs evenly, so each ten times rarer gets the same time. Never ease the number itself, or it leaps over whole sizes.
-- `RarityDress.new(host, w, h, compact)` makes any plate richer with its rarity: studs, glow, second frame, wings, running lights, a frame of all seven colors. Put the words at a ZIndex over its `front` (5).
+- `RarityDress.new(host, w, h, compact)` makes any plate richer with its rarity: studs, glow, second frame, wings, running lights, a frame of all seven colors. Put the words at a ZIndex over its `front` (5). A tall card passes `scene` too: a crest and a moving scene of its own for all 15 rarities (`RarityScene`), as the claw's toy card does.
 - A toy is revealed in its own rarity, not its machine's (`Reveal.luau`): every machine holds all seven.
 
 ## Preloading pictures
@@ -59,7 +59,7 @@ Hover cards: [tooltips](tooltips.md).
 
 ## Title screen
 
-`Menu.luau`: logo, PLAY, the STORE and MY STUFF shelves, the title's own pages (`PAGES`). All but PLAY open over the title (gamepad B backs out). PLAY flies the camera into the character. A newcomer gets PLAY and SETTINGS only. `Panorama.luau` tours `src/shared/Tour.luau`.
+`Menu.luau`: logo, a very big PLAY, SHOP and REWARDS (`MAIN`), then small violet tiles for the title's own pages (`PAGES`). UPGRADES, ODDS, ITEMS and BOOK are on the play screen's tray only. All but PLAY open over the title (gamepad B backs out). PLAY flies the camera into the character. A newcomer gets the logo, PLAY with a tapping hand and a SETTINGS gear. `Panorama.luau` tours `src/shared/Tour.luau`.
 
 ## Fonts
 
@@ -76,6 +76,7 @@ Nate chose these on 2026-12-22 from mock-ups. They live in `src/shared/Fonts.lua
 | Item names, world signs | `name` | Fredoka One | |
 | Small hints | `hint` | Silkscreen | 12187371840 |
 | Sentences | `body` | Nunito Bold | |
+| What players write | `chat` | Builder Sans SemiBold | Roblox's own interface font, only in the chat |
 | Character talk | `talk` | Lora SemiBold | 12187366657 |
 
 `Ui.button` switches to `value` by itself when its text is only a number or price. Teko is small for its TextSize, so `Ui.text` and `Ui.value(label, size)` enlarge it (`Theme.Value`): write the size you would give any other font, and pass a TextScaled number's limit through `Ui.valueSize`. A number gets `value`, never `hint`: Silkscreen's 4 looks like a 9 when small. To compare fonts, add a set to `tools/ui-preview/fonts.json` and give its name to `dump`, `talk` or `popups` as the last argument.

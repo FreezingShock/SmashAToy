@@ -31,7 +31,7 @@ end
 for _, one in Traits.Sizes do
 	sizes[one.id] = true
 end
-local SERVER = { play = true, toy = true, sell = true, smash = true, upgrade = true }
+local SERVER = { play = true, set = true, toy = true, sell = true, smash = true, upgrade = true, build = true }
 local count = 0
 for id, shot in FilmShots.List do
 	count += 1
@@ -49,6 +49,9 @@ end
 check(#FilmShots.pick("all") == count, "all means all")
 local order = FilmShots.pick({ "P3", "P1", "P2", "P1" })
 check(table.concat(order, " ") == "P1 P2 P3", "shots of one player come together, once each")
+check(table.concat(FilmShots.pick({ "R2", "S7", "P1", "$2" }), " ") == "P1 S7 $2 R2", "a rebirth is filmed last")
+local Prestige, late = load("Prestige"), FilmShots.States.late.set
+check(late.run >= Prestige.goal(late.rebirths), "the player of R2 can rebirth")
 check(not pcall(FilmShots.pick, "nope"), "an unknown shot is refused")
 
 -- a take, on a test save
@@ -124,7 +127,10 @@ local watch = game and Mock.task.spawn(function()
 		end
 	end
 end)
+local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
+Hud.openMenu()
 film({ "S2" }, 60)
+check(Hud.free(), "the title screen is put away before a shot")
 check(said("[Film] roll take=S2-1 shot=S2"), "the recorder is told to start")
 check(said("[Film] stop take=S2-1"), "and to stop")
 check(said("name=hit"), "real hits are marked:\n" .. table.concat(lines, "\n"))

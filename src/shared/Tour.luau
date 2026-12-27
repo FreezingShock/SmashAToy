@@ -2,8 +2,10 @@
 -- Every spot is worked out from MapLayout.json and the player's own room, so it follows the map
 -- when the layout changes. The client flies it (client/Panorama.luau); the server uses the same
 -- list to load the map around the next spot.
+local DecorLayout = require(script.Parent.DecorLayout)
 local Layout = require(script.Parent.MapLayout)
 local Rooms = require(script.Parent.Rooms)
+local Winter = require(script.Parent.Winter)
 
 local Tour = {}
 
@@ -29,7 +31,7 @@ end
 
 -- true inside, or right up against, something that stands in the hall
 local function blocked(at: Vector3): boolean
-	for _, thing in Layout.hallItems do
+	for _, thing in DecorLayout.hallItems() do
 		if math.abs(at.X - thing.x) < thing.w / 2 + 2 and math.abs(at.Z - thing.z) < thing.d / 2 + 2 then
 			return true
 		end
@@ -68,13 +70,21 @@ function Tour.spots(room: number, level: number): { Spot }
 	local spots: { Spot } = {}
 
 	-- down the aisle between the hall machines and the belt
+	-- on the far side from the winter cart, whose sign filled the picture on the near one (tests/camera)
 	local loop = Layout.beltLoop
-	local aisle = loop.z1 - loop.width / 2 - 2
-	table.insert(spots, slide("ARCADE HALL", CFrame.new(), Vector3.new(-50, 12, aisle), Vector3.new(-16, 10, aisle),
-		Vector3.new(40, -2, -5)))
+	local aisle = -(loop.z1 - loop.width / 2 - 2)
+	table.insert(spots, slide("ARCADE HALL", CFrame.new(), Vector3.new(-50, 14, aisle), Vector3.new(-16, 12, aisle),
+		Vector3.new(40, -2, 5)))
 	table.insert(spots, around("CLAW MACHINE", fixture("claw"), 24, -34, 22, 9, 8))
-	local center = find(Layout.hallItems, "centerpiece")
-	if center then
+	local center = find(DecorLayout.hallItems(), "centerpiece")
+	if Winter.enabled then
+		-- the Great Tree instead, looking up at the star. From the benches' side, beside the gate:
+		-- from the spawn's side the gate's sign filled the picture (tests/camera)
+		local tree = DecorLayout.Tree
+		local spot = around("THE GREAT TREE", CFrame.new(tree.x, 0, tree.z), 30, -14, 26, 12.5, 11)
+		spot.lamp = 0.6
+		table.insert(spots, spot)
+	elseif center then
 		-- from the spawn's side, circling the mallet
 		local spot = around("THE BIG SMASH", CFrame.new(center.x, 0, center.z) * CFrame.Angles(0, -math.pi / 2, 0), 36, -24, 24, 13, 9)
 		spot.lamp = 0.8
@@ -93,8 +103,9 @@ function Tour.spots(room: number, level: number): { Spot }
 	local bay = Layout.smashBay
 	local bayX, bayZ = Rooms.padPosition(level)
 	table.insert(spots, around("SMASH PAD", origin * CFrame.new(bayX, bay.padTop, bayZ), 18 + bay.padSize / 2, 38, -14, 13, 5))
-	-- the whole room from a front corner, under the roof
-	local corner = Vector3.new(halfWidth - 7, 19, front - 8)
+	-- the whole room from toward a front corner, under the roof. In from the corner itself, where the Sell
+	-- Stand's coin filled the picture (tests/camera)
+	local corner = Vector3.new(halfWidth - 18, 19, front - 18)
 	table.insert(spots, slide("YOUR ARCADE", origin, corner, corner - Vector3.new(16, 2, 3), Vector3.new(-halfWidth, -13, -front)))
 	return spots
 end

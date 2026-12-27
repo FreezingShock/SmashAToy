@@ -1,5 +1,5 @@
--- The background music. It follows the player from one part of the game to the next, fading one song out
--- as another comes in, and steps aside for big sounds and open windows. Which songs, where and how:
+-- The background music. Songs play one after another. Going between an Arcade and the hall fades to that
+-- place's songs, and the music steps aside for big sounds and open windows. Which songs, where and how:
 -- Shared/Songs.luau. A song that is left keeps its place and goes on from there later.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -29,7 +29,6 @@ local lastSong: { [string]: string } = {} -- by section, the song it played last
 
 local moment: Deck? = nil -- a piece for one scene; while it plays there is no song
 
-local lastHit, lastClaw = -math.huge, -math.huge
 local ducks: { { to: number, till: number } } = {}
 local duck, behind = 1, 0 -- smoothed: share of the volume left by ducking, and how far behind a window
 
@@ -91,7 +90,7 @@ local function inRoom(): boolean
 	local body = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if body then
 		for i in Layout.rooms do
-			if Rooms.contains(i, 0, body.Position) then
+			if Rooms.contains(i, Rooms.MAX, body.Position) then -- as far as an Arcade can grow
 				return true
 			end
 		end
@@ -108,11 +107,6 @@ function Music.init()
 	equalizer.Parent = made
 	made.Parent = SoundService
 	group, filter = made, equalizer
-end
-
--- the player's own tool hit a toy
-function Music.hit()
-	lastHit = os.clock()
 end
 
 -- a sound effect is playing (Fx.play tells of every one)
@@ -158,14 +152,9 @@ local function toward(value: number, goal: number, step: number): number
 	return if value < goal then math.min(goal, value + step) else math.max(goal, value - step)
 end
 
-local function follow(state: { title: boolean, claw: boolean, below: boolean? })
+local function follow(state: { title: boolean, below: boolean? })
 	local now = os.clock()
-	if state.claw then
-		lastClaw = now
-	end
-	-- of a hit and a claw game that are both just over, the later one counts
-	local clawing = state.claw or (now - lastClaw < Songs.Linger.claw and lastClaw > lastHit)
-	local name = Songs.section({ title = state.title, claw = clawing, smashing = now - lastHit < Songs.Linger.smash, inRoom = inRoom(), below = state.below == true })
+	local name = Songs.section({ title = state.title, inRoom = inRoom(), below = state.below == true })
 	if name ~= wanted then
 		wanted, wantedSince = name, now
 	end
@@ -189,7 +178,7 @@ end
 
 -- every frame. `window`: a window or a conversation is open. `hush`: no music at all for now. `below`: in
 -- the galaxy room, whose own windows do not muffle anything.
-function Music.update(dt: number, state: { title: boolean, claw: boolean, window: boolean, hush: boolean, below: boolean? })
+function Music.update(dt: number, state: { title: boolean, window: boolean, hush: boolean, below: boolean? })
 	local setting = Settings.get("music")
 	if setting <= 0 then -- switched off: every song holds its place
 		for _, deck in decks do

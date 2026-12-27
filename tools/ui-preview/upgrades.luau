@@ -81,7 +81,7 @@ local size = if phone then { 844, 390 } else { 1280, 720 }
 Mock.workspace.CurrentCamera.ViewportSize = roblox.Vector2.new(size[1], size[2])
 local data = Rules.newData()
 data.coins, data.tier = 152000, 5
-data.upgrades = { claw = 4, bag = 5, buyer = 6, magnet = 2, core = 4, frenzy = 1 }
+data.upgrades = { bag = 5, buyer = 6, magnet = 2, core = 4, frenzy = 1 }
 data.toolLevels = { hammer = 10, nunchucks = 8, bat = 4 }
 data.tools = { nunchucks = true, bat = true }
 for i, kind in { "sweeper", "basher", "boxer", "ninja", "wizard", "cashier", "king" } do

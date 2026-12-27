@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Data = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ChangelogData"))
 
+local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
@@ -31,6 +32,7 @@ function Changelog.panel(parent: Instance, compact: boolean, actions: Panels.Act
 	-- it is opened from the title screen, so shutting it goes back there
 	local shut = Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, actions.menu)
+	Controls.badge(shut, "back", { press = actions.menu, corner = "bottomLeft", scale = 0.85 })
 	shut.root.Name = "Close"
 
 	local pad = if compact then 16 else 28

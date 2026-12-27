@@ -145,7 +145,6 @@ local function inside(k: Kit, origin: CFrame)
 		k.bulb(-5.6 + i * 1.6, 20.25, back - 1.9)
 	end
 	k.crown(0, 20.7, back - 1.9, 0.4)
-	k.part("Sill", Vector3.new(16.2, 0.06, 1), 0, 0.12, back - 2.9, GOLD, METAL)
 	k.glow("gold_dust", Vector3.new(16, 2, 3), 0, 18, front - 1.5, "arch")
 	k.glow("gold_glint", Vector3.new(12, 4, 1), 0, 20.5, front - 1.2, "arch")
 end
@@ -187,7 +186,6 @@ local function outside(k: Kit)
 		k.light(k.part("ColumnCap", Vector3.new(2.1, 0.6, 2.1), sx * 19.45, 20.1, face + 2.05, PALE, NEON), 20, 1.6)
 		k.glow("gold_glint", Vector3.new(2, 16, 2), x, 9.5, face + 3.6, "arch")
 	end
-	k.part("Sill", Vector3.new(door, 0.04, 0.9), 0, 0.15, face + 0.45, GOLD, METAL)
 	k.glow("gold_dust", Vector3.new(38, 3, 3), 0, 20, face + 3.5, "arch")
 end
 

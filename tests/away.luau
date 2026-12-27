@@ -57,7 +57,7 @@ local function session(): any
 end
 local function crew(seconds: number?)
 	rejoin(function(data)
-		data.tier, data.coins, data.run, data.earned = 3, 0, 0, 0
+		data.tier, data.coins, data.run, data.earned, data.sold = 3, 0, 0, 0, true
 		data.toolLevels = { hammer = 6 }
 		data.tools = { bat = true }
 		data.pad, data.stash, data.bagVoxels, data.bagValue = nil, {}, 0, 0
@@ -85,16 +85,18 @@ do
 	K.Gold = 0
 	local data = session().data
 	local before = data.coins
-	for _ = 1, 4 * 60 do
+	-- Toys are random and paid whole, so one minute swings from 0.8 to 1.9 times the sum, and over many the
+	-- crew makes about 1.2 times it (measured over 48). Two minutes and these bounds do not fail by chance.
+	for _ = 1, 8 * 60 do
 		Mock.step(0.25)
 	end
-	local seen = (data.coins - before)
+	local seen = (data.coins - before) / 2
 	local sum = 0
 	for _, uid in data.crew do
 		sum += WorkerPay.minute(data, data.workers[uid], Away.power(3), 1 + Mock.require(server:FindFirstChild("Sales")).saleBonus(session()))
 	end
 	print(string.format("  a crew makes %.0f a minute, the sum says %.0f", seen, sum))
-	check(sum / seen > 0.75 and sum / seen < 1.25, "away pays what the same crew makes while you play")
+	check(seen / sum > 0.8 and seen / sum < 1.6, `away pays about what the same crew makes while you play: {seen / sum}`)
 	K.Gold = gold
 end
 
@@ -103,6 +105,15 @@ Mock.step(K.Away.Wait + 1)
 check(#heard == 1 and #heard[1].workers == 4 and heard[1].coins > 0, "a return is paid, and says who made what")
 check(math.abs(heard[1].seconds - 8 * 3600) < 30, "for the time that passed, not " .. heard[1].seconds)
 local data = session().data
+check(heard[1].card and session().owed and data.coins < heard[1].coins, "the card holds the coins back")
+do
+	local held, since = data.coins, data.lastSeen
+	Mock.step(5)
+	check(data.lastSeen == since, "and the clock with them")
+	Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"):FireServer("welcomeDone")
+	Mock.step(0.5)
+	check(session().owed == nil and data.coins >= held + heard[1].coins and data.lastSeen > since, "COLLECT pays them")
+end
 check(data.coins >= heard[1].coins, "the coins are there")
 check(data.run <= data.coins - heard[1].coins and data.earned <= data.coins - heard[1].coins, "but count toward no rebirth and no deal")
 print(string.format("  8 hours at Rare: %d coins", heard[1].coins))
@@ -126,12 +137,31 @@ do
 	join.join = ask
 end
 
+-- who gets the card, and what it calls new ------------------------------------------------------
+do
+	local Welcome = load("Welcome")
+	local releases: any = {
+		{ version = "0.3.2", major = 3, name = "Third", icon = "update_3", changes = { { "0.3.2", "c" }, { "0.3.1", "b" }, { "0.3.0", "a" } } },
+		{ version = "0.2.0", major = 2, name = "Second", icon = "update_2", changes = { { "0.2.0", "z" } } },
+	}
+	check(#Welcome.news("0.3.2", releases) == 0 and not Welcome.unseen("0.3.2", releases), "nothing new, nothing shown")
+	check(Welcome.news("0.3.1", releases)[1].text == "c" and #Welcome.news("0.3.0", releases) == 2, "small changes one by one")
+	check(Welcome.news("0.1.4", releases)[1].text == "Third" and #Welcome.news("0.1.4", releases) == 2, "big updates by name")
+	check(#Welcome.news("", releases) == 1, "an old save is shown the newest alone")
+	check(not Welcome.due(86400, 100, "", false, 600), "someone who never played is not welcomed back")
+	check(Welcome.due(Welcome.After, 0, Welcome.Version, true, 600), "hours away bring the card")
+	check(not Welcome.due(1200, 0, Welcome.Version, true, 600) and Welcome.due(1200, 5, Welcome.Version, true, 600), "a shorter break only with coins or news")
+	check(Welcome.due(1200, 0, "", true, 600) and not Welcome.due(60, 5, "", true, 600), "and never for a moment")
+end
+
 -- the window ----------------------------------------------------------------------------------------
 do
 	local AwayWindow = Mock.require(client:FindFirstChild("AwayWindow"))
 	check(AwayWindow.span(60) == "1 minute" and AwayWindow.span(8 * 3600 + 120) == "8 hours 2 minutes" and AwayWindow.span(86400 * 2 + 3700) == "2 days 1 hour",
 		"it says how long in words")
-	check(string.find(AwayWindow.line(30000), "first 2 hours", 1, true) and not string.find(AwayWindow.line(7200), "first", 1, true), "and that the crew stopped after two hours")
+	-- a whole state for the card, with the crew it was paid for
+	local shown = table.clone(Mock.state)
+	shown.workers = data.workers
 	for _, compact in { false, true } do
 		local closed, collected = 0, nil
 		local collect = AwayWindow.onCollect
@@ -143,8 +173,8 @@ do
 		local panel = AwayWindow.panel(root, compact, { close = function()
 			closed += 1
 		end })
-		panel.draw({ workers = data.workers })
-		panel.draw({ workers = data.workers })
+		panel.draw(shown)
+		panel.draw(shown)
 		local cards = 0
 		for _, d in root:GetDescendants() do
 			cards += if d.Name == "Card" then 1 else 0

@@ -20,17 +20,19 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local WorkerRoll = require(Shared:WaitForChild("WorkerRoll"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
+local ChuteDoors = require(script.Parent.ChuteDoors)
 local ChuteHud = require(script.Parent.ChuteHud)
 local ClawHud = require(script.Parent.ClawHud)
 local CombatCam = require(script.Parent.CombatCam)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
-local Icons = require(script.Parent.Icons)
 local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
+local Lens = require(script.Parent.Lens)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
+local Sight = require(script.Parent.Sight)
 local Theme = require(script.Parent.Theme)
 local WorkerActor = require(script.Parent.WorkerActor)
 local WorkerCard = require(script.Parent.WorkerCard)
@@ -40,7 +42,6 @@ local C = Theme.Colors
 
 local K = Config.Chute
 local TALL = 1.62 -- the worker in the tower
-local HANG = 0.62 -- how far a door's card hangs under it
 local RUSH = 6 -- how much faster the labels fill in after a second click
 local LOST = 6 -- seconds without the server's answer before the show gives up
 local WIND = { wide = K.Half, low = 3, high = K.Top + 2, z = 0.4 }
@@ -48,6 +49,8 @@ local WIND = { wide = K.Half, low = 3, high = K.Top + 2, z = 0.4 }
 local PACE = { 2.4, 2.2, 1.9, 1.5, 1.2, 1, 1 }
 local WORDS = { star = "+1 STAR", spark = "TRAIT!", coffee = "+1 LEVEL" }
 local TWICE = { star = "+2 STARS", spark = "TWO TRAITS!", coffee = "+2 LEVELS" }
+
+local across, setRow, placeRow, placeDoor = ChuteDoors.across, ChuteDoors.set, ChuteDoors.place, ChuteDoors.door
 
 local ChuteGame = {}
 
@@ -62,14 +65,6 @@ end
 -- where the ride is; the film kit (client/Film.luau) waits for "done"
 function ChuteGame.phase(): string?
 	return g_ and g_.phase
-end
-
-local function rowY(floor: number): number
-	return K.Top - (floor - 1) * K.Step
-end
-
-local function across(share: number): number
-	return (share * 2 - 1) * K.Half
 end
 
 -- like Motion.over, but it can be hurried
@@ -92,83 +87,6 @@ end
 local function follow(g: any, y: number)
 	-- the row of labels is at the top, so the floor sits a little under the middle
 	PlayStage.view(g, Vector3.new(0, y + 2.2, 12.6), Vector3.new(0, y + 0.95, 0), 47, 9)
-end
-
--- the doors of a floor -------------------------------------------------------------------------------
-
-local function box(g: any, name: string, size: Vector3, color: Color3, material: Enum.Material): Part
-	local part = Instance.new("Part")
-	part.Name, part.Size, part.Color, part.Material = name, size, color, material
-	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-	part.Parent = g.folder
-	return part
-end
-
--- A slab as wide as the door is likely, a lit edge, and a card hanging under it with its picture.
-local function makeDoor(g: any, door: any): any
-	local info = WorkerRoll.DoorInfo[door.id]
-	local color = WorkerCard.rgb(info.color)
-	local wide = math.max(0.12, (door.to - door.from) * K.Half * 2 - 0.08)
-	local out = { id = door.id, x = across((door.from + door.to) / 2), wide = wide, color = color, open = 0, parts = {} }
-	local function add(name: string, size: Vector3, offset: CFrame, tint: Color3, material: Enum.Material): Part
-		local part = box(g, name, size, tint, material)
-		table.insert(out.parts, { part = part, offset = offset, color = tint })
-		return part
-	end
-	add("Door", Vector3.new(wide, 0.2, 2.1), CFrame.new(0, -0.1, 0), color:Lerp(C.window, 0.25), Enum.Material.SmoothPlastic)
-	add("DoorEdge", Vector3.new(wide, 0.1, 0.12), CFrame.new(0, -0.06, 1.08), color, Enum.Material.Neon)
-	local card = add("DoorCard", Vector3.new(wide, HANG, 0.1), CFrame.new(0, -0.14 - HANG / 2, 1.04), color:Lerp(C.window, 0.62), Enum.Material.SmoothPlastic)
-	if wide > 0.4 then
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = Enum.NormalId.Back -- the front of the machine
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud, gui.LightInfluence = 80, 0
-		gui.Parent = card
-		local size = math.floor(math.min(HANG, wide) * 80 * 0.92)
-		local icon = Icons.new(info.icon, size, gui)
-		icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-	end
-	return out
-end
-
--- `slide` shifts the whole row, and what leaves on one side comes in on the other
-local function placeDoor(g: any, door: any, y: number, slide: number)
-	local x = (door.x + slide + K.Half) % (K.Half * 2) - K.Half
-	-- the hinge is at the back, so an open door hangs out of the way
-	local hinge = CFrame.new(x, y, -1.05) * CFrame.Angles(math.rad(-96) * door.open, 0, 0) * CFrame.new(0, 0, 1.05)
-	for _, piece in door.parts do
-		piece.part.CFrame = g.origin * hinge * piece.offset
-	end
-end
-
-local function clearDoors(row: any)
-	for _, door in row.doors do
-		for _, piece in door.parts do
-			piece.part:Destroy()
-		end
-	end
-end
-
-local function setRow(g: any, number: number, floor: any)
-	if g.row then
-		clearDoors(g.row)
-	end
-	local row = { number = number, y = rowY(number), doors = {}, landed = nil :: any }
-	for _, door in floor.doors do
-		local made = makeDoor(g, door)
-		table.insert(row.doors, made)
-		if floor.x >= door.from and floor.x <= door.to and not row.landed then
-			row.landed = made
-		end
-	end
-	row.landed = row.landed or row.doors[#row.doors]
-	g.row = row
-end
-
-local function placeRow(g: any, slide: number)
-	for _, door in g.row.doors do
-		placeDoor(g, door, g.row.y, slide)
-	end
 end
 
 -- the show ---------------------------------------------------------------------------------------------
@@ -227,7 +145,7 @@ local function float(g: any, data: any)
 	local fromX, fromY = g.at.X, g.at.Y
 	-- up again on the fan's air, turning over
 	if again then
-		Fx.play("up_swirl")
+		Fx.play("ride_fan")
 		Particles.play("push", g.origin * g.at, { color = C.blue })
 		local high = y + K.Step + 0.6
 		over(g, K.Fan, function(t)
@@ -247,6 +165,7 @@ local function float(g: any, data: any)
 	elseif slides then
 		Fx.play("claw_motor", 0.8)
 	end
+	Fx.play("ride_wind", 0.95 + data.number * 0.03)
 	over(g, K.Drift, function(t)
 		-- first over the place they aim for, then the wind has its way
 		local aimed = Motion.lerp(fromX, startX, math.min(1, t * 2.5))
@@ -261,7 +180,7 @@ local function float(g: any, data: any)
 	place(g, endX, y)
 	g.actor:play("idle")
 	g.shake = 0.14
-	Fx.play("claw_touch", 1 + data.number * 0.08)
+	Fx.play("ride_land", 1 + data.number * 0.04)
 	Particles.play("drop", g.origin * Vector3.new(endX, y + 0.1, 0.4), { color = g.row.landed.color, scale = 0.6 })
 end
 
@@ -322,7 +241,7 @@ local function through(g: any, data: any)
 		Fx.play(if floor.door == "star" then "beat_perfect" else "beat_good", 1 + data.number * 0.05)
 		Particles.play("brace", at, { color = color })
 	end
-	Fx.play("claw_open", 1.1)
+	Fx.play("ride_door")
 	local x, y = g.at.X, g.row.y
 	over(g, K.Through, function(t)
 		landed.open = Motion.out(t)
@@ -368,11 +287,11 @@ local function dive(g: any)
 	end) then
 		return
 	end
-	ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
+	ClawHud.tip({ { "action", "to skip" } })
 	local color, theme, tier, prize = prizeOf(g, g.done.worker)
 	local x, y = g.at.X, g.at.Y
 	g.actor:play("fall")
-	Fx.play("reveal_fall")
+	Fx.play("ride_dive")
 	over(g, K.Dive * 0.45, function(t)
 		place(g, Motion.lerp(x, 0, Motion.smooth(t)), Motion.lerp(y, 3.1, t * t), (1 - t) * math.sin(t * math.pi) * 0.8)
 		PlayStage.view(g, Vector3.new(0, 7.2, 6.4), Vector3.new(0, 2.6, 0), 58, 9)
@@ -517,19 +436,20 @@ local function open(data: any, machine: Model): any
 		end
 	end
 	local g: any = {
-		origin = origin, machine = machine, folder = folder, hidden = hidden, hiddenCharacters = {}, nextHide = 0, rush = 1, shake = 0, at = Vector3.new(0, K.Top + K.Step, K.Deep),
+		origin = origin, machine = machine, lens = Lens.new({ machine, folder }), folder = folder, hidden = hidden, hiddenCharacters = {}, nextHide = 0, rush = 1, shake = 0, at = Vector3.new(0, K.Top + K.Step, K.Deep),
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12),
-		fov = camera.FieldOfView or 70, oldFov = camera.FieldOfView or 70, phase = "ride", since = os.clock(), began = os.clock(), next = data,
+		fov = camera.FieldOfView or 70, oldFov = camera.FieldOfView or 70, oldView = camera.CFrame, phase = "ride", since = os.clock(), began = os.clock(), next = data,
 	}
 	g.actor = WorkerActor.new(folder, nil, 1, TALL, origin * CFrame.new(g.at))
 	g_ = g
 	PlayStage.hide(hidden, true)
+	PlayStage.face(origin)
 	setFrozen(true)
 	ProximityPromptService.Enabled = false
 	Hud.setBusy(true)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
-	ClawHud.open(page, compact, scale, Economy.ToyTiers[1].rarity, C.green, press, press)
+	ClawHud.open(page, compact, scale, press, press)
 	ClawHud.setAiming(false)
 	ChuteHud.open({ fan = fan, skip = function()
 		skip(g)
@@ -537,16 +457,16 @@ local function open(data: any, machine: Model): any
 	ContextActionService:BindActionAtPriority("WorkerChute", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
 			local key = if input then input.KeyCode else Enum.KeyCode.Space
-			if key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonX then
+			if key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonX then
 				fan()
-			elseif key == Enum.KeyCode.ButtonB then
+			elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonB then
 				skip(g)
 			else
 				press()
 			end
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX)
+	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.E, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX)
 	Fx.play("claw_start")
 	follow(g, K.Top)
 	return g
@@ -576,7 +496,7 @@ function ChuteGame.onDone(data: any)
 		WorkerRig.build(data.worker.kind, data.worker.look):Destroy() -- asks for the clothes now, so they are here in time
 	else
 		local kind = Workers.kind(data.worker.kind) :: any
-		Hud.toast(`{data.worker.name} the {kind.name} joined you`, "good", { kind = "workerTicket" })
+		Hud.toast(`{data.worker.name} the {kind.name}`, "good", { kind = "hired" })
 	end
 end
 
@@ -599,12 +519,13 @@ function ChuteGame.leave()
 	Hud.setBusy(false)
 	PlayStage.clearWind(g)
 	g.actor:destroy()
+	g.lens.restore()
 	g.folder:Destroy()
 	PlayStage.hide(g.hidden, false)
 	PlayStage.showCharacters(g)
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = g.oldFov
-	camera.CameraType = Enum.CameraType.Custom
+	Sight.giveBack(g.oldView)
 	ProximityPromptService.Enabled = true
 	setFrozen(false)
 end
@@ -629,6 +550,7 @@ function ChuteGame.update(dt: number)
 		PlayStage.clearWind(g)
 	end
 	PlayStage.stepCamera(g, dt)
+	g.lens.look(Workspace.CurrentCamera.CFrame)
 end
 
 function ChuteGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())

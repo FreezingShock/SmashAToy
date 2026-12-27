@@ -1,0 +1,29 @@
+{
+ "id": "zombie-toaster",
+ "title": "The toaster came back",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "he came | back *wrong*"
+ },
+ "captions": {
+  "tiktok": "Remember the toaster dog? About that 🧟🍞 Say sorry, or go again? Game: Smash a Toy on Roblox #roblox #robloxgames #zombie #dog #smashatoy",
+  "instagram": "This is what happens when you leave toast too long 🧟\n\nApologize, or finish the job?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #zombie #toast #indiegame",
+  "youtube": {
+   "title": "The Toaster Dog Came Back as a Zombie (Roblox)",
+   "description": "One in ninety-five toys comes out like this. Would you say sorry?\nPlay Smash a Toy free on Roblox.\n#roblox #zombie #funny"
+  }
+ },
+ "cuts": [
+  {"take": "C1_1226-174921_C1-1", "from": "shown+0.3", "len": 2.0, "zoom": 1.25, "y": 0.5, "push": 0, "say": "the toaster dog came *back,* dear. he came back *wrong.*"},
+  {"take": "C2_1223-173813_C2-1", "from": "shown+0.4", "len": 1.6, "push": 0, "say": "this was him before. fresh *toast.* happy."},
+  {"take": "S9_1223-173813_S9-1", "from": "start+0.6", "len": 1.8, "say": "then i met him with a *hammer.* that part's my fault."},
+  {"take": "C1_1226-174921_C1-1", "from": "phase=carry+0.3", "len": 1.8, "say": "and today the claw dug him *up* again."},
+  {"take": "C1_1226-174921_C1-1", "from": "shown-1.2", "len": 1.2, "zoom": 1.7, "y": 0.42, "push": 0, "say": "the toast is *moldy.* one toy in *ninety-five* comes out a zombie."},
+  {"take": "C1_1226-174921_C1-1", "from": "shown-0.2", "len": 1.5, "zoom": 1.2, "y": 0.5, "push": 0, "plate": "1 in *95*", "more": true},
+  {"take": "C1_1226-174921_C1-1", "from": "shown+0.6", "len": 1.4, "zoom": 1.7, "y": 0.5, "push": 0, "say": "he's still smiling. that's the *worst* part."},
+  {"take": "S9_1223-173813_S9-1", "from": "start+0.05", "len": 1.0, "say": "do i say *sorry,* or get the hammer *again?*"},
+  {"take": "C1_1226-174921_C1-1", "from": "shown+1.0", "len": 1.5, "zoom": 1.5, "y": 0.47, "push": 0, "hold": 0.4, "more": true}
+ ]
+}

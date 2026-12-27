@@ -44,21 +44,25 @@ function BagMeter.make(parent: Frame, layout: HudLayout.Layout, open: () -> ())
 	local picture = Ui.clear({ Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(art, art), ZIndex = 4, Parent = plate.medal })
 
-	-- the count and, right of it, what the parts would sell for
+	-- the count and, right of it, what the parts would sell for. Each has its own share of the line
+	-- (`split`), so large numbers shrink side by side and neither ever covers the other
 	local left = plate.left + (if phone then 1 else 3)
 	local right = if phone then 8 else 12
 	local top, line = if phone then 4 else 6, if phone then 19 else 27
 	local size = if phone then 15 else 23
-	local count = Ui.text({ Name = "Count", Position = UDim2.fromOffset(left, top), Size = UDim2.new(0.6, math.floor(-(left + right) * 0.6), 0, line),
+	local count = Ui.text({ Name = "Count", Position = UDim2.fromOffset(left, top), Size = UDim2.fromOffset(width - left - right, line),
 		FontFace = Theme.Fonts.value, TextSize = size, TextScaled = true, TextWrapped = false, RichText = true,
 		TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = plate.body })
-	-- a long count shrinks to leave the worth its room
 	Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.valueSize(size), Parent = count })
 	Theme.outline(count, nil, 0.14)
 	local row, setWorth, worth = Amount.new(plate.body, { size = if phone then 14 else 21, outline = 0.14,
 		color = C.gold, align = Enum.HorizontalAlignment.Right,
-		props = { Name = "Worth", Position = UDim2.fromOffset(left, top), Size = UDim2.new(1, -left - right, 0, line) } })
+		props = { Name = "Worth", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(width - right, top),
+			Size = UDim2.fromOffset(0, line) } })
 	setWorth("", "coins")
+	worth.AutomaticSize = Enum.AutomaticSize.None
+	worth.TextScaled = true
+	Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.valueSize(if phone then 14 else 21), Parent = worth })
 
 	-- ten blocks, with the share written over them
 	local thick = if phone then 13 else 19
@@ -78,12 +82,37 @@ function BagMeter.make(parent: Frame, layout: HudLayout.Layout, open: () -> ())
 	Theme.outline(percent, nil, 0.18)
 
 	bag = { button = button, body = body, plate = plate, picture = picture, art = art, count = count, row = row, worth = worth,
+		room = width - left - right, icon_ = math.floor((if phone then 14 else 21) * 1.3), gap = math.floor((if phone then 14 else 21) / 5), char = 0.45 * Ui.valueSize(if phone then 14 else 21),
 		fill = fill, fillColor = fillColor, ghost = ghost, percent = percent, share = nil, icon = "", face = nil,
 		full = false, punched = 0 }
 end
 
 local function short(n: number): string
 	return PriceTag.short(math.floor(n + 1e-6))
+end
+
+-- thousands written "3.3K", for a line too full to say every digit
+local function compact(n: number): string
+	n = math.floor(n + 1e-6)
+	if n >= 1000 and n < 1e4 then
+		return `{string.gsub(string.format("%.1f", math.floor(n / 100) / 10), "%.0$", "")}K`
+	end
+	return short(n)
+end
+
+-- past this many characters on the line, the count goes compact
+local LONG = 15
+
+-- the line is shared by how many characters each side has, once the coin has its room. A short
+-- worth takes only what it needs, and the count keeps the rest
+local function split(countChars: number, worthChars: number)
+	local free = bag.room - 4 - bag.icon_ - bag.gap
+	local most = math.ceil(worthChars * bag.char)
+	local said = math.min(most, math.floor(free * worthChars / (countChars + worthChars)))
+	local side = said + bag.icon_ + bag.gap
+	bag.count.Size = UDim2.fromOffset(bag.room - 4 - side, bag.count.Size.Y.Offset)
+	bag.row.Size = UDim2.fromOffset(side, bag.row.Size.Y.Offset)
+	bag.worth.Size = UDim2.new(0, said, 1, 0)
 end
 
 -- `heldVoxels` and `heldValue` are parts already the bag's but still flying to it
@@ -107,8 +136,18 @@ function BagMeter.draw(state: any, heldVoxels: number, heldValue: number)
 		bag.fillColor.Color = ColorSequence.new(face[2], face[1])
 	end
 	-- the last piece in can run past the bag's size; the counter stops at it
-	bag.count.Text = if state.endless then short(voxels) else `{short(math.min(voxels, state.capacity))}<font color="#C6BCF5">/{short(state.capacity)}</font>`
-	bag.worth.Text = short(math.max(0, state.bagValue - heldValue * (state.sellRate or 1)))
+	local held = math.min(voxels, state.capacity)
+	local worthSaid = short(math.max(0, state.bagValue - heldValue * (state.sellRate or 1)))
+	local write = short
+	local function length(): number
+		return if state.endless then #write(voxels) else #write(held) + 1 + #write(state.capacity)
+	end
+	if length() + #worthSaid > LONG then
+		write = compact
+	end
+	bag.count.Text = if state.endless then write(voxels) else `{write(held)}<font color="#C6BCF5">/{write(state.capacity)}</font>`
+	bag.worth.Text = worthSaid
+	split(length(), #worthSaid)
 	bag.fill.Visible = share > 0
 
 	bag.percent.Text = if full then "FULL!" elseif state.endless then "NO LIMIT" else `{math.floor(share * 100 + 1e-6)}%`

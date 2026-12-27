@@ -1,5 +1,5 @@
 -- Roblox image id of each picture in art/ui/out. 0 = not uploaded yet, and the screens draw
--- plain shapes instead. Use the Image id, not the Decal id (docs/reference/ui.md says how).
+-- plain shapes instead. docs/guides/uploading.md fills these in.
 return {
 	badge = 87917003319886,
 	badges = 114441646930635,
@@ -25,16 +25,19 @@ return {
 	marquee = 133053385854599,
 	marquee_a = 104631498762280,
 	marquee_b = 95191713673861,
+	news = 77690609747895,
 	notch = 71035073602900,
 	notice = 114811984268677,
 	rays = 138080344449359,
 	ribbon = 119305574393496,
 	seal = 109521646860189,
 	shelf = 92631413101606,
+	speech = 118142137162019,
 	stage = 119721454772955,
 	stripes = 74369559219222,
 	tag = 97217646615938,
 	ticket = 111419430416264,
+	topbar = 127665441854079,
 	tube = 107782190863390,
 	tube_core = 80845410911370,
 	wallet = 94441654205244,

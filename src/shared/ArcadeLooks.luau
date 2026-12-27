@@ -1,5 +1,6 @@
 --!strict
--- Pure: how every part of the Arcade looks at each of its five stages (shared/ArcadeStages). A look is two
+-- Pure: how every part of the Arcade looks at each of its five stages (shared/ArcadeStages), and in winter, which is
+-- the first stage's look while the season's switch is on (shared/Winter). A look is two
 -- things: how the parts that stand there are repainted (`paint`), and the pieces that are added (`pieces`).
 -- client/ArcadeShow puts it into a room; tools/arcade draws it.
 local Kit = require(script.Parent.ArcadePieces.Kit)
@@ -8,6 +9,8 @@ local Shell = require(script.Parent.ArcadePieces.Shell)
 local Fixtures = require(script.Parent.ArcadePieces.Fixtures)
 local Decor = require(script.Parent.ArcadePieces.Decor)
 local Table = require(script.Parent.ArcadePieces.Table)
+local Snow = require(script.Parent.ArcadePieces.Winter)
+local Winter = require(script.Parent.Winter)
 
 local Looks = {}
 
@@ -54,6 +57,20 @@ function Looks.areaOf(room: Instance, object: Instance): string?
 	return if top == object then nil else sort(top.Name, (object.Parent :: Instance).Name, object.Name)
 end
 
+-- Every part of a thing that stands in the room and is no area of its own, such as a toy machine; `still` are the
+-- solid ones that keep their place (a claw machine's roof is a model of its own, Top). `back` is the room's frame, inverted.
+function Looks.whole(thing: Instance?, back: CFrame): { Source }
+	local list: { Source } = {}
+	for _, part in if thing then thing:GetDescendants() else {} do
+		if part:IsA("BasePart") and part.Transparency < 0.98 then
+			local plain = (part.Parent == thing or (part.Parent :: Instance).Name == "Top") and part:IsA("Part") and part.Shape == Enum.PartType.Block
+			table.insert(list, { name = part.Name, at = back * part.CFrame, size = part.Size, color = part.Color, material = part.Material.Name,
+				still = plain and part.Transparency < 0.1 and part:GetAttribute("Anim") == nil })
+		end
+	end
+	return list
+end
+
 -- repainting ----------------------------------------------------------------------------------------------
 
 local PAINT = {} :: { [string]: { [number]: { [string]: any } } }
@@ -85,13 +102,13 @@ end
 
 -- What becomes of a part, as it was built, at a stage. `index` is its place among its area's parts of that name.
 function Looks.paint(area: string, stage: number, part: Source, index: number): Paint?
-	local look = if stage > 1 then named(area, stage, part, index) else nil
+	local look = if stage > 1 then named(area, stage, part, index) elseif Winter.enabled and Snow.Paint[area] then Snow.Paint[area][part.name] else nil
 	if look == nil then
 		return nil
 	elseif look == false then
 		return { hide = true }
 	end
-	local finish = Kit.Finish[look[2]]
+	local finish = Kit.Finish[look[2]] or {} -- "" keeps the material too
 	return { color = if look[1] == "" then nil elseif type(look[1]) == "string" then Kit.hex(look[1]) else look[1], material = finish[1], shine = finish[2] }
 end
 
@@ -109,10 +126,19 @@ end
 function Looks.pieces(area: string, stage: number, find: (name: string) -> { Source }, has: (id: string) -> boolean): { Piece }
 	local pen = Kit.pen(#area * 97 + stage * 1013)
 	if area == "decor" then
+		if not has("plants") then -- they come with the plants and rugs, but snow on the machines does not
+			if stage == 1 and Winter.enabled then
+				Snow.draw(pen, area, find, has)
+			end
+			return pen.out
+		end
 		Decor.decor(pen, stage, has)
 	elseif stage > 1 then
 		local draw = (Shell :: any)[area] or (Fixtures :: any)[area]
 		draw(pen, stage, find)
+	end
+	if stage == 1 and Winter.enabled then
+		Snow.draw(pen, area, find, has)
 	end
 	return pen.out
 end

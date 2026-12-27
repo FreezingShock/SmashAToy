@@ -35,7 +35,9 @@ function Ticket.body(parent: Frame, width: number, height: number, face: { Color
 	if Art.ready("notice") then
 		local art = Art.new("notice", { Size = UDim2.fromScale(1, 1), Parent = parent }, height / 64)
 		local rimColor = Theme.gradient(art, { face[2], face[1], face[1] })
-		local rim = math.floor(height * 0.14)
+		-- a little under the drawn border (0.133 of the height), so no seam shows between them. `height` must be
+		-- the size `parent` really is: built taller and shrunk, the game shows through above and below
+		local rim = math.floor(height * 0.11)
 		local fillColor = Ticket.fill(parent, face, { Position = UDim2.fromOffset(rim, rim), Size = UDim2.new(1, -rim * 2, 1, -rim * 2) })
 		recolor = function(new)
 			rimColor.Color = sequence(new[2], new[1], new[1])

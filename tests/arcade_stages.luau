@@ -6,6 +6,7 @@ local Mock = require("./mock")
 
 local check, load = Arcade.check, Arcade.load
 local Economy, Stages, Looks, Motion, Rules, Builds = load("Economy"), load("ArcadeStages"), load("ArcadeLooks"), load("ArcadeMotion"), load("Rules"), load("Builds")
+Mock.require(Arcade.shared:FindFirstChild("Winter")).enabled = false -- the plain Classic Arcade; tests/winter_arcade has the snowy one
 
 -- prices and bonuses ----------------------------------------------------------------------------------------
 check(#Economy.Arcade.cost == Stages.Top - 1, "a price for every step")
@@ -19,12 +20,12 @@ end
 local data = Rules.newData()
 check(Stages.of(data, "floor") == 1 and Stages.write(data) == "", "a new Arcade is Classic")
 check(Rules.harder(data) == 1 and Rules.salesLift(data) == 1 and Stages.bonus(data, "crew") == 0, "and gives nothing")
-local gear = Rules.gearCost(data, Economy, "claw", 0)
+local gear = Rules.gearCost(data, Economy, "core", 0)
 data.arcade = { floor = 3, smash = 5, bench = 5, collection = 2 }
 check(math.abs(Rules.salesLift(data) - 1.02) < 1e-9, "two steps of the floor are 2% on every sale")
 check(math.abs(Rules.harder(data) - 1.1) < 1e-9, "a Cosmic smash zone hits 10% harder")
-check(Rules.gearCost(data, Economy, "claw", 0) == math.ceil(gear * 0.9), "gear is cheaper at a Cosmic workbench")
-check(Rules.nextCost(data, Economy, "claw") == Rules.gearStep(data, Economy, "claw").cost(0), "the same price everywhere")
+check(Rules.gearCost(data, Economy, "core", 0) == math.ceil(gear * 0.9), "gear is cheaper at a Cosmic workbench")
+check(Rules.nextCost(data, Economy, "core") == Rules.gearStep(data, Economy, "core").cost(0), "the same price everywhere")
 check(math.abs(Rules.toyBonus(data, Economy, {}) - 0.02) < 1e-9, "and the collection's bonus")
 check(Stages.read(Stages.write(data)).smash == 5 and Stages.read("floor=9,nope=2,,x").floor == 5 and Stages.read("nope=2").nope == nil, "the room's attribute reads back")
 
@@ -90,10 +91,14 @@ saved.coins = 10
 game.toServer:FireServer("upgradeArcade", "floor")
 Mock.step(0.3)
 check(Stages.of(saved, "floor") == 1 and saved.coins == 10, "not without the coins")
+local offer = game.player:FindFirstChild("PlayerGui"):FindFirstChild("NoThanks", true) -- of the coins that would cover it (tests/deals)
+if offer then
+	offer.Activated:Fire()
+end
 for _, bad in { 7, "nope", {}, 0 / 0 } :: { any } do
 	game.toServer:FireServer("upgradeArcade", bad)
 end
-saved.coins = 1e6
+saved.coins = 1e8
 saved.built.shelves = nil
 game.toServer:FireServer("upgradeArcade", "collection")
 Mock.step(0.3)

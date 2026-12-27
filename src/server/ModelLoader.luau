@@ -7,6 +7,7 @@ local Catalog = require(ReplicatedStorage.Shared.Models.Catalog)
 local PartAnim = require(ReplicatedStorage.Shared.Models.PartAnim)
 local Fonts = require(ReplicatedStorage.Shared.Fonts)
 local Build = require(script.Parent.Build)
+local WinterMesh = require(script.Parent.WinterMesh)
 
 local ModelLoader = {}
 
@@ -112,9 +113,23 @@ local function fromParts(parts: { any }, at: CFrame): Model
 	return model
 end
 
+-- a winter prop as its mesh and the few parts that glow or move
+local function fromWinter(entry: Catalog.Entry, at: CFrame): Model?
+	local meshes, parts = WinterMesh.of(entry.id, entry.parts)
+	if not meshes or not parts then
+		return nil
+	end
+	local model = fromParts(parts, at)
+	for _, mesh in meshes do
+		mesh.CFrame = at * mesh.CFrame
+		mesh.Parent = model
+	end
+	return model
+end
+
 function ModelLoader.spawn(parent: Instance, id: string, at: CFrame): Model
 	local entry = assert(Catalog.get(id), `unknown model {id}`)
-	local model = fromAsset(entry, at) or fromParts(entry.parts, at)
+	local model = fromAsset(entry, at) or fromWinter(entry, at) or fromParts(entry.parts, at)
 	model.Name = id
 	model:SetAttribute("ModelId", id) -- lets the codex tell which machine a player is near
 	local claw = model:FindFirstChild("Claw")

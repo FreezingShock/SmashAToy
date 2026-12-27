@@ -1,16 +1,17 @@
--- Glints, sparkles and little lights for things worth looking at: deals, prices, the cart. Everything is
--- made of square blocks and runs on one clock, which stops when nothing shines.
+-- Glints, sparkles and little lights for things worth looking at: deals, prices, the cart. Glints
+-- and lights run on one clock, which stops when nothing shines; sparkles and motes are Particles.glitter.
 --
 --   local shine = Shine.group(holder)          -- ends when `holder` is destroyed
 --   shine.glint(picture, { every = 5 })        -- a bright band sweeps across it
 --   shine.sparkles(picture, { count = 3, color = C.gold })
---   shine.lit = false                          -- scrolled out of sight: costs nothing
+--   shine.light(false)                         -- scrolled out of sight: costs nothing
 --
 -- Nothing is made with "Reduce flashing" on or with reduced motion; "Particles" sets how many sparkles there are.
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 
 local Anim = require(script.Parent.Anim)
+local Particles = require(script.Parent.Particles)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -20,7 +21,8 @@ local Shine = {}
 
 type Step = (now: number) -> ()
 export type Group = {
-	lit: boolean,
+	lit: boolean, -- set with `light`
+	light: (on: boolean) -> (),
 	step: Step,
 	busy: () -> boolean, -- whether anything in it moves
 	again: () -> (), -- makes everything new, after a setting changed
@@ -56,10 +58,6 @@ function Shine.on(): boolean
 	return not Settings.on("calm") and not Anim.reduced()
 end
 
-local function many(count: number): number
-	return math.ceil(count * Settings.get("particles"))
-end
-
 -- crisp bands instead of a soft streak, so it matches the pixel frames
 local BANDS = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 1),
@@ -75,19 +73,12 @@ local BANDS = NumberSequence.new({
 })
 local SWEEP = 0.75 -- seconds for one glint
 
--- a four-pointed pixel star that is resized as a whole
-local function star(parent: Instance, color: Color3): Frame
-	local holder = Ui.clear({ Name = "Sparkle", AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 6, Parent = parent })
-	for _, size in { UDim2.fromScale(1, 0.24), UDim2.fromScale(0.24, 1), UDim2.fromScale(0.5, 0.5) } do
-		Ui.box({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = size, BackgroundColor3 = color, Parent = holder })
-	end
-	return holder
-end
-
 function Shine.group(owner: Instance): Group
 	local steps: { Step } = {}
 	local effects: { () -> () } = {} -- how to make each one, for when the settings change
 	local made: { Instance } = {}
+	local loops: { Particles.Handle } = {}
+	local lit = true
 	local group: Group
 	local function add(step: Step)
 		table.insert(steps, step)
@@ -105,7 +96,21 @@ function Shine.group(owner: Instance): Group
 			make()
 		end
 	end
+	local function loop(name: string, host: GuiObject, look: Particles.Options)
+		effect(function()
+			local handle = Particles.glitter(name, host, look)
+			handle.rate(if lit then 1 else 0)
+			table.insert(loops, handle)
+		end)
+	end
 	group = {
+		light = function(on)
+			lit = on
+			group.lit = on
+			for _, handle in loops do
+				handle.rate(if on then 1 else 0)
+			end
+		end,
 		lit = true,
 		step = function(now)
 			for _, step in steps do
@@ -122,6 +127,10 @@ function Shine.group(owner: Instance): Group
 				object:Destroy()
 			end
 			table.clear(made)
+			for _, handle in loops do
+				handle:stop()
+			end
+			table.clear(loops)
 			if Shine.on() then
 				for _, make in effects do
 					make()
@@ -148,46 +157,10 @@ function Shine.group(owner: Instance): Group
 			end)
 		end,
 		sparkles = function(host, look)
-			effect(function()
-				for i = 1, many(look.count) do
-					local mark = keep(star(host, if i % 3 == 0 then C.text else look.color or C.text))
-					local period = 1.7 + (i * 0.37) % 1.1
-					local offset, biggest = i * 0.71, look.size or 16
-					local turn = -1
-					add(function(now)
-						local time = (now + offset) / period
-						local round = math.floor(time)
-						local at = (time - round) * 2 -- shows half of the time
-						if round ~= turn then
-							turn = round
-							mark.Position = UDim2.fromScale(0.08 + math.random() * 0.84, 0.1 + math.random() * 0.8)
-						end
-						local showing = at < 1
-						if mark.Visible ~= showing then
-							mark.Visible = showing
-						end
-						if showing then
-							local size = math.max(4, math.floor(math.sin(at * math.pi) * biggest / 4 + 0.5) * 4)
-							mark.Size = UDim2.fromOffset(size, size)
-						end
-					end)
-				end
-			end)
+			loop("glints", host, { color = look.color or C.text, accent = C.text, amount = look.count / 7, scale = (look.size or 16) / 26, z = 6 })
 		end,
 		motes = function(host, look)
-			effect(function()
-				for i = 1, many(look.count) do
-					local size = (look.size or 6) - i % 2 * 2
-					local mote = keep(Ui.box({ Name = "Mote", Size = UDim2.fromOffset(size, size), BackgroundColor3 = if i % 3 == 0 then C.text else look.color,
-						ZIndex = 5, Parent = host }))
-					local lane, period, offset = (i * 0.381) % 1, 2.6 + (i * 0.53) % 1.6, i * 0.9
-					add(function(now)
-						local at = ((now + offset) / period) % 1
-						mote.Position = UDim2.fromScale(0.05 + lane * 0.9 + math.sin((at + lane) * 7) * 0.02, 1 - at)
-						mote.BackgroundTransparency = if at < 0.6 then 0.1 else math.floor((at - 0.6) * 10) / 4
-					end)
-				end
-			end)
+			loop("motes", host, { color = look.color, accent = C.text, amount = look.count / 20, scale = (look.size or 6) / 12, z = 5 })
 		end,
 		-- lights running round the edge of a card, like bulbs on a marquee
 		chase = function(host, width, height, look)
@@ -244,33 +217,11 @@ pcall(function()
 	end)
 end)
 
--- blocks thrown out of a point, once: something was bought or went into the cart
+-- something was bought or went into the cart: a burst of stars, `count` as big
 function Shine.burst(parent: GuiObject, at: UDim2, color: Color3, count: number)
-	if not Shine.on() then
-		return
+	if Shine.on() then
+		Particles.screen("stars", parent, at, { color = color, accent = C.gold, scale = 0.35 + count / 50, amount = 0.5 + count / 60 })
 	end
-	local layer = Ui.clear({ Name = "Burst", Size = UDim2.fromScale(1, 1), ZIndex = 40, Parent = parent })
-	local group = Shine.group(layer)
-	group.again = function()
-		layer:Destroy()
-	end
-	local started = os.clock()
-	local colors = { color, C.text, C.gold }
-	for i = 1, many(count) do
-		local size = 5 + i % 3 * 3
-		local bit = Ui.box({ Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), Position = at,
-			BackgroundColor3 = colors[i % 3 + 1], Parent = layer })
-		local angle, speed = i / count * math.pi * 2 + math.random() * 0.5, 150 + math.random() * 190
-		local vx, vy = math.cos(angle) * speed, math.sin(angle) * speed - 120
-		group.run(function(now)
-			local t = now - started
-			bit.Position = at + UDim2.fromOffset(vx * t, vy * t + 420 * t * t)
-			bit.BackgroundTransparency = math.clamp((t - 0.45) * 3, 0, 1)
-		end)
-	end
-	task.delay(0.85, function()
-		layer:Destroy()
-	end)
 end
 
 return Shine

@@ -16,10 +16,12 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local ClawGame = require(script.Parent.ClawGame)
 local CombatCam = require(script.Parent.CombatCam)
+local Controls = require(script.Parent.Controls)
 local CannonGame = require(script.Parent.CannonGame)
 local DropGame = require(script.Parent.DropGame)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
+local Lens = require(script.Parent.Lens)
 local Machine = require(script.Parent.Machine)
 local MorphShow = require(script.Parent.MorphShow)
 local Motion = require(script.Parent.Motion)
@@ -27,6 +29,7 @@ local Panorama = require(script.Parent.Panorama)
 local Pace = require(script.Parent.Pace)
 local Particles = require(script.Parent.Particles)
 local Prompts = require(script.Parent.Prompts)
+local Spectate = require(script.Parent.Spectate)
 
 local ClawUpgrade = {}
 
@@ -41,7 +44,7 @@ local KINDS: { [string]: { name: string, find: (string?) -> Model?, models: any,
 }
 
 type Show = { data: any, show: MorphShow.Show, plan: any, started: number, origin: CFrame, listener: RBXScriptConnection, tell: boolean? }
-type Watch = { show: Show, from: CFrame, fov: number, side: number, ending: number?, input: RBXScriptConnection }
+type Watch = { show: Show, from: CFrame, fov: number, side: number, ending: number?, input: RBXScriptConnection, hint: Controls.Hint }
 
 local shows: { [Instance]: Show } = {}
 local watch: Watch? = nil
@@ -71,7 +74,9 @@ local function endWatch()
 		return
 	end
 	watch = nil
+	w.hint.root:Destroy()
 	w.input:Disconnect()
+	w.lens.restore()
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = w.fov
 	camera.CameraType = Enum.CameraType.Custom
@@ -118,11 +123,16 @@ local function beginWatch(show: Show, machine: Instance)
 	setFrozen(true)
 	Hud.setBusy(true)
 	Prompts.setHidden("clawUpgrade", true)
+	local page, compact = Hud.stage()
+	local hint = Controls.hint(page, { compact = compact })
+	hint.set({ { "action", "skip" } })
 	watch = {
+		hint = hint,
 		show = show,
 		from = camera.CFrame,
 		fov = camera.FieldOfView,
 		side = clearSide(show, machine),
+		lens = Lens.new({ machine }),
 		input = UserInputService.InputBegan:Connect(function(input)
 			local kind = input.UserInputType
 			local w = watch
@@ -159,6 +169,12 @@ local function stepWatch(now: number)
 	end
 	camera.CFrame = w.from:Lerp(shot, f)
 	camera.FieldOfView = w.fov + (Morph.Fov - w.fov) * f
+	-- on the way out from and back to the player's own view, the room is left as it is
+	if f > 0.6 and not w.ending then
+		w.lens.look(camera.CFrame)
+	else
+		w.lens.restore()
+	end
 end
 
 -- the show ------------------------------------------------------------------------------------------
@@ -224,7 +240,9 @@ function ClawUpgrade.start(data: any)
 		ended = function()
 			shows[machine] = nil
 			listener:Disconnect()
-			if mine then
+			if not mine then
+				Spectate.morphing(data.room, data.machine or "claw", false)
+			else
 				owner.showToys(true)
 				if data.newRarity then
 					-- the screen is busy until the camera is back: then it is the camera that shows it
@@ -239,7 +257,9 @@ function ClawUpgrade.start(data: any)
 		end,
 	})
 	shows[machine] = entry
-	if mine then
+	if not mine then
+		Spectate.morphing(data.room, data.machine or "claw", true)
+	else
 		owner.showToys(false)
 		if data.newRarity and not Panorama.active() and not watch then
 			beginWatch(entry, machine)

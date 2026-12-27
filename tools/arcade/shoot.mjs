@@ -10,7 +10,7 @@ const { chromium } = need('playwright');
 const [from, out, list] = process.argv.slice(2), W = +(process.env.W || 1280), H = +(process.env.H || 720), D = +(process.env.D || 1);
 fs.mkdirSync(out, { recursive: true });
 const js = await build({ stdin: { contents: "import { createView, SPOTS } from './view.js'; Object.assign(window, { createView, SPOTS })", resolveDir: here }, bundle: true, write: false, nodePaths: [path.resolve(mods)] });
-const data = JSON.parse(fs.readFileSync(`${from}/arcade.json`, 'utf8')), pictures = {};
+const data = JSON.parse(fs.readFileSync(`${from}/arcade.json`, 'utf8'), (_, v) => (v && typeof v === 'object' && !Object.keys(v).length ? [] : v)), pictures = {}; // an empty Luau table is written as {}
 for (const { picture } of data.signs) { const f = `${from}/signs/${picture}.png`; if (fs.existsSync(f)) pictures[picture] = 'data:image/png;base64,' + fs.readFileSync(f, 'base64'); }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), page = await browser.newPage({ viewport: { width: W, height: H } });
 page.on('pageerror', (e) => console.error(e.message)); page.on('console', (m) => m.type() === 'error' && console.error(m.text().slice(0, 600)));

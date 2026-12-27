@@ -3,18 +3,25 @@
 -- What it says is decided in shared/Goals; everything here is updated in place, never rebuilt, so
 -- a press is not lost when the coins change.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Badges = require(Shared:WaitForChild("Badges"))
+local Builds = require(Shared:WaitForChild("Builds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
+local Road = require(Shared:WaitForChild("Road"))
 
+local Device = require(script.Parent.Device)
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
+local KeyCap = require(script.Parent.KeyCap)
+local RoadBar = require(script.Parent.RoadBar)
+local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 local Ticket = require(script.Parent.Ticket)
 local Tips = require(script.Parent.Tips)
@@ -34,6 +41,7 @@ export type Actions = {
 	home: () -> (), -- back to the player's room
 	open: (window: string, focus: { tab: string, item: string }?) -> (),
 	play: () -> (), -- a turn on the claw, standing at it
+	opened: ((on: boolean) -> ())?, -- the drawer has opened or shut
 }
 
 export type Quest = {
@@ -41,12 +49,21 @@ export type Quest = {
 	draw: (state: any, away: boolean?, cart: boolean?) -> (), -- as in Goals.now
 	near: (distance: number?) -> (), -- studs to the target, every frame
 	setVisible: (on: boolean) -> (),
+	aside: (on: boolean) -> (), -- the road tucks away for a phone's open chat; the saved choice stays
 	close: () -> (),
+	drawerTop: () -> number?, -- where the open drawer begins, down from the top of the screen
+	roadTop: () -> number?, -- the same for the road, while it shows
 }
 
 local function plain(label: TextLabel)
 	Theme.outline(label, nil, 0.14)
 	return label
+end
+
+-- one line, shrunk to its box if need be: a name never breaks in two
+local function oneLine(label: TextLabel, size: number)
+	label.TextWrapped, label.TextScaled, label.TextSize = false, true, size
+	Ui.make("UITextSizeConstraint", { MaxTextSize = size, Parent = label })
 end
 
 local function setIcon(holder: Frame, name: string)
@@ -130,56 +147,112 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local alert = Ui.badge(seal, if compact then 14 else 18, UDim2.fromScale(0.14, 0.82)) -- low, clear of the strip and the words
 
 	-- the strip on top of the card, in the same frame and color so the two read as one piece: the four
-	-- steps of the loop, each in its own equal slot, then what to save for. Nothing in it touches the rim
-	-- or a neighbor (Nate): the step to do now is told by its color, not by its size
-	local rise = layout.hint.saving -- how far the strip stands above the card
-	local stripHeight = rise + 2
+	-- steps of the loop, each in an equal slot with its picture and name in the middle. The step to do now
+	-- is told by its color. The road takes the strip's place while it is shown
+	local bare, rise = layout.hint.strip, layout.hint.saving -- how far the strip and the road stand above the card
 	local strip = Ui.clear({ Name = "Strip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, medal / 2, 0, 2),
-		Size = UDim2.fromOffset(ticketWidth, stripHeight), Parent = root })
-	local _, recolorStrip = Ticket.body(Ui.clear({ Size = UDim2.fromScale(1, 1), Parent = strip }), ticketWidth, stripHeight, Theme.Faces.cyan)
-	local slot = rise - (if compact then 8 else 10)
-	local slotGap = if compact then 4 else 5
-	local inset = math.floor(stripHeight * 0.14) + 4 -- past the drawn rim
+		Size = UDim2.fromOffset(ticketWidth, bare + 2), Parent = root })
+	local _, recolorStrip = Ticket.body(Ui.clear({ Size = UDim2.fromScale(1, 1), Parent = strip }), ticketWidth, bare + 2, Theme.Faces.cyan)
+	local slot = bare - (if compact then 8 else 10)
+	local slotGap = if compact then 4 else 6
+	local inset = math.floor(bare * 0.14) + 4 -- past the drawn rim
+	local pipMiddle = math.floor(bare / 2) + 1
+	local pipWidth = math.floor((ticketWidth - inset * 2 - slotGap * (#Goals.Steps - 1)) / #Goals.Steps)
 	local function pipX(place: number): number
-		return inset + (place - 1) * (slot + slotGap) + slot / 2
+		return inset + (place - 1) * (pipWidth + slotGap) + pipWidth / 2
 	end
 	local pips: { { frame: Frame, face: ({ Color3 }) -> (), icon: Frame, tick: Frame } } = {}
 	for i, step in Goals.Steps do
 		local pip, face = plaque({ Name = `Pip{i}`, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(pipX(i), stripHeight / 2), Size = UDim2.fromOffset(slot, slot), ZIndex = 4, Parent = strip }, 0)
-		local icon = iconHolder(pip, slot - 6, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+			Position = UDim2.fromOffset(pipX(i), pipMiddle), Size = UDim2.fromOffset(pipWidth, slot), ZIndex = 4, Parent = strip }, 0)
+		local icon = iconHolder(pip, slot - 2, UDim2.new(0, 3, 0.5, 0), Vector2.new(0, 0.5))
 		setIcon(icon, step.icon)
 		icon.ZIndex = 5
 		-- a finished step shows a check in place of its picture
-		local tick = iconHolder(pip, slot - 8, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+		local tick = iconHolder(pip, slot - 4, UDim2.new(0, 4, 0.5, 0), Vector2.new(0, 0.5))
 		setIcon(tick, "check")
 		tick.ZIndex = 6
+		oneLine(Ui.text({ Name = "StepName", Position = UDim2.fromOffset(slot, 0), Size = UDim2.new(1, -slot - 3, 1, 0),
+			FontFace = Theme.Fonts.button, TextColor3 = C.ink, Text = step.name, ZIndex = 5, Parent = pip }),
+			if compact then 14 else 18)
 		Tooltip.attach(pip, function()
 			return Tips.step(i)
 		end, { side = "top" })
 		pips[i] = { frame = pip, face = face, icon = icon, tick = tick }
 	end
 
-	local savingHeight = slot
-	local savingLeft = inset + #Goals.Steps * (slot + slotGap) + 3
-	local savingWidth = ticketWidth - savingLeft - inset
-	local saving, savingBody = Anim.tile({ Name = "Saving", Position = UDim2.fromOffset(savingLeft, (stripHeight - savingHeight) / 2),
-		Size = UDim2.fromOffset(savingWidth, savingHeight), Visible = false, ZIndex = 4, Parent = strip }, { hover = 1.02, press = 0.97 })
-	savingBody.BackgroundColor3 = C.window
-	local savingSize = if compact then 11 else 14
-	local savingIcon = iconHolder(savingBody, savingHeight - 2, UDim2.fromOffset(3, 1))
-	local nameWidth = math.floor(savingWidth * 0.56)
-	local savingName = plain(Ui.text({ Name = "SavingName", Position = UDim2.fromOffset(savingHeight + 4, 0),
-		Size = UDim2.fromOffset(nameWidth, savingHeight), FontFace = Theme.Fonts.button, TextSize = savingSize,
-		TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
-		TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = savingBody }))
-	local barLeft = savingHeight + nameWidth + 10
-	local savingTrack = Ui.clear({ Position = UDim2.fromOffset(barLeft, 4),
-		Size = UDim2.fromOffset(savingWidth - barLeft - 4, savingHeight - 8), ZIndex = 3, Parent = savingBody })
-	local _, setSavingBar = Ui.bar(savingTrack, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
-	local savingPrice = plain(Ui.text({ Name = "SavingPrice", Position = UDim2.fromOffset(barLeft, 0),
-		Size = UDim2.fromOffset(savingWidth - barLeft - 4, savingHeight), FontFace = Theme.Fonts.value,
-		TextSize = savingSize, TextColor3 = C.cream, ZIndex = 5, Parent = savingBody }))
+	-- the road: a panel of its own over the card, wider than it, with what is next in big letters over
+	-- the bar (RoadBar). A press opens the whole road
+	local roadWidth, roadHeight = layout.hint.road, rise - 2
+	local panelPad = if compact then 5 else 7
+	local headHeight = if compact then 20 else 28
+	local panel = Ui.box({ Name = "RoadPanel", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -2),
+		Size = UDim2.fromOffset(roadWidth, roadHeight), BackgroundColor3 = C.window, Active = true, Visible = false, Parent = root }, 9)
+	Ui.rim(panel, C.gold)
+	Theme.glow(panel, C.gold, 16, 0.6)
+	local nextPlate, nextBody = Anim.tile({ Name = "UpNext", Position = UDim2.fromOffset(panelPad, panelPad - 2),
+		Size = UDim2.fromOffset(roadWidth - panelPad * 2, headHeight), ZIndex = 4, Parent = panel }, { hover = 1.02, press = 0.97 })
+	nextBody.BackgroundColor3 = C.text
+	Theme.gradient(nextBody, { C.card, C.well })
+	local nextSize = if compact then 16 else 21
+	local priceWidth = if compact then 78 else 104
+	local nextWords = Ui.text({ Name = "NextWords", Position = UDim2.fromOffset(priceWidth, 0),
+		Size = UDim2.new(1, -priceWidth * 2, 1, 0), FontFace = Theme.Fonts.button, TextSize = nextSize,
+		TextColor3 = C.cream, TextScaled = true, ZIndex = 3, Parent = nextBody })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = nextSize, Parent = nextWords })
+	local priceRow, setNextPrice = Amount.new(nextBody, { size = nextSize, outline = 0.14, align = Enum.HorizontalAlignment.Right,
+		props = { Name = "NextPrice", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0),
+			Size = UDim2.new(0, priceWidth - 8, 1, 0), ZIndex = 5 } })
+	local barTopRoad = panelPad + headHeight + (if compact then 1 else 4)
+	local road = RoadBar.new(panel, UDim2.fromOffset(panelPad, barTopRoad), roadWidth - panelPad * 2, roadHeight - barTopRoad - panelPad)
+	local overRoad = Ui.make("TextButton", { Name = "RoadButton", Text = "", BackgroundTransparency = 1, ZIndex = 9,
+		Position = UDim2.fromOffset(0, barTopRoad - 3), Size = UDim2.new(1, 0, 1, -barTopRoad + 3), Parent = panel })
+
+	-- beside the card: shows and hides the road, and the choice is saved
+	local side = layout.hint.toggle
+	local toggle = Ui.button({ parent = root, face = "violet", text = "", size = UDim2.fromOffset(side, side),
+		anchor = Vector2.new(0, 1), position = UDim2.new(1, if compact then 5 else 8, 1, 0) }, function()
+		Settings.set("road", if Settings.on("road") then 0 else 1)
+	end)
+	toggle.root.Name, toggle.root.Visible = "RoadToggle", false
+	local star = iconHolder(toggle.body, math.floor(side * 0.56), UDim2.new(0.5, 0, 0, 2), Vector2.new(0.5, 0))
+	setIcon(star, "star")
+	local word = plain(Ui.text({ Name = "Word", Position = UDim2.new(0, 0, 0.56, 0), Size = UDim2.new(1, 0, 0.32, 0), FontFace = Theme.Fonts.button,
+		TextSize = if compact then 13 else 17, Text = "ROAD", ZIndex = 5, Parent = toggle.body }))
+	word.TextColor3 = C.cream
+
+	-- declared before the key that reads them: below it they were empty globals there, and V did nothing
+	local onRoad = false -- the road arrives with the first upgrade
+	local roadUp: boolean? = nil -- nil until first drawn, which does not animate
+	local tucked = false -- a phone's chat is open over that side
+
+	-- its key (V, or R3 on a gamepad), shown while keys or a gamepad are what is in use
+	local cap = KeyCap.new({ parent = toggle.root, text = "V", size = 34, anchor = Vector2.new(0.5, 0.5),
+		position = UDim2.new(1, -2, 0, 2), zIndex = 8 })
+	local function dressKey()
+		local now = Device.current()
+		cap.root.Visible = now ~= "touch"
+		if now ~= "touch" then
+			cap.set(if now == "pad" then "R3" else "V", now :: any)
+		end
+	end
+	Device.watch(cap.root, dressKey)
+	local function key(input: InputObject)
+		if input.KeyCode ~= Enum.KeyCode.V and input.KeyCode ~= Enum.KeyCode.ButtonR3 then
+			return
+		end
+		local hud = root.Parent
+		if not UserInputService:GetFocusedTextBox() and onRoad and not tucked and root.Visible and hud and (hud :: GuiObject).Visible then
+			cap.tap()
+			Settings.set("road", if Settings.on("road") then 0 else 1)
+		end
+	end
+	local links = { UserInputService.InputBegan:Connect(key) }
+	root.Destroying:Connect(function()
+		for _, link in links do
+			link:Disconnect()
+		end
+	end)
 
 	-- the drawer: the whole loop and what to save for -------------------------------
 	local drawerHeight = if compact then 112 else 160
@@ -193,10 +266,12 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		-- the same stamped plates and faces as the ticket's steps
 		local tile, face = plaque({ Name = `Step{i}`, Position = UDim2.fromOffset(8 + (i - 1) * (tileWidth + 6), 8),
 			Size = UDim2.fromOffset(tileWidth, tileHeight), Parent = drawer })
-		local size = tileHeight - (if compact then 8 else 14)
-		setIcon(iconHolder(tile, size, UDim2.new(0, 6, 0.5, 0), Vector2.new(0, 0.5)), step.icon)
-		plain(Ui.text({ Position = UDim2.fromOffset(size + 10, 0), Size = UDim2.new(1, -size - 14, 1, 0),
-			FontFace = Theme.Fonts.button, TextSize = if compact then 15 else 23, Text = step.name, Parent = tile }))
+		-- picture over name: beside it, the longest names broke in two
+		local size, wordHeight = if compact then 19 else 30, if compact then 13 else 20
+		setIcon(iconHolder(tile, size, UDim2.new(0.5, 0, 0, if compact then 1 else 2), Vector2.new(0.5, 0)), step.icon)
+		oneLine(plain(Ui.text({ Name = "StepName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -1),
+			Size = UDim2.new(1, -6, 0, wordHeight), FontFace = Theme.Fonts.button, Text = step.name, Parent = tile })),
+			if compact then 13 else 19)
 		local tick = iconHolder(tile, if compact then 16 else 22, UDim2.fromScale(0.96, 0.08), Vector2.new(0.5, 0.5))
 		setIcon(tick, "check")
 		Tooltip.attach(tile, function()
@@ -221,12 +296,14 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		Size = UDim2.fromOffset(unlockWidth, rowHeight / 2), FontFace = Theme.Fonts.name, TextSize = if compact then 13 else 18,
 		TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd, Parent = row }))
+	local priceWide = if compact then 124 else 164 -- "999,999 / 999,999" and its coin
 	local unlockTrack = Ui.clear({ Position = UDim2.fromOffset(rowHeight + 8, rowHeight / 2 + 4),
-		Size = UDim2.fromOffset(unlockWidth - 100, if compact then 10 else 16), Parent = row })
+		Size = UDim2.fromOffset(unlockWidth - priceWide - 8, if compact then 10 else 16), Parent = row })
 	local _, setUnlockBar = Ui.bar(unlockTrack, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
 	local _, setUnlockPrice, unlockPrice = Amount.new(row, { size = if compact then 13 else 18, outline = 0.14,
-		props = { Name = "Price", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(94, 20),
-			Position = UDim2.fromOffset(rowHeight + unlockWidth - 84, rowHeight / 2 + (if compact then 9 else 12)) } })
+		align = Enum.HorizontalAlignment.Right,
+		props = { Name = "Price", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(priceWide, 20),
+			Position = UDim2.fromOffset(rowHeight + 8 + unlockWidth, rowHeight / 2 + (if compact then 9 else 12)) } })
 	unlockPrice.Name = "UnlockPrice"
 
 	local unlock: Goals.Unlock? = nil
@@ -237,16 +314,49 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local open = false
 	local mode = ""
 
+	local function placeRoad()
+		local up = onRoad and Settings.on("road") and not tucked
+		toggle.root.Visible = onRoad and not tucked
+		strip.Visible = not open and not up -- the drawer says it in full
+		panel.Visible = panel.Visible and not open
+		if open then
+			return
+		elseif up and roadUp == false then
+			Anim.show(panel, { rise = 30, from = 0.7, seconds = 0.3 })
+			Anim.slide(toggle.body, Vector2.new(0, 6))
+		elseif up then
+			panel.Visible = true
+		elseif roadUp then
+			Anim.hide(panel)
+			Anim.slide(strip, Vector2.new(0, 10))
+		end
+		roadUp = up
+	end
+
+	-- where a "DONE!" stamp stands: over the strip or the road, and over the drawer while that is open
+	local function stampAt(): UDim2
+		local over = if open then drawerHeight + 16 elseif roadUp then rise else bare
+		return UDim2.new(0, medal / 2 + 20, 0, -over - 4)
+	end
+
 	local function setOpen(on: boolean)
 		if open == on then
 			return
 		end
 		open = on
-		strip.Visible = not on -- the drawer says it in full
 		if on then
 			drawer.Visible = true
 		else
 			Anim.hide(drawer)
+		end
+		placeRoad()
+		if actions.opened then
+			actions.opened(on)
+		end
+		for _, child in root:GetChildren() do
+			if child.Name == "Done" then -- two can be up at once
+				(child :: any).Position = stampAt()
+			end
 		end
 	end
 
@@ -263,9 +373,11 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	end)
 	unlockButton.root.Name = "UnlockButton"
 
-	saving.Activated:Connect(function()
-		setOpen(true)
-	end)
+	local function openRoad()
+		actions.open("progress")
+	end
+	nextPlate.Activated:Connect(openRoad)
+	overRoad.Activated:Connect(openRoad)
 
 	-- what the card's one button does right now
 	local button = Ui.button({ parent = body, face = "lime", size = UDim2.fromOffset(buttonWidth, buttonHeight),
@@ -309,7 +421,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	end
 
 	local function celebrate(done: string)
-		local stamp, face = plaque({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, medal / 2 + 20, 0, -layout.hint.saving - 4),
+		local stamp, face = plaque({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = stampAt(),
 			Size = UDim2.fromOffset(if compact then 96 else 130, if compact then 24 else 32), ZIndex = 6, Parent = root })
 		face(Theme.Faces.lime)
 		plain(Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 18,
@@ -341,7 +453,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		local moved = shownStep ~= new.step
 		if moved then
 			-- only the loop going round in order counts as finishing a step
-			local finished = shownStep and new.step == shownStep % #Goals.Steps + 1
+			-- (selling with nothing to upgrade yet goes straight back to winning)
+			local finished = shownStep and (new.step == shownStep % #Goals.Steps + 1 or (shownStep == 3 and new.step == 1))
 			if finished then
 				celebrate(Goals.Steps[shownStep :: number].name)
 				Anim.slide(body, Vector2.new(0, 10))
@@ -360,7 +473,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			setBar(new.progress)
 		end
 		local said = new.count or ""
-		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") then "coins" elseif string.match(said, "^BAG %d") then "bag"
+		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") or string.match(said, "TO UPGRADE$") then "coins" elseif string.match(said, "^BAG %d") then "bag"
 			elseif string.match(said, "TICKETS?$") then "ticket" else "")
 		-- with neither a bar nor a count, the words take the middle of the space
 		local alone = new.progress == nil and said == ""
@@ -370,7 +483,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		for i, pip in pips do
 			local place = table.find(order, i) :: number
 			local kind = if i == new.step then "now" elseif place < rank then "done" else "later"
-			pip.frame.Position = UDim2.fromOffset(pipX(place), stripHeight / 2)
+			pip.frame.Position = UDim2.fromOffset(pipX(place), pipMiddle)
 			pip.face(Theme.Faces[if kind == "later" then "grey" else PIP_FACES[kind]])
 			pip.icon.Visible = kind ~= "done"
 			pip.tick.Visible = kind == "done"
@@ -399,17 +512,23 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			unlockButton.label.Text = if not unlock.focus then "SHOW ME" elseif unlock.ready then "BUY IT" else "LOOK"
 			unlockButton.setFace(if unlock.ready then "lime" else "grey")
 		end
-		local goingFor = Goals.saving(s, new)
-		saving:SetAttribute("Wanted", goingFor ~= nil)
-		saving.Visible = goingFor ~= nil
-		if goingFor then
-			setIcon(savingIcon, goingFor.icon)
-			savingName.Text = goingFor.name
-			setSavingBar(goingFor.progress, if goingFor.ready then "lime" else "yellow")
-			savingPrice.Text = if goingFor.ready then "READY!" else `{Ui.number(s.coins)} / {Ui.number(goingFor.cost)}`
+		-- the road arrives with the first upgrade, so the four steps stay up until the loop has gone round once
+		onRoad = not Goals.unplayed(s) and Builds.has(s, "claw") and Goals.upgraded(s)
+		road.root.Visible, nextPlate.Visible = onRoad, onRoad
+		toggle.setFace(if Settings.on("road") then "yellow" else "violet")
+		placeRoad()
+		if onRoad then
+			local at = Road.of(s)
+			road.draw(at)
+			nextWords.Text = at.next
+			nextWords.TextColor3 = if at.ready then C.green else C.cream
+			priceRow.Visible = at.coins ~= nil
+			if at.coins then
+				setNextPrice(Road.short(at.coins), "coins")
+			end
 		end
-		-- the strip's READY! says it already: the "!" is only for when the strip is not naming it
-		alert(if unlock and unlock.ready and not Goals.unplayed(s) and not goingFor then "!" else nil)
+		-- the "!" is for what can be bought that the strip does not name: the machine's own step it does
+		alert(if unlock and unlock.ready and not Goals.unplayed(s) and (new.target == "clawUp" or unlock.focus or not onRoad) then "!" else nil)
 		paintButton()
 	end
 
@@ -430,8 +549,22 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 				setOpen(false)
 			end
 		end,
+		aside = function(on: boolean)
+			if tucked ~= on then
+				tucked = on
+				placeRoad()
+			end
+		end,
 		close = function()
 			setOpen(false)
+		end,
+		drawerTop = function(): number?
+			local hint = layout.hint
+			return if open then layout.screen.h - hint.bottom - hint.height - 16 - drawerHeight else nil
+		end,
+		roadTop = function(): number?
+			local hint = layout.hint
+			return if roadUp and not open then layout.screen.h - hint.bottom - hint.height - rise else nil
 		end,
 	}
 end
@@ -445,9 +578,16 @@ function Quest.spot(): (number?, number, number)
 		return nil, 0, 0
 	end
 	local at = root.AbsolutePosition - gui.AbsolutePosition
-	local tab = root:FindFirstChild("Strip")
-	local extra = if tab and tab:IsA("GuiObject") and tab.Visible then tab.AbsoluteSize.Y * 0.85 else 0
-	return at.X, at.X + root.AbsoluteSize.X, at.Y - extra
+	local left, right, top = at.X, at.X + root.AbsoluteSize.X, at.Y
+	for _, name in { "Strip", "RoadPanel", "RoadToggle" } do
+		local part = root:FindFirstChild(name)
+		if part and part:IsA("GuiObject") and part.Visible then
+			local from = part.AbsolutePosition - gui.AbsolutePosition
+			left, right = math.min(left, from.X), math.max(right, from.X + part.AbsoluteSize.X)
+			top = math.min(top, from.Y)
+		end
+	end
+	return left, right, top
 end
 
 return Quest

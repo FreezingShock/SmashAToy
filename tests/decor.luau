@@ -8,6 +8,7 @@ local function load(name: string): any
 	return Mock.require(shared:FindFirstChild(name))
 end
 local Layout, DecorLayout, Rooms = load("MapLayout"), load("DecorLayout"), load("Rooms")
+local Winter = load("Winter")
 local Catalog = Mock.require(shared.Models:FindFirstChild("Catalog"))
 
 local checks, failures = 0, {}
@@ -70,7 +71,8 @@ local function apart(all: { Box }, where: string)
 end
 
 -- the hall -------------------------------------------------------------------
-do
+for _, season in { "plain", "winter" } do
+	Winter.enabled = season == "winter"
 	local all: { Box } = {}
 	local places = DecorLayout.hall()
 	-- the entrance sign and the leaderboard are read from the middle of the hall
@@ -86,9 +88,9 @@ do
 		table.move(list, 1, #list, #all + 1, all)
 	end
 	-- the benches of MapLayout.hallItems are stood by server/Decor too
-	for _, spec in Layout.hallItems do
+	for _, spec in DecorLayout.hallItems() do
 		if spec.kind == "bench" then
-			local list = boxes({ id = "bench_arcade_gold", x = spec.x, y = 0, z = spec.z, yaw = spec.yaw }, CF.identity, #places + 1)
+			local list = boxes({ id = if Winter.enabled then "winter_bench_red" else "bench_arcade_gold", x = spec.x, y = 0, z = spec.z, yaw = spec.yaw }, CF.identity, #places + 1)
 			table.move(list, 1, #list, #all + 1, all)
 		end
 	end
@@ -96,8 +98,8 @@ do
 	local loop = Layout.beltLoop
 	local r = loop.width / 2 + 0.5
 	local spawn = 9 -- shared/SpawnPad.Radius
-	-- people who stand in the hall, and the parts cart (server/Npcs)
-	local people = { { -23.5, -14.5, 13.5, 22.5 }, { -14, -10, 10, 14 }, { 170, 174, 7, 11 }, { -166, -162, 1, 5 } }
+	-- people who stand in the hall, and the parts cart with its sell area (server/Npcs)
+	local people = { { -23.5, -14.5, 13.5, 22.5 }, { -18.9, -10.7, 9.1, 17.3 }, { -22.5, -18.5, 7, 11 }, { 170, 174, 7, 11 }, { -166, -162, 1, 5 } }
 	for _, b in all do
 		local where = `({math.round((b.x0 + b.x1) / 2)}, {math.round((b.z0 + b.z1) / 2)})`
 		check(b.x0 >= -212.5 and b.x1 <= 212.5 and b.z0 >= -52 and b.z1 <= 52, `{b.id} {where} stays inside the hall`)
@@ -113,7 +115,8 @@ do
 			for _, x in { loop.x0, loop.x1 } do
 				check(not over(b, x - r, x + r, loop.z0 - r, loop.z1 + r), `{b.id} {where} is off the belt's ends`)
 			end
-			check(not over(b, -spawn, spawn, -spawn, spawn), `{b.id} {where} is off the spawn pad`)
+			local dx, dz = math.max(b.x0, -b.x1, 0), math.max(b.z0, -b.z1, 0) -- the pad is round
+			check(dx * dx + dz * dz > spawn * spawn, `{b.id} {where} is off the spawn pad`)
 			for _, person in people do
 				check(not over(b, person[1], person[2], person[3], person[4]), `{b.id} {where} leaves room for the cast`)
 			end
@@ -124,12 +127,12 @@ do
 		end
 		for _, room in Layout.rooms do
 			local pedestal = Layout.statuePedestals
-			local x0, x1, z0, z1 = footprint({ x = room.x, z = math.sign(room.z) * pedestal.z, w = pedestal.size, d = pedestal.size })
+			local x0, x1, z0, z1 = footprint({ x = room.x, z = math.sign(room.z) * pedestal.z, w = if room.x == 0 then pedestal.wide else pedestal.size, d = pedestal.size })
 			if not flat then
 				check(not over(b, x0, x1, z0, z1), `{b.id} {where} is clear of the pedestal at x {room.x}`)
 			end
 		end
-		for _, spec in Layout.hallItems do
+		for _, spec in DecorLayout.hallItems() do
 			if spec.kind == "shop" or spec.kind == "display" or spec.kind == "statue" then
 				local x0, x1, z0, z1 = footprint(spec)
 				if not flat and b.y0 < spec.h then
@@ -138,7 +141,7 @@ do
 			end
 		end
 		if b.solid and not flat and b.y0 < 6 then
-			for _, shop in Layout.hallItems do
+			for _, shop in DecorLayout.hallItems() do
 				if shop.kind == "shop" then
 					for t = 0.1, 0.9, 0.02 do
 						check(not over(b, shop.x * t - 1, shop.x * t + 1, shop.z * t - 1, shop.z * t + 1), `{b.id} {where} leaves the walk from spawn to {shop.id}`)
@@ -150,8 +153,9 @@ do
 	apart(all, "hall")
 	-- a budget a phone can carry
 	check(parts < 7000, `the hall's props are {parts} parts, over the budget`)
-	print(`hall: {#places} props, {parts} parts`)
+	print(`{season} hall: {#places} props, {parts} parts`)
 end
+Winter.enabled = false
 
 -- the rooms ------------------------------------------------------------------
 for level = 0, Rooms.MAX do

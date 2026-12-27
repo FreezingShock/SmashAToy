@@ -1,17 +1,11 @@
 import math,random,json,pathlib,re,statistics as st
 # --- economy under test ---
 import sys
-TOYS=[
- dict(tier=1,value=120,hp=75,chunks=25,play=10),
- dict(tier=2,value=420,hp=190,chunks=37,play=25),
- dict(tier=3,value=1100,hp=600,chunks=53,play=65),
- dict(tier=4,value=3100,hp=1800,chunks=80,play=170),
- dict(tier=5,value=8400,hp=5400,chunks=106,play=450),
- dict(tier=6,value=22000,hp=16000,chunks=137,play=1150),
- dict(tier=7,value=60000,hp=48000,chunks=175,play=2900),
-]
 # upgrade prices and weapon damage are read from the game, so there is no second copy to keep
 LUAU=(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Economy.luau').read_text()
+TOYS=[dict(tier=i+1,value=float(v),hp=float(h),chunks=int(x)//8,play=float(f),unlock=float(u),stages=[float(c) for c in st_.split(',')])
+  for i,(v,h,x,u,st_,f) in enumerate(re.findall(r'\{ value = (\d+), health = (\d+), voxels = (\d+), rarity = "\w+", unlockCost = (\d+), stageCost = \{ ([\d, ]+) \}, playCost = (\d+) \}',LUAU))]
+assert len(TOYS)==7,'Economy.ToyTiers changed shape'
 INCOME=[float(x) for x in re.search(r'Economy\.Income = \{(.*?)\}',LUAU).group(1).split(',')]
 def price(tier,minutes):
   coins=INCOME[tier-1]*minutes; step=max(5,10**(math.floor(math.log10(coins))-1))
@@ -22,7 +16,7 @@ def prices(name):
 def start(name): return int(re.search(r'Economy\.Start = \{.*?\b%s = (?:\{ \w+ = )?(\d+)'%name,LUAU,re.S).group(1))
 def values(name): return [float(x) for x in re.search(r'\b%s = \{([^}]*)\}'%name,LUAU).group(1).split(',')]
 def one(name): return float(re.search(r'\b%s = ([\d.]+)'%name,LUAU).group(1))
-UP={k:prices(k) for k in ('claw','bag','buyer','magnet','core','frenzy')}
+UP={k:prices(k) for k in ('bag','buyer','magnet','core','frenzy')}
 WEAPON,DAMAGE=prices(r'Economy\.Weapon'),values('damage')
 CATCH,BIG,RECHARGE=one('catchUp'),one('bigHit'),one('recharge')
 # the Core's share and bonus, and claw tickets. --before leaves out the bonus and every ticket
@@ -43,7 +37,7 @@ BUILD.update({k:price(int(t),float(m)) for k,t,m in re.findall(r'\b([a-z]\w*) = 
 _l=(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Builds.luau').read_text()
 AFTER={i:re.findall(r'"(\w+)"',a) for i,a in re.findall(r'\{ id = "(\w+)".*?after = \{(.*?)\}',_l)}
 BUILDS=[] if '--no-builds' in sys.argv else [i for i in AFTER if i in BUILD and i!='rebirth']
-AT=dict(claw='bench',magnet='bench',core='bench',frenzy='bench',bag='bags',buyer='buyer') if BUILDS else {}
+AT=dict(magnet='bench',core='bench',frenzy='bench',bag='bags',buyer='buyer') if BUILDS else {}
 STROLL=6 # seconds to walk to a button and watch it
 CHARM_PAY,CHARM_FIND=[[float(x) for x in re.findall(r'[A-Z]\w+ = (\d+)',re.search(r'\b%s = \{(.*?)\}'%k,_c).group(1))] for k in ('coins','find')]
 # what a point of each power is worth in coins, by eye: full for sales and toys, part of it for the rest
@@ -51,8 +45,8 @@ WORTH=dict(sales=1,secondToy=1,damage=.6,bigHit=.8,recharge=.3,frenzyValue=.3,fr
 _p=re.findall(r'\{ "\w+", "[^"]+", "(\w+)", ([\d.]+),',(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Charms.luau').read_text())
 CHARM_POWER=[sum(WORTH[k]*float(v) for k,v in _p[i:i+4])/4 for i in range(0,28,4)] # an average charm of each row
 def charmed(have): return 1+sum(n*p*(2 if n==4 else 1) for n,p in zip(have,CHARM_POWER))
-UNLOCK=[0,300,650,3500,52000,220000,600000] # next rarity, once the claw machine is at stage 3
-STAGE=[[30,45],[250,400],[1300,2000],[4800,7200],[75000,110000],[280000,420000],[450000,670000]] # stages 2 and 3
+UNLOCK=[t['unlock'] for t in TOYS] # next rarity, once the claw machine is at stage 3
+STAGE=[t['stages'] for t in TOYS] # stages 2 and 3
 POOL_SRC=re.search(r'Economy\.Pool = \{(.*?)\n\}',LUAU,re.S).group(1)
 def pnum(name): return float(re.search(r'\b%s = ([\d.]+)'%name,POOL_SRC).group(1))
 def rowsof(name): return [[float(x) for x in r.split(',') if x.strip()] for r in re.findall(r'\{([\d., ]+)\}',re.search(r'\b%s = \{(.*?\}),?\s*\n\t\}'%name,POOL_SRC,re.S).group(1))]
@@ -147,10 +141,11 @@ def dps(levels,frenzy=0): # the best weapon to spam, plus the big ones. A longer
 WALK=dict(claw=6,pad=4,parts=4)
 HUMAN=1.25 # assumption: reading, missed pickups. Correct it once real timings are recorded
 SWING=.55
-CAPACITY,SELL,REACH,PULL,CORE=(values(k) for k in ('capacity','sellMultiplier','reach','pull','coreValue'))
+CAPACITY,SELL,PULL,CORE=(values(k) for k in ('capacity','sellMultiplier','pull','coreValue'))
+WIDE=one('wide'); reach=lambda step:1+(WIDE-1)*step/20 # by the machine's step, 0 to 20 (Claw.reachOf)
 bag=lambda l:CAPACITY[l]/8 # in chunks of 8 voxels
 buyer=lambda l:SELL[l]
-AIM_PERFECT,AIM_GOOD=.32,.7 # studs off the toy's centre, before claw upgrades
+AIM_PERFECT,AIM_GOOD=.32,.7 # studs off the toy's centre, for the first machine
 STUDS=4      # how many studs off a player aims, for each second of `sd`
 MULT={1:1.0,2:1.10,3:1.25}
 # the dice between the pick and the grab: chances, what they do and what they cost are read from Economy.Drift
@@ -162,10 +157,10 @@ RARE=[(i,float(f),float(t)) for i,f,t in re.findall(r'id = "(\w+)", from = (\d+)
 def dprices(name): return [price(int(t),float(m)) if float(m) else 0 for t,m in re.findall(r'\{ (\d), ([\d.]+) \}',re.search(r'\n\t%s = (\{ \{.*?\} \})'%name,_d).group(1))]
 UP['kind'],UP['dice']=dprices('price')[1:],dprices('slotPrice') # the next kind of dice, and one more die
 if BUILDS: AT['kind']=AT['dice']='bench'
-def dice(claw,kind): # the chance of each face of one die, as shared/Drift.chances works it out
-  luck=dnum('kinds')*kind/len(UP['kind'])+(1-dnum('kinds'))*claw/len(UP['claw'])
+def dice(kind): # the chance of each face of one die, as shared/Drift.chances works it out
+  luck=kind/len(UP['kind'])
   mix=lambda n:dpair(n)[0]+(dpair(n)[1]-dpair(n)[0])*luck
-  bad,chips=mix('bad'),dnum('chips'); out={w:bad*(1-chips)/3 for w in ('up','left','right')}
+  bad,chips=mix('bad'),float(re.search(r'"chip", ([\d.]+)',_d).group(1)); out={w:bad*(1-chips)/3 for w in ('up','left','right')}
   out.update(chip=bad*chips,gold=mix('gold'),pull=mix('pull'),star=dnum('star'))
   out.update({i:1/(f*(t/f)**luck) for i,f,t in RARE})
   out['none']=1-sum(out.values()); return out
@@ -184,7 +179,7 @@ def drift(t,u,r,off):
   x,z=CELLS[i][0]+math.cos(a)*off,CELLS[i][1]+math.sin(a)*off
   px,pz=x,z; stars,trait_first=0,r.random()<.5
   near=lambda:min(range(len(CELLS)),key=lambda j:math.dist(CELLS[j],(x,z)))
-  key=(u['claw'],u['kind']); f=FACES.get(key) or FACES.setdefault(key,dice(*key)); rare=[]
+  key=u['kind']; f=FACES.get(key) or FACES.setdefault(key,dice(key)); rare=[]
   rolls=r.choices(list(f),f.values(),k=D['cards']+u['dice'])
   for face in rolls:
     if face in ('up','down','left','right'):
@@ -208,9 +203,9 @@ def drift(t,u,r,off):
 CACHE={}
 def grab(t,u,sd,r):
   # the grade, whether it is the toy aimed at, what gold multiplies by, toys more, whether all had a trait, the rare rolls
-  claw=u['claw']; off,kept,gold,more,trait,rare=abs(r.gauss(0,sd*STUDS)),True,1,0,False,[]
+  wide=reach(t['step']); off,kept,gold,more,trait,rare=abs(r.gauss(0,sd*STUDS)),True,1,0,False,[]
   if DRIFTS: off,kept,gold,more,trait,rare=drift(t,u,r,off)
-  return (3 if off<=AIM_PERFECT*REACH[claw] else 2 if off<=AIM_GOOD*REACH[claw] else 1),kept,gold,more,trait,rare
+  return (3 if off<=AIM_PERFECT*wide else 2 if off<=AIM_GOOD*wide else 1),kept,gold,more,trait,rare
 COUNT=[10,10,10,9,8,8,8]
 def new_toy(r,t,s,golden=False):
   rar=r.choices(range(7),odds(t,s,golden))[0]; v,h=roll(r) if VARIANTS else (1,1)
@@ -235,12 +230,30 @@ def special(rare,rar,v,h,r,even): # what the rare rolls turn the toy into, and m
     if i in ('enchant','divine'): v,h=max(v,TRAIT[0]),max(h,TRAIT[1])
   return rar,v,h,times
 def lucky(u,rar): # the average of the hugest rolls, for judging a purchase
-  f=FACES[(u['claw'],u['kind'])]; n=DRIFT['cards']+u['dice']; V=lambda i:TOYS[i]['value']/TOYS[rar]['value']
+  f=FACES[u['kind']]; n=DRIFT['cards']+u['dice']; V=lambda i:TOYS[i]['value']/TOYS[rar]['value']
   worth=dict(rankup=V(min(rar+1,6)),jackpot=10,mythic=V(max(rar,5))*(3 if rar>=5 else 1),bigbang=BEST[0]*BESTT[0],vault=100,divine=V(6)*3*GROW[0]*TRAIT[0])
   return 1+n*sum(f[i]*(worth[i]-1) for i in HUGE)
+# the smash meter (Config.Frenzy): a whole toy fills PerToy of Full, a full one starts Seconds of faster hits,
+# about twice as fast. --no-frenzy leaves it out
+CONFIG=(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Config.luau').read_text()
+_f=re.search(r'Config\.Frenzy = \{(.*?)\n\}',CONFIG,re.S).group(1)
+FSEC,FFULL,FPER=(float(re.search(r'\b%s = ([\d.]+)'%k,_f).group(1)) for k in ('Seconds','Full','PerToy'))
+FRENZIES=0 if '--no-frenzy' in sys.argv else .65*FPER/FFULL # a toy; the meter stands still during one
+def swings(hp_,u):
+  T=-(-hp_//(u['dps']*SWING))*SWING*1.25
+  return T-min(FRENZIES*FSEC*(1+.06*u['frenzy']),T*.4) if FRENZIES else T
+# the rarities past Divine, on a Divine machine: (value, one in, best, rebirths). `--no-beyond` leaves them out
+PAST=[] if '--no-beyond' in sys.argv else [tuple(float(x) for x in m) for m in re.findall(r'value = (\d+), health = \d+, voxels = \d+, rebirths = (\d+), oneIn = (\d+), best = (\d+)',LUAU)]
+FIND=2.5 # about three new toys enter the claw a win, and the player goes for the rarest: wins of one, beside its chance
+def past(r,number): # the value of the one a spot holds, or None
+  x=r.random()
+  for v,gate,one,best in PAST:
+    if number<gate: break
+    x-=FIND/max(best,one/2**number)
+    if x<0: return v
 def cycle(t,u,sd,r,pit,s,got=frozenset(),dry=0,even=False):
   T=WALK['claw']+7+(3.7 if DRIFTS else 0)+1+8 # walk, aim, cards, drop and grab, reveal
-  q,kept,gold,more,trait,rare=grab(dict(tier=t+1),u,sd,r)
+  q,kept,gold,more,trait,rare=grab(dict(step=t*3+s-1),u,sd,r)
   isg=dry>=PITY
   if isg: pit[:]=[new_toy(r,t,s,True) for _ in range(PIT)]
   nw=wanted(r,t,got)
@@ -248,13 +261,13 @@ def cycle(t,u,sd,r,pit,s,got=frozenset(),dry=0,even=False):
   aim=max(range(PIT),key=lambda i:(TOYS[pit[i]['r']]['value']*pit[i]['v'],-pit[i]['h']))
   ws=[j for j,x in enumerate(pit) if x.get('w') and (x['r'],x['i']) not in got]
   if ws and pit[aim]['r']<=t and r.random()<CHASE: aim=ws[0]
-  if pit[aim]['r']>t: kept=kept and r.random()<.64+.016*u['claw'] # rarer toys stand on the hard spots
+  if pit[aim]['r']>t: kept=kept and r.random()<.64+.24*u['kind']/len(UP['kind']) # rarer toys stand on the hard spots
   i=aim if kept and r.random()<AIM else r.randrange(PIT)
   won=dict(pit[i]); rar,v,h=won['r'],won['v'],won['h']
   if trait: v,h=max(v,TRAIT[0]),max(h,TRAIT[1])
   rar,v,h,times=special(rare,rar,v,h,r,even); won['r']=rar; gold*=times*(lucky(u,rar) if even and DRIFTS else 1)
   v+=more*ANY[0]*.8
-  T+=WALK['pad']+-(-hp(rar,t)*HARD[rar]*h//(u['dps']*SWING))*SWING*1.25
+  T+=WALK['pad']+swings(hp(rar,t)*HARD[rar]*h,u)
   T+=WALK['parts']+-(-TOYS[rar]['chunks']//bag(u['bag']))*10+TOYS[rar]['chunks']*.15/PULL[u['magnet']]**.5
   pay=TOYS[rar]['value']*v*PAY[t][s-1]*MULT[q]*gold*buyer(u['buyer'])*(1-SHARE+SHARE*CORE_BONUS*CORE[u['core']])
   pit[i]=new_toy(r,t,s)
@@ -276,10 +289,42 @@ def keeper(t,u): # seconds and coins of smashing one, from the claw and back to 
   hits=-(-t['hp']//(u['dps']*SWING)); trips=-(-t['chunks']//bag(u['bag']))
   T=WALK['pad']+hits*SWING*1.25+WALK['parts']+trips*10+t['chunks']*.15/PULL[u['magnet']]**.5
   return T*HUMAN,t['value']*KSHARE*buyer(u['buyer'])
+EVN=120 if '--quick' in sys.argv else 400
 def ev(ti,u,sd,stage=1,seed=1):
   r=random.Random(seed); pit=[new_toy(r,ti,stage) for _ in range(PIT)]; T=G=0
-  for _ in range(400): dt,g,_,_=cycle(ti,u,sd,r,pit,stage,even=True); T+=dt; G+=g-fee_of(ti,stage)
+  for _ in range(EVN): dt,g,_,_=cycle(ti,u,sd,r,pit,stage,even=True); T+=dt; G+=g-fee_of(ti,stage)
   return G/T
+# workers: one in each smash zone built, at level 1 and plain (shared/WorkerPay). --no-workers leaves them out
+_w=re.search(r'Config\.Workers = \{(.*?)\n\}',CONFIG,re.S).group(1)
+WPAY,WGOLD,WGOLDPAY=(float(re.search(r'\b%s = ([\d.]+)'%k,_w).group(1)) for k in ('Pay','Gold','GoldPay'))
+WTOYS=60/(8+(14+9)/5) # toys a minute: the claw's trip and about 6 s of hits, and the strolls between
+def crew(t,stood):
+  if '--no-workers' in sys.argv: return 0
+  return sum('zone%d'%i in stood for i in range(1,5))*INCOME[t]*WPAY*(1+WGOLD*(WGOLDPAY-1))*WTOYS
+# Toy Drop (a capsule every few toys smashed) and Toy Cannon (a fuse a frenzy): free plays, so more toys, and their
+# paths are bought for a share of the claw's (shared/Drop, shared/Cannon). --claw-only leaves both out
+_dr=re.search(r'Economy\.Drop = \{(.*?)\n\}',LUAU,re.S).group(1); _n=re.search(r'Economy\.Cannon = \{(.*?)\n\}',LUAU,re.S).group(1)
+EVERY_DROP,DSHARE=(float(re.search(r'\b%s = ([\d.]+)'%k,_dr).group(1)) for k in ('every','priceShare'))
+CSHARE,CBUILD,CNEEDS=(float(re.search(r'\b%s = ([\d.]+)'%k,_n).group(1)) for k in ('priceShare','build','needs'))
+CLAW_ONLY='--claw-only' in sys.argv
+def best_of(r,t,s,n,aim,star=0):
+  toys=[new_toy(r,t,s) for _ in range(n)]
+  w=max(toys,key=lambda x:TOYS[x['r']]['value']*x['v']) if r.random()<aim else r.choice(toys)
+  if star and r.random()<star: w['v'],w['h']=max(w['v'],TRAIT[0]),max(w['h'],TRAIT[1])
+  return w
+def free_play(kind,t,s,u,r):
+  if kind=='drop': w,T,extra=best_of(r,t,s,7,.35,2/7),12,1.1+.1*(s-1)/2 # the gold pegs it touches
+  else: w,T,extra=best_of(r,t,s,23,.25,.2),25,1.05 # 23 toys on the shelves, and the gold ring now and then
+  rar,v,h=w['r'],w['v'],w['h']
+  T+=WALK['pad']+swings(hp(rar,t)*HARD[rar]*h,u)+WALK['parts']+-(-TOYS[rar]['chunks']//bag(u['bag']))*10+TOYS[rar]['chunks']*.15/PULL[u['magnet']]**.5
+  pay=TOYS[rar]['value']*v*PAY[t][s-1]*extra*buyer(u['buyer'])*(1-SHARE+SHARE*CORE_BONUS*CORE[u['core']])
+  return T*HUMAN,pay,rar
+def cannon_cost(tier,stage): # what the cannon pays to come up to the claw's (tier, stage), 0-based tier
+  return CBUILD if (tier,stage)==(4,1) else CSHARE*(TOYS[tier]['unlock'] if stage==1 else STAGE[tier][stage-2])
+# one-time coins for the collection book (Economy.CodexRewards): half of a set, and all of it
+_r=re.search(r'Economy\.CodexRewards = \{(.*?)\n\}',LUAU,re.S).group(1)
+CODEX={n:(float(a),float(b)) for n,a,b in re.findall(r'(\w+) = \{ (\d+), (\d+) \}',_r)}
+
 # rebirths (--rebirths): goals, Stars and the tree are read from Prestige.luau. Only the perks that change
 # the time or the coins of a run a lot are played out; the others make real runs a little shorter.
 # the Arcade's looks (shared/ArcadeStages), `--looks`: eleven parts, one stage at a time, bought when a step is
@@ -311,21 +356,35 @@ def rebirths(sd,seed,count=8): # minutes of each run up to its goal
     T,_,_,_,weapons=play(sd,seed+n,goal=goal(n),perks=p,number=n,kept=kept)
     out.append(T/60)
   return out
-def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
+def play(sd,seed,log=False,maxT=24*3600,goal=None,perks={},number=0,kept=[],snaps=None):
+  snaps={} if snaps is None else snaps
   P=lambda k:perks.get(k,0); sale=1+SALE*number+P('sales'); run=0; off=1-P('clawCost')
   # what the tree does to the gear, as the cycle sees it
   def lift(u):
     v=dict(u); v['dps']=u['dps']*(1+P('damage')+LGIVE['damage']*look('damage')); return v
   look=lambda k:sum(looks//11+(i<looks%11) for i,g in enumerate(LPARTS) if g==k) if looks else 0
-  r=random.Random(seed);u=dict(claw=0,bag=0,buyer=0,magnet=start('upgrades'),core=0,frenzy=0,kind=0,dice=0);w=[max(start('weapons'),kept[0] if kept else 0)];u['dps']=dps(w);first=None;tier=int(P('startTier'));stage=1;c=start('coins');T=0;ev_=[];n=0;bonus=0;got=[0]*7;tickets=0 if BEFORE else START;pit=[new_toy(r,tier,stage) for _ in range(PIT)];got=set();dry=0;first_won=[0]*7;cache=CACHE.setdefault(sd,{});earned=[[0,0] for _ in TOYS]
+  r=random.Random(seed);u=dict(bag=0,buyer=0,magnet=start('upgrades'),core=0,frenzy=0,kind=0,dice=0);w=[max(start('weapons'),kept[0] if kept else 0)];u['dps']=dps(w);first=None;tier=int(P('startTier'));stage=1;c=start('coins');T=0;ev_=[];n=0;bonus=0;got=[0]*7;tickets=0 if BEFORE else START;pit=[new_toy(r,tier,stage) for _ in range(PIT)];got=set();dry=0;first_won=[0]*7;cache=CACHE.setdefault(sd,{});earned=[[0,0] for _ in TOYS]
   def E(ti,u,s=None):
     s=s or stage
     k=(ti,s,tuple(v if k!='dps' else float('%.2g'%v) for k,v in u.items() if k!='frenzy'))
     if k not in cache: cache[k]=ev(ti,u,sd,s)
     return cache[k]
   keep,ready=0,0
-  charms=[0]*7;cr=random.Random(seed+1000) # its own dice, so the rest of a run rolls the same with or without charms
+  charms=[0]*7;br=random.Random(seed+2000);cr=random.Random(seed+1000) # its own dice, so the rest of a run rolls the same with or without charms
   stood={'pad','sell'};looks=0;lsum=[0]
+  claimed=set();capsules=2.0;fuses=0.0;cannon=None;drop=(0,1)
+  def book():
+    out=0
+    for rar in range(7):
+      have=sum(1 for x in got if x[0]==rar);name=TOYNAMES[rar]
+      for i,need in enumerate(((COUNT[rar]+1)//2,COUNT[rar])):
+        if have>=need and (name,i) not in claimed: claimed.add((name,i));out+=CODEX[name][i]
+    for name,have,all_ in (('tools',len(w),len(TOOLS)),('machines',tier+1,7)):
+      for i,need in enumerate(((all_+1)//2,all_)):
+        if have>=need and (name,i) not in claimed: claimed.add((name,i));out+=CODEX[name][i]
+    return out
+  def snap(T):
+    snaps.setdefault((tier,stage),(dict(u),T))
   def build(c,T):
     for _ in range(3):
       open_=[i for i in BUILDS if i not in stood and all(a in stood for a in AFTER[i])][:3]
@@ -350,16 +409,44 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
     if tickets>=1: tickets-=1; fee=0
     elif c<fee: fee=0 # broke players play Common I for free
     dt,g,won,isg=cycle(tier,lift(u),sd,r,pit,stage,got,dry);T+=dt;n+=1;best=won['r']
+    # it counts for the coins only: how much more it is worth than what the machine gave
+    rarer=past(br,number) if tier==6 else None
+    if rarer: g*=rarer/TOYS[best]['value']; ev_.append((T/60,'past%d'%rarer))
     if not BEFORE: tickets+=dt/EVERY+(r.random()<CHANCE[best])
     dry=0 if isg or best>tier or best==6 else dry+1
     if not first_won[best]: first_won[best]=T/60; ev_.append((T/60,'won%d'%(best+1)))
-    paid=g*(1+bonus)*sale*(1+LGIVE['sales']*look('sales'))*charmed(charms)-fee;c+=paid;run+=paid+fee;earned[tier][0]+=dt/60;earned[tier][1]+=paid
+    boost=(1+bonus)*sale*(1+LGIVE['sales']*look('sales'))*charmed(charms)
+    paid=g*boost-fee;c+=paid;run+=paid+fee;earned[tier][0]+=dt/60;earned[tier][1]+=paid
+    if not CLAW_ONLY:
+      capsules+=1/EVERY_DROP
+      if cannon: fuses+=FRENZIES
+      for kind in ('drop','cannon'):
+        have=capsules if kind=='drop' else fuses
+        if have>=1 and (kind=='drop' and 'drop' in stood or kind=='cannon' and cannon):
+          at=drop if kind=='drop' else cannon
+          dt2,g2,rar2=free_play(kind,at[0],at[1],lift(u),r);T+=dt2;c+=g2*boost;run+=g2*boost;earned[tier][0]+=dt2/60;earned[tier][1]+=g2*boost;dt+=dt2
+          if kind=='drop': capsules-=1-1/EVERY_DROP;fuses+=FRENZIES if cannon else 0
+          else: fuses-=1-FRENZIES;capsules+=1/EVERY_DROP
+    pay_=crew(tier,stood)*(1+P('damage'))*dt/60;c+=pay_*boost;run+=pay_*boost;earned[tier][1]+=pay_*boost
+    one=book();c+=one;run+=one;snap(T)
     if (best,won['i']) not in got: got.add((best,won['i']));bonus+=BONUS[best][0]
     if charms[best]<4 and cr.random()<CHARM:
       charms[best]+=1;c+=CHARM_FIND[best];run+=CHARM_FIND[best]
       if charms[best]==4: c+=CHARM_PAY[best];run+=CHARM_PAY[best];ev_.append((T/60,'charms%d'%(best+1)))
     if goal and tier==6 and run>=goal: return T,ev_,n,earned,w
     c,T=build(c,T)
+    if not CLAW_ONLY:
+      step=lambda at:(at[0],at[1]+1) if at[1]<3 else (at[0]+1,1)
+      if 'drop' in stood:
+        while step(drop)<=(tier,stage):
+          nx=step(drop);p=DSHARE*(TOYS[nx[0]]['unlock'] if nx[1]==1 else STAGE[nx[0]][nx[1]-2])
+          if c*.5<p: break
+          c-=p;drop=nx;ev_.append((T/60,'drop%d.%d'%(nx[0]+1,nx[1])))
+      if tier+1>=CNEEDS:
+        while cannon is None or step(cannon)<=(tier,stage):
+          nx=(4,1) if cannon is None else step(cannon);p=cannon_cost(*nx)
+          if c*.5<p: break
+          c-=p;cannon=nx;ev_.append((T/60,'cannon%d.%d'%(nx[0]+1,nx[1])))
     while True:
       cur=max(E(tier,u),1);o=[]
       gain=lambda v:E(tier,v)-cur
@@ -410,9 +497,10 @@ def looked(who): # what the looks cost in play
   return '\n'.join(['%s Divine machine %s; coins a minute by rarity %s'%(name,at('TIER7'),[round(x) for x in rate])]+
     ['   stage %d, %d a part: %.1f minutes at %s, %.1f at Divine; first %s, all eleven %s'%(i+2,p,p/rate[t],TOYNAMES[t],p/rate[6],at('look%d'%(i+2)),at('allLook%d'%(i+2))) for i,(p,t) in enumerate(zip(LCOST,(3,4,5,6)))])
 TOYNAMES=('Common','Uncommon','Rare','Epic','Legendary','Mythic','Divine')
+def SEEDS_(): return 4 if '--quick' in sys.argv else 12
 def report(who):
   name,sd=who
-  R=[play(sd,s) for s in range(12)]
+  R=[play(sd,s) for s in range(SEEDS_())]
   won=lambda k:round(st.median(next((t for t,e in x[1] if e=='won%d'%k),999) for x in R),1)
   wins=['first won: '+', '.join('%s %s'%(n,won(i+1)) for i,n in enumerate(('Common','Uncommon','Rare','Epic','Legendary','Mythic','Divine')))]
   R=[(x[0],[e for e in x[1] if not e[1].startswith('won')],*x[2:]) for x in R] # a win is not something bought
@@ -422,11 +510,45 @@ def report(who):
     'toys',med(lambda x:x[2]),'charm rows full',med(lambda x:sum(e.startswith('charms') for _,e in x[1])),'a weapon at the top',med(lambda x:tt(x,'TOPWEAPON')),'last button',med(lambda x:max([t for t,e in x[1] if e.startswith('build')] or [0])),'first five minutes',med(lambda x:sum(not e.startswith('build') for t,e in x[1] if t<=5)),'everything',med(lambda x:x[0]/60),'longest wait',med(lambda x:max(b[0]-a[0] for a,b in zip(x[1],x[1][1:])))]))]
   out.append('   coins a minute by rarity '+str([round(sum(x[3][i][1] for x in R)/max(sum(x[3][i][0] for x in R),.01)) for i in range(7)]))
   rr=random.Random(5);n=3000
-  for t,c,k,m in ((0,0,0,0),(6,0,0,0),(6,len(UP['claw']),len(UP['kind']),4)):
-    d=[grab(TOYS[t],dict(claw=c,kind=k,dice=m),sd,rr) for _ in range(n)]
-    out.append('   T%d claw%d dice%d of kind %d lands on the toy aimed at %.0f%%, win/clean/mint %s'%(t+1,c,m+DRIFT['cards'],k+1,100*sum(e[1] for e in d)/n,[round(sum(e[0]==i for e in d)/n,2) for i in (1,2,3)]))
+  for t,k,m in ((0,0,0),(6,0,0),(6,len(UP['kind']),4)):
+    d=[grab(dict(step=t*3),dict(kind=k,dice=m),sd,rr) for _ in range(n)]
+    out.append('   T%d dice%d of kind %d lands on the toy aimed at %.0f%%, win/clean/mint %s'%(t+1,m+DRIFT['cards'],k+1,100*sum(e[1] for e in d)/n,[round(sum(e[0]==i for e in d)/n,2) for i in (1,2,3)]))
   return '\n'.join(out+['   '+w for w in wins])
+NAMES=TOYNAMES+('Astral','Primal','Abyssal','Eternal','Paradox','Infinite','Cosmic','Singularity')
+def level_row(kind,t,s,u,n=4000,seed=7):
+  r=random.Random(seed);sales=[];rars=[];T=0
+  if kind=='claw':
+    pit=[new_toy(r,t,s) for _ in range(PIT)]
+    for _ in range(n):
+      dt,g,won,_=cycle(t,u,.08,r,pit,s,even=True);T+=dt;sales.append(g);rars.append(won['r'])
+  else:
+    for _ in range(n):
+      dt,g,rar=free_play(kind,t,s,u,r);T+=dt;sales.append(g);rars.append(rar)
+  fee=fee_of(t,s) if kind=='claw' else 0
+  mean=sum(sales)/n;med=st.median(sales)
+  pool=odds(t,s);avg=sum(p*(i+1) for i,p in enumerate(pool))/100
+  return dict(odds=pool,pool_rarity=avg,got_rarity=sum(rars)/n+1,mean=mean,median=med,fee=fee,sec=T/n,profit=mean-fee,minute=(mean-fee)*60/(T/n),lose=100*sum(x<fee for x in sales)/n)
+def levels(sd=.08,seeds=1):
+  snaps={}
+  play(sd,3,snaps=snaps)
+  out=[]
+  for t in range(7):
+    for s in (1,2,3):
+      u,at=snaps.get((t,s)) or snaps[min((k for k in snaps if k>(t,s)),default=max(snaps))]
+      for kind in ('claw','drop','cannon'):
+        if kind=='cannon' and t<4: continue
+        row=level_row(kind,t,s,u);row.update(kind=kind,t=t,s=s,at=at/60,
+          cost=TOYS[t]['unlock'] if s==1 else STAGE[t][s-2])
+        if kind=='drop': row['cost']*=DSHARE
+        if kind=='cannon': row['cost']=cannon_cost(t,s)
+        out.append(row)
+  return out
+def show_levels():
+  print('%-7s %-13s %11s %8s %5s %5s %9s %9s %7s %5s %9s %10s %6s'%('machine','level','price','reached','pool','got','avg sale','typical','play','sec','profit','a minute','loses'))
+  for x in levels():
+    print('%-7s %-13s %11d %7.1fm %5.2f %5.2f %9d %9d %7d %5.0f %9d %10d %5.0f%%'%(x['kind'],NAMES[x['t']]+' '+'I'*x['s'],x['cost'],x['at'],x['pool_rarity'],x['got_rarity'],x['mean'],x['median'],x['fee'],x['sec'],x['profit'],x['minute'],x['lose']))
 if __name__=='__main__':
+  if '--levels' in sys.argv: show_levels(); sys.exit()
   from multiprocessing import Pool
   print('traits and sizes',('on: average value x%.2f, health x%.2f'%MEAN) if VARIANTS else 'off')
   with Pool(3) as pool:
@@ -438,6 +560,6 @@ if __name__=='__main__':
      for text in pool.map(report,[('casual',.13),('average',.08),('sharp',.045)]): print(text)
   if KEEPERS:
     for i,t in enumerate(TOYS[2:],2): # with the gear a player has about then
-      u=dict(claw=i,bag=i,buyer=i,magnet=i,core=i,frenzy=0,kind=i,dice=min(i,4),dps=dps([i*3]*min(i+2,len(TOOLS))))
+      u=dict(bag=i,buyer=i,magnet=i,core=i,frenzy=0,kind=i,dice=min(i,4),dps=dps([i*3]*min(i+2,len(TOOLS))))
       T,g=keeper(t,u); print('T%d coins a minute: Keeper %.0f, winning %.0f'%(i+1,g/T*60,ev(i,u,.08,2)*60))
   if '--log' in sys.argv: print([(round(t,1),e) for t,e in play(.08,3)[1]])

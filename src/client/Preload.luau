@@ -6,7 +6,10 @@ local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Pictures = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pictures"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local MemorySwitches = require(Shared:WaitForChild("MemorySwitches"))
+local Pictures = require(Shared:WaitForChild("Pictures"))
+local StoreIds = require(Shared:WaitForChild("StoreIds"))
 
 local Pace = require(script.Parent.Pace)
 
@@ -25,6 +28,8 @@ local covered: { [string]: { () -> () } } = {} -- stand-ins to take away, by pic
 local keeper: ScreenGui? = nil
 local startedAt = 0
 local urgent: { [string]: boolean } = {}
+local later: { [string]: Entry } = {} -- not fetched until something draws it (MemorySwitches.MemPictures)
+local place = 0 -- the last keeper label's place
 local opened: { { window: string, at: number, needed: { [string]: boolean } } } = {}
 
 local function pending(groups: { [string]: boolean }): boolean
@@ -151,7 +156,18 @@ function Preload.start(fonts: { [string]: Font })
 	queue = table.clone(all)
 	note("Total", #all)
 	note("Loaded", 0)
-	local place = 0
+	if MemorySwitches.on("MemPictures") then
+		local deals: { [string]: boolean } = {}
+		for _, id in StoreIds.sheets do
+			deals[`rbxassetid://{id}`] = true
+		end
+		for i = #queue, 1, -1 do
+			local entry = queue[i]
+			if deals[entry.image] then
+				later[entry.image] = table.remove(queue, i)
+			end
+		end
+	end
 	for _ = 1, AT_ONCE do
 		task.spawn(function()
 			local entry = take()
@@ -187,6 +203,12 @@ function Preload.cover(label: ImageLabel, draw: (ImageLabel) -> GuiObject)
 	local image = label.Image
 	if not keeper or loaded[image] then
 		return
+	end
+	local waiting = later[image]
+	if waiting then
+		later[image] = nil
+		place += 1
+		task.spawn(fetch, waiting, place)
 	end
 	local standIn: any = draw(label)
 	local flat = not (standIn:IsA("ViewportFrame") or standIn:IsA("ImageLabel"))

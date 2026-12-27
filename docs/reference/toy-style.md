@@ -29,7 +29,17 @@ Every toy looks like a chunky collectible figure from one toy line. Helpers are 
 | Legendary | Gold trim, wings or a crown | 1100–1800 |
 | Mythic | Floating-looking parts on thin posts | 1400–2200 |
 | Divine | A halo or orbit, white, gold and aqua glow | 1700–2600 |
-| Past Divine | One strong idea of its own: a ring, a portal or a pair behind or above the body | 1700–3000 |
+| Past Divine | Its own standard, below | 5000–8000 |
+
+## Past Divine
+
+The end-game pets (Nate: "way more detailed than the rest", still voxels, unique, themed to the rarity). Eight toys a rarity.
+
+1. **Fine voxels.** A 30×32×27 grid, about 2.5 times a Divine toy's voxels, at the same size in the world. `art/source/fine.py` has the shared pieces: `base` (a two-step plinth, themed), `eyes`, `shade`, `spots`, `sprite`.
+2. **An animal or toy with a job** that only fits its rarity. Its theme is a thing it wears, rides or eats, never just a color.
+3. **Shaded:** two or three tones a surface, in flat horizontal bands. Tilted or dithered patterns cost hundreds of blocks.
+4. **Falls big.** The Core sits low in the plinth and the animal stands on a 2×3 neck above it, so one cut can drop 60 to 70%.
+5. **Look at it from the front and the back** at card size before it ships.
 
 ## Where toys live
 

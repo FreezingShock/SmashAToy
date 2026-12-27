@@ -38,6 +38,9 @@ CannonFeature.handlers = {
 			CannonGame.fire(session, time, payload.yaw, payload.held)
 		end
 	end,
+	cannonRoll = function(session: Session)
+		CannonGame.roll(session)
+	end,
 	cannonNoshow = function(session: Session)
 		CannonGame.refuse(session)
 	end,

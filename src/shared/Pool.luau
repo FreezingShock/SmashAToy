@@ -28,6 +28,11 @@ local function topShare(economy: any, tier: number, stage: number): number
 	return rules.top.first * (rules.top.stages[1] / rules.top.first) ^ (at / steps)
 end
 
+-- one in how many toys a rarity past Divine is after this many rebirths, once it is open
+function Pool.beyond(info: any, rebirths: number): number
+	return math.max(info.best, info.oneIn / 2 ^ rebirths)
+end
+
 function Pool.odds(economy: any, tier: number, stage: number, opts: Opts?): Odds
 	local rules, count = economy.Pool, #economy.ToyTiers
 	stage = math.clamp(stage, 1, #economy.StageValue) -- an unbuilt machine counts as its first
@@ -90,7 +95,7 @@ function Pool.odds(economy: any, tier: number, stage: number, opts: Opts?): Odds
 			out[rarity] *= scale
 		end
 	end
-	-- The rarities past Divine, only on a top machine. Each has its own fixed chance, whatever the stage, and
+	-- The rarities past Divine, only on a top machine. Each has its own chance, whatever the stage, and
 	-- the share comes out of the rarity the machine gives most.
 	local beyond = economy.Beyond
 	if beyond and opts and tier == count then
@@ -99,7 +104,7 @@ function Pool.odds(economy: any, tier: number, stage: number, opts: Opts?): Odds
 			if (opts.rebirths or 0) < info.rebirths then
 				break -- they open in order, so the open ones have no gap
 			end
-			local percent = 100 / info.oneIn
+			local percent = 100 / Pool.beyond(info, opts.rebirths or 0)
 			if opts.luck or opts.golden then
 				percent *= 2
 			end
@@ -140,7 +145,7 @@ end
 
 -- how often a toy has exactly this trait, or none, 0 to 1
 function Pool.traitShare(trait: string?, luck: Traits.Luck?): number
-	return extra(Traits.List, trait, if luck then luck.trait else 1)
+	return extra(Traits.live(), trait, if luck then luck.trait else 1)
 end
 
 function Pool.sizeShare(size: string?, luck: Traits.Luck?): number

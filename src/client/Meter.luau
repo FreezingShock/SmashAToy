@@ -1,4 +1,5 @@
 -- Feeds the smash meter under the toy's health bar (Hud.meter), and keeps the frenzy countdown.
+local Coop = require(script.Parent.Coop)
 local Hud = require(script.Parent.Hud)
 local Settings = require(script.Parent.Settings)
 
@@ -35,7 +36,7 @@ end
 function Meter.update()
 	local left = ends - os.clock()
 	if left > 0 then
-		Hud.meter(math.clamp(left / seconds, 0, 1), left, Settings.on("calm"))
+		Hud.meter(math.clamp(left / seconds, 0, 1), left, Settings.on("calm"), Coop.smashers() > 1)
 	else
 		-- shown empty too, so nothing under it jumps at the first hit
 		Hud.meter(math.clamp(meter / full, 0, 1))

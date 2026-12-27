@@ -86,6 +86,14 @@ do
 	check(within(120, function()
 		return coins() > 0
 	end), "another picks the parts up and sells them")
+	check(within(120, function()
+		for _, bot in bots() do
+			if (bot:GetAttribute("SaleSeq") or 0) > 0 and bot:GetAttribute("Sold") > 0 then
+				return true
+			end
+		end
+		return false
+	end), "the one that sold says so, with the coins")
 	local loose = Mock.require(server:FindFirstChild("Loose"))
 	check(within(60, function()
 		return loose.count(player) == 0
@@ -114,6 +122,14 @@ do
 	local have = #data.stash + (if session().pad then 1 else 0)
 	check(have == 4, "and win a toy with each: " .. have)
 	check(results == 0, "without opening the reveal on the player's screen")
+	local told = 0
+	for _, bot in bots() do
+		if (bot:GetAttribute("PrizeSeq") or 0) > 0 then
+			told += 1
+			check(bot:GetAttribute("PrizeToy") ~= nil, "the toy it won is published, for its picture")
+		end
+	end
+	check(told > 0, "and says who won")
 	check(data.grabs == 2 and data.drops == 1 and data.cannons == 1, "every go counts")
 	Mock.step(1)
 	check(within(30, function()

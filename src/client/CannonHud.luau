@@ -10,15 +10,15 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
 local Anim = require(script.Parent.Anim)
+local Fx = require(script.Parent.Fx)
 local ClawHud = require(script.Parent.ClawHud)
+local Controls = require(script.Parent.Controls)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
 local CannonHud = {}
-
-local BALLS = Economy.Cannon.balls
 
 local live: any = nil
 
@@ -43,13 +43,36 @@ local function drawBalls(rarity: string, color: Color3)
 	local side = Ui.clear({ Position = card.Position + UDim2.fromOffset(high * 0.98, 0), Size = UDim2.fromOffset(wide - high * 0.98 - 12, high), ZIndex = 2, Parent = live.layer })
 	Ui.text({ Position = UDim2.fromScale(0, 0.1), Size = UDim2.fromScale(1, 0.28), FontFace = Theme.Fonts.button, TextWrapped = false,
 		TextSize = pick(13, 20), TextColor3 = color:Lerp(C.text, 0.6), TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(rarity), Parent = side })
-	local size = pick(20, 32)
-	for i = 1, BALLS do
-		local ball = Ui.box({ Name = "Ball" .. i, Position = UDim2.new(0, (i - 1) * (size + pick(6, 10)) + 3, 0.68, -size / 2), Size = UDim2.fromOffset(size, size),
-			BackgroundColor3 = C.gold, Parent = side }, 999)
+	live.side, live.room = side, wide - high * 0.98 - 12
+	CannonHud.balls(Economy.Cannon.balls)
+end
+
+-- a ball for every shot of the round: the dice can add some, and then all are drawn smaller to fit
+function CannonHud.balls(count: number)
+	if not live or count == #live.balls then
+		return
+	end
+	local more = #live.balls > 0
+	for _, ball in live.balls do
+		ball:Destroy()
+	end
+	table.clear(live.balls)
+	local step = math.min(pick(26, 42), (live.room - 3) / count)
+	local size = math.floor(step * 0.77)
+	for i = 1, count do
+		local ball = Ui.box({ Name = "Ball" .. i, Position = UDim2.new(0, (i - 1) * step + 3, 0.68, -size / 2), Size = UDim2.fromOffset(size, size),
+			BackgroundColor3 = C.gold, Parent = live.side }, 999)
 		Ui.border(ball, 3, C.edge)
 		live.balls[i] = ball
 	end
+	if more then
+		Anim.punch(live.balls[count], 1.6)
+	end
+end
+
+-- this screen, for the dice to hide during a huge roll
+function CannonHud.layer(): GuiObject?
+	return live and live.layer
 end
 
 -- the wind, under the balls and clear of the back row: a word, and up to three arrows the way it blows
@@ -105,27 +128,36 @@ function CannonHud.open(rarity: string, color: Color3, skip: () -> ())
 	timer.AnchorPoint, timer.Position, timer.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, pick(18, 28), 0.5, 0), 3
 	live.clock, live.clockRim, live.clockBox = Ui.text({ Position = UDim2.fromScale(0.34, 0), Size = UDim2.fromScale(0.64, 1), FontFace = Theme.Fonts.value,
 		TextSize = pick(20, 34), TextColor3 = C.gold, Text = "", ZIndex = 2, Parent = box }), rim, box
-	live.skip = Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = pick(UDim2.fromOffset(96, 46), UDim2.fromOffset(150, 66)),
-		anchor = Vector2.new(1, 0), position = pick(UDim2.new(1, -20, 0, 12), UDim2.new(1, -34, 0, 28)), textSize = pick(21, 32) }, skip).root
+	local skip = Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = pick(UDim2.fromOffset(96, 46), UDim2.fromOffset(150, 66)),
+		anchor = Vector2.new(1, 0), position = pick(UDim2.new(1, -20, 0, 12), UDim2.new(1, -34, 0, 28)), textSize = pick(21, 32) }, skip)
+	Controls.badge(skip, "skip", { corner = "bottomLeft" })
+	live.skip = skip.root
 	live.skip.Visible = false
 end
 
--- shown for "aim", "fly" and "miss"; gone from "land" on, so nothing stands over the reveal
+-- shown for "dice", "aim", "fly" and "miss"; gone from "land" on, so nothing stands over the reveal
 function CannonHud.phase(name: string)
 	if not live then
 		return
 	end
 	local aiming = name == "aim"
 	live.clockBox.Visible, live.bar.Visible = aiming, aiming
-	live.skip.Visible = name == "fly"
-	live.layer.Visible = aiming or name == "fly" or name == "miss"
+	live.skip.Visible = name == "fly" or name == "dice"
+	live.windBox.Visible = name ~= "dice" -- each ball has its own, shown when its turn comes
+	live.layer.Visible = aiming or name == "dice" or name == "fly" or name == "miss"
 	if aiming then
-		local last = UserInputService:GetLastInputType()
-		ClawHud.tip(if last ~= nil and string.find(last.Name, "Gamepad") then "Aim with the stick. Hold A to charge, let go to fire."
-			elseif UserInputService.TouchEnabled then "Hold where you want to shoot. Let go to fire."
-			else "Hold where you want to shoot, let go to fire.")
+		ClawHud.tip(function(device)
+			if device == "pad" then
+				return { "Aim with the stick.", { "action", "hold to charge, let go to fire" } }
+			elseif device == "touch" then
+				return "Hold where you want to shoot. Let go to fire."
+			end
+			return { "Aim with the mouse.", { "action", "hold to charge, let go to fire" } }
+		end)
+	elseif name == "dice" then
+		ClawHud.tip({ { "action", "skip to the first ball" } })
 	elseif name == "fly" then
-		ClawHud.tip("")
+		ClawHud.tip(nil)
 	end
 end
 
@@ -153,6 +185,9 @@ function CannonHud.clock(seconds: number)
 	local left = math.max(0, math.ceil(seconds))
 	if live and live.left ~= left then
 		live.left = left
+		if left > 0 and left <= 3 then
+			Fx.play("clock_tick", 1 + 0.06 * (3 - left))
+		end
 		live.clock.Text = tostring(left)
 		local tone = if left <= 4 then C.red else C.gold
 		live.clock.TextColor3 = tone

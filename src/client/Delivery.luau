@@ -17,6 +17,8 @@ local Plan = require(Shared:WaitForChild("Delivery"))
 local Anim = require(script.Parent.Anim)
 local BeltQueue = require(script.Parent.BeltQueue)
 local ClawHud = require(script.Parent.ClawHud)
+local Fx = require(script.Parent.Fx)
+local Lens = require(script.Parent.Lens)
 local Motion = require(script.Parent.Motion)
 local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
@@ -31,6 +33,7 @@ local send: (string, any?) -> () = function() end
 
 local wall: Frame? = nil
 -- nil while still in the prize chamber; with a `chute`, the camera follows the trip up it
+local lens = Lens.new({})
 local shot: { eye: Vector3, look: Vector3, fov: number, frame: CFrame, chute: Chute.Chute? }? = nil
 
 -- A press belongs to the game if it began before the game ended. The weapon is back in the hand while
@@ -121,14 +124,34 @@ local function roomFrame(): CFrame?
 	return nil
 end
 
+-- the middle of this player's smash pad, on the floor
+function Delivery.pad(): Vector3?
+	local frame = roomFrame()
+	return frame and frame.Position
+end
+
+-- where someone stands `back` studs from the pad's middle, on the Arcade's door side, facing it
+function Delivery.standing(back: number): CFrame?
+	local frame = roomFrame()
+	if not frame then
+		return nil
+	end
+	local up = Vector3.new(0, 3.5, 0) -- a root's height, as World stands a new player
+	return CFrame.lookAt(frame:PointToWorldSpace(Vector3.new(0, 0, back) + up), frame:PointToWorldSpace(up))
+end
+
 -- `leaving` is called behind the wall, when the prize chamber is out of sight; `home` is where the
--- camera was before the game. Yields until the toy is in its place.
-function Delivery.run(result: any, leaving: () -> (), home: CFrame)
+-- camera was before the game. Yields until the toy is in its place. True if the camera is left facing
+-- the pad.
+function Delivery.run(result: any, leaving: () -> (), home: CFrame, first: boolean?): boolean
 	local gentle = Anim.reduced()
 	local full = Plan.full(result.tier, result.won) and not gentle
 	local cover = if gentle then fade else pass
 	shot = nil
 	ClawHud.tip("")
+	if not gentle then
+		Fx.play("shaft_ride")
+	end
 	if full then
 		Reveal.lift(cover)
 	else
@@ -147,7 +170,7 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		Motion.over(Plan.Clear, function(t)
 			cover(1 + t)
 		end)
-		return
+		return false
 	end
 	if place == "line" and chute then
 		shot = { eye = Vector3.zero, look = Vector3.zero, fov = Plan.LineFov, frame = frame, chute = chute }
@@ -165,8 +188,8 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 	Motion.over(Plan.Clear, function(t)
 		cover(1 + t)
 	end)
-	if not gentle then
-		ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" elseif UserInputService.GamepadEnabled then "Press A to skip" else "Click to skip")
+	if not gentle and not first then
+		ClawHud.tip({ { "action", "to skip" } })
 	end
 	local watch = if gentle and place == "line" then 0.8 else Plan.watch(place, full)
 	Motion.over(math.max(0, watch - (os.clock() - began)), function() end)
@@ -179,6 +202,7 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		shot = nil
 	end
 	-- on the pad: Roblox's camera goes on looking the way this one does, so the player faces the toy
+	return place ~= "line" and not gentle
 end
 
 function Delivery.inRoom(): boolean
@@ -193,6 +217,7 @@ function Delivery.update()
 		local camera = Workspace.CurrentCamera
 		camera.CFrame = CFrame.lookAt(shot.frame * shot.eye, shot.frame * shot.look)
 		camera.FieldOfView = shot.fov
+		lens.look(camera.CFrame)
 	end
 end
 
@@ -203,6 +228,7 @@ function Delivery.stop()
 	BeltQueue.skip() -- still in its chute: straight to its place
 	BeltQueue.hold(false)
 	shot, wall = nil, nil
+	lens.restore()
 end
 
 return Delivery

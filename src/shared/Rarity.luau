@@ -23,7 +23,7 @@ Rarity.Info = {
 	Astral = { color = { 255, 242, 168 }, trim = { 255, 232, 140 } },
 	Primal = { color = { 255, 59, 48 }, trim = { 255, 70, 48 } },
 	Abyssal = { color = { 0, 214, 178 }, trim = { 0, 214, 178 } },
-	Eternal = { color = { 255, 128, 168 }, trim = { 255, 128, 168 } },
+	Eternal = { color = { 214, 164, 92 }, trim = { 214, 164, 92 } },
 	Paradox = { color = { 240, 240, 255 }, trim = { 232, 230, 250 } },
 	Infinite = { color = { 255, 94, 122 }, trim = { 170, 120, 255 } },
 	Cosmic = { color = { 127, 168, 255 }, trim = { 127, 168, 255 } },

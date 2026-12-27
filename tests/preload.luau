@@ -29,9 +29,10 @@ for _, entry in Pictures.list() do
 	groupsOf[entry.image] = entry.groups
 end
 do
-	-- numbers that are not pictures: fonts, sounds, songs, and what is sold for Robux
+	-- not for the preloader: fonts, sounds, songs, 3D models (the server fetches those), skies (Lighting loads the
+	-- one in use, and DayNight loads two times of day by itself; the rest would only cost memory), and what is sold for Robux
 	local other = {}
-	for _, name in { "SoundIds", "SongIds" } do
+	for _, name in { "SoundIds", "SongIds", "ModelIds", "SkyIds", "DaySkyIds" } do
 		for _, id in load(name) do
 			other[tostring(id)] = true
 		end
@@ -48,9 +49,15 @@ do
 	for _, id in load("WorkerLooks").assets() do -- catalog clothes, which Roblox loads with the avatar
 		other[tostring(id)] = true
 	end
+	for _, character in load("Cast").List do -- and the characters' clothes, the same way
+		for _, look in { character.look, character.snow } do
+			other[tostring(look.shirt)], other[tostring(look.pants)] = true, true
+		end
+	end
 	for _, folder in { shared, client, server } do
 		for _, script in folder:GetDescendants() do
-			local source = Mock.source(script)
+			-- the top bar add-on's own numbers are places, a badge and three small pictures that may load when first shown
+			local source = if script:FindFirstAncestor("Vendor") then nil else Mock.source(script)
 			if source and string.sub(source, 1, 1) ~= "{" then -- toys are data
 				for line in string.gmatch(source, "[^\n]+") do
 					local code = string.gsub(line, "%-%-.*$", "")
@@ -76,14 +83,14 @@ for _, group in Pictures.Groups do
 end
 
 -- a player joins on a slow connection ----------------------------------------------
-local Preload, Hud, Icons, DealCard = screen("Preload"), screen("Hud"), screen("Icons"), screen("DealCard")
-local ids = load("StoreIds").sheets
-local lost = "rbxassetid://" .. load("CardIds")[1]
-Mock.pictures.seconds, Mock.pictures.broken[lost] = 0.5, true
 local player = Mock.Instance.new("Player")
 rawget(player, "_props").UserId = 1
 rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
 local gui = Mock.Instance.new("PlayerGui", player)
+local Preload, Hud, Icons, DealCard = screen("Preload"), screen("Hud"), screen("Icons"), screen("DealCard")
+local ids = load("StoreIds").sheets
+local lost = "rbxassetid://" .. load("CardIds")[1]
+Mock.pictures.seconds, Mock.pictures.broken[lost] = 0.5, true
 Preload.start(screen("Theme").Fonts)
 local keeper = gui:FindFirstChild("KeepLoaded")
 local clock = Mock.now
@@ -150,7 +157,8 @@ Preload.first("shop")
 check(keeper:GetAttribute("Wait_shop") == 0, "a loaded window does not wait")
 check(#Icons.new("coin", 20, page):GetChildren() == 0, "a loaded icon needs no stand-in")
 
--- the 3D previews are made ahead
+-- the 3D previews are made ahead, with MemorySwitches.MemBook off (tests/memory.luau has it on)
+Mock.game:GetService("ReplicatedStorage"):SetAttribute("MemBook", false)
 local Book, ToyPreview = screen("Book"), screen("ToyPreview")
 Book.warm(false)
 Mock.step(4)

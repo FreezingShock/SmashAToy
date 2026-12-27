@@ -31,6 +31,8 @@ local K = Config.Claw
 local Reveal = {}
 
 local HOME = CFrame.new(K.ChamberAt[1], K.ChamberAt[2], K.ChamberAt[3])
+-- a sound for each rarity, as with its effect; one beyond Divine has Divine's
+local SOUNDS = { "reveal_1", "reveal_2", "reveal_3", "reveal_show", "reveal_5", "reveal_6", "reveal_7" }
 local STAND = 1.15 -- top of the turntable
 local HOVER = 0.75 -- how far the toy floats above it
 local MIDDLE = STAND + HOVER + K.RevealSize / 2
@@ -515,7 +517,7 @@ function Reveal.show(result: any, quick: boolean)
 	for i, tick in room.ticks do
 		tick.Color = if i % 4 == 0 then C.text else s.accent
 	end
-	Fx.play("reveal_show", 1 + s.tier * 0.02)
+	Fx.play(SOUNDS[math.min(s.tier, #SOUNDS)])
 	task.spawn(function()
 		local from = s.eye
 		over(s, 0.75, function(t)

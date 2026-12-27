@@ -10,9 +10,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Builds = require(Shared:WaitForChild("Builds"))
 local BuildShow = require(Shared:WaitForChild("BuildShow"))
 local Config = require(Shared:WaitForChild("Config"))
+local DevFlags = require(Shared:WaitForChild("DevFlags"))
 local Layout = require(Shared:WaitForChild("MapLayout"))
 local PartAnim = require(Shared:WaitForChild("Models"):WaitForChild("PartAnim"))
+local Rarity = require(Shared:WaitForChild("Rarity"))
 
+local Anim = require(script.Parent.Anim)
 local BuildButton = require(script.Parent.BuildButton)
 local BuildSign = require(script.Parent.BuildSign)
 local Fx = require(script.Parent.Fx)
@@ -33,16 +36,25 @@ local GREEN, GOLD, WHITE, UNLIT = Theme.Faces.lime[1], Theme.Faces.yellow[1], Co
 local BUDGET, BUDGET_LIGHT = 650, 240 -- tiles in one show; a thing with more parts than that gets one a part
 local SEE = 150 -- studs from the camera at which another room's show is left out
 local RISE, GAP = 0.45, 0.16 -- a button comes out of the floor, the next one this much later
-local NEAR, FAR = 5, 85 -- studs: the billboard goes up out of the player's way, and is put away
+local NEAR, FAR, SPARE = 5, 140, 10 -- studs: the billboard goes up out of the player's way, and is put away past FAR
 local TALL = 260 -- pixels, the frame every billboard is drawn in
+local REF, SMALLEST = 22, 0.45 -- a billboard is full size this near the camera, shrinks as it goes farther, and no further than this
+local APPEAR, LEAVE = 0.3, 0.18 -- seconds it takes to pop in, and to shrink away
+local CANNON_RARITY = 5 -- the Toy Cannon starts as a Legendary one (Rules.sanitize)
+local PEEK = 4 -- seconds a far billboard shows everything after a click that could not buy
 local ARRIVE = 1.4 -- the first two build themselves faster than what is bought
 local SIGHT, CLOSE, PATIENCE = 75, 24, 40 -- the sell stand builds once it is looked at from this near, or walked up to, or after so many seconds
 local TICK = 0.05 -- seconds between two landing sounds
+-- a room somebody just moved into builds itself in: every thing it has, one after another and quickly, with
+-- fewer tiles than a bought one, since several fly at once
+local WELCOME_RATE, WELCOME_GAP, WELCOME_BUDGET, WELCOME_BUDGET_LIGHT = 2.8, 0.1, 160, 60
 
 local LOOK = 0.1 -- seconds between two looks at what is on offer
 
 local state: any = nil
+local send: (kind: string, payload: any?) -> () = function() end
 local nextLook = 0
+local lastStep = 0 -- when the billboards last moved
 local folder: Folder? = nil
 
 local function home(): Folder
@@ -99,6 +111,7 @@ type Show = {
 	tiles: { BuildShow.Tile }, solids: { Solid }, sent: number, flying: { Flyer }, late: { { object: BasePart, at: number, how: string } }, pops: { Pop },
 	lamps: { Instance }, lit: boolean, low: Vector3, high: Vector3, ticks: number, ticked: number, plane: BasePart?, coins: { BasePart }, coined: number,
 	onLit: (() -> ())?,
+	quiet: boolean, budget: number?, -- moving in: blocks knock where they land instead of the upgrade sounds; tiles at most
 }
 local shows: { Show } = {}
 
@@ -170,7 +183,7 @@ local function prepare(show: Show)
 	table.sort(show.late, function(a, b)
 		return a.at < b.at
 	end)
-	show.tiles = BuildShow.plan(show.id, solids, show.from, if Pace.light() then BUDGET_LIGHT else BUDGET, #show.solids + 13)
+	show.tiles = BuildShow.plan(show.id, solids, show.from, show.budget or (if Pace.light() then BUDGET_LIGHT else BUDGET), #show.solids + 13)
 	for _, tile in show.tiles do
 		show.solids[tile.solid].left += 1
 	end
@@ -253,7 +266,7 @@ local function lightUp(show: Show)
 		Particles.play("land", foot, { scale = wide })
 	end
 	Particles.play("confetti", mid, { scale = wide, color = GREEN, accent = GOLD })
-	if show.own then
+	if show.own and not show.quiet then
 		Fx.play("up_built")
 		task.delay(0.35, Fx.play, "up_cheer")
 		if not Settings.on("calm") then
@@ -322,14 +335,14 @@ local function stepShow(show: Show): boolean
 	if not show.plot:IsDescendantOf(Workspace) or t > BuildShow.seconds(show.id) then
 		return false
 	end
-	if show.own then
+	if show.own and not show.quiet then
 		stepCoins(show, t)
 	end
 	if t < T.open - 0.06 then
 		return true
 	elseif not show.planned then
 		prepare(show)
-		if show.own then
+		if show.own and not show.quiet then
 			Fx.play("up_crumble")
 		end
 		Particles.play("poof", show.frame * show.from, { scale = 1.3 })
@@ -362,7 +375,9 @@ local function stepShow(show: Show): boolean
 				if t - show.ticked > TICK then
 					show.ticked = t
 					show.ticks += 1
-					if show.own then
+					if show.quiet then
+						Fx.block(show.frame * target.Position)
+					elseif show.own then
 						Fx.play("up_cubes", 0.85 + 0.75 * clamp((t - T.first) / BuildShow.Looks[show.id].time), nil, 0.55)
 					end
 				end
@@ -422,7 +437,7 @@ local function stepShow(show: Show): boolean
 		elseif late.object.Parent then
 			pop(show, late.object, late.how, t)
 		end
-		if show.own and late.how ~= "glass" and (not show.late[1] or show.late[1].how ~= late.how) then
+		if show.own and not show.quiet and late.how ~= "glass" and (not show.late[1] or show.late[1].how ~= late.how) then
 			Fx.play(if late.how == "lower" then "claw_touch" elseif late.how == "hang" then "reveal_land" else "pickup", 1, nil, 0.6)
 		end
 	end
@@ -457,7 +472,7 @@ local function stepShow(show: Show): boolean
 	return true
 end
 
-function BuildButtons.play(plot: Instance, id: string, rate: number?, onLit: (() -> ())?): boolean
+function BuildButtons.play(plot: Instance, id: string, rate: number?, onLit: (() -> ())?, welcome: { budget: number }?): boolean
 	local frame, thing = frameOf(plot), Builds.get(id)
 	if not frame or not thing or not BuildShow.Looks[id] then
 		return false
@@ -470,8 +485,9 @@ function BuildButtons.play(plot: Instance, id: string, rate: number?, onLit: (()
 	local show: Show = {
 		plot = plot, id = id, start = os.clock(), rate = rate or 1, own = own, frame = frame, from = from, planned = false, tiles = {}, solids = {}, sent = 0,
 		flying = {}, late = {}, pops = {}, lamps = {}, lit = false, low = from, high = from, ticks = 0, ticked = 0, plane = nil, coins = {}, coined = 0, onLit = onLit,
+		quiet = welcome ~= nil, budget = welcome and welcome.budget,
 	}
-	if own and not thing.free and not thing.vip then
+	if own and not welcome and not thing.free and not thing.vip then
 		for i = 1, 12 do
 			local coin = Instance.new("Part")
 			coin.Name, coin.Shape, coin.Size = "Coin", Enum.PartType.Cylinder, Vector3.new(0.14, 0.75, 0.75)
@@ -492,6 +508,8 @@ type Pad = {
 	due: number, bought: number?, stood: boolean, sunk: number, lift: number, outline: { BasePart },
 	far: number, up: number, -- studs from the camera; pixels it is moved up, clear of the one in front
 	crowded: boolean, -- there is no room up there
+	wants: boolean, size: number, -- in range and not behind a window; its scale, the pop aside
+	pop: number, stage: number, peek: number, -- 0 gone to 1 in; how much it shows; until when a click keeps all of it
 }
 local pads: { [string]: Pad } = {}
 local playerGui: Instance? = nil
@@ -537,9 +555,39 @@ local function outline(plot: Instance, id: string, frame: CFrame): { BasePart }
 	return out
 end
 
+local chimed = 0
+
+-- the rarity on a billboard: the machine's own, or the one it waits for
+local function rarityOf(id: string, view: Builds.View): string?
+	local at = if view.state == "locked" then view.needs
+		elseif id == "claw" then state.tier
+		elseif id == "drop" then state.dropTier
+		elseif id == "cannon" then CANNON_RARITY
+		else nil
+	return at and Rarity.Order[at :: number]
+end
+
+-- a click or a tap on a billboard: the server buys it, or it says no and shows why
+-- Roblox itself keeps a press from a billboard where something solid covers it (seen in Studio).
+local function click(pad: Pad)
+	if pad.bought or not pad.view or not pad.sign then
+		return
+	end
+	if pad.view.state == "ready" or pad.view.state == "free" then
+		Fx.play("button", 0.8)
+		send("build", pad.thing.id)
+	else
+		Fx.play("news_no", 1, nil, 0.6)
+		pad.peek = os.clock() + PEEK
+		if pad.sign then
+			pad.sign.refuse()
+		end
+	end
+end
+
 local function draw(pad: Pad, view: Builds.View)
 	-- drawn again when it changes kind; the coins still missing only move its bar
-	local key = `{view.state} {view.price} {pad.bought ~= nil}`
+	local key = `{view.state} {view.price} {pad.bought ~= nil} {rarityOf(pad.thing.id, view)}`
 	pad.view = view
 	if key == pad.key then
 		local sign = pad.sign
@@ -549,38 +597,61 @@ local function draw(pad: Pad, view: Builds.View)
 		return
 	end
 	if pad.key ~= "" and view.state == "ready" and string.sub(pad.key, 1, 5) == "short" then
-		Fx.play("prompt") -- it just became affordable
+		if os.clock() - chimed > 0.8 then -- several at once chime once
+			chimed = os.clock()
+			Fx.play("prompt") -- it just became affordable
+		end
 		Particles.play("rung", pad.at.Position + Vector3.new(0, 1.4, 0), { scale = 0.7, color = GREEN })
 	end
 	pad.key = key
 	if pad.sign then
 		pad.sign.root:Destroy()
 	end
-	local sign = BuildSign.draw(pad.scale.Parent :: Instance, pad.thing, view, pad.bought ~= nil)
+	local sign = BuildSign.draw(pad.scale.Parent :: Instance, pad.thing, view, {
+		building = pad.bought ~= nil,
+		rarity = rarityOf(pad.thing.id, view),
+		press = function()
+			click(pad)
+		end,
+	})
+	sign.go(if pad.bought then math.max(2, pad.stage) else pad.stage, true) -- a redraw keeps what was open
 	pad.sign = sign
 end
 
 local function add(thing: Builds.Build, plot: Instance, frame: CFrame, wait: number)
 	local at = frame * CFrame.new(thing.at[1], 0, thing.at[2])
 	local gui = Ui.make("BillboardGui", { Name = "BuildSign", Size = UDim2.fromOffset(BuildSign.Wide, TALL), LightInfluence = 0,
-		MaxDistance = FAR, ResetOnSpawn = false, Active = false, ClipsDescendants = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false,
+		MaxDistance = FAR + SPARE + 20, ResetOnSpawn = false, Active = true, StudsOffsetWorldSpace = Vector3.zero, ClipsDescendants = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false,
 		SizeOffset = Vector2.new(0, 0.5) })
 	local button = BuildButton.new(home(), thing.cap)
-	gui.Adornee = button.model:FindFirstChild("Collar") :: any
+	local marks = outline(plot, thing.id, frame)
+	Unbuilt.mark(plot, thing.id, #marks > 0)
+	-- the billboard hangs on a part of its own that stands upright. A world offset is applied along the
+	-- adornee's own axes (seen in Studio), and the button's collar lies on its side: a lift went sideways
+	local hook = Ui.make("Part", { Name = "SignHook", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false,
+		CastShadow = false, Transparency = 1, Size = Vector3.one * 0.2, CFrame = at, Parent = home() }) :: BasePart
+	gui.Adornee = hook
 	playerGui = playerGui or Players.LocalPlayer:WaitForChild("PlayerGui")
 	gui.Parent = playerGui :: Instance
 	local inner = Ui.clear({ Name = "Card", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(BuildSign.Wide, TALL), Parent = gui })
 	local scale = Ui.make("UIScale", { Scale = 1, Parent = inner })
 	button.pose(at, 0, 0.01)
 	pads[thing.id] = { thing = thing, button = button, at = at, gui = gui, scale = scale, sign = nil, key = "", view = nil :: any, due = os.clock() + wait, bought = nil,
-		stood = false, sunk = 0, lift = 0, outline = outline(plot, thing.id, frame), far = 0, up = 0, crowded = false }
+		stood = false, sunk = 0, lift = 0, plot = plot, outline = marks, far = 0, up = 0, crowded = false, wants = false, size = 1, pop = 0, stage = 1, peek = 0 }
 end
 
 local function remove(id: string)
 	local pad = pads[id]
 	pads[id] = nil
 	pad.button.destroy()
+	local hook = pad.gui.Adornee
+	if hook then
+		hook:Destroy()
+	end
 	pad.gui:Destroy()
+	if not pad.bought then
+		Unbuilt.mark(pad.plot, id, false) -- a bought one is about to stand there
+	end
 	for _, part in pad.outline do
 		putBack(part)
 	end
@@ -624,6 +695,10 @@ local function offers()
 	end
 end
 
+function BuildButtons.init(sender: (kind: string, payload: any?) -> ())
+	send = sender
+end
+
 function BuildButtons.setState(new: any)
 	state = new
 	local plot = ownPlot()
@@ -634,6 +709,20 @@ function BuildButtons.setState(new: any)
 		end
 		Hud.awaitToy(true)
 	end
+end
+
+-- The save stopped being a first visit while the title was up (a toy already hit), so no intro is coming:
+-- what was held for it stands
+local function release()
+	local plot = ownPlot()
+	if arriving ~= "held" or not plot or not state.toy or Hud.freshStart() then
+		return
+	end
+	arriving = "done"
+	for _, id in { "pad", "sell", "toy" } do
+		Unbuilt.finish(plot, id)
+	end
+	Hud.awaitToy(false)
 end
 
 -- The first time past the title: the smash zone builds itself and `drop` brings the toy. The sell stand is behind
@@ -671,7 +760,13 @@ local function stepSell(now: number, body: Vector3?)
 	end
 end
 
-local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Vector3?, covered: boolean, phone: number)
+-- where its billboard is drawn from: the part it hangs on, not where the button was planned
+local function anchorOf(pad: Pad): Vector3
+	local on = pad.gui.Adornee :: BasePart?
+	return (if on then on.Position else pad.at.Position) + Vector3.new(0, pad.lift, 0)
+end
+
+local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Vector3?, covered: boolean, phone: number, step: number)
 	local age = now - pad.due
 	if age < 0 then
 		return
@@ -705,31 +800,73 @@ local function stepPad(id: string, pad: Pad, now: number, eye: Vector3, body: Ve
 		pad.stood = on
 	end
 	pad.button.pose(pad.at, press, size)
+	local hook, collar = pad.gui.Adornee :: BasePart?, pad.button.model:FindFirstChild("Collar") :: BasePart?
+	if hook and collar then
+		hook.CFrame = CFrame.new(collar.Position) -- the button sinks and grows under it
+	end
 	local view = pad.view
 	if view then
 		pad.button.paint(view.face, if bought or (on and view.state ~= "short") then press else press * 0.5, if view.state == "ready" or view.state == "free" or view.state == "vip" then 1 else 0.3, now)
 	end
 	local far = (pad.at.Position - eye).Magnitude
 	pad.far = far
-	local shown = not covered and far < FAR and size > 0.4 and (not bought or now - bought < T.open + 0.9)
-	pad.gui.Enabled = shown
-	if shown and pad.sign then
-		local pulse = if on and not bought then 1.04 else 1
-		local grow = clamp((age - 0.15) / 0.3)
-		local leave = if bought then 1 - smooth((now - bought - T.open - 0.5) / 0.4) else 1
-		-- it reads from across the room, and gets out of the way close up
-		local scale = math.clamp(26 / math.max(1, far), 0.55, 1) * phone
-		if Hud.nearPad() then
-			-- the toy's health bar is up there: small enough to stay under it
-			local spot = Workspace.CurrentCamera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
-			local room = spot.Y - Hud.barBottom() - 6
-			scale = math.max(math.min(scale, room / pad.sign.height), scale * 0.5)
-		end
-		pad.scale.Scale = math.max(0.01, scale * backOut(grow, 1.7) * leave * pulse)
-		pad.sign.near(scale / phone)
-		pad.lift += ((if off < NEAR then 5 else 1.7) - pad.lift) * 0.15
-		pad.gui.StudsOffsetWorldSpace = Vector3.new(0, pad.lift, 0)
+	local sign = pad.sign
+	if not sign then
+		return
 	end
+	local calm = Anim.reduced()
+	pad.wants = not covered and far < FAR + (if pad.pop > 0 then SPARE else 0) and size > 0.4 and (not bought or now - bought < T.open + 0.9)
+		and age > 0.15
+	local want = pad.wants and not pad.crowded
+	pad.pop = if calm then (if want then 1 else 0) else clamp(pad.pop + (if want then step / APPEAR else -step / LEAVE))
+	pad.gui.Enabled = pad.pop > 0
+	-- how much it shows goes by the walk there, not by where the camera is
+	local walk = if body then off else far
+	local stage = BuildSign.stageAt(walk, pad.stage)
+	if bought then
+		stage = math.max(2, pad.stage)
+	elseif now < pad.peek then
+		stage = 3
+	end
+	pad.stage = stage
+	if pad.pop <= 0 then
+		sign.go(stage, true) -- not seen: nothing to animate
+		return
+	end
+	sign.go(stage)
+	local pulse = if on and not bought then 1.04 else 1
+	local leave = if bought then 1 - smooth((now - bought - T.open - 0.5) / 0.4) else 1
+	-- smaller the farther off, but never too small to read
+	local scale = math.clamp(math.sqrt(REF / math.max(1, far)), SMALLEST, 1) * phone
+	-- the toy's health bar is up there, and the guide card or road down there: small enough to fit between
+	local camera = Workspace.CurrentCamera
+	local spot = camera:WorldToViewportPoint(anchorOf(pad))
+	local floor, halfHud = Hud.floor()
+	local lifted = spot.Y > floor and math.abs(spot.X - camera.ViewportSize.X / 2) < halfHud + BuildSign.Wide * scale / 2
+	if Hud.nearPad() or lifted then
+		local room = (if lifted then floor else spot.Y) - (if Hud.nearPad() then Hud.barBottom() else 0) - 14
+		scale = math.max(math.min(scale, room / sign.height), scale * 0.5)
+	end
+	pad.size = scale
+	-- it bounces in, and dips the other way as it goes
+	local popped = if want then backOut(pad.pop, 1.7) else 1 - backOut(1 - pad.pop, 1.7)
+	pad.scale.Scale = math.max(0.01, scale * popped * leave * pulse)
+	pad.lift += ((if off < NEAR then 5 else 1.7) - pad.lift) * 0.15
+	pad.gui.StudsOffsetWorldSpace = Vector3.new(0, pad.lift, 0)
+end
+
+-- where the billboards are on screen, as of this frame
+type Box = { left: number, right: number, top: number, foot: number }
+local onScreen: { Box } = {}
+
+-- whether a box on screen would lie over a billboard: your own name plate steps aside then (PlayerPlates)
+function BuildButtons.overlaps(left: number, right: number, top: number, foot: number): boolean
+	for _, one in onScreen do
+		if left < one.right and right > one.left and top < one.foot and foot > one.top then
+			return true
+		end
+	end
+	return false
 end
 
 -- One button can stand behind another. The billboard of the nearer one stays where it is, and the other
@@ -738,7 +875,7 @@ local function stack()
 	local camera = Workspace.CurrentCamera
 	local order: { Pad } = {}
 	for _, pad in pads do
-		if pad.gui.Enabled and pad.sign then
+		if pad.wants and pad.sign then
 			table.insert(order, pad)
 		end
 	end
@@ -746,15 +883,22 @@ local function stack()
 		return a.far < b.far
 	end)
 	local ceiling = if Hud.nearPad() then Hud.barBottom() else 0
-	local taken: { { left: number, right: number, top: number, foot: number } } = {}
+	-- a billboard is drawn under the screen's own buttons, so it keeps over the hotbar and guide card
+	local floor, halfHud = Hud.floor()
+	local view = camera.ViewportSize
+	local taken: { Box } = {}
 	for _, pad in order do
-		local spot = camera:WorldToViewportPoint(pad.at.Position + Vector3.new(0, pad.lift + 0.6, 0))
+		local spot = camera:WorldToViewportPoint(anchorOf(pad))
 		if spot.Z <= 0 then
 			continue
 		end
-		local size = pad.scale.Scale
+		local size = pad.size
 		local half, tall = BuildSign.Wide * size / 2 + 4, (pad.sign :: BuildSign.Sign).height * size + 6
 		local foot = spot.Y
+		-- (also with its foot off the bottom, as long as any of it would be on the screen)
+		if foot > floor and foot - tall < view.Y and math.abs(spot.X - view.X / 2) < halfHud + half then
+			foot = math.min(foot, math.max(floor, ceiling + tall + 8))
+		end
 		for _ = 1, #taken do -- moved clear of one, it may touch the next
 			for _, one in taken do
 				if spot.X - half < one.right and spot.X + half > one.left and foot > one.top and foot - tall < one.foot then
@@ -765,13 +909,13 @@ local function stack()
 		-- a little more room to come back than to stay, so it never flickers
 		pad.crowded = foot < spot.Y and foot - tall < ceiling + (if pad.crowded then 8 else 0)
 		if pad.crowded then
-			pad.gui.Enabled = false
 			continue
 		end
 		table.insert(taken, { left = spot.X - half, right = spot.X + half, top = foot - tall, foot = foot })
 		pad.up += (spot.Y - foot - pad.up) * 0.2
 		pad.gui.SizeOffset = Vector2.new(0, 0.5 + pad.up / TALL)
 	end
+	onScreen = taken
 end
 
 -- a room's list grew while this screen watched
@@ -794,12 +938,82 @@ function Unbuilt.onBought(plot: Instance, id: string): boolean
 	return playing
 end
 
+-- moving in -------------------------------------------------------------------------------------------------
+
+type Welcome = { plot: Instance, ids: { string }, at: number?, n: number }
+local welcomes: { Welcome } = {}
+local empty: { [Instance]: boolean } = {} -- rooms this screen has seen with nothing in them
+local greeted: { [Instance]: boolean } = {} -- own rooms already moved into: each builds in once
+
+-- A room is furnished when somebody moves in (server/World). One this screen saw empty builds itself in,
+-- and so does the player's own the first time they see it: claw first, so there is something to play.
+local function moveIn()
+	local factories = Workspace:FindFirstChild("Factories")
+	for _, plot in if factories then factories:GetChildren() else {} do
+		if not string.match(plot.Name, "^Plot%d+$") then
+			continue
+		elseif not plot:GetAttribute("Furnished") then
+			empty[plot] = true
+			continue
+		end
+		local own = mine(plot)
+		-- a new player's smash zone and toy are `arrive`'s
+		if not empty[plot] and (not own or greeted[plot]) then
+			continue
+		elseif not Unbuilt.known(plot) or (own and (arriving ~= nil or not state or not state.built)) then
+			continue
+		end
+		empty[plot] = nil
+		if own then
+			greeted[plot] = true
+		end
+		if Anim.reduced() or DevFlags.skip("cutscenes") or DevFlags.skip("movein") or (own and Hud.freshStart() and not state.built.claw) then
+			continue
+		end
+		local ids = {}
+		for _, thing in Builds.List do
+			if BuildShow.Looks[thing.id] and Unbuilt.stands(plot, thing.id) then
+				table.insert(ids, if thing.id == "claw" then 1 else #ids + 1, thing.id)
+			end
+		end
+		for _, id in ids do
+			Unbuilt.hold(plot, id)
+		end
+		table.insert(welcomes, { plot = plot, ids = ids, at = nil, n = 1 })
+	end
+end
+
+local function stepWelcomes(now: number)
+	for i = #welcomes, 1, -1 do
+		local one = welcomes[i]
+		local own = mine(one.plot)
+		if own and Panorama.active() and not Panorama.leaving() then
+			continue -- not before they look: it starts as PLAY turns the camera their way
+		end
+		while one.n <= #one.ids and now >= (one.at or now) do
+			local id = one.ids[one.n]
+			local light = Pace.light()
+			if not BuildButtons.play(one.plot, id, WELCOME_RATE, nil, { budget = if light then WELCOME_BUDGET_LIGHT else WELCOME_BUDGET }) then
+				Unbuilt.finish(one.plot, id) -- too far off to watch
+			end
+			one.n += 1
+			one.at = now + WELCOME_GAP
+		end
+		if one.n > #one.ids then
+			table.remove(welcomes, i)
+		end
+	end
+end
+
 function BuildButtons.update()
 	Unbuilt.update()
 	if state and os.clock() >= nextLook then
 		nextLook = os.clock() + LOOK
+		release()
+		moveIn()
 		offers()
 	end
+	stepWelcomes(os.clock())
 	for i = #shows, 1, -1 do
 		local show = shows[i]
 		if not stepShow(show) then
@@ -811,6 +1025,7 @@ function BuildButtons.update()
 		end
 	end
 	if next(pads) == nil and not sellBy then
+		table.clear(onScreen)
 		return
 	end
 	local character = Players.LocalPlayer.Character
@@ -821,8 +1036,10 @@ function BuildButtons.update()
 	local _, compact, scaler = Hud.stage()
 	local covered = Hud.isPanelOpen() or Panorama.active() or not Hud.free()
 	local now, eye = os.clock(), Workspace.CurrentCamera.CFrame.Position
+	local step = math.clamp(now - lastStep, 0, 0.1)
+	lastStep = now
 	for id, pad in pads do
-		stepPad(id, pad, now, eye, root and root.Position, covered, if compact then math.clamp(scaler.Scale * 0.85, 0.45, 0.62) else 1)
+		stepPad(id, pad, now, eye, root and root.Position, covered, if compact then math.clamp(scaler.Scale * 0.85, 0.45, 0.62) else 1, step)
 	end
 	stack()
 end
