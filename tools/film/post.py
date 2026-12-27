@@ -340,7 +340,7 @@ def prepare(name, apps=APPS, captions=None, again=False, clips=CLIPS):
     for app in apps:
         try:
             globals()[app](folder, text)
-            checks = until(lambda: (lambda c: c if all(c.values()) else None)(globals()[app + "_checks"](text)), 150 if app == "tiktok" else 45, "every check")
+            checks = until(lambda: (lambda c: c if all(c.values()) else None)(globals()[app + "_checks"](text)), 300 if app == "tiktok" else 45, "every check")  # its music check can take minutes to start
             state["ready"][app] = {"name": name, "text": text}
             print(app, "READY", list(checks))
         except Exception as error:
