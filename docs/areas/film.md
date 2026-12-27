@@ -33,6 +33,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - OBS in the tray ignores its window's close; `taskkill /PID` without `/F` closes it cleanly.
 - Roblox's own buttons at the top left stay in every recording. The editor crops the top 60 of 1920 rows off each take.
 - Hired workers finish a toy in about 5 seconds, before the player swings. A shot sends them home unless it says `crew`; then `does` puts the toy down when the camera rolls.
+- `rebirths` and `run` of a filmed player have to pass `Prestige.goal`, or R2 has no `rebirth` mark (the goal went up once). `tests/film.luau` checks it now.
 - Look at the marks before the picture: a weapon shot without a `launch` was still recharging (the nuke needs 25 s), and a `finish` before the first `hit` was not the player.
 - A camera ends up 1.35 to 2 times as far out as its numbers. Keep it within 42 studs of the pad's middle, or it films the inside of a stand.
 - The user found the first wide cut too zoomed in and its captions too small: `FilmShots.BackWide` and the size of a caption's blocks are set for that. Check captions at a phone's width, 390 pixels.
