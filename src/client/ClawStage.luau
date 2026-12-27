@@ -106,7 +106,7 @@ function ClawStage.new(color: Color3, origin: CFrame): Stage
 		local seen = camera:PointToObjectSpace(at)
 		local far = BEHIND - seen.Z
 		dark.CFrame = origin * CFrame.new(0, 8, BACK)
-		dark.Transparency = 1 - 0.96 * f
+		dark.Transparency = 1 - f -- solid once it is up: one clear thing before another hides wrongly
 		for i, side in sides do
 			side.CFrame = origin * CFrame.new(if i == 1 then -SIDE else SIDE, 8, BACK + LONG / 2)
 			side.Transparency = dark.Transparency
