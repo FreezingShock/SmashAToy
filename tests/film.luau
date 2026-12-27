@@ -36,6 +36,7 @@ local count = 0
 for id, shot in FilmShots.List do
 	count += 1
 	check(FilmShots.States[shot.state], `{id} has a player`)
+	check(not shot.orNot or shot.untilMark, `{id} waits for something it may miss`)
 	check(not shot.path or not FilmPath.check(shot.path), `{id} has a camera path that works`)
 	check(not shot.tool or Tools.get(shot.tool), `{id} has a real weapon`)
 	local toy = shot.toy

@@ -95,8 +95,11 @@ def script(spec, folder):
         extra.append(f"big words: {plain(cut['plate'])}" if cut.get("plate") else "")
         words = said.get(f"{i:02}", "(same line)" if cut.get("more") else "")
         out.append(f"| {i} | {seen} | {words} | {', '.join(x for x in extra if x)} |")
+    if spec.get("headline"):
+        out += ["", f"**Headline, up the whole time:** {plain(spec['headline'])}"]
     if spec.get("outro"):
-        out += ["", f"**Ending on screen:** {plain(spec['outro']['line'])}", f"**She says:** \"{said['outro']}\"" if "outro" in said else "(silent)"]
+        card = " / ".join(plain(spec["outro"][k]) for k in ("line", "sub") if spec["outro"].get(k))
+        out += ["", f"**Ending on screen:** {card}", f"**She says:** \"{said['outro']}\"" if "outro" in said else "(silent)"]
     out += ["", f"**Cover:** {plain(spec['cover'].get('text'))} / {plain(spec['cover'].get('tag'))}", "", "**Captions**"]
     tube = spec["captions"]["youtube"]
     for app, text in (("TikTok", spec["captions"]["tiktok"]), ("Instagram", spec["captions"]["instagram"]), ("YouTube", tube["title"] + "\n" + tube["description"])):
@@ -106,8 +109,7 @@ def script(spec, folder):
 
 def faults(spec):
     lines = [t for n, t in voice.lines(spec) if n != "outro"]
-    out = [] if re.search(r"\bdears?\b", " ".join(lines), re.I) else ['no line before the ending says "dear"']
-    return out + (story_faults(spec, lines) + caption_faults(spec) if spec.get("style") == "story" else [])
+    return story_faults(spec, lines) + caption_faults(spec) if spec.get("style") == "story" else []
 
 
 def caption_faults(spec):
@@ -160,6 +162,69 @@ def story_faults(spec, lines):
         seconds = len(spoken_.get(f"{i:02}", "").split()) / PACE
         if seconds / pictures > 3.2:
             out.append(f"cut {i} would stand still for {seconds / pictures:.1f} s; give its line another picture with \"more\"")
+    return out
+
+
+# What a line can name, and the Tools.luau id whose picture has to be up while it is said.
+WEAPONS = {"fists": "fists", "hammer": "hammer", "nunchucks": "nunchucks", "bat": "bat", "drill": "drill", "buzz saw": "saw", "blaster": "blaster",
+           "boom bundle": "dynamite", "anvil": "anvil", "zap rod": "zapper", "chompers": "chompers", "disc": "disc", "rocket": "rocket",
+           "black hole": "blackhole", "nuke": "nuke"}
+# Words a line can use that only mean something if the shot is of that thing: word, then what the shot's `about` says.
+PLACES = {"claw": "claw", "sell": "sold|sell", "toy drop": "Toy Drop", "rebirth": "rebirth"}
+# The game's own words, each with words that would explain it to somebody who has never played.
+TERMS = {"rebirth": "start over|again|stars", "frenzy": "faster|double|extra|more", "colossal": "huge|giant|biggest", "inked": "outline|drawn|lines",
+         "inky": "outline|drawn|lines", "gold core": "coins|worth|money", "toy drop": "peg|ball|falls|machine", "toy cannon": "shoot|fire|blast",
+         "keeper": "keep|saved", "codex": "book|collect", "charm": "luck|boost|power|help", "trait": "rare|extra|special"}
+
+
+def said_in(words, text):
+    return re.search(rf"\b(?:{words})s?\b", text, re.I)
+
+
+def pictured():
+    """What each filmed shot has in it: its weapon and toy, where FilmShots names them, and what it is about."""
+    text = (ROOT / "src/shared/FilmShots.luau").read_text(encoding="utf-8")
+    out = {}
+    for block in re.split(r'^(?=\t(?:\w+|\["[^"]+"\]) = \{ about)', text, flags=re.M)[1:]:
+        name = re.match(r'\t(?:(\w+)|\["([^"]+)"\])', block)
+        tool, toy = re.search(r'\btool = "(\w+)"', block), re.search(r'\btoy = \{ id = "(\w+)"', block)
+        out[name[1] or name[2]] = {"tool": tool and tool[1], "toy": toy and toy[1], "about": re.search(r'about = "([^"]*)"', block)[1]}
+    return out
+
+
+def unclear(spec):
+    """Where the words and the picture part ways, or a game word goes by unexplained. Only warnings: read each."""
+    if spec.get("style") != "story":
+        return []
+    in_shot, out = pictured(), []
+    toys = {t["name"]: p.stem for p in (ROOT / "src/shared/Toys").glob("*.json") for t in [json.loads(p.read_text(encoding="utf-8"))]}
+    groups = []  # each line with every picture it is said over
+    for n, cut in enumerate(spec["cuts"], 1):
+        if cut.get("more") and groups:
+            groups[-1][1].append(in_shot.get(cut.get("shot"), {}))
+        else:
+            groups.append([n, [in_shot.get(cut.get("shot"), {})]])
+    spoken_, told = dict(voice.lines(spec)), set()
+    for i, (n, seen) in enumerate(groups):
+        line = voice.spoken(spoken_.get(f"{n:02}", ""))
+        tools = {s.get("tool") for s in seen} - {None}
+        for word, tool in WEAPONS.items():
+            if tools and said_in(word, line) and tool not in tools:
+                out.append(f'cut {n} says "{word}" over the {", ".join(sorted(tools))}')
+        shown = {s.get("toy") for s in seen} - {None}
+        for name, toy in toys.items():
+            if shown and said_in(re.escape(name), line) and toy not in shown:
+                out.append(f'cut {n} names {name} over another toy')
+        for word, about in PLACES.items():
+            known = [s["about"] for s in seen if s.get("about")]
+            if known and said_in(word, line) and not any(re.search(about, a, re.I) for a in known):
+                out.append(f'cut {n} says "{word}" and the picture is something else')
+        after = voice.spoken(spoken_.get(f"{groups[i + 1][0]:02}", "")) if i + 1 < len(groups) else ""
+        for word, explained in TERMS.items():
+            if word not in told and said_in(word, line):
+                told.add(word)
+                if not said_in(explained, f"{line} {after}"):
+                    out.append(f'cut {n} says "{word}" and never says what it is')
     return out
 
 
@@ -241,7 +306,7 @@ def main():
         lacking = missing(spec, paths()["takes"])
         checked = checked and lacking is not None
         gone.update(lacking or [])
-        broken += [f"FIX: {spec['id']}: {fault}" for fault in faults(spec)]
+        broken += [f"FIX: {spec['id']}: {fault}" for fault in faults(spec)] + [f"WARN: {spec['id']}: {what}" for what in unclear(spec)]
     print("Footage: " + ("not checked, no takes folder here" if not checked else record_steps(sorted(gone)) if gone else "all filmed already"))
     for fault in broken:
         print(fault)

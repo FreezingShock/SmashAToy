@@ -14,7 +14,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - The game page's video (`videos/game-page.json`) is the exception to the voice and the endings: 16:9, music and short captions only, because Roblox refuses voices, claims and ads there. `edit.py` checks it.
 - The user sees the whole script and says yes before anything is voiced, filmed or cut (`make.py` asks for its code).
 - Words stay below y=150, above y=1450 and out of the right 140 pixels: the apps cover the rest.
-- A cheeky, rebellious grown woman reads every new video, in the `velvet` voice (the six older ones keep the British granny): she talks about her Arcade and says "dear". Playful, never flirty or suggestive. Captions are written the way she talks.
+- A warm grown woman reads every new video, in the `velvet` voice (the six older ones keep the British granny), and explains the game simply to someone new. No "dear" jokes unless asked. Playful, never flirty or suggestive. Captions are written the way she talks.
 - Voices are written descriptions of made-up characters. Never a recording or an imitation of a real person or a known character, and accents stay warm, not mocking.
 - No password in the repo, a message or a log. `record.py` makes a new one for each run.
 - The recorder puts back all it changes, also after an error. Keep new changes inside its `finally`.
@@ -53,7 +53,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 
 ## Gaps
 
-- Not filmed yet: F1, F2, M2, B2, C10, D1 to D4, K1 to K5, N1 to N8, S13, W5, W6. Wide: B1, C7 to C9, E1, S11, S12, T1 to T5, U1, W1, W3, W4.
+- Not filmed yet: F1, F2, M2, C10, D1 to D4, K1 to K5, S13, sets `ads` (tall), `long` (wide). Wide: B1, C7 to C9, E1, S11, S12, T1 to T5, U1, W1, W3, W4.
 - One player is filmed. Several real players in one shot is not built.
 
 ## Files
@@ -72,6 +72,5 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 | `tools/film/voice.py`, `voices.json`, `voice_setup.ps1` | Reading the lines aloud with a local model |
 | `tools/film/make.py`, `defaults.json` | Script for approval, then voice and cut; the ending and captions every video shares |
 | `tools/film/post.py` | Posts on TikTok, Instagram and YouTube |
-| `tools/film/make.py`, `defaults.json` | Script for approval, then voice and cut; what videos share |
 | `tools/film/videos/` | One file per video |
 | `tools/film/check.py`, `tests/film.luau`, `tests/film_claw.luau`, `tests/film_crew.luau` | Checks |
