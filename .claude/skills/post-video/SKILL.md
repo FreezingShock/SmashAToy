@@ -52,13 +52,8 @@ What decides reach is how many choose to watch and how long they stay ([YouTube]
 
 ## Lessons
 
-- Only attach to the input that takes video. Instagram's profile page has another file input, for the profile picture.
-- Click by words, not by place: dialogs slide in, and a click by place landed beside one and opened "Discard post?".
-- A list that is still closing swallows the next click, so `pick` waits for it to close.
-- A page behind another tab draws nothing, and YouTube's lists never open. `look` tells Chrome to treat it as in front.
 - `browser_exec` goes back to the everyday Chrome on every call. Every step of `post.py` attaches again; do the same (`attached()`) before your own `js` or a screenshot.
 - `go()` posted a whole video to all three on December 26 in 104 seconds, with no hand on it. It is longer than one `browser_exec` reply: call again with empty code until it says it ended.
-- `next_up` skips a clip that still has the old shared caption: that is a cut from before the new end card.
 
 ## Improve this skill
 
