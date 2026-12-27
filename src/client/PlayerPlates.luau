@@ -19,23 +19,18 @@ local LIFT = 1.1 -- studs from the middle of the head to the plate's bottom edge
 local FAR = 90
 local OWN = 7 -- studs: your own is put away when the camera is closer than this, first person too
 
-type Plate = { gui: BillboardGui, head: BasePart, lines: number, stop: () -> () }
+local GAP = 0.3 -- studs between the plate's top edge and a chat bubble's tail
+
+type Plate = { gui: BillboardGui, head: BasePart, spot: Attachment, lines: number, crown: boolean, stop: () -> () }
 local plates: { [Player]: Plate } = {}
 
--- told how tall the tallest plate is, in studs. Roblox keeps one height for everybody's chat bubbles.
-PlayerPlates.onTall = function(_studs: number) end
-local tallest = -1
+-- Roblox hangs a player's chat bubbles on the piece of their body with this name (Chat.luau tells it so). Its own
+-- height setting is one for everybody, and seen from above it would drop the bubbles onto the name.
+PlayerPlates.Spot = "BubbleSpot"
 
-local function measure()
-	local most = 0
-	for _, plate in plates do
-		most = math.max(most, plate.lines)
-	end
-	if most ~= tallest then
-		tallest = most
-		-- the name's line, and 35 for each line of labels
-		PlayerPlates.onTall(if most == 0 then 0 else (42 + (most - 1) * 35) * STUDS / PY)
-	end
+-- how tall the labels are, in studs at full size: the name's line, 35 for each line of labels, and the crown on OWNER
+local function tall(plate: Plate): number
+	return (42 + (math.max(1, plate.lines) - 1) * 35 + (if plate.crown then 14 else 0)) * STUDS / PY
 end
 
 local function remove(player: Player)
@@ -44,7 +39,6 @@ local function remove(player: Player)
 		plates[player] = nil
 		plate.stop()
 		plate.gui:Destroy()
-		measure()
 	end
 end
 
@@ -94,13 +88,14 @@ local function build(player: Player, head: BasePart)
 		end
 		local plate = plates[player]
 		if plate then
+			plate.crown = info.owner == true
 			plate.lines = 1 + (if info.owner then 1 else 0) + (if under then 1 else 0)
-			measure()
 		end
 		Tag.new(page, { text = info.name, color = info.color, upper = false }, 26, 42).LayoutOrder = 2
 	end
 	NameTags.add(gui, head)
-	plates[player] = { gui = gui, head = head, lines = 0, stop = PlayerTag.changed(player, draw) }
+	local spot = head:FindFirstChild(PlayerPlates.Spot) or Ui.make("Attachment", { Name = PlayerPlates.Spot, Position = Vector3.new(0, LIFT, 0), Parent = head })
+	plates[player] = { gui = gui, head = head, spot = spot, lines = 0, crown = false, stop = PlayerTag.changed(player, draw) }
 	draw()
 end
 
@@ -152,14 +147,27 @@ local function over(plate: Plate, covers: (number, number, number, number) -> bo
 	local per = camera.ViewportSize.Y / 2 / math.tan(math.rad(camera.FieldOfView) / 2) / point.Z -- pixels to a stud
 	local more = if plate.gui.Enabled then 0 else SPARE
 	local half = WIDE / 2 * per + more
-	local high = (42 + (math.max(1, plate.lines) - 1) * 35) * STUDS / PY * per
+	local high = tall(plate) * per
 	return covers(point.X - half, point.X + half, point.Y - high - more, point.Y + more)
+end
+
+-- Puts the bubbles right over the labels as they are on the screen. The plate faces the camera around its middle, so
+-- its top edge lies along the camera's own up, not the world's: from above, straight up would end behind the name.
+local function hang(plate: Plate, camera: CFrame)
+	local head = plate.head.Position
+	if plate.gui.Enabled then
+		local scale = plate.gui.Size.Y.Scale / STUDS -- NameTags shrinks it close by
+		plate.spot.WorldPosition = head + Vector3.new(0, LIFT + STUDS / 2, 0) + camera.UpVector * ((tall(plate) - STUDS / 2) * scale + GAP * scale)
+	else
+		plate.spot.WorldPosition = head + Vector3.new(0, LIFT, 0)
+	end
 end
 
 -- `clear` keeps your own away: a window, the title screen, the claw or the fight camera has the view. `covers`
 -- tells whether a box on screen lies over something yours would hide, a build button's billboard.
 function PlayerPlates.update(clear: boolean, covers: ((number, number, number, number) -> boolean)?)
-	local eye = Workspace.CurrentCamera.CFrame.Position
+	local camera = Workspace.CurrentCamera.CFrame
+	local eye = camera.Position
 	for player, plate in plates do
 		local head = plate.head
 		if not head:IsDescendantOf(Workspace) then
@@ -174,6 +182,7 @@ function PlayerPlates.update(clear: boolean, covers: ((number, number, number, n
 		if plate.gui.Enabled ~= shown then
 			plate.gui.Enabled = shown
 		end
+		hang(plate, camera)
 	end
 end
 

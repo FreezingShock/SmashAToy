@@ -162,6 +162,7 @@ def next_up(approved, clips=CLIPS):
     return (left[0] if left else None), len(left)
 
 
+PACE = datetime.timedelta(minutes=30)  # the user's limit per account; a burst got one suspended
 REST = datetime.timedelta(hours=20)  # not on the same day; a full 24 would lose the slot just before last evening's time
 
 
@@ -339,7 +340,7 @@ def prepare(name, apps=APPS, captions=None, again=False, clips=CLIPS):
     for app in apps:
         try:
             globals()[app](folder, text)
-            checks = until(lambda: (lambda c: c if all(c.values()) else None)(globals()[app + "_checks"](text)), 150 if app == "tiktok" else 45, "every check")
+            checks = until(lambda: (lambda c: c if all(c.values()) else None)(globals()[app + "_checks"](text)), 300 if app == "tiktok" else 45, "every check")  # its music check can take minutes to start
             state["ready"][app] = {"name": name, "text": text}
             print(app, "READY", list(checks))
         except Exception as error:
@@ -368,6 +369,13 @@ def booked(app, moment, clips=CLIPS):
     return next((p for p in posted(clips) if p["app"] == app and p.get("scheduled") and abs(when(p) - moment) < GAP), None)
 
 
+def too_soon(app, clips=CLIPS, now=None):
+    """The moment this account may post again, or None. An unconfirmed press counts: it may well be up."""
+    now = now or datetime.datetime.now()
+    free = [when(p) + PACE + datetime.timedelta(minutes=1) for p in posted(clips) if p["app"] == app and "T" in p["at"] and when(p) <= now]
+    return max(free) if free and max(free) > now else None  # the extra minute: the log drops the seconds
+
+
 def record(app, name, link, text, at=None, clips=CLIPS):
     entry = {"app": app, "video": name, "link": link, "at": (at or datetime.datetime.now()).isoformat(timespec="minutes"), "text": text}
     if at:
@@ -392,6 +400,9 @@ def publish(name, apps=APPS, again=False, clips=CLIPS):
             continue
         if taken:
             print(app, "has a scheduled post at", taken["at"], "so this slot is taken, skipped")
+            continue
+        if too_soon(app, clips):
+            print(app, "posted less than 30 minutes ago, skipped; free again at", too_soon(app, clips).strftime("%H:%M"))
             continue
         look(state["tabs"][app])
         wrong = [k for k, v in globals()[app + "_checks"](ready["text"]).items() if not v]

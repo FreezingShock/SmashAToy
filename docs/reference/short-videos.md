@@ -1,46 +1,44 @@
 # Short videos: what works, measured
 
-How a small Roblox studio's TikTok account (kiniasstudio, a tower defense game, 1,566 followers) builds its videos, and what we took from it. Read on 2026-12-27, from ten of its 33 videos: eight of the most watched (18K to 161K views) and two weak ones (3.7K and 4.5K) from the same weeks. Structure only: never its words, footage, voice or characters.
+Read on 2026-12-26 and 27: ten videos of @kiniasstudio, 19 from nine other Roblox developer accounts and 12 from small studios, smashing, toy and claw accounts outside Roblox. The full breakdowns are in the project's shared files, `marketing/research/viral-roblox/` and `viral-games/`. Techniques only: never anyone's words, footage, music or characters.
 
-How it was measured: a picture every 0.2 to 0.9 seconds, cuts by picture difference every 0.1 seconds, TikTok's own transcript, and the loudness of the sound. Nobody listened to it, so nothing here says how the voice or music sounds. Cut counts are approximate, because an explosion can look like a cut. Ten videos of one account show habits, not proof of what causes views.
+How sure: pictures every 0.4 to 2 seconds, cuts, loudness, caption tracks or a speech model, view counts on the day. Nobody listened. These are habits of videos that did well beside the same account's weak ones, not proof of cause.
 
-## The ten
+## The rules that came out of it
 
-| Views | Seconds | Words a second | Opens with | Ends with |
-|---|---|---|---|---|
-| 161K | 24 | 3.4 | A rare tower does nothing at all | Is it useless or worth it? |
-| 46K | 36 | 4.0 | A rule of the whole genre, which he then breaks | Will you try it, or play like the rest? |
-| 37K | 31 | 3.1 | Day 7 of making the game, then a complaint | The rarest reveal, no words |
-| 28K | 21 | no voice | "POV" text over a rare roll, with music | The prize, and the release date |
-| 27K | 14 | 3.6 | The game is out and he already upset its players | Was it fair? |
-| 24K | 53 | about 3.3 | Every game like it does the same thing | Who is right? Then the date |
-| 21K | 27 | 3.2 | Day 1 of making the game | Come back tomorrow for the train |
-| 18K | 30 | 4.1 | Calls back to his most watched video | Too strong? He won't change it |
-| 4.5K | 27 | 3.6 | His own towers cheat | Strategy or cheating? |
-| 3.7K | 24 | 3.5 | Day 2 of making the game | Which one do you pick? |
+1. **Frame 1 is the best thing, already happening.** One account, same week, same footage: opening wide on the whole lit market with a line saying what the game is, 785K; opening on a delivery truck with "BUY STANDS and...", 24K. A chess clip reaching its fight by second 4, 2.25M; a 30 s cut still in menus at second 11, 133K.
+2. **One plain headline says what you are watching**, from frame 1 to the end: "Day 16 of making a virus game", "a survival horror game where a monster steals your eye".
+3. **A narrator is optional.** 25 of the 31 videos outside kiniasstudio had nobody explaining. Where one does it well, it introduces the game: a complaint the viewer shares, "so we made", the name, four characters at 4 s each, "which one would you pick?" (997K, against 20K to 130K).
+4. **Something to see the top of:** weak to strong, small to huge, Level 1 to 4, or "will it survive?" with a tick or a cross. Keep the camera alike from step to step, so that the change is the story. Biggest last.
+5. **A tour gets one verb a section:** build, place, serve, upgrade.
+6. **Change the picture every 1.5 to 3 seconds**, on the word that names it.
+7. **The thing's own sounds are loud.** Music stays under them.
+8. **Short text:** headline 6 to 12 words, labels 1 to 3.
+9. **The ask is short and last.** Breakouts put "follow for updates" in the post text and spend no video time on it. Ours is one card, under 3 seconds, after the question, because the user asked for it.
+10. **A reply to a comment, and a numbered series, grow an account.** 422K with "add a bird" pinned on screen (usual: 3K to 10K). A daily "Day N": 240K to 2.6M. Repeating one hit format is no promise: seven repeats got 14K to 53K.
+11. **One post a day or fewer.** None of the successful accounts posts many a day.
 
-## What they share
+## Checked by the tool
 
-- **Hook:** a claim that sounds wrong, in one breath, over the thing it is about. The voice starts on the first frame. No logo, no greeting.
-- **One idea.** One tower, one rule or one change for the whole video. The weak "Day 2" shows seven classes and names none of them until second 10.
-- **Shape:** claim, "but", how it works in three or four steps, the biggest moment, the catch or the odds, a question with two sides.
-- **Voice:** no gaps between lines. The slowest second is about as loud as the rest.
-- **Cuts:** hard cuts, one about every 1.5 to 2.5 seconds, on a new phrase. One sentence often has two pictures. The picture shows the very noun being said.
-- **Camera:** each shot pushes in slowly or stands still, one subject in the middle, a little below eye level. He mixes real play with "studio" shots: the subject alone on an empty pale floor under a blue sky.
-- **Captions:** one to three words at a time, replaced and not added to, always in the same spot at about 72% of the height. White heavy capitals, thick black edge.
-- **Big words on top** only for a number or a verdict ("0 damage", "1 / 10,000"), one or two seconds. His later videos mostly drop them.
-- **A face:** the maker's own avatar talks to the camera for the opinion and the closing question.
-- **Ending:** the last word is the last frame, so it loops. No ending card. The game's name is in the post's text.
+The user (2026-12-26): no stretch of capture where nothing happens, "audio and captions making sense and things getting explained". `make.py script` and `build` print `WARN` for these. A warning is read, not obeyed blindly: it does not stop a build.
 
-## What we took
+| Rule | Limit | What to do |
+|---|---|---|
+| Something is happening | a recording still for 1.5 s; 0.5 s in the first picture (our numbers, from rules 1 and 6) | start the cut just before the hit (`hit-0.4`), or shorten it |
+| Words and picture match | a weapon, toy, claw, sale or Toy Drop is named over another | swap the shot or the line |
+| New things are explained | a game word (rebirth, frenzy, colossal, inked, keeper, charm and the like) with no plain words in its line or the next | say what it does, or leave the word out |
 
-The `story` style of `tools/film` ([guide](../guides/film.md#a-story)): the voice sets the pace, phrases replace each other, a line can have several pictures, big words, a slow push, and a short silent card at the end (the user asked for it). `make.py` refuses a story that opens slowly, is too short or long, stands still or does not end on a question.
+Stillness is measured on the recording, so words and zooms drawn on top do not count. Snow, sparkles and neon can pass for movement: look at the draft too. The lists are `WEAPONS`, `PLACES` and `TERMS` in `make.py`; a new weapon or game word goes there.
 
-What we keep of our own: the velvet voice and "dear" (it already says 3.6 words a second; only the gaps between lines were long), yellow key words, lowercase, music and hits, the logo in the corner.
+## What to make
 
-Not taken: his swearing, and calling enemies lottery tickets. The game is for children.
+The user (2026-12-26): introduce the game, "show all the cool looking toys, fun parts of the game, and make it very simple", engaging, "ask to like and follow for updates". The velvet voice stays for now; "dear" is no longer the default.
 
-## Worth filming
+| Kind | Headline | Shape | Model |
+|---|---|---|---|
+| The game | a game where you smash toys | biggest blast, then win, smash, sell, then the weapons, a choice | `meet-the-game.json` |
+| A ladder | small weapons to huge ones | numbered steps, biggest last, "which number?" | `weapon-ladder.json` |
+| The toys | toys you can win, then smash | a toy every 2 s by name, smash, "who first?" | `meet-the-toys.json` |
+| A reply | the viewer's words | the thing they asked for | |
 
-- Toys and machines alone on an empty floor, tall. The turning toys (T1 to T5) were filmed wide, for the game page.
-- A player's avatar that faces the camera, waves and shrugs, for the claim and the question.
+Kept from the kiniasstudio study: the voice starts on frame 1 with no gaps, captions two or three words at a time low in the picture, one idea a video, the last spoken line is a question.

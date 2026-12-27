@@ -1,0 +1,31 @@
+{
+ "id": "weapon-ladder",
+ "title": "Every weapon, small to huge",
+ "style": "story",
+ "music": "loose_change",
+ "headline": "*small* weapons to | *huge* ones",
+ "cover": {
+  "at": 1.0,
+  "text": "hammer to | *nuke*"
+ },
+ "captions": {
+  "tiktok": "Six ways to break a toy, and they get silly fast. Which number is yours? Game: Smash a Toy on Roblox. Follow for updates #roblox #robloxgames #satisfying #destruction #smashatoy",
+  "instagram": "Pick your weapon: one to six. Which are you?\n\nAll of them are in Smash a Toy.\n\nFree on Roblox. Follow for updates.\n#roblox #robloxgames #oddlysatisfying #voxel #smashatoy",
+  "youtube": {
+   "title": "Hammer to Nuke: Smashing Toys in Roblox",
+   "description": "Six weapons from Smash a Toy, smallest first. Which would you pick? Free on Roblox.\n#roblox #destruction #satisfying"
+  }
+ },
+ "outro": "follow_outro",
+ "cuts": [
+  {"shot": "S1", "from": "finish-1.0", "len": 2.0, "say": "one. the *hammer.* everyone starts here.", "plate": "1"},
+  {"shot": "S10", "from": "finish-0.6", "len": 2.0, "say": "two. the *bat.* much louder.", "plate": "2"},
+  {"shot": "S3", "from": "hit-0.2", "len": 2.2, "say": "three. the *buzz saw.* it slices right through.", "plate": "3"},
+  {"shot": "S4", "from": "hit-0.6", "len": 2.0, "say": "four. an *anvil,* straight out of the sky.", "plate": "4"},
+  {"shot": "S5", "from": "launch+0.4", "len": 2.2, "say": "five. a *black hole.* it swallows the whole toy.", "plate": "5"},
+  {"shot": "S6", "from": "finish-1.0", "len": 1.6, "say": "six. the best for *last.*", "plate": "6"},
+  {"shot": "S6", "from": "finish-0.1", "len": 2.0, "more": true},
+  {"shot": "S7", "from": "finish+0.1", "len": 2.0, "say": "the *nuke.*"},
+  {"shot": "S2", "from": "hit-0.4", "len": 2.4, "say": "so which number are *you* picking first?"}
+ ]
+}
