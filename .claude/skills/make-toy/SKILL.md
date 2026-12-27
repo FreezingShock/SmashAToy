@@ -4,6 +4,8 @@ description: Add or change a breakable toy. Use when the task mentions new toys,
 ---
 # Make a toy
 
+First load `freezingnexus:models` with the Skill tool, when it is listed.
+
 Read `docs/reference/toy-style.md`, `docs/reference/modelling.md` and `docs/reference/toy-format.md`.
 
 1. Write the toy in your batch's own `art/source/toys_<batch>.py` with an `ALL` list, so no two threads edit one file. Ids never change once shipped.

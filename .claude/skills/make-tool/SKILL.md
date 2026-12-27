@@ -4,6 +4,8 @@ description: Add or change a smashing tool or weapon. Use when the task mentions
 ---
 # Make a tool
 
+First load `freezingnexus:feel` with the Skill tool, when it is listed.
+
 1. Add the entry to `src/shared/Tools.luau` (price, power, timing, `kind`, `cut`) and its held model to `src/shared/Models/Tools/<id>.luau`.
    Its attack goes in `src/shared/Attacks/<id>.luau`, special effects in `src/client/Attacks/<id>.luau`: read `docs/reference/attacks.md`, then film it.
 2. Give it its own break pattern in `src/shared/Cuts.luau` if no existing one feels like it.

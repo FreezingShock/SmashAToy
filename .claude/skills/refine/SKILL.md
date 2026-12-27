@@ -4,6 +4,8 @@ description: Polish, simplify or modernise one existing screen, model or moment.
 ---
 # Refine
 
+First load the one that fits: `freezingnexus:ui` for a screen, `models` for a model, `feel` for a moment with the Skill tool, when it is listed.
+
 One pass makes one thing better. It adds no new feature.
 
 1. **Pick.** What Nate named, or the first row under "Passes" in `docs/memory/roadmap.md`. A row can already be done: search the code for it before you start. Read that area's card, and Nate's words about it in project memory: never undo a look Nate chose.

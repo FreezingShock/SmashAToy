@@ -4,6 +4,8 @@ description: Make or change a custom label (a character's job, a trait, a size).
 ---
 # Make a custom label
 
+First load `freezingnexus:prompts` with the Skill tool, when it is listed.
+
 Every label is `src/client/Tag.luau`. Never draw your own with boxes and text.
 
 ## The recipe
