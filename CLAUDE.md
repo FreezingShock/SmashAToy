@@ -69,7 +69,7 @@ A skill the Skill tool does not list is in `.claude/skills/<name>/SKILL.md`: rea
 
 ## Commands
 
-- `bash tools/test.sh claw landing`: the suites your card names, side by side. Do not run all of them here: that takes about 25 minutes, and GitHub does it on every pull request in about 7, and [runs the merged game in Roblox's engine](docs/guides/engine-tests.md)
+- `bash tools/test.sh claw landing`: the suites your card names, side by side. Do not run all of them here: that takes about 25 minutes, and GitHub does it on every pull request in ten shares, and [runs the merged game in Roblox's engine](docs/guides/engine-tests.md)
 - `python3 tools/check_docs.py`: broken paths, files without an owner, oversized docs, economy drift
 - `python3 tools/studio/queue.py [area]`: what still has to be looked at in Studio
 - `python3 tools/upload/ids.py pending`: models and pictures still to upload; [how](docs/guides/uploading.md), without Studio
