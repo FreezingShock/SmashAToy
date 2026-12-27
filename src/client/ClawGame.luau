@@ -21,6 +21,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 
+local ClawIdle = require(script.Parent.ClawIdle)
 local ClawHeld = require(script.Parent.ClawHeld)
 local ClawHud = require(script.Parent.ClawHud)
 local ClawPick = require(script.Parent.ClawPick)
@@ -50,6 +51,7 @@ local ToyModel = require(script.Parent.ToyModel)
 local Unbuilt = require(script.Parent.Unbuilt)
 
 local K = Config.Claw
+local CHEER = 14 -- seconds the machine is happy about a win: still so when the player looks back at it
 local OPEN_WAIT = 2 -- seconds a paid game waits for the machine before the coins go back
 local OVER_PIT = 1.4 -- studs of trolley travel per tick of the motor sound
 
@@ -937,6 +939,7 @@ local function stamp(g: any)
 		lens(g, 0.6)
 		RunService.RenderStepped:Wait()
 	end
+	ClawIdle.cheer(g.body, CHEER)
 	g.words = { seat = g.tally } -- the counter becomes the reveal's first card
 	if g.tally then
 		g.tally.seat()
@@ -1234,6 +1237,7 @@ local function open(data: any, machine: Model)
 	local look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12)
 	local g: any = {
 		origin = origin,
+		body = machine,
 		rig = ClawRig.new(machine, origin),
 		hidden = hidden,
 		hiddenCharacters = {},
