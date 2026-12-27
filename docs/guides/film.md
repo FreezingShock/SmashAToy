@@ -82,7 +82,7 @@ Every hit in a take gives the picture a small kick. For a `film`, list them in `
 - Captions show one whole phrase at a time (up to six words), low in the picture, in step with the voice.
 - `plate` puts one or two big words on top, for a number or a name. `grey` takes the color out from that second of the cut on.
 
-`make.py script` prints a `FIX` line when the first line is over 10 words, the whole is not 45 to 110 words, one picture would stand for over 3.2 seconds, it does not end on a question, or a caption is missing, asks nothing or has too many hashtags. `--voice none` gives a silent draft whose length is only a guess.
+`make.py script` prints a `FIX` line when the first line is over 10 words, the whole is not 15 to 110 words (with a voice), one picture would stand for over 3.2 seconds, it does not end on a question, or a caption is missing, asks nothing or has too many hashtags. `--voice none` gives a silent draft whose length is only a guess.
 
 - `headline` (in the video's file) stays up from the first frame to the card, in place of the corner logo. `"outro": "follow_outro"` is the card that also asks for a like and follow, spoken.
 
