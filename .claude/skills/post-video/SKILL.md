@@ -24,17 +24,17 @@ effort: low
 4. **Publish:** `publish("<id>")`. It checks every page again, presses once, writes `film/clips/posted.json` and prints the links. It refuses a video that an app already has; `again=True` only when the user asks for a second post.
 5. **Send the links.** `PRESSED, NOT CONFIRMED` means look at the account before doing anything else; never press twice.
 
-**On a schedule:** the approved ids, in order, are in the shared files, `marketing/organic/post-queue.json`. Take `next_up([...])`, `go()` that one, then `numbers()` for the views. Report what went where with links, the views, and how many finished videos are left. Queue empty, computer off or an account signed out: post what can be posted, say what was skipped, and do not fill the gap with a video nobody approved.
+**On a schedule:** the approved ids, in order, are in the shared files, `marketing/organic/post-queue.json`. Take `next_up([...])`, `go()` that one, then `numbers()` for the views. Report what went where with links, the views, and how many finished videos are left. Computer off or an account signed out: post what can be posted and say what was skipped.
 
-**In a batch, with the computer off later:** the user plans it; you turn the plan into a list for `batch(plan, approved)` (fields: `check_plan` in `post.py`). It refuses a plan with an unapproved video, a repeat that is not marked `repeat`, a caption used before on that app, or two posts within 45 minutes. It stops at the last button; `press_it=True` only for a plan the user approved with its dates. Scheduled posts go into `posted.json` with their time, so the live schedule skips those slots and videos.
+**Nothing new in the queue** (the user, December 26): post one we already have again. Take the first of `repost_order(reposts, app)` that suits all three apps, with `reposts` from the same file; among equals the one with the most views. Write new captions for each app, and a new YouTube title: a different question, another moment from the video, checked against `fresh`. Then `go(id, captions, again=True)`. An app that warns about repeats or spam: no more reposts there, and tell the user.
+
+**In a batch, with the computer off later:** the user plans it; you turn the plan into a list for `batch(plan, approved)` (fields: `check_plan` in `post.py`). It refuses a plan with an unapproved video, a repeat that is not marked `repeat`, a caption used before on that app, or two posts within 45 minutes. It stops at the last button; `press_it=True` only for a plan the user approved with its dates. A YouTube rehearsal leaves a private draft, which only the user deletes. Scheduled posts go into `posted.json` with their time, so the live schedule skips those slots and videos.
 
 | App | Its own scheduler, seen December 26 |
 |---|---|
 | YouTube | Yes: any minute, months ahead. The video waits as private, and the time and text can be changed until then |
 | TikTok | Yes: every fifth minute, 30 days ahead. The user allowed it to save videos for this on December 26 |
 | Instagram | Not on the website; the phone app has it (25 a day, 30 days ahead). Its entries go out live: `planned_now(plan)` |
-
-`discard()` closes the pages after a rehearsal. YouTube keeps a private draft of it, so do not rehearse there without a reason; only the user deletes drafts.
 
 ## The settings, and why
 
@@ -48,7 +48,7 @@ effort: low
 | YouTube | Category Gaming, game title Roblox, language English | It starts as People & Blogs with neither. The game title files it with other Roblox videos |
 | YouTube | AI question left unanswered | The voice is a made-up narrator. The user decides if that changes |
 
-What decides reach is how many choose to watch and how long they stay ([YouTube](https://support.google.com/youtube/answer/11914225)); no setting replaces that. TikTok does not recommend duplicated content ([TikTok](https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you)), so one post per video and app.
+What decides reach is how many choose to watch and how long they stay ([YouTube](https://support.google.com/youtube/answer/11914225)); no setting replaces that. TikTok does not recommend duplicated content ([TikTok](https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you)); the user chose reposts with new captions anyway (December 26).
 
 ## Lessons
 
