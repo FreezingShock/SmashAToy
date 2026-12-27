@@ -63,6 +63,13 @@ check(React.toy().Name == "world_tree" and Coop.owner() == 7, "in Mia's Arcade i
 check(shownToy() ~= own and shownToy() == mia.pad.toy.name, `the health bar shows it, got "{shownToy()}"`)
 check(Hud.nearPad(), "and counts them as standing by it")
 
+mia.unseen = true
+Mock.step(0.3)
+check(Coop.visit() and not Coop.visit().toy, "a toy she just won and has not seen yet stays a surprise")
+mia.unseen = false
+Mock.step(0.3)
+check(Coop.visit().toy and shownToy() == mia.pad.toy.name, "until she has")
+
 local function attack(id: string)
 	game.humanoid:UnequipTools()
 	local tool = game.backpack:FindFirstChild(Tools.get(id).name) or game.character:FindFirstChild(Tools.get(id).name)

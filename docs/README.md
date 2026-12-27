@@ -13,6 +13,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [drop](areas/drop.md) | Toy Drop: capsules, the peg board |
 | [cannon](areas/cannon.md) | Toy Cannon: fuses, the five rows |
 | [smashing](areas/smashing.md) | Weapons, attacks, breaking, loose parts, reactions, frenzy |
+| [coop](areas/coop.md) | Watching others play, smashing together |
 | [economy](areas/economy.md) | Prices, payouts, bags, codex rewards, saves |
 | [coin-shops](areas/coin-shops.md) | The walk-in WEAPONS and BACKPACKS shops in the hall |
 | [tycoon](areas/tycoon.md) | The buttons that build a new Arcade: order, colors, animation, saves |
@@ -66,7 +67,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [short-videos](reference/short-videos.md) | What makes short vertical videos work, measured on ten |
 | [shots](reference/shots.md) | What weapons shoot and throw: glowing sheets, blasts, limits |
 | [weapon-stages](reference/weapon-stages.md) | The look, glow and effects of a weapon at each stage |
-| [coop](reference/coop.md) | Smashing together in another player's Arcade |
+| [coop](reference/coop.md) | Watching others play, and smashing together in another player's Arcade |
 | [traits](reference/traits.md) | Random toy traits and sizes |
 | [collection](reference/collection.md) | The toy collection shelves in each room |
 | [toy-style](reference/toy-style.md) | The "Toybox Chunk" look |

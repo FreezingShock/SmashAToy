@@ -15,7 +15,7 @@ from pathlib import Path
 
 HANDLE = "freezingnexus"
 CHANNEL = "UCz8cJq5c-yHQQhgh95O1Dwg"
-APPS = ("instagram", "youtube", "tiktok")  # TikTok last: its content check can take ten minutes
+APPS = ("instagram", "youtube", "tiktok")  # TikTok last: its content check is slow
 CLIPS = Path.home() / "Documents/Roblox Game Development/Smash a Toy!/film/clips"
 
 # Its own data folder: this connection cannot reach the user's everyday Chrome, and Chrome asks nobody to allow it.
@@ -162,6 +162,23 @@ def next_up(approved, clips=CLIPS):
     return (left[0] if left else None), len(left)
 
 
+REST = datetime.timedelta(hours=20)  # not on the same day; a full 24 would lose the slot just before last evening's time
+
+
+def repost_order(videos, app, clips=CLIPS, now=None):
+    """Which finished videos may go up again on this app, best choice first: least used there, then longest ago.
+    Never one that went up within REST, and the whole set goes round before any video has a third turn."""
+    now = now or datetime.datetime.now()
+    used = {v: [when(p) for p in posted(clips) if p["app"] == app and p["video"] == v] for v in videos}
+    may = [v for v in videos if used[v] and now - max(used[v]) >= REST and (Path(clips) / v / "video.mp4").exists()]
+    return sorted(may, key=lambda v: (len(used[v]), max(used[v])))
+
+
+def fresh(app, text, clips=CLIPS):
+    """A repost needs words this app has not had from us. Old log entries without their text can't be compared."""
+    return all(p.get("text") != text for p in posted(clips) if p["app"] == app)
+
+
 def numbers():
     """What each app shows about our newest posts: views and the like, as its own page words them."""
     attached()
@@ -194,6 +211,7 @@ def tiktok(folder, text):
     write("[contenteditable=true]", text["tiktok"] + " ")  # the space closes the hashtag list
     press("Show more")
     until(lambda: "Disclose post content" in page_text(), 10)
+    state["filled"] = time.time()
 
 
 TIKTOK_SWITCHES = """JSON.stringify(Object.fromEntries([...document.querySelectorAll('[role=switch],input[type=checkbox]')].map(s=>{
@@ -206,7 +224,10 @@ def tiktok_checks(text):
     return {"account": f"\n{HANDLE}\n" in page, "caption": same(js("document.querySelector('[contenteditable=true]').innerText"), text["tiktok"]),
             "everyone can see it": "Who can see this post\nEveryone" in page, "comments on": on.get("Comment") is True,
             "no promotion label": on.get("Disclose post content") is False, "not limited to adults": on.get("Audience control") is False,
-            "no issues found": "Music copyright check\nNo issues found" in page and "Content check lite\nNo issues found" in page}
+            "no issues found": "Music copyright check\nNo issues found" in page and (
+                "Content check lite\nNo issues found" in page
+                # It can hang for over ten minutes. TikTok reviews every post again afterwards, so waiting longer gains nothing.
+                or ("Content check lite\nChecking in progress" in page and time.time() - state["filled"] > 90))}
 
 
 def instagram(folder, text):
@@ -317,7 +338,7 @@ def prepare(name, apps=APPS, captions=None, again=False, clips=CLIPS):
     for app in apps:
         try:
             globals()[app](folder, text)
-            checks = until(lambda: (lambda c: c if all(c.values()) else None)(globals()[app + "_checks"](text)), 660 if app == "tiktok" else 45, "every check")
+            checks = until(lambda: (lambda c: c if all(c.values()) else None)(globals()[app + "_checks"](text)), 150 if app == "tiktok" else 45, "every check")
             state["ready"][app] = {"name": name, "text": text}
             print(app, "READY", list(checks))
         except Exception as error:
@@ -365,6 +386,9 @@ def publish(name, apps=APPS, again=False, clips=CLIPS):
             print(app, "already has this video, skipped")
             continue
         taken = booked(app, datetime.datetime.now(), clips)
+        if not fresh(app, ready["text"][app], clips):
+            print(app, "has had this caption before, skipped")
+            continue
         if taken:
             print(app, "has a scheduled post at", taken["at"], "so this slot is taken, skipped")
             continue

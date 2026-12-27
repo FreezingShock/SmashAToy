@@ -19,6 +19,7 @@ local Rarity = require(Shared.Rarity)
 local Traits = require(Shared.Traits)
 local WinFacts = require(Shared.WinFacts)
 local Checkout = require(script.Parent.Checkout)
+local Spectate = require(script.Parent.Spectate)
 local World = require(script.Parent.World)
 
 local K = Config.Claw
@@ -108,6 +109,7 @@ local function sendPit(session: any)
 		room = session.plot.model.Name, -- not the model: it is nil on a client the room has not reached yet
 		origin = session.plot.machine:GetAttribute("Origin"),
 	})
+	Spectate.stock(session, "claw", session.pit, math.ceil(session.pitTier / #Economy.StageValue))
 end
 
 -- the tree's luck, and a Lucky Potion doubles whatever that makes
@@ -288,6 +290,7 @@ function ClawGame.award(session: any, prize: Won, more: { [string]: any })
 		result[key] = value
 	end
 	host.send(session.player, "result", result)
+	Spectate.win(session, { id = toy.id, trait = trait, size = size, rarity = toy.rarity, chance = prize.chance })
 end
 
 local FIRST_AIM = 120 -- seconds to press GRAB! the first time ever
@@ -354,6 +357,7 @@ function ClawGame.play(session: any, tier: any)
 		dice = Rules.diceSet(session.data),
 		bonus = machinePay(session, free),
 	})
+	Spectate.begin(session, "claw", { tier = if free then 1 else session.data.tier, toys = Spectate.plains(session.pit), item = if ticket then "ticket" else "coin" })
 	-- the client drops by itself when time is up; this catches one that never does
 	task.spawn(function()
 		while host.alive(session) and session.game == round and round.phase == "aim" do
@@ -605,6 +609,7 @@ local function land(session: any, round: Round)
 	end
 	local second = if state.twin then Drift.beside(toys, index) else nil
 	host.send(session.player, "grab", { index = index, x = x, z = z, aim = aim, second = second, into = round.into })
+	Spectate.add(session, { grab = { index = index, x = x, z = z, aim = aim, second = second, into = round.into, at = Workspace:GetServerTimeNow() } })
 	finish(session, round, index, toys[index], aim, second, toys)
 end
 
@@ -667,6 +672,7 @@ function ClawGame.drop(session: any, payload: any)
 	end
 	round.hits = Drift.hits(K, round.cards, at + Claw.travel(K, x, z))
 	host.send(session.player, "drift", { toy = toy, x = x, z = z, cards = round.cards, hits = round.hits })
+	Spectate.add(session, { drift = { toy = toy, x = x, z = z, cards = round.cards, hits = round.hits } })
 	-- the client says when it is done; this catches one that never does
 	task.delay(round.hits[#round.hits] + Drift.show(K, round.cards[#round.cards]) + K.Drift.Settle + K.Latency - Workspace:GetServerTimeNow(), function()
 		if host.alive(session) and session.game == round and round.phase == "drift" then
