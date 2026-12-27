@@ -5,6 +5,7 @@
 -- candy canes the crossing to each Arcade, benches face something worth looking at, and holly and
 -- ferns fill the foot of the walls and the corners of the shops.
 local Gates = require(script.Parent.Models.Props.Gates)
+local Layout = require(script.Parent.MapLayout)
 
 local DecorLayoutWinter = {}
 
@@ -75,6 +76,10 @@ local function east(put: Put)
 end
 
 local function west(put: Put)
+	-- a wreath on each leaf of the main doors, against the glass (server/World.entryDoors)
+	for _, s in { -1, 1 } do
+		put("winter_wreath_red", 0.52 - Layout.hall.maxX, s * 7, 90, 3.5)
+	end
 	for _, s in { -1, 1 } do
 		put("winter_pine_tall", -204, s * 21, s * 20)
 		put("winter_sapling", -195, s * 9, s * 30)

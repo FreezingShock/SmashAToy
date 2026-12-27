@@ -120,6 +120,11 @@ do
 			end
 		end
 		check(solid <= 14, `{prop.id} stops players with {solid} boxes`)
+		for _, row in Meshes[prop.id] do
+			local mesh = model:FindFirstChild(row.name)
+			-- Roblox imports the FBX turned half way round; a bench sat backwards until it was turned back
+			check(mesh and mesh.CFrame.LookVector.Z > 0.99, `{row.name} is turned back to face the way its recipe does`)
+		end
 		local places = 0
 		for _, place in DecorLayout.hall() do
 			places += if place.id == prop.id then 1 else 0
