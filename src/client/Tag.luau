@@ -353,7 +353,7 @@ function Tag.price(props: { [string]: any }): (Frame, (Color3?) -> ())
 	local root = Ui.clear(props)
 	-- a plate that takes its height from its button is about this tall
 	local tall = if root.Size.Y.Scale == 0 then root.Size.Y.Offset else 30
-	local block = if tall >= 44 then 3 elseif tall >= 22 then 2 else 1
+	local block = if tall >= 44 then 3 elseif tall >= 18 then 2 else 1
 	local plate = Ui.clear({ Name = "Shape", Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = root })
 	Pixel.box({ Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = plate }, C.ink, block)
 	local _, frame = Pixel.box({ Position = UDim2.fromOffset(block, block), Size = UDim2.new(1, -block * 2, 1, -block * 2), ZIndex = 1,
