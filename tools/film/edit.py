@@ -665,7 +665,8 @@ def one(spec, n):
 def cover(spec):
     """The picture shown on the profile: a moment of the video under the cover's words."""
     c = spec.get("cover", {})
-    n = round(c.get("at", 0) * FPS)
+    # With "cut", "at" counts from that cut's start: a story's voice moves every time in the video.
+    n = round(c.get("at", 0) * FPS) + (spec["cuts"][c["cut"] - 1]["first"] if c.get("cut") else 0)
     cut = next(x for x in reversed(spec["cuts"]) if x["first"] <= n)
     frame = moved(next(iter(reader(cut, n - cut["first"], 1))), dict(cut, **{"in": "cut"}, kicks=[]), 0).copy()
     # Profiles crop covers to the middle, so the words sit there.
