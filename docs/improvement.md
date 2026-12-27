@@ -24,12 +24,12 @@ Find the longest wait and shorten that one. Measure first: the slow part is rare
 
 | Wait | How to see it | Last measured |
 |---|---|---|
-| GitHub's checks | `gh api "repos/FreezingShock/SmashAToy/actions/runs?per_page=20"`; each run prints its slowest suites | 2026-12-24: 7 min in six shares; 20 to 35 as one job before that. A newer push cancels the older run |
+| GitHub's checks | `gh api "repos/FreezingShock/SmashAToy/actions/runs?per_page=20"`; each run prints its slowest suites | 2026-12-27: 9 min for the first run in ten shares with other runs going (11.5 before, median of 60); shares ran 3.1 to 5.7 min. Over 20 jobs at once, shares wait their turn |
 | One suite | `bash tools/test.sh <name>` prints seconds | 2026-12-24: `combat_cam` about 245 s, `claw` 310 s with others running. It is slow, not stuck: a run cut at 2 minutes says nothing. To chase one failure, copy the suite's start and the failing part to a scratch file |
 | Opened to merged | `created_at` and `merged_at` of the last pull requests | 2026-12-24: half within 51 min, one in ten over 158 |
 | Studio queue | `python3 tools/studio/queue.py --count` | 2026-12-24: about 200 checks waiting |
 
-Update the row when you change the number. A suite that turns up under "slowest" again and again goes on the `slow` list in `tools/test.sh`, or gets split.
+Update the row when you change the number. A suite that turns up under "slowest" again and again gets cut into parts (the `split` list in `tools/test.sh`).
 
 ## Writing for Claude
 
