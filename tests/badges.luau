@@ -36,7 +36,7 @@ local function keys(list: { [string]: any }): { string }
 	end
 	return ids
 end
-drawn("rarity", load("Rarity").Order, function(id)
+drawn("rarity", load("Rarity").All, function(id)
 	return Badges.of({ rarity = id })
 end, true)
 drawn("character", keys(load("Cast").List), function(id)

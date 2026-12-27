@@ -52,26 +52,26 @@ local function icon(name: string): (any, number) -> any
 end
 
 heading("TOY RARITY", 14)
-for i, rarity in Rarity.Order do
+for i, rarity in Rarity.All do
 	local color = Rarity.Info[rarity].trim
-	show(100 + (i - 1) * 172, 104, Ticket.face(roblox.Color3.fromRGB(color[1], color[2], color[3])), Badges.of({ rarity = rarity }), rarity, function(medal)
+	show(100 + (i - 1) % 8 * 152, 104 + math.floor((i - 1) / 8) * 128, Ticket.face(roblox.Color3.fromRGB(color[1], color[2], color[3])), Badges.of({ rarity = rarity }), rarity, function(medal)
 		local toy = ToyPreview.new(toyOf[rarity], medal)
 		toy.Size = roblox.UDim2.fromScale(0.72, 0.72)
 		return toy
 	end)
 end
-heading("CHARACTERS", 188)
+heading("CHARACTERS", 312)
 local people = { { "penny", "coin" }, { "rusty", "scrap" }, { "keeper_tools", "hammer" }, { "keeper_bags", "bag" }, { "pip", "map" }, { "nova", "book" }, { "gus", "trophy" } }
 for i, person in people do
 	local info = Cast.List[person[1]]
-	show(80 + (i - 1) * 112, 278, Ticket.face(info.color), Badges.of({ character = person[1] }), string.gsub(info.name, "Professor ", ""), icon(person[2]), true)
+	show(80 + (i - 1) * 112, 402, Ticket.face(info.color), Badges.of({ character = person[1] }), string.gsub(info.name, "Professor ", ""), icon(person[2]), true)
 end
-heading("NEWS AND STEPS", 362)
+heading("NEWS AND STEPS", 486)
 local kinds = { { "sold", "Coins" }, { "broke", "Not enough" }, { "bagFull", "Bag full" }, { "warn", "Hold on" }, { "tool", "New tool" }, { "claw", "Claw machine" },
 	{ "good", "Nice" }, { "info", "Heads up" }, { "prize", "Reward" }, { "room", "Bigger Arcade" }, { "save", "Your save" },
 	{ "top", "Maxed out" }, { "shelfFull", "Shelf full" } }
 for i, one in kinds do
 	local kind = Notices.Kinds[one[1]]
-	show(90 + (i - 1) % 8 * 152, 452 + math.floor((i - 1) / 8) * 136, Theme.Faces[kind.face], Badges.of({ kind = one[1] }), one[2], icon(kind.icon))
+	show(90 + (i - 1) % 8 * 152, 576 + math.floor((i - 1) / 8) * 136, Theme.Faces[kind.face], Badges.of({ kind = one[1] }), one[2], icon(kind.icon))
 end
 fs.writeFile(process.args[1], serde.encode("json", { images = images, screens = { badges = write.gui(page) } }))
