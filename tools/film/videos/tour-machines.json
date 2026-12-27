@@ -1,0 +1,17 @@
+{
+ "id": "tour-machines",
+ "title": "Pick your machine",
+ "music": "token_lounge",
+ "hook": "three machines. | *pick one,* dear",
+ "hook_read": "Three machines. Pick one, dear.",
+ "line": "Claw, drop or cannon? 👇",
+ "cuts": [
+  {"shot": "C1", "from": "phase=drop-0.2", "len": 1.9},
+  {"shot": "C1", "from": "shown-2.6", "len": 2.2, "push": 0, "say": "the *claw* grabs your toy."},
+  {"shot": "C5", "from": "win-3", "len": 2.2, "in": "whip", "say": "the *drop* bounces it down."},
+  {"shot": "C5", "from": "shown-2.5", "len": 1.6, "in": "flash", "say": "a gumball friend!"},
+  {"shot": "C6", "from": "phase=fly-1", "len": 1.9, "in": "whip", "say": "the *cannon* shoots for it."},
+  {"shot": "C6", "from": "shown-2.1", "len": 1.9, "push": 0, "in": "flash", "say": "which would *you* play, dear?"}
+ ],
+ "cover": {"at": 0.3, "text": "claw, drop | or *cannon?*"}
+}

@@ -9,12 +9,14 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FilmPath = require(Shared:WaitForChild("FilmPath"))
 local FilmShots = require(Shared:WaitForChild("FilmShots"))
 
+local Arrivals = require(script.Parent.Arrivals)
 local CannonGame = require(script.Parent.CannonGame)
 local ChuteGame = require(script.Parent.ChuteGame)
 local ClawGame = require(script.Parent.ClawGame)
@@ -406,6 +408,7 @@ local function leave()
 		choose(kept)
 		kept = nil
 	end
+	UserInputService.MouseIconEnabled = true
 	Prompts.setHidden("film", false)
 	ProximityPromptService.Enabled = true
 	if not Rebirth.active() then
@@ -421,6 +424,11 @@ local ops: { [string]: (any) -> () } = {}
 
 function ops.ready(data)
 	leave()
+	-- what opens by itself when a player comes in would lie over the shot
+	Hud.closeMenu()
+	Arrivals.drop("welcome")
+	Arrivals.drop("daily")
+	UserInputService.MouseIconEnabled = false -- the game draws its own pointer, which OBS cannot leave out
 	local shot = FilmShots.List[data.shot]
 	-- game sounds only: the video has its own music. The fight camera would fight ours
 	kept = choose({ music = 0, guide = 0, cinema = if shot.path then 0 else 1, sound = 1 })

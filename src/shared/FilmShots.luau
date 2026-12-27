@@ -55,7 +55,7 @@ FilmShots.States = {
 	-- an Arcade with nothing in it yet and the coins for all of it
 	empty = { preset = "late", set = { coins = 1e9, cannonTier = 0, built = { pad = true, sell = true } } },
 	mid = { preset = "mid", set = {} },
-	late = { preset = "max", set = { rebirths = 1, run = 1e9 } },
+	late = { preset = "max", set = { rebirths = 1, run = 1.5e9 } }, -- more than Prestige.goal, so R2 can press the button
 	-- one step before the top machine, with the coins for it
 	rising = { preset = "tier6", set = { coins = 1e9 } },
 }
@@ -194,6 +194,8 @@ FilmShots.List = {
 	["$3"] = { about = "the same sale through the player's own camera", state = "late", anchor = "sell", stand = { 0, 9 }, seconds = 9,
 		keep = { "coins", "popups" }, fill = true, does = { { 1, "sell" } } },
 
+	R1 = { about = "the REBIRTH window opens, before anything is pressed", state = "late", anchor = "rebirth", stand = { 0, 5 }, seconds = 6,
+		does = { { 0.3, "open", "rebirth" }, { 5.4, "close" } } },
 	R2 = { about = "a rebirth: the floor opens, the dive, the galaxy", state = "late", anchor = "rebirth", stand = { 0, 5 }, seconds = 24,
 		does = { { 0.5, "rebirth" } } },
 
@@ -211,7 +213,7 @@ FilmShots.Sets = {
 	smash = { "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "F1", "F2" },
 	machines = { "C1", "C5", "C6" },
 	-- every shot that tools/film/videos/ uses: one night of filming
-	videos = { "S1", "P1", "S2", "S3", "S8", "P2", "S4", "S5", "S6", "S7", "W2", "P3", "M1", "$2", "$3", "C1", "C5", "C6", "R2", "C2", "S9", "C3", "S10" },
+	videos = { "S1", "P1", "S2", "S3", "S8", "P2", "S4", "S5", "S6", "S7", "W2", "P3", "M1", "$2", "$3", "C1", "C5", "C6", "R1", "R2", "C2", "S9", "C3", "S10" },
 	-- the game page's 16:9 video, filmed with record.py --landscape
 	page = { "B1", "U1", "C7", "C8", "C9", "S12", "$2", "C5", "C6", "T1", "T2", "T3", "T4", "T5", "S3", "S4", "S5", "S11", "W1", "W4", "R2", "E1" },
 	test = { "S1" },
@@ -247,9 +249,23 @@ function FilmShots.pick(wanted: string | { string }): { string }
 	for i, id in out do
 		place[id] = i
 	end
+	-- A rebirth goes last of its player: it leaves the save reset and the star room on the screen.
+	local function resets(id: string): boolean
+		for _, one in FilmShots.List[id].does or {} do
+			if one[2] == "rebirth" then
+				return true
+			end
+		end
+		return false
+	end
 	table.sort(out, function(a, b)
 		local one, two = order[FilmShots.List[a].state], order[FilmShots.List[b].state]
-		return if one ~= two then one < two else place[a] < place[b]
+		if one ~= two then
+			return one < two
+		elseif resets(a) ~= resets(b) then
+			return resets(b)
+		end
+		return place[a] < place[b]
 	end)
 	return out
 end

@@ -28,7 +28,8 @@ def load(path):
     `line` is the video's own sentence in the captions; `outro: null` or written `captions` win."""
     spec = json.loads(Path(path).read_text(encoding="utf-8"))
     shared = json.loads((HERE / "defaults.json").read_text(encoding="utf-8"))
-    spec.setdefault("outro", shared["outro"])
+    # A story ends on its question, with the logo over the last picture, so it loops without an ending card.
+    spec.setdefault("outro", None if spec.get("style") == "story" else shared["outro"])
     if "captions" not in spec:
         top, own, tags = shared["headline"], spec.get("line", spec["title"]), shared["hashtags"]
         spec["captions"] = {
@@ -36,7 +37,9 @@ def load(path):
             "instagram": f"{top}\n\n{own}\nPlay Smash a Toy on Roblox.\n{tags['instagram']}",
             "youtube": {"title": f"SMASH A TOY - OUT NOW! 🔨 #shorts", "description": f"{top}\n{own}\nPlay Smash a Toy on Roblox.\n{tags['youtube']}"},
         }
-    spec.setdefault("cover", {"at": 0.3, "text": spec.get("hook", "")})
+    if spec.get("style") == "story":
+        spec["cuts"][-1].setdefault("title", True)
+    spec.setdefault("cover", {"at": 0.3, "text": spec.get("hook") or spec["title"]})
     spec["cover"].setdefault("tag", "*out now!*")
     return spec
 

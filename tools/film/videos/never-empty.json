@@ -1,0 +1,24 @@
+{
+ "id": "never-empty",
+ "title": "The claw that always wins",
+ "style": "story",
+ "music": "loose_change",
+ "line": "Would you keep it or smash it? 👇🔨",
+ "cover": {
+  "at": 1.0,
+  "text": "the claw that | *always* wins"
+ },
+ "cuts": [
+  {"shot": "C2", "from": "phase=drift+0.6", "len": 1.6, "say": "every claw machine *cheats,* dear."},
+  {"shot": "C2", "from": "phase=drop-0.2", "len": 1.4, "say": "so i built one that *never* comes up empty.", "plate": "*never* empty"},
+  {"shot": "C2", "from": "phase=carry+0.6", "len": 1.4, "more": true},
+  {"shot": "C2", "from": "shown-3.0", "len": 2.4, "push": 0, "say": "the only question is *what* you get."},
+  {"shot": "C2", "from": "shown-0.3", "len": 1.4, "push": 0, "say": "and you don't put it on a shelf."},
+  {"shot": "S9", "from": "finish-0.4", "len": 1.4, "say": "you *smash* it."},
+  {"shot": "S2", "from": "finish-0.3", "len": 1.6, "say": "every little piece is worth *coins.*"},
+  {"shot": "$2", "from": "sale-0.2", "len": 1.6, "say": "sell them, and win something *bigger.*"},
+  {"shot": "C1", "from": "shown-1.4", "len": 1.4, "push": 0, "more": true},
+  {"shot": "S4", "from": "launch+0.2", "len": 1.6, "zoom": 1.3, "y": 0.4, "say": "and bigger toys need a bigger *hammer.*"},
+  {"shot": "S7", "from": "big-0.5", "len": 2.4, "hold": 0.6, "say": "so, would you *keep* it, or *smash* it?"}
+ ]
+}

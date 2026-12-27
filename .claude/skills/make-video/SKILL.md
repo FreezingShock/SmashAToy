@@ -15,7 +15,14 @@ Two commands and one yes. Film files, marks and keys: [film guide](../../../docs
 5. **Look** at the cover and a few stills. A `CHECK` line is a fault: fix it.
 6. **Gallery.** Copy the video's folder to the shared files `marketing/organic/clips/<id>/`, and add its `info.json` to `clips/index.json` without dropping the others. The dashboard's Videos page reads it live. Post nothing to any app. The user downloads it there with SAVE VIDEO and SAVE COVER.
 
+**A week at once.** `script` and `build` take several ids. `script` prints every script and one code; `build <ids> --ok <code> --start <date>` cuts them all and writes `queue.csv` in the clips folder: one video a day with its captions. The `tour-*` files are the first batch, where the voice describes what is on screen.
+
 Once per computer: `python tools/film/make.py setup --takes <dir> --voices <dir> --clips <dir> --voice-python <voice folder>/env/Scripts/python.exe`. It needs `pillow` and `numpy` in the Python that runs it, and `ffmpeg`.
+
+## Two kinds
+
+- **Orders** (`can-i-have-it.json`): she bosses the player around, a montage of the loop. The golden standard below.
+- **Story** (`"style": "story"`, `never-empty.json`): she explains one thing. For ads and posts about one feature. Write it in this order: a claim that sounds wrong (10 words at most), "so" or "but", how it works in three or four short steps, the biggest moment, a question with two sides. Name a thing only while it is on screen, change the picture every 1.5 to 2.5 seconds, and check every claim against the game's code. [Rules and keys](../../../docs/guides/film.md#a-story), [where they come from](../../../docs/reference/short-videos.md). `make.py script` prints `FIX` for what breaks them.
 
 ## The golden standard
 

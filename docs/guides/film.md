@@ -72,6 +72,18 @@ A cut:
 
 Every hit in a take gives the picture a small kick. For a `film`, list them in `kicks`.
 
+## A story
+
+`"style": "story"` makes a video that explains one thing, and the voice sets its pace. [Why it looks like this](../reference/short-videos.md). `never-empty.json` is an example.
+
+- No `hook`: the first line is the hook, and starts on the first frame. No ending card either; the logo lands on the last cut.
+- A line lasts as long as the voice needs. `len` only shares that time among the line's pictures, and `hold` adds seconds after it. Cuts do not wait for the song's beat.
+- `"more": true` on the next cut goes on with the same line over a new picture.
+- Captions show two or three words at a time, low in the picture, in step with the voice.
+- `plate` puts one or two big words on top, for a number or a name. `grey` takes the color out from that second of the cut on.
+
+`make.py script` prints a `FIX` line when the first line is over 10 words, the whole is not 45 to 110 words, one picture would stand for over 3.2 seconds, or it does not end on a question. `--voice none` gives a silent draft whose length is only a guess.
+
 ## A new shot
 
 Add it to `FilmShots.List`, run `lune run tests/film`, record it with the `test` set first. Marks come from the game: `start`, `hit`, `finish`, `launch`, `win`, `sale`, `frenzy`, `bought`, `rebirth`, `below`, `phase`, `shown`, `end`.
