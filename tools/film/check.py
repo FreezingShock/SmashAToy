@@ -209,6 +209,7 @@ def story(folder):
     check(next(edit.frames(made, made["cuts"][2]["first"] - 2, made["cuts"][2]["first"] - 1)).size == (1080, 1920), "a story's picture")
     made["cover"] = {"text": "c", "cut": 3, "at": 0.1}
     check(edit.cover(made).size == (1080, 1920), "a cover taken from a cut")
+    check(next(edit.frames(dict(made, title_for=1, headline="h"), 0, 1)).size == (1080, 1920), "a title over the first second")
     parts = edit.phrases("i *never* lose it, so what is a toy worth?")
     check([p for p, _ in parts] == ["i *never* lose it,", "so what is", "a toy worth?"] and abs(sum(s for _, s in parts) - 1) < 1e-6, f"phrases: {parts}")
     check(len(make.story_faults(voice.load(path), [t for _, t in voice.lines(voice.load(path))])) == 1, f"too short is found: {make.faults(voice.load(path))}")
@@ -218,6 +219,8 @@ def story(folder):
     check(len(said(("S1", "time to rebirth."))) == 2 and not said(("S1", "a colossal one."), ("S1", "that means huge.")), "a game word needs explaining")
     takes.run("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=108x192:d=2:r=30", folder / "still.mp4")
     check(edit.idle({"crop": None, "start": 0, "frames": 2 * edit.FPS, "speed": 1, "source": str(folder / "still.mp4")}) >= edit.STILL, "a still recording is found")
+    takes.run("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=white:s=108x192:d=2:r=30", folder / "white.mp4")
+    check(edit.washed({"crop": None, "start": 0, "speed": 1, "source": str(folder / "white.mp4")}, 1.5) >= 1, "a washed-out opening is found")
     for name in STORIES:
         own = make.video(name)[1]
         check(not make.faults(own) and "She says" in make.script(own, "nowhere"), f"{name}: {make.faults(own)}")
