@@ -80,6 +80,14 @@ local function badge(icon: any, text: string?)
 		if ring then
 			ring.Thickness, ring.Color = 2, Color3.fromRGB(18, 18, 21)
 		end
+		-- white with a black edge, like every counter in the game (Nate, 2026-12-27)
+		local label = icon.notice and icon.notice:FindFirstChild("NoticeLabel")
+		if label and not label:FindFirstChildOfClass("UIStroke") then
+			local edge = Instance.new("UIStroke")
+			edge.ApplyStrokeMode, edge.LineJoinMode = Enum.ApplyStrokeMode.Contextual, Enum.LineJoinMode.Round
+			edge.Thickness, edge.Color = 1.5, Color3.new(0, 0, 0)
+			edge.Parent = label
+		end
 	end
 end
 

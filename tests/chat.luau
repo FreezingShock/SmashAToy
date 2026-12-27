@@ -104,7 +104,9 @@ local function press(name: string)
 end
 local function number(name: string): string?
 	local icon = button(name)
-	return if icon.notice and icon.notice.Visible then icon.notice.NoticeLabel.Text else nil
+	local label = icon.notice and icon.notice.Visible and icon.notice.NoticeLabel
+	check(not label or label:FindFirstChildOfClass("UIStroke"), `{name}: the count has no black edge`)
+	return if label then label.Text else nil
 end
 local count = 0
 local function say(from: number?, text: string, status: string?, id: string?, channel: string?)
