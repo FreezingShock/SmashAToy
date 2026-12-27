@@ -122,4 +122,23 @@ for _ = 1, 400 do
 	check(start.id == prize.id and start.size == prize.size, "and the first one starts from what was grabbed")
 end
 
+-- held out to the player: the claw is behind it, whatever its size, with the tips a little under its feet
+for _, id in { "boba_axolotl", "stormforge_titan", "orrery_dragon" } do
+	for _, size in { "tiny", "colossal" } do
+		local held = take(id, nil, size)
+		held:settle(1)
+		held:present(1)
+		held:step()
+		local toy = held.toy
+		check(held:out() - math.min(toy.wide * held.size / 2, 1.2) > 1.1, `{id}, {size}: the claw stands clear behind it`)
+		check(held.offset.Position.Y > -K.TipBelow and held.offset.Position.Y < -1, `{id}, {size}: its tips show under the toy`)
+		held.spin = math.pi
+		held:step()
+		check(math.abs(held.offset.Position.X) < 1e-6 and held:out() > 1.1, "it turns on its own place, not round the claw")
+		held.spin = 0
+		held:present(0)
+		check(math.abs(held:out()) < 1e-6, "and goes back into the claw")
+	end
+end
+
 print(`OK: {passed} checks passed`)

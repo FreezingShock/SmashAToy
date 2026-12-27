@@ -251,31 +251,45 @@ def caption(frame, text, t, end, y, size, spoken=None):
     put(frame, art("words", text=text, size=size, only=shown, width=TEXT), MIDDLE, y, jump, gone(t, end))
 
 
+PHRASE = (6, 30)  # the most words and letters in one caption
+
+
 def phrases(text):
-    """A line cut into the two or three words an eye takes in at once: [(words, share of the line's time)]."""
-    out, now = [], []
+    """A line cut into whole phrases that each say something alone: [(words, share of the line's time)].
+    It breaks at stops and commas, a long stretch into even parts, and no word is left on its own."""
+    most, letters = PHRASE
+    size = lambda words: sum(len(w) + 1 for _, w, _ in words) - 1
+    clauses, now = [], []
     for what, word, lit in draw.tokens(text):
-        if word == "|":
-            out, now = out + [now] if now else out, []
-            continue
-        long = sum(len(w) + 1 for _, w, _ in now) + len(word)
-        if now and (len(now) == 3 or long > 17):
-            out, now = out + [now], []
-        now.append((what, word, lit))
-        if what == "word" and word[-1] in ".,!?:":
-            out, now = out + [now], []
-    out += [now] if now else []
-    # A short word left alone joins its neighbor, unless a comma or stop holds them apart.
-    for i in range(len(out) - 1, 0, -1):
-        if len(out[i]) == 1 and len(out[i][0][1]) < 5 and out[i - 1][-1][1][-1] not in ".,!?:":
-            out[i - 1:i + 1] = [out[i - 1] + out[i]]
-    weights = [sum(len(w) + 1 for _, w, _ in p) + (4 if p[-1][1][-1] in ".,!?:" else 0) for p in out]
+        if word != "|":
+            now.append((what, word, lit))
+        if now and (word == "|" or what == "word" and word[-1] in ".,!?:"):
+            clauses, now = clauses + [now], []
+    clauses += [now] if now else []
+    # One or two words join their neighbor when both fit on the screen together.
+    i = 0
+    while i < len(clauses) and len(clauses) > 1:
+        other = i - 1 if i else 1
+        a, b = sorted((i, other))
+        both = clauses[a] + clauses[b]
+        if len(clauses[i]) < 3 and len(both) <= most and size(both) <= letters:
+            clauses[a:b + 1] = [both]
+            i = 0
+        else:
+            i += 1
+    out = []
+    for clause in clauses:
+        parts = max(math.ceil(len(clause) / most), math.ceil(size(clause) / letters))
+        for k in range(parts):
+            out.append(clause[round(k * len(clause) / parts):round((k + 1) * len(clause) / parts)])
+    out = [p for p in out if p]
+    weights = [size(p) + 1 + (4 if p[-1][1][-1] in ".,!?:" else 0) for p in out]
     show = lambda what, word, lit: f"{{{word}}}" if what == "icon" else f"*{word}*" if lit else word
     return [(" ".join(show(*w) for w in p), weight / sum(weights)) for p, weight in zip(out, weights)]
 
 
 def told(frame, cut, t):
-    """A story's caption: one phrase at a time in the same spot, in step with the voice, across the line's cuts."""
+    """A story's caption: one whole phrase at a time in the same spot, in step with the voice, across the line's cuts."""
     since = cut["line_at"] + t
     at = 0
     parts = phrases(cut["line"])
@@ -429,17 +443,33 @@ def ending(source, at, crop):
     """The outro's background: the last picture, blurred and darkened."""
     cut = json.loads(crop)
     cut.update(source=source, start=at)
-    frame = next(iter(reader(cut, 0, 1)))
+    return behind(next(iter(reader(cut, 0, 1))))
+
+
+def behind(frame):
+    """A picture made into the card's background: blurred and darkened."""
     small = frame.resize((W // 8, H // 8), Image.BOX).filter(ImageFilter.GaussianBlur(5)).resize((W, H), Image.BICUBIC)
-    small = Image.blend(ImageEnhance.Color(small).enhance(1.3), Image.new("RGB", (W, H), (28, 10, 62)), 0.62)
-    return small
+    return Image.blend(ImageEnhance.Color(small).enhance(1.3), Image.new("RGB", (W, H), (28, 10, 62)), 0.62)
 
 
-def outro(spec, n):
+CARD_SPEED = 0.5  # the smash goes on in slow motion behind a card that is "live"
+
+
+def smashing(spec, first, frames):
+    """The background of a "live" card: the last cut goes on playing instead of standing still."""
+    last = spec["cuts"][-1]
+    cut = dict(last, start=last["start"] + last["frames"] / FPS * last["speed"], speed=CARD_SPEED * last["speed"])
+    return (behind(frame) for frame in reader(cut, first, frames))
+
+
+def outro(spec, n, back=None):
     tail, last = spec["outro"], spec["cuts"][-1]
     t = n / FPS
-    keep = {k: last[k] for k in ("info", "crop", "speed", "zoom", "x", "y") if k in last}
-    frame = ending(last["source"], last["start"] + (last["frames"] - 2) / FPS * last["speed"], json.dumps(keep)).copy()
+    if back:
+        frame = back
+    else:
+        keep = {k: last[k] for k in ("info", "crop", "speed", "zoom", "x", "y") if k in last}
+        frame = ending(last["source"], last["start"] + (last["frames"] - 2) / FPS * last["speed"], json.dumps(keep)).copy()
     light = draw.rays().rotate(t * 14, Image.BILINEAR).resize((2300, 2300), Image.BILINEAR)
     put(frame, light, MIDDLE, 600, 1, min(1, t * 4))
     put(frame, draw.logo(860), MIDDLE, 600 + 8 * math.sin(t * 5), pop(t, 0.3))
@@ -468,7 +498,12 @@ def frames(spec, first, last):
                 overlays(frame, spec, cut, t)
                 body(frame, spec, cut, a + i)
                 yield frame
-    for n in range(max(first, spec["body"]), last):
+    a = max(first, spec["body"])
+    if a < last and spec["outro"].get("live"):
+        for i, back in enumerate(smashing(spec, a - spec["body"], last - a)):
+            yield outro(spec, a - spec["body"] + i, back)
+        return
+    for n in range(a, last):
         yield outro(spec, n - spec["body"])
 
 

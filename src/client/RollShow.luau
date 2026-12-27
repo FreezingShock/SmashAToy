@@ -163,7 +163,7 @@ function RollShow.start(setup: Setup): Show
 		return label
 	end
 	local grand = (roll.rank or 1) >= 6
-	local title = line("Title", 0.14, (if compact then 46 else 84) * (if grand then 1.25 else 1), colors[1]:Lerp(WHITE, if card.id == "divine" then 0.1 else 0.35), roll.title or string.upper(roll.name), Theme.Fonts.hit)
+	local title = line("Title", if setup.crowded then 0.1 else 0.14, (if compact then 46 else 84) * (if grand then 1.25 else 1), colors[1]:Lerp(WHITE, if card.id == "divine" then 0.1 else 0.35), roll.title or string.upper(roll.name), Theme.Fonts.hit)
 	-- how rare it was: the plate and the count-up of a won toy. It runs while the die charges and lands with the burst
 	local odds = OddsPlate.new(group, compact, { chance = setup.chance, tier = roll.rank or 1, low = if compact then 8 else 16, ladder = ladder(), unit = "DICE" })
 	local plate = Anim.scale(Ui.clear({ Name = "Odds", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = group }))
@@ -181,7 +181,7 @@ function RollShow.start(setup: Setup): Show
 	wide, apart = math.floor(wide * fit), math.floor(apart * fit)
 	for i, gift in gifts do
 		local panel, paint = StatRow.frame({ Name = "Reward" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, Size = UDim2.fromOffset(wide, high),
-			Position = UDim2.new(0.5, (i - (#gifts + 1) / 2) * (wide + apart), if setup.crowded then 0.26 else 1, if setup.crowded then 0 else -(odds.root.Size.Y.Offset + (if compact then 8 + 12 else 16 + 22) + high / 2)), Parent = group }, gift.color, if compact then 2 else 3)
+			Position = UDim2.new(0.5, (i - (#gifts + 1) / 2) * (wide + apart), if setup.crowded then 0.225 else 1, if setup.crowded then 0 else -(odds.root.Size.Y.Offset + (if compact then 8 + 12 else 16 + 22) + high / 2)), Parent = group }, gift.color, if compact then 2 else 3)
 		paint(gift.color)
 		Theme.glow(panel, gift.color, if compact then 14 else 26, 0.35)
 		local picture = math.floor(high * 0.7)

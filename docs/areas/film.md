@@ -10,7 +10,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 
 - Film on the `film` test save only; the director refuses a real one.
 - Show only what the game does. A number on screen comes from the take (`"to": "sale"`), and a card's line from the item's own text.
-- New videos end on a card: PLAY NOW ON ROBLOX AGES 16+ (the user). No prices or Robux.
+- Every new video ends on the card PLAY NOW ON ROBLOX AGES 16+ (the user, again 2026-12-27), short, with the last smash still moving behind it (`live`). No prices or Robux.
 - The game page's video (`videos/game-page.json`) is the exception to the voice and the endings: 16:9, music and short captions only, because Roblox refuses voices, claims and ads there. `edit.py` checks it.
 - The user sees the whole script and says yes before anything is voiced, filmed or cut (`make.py` asks for its code).
 - Words stay below y=150, above y=1450 and out of the right 140 pixels: the apps cover the rest.
@@ -20,16 +20,17 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - The recorder puts back all it changes, also after an error. Keep new changes inside its `finally`.
 - Only `win.py` calls Windows, so the rest can be checked anywhere.
 
+- Hits are filmed `calm` and close (`fits`), with one wide shot a video for scale. The first frame is a toy already breaking, a headline of 4 to 8 words stays up, and no menu shows for 3 seconds.
+- With each video, say in one line what its recordings still lack; that feeds the next filming list (the user).
+
 - Each video has its own captions for each app (the user). Two never open alike.
 
 ## Lessons
 
-- To study a public video, draw its frames on one canvas inside its page (the user's browser) and take a screenshot. A call ends after 45 seconds.
 
 - OBS shows the part of a window that hangs off the screen as white. The view has to fit on a screen, so a tall view needs a screen in portrait.
 - Studio's log gets a `print` within seconds, not at once. Record the whole session and cut it by the log's own times; never start a recording on a log line.
 - OBS's window capture has no picture for a moment after it is made or the window moves, and OBS answers "not ready" while it changes profile. Ask again.
-- OBS in the tray ignores its window's close; `taskkill /PID` without `/F` works.
 - Roblox's buttons are at the top left of every take; the editor crops the top 60 of 1920 rows.
 - Hired workers finish a toy in about 5 seconds, before the player swings. A shot sends them home unless it says `crew`; then `does` puts the toy down when the camera rolls.
 - `rebirths` and `run` of a filmed player have to pass `Prestige.goal`, or R2 has no `rebirth` mark (the goal went up once). `tests/film.luau` checks it now.
@@ -45,16 +46,15 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - The user wants everything shown to be named: each rarity in its own color (`legendary` to `singularity` in `blocks.py`), each weapon by its name in the game, each machine.
 - Plan cuts from the half-size copies (`takes.py`); the finals come from the PC and fall on the same moments.
 - The magenta slate gives each take its exact zero. Log times only find the right slate.
-- Hugging Face's normal download makes symbolic links, which Windows refuses without Developer Mode. Download with `local_dir` and load from that folder.
-- The `autosmash` command does not swing the weapon. Film with `Weapons.hold`.
 - Player code can't be stepped while a test waits: the mock runs the director by time, in 1/30 s steps.
 
 - A story about one toy needs `prize`: the smash shot takes what the claw shot won, so both are filmed in one Play session, claw first.
 
 ## Gaps
 
+- The set `close` (H1 to H15: calm room, camera that fits any toy) is not filmed or seen in Studio.
 - Not filmed yet: F1, F2, M2, C10, D1 to D4, K1 to K5, S13, sets `ads` (tall), `long` (wide). Wide: B1, C7 to C9, E1, S11, S12, T1 to T5, U1, W1, W3, W4.
-- One player is filmed. Several real players in one shot is not built.
+- One player is filmed.
 
 ## Files
 
@@ -63,6 +63,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 | `src/shared/FilmShots.luau` | The shots: player, toy, weapon, camera, what the player does |
 | `src/shared/FilmPath.luau` | Camera paths as plain numbers |
 | `src/server/Film.luau` | The director: sets up a shot, runs it, reports, retries |
+| `src/client/FilmCalm.luau` | The calm room: dark, no signs, numbers or snow, for shots with `calm` |
 | `src/client/Film.luau` | The slate, hidden menus, camera, playing the machines, marks |
 | `tools/film/record.py`, `obs.py`, `win.py` | Recording on the Windows computer |
 | `tools/film/takes.py` | Reading takes and finding moments in them |

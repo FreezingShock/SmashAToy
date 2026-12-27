@@ -12,11 +12,11 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 - Every chance is shown before a play is paid for, from `Odds.luau`. The Robux shop depends on it.
 - One pool per machine (Nate): every level drops all seven rarities (`Pool.luau`). A Divine is 1 in 10,000,000 at Common I, 1 in 100 at Divine I.
 - A reveal counts up "1 in N", that toy's chance, while its cards slide in row by row (Nate): Smash Value, Core Value and the set always, "Your best" only when true (`RevealCards.specs`).
-- Plays are at the player's own machine, or a free Common I one for someone who cannot pay.
+- Who cannot pay gets a free Common I play.
 - A paid play is charged at GRAB, after every toy's chance shows at its feet (`Claw.call`); BACK or time out buys nothing.
 - No steering (Nate): the player picks a toy, a light decides. The pick wins 40% with the first dice, 60% with the best (Nate); the light walks from it to neighbors only (Nate, `Claw.wander`), so near toys are likelier.
 - After GRAB nothing needs a press, and every beat is seen (Nate): light, claw, dice into the toy, the reveal, the hole. One press hurries them, a second goes to the reveal.
-- One reveal for every play (Nate): in the claw's hand after the last die, looking like the chamber's, with three cards (`ClawReveal`). The hole is just the way out. The chamber (`Reveal`) serves the other machines and workers.
+- One reveal for every play (Nate): held out before the claw after the last die, like the chamber's, with three cards (`ClawReveal`). The toy has the middle, name and labels over it; dice notes (`DiceNotes`), counter and cards keep to the sides (Nate). The hole is just the way out. The chamber (`Reveal`) serves the other machines and workers.
 - A die's size or trait shows on the held toy as it lands (Nate, `ClawHeld`).
 - Phone: drag anywhere to pick (Nate).
 - Then the [dice](dice.md) roll.
@@ -30,7 +30,6 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 - `BeltQueue.hold(true)` hides the won toy, which waits for `seen` (`session.unseen`): every way out calls `Delivery.stop`.
 - A win goes up its chute only when the pad is taken; an empty pad gets it from the claw (Nate).
 - The camera cuts once, then stands (Nate: moving ones sicken), except up a chute.
-- Take a quiet screen to a step (`onDrift`, `onRolls`).
 - PLAY starts a free or ticket play, else opens ODDS (`Hud.playMachine`).
 - ODDS has three pages (Nate): RARITIES, TRAITS, DICE. Every number has a hover card.
 - Set phase "done" before `Reveal.show`: a press mid-count starts a second one.
@@ -67,7 +66,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 | `src/client/ClawGame.luau` | The claw as played: pick, light, slam, dice, drop, camera |
 | `src/client/ClawHud.luau` | Its screen: clock, GRAB, BACK, keys, titles |
 | `src/client/ClawPick.luau` | The pick's panel, medals, thumb stick |
-| `src/client/ClawTally.luau` | The climbing price, with the labels the dice gave |
+| `src/client/ClawTally.luau` | The climbing price at the left |
 | `src/client/ClawHeld.luau` | The toy in the claw's hand: grip, and what a die changes |
 | `src/client/ClawReveal.luau` | The reveal in the claw's hand |
 | `src/client/ClawStage.luau` | The backdrop of the held toy and its reveal |

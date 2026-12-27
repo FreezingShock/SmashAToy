@@ -197,6 +197,7 @@ local function isA(self, name: string): boolean
 end
 
 local DEFAULTS: { [string]: any } = {
+	Brightness = 1,
 	Position = roblox.UDim2.new(), Rotation = 0, Interactable = true, AnchorPoint = roblox.Vector2.zero,
 	Anchored = false, CanCollide = true, CanQuery = true, Transparency = 0, Enabled = true, Visible = true,
 	CanvasPosition = roblox.Vector2.zero, CameraType = nil, WalkSpeed = 16, JumpPower = 50, JumpHeight = 7.2,
@@ -1194,6 +1195,9 @@ service("GuiService", {
 	end,
 	IsTenFootInterface = function()
 		return false
+	end,
+	SetGameplayPausedNotificationEnabled = function(self, enabled)
+		rawset(self, "_pausedNotice", enabled)
 	end,
 	PreferredTransparency = 1,
 	TopbarInset = { Min = roblox.Vector2.new(64, 0), Max = roblox.Vector2.new(1280, 58), Width = 1216, Height = 58 },

@@ -59,5 +59,6 @@ The dice of all three toy machines and the workers: kinds, odds, bad to DIVINE r
 | `tests/dice.luau` | Odds, buying, saves, every scene |
 | `tests/drop_dice.luau`, `tests/cannon_dice.luau` | Whole rounds with chosen rolls |
 | `src/client/Drift.luau` | The dice as they tumble and fly |
+| `src/client/DiceNotes.luau` | At the claw: what each did, down the right side |
 | `src/client/Dice.luau` | The voxel dice |
 | `art/dice/` | The Blender script for the surfaces, and what it made |
