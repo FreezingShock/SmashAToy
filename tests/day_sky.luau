@@ -301,7 +301,7 @@ local paper, spot = folder.Front_py, disc.Picture.Position
 local out3 = (paper.Position - camera.CFrame.Position) - paper.CFrame.RightVector * (spot.X.Scale - 0.5) * paper.Size.X - paper.CFrame.UpVector * (spot.Y.Scale - 0.5) * paper.Size.Y
 check(disc.Enabled and out3.Unit:Dot(toSun) > 0.99999, "at noon Roblox's sun stands where the light comes from")
 check(Lighting.ArcadeRays.Enabled and Lighting.ArcadeSky.SunAngularSize == 11 and not folder.Front_py.Moon.Enabled, "with its rays, and no moon")
-check(Lighting.ArcadeSky.SkyboxUp == DaySky.picture("noon_py") and Lighting.ArcadeSky.StarCount == 0, "the real sky shows the same time")
+check(Lighting.ArcadeSky.SkyboxUp == DaySky.picture("noon_up") and Lighting.ArcadeSky.StarCount == 0, "the real sky shows the same time")
 DayNight.try({ back = "night", front = "dusk", alpha = 0.5 })
 run(4, 1 / 30)
 check(math.abs((seen().dusk or 0) - 0.5) < 0.01, "Studio can hold two times half and half")
@@ -309,7 +309,7 @@ DayNight.try(false)
 check(backs[1].ImageTransparency > 0.99 and fronts[1].ImageTransparency > 0.99 and backs[1].Image == "", "and ending that takes the cubes down")
 Ids.noon_px = 0
 run(1, 1 / 30)
-check(backs[1].Image == "" and Lighting.ArcadeSky.SkyboxUp ~= DaySky.picture("noon_py"), "without all the ids the usual sky is back")
+check(backs[1].Image == "" and Lighting.ArcadeSky.SkyboxUp ~= DaySky.picture("noon_up"), "without all the ids the usual sky is back")
 Ids.noon_px = 999
 was = nil
 run(6, 1 / 30)

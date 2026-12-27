@@ -20,7 +20,7 @@ The day and night cycle: sixteen pictures of Nate's Orvale sky that fade into ea
 - A picture that fails is asked for again every 4 s.
 - Nothing over an opening to the sky may be `Glass`: Roblox hides see-through things behind it, and pictures on parts are. The skylights are clear `SmoothPlastic`.
 - The cubes hide where another place has a sky of its own: the prize chamber and the space room.
-- A `Sky` has Lf at +X and Rt at -X, and draws Up a quarter turn round: hence the `<time>_up` pictures. Until those have ids the top of reflections is turned.
+- A `Sky` has Lf at +X and Rt at -X, and draws Up a quarter turn round: hence the `<time>_up` pictures.
 - Phones, and devices slow for 20 s without a break, use the eight main times.
 - New pictures: `python -I art/source/sky_day.py <unpacked pack>`, upload, `ids.py apply`. The moon has a path of its own (`DaySky.moon`): the pack's jumps at midnight.
 
