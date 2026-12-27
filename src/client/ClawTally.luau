@@ -34,7 +34,7 @@ function ClawTally.new(page: Frame, compact: boolean, worth: number, goal: numbe
 	local size = Ui.make("UIScale", { Scale = BIG, Parent = seat }) :: UIScale
 	local frame, badge, label = RevealCards.worth(seat, compact, math.max(goal, worth))
 	frame.AnchorPoint, frame.Position, frame.Visible = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), true
-	label.Text = Ui.number(worth)
+	label.Text = Ui.coinText(worth)
 	Theme.glow(frame, C.gold, if compact then 14 else 28, 0.45)
 	Anim.slide(frame, Vector2.new(-340, 0))
 	local tags = Ui.clear({ Name = "Tags", AnchorPoint = Vector2.new(0.5, 0), Position = at.labels, Size = UDim2.new(1, 0, 0, at.high), Parent = root })
@@ -52,7 +52,7 @@ function ClawTally.new(page: Frame, compact: boolean, worth: number, goal: numbe
 		local up = if compact then 54 else 90
 		local text = Ui.text({ Name = "Gain", AnchorPoint = Vector2.new(0.5, 0.5), Position = at.middle + UDim2.fromOffset(at.wide * BIG * 0.56, -up),
 			Size = UDim2.fromOffset(300, if compact then 26 else 46), FontFace = Theme.Fonts.hit, TextSize = if compact then 22 else 38, TextWrapped = false,
-			TextColor3 = C.text, Text = "+" .. Ui.number(by), ZIndex = 9, Parent = root })
+			TextColor3 = C.text, Text = "+" .. Ui.coinText(by), ZIndex = 9, Parent = root })
 		last = text
 		Theme.gradient(text, { color:Lerp(C.text, 0.8), color:Lerp(C.text, 0.25) }, 90)
 		Theme.outline(text, nil, 0.12)
@@ -93,7 +93,7 @@ function ClawTally.new(page: Frame, compact: boolean, worth: number, goal: numbe
 				if token ~= mine or not label.Parent then
 					return
 				end
-				label.Text = Ui.number(math.floor(from + (to - from) * (1 - (1 - i / STEPS) ^ 2) + 0.5))
+				label.Text = Ui.coinText(math.floor(from + (to - from) * (1 - (1 - i / STEPS) ^ 2) + 0.5))
 				task.wait(0.025)
 			end
 			label.TextColor3 = C.cream
@@ -118,7 +118,7 @@ function ClawTally.new(page: Frame, compact: boolean, worth: number, goal: numbe
 	function self.seat()
 		token += 1
 		root.Visible = true
-		label.Text, label.TextColor3 = Ui.number(now), C.cream
+		label.Text, label.TextColor3 = Ui.coinText(now), C.cream
 		if last then
 			last:Destroy()
 		end

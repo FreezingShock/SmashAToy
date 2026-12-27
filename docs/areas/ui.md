@@ -17,8 +17,8 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - The loading screen (FreezingNexus, frost) stays until `Hud.setState` sets the player's `TitleReady`: 20 s at most, 45 s while the game itself has not arrived. Only parts, frames and `Enum.Font.Arcade`, never a picture or module. Its bar looks for `Shared` and `FactoryHud` by name.
 - Anything new that a player can point at gets `Tooltip.attach`, with its words in `Tips.luau` ([how](../reference/tooltips.md)). Never build a second hover card.
 - A collection list is `BookPage` (side buttons, one scroll, title bars, cards dark until found); a pressed card opens `BookView` beside it, never a full page (Nate).
-- A line with a name and a number is a `StatRow`, in a card or a window; `StatRow.frame` is its empty frame.
-- Menus never wait on pictures (Nate): use `Icons`, `Art` or `Preload.cover`.
+- A name-and-number line is a `StatRow`; `StatRow.frame` is its empty frame.
+- Menus never wait on pictures (Nate): `Icons`, `Art`, `Preload.cover`.
 
 ## Lessons
 
@@ -29,7 +29,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - Fade only what is on screen: all of SHOP froze the closing frame.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; on a page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
 - Tests press title buttons by name (`Title_shop`), so each needs its own; a badge's number joins the words.
-- Never key UI state by Instance in a weak table: Roblox drops unheld frames (the mock cannot show it).
+- No weak tables keyed by Instance: Roblox drops unheld frames (the mock cannot show it).
 - Never `AutomaticSize` a frame whose scale-sized child reaches past it (drawn rims): it grows for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`).
 - A label over a drawn frame needs room: rims reach 3 px past a card, 12 past a cabinet (8 on phones).
 - An `Anim.tile` body is white until you set its transparency.

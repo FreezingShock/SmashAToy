@@ -1253,7 +1253,7 @@ local function open(data: any, machine: Model)
 		facts = {}, -- by picked toy
 		price = if data.ticket
 			then "{ticket} 1 TICKET"
-			elseif (data.fee or 0) > 0 then "{coin} " .. Ui.number(data.fee)
+			elseif (data.fee or 0) > 0 then "{coin} " .. Ui.priceText(data.fee)
 			else nil,
 		goX = 0,
 		goZ = 0,
