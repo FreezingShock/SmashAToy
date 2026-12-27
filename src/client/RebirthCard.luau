@@ -8,6 +8,7 @@ local Anim = require(script.Parent.Anim)
 local Hud = require(script.Parent.Hud)
 local Icons = require(script.Parent.Icons)
 local RebirthTitle = require(script.Parent.RebirthTitle)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -47,10 +48,8 @@ function RebirthCard.show(gain: { stars: number, rebirths: number })
 		{ icon = "star", words = `+{gain.stars} {if gain.stars == 1 then "STAR" else "STARS"}`, color = Prestige.Arms.core.color },
 		{ icon = "coins", words = `SALES +{math.round(gain.rebirths * Prestige.SaleBonus * 100)}%`, color = Prestige.Arms.fortune.color },
 	} do
-		local pill, inside = Ui.pill({ Name = "Paid" .. i, LayoutOrder = i, ZIndex = 21, Parent = row }, height, paid.color, C.window)
-		Icons.new(paid.icon, math.floor(height * 0.72), inside).LayoutOrder = 1
-		Ui.text({ LayoutOrder = 2, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), TextSize = text, TextColor3 = paid.color:Lerp(C.text, 0.35), Text = paid.words,
-			TextWrapped = false, ZIndex = 22, Parent = inside })
+		local pill = Tag.new(row, { tag = "paid", icon = paid.icon, text = paid.words, color = paid.color }, math.floor(text * 0.9), height)
+		pill.Name, pill.LayoutOrder, pill.ZIndex = "Paid" .. i, i, 21
 		late(pill, 0.75 + i * 0.16, { from = 0.2, rise = 30, seconds = 0.35 })
 		table.insert(pills, pill)
 	end

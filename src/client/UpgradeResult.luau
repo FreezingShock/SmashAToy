@@ -224,13 +224,9 @@ function UpgradeResult.panel(parent: Instance, compact: boolean, actions: Panels
 	local after, art = machineCard(window, "After", id, b, 1, size.right, size.row, size.after, size)
 	local way, columns = arrow(window, size.block, color, UDim2.fromOffset((size.left + size.before / 2 + size.right - size.after / 2) / 2, size.row))
 
-	local sticker = Ui.box({ Name = "New", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 8), Rotation = 12,
-		Size = UDim2.fromOffset(if compact then 52 else 92, if compact then 22 else 36), BackgroundColor3 = C.text, ZIndex = 9, Parent = after }, 6)
-	Theme.gradient(sticker, { Theme.Faces.yellow[2], Theme.Faces.yellow[1] })
-	Ui.border(sticker, if compact then 2 else 3)
-	local word = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 17 else 29, Text = "NEW!",
-		ZIndex = 10, Parent = sticker })
-	Theme.outline(word, nil, 0.13)
+	local sticker = Tag.chip({ Name = "New", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 8), Rotation = 12,
+		Size = UDim2.fromOffset(if compact then 54 else 96, if compact then 24 else 38), ZIndex = 9, Parent = after }, Theme.Faces.yellow[1],
+		{ text = "NEW!", textSize = if compact then 17 else 29, sparkle = true })
 
 	local go = Ui.button({ parent = window, face = "lime", text = "CONTINUE", anchor = Vector2.new(0.5, 1),
 		size = UDim2.fromOffset(size.buttonW, size.button), position = UDim2.new(0.5, 0, 1, -size.foot), textSize = if compact then 28 else 46 }, actions.close)

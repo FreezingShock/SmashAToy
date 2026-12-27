@@ -5,6 +5,7 @@
 --   Tag.new(row, Tag.rarity("Divine"), 22)
 --   Tag.new(row, Tag.trait("candied"), 22)
 --   local plate, set = Tag.new(row, { tag = "waiting", text = "2 toys waiting" }, 14)
+--   Tag.chip({ Size = UDim2.fromOffset(22, 22), Parent = button }, C.red, { text = "2" }) -- a set size
 --   set({ tag = "waiting", text = "No toys waiting", color = Theme.Faces.grey[1] })
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -51,6 +52,8 @@ local KINDS: { [string]: { color: Color3, icon: string?, sparkle: boolean? } } =
 	boost = { color = Theme.Faces.cyan[3], icon = "timer" },
 	deal = { color = Theme.Faces.pink[3], icon = "deal", sparkle = true },
 	soon = { color = C.gold, icon = "lock" },
+	tool = { color = C.gold }, -- the one in hand, on the hotbar
+	paid = { color = C.gold }, -- what something gave or took
 	-- a player's own (Shared/PlayerTag)
 	owner = { color = Theme.hex("FFB81E"), icon = "key" },
 	rebirth = { color = Theme.hex("8A5CFF"), icon = "star" },
@@ -274,6 +277,73 @@ local function stamp(parent: Instance, mark: Stamp, block: number)
 	end
 end
 
+-- The raised block plate every label is made of: an ink edge, a light rim, and a face with a dark lip along
+-- the bottom and a light along the top. `lifted` is how far the face sits in from the ink, on each side.
+local function body(plate: Frame, block: number, lifted: number)
+	Pixel.box({ Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = plate }, C.ink, block)
+	local _, rim = Pixel.box({ Position = UDim2.fromOffset(block, block), Size = UDim2.new(1, -block * 2, 1, -block * 2), ZIndex = 1,
+		Parent = plate }, C.text, block, { 1 })
+	local inset = block + lifted
+	local face = Ui.box({ Name = "Face", Position = UDim2.fromOffset(inset, inset), Size = UDim2.new(1, -inset * 2, 1, -inset * 2),
+		BackgroundColor3 = C.window, Parent = plate }, 0)
+	local paint = Ui.make("UIGradient", { Enabled = false, Parent = face })
+	local thick = math.max(1, math.min(block, lifted + 1))
+	local lip = Ui.box({ Name = "Lip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, thick),
+		Parent = face }, 0)
+	-- a light along the top, so the face reads as a raised plate
+	local shine = Ui.box({ Name = "Shine", Size = UDim2.new(1, 0, 0, thick), BackgroundTransparency = 0.45, Parent = face }, 0)
+	return rim, face, paint, lip, shine
+end
+
+export type Chip = {
+	text: string?,
+	textSize: number?,
+	textColor: Color3?,
+	font: Font?,
+	name: string?, -- of the words' label
+	sparkle: boolean?,
+	thin: boolean?, -- a narrow frame, where the words need the room (a price, a count)
+	edge: Color3?, -- of the rim, instead of the color's own light one
+	bare: boolean?, -- no ink round the words: dark ones, or one of many (every outline costs a draw)
+}
+
+-- A label of a set size, for a count, a step, a sticker or a price: the same plate as Tag.new, thinner
+-- the smaller it is. `props` place it (its Size height in pixels picks the thickness). Returns it, the
+-- words' label, and a setter for its color (and, when given, its rim).
+function Tag.chip(props: { [string]: any }, color: Color3, chip: Chip?): (Frame, TextLabel?, (Color3, Color3?) -> ())
+	local root = Ui.clear(props)
+	local tall = root.Size.Y.Offset
+	local said = chip or {}
+	local block = if tall >= 30 then 3 elseif tall >= 19 then 2 else 1
+	local lifted = if tall >= 19 then block else 1
+	if said.thin then
+		block, lifted = if tall >= 24 then 2 else 1, 1
+	end
+	-- the shape lies under whatever the caller puts on it
+	local plate = Ui.clear({ Name = "Shape", Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = root })
+	local rim, face, _, lip, shine = body(plate, block, lifted)
+	local function set(new: Color3, edge: Color3?)
+		local base, light, dark = shades(new)
+		rim(edge or light)
+		face.BackgroundColor3, lip.BackgroundColor3, shine.BackgroundColor3 = base, dark, light
+	end
+	set(color, said.edge)
+	local label: TextLabel? = nil
+	if said.text then -- a price well has its own words, and every outline costs a draw
+		label = Ui.text({ Name = said.name or "Word", Size = UDim2.fromScale(1, 1), TextWrapped = false, ZIndex = 2,
+			FontFace = said.font or Theme.Fonts.button, TextSize = said.textSize or math.max(9, math.floor(tall * 0.62)),
+			TextColor3 = said.textColor or C.text, Text = said.text, Parent = root })
+		if not said.bare then
+			Theme.outline(label :: TextLabel, nil, 0.14)
+		end
+	end
+	if said.sparkle then
+		local spot = Ui.clear({ Name = "Deco", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = root })
+		sparkle(spot, UDim2.new(1, -block, 0, block), block)
+	end
+	return root, label :: any, set
+end
+
 -- Returns the tag (which grows with its words) and a setter that redraws it for another spec.
 function Tag.new(parent: Instance, spec: Spec?, size: number, height: number?): (Frame, (Spec) -> ())
 	local tall = height or size + 14
@@ -281,16 +351,7 @@ function Tag.new(parent: Instance, spec: Spec?, size: number, height: number?): 
 	local root = Ui.clear({ Name = "Tag", Size = UDim2.fromOffset(0, tall), Parent = parent })
 	-- the shape is its own layer, so the row's list does not place it too
 	local plate = Ui.clear({ Name = "Shape", Size = UDim2.fromScale(1, 1), Parent = root })
-	Pixel.box({ Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = plate }, C.ink, block)
-	local _, rim = Pixel.box({ Position = UDim2.fromOffset(block, block), Size = UDim2.new(1, -block * 2, 1, -block * 2), ZIndex = 1,
-		Parent = plate }, C.text, block, { 1 })
-	local face = Ui.box({ Name = "Face", Position = UDim2.fromOffset(block * 2, block * 2), Size = UDim2.new(1, -block * 4, 1, -block * 4),
-		BackgroundColor3 = C.window, Parent = plate }, 0)
-	local paint = Ui.make("UIGradient", { Enabled = false, Parent = face })
-	local lip = Ui.box({ Name = "Lip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, block),
-		Parent = face }, 0)
-	-- a light along the top, and one glint block, so the face reads as a raised plate
-	local shine = Ui.box({ Name = "Shine", Size = UDim2.new(1, 0, 0, block), BackgroundTransparency = 0.45, Parent = face }, 0)
+	local rim, face, paint, lip, shine = body(plate, block, block)
 	local deco = Ui.clear({ Name = "Deco", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = root })
 
 	local row = Ui.clear({ Name = "Hug", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 4, Parent = root })

@@ -551,10 +551,9 @@ local function draw()
 	band.label.Size = UDim2.fromOffset(size.w - side * 2 - 36, high - 9)
 	band.label.TextXAlignment = Enum.TextXAlignment.Center
 	band.label.Text = said.title
-	local count = Ui.box({ Name = "Count", Position = UDim2.fromOffset(size.w - side - 12, 9), Size = UDim2.fromOffset(side, high - 16),
-		BackgroundColor3 = C.well, ZIndex = 4, Parent = body }, 6)
-	text(count, "Steps", `{said.at}/{said.steps}`, UDim2.fromOffset(5, 0), UDim2.new(1, -10, 1, 0), math.floor(size.title * 0.8), C.cream, Theme.Fonts.value,
-		0.1).ZIndex = 5
+	Tag.chip({ Name = "Count", Position = UDim2.fromOffset(size.w - side - 12, 9), Size = UDim2.fromOffset(side, high - 16),
+		ZIndex = 4, Parent = body }, C.well, { name = "Steps", text = `{said.at}/{said.steps}`, textColor = C.cream, font = Theme.Fonts.value,
+		textSize = math.floor(size.title * 0.8) })
 	local art = CardKit.art(body, -size.hang, -12, size.art, size.art)
 	art.root.Rotation = -6
 	art.well.Size = UDim2.fromScale(1, 1)

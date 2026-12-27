@@ -16,6 +16,7 @@ local Icons = require(script.Parent.Icons)
 local Panorama = require(script.Parent.Panorama)
 local Preload = require(script.Parent.Preload)
 local TapHand = require(script.Parent.TapHand)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Tips = require(script.Parent.Tips)
 local Tooltip = require(script.Parent.Tooltip)
@@ -315,12 +316,9 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 
 	-- NEW on the changelog's button until this update's news was seen
 	local news = holders.changelog
-	local fresh = Ui.box({ Name = "NewTag", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 2),
-		Size = UDim2.fromOffset(if compact then 44 else 58, if compact then 20 else 26), BackgroundColor3 = C.red, Rotation = 8,
-		Visible = false, ZIndex = 6, Parent = news }, 6)
-	Ui.border(fresh, 2)
-	Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 14 else 19, Text = "NEW",
-		TextWrapped = false, ZIndex = 7, Parent = fresh })
+	local fresh = Tag.chip({ Name = "NewTag", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 2),
+		Size = UDim2.fromOffset(if compact then 46 else 62, if compact then 22 else 28), Rotation = 8, Visible = false, ZIndex = 6,
+		Parent = news }, C.red, { text = "NEW", textSize = if compact then 14 else 19, sparkle = true })
 
 	-- top right: the coins; under the logo's left, which part of the arcade is on show
 	local extras = Ui.clear({ Name = "Extras", Size = UDim2.fromScale(1, 1), Parent = content })

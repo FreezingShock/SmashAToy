@@ -18,6 +18,7 @@ local Panels = require(script.Parent.Panels)
 local Particles = require(script.Parent.Particles)
 local RebirthTitle = require(script.Parent.RebirthTitle)
 local Shine = require(script.Parent.Shine)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -104,18 +105,15 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 		local body = fading({ Name = "Back", Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = box })
 		local top = fading({ Name = "Top", Size = UDim2.new(1, 0, 0, line), ZIndex = 2, Parent = box })
 		local foot = fading({ Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, line), ZIndex = 2, Parent = box })
-		local plate = Ui.box({ Name = "Tab", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0),
-			Size = UDim2.fromOffset(if quiet then size(128, 180) else size(190, 300), if quiet then size(15, 20) else size(16, 26)), ZIndex = 4, Parent = box }, 4)
-		Ui.border(plate, size(2, 3), C.ink)
-		local label = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.heading, TextSize = if quiet then size(12, 13) else size(12, 17),
-			Text = title, TextWrapped = false, ZIndex = 5, Parent = plate })
-		Theme.outline(label, nil, 0.14)
+		local _, label, setTab = Tag.chip({ Name = "Tab", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0),
+			Size = UDim2.fromOffset(if quiet then size(128, 180) else size(190, 300), if quiet then size(18, 22) else size(20, 28)), ZIndex = 4, Parent = box },
+			C.well, { text = title, font = Theme.Fonts.heading, textSize = if quiet then size(12, 13) else size(12, 17) })
 		painted(function(colors)
 			local hue = tone or colors.main
 			body.BackgroundColor3 = C.well:Lerp(hue, if quiet then 0.05 else 0.11)
 			top.BackgroundColor3, foot.BackgroundColor3 = hue, hue
 			top.BackgroundTransparency, foot.BackgroundTransparency = if quiet then 0.45 else 0, if quiet then 0.45 else 0
-			plate.BackgroundColor3 = hue:Lerp(C.ink, if quiet then 0.55 else 0.3)
+			setTab(hue:Lerp(C.ink, if quiet then 0.45 else 0.2), if quiet then hue:Lerp(C.ink, 0.2) else nil)
 		end)
 		table.insert(bands, box)
 		return box, label

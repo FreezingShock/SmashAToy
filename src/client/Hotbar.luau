@@ -25,6 +25,7 @@ local Fx = require(script.Parent.Fx)
 local BagMeter = require(script.Parent.BagMeter)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Tips = require(script.Parent.Tips)
 local Tooltip = require(script.Parent.Tooltip)
@@ -151,11 +152,13 @@ local function drawTag()
 	local detail = if left > 0 then `{math.ceil(left)}s` elseif layout.kind == "phone" then "" elseif state then `Damage {Ui.number(Rules.shownDamage(Economy, state, tool))}` else ""
 	-- the fists go by their gloves
 	local name = if tool.bare and state then Gloves.name(Tiers.of(Rules.toolLevel(state, tool.id), #Economy.Weapon.cost)) else tool.name
-	tag.name.Text = name
-	tag.name.TextColor3 = if left > 0 then C.muted else C.cream
-	tag.detail.Text = detail
-	tag.detail.Visible = detail ~= ""
-	tag.fist.Visible = string.match(detail, "^Damage") ~= nil
+	-- redrawn only when it says something new: a label's trim is rebuilt each time
+	local said = `{name}|{detail}`
+	if tag.said ~= said then
+		tag.said = said
+		tag.set({ tag = "tool", text = name, value = if detail ~= "" then detail else nil,
+			icon = if string.match(detail, "^Damage") then "power" else nil, color = if left > 0 then Theme.Faces.grey[1] else nil })
+	end
 	if tag.id == tool.id then
 		return
 	end
@@ -549,12 +552,9 @@ local function build()
 
 	-- which shoulder buttons step through the tools, shown once a gamepad is used
 	for i, text in { "L1", "R1" } do
-		local chip = Ui.box({ Name = "Pad" .. text, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0, if i == 1 then from else from + width, 0, 0), Size = UDim2.fromOffset(30, 18),
-			BackgroundColor3 = C.ink, Visible = false, ZIndex = 6, Parent = group }, 6)
-		Ui.border(chip, 2, C.gold)
-		Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = 13, ZIndex = 7, Text = text,
-			Parent = chip })
+		local chip = Tag.chip({ Name = "Pad" .. text, AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0, if i == 1 then from else from + width, 0, 0), Size = UDim2.fromOffset(32, 20), Visible = false, ZIndex = 6,
+			Parent = group }, Theme.hex("3A2E78"), { text = text, textSize = 13, bare = true })
 		padChips[i] = chip
 	end
 
@@ -671,20 +671,10 @@ function Hotbar.make(parent: Frame, given: any)
 	local height = layout.toolName.height
 	local text = if phone then 12 else 16
 	local bottom = -(layout.bar.bottom + layout.bar.height + (if phone then 1 else 4))
-	local plate, row = Ui.pill({ Name = "ToolName", AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, bottom), ZIndex = 5, Visible = false, Parent = made }, height, C.gold, C.window)
-	local function words(order: number, color: Color3, font: Font): TextLabel
-		return Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-			TextSize = text, TextColor3 = color, FontFace = font, LayoutOrder = order, Text = "", Parent = row })
-	end
-	-- the same room at both ends of the words
-	local sides = UDim.new(0, math.floor(height / 2))
-	local padding = row:FindFirstChildOfClass("UIPadding") :: UIPadding
-	padding.PaddingLeft, padding.PaddingRight = sides, sides
-	local fist = Ui.clear({ Name = "Fist", Size = UDim2.fromOffset(height - 4, height - 4), LayoutOrder = 2, Visible = false, Parent = row })
-	Icons.new("power", height - 4, fist)
-	tag = { root = plate, name = words(1, C.cream, Theme.Fonts.name), detail = words(3, C.gold, Theme.Fonts.name), fist = fist,
-		bottom = bottom, text = text }
+	local plate, set = Tag.new(made, nil, text, height)
+	plate.Name, plate.AnchorPoint, plate.ZIndex, plate.Visible = "ToolName", Vector2.new(0.5, 1), 5, false
+	plate.Position = UDim2.new(0.5, 0, 1, bottom)
+	tag = { root = plate, set = set, bottom = bottom, text = text }
 	build()
 end
 
