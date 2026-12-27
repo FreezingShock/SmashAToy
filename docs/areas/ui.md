@@ -22,10 +22,8 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 ## Lessons
 
-- Bars: `Ui.titleBar`, `CardKit.head`; inset ones float (Nate).
 - Square pieces hide stepped corners: `BookParts.panel` redraws over insides, `BookParts.corners` outsiders.
-- Title bars are `Ui.titleBar`, under the frame art; inset ones float (Nate).
-- Square pieces hide stepped corners: redraw with `BookParts.panel` or `.corners`.
+- Bars: `Ui.titleBar`, `CardKit.head`, under the frame art; inset ones float (Nate).
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
 - Cameras: `Sight.giveBack`, `Lens` (raycasts miss stage looks).
 - Fade only what is on screen: all of SHOP froze the closing frame.
@@ -45,7 +43,6 @@ From git history: PR titles are read. [Versions](../reference/changelog.md).
 
 ## Gaps
 
-- `icons_9.png`: uploaded, not seen drawing.
 - `Icons.luau` keeps uploaded icons' art.
 - No pets page until pets exist.
 
