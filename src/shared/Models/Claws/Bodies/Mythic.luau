@@ -96,7 +96,7 @@ return function(k: any, s: number)
 	Face.arms(k, { arm = WHITE, joint = PINK, hand = ROSE, nail = WHITE })
 	-- lollipops
 	k.sides(function(side)
-		lollipop(k, side * 7.5, 0.3, -1.4, if s == 2 then 8.4 else 10.4, if s == 2 then 2.4 else 2.9, if side < 0 then ROSE else SKY, WHITE)
+		lollipop(k, side * 7.5, 0.3, -1.4, if s == 2 then 8.8 else 10.4, if s == 2 then 2.4 else 2.9, if side < 0 then ROSE else SKY, WHITE)
 		k.cyl("Gumdrop", "y", side * 7.5, 0.7, -1.4, 0.9, 1.6, if side < 0 then MINT else LEMON)
 	end)
 	if s == 2 then

@@ -4,7 +4,7 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 
 **Read:** [models](../reference/models.md); [blender](../guides/blender.md) only if a mesh is needed.
 
-**Check:** `bash tools/test.sh models claw_machines claw_faces flicker`, then render: [previews](../guides/previews.md#models).
+**Check:** `bash tools/test.sh models claw_machines claw_faces flicker stands`, then render: [previews](../guides/previews.md#models).
 
 ## Rules
 
@@ -27,6 +27,7 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 
 - Two faces in one plane flicker in Studio and never in a preview. `Flush` separates anchored parts as they are built and `tests/flicker` fails on any left; call it after building parts by any new path (before welds or motors exist).
 - Count what must be there in a test, not by eye: all 21 claws were drawn without prongs in the first pictures, and only `tests/claw_machines.luau` noticed.
+- What sticks out sideways below 8.5 studs pushes the upgrade stand away (`ToyMachines.reach`); `stands` checks the gap.
 
 ## Gaps
 
