@@ -224,9 +224,10 @@ function UpgradeResult.panel(parent: Instance, compact: boolean, actions: Panels
 	local after, art = machineCard(window, "After", id, b, 1, size.right, size.row, size.after, size)
 	local way, columns = arrow(window, size.block, color, UDim2.fromOffset((size.left + size.before / 2 + size.right - size.after / 2) / 2, size.row))
 
-	local sticker = Tag.chip({ Name = "New", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 8), Rotation = 12,
-		Size = UDim2.fromOffset(if compact then 54 else 96, if compact then 24 else 38), ZIndex = 9, Parent = after }, Theme.Faces.yellow[1],
-		{ text = "NEW!", textSize = if compact then 17 else 29, sparkle = true })
+	local sticker = Tag.new(after, { tag = "new", text = "NEW!", icon = "star", color = Theme.Faces.yellow[1] }, if compact then 15 else 25,
+		if compact then 26 else 40)
+	sticker.Name, sticker.AnchorPoint, sticker.Position = "New", Vector2.new(0.5, 0.5), UDim2.new(1, -12, 0, 8)
+	sticker.Rotation, sticker.ZIndex = 12, 9
 
 	local go = Ui.button({ parent = window, face = "lime", text = "CONTINUE", anchor = Vector2.new(0.5, 1),
 		size = UDim2.fromOffset(size.buttonW, size.button), position = UDim2.new(0.5, 0, 1, -size.foot), textSize = if compact then 28 else 46 }, actions.close)

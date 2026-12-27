@@ -316,9 +316,9 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 
 	-- NEW on the changelog's button until this update's news was seen
 	local news = holders.changelog
-	local fresh = Tag.chip({ Name = "NewTag", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 2),
-		Size = UDim2.fromOffset(if compact then 46 else 62, if compact then 22 else 28), Rotation = 8, Visible = false, ZIndex = 6,
-		Parent = news }, C.red, { text = "NEW", textSize = if compact then 14 else 19, sparkle = true })
+	local fresh = Tag.new(news, { tag = "new", text = "NEW", icon = "star", color = C.red }, if compact then 12 else 17, if compact then 22 else 30)
+	fresh.Name, fresh.AnchorPoint, fresh.Position = "NewTag", Vector2.new(0.5, 0.5), UDim2.new(1, -12, 0, 2)
+	fresh.Rotation, fresh.Visible, fresh.ZIndex = 8, false, 6
 
 	-- top right: the coins; under the logo's left, which part of the arcade is on show
 	local extras = Ui.clear({ Name = "Extras", Size = UDim2.fromScale(1, 1), Parent = content })

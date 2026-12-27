@@ -24,8 +24,8 @@ function BuyButton.new(props: any, onClick: () -> ()): Button
 	-- the words shrink only when they would not fit
 	label.TextScaled = true
 	Ui.make("UITextSizeConstraint", { MaxTextSize = textSize, Parent = label })
-	local plate = Tag.chip({ Name = "Cost", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, inner - 2),
-		Size = UDim2.new(0.56, 0, 0, plateHeight), Visible = false, ZIndex = 2, Parent = button.body }, C.well, { thin = true, edge = C.edge })
+	local plate, rim = Tag.price({ Name = "Cost", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, inner - 2),
+		Size = UDim2.new(0.56, 0, 0, plateHeight), Visible = false, ZIndex = 2, Parent = button.body })
 	local row, set, value = Amount.new(plate, { unit = "coins", size = math.floor(plateHeight * 0.8), icon = math.floor(plateHeight * 0.84),
 		align = Enum.HorizontalAlignment.Center })
 	row.ZIndex, value.ZIndex = 3, 3
@@ -48,6 +48,7 @@ function BuyButton.new(props: any, onClick: () -> ()): Button
 			plate.Size = UDim2.new(if #words >= 8 then 0.94 else 0.56, 0, 0, plateHeight)
 			set(words)
 			value.TextColor3 = if affordable then C.green else C.red
+			rim(if affordable then nil else Theme.Faces.grey[1])
 		end
 	end
 	price(nil)

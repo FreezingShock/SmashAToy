@@ -22,6 +22,7 @@ local Particles = require(script.Parent.Particles)
 local Pixel = require(script.Parent.Pixel)
 local RebirthSound = require(script.Parent.RebirthSound)
 local RebirthTitle = require(script.Parent.RebirthTitle)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -283,9 +284,11 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> (), rest: 
 		local icon = Icons.new(node.icon, pic, face)
 		icon.AnchorPoint, icon.Position, icon.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, -1), 5
 		-- the price hangs over the lower edge
-		local price = Ui.clear({ Name = "Price", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, 3), Size = UDim2.fromOffset(46, 22), ZIndex = 6, Parent = body })
-		local priceIn, setPrice, setPriceFace = plate(price, 2, 6)
-		setPriceFace(C.well)
+		local price, priceRim = Tag.price({ Name = "Price", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, 3), Size = UDim2.fromOffset(48, 22), ZIndex = 6, Parent = body })
+		local priceIn = price
+		local function setPrice(color: Color3) -- grey while the Stars are short
+			priceRim(if color == C.edge then Theme.Faces.grey[1] else nil)
+		end
 		local coin = star(priceIn, 16)
 		coin.AnchorPoint, coin.Position, coin.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, 3, 0.5, 0), 7
 		local priceText = Ui.text({ Position = UDim2.fromOffset(20, 0), Size = UDim2.new(1, -23, 1, 0), FontFace = Theme.Fonts.value, TextSize = 15, Text = tostring(node.cost), ZIndex = 7, Parent = priceIn })

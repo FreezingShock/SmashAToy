@@ -344,6 +344,45 @@ function Tag.chip(props: { [string]: any }, color: Color3, chip: Chip?): (Frame,
 	return root, label :: any, set
 end
 
+-- The one price plate: every button, menu, prompt and sign writes its price on this. A dark face in a gold
+-- frame with a light along its top and a stud in each corner; `rim` turns the frame another color (grey while
+-- the coins are short). The words and the coin are the caller's, laid on top (src/client/Amount.luau).
+local GOLD, GOLD_LIGHT, GOLD_DEEP = Theme.hex("FFC21E"), Theme.hex("FFF0A0"), Theme.hex("A85E00")
+
+function Tag.price(props: { [string]: any }): (Frame, (Color3?) -> ())
+	local root = Ui.clear(props)
+	-- a plate that takes its height from its button is about this tall
+	local tall = if root.Size.Y.Scale == 0 then root.Size.Y.Offset else 30
+	local block = if tall >= 44 then 3 elseif tall >= 22 then 2 else 1
+	local plate = Ui.clear({ Name = "Shape", Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = root })
+	Pixel.box({ Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = plate }, C.ink, block)
+	local _, frame = Pixel.box({ Position = UDim2.fromOffset(block, block), Size = UDim2.new(1, -block * 2, 1, -block * 2), ZIndex = 1,
+		Parent = plate }, GOLD, block, { 1 })
+	local glint = Ui.box({ Name = "Glint", Position = UDim2.fromOffset(block * 2, block), Size = UDim2.new(1, -block * 4, 0, block),
+		BackgroundColor3 = GOLD_LIGHT, Parent = plate }, 0)
+	local shade = Ui.box({ Name = "Shade", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, block * 2, 1, -block),
+		Size = UDim2.new(1, -block * 4, 0, block), BackgroundColor3 = GOLD_DEEP, Parent = plate }, 0)
+	local face = Ui.box({ Name = "Face", Position = UDim2.fromOffset(block * 2, block * 2), Size = UDim2.new(1, -block * 4, 1, -block * 4),
+		BackgroundColor3 = C.text, Parent = plate }, 0)
+	Theme.gradient(face, { Theme.hex("120A26"), Theme.hex("3D2270") }, 90)
+	local studs = {}
+	for _, corner in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do
+		table.insert(studs, Ui.box({ Name = "Stud", AnchorPoint = corner, Position = UDim2.fromScale(corner.X, corner.Y),
+			Size = UDim2.fromOffset(block, block), BackgroundColor3 = GOLD_LIGHT, Parent = face }, 0))
+	end
+	return root, function(rim: Color3?)
+		local base, light, deep = GOLD, GOLD_LIGHT, GOLD_DEEP
+		if rim then
+			base, light, deep = shades(rim)
+		end
+		frame(base)
+		glint.BackgroundColor3, shade.BackgroundColor3 = light, deep
+		for _, stud in studs do
+			stud.BackgroundColor3 = light
+		end
+	end
+end
+
 -- Returns the tag (which grows with its words) and a setter that redraws it for another spec.
 function Tag.new(parent: Instance, spec: Spec?, size: number, height: number?): (Frame, (Spec) -> ())
 	local tall = height or size + 14

@@ -346,17 +346,30 @@ end
 
 -- the red number on a button's top right corner; returns what sets it, nil hides it
 function Ui.badge(parent: Instance, dot: number, position: UDim2?): (string?) -> ()
-	local Tag = require(script.Parent.Tag) -- here, not at the top: Tag is built on Ui
-	local badge, count = Tag.chip({
+	local badge = Ui.box({
 		Name = "Badge",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = position or UDim2.fromScale(0.96, 0.04),
 		Size = UDim2.fromOffset(dot, dot),
+		BackgroundColor3 = C.red,
 		Visible = false,
 		ZIndex = 4,
 		Parent = parent,
-	}, C.red, { text = "", font = Theme.Fonts.value, textSize = math.floor(dot * 0.72), thin = true, bare = true })
+	}, dot)
+	if Art.ready("badge") then
+		badge.BackgroundTransparency = 1
+		Art.new("badge", { Position = UDim2.fromOffset(-3, -3), Size = UDim2.new(1, 6, 1, 6), ImageColor3 = C.red, Parent = badge })
+	else
+		Ui.border(badge, 3)
+	end
+	local count = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value,
+		TextSize = math.floor(dot * 0.72), ZIndex = 5, Parent = badge })
+	local outlined = false
 	return function(value: string?)
+		if value and not outlined then -- every outline costs a draw, so only a count that shows has one
+			outlined = true
+			Theme.outline(count, Color3.new(0, 0, 0), 0.16)
+		end
 		badge.Visible = value ~= nil
 		count.Text = value or ""
 		if value then

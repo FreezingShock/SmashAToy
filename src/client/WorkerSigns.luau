@@ -84,7 +84,7 @@ local function make(at: BasePart): Sign
 	local rim = Ui.rim(plate, C.edge)
 	local name = words(plate, "Name", UDim2.fromOffset(8, 4), UDim2.new(1, -16, 0, 26), 24, C.text, Theme.Fonts.heading)
 	local step = words(plate, "Step", UDim2.fromOffset(8, 31), UDim2.new(1, -16, 0, 27), 25, C.cream, Theme.Fonts.value)
-	local well = Tag.chip({ Name = "Cost", Position = UDim2.fromOffset(26, 61), Size = UDim2.new(1, -52, 0, 26), Parent = plate }, C.well, { thin = true, edge = C.edge })
+	local well = Tag.price({ Name = "Cost", Position = UDim2.fromOffset(26, 61), Size = UDim2.new(1, -52, 0, 26), Parent = plate })
 	local _, amount, price = Amount.new(well, { unit = "coins", size = 21, icon = 22, align = Enum.HorizontalAlignment.Center, outline = 0.1 })
 
 	return { gui = gui, root = root, badge = badge, plate = plate, stage = 0, shown = false, key = "", level = level, arrow = arrow, name = name, step = step,

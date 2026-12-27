@@ -66,8 +66,8 @@ local function face(card: Instance, color: string, word: string, price: number?,
 	end
 	local cost = 150
 	made.label.Position, made.label.Size = UDim2.fromOffset(8, 0), UDim2.new(1, -cost - 20, 1, -5)
-	local plate = Tag.chip({ Name = "Cost", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 7), Size = UDim2.new(0, cost, 1, -19),
-		ZIndex = 2, Parent = made.body }, C.well, { thin = true, edge = C.edge })
+	local plate = Tag.price({ Name = "Cost", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 7), Size = UDim2.new(0, cost, 1, -19),
+		ZIndex = 2, Parent = made.body })
 	local amount, _, value = Amount.new(plate, { unit = "coins", text = Ui.number(price), size = 27, icon = 30, color = ink,
 		align = Enum.HorizontalAlignment.Center, outline = 0.1 })
 	amount.ZIndex, value.ZIndex = 3, 3
