@@ -18,9 +18,8 @@ One pass is one screen, model or moment (skill `refine`). Take the first open ro
 
 | Kind | Look at | Why |
 |---|---|---|
-| 1 | Limits on how many sounds play at once | `docs/reference/game-feel.md`: there are none, and big breaks pile up |
 | 2 | First visit: title to second broken toy, on a phone | Every player sees it, and the timed run is still open |
-| 2 | UPGRADES window | The most numbers on one screen |
+| 2 | UPGRADES on a phone | Its number rows are small with room to spare above the buttons |
 | 2 | ODDS window | Percentages, for players who may not read them |
 | 3 | `ToyHud`, `StatRow`, `PriceTag` in `src/client/` | Last changed 2026-12-22, before the newer frames and titles |
 | 3 | `CollectionArrows`, `SectionWindow`, `Podium`, `Changelog` in `src/client/` | Same |

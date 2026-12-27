@@ -45,7 +45,7 @@ local C = Theme.Colors
 
 local Upgrades = {}
 
-type Row = { name: string, now: string, next: string? }
+type Row = { name: string, now: string, next: string?, same: boolean? }
 type Press = { label: string, face: string, icon: string?, act: () -> () }
 export type Entry = {
 	id: string,
@@ -104,12 +104,25 @@ local function seconds(value: number): string
 	return (string.format("%.2f", value):gsub("0$", ""):gsub("%.0$", "")) .. "s"
 end
 
--- a value now and after the next level; no `next` when it stays the same
 -- the rows whose number gets a picture
 local ROW_KINDS = { ["Each smash pays"] = "coins", Damage = "damage", ["Per second"] = "damage", Holds = "bag" }
 
+-- a value now and after the next level; no `next` when it stays the same, and `same` says it could have
 local function row(name: string, now: string, following: string?): Row
-	return { name = name, now = now, next = if following ~= now then following else nil }
+	return { name = name, now = now, next = if following ~= now then following else nil, same = following == now }
+end
+
+-- The rows the window shows: what the next level changes, and what is only ever told (a perk, the next bag).
+-- With nothing to change (maxed, or not yours yet) it is every row, as the thing's description.
+local function shownRows(entry: Entry): { Row }
+	local out, changes = {}, false
+	for _, info in entry.rows do
+		changes = changes or info.next ~= nil
+		if not info.same then
+			table.insert(out, info)
+		end
+	end
+	return if changes then out else entry.rows
 end
 
 -- what everything that climbs levels has in common: the big button and the one for a whole tier
@@ -198,7 +211,7 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 			table.insert(rows, row("Per second", speed(level), speed(after)))
 			table.insert(rows, row("Double hits", percent(double), percent(doubleAfter)))
 		end
-		table.insert(rows, row("Speed", seconds(tool.interval) .. " a hit"))
+		table.insert(rows, row("Speed", seconds(tool.interval) .. " a hit", seconds(tool.interval) .. " a hit"))
 
 		local main, bulk, price
 		if mine then
@@ -695,11 +708,12 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		current.main.act()
 	end)
 	act.root.Name = "Act"
-	-- how far off the price is, just over the buttons
-	local waitHeight = if compact then 14 else 22
-	local wait = Ui.text({ Name = "Wait", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, pad, 1, -floor - middle - big - between - 2),
-		Size = UDim2.new(1, -pad * 2, 0, waitHeight), FontFace = Theme.Fonts.body, TextSize = if compact then 10 else 15, TextColor3 = C.muted,
-		TextWrapped = false, Text = "", Parent = parent })
+	-- how far off the price is, just over the buttons: the bar of the card at a stand
+	local waitHeight = if compact then 16 else 22
+	local wait, fill = Ui.bar(parent, UDim2.new(0, pad, 1, -floor - middle - big - between - 3 - waitHeight), UDim2.new(1, -pad * 2, 0, waitHeight), "yellow")
+	wait.Name = "Saving"
+	local togo = Ui.text({ Name = "ToGo", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value, TextSize = if compact then 13 else 18,
+		TextColor3 = C.text, TextStrokeTransparency = 0.15, Text = "", ZIndex = 5, Parent = wait })
 
 	local ahead, paintAhead = StatRow.frame({ Name = "NextTier", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, pad, 1, -floor - middle - big - between - 28),
 		Size = UDim2.new(1, -pad * 2, 0, 50), Visible = not compact, Parent = parent }, C.edge, 2)
@@ -707,8 +721,9 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		RichText = true, TextColor3 = C.text, Text = "", TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2, Parent = ahead })
 
 	local punched = { punch = function()
+		local shown = shownRows(current)
 		for i, one in rows do
-			if one.root.Visible and current.rows[i].next or i == 1 then
+			if one.root.Visible and shown[i].next or i == 1 then
 				Anim.punch(one.root, 1.08)
 			end
 		end
@@ -719,9 +734,10 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		current = entry
 		ahead.Visible = not compact and not entry.keeper
 		about.Text = Rich.marks(entry.about, C.green)
-		about.Visible = not compact or #entry.rows < 5 -- a phone has room for five rows or the line, not both
+		about.Visible = not compact -- a phone has no room for a sentence over its numbers
+		local shown = shownRows(entry)
 		for i, one in rows do
-			local info = entry.rows[i]
+			local info = shown[i]
 			one.root.Visible = info ~= nil
 			one.root.Position = UDim2.fromOffset(pad, (if about.Visible then rowY else 8) + (i - 1) * (rowHeight + gap))
 			if info then
@@ -747,11 +763,10 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		act.setIcon(if entry.price then nil else entry.main.icon)
 		local affordable = entry.price ~= nil and not entry.locked and state.coins >= entry.price
 		act.price(entry.price, affordable)
-		wait.Text = ""
-		if entry.price and not entry.locked then
-			local minutes = entry.price / Economy.Income[state.tier]
-			local time = if minutes < 0.75 then "under a minute" elseif minutes > 59 then "over an hour" else `{math.floor(minutes + 0.5)} min`
-			wait.Text = if affordable then "" else `Need {Ui.number(entry.price - state.coins)} more: {time} of play`
+		wait.Visible = entry.price ~= nil and not entry.locked and not affordable
+		if wait.Visible then
+			fill(state.coins / entry.price)
+			togo.Text = `NEED {Ui.short(math.ceil(entry.price - state.coins))} MORE`
 		end
 		bulk.root.Visible = entry.bulk ~= nil
 		if entry.bulk then
