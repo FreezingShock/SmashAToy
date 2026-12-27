@@ -368,7 +368,7 @@ function Ui.badge(parent: Instance, dot: number, position: UDim2?): (string?) ->
 	return function(value: string?)
 		if value and not outlined then -- every outline costs a draw, so only a count that shows has one
 			outlined = true
-			Theme.outline(count, Color3.new(0, 0, 0), 0.16)
+			Theme.outline(count, Color3.new(0, 0, 0), 0.12)
 		end
 		badge.Visible = value ~= nil
 		count.Text = value or ""
