@@ -8,9 +8,9 @@
 - **Keys:** `/` opens Chat ready to type, N News, M the menu, O the settings. The hover captions name them, only while a keyboard is in use; HOW TO PLAY lists them.
 - **Open:** one dark rounded page under the bar. **CHAT** has everything, newest at the bottom, over a white text box whose arrow turns blue when there is something to send. **NEWS** has only what the arcade says. The same button shuts it, and opening the menu does too.
 - **Typing on a phone:** the page is as wide as the screen and ends right above the keyboard (`pageSize`).
-- **Playing:** a new line shows under the bar on a dark back as wide as its words, and fades after 7 seconds. Red numbers on the buttons count what came since. Pointing at the lines brings them back without opening. On a phone the arcade's cards never float (there is no room clear of the toy): they wait on NEWS.
+- **Playing:** a new line shows under the bar on a dark back as wide as its words, and fades after 7 seconds. Red numbers on the buttons count what came since. Only messages that fit whole show. Pointing at the lines brings back as many as fit, without opening; they hide while the Menu list is down. On a phone the arcade's cards never float (there is no room clear of the toy): they wait on NEWS.
 - **The menu tray** stays where it is, and the open page lies over it: `Dock.cover` switches off the buttons under it (Nate). On a phone the page takes the place of the tray and guide card.
-- **A player's line** is plain: labels from `PlayerTag` (OWNER, rebirth), name in its color, words. The same words again within a minute become one line with "x3". "@name" for you is marked gold, a private message pink.
+- **A player's line** is plain: the labels they wear over their head (`PlayerTag.specs`, drawn by `Tag` through `InlineTags.luau`), name in its color, words. The same words again within a minute become one line with "x3". "@name" for you is marked gold, a private message pink.
 - **The arcade's lines** are cards, each kind with its own: a sign with chasing lights, a lucky win with the trait and the odds, the number of a rebirth, tickets for who came and left, SLOW DOWN counting down. The backgrounds are rows of the sheet `news`; phones get them a fifth smaller. `ChatNews.Info` carries what a card shows; without it the plain line stands in. Kinds with `counts` put a number on the bell. Pop-ups everybody gets are kept too (`FromPopups`). A tip comes every 7 minutes, only when nobody has talked for one.
 - **Settings:** chat text size, chat background.
 - **Scrolling up** draws 30 more at a time; closing drops them. The last 5,000 lines since joining are kept.
@@ -23,7 +23,7 @@
 - `src/server/ChatGuard.luau` lets 10 messages in 15 seconds through from one player, on top of Roblox's own limit.
 - Someone who may not chat (`CanUserChatAsync`) sees the box say so.
 - Roblox's menu button cannot be removed. Its chat window, chat button (`CoreGuiType.Chat`, in init.client) and player list can.
-- Bubbles over heads are Roblox's (`BubbleChatConfiguration`): white, dark Nunito, 24 pixels on a computer and 19 on a phone. `PlayerPlates.onTall` lifts them over the tallest name plate; Roblox has one height for everybody.
+- Bubbles over heads are Roblox's (`BubbleChatConfiguration`): white and a fifth see-through with solid dark Nunito, 24 pixels on a computer and 19 on a phone. Roblox's height setting is one for everybody, so they hang on an attachment in each head instead (`AdorneeName`, `BubbleSpot`): `PlayerPlates.update` keeps it right over that player's own labels as the camera sees them.
 
 ## The owner's commands
 

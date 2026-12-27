@@ -1,17 +1,20 @@
 -- One entry of NEWS: a card with its own picture, frame and moving part for every kind (Shared/ChatNews).
 -- The backgrounds are rows of the picture sheet `news`, stretched, so a card fits any width; until it is
 -- uploaded a plain color stands in. A phone's are a fifth smaller.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtSheet = require(Shared:WaitForChild("ArtSheet"))
 local ChatNews = require(Shared:WaitForChild("ChatNews"))
 local IconSheet = require(Shared:WaitForChild("IconSheet"))
+local PlayerTag = require(Shared:WaitForChild("PlayerTag"))
 
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local BookParts = require(script.Parent.BookParts)
 local Icons = require(script.Parent.Icons)
+local InlineTags = require(script.Parent.InlineTags)
 local Pixel = require(script.Parent.Pixel)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -154,6 +157,23 @@ function NewsCard.new(parent: Instance, kind: string, text: string, info: ChatNe
 		made.Position, made.Rotation, made.ZIndex = UDim2.fromOffset(px(x), px(y)), look.turn or 0, 3
 		return made
 	end
+	-- a name on a card wears its labels, like everywhere. A rebirth's number is on the card already
+	local player = if info and info.user then Players:GetPlayerByUserId(info.user) else nil
+	local specs = {}
+	if player then
+		for _, spec in PlayerTag.specs(PlayerTag.of(player), true) do
+			if not (kind == "rebirth" and spec.tag == "rebirth") then
+				table.insert(specs, spec)
+			end
+		end
+	end
+	local function wear(made: TextLabel)
+		local size, bare = made.TextSize, made.Text
+		InlineTags.new(inner, specs, made.Position - UDim2.fromOffset(0, math.floor((InlineTags.tall(size) - made.Size.Y.Offset) / 2)), size, made.FontFace, 5, size,
+			function(lead)
+				made.Text = lead .. bare
+			end)
+	end
 	-- the big number on the slanted end
 	local function big(words: string, size: number): TextLabel
 		local made = Ui.text({ Name = "Side", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.new(SIDE, -px(8), 1, 0),
@@ -171,16 +191,19 @@ function NewsCard.new(parent: Instance, kind: string, text: string, info: ChatNe
 		words = sentence(62, 45, px(8), about.words or "")
 	elseif kind == "lucky" then
 		local trait = if info and info.trait then "trait_" .. info.trait else ""
-		icon(if (IconSheet.Icons :: any)[trait] then trait else "luck", 1, 7)
+		local more = if #specs > 0 and about.lead then 14 else 0 -- room for the labels and OWNER's crown
+		root.Size += UDim2.fromOffset(0, px(more))
+		icon(if (IconSheet.Icons :: any)[trait] then trait else "luck", 1, 7 + more / 2)
 		if about.lead then
-			words = label("Words", 80, 6, 15.5, px(8), Theme.Fonts.body, C.text, about.lead)
-			title(80, 24, 27, px(8))
+			words = label("Words", 80, 6 + more * 0.6, 15.5, px(8), Theme.Fonts.body, C.text, about.lead)
+			wear(words)
+			title(80, 24 + more, 27, px(8))
 		else
 			title(80, 12, 27, px(8))
 			words = sentence(80, 42, px(8), about.words or "")
 		end
 		if about.chip then
-			local chip = Pixel.box({ Name = "Odds", Position = UDim2.fromOffset(px(80), px(55)), Size = UDim2.fromOffset(px(#about.chip * 8.2 + 16), px(24)), ZIndex = 3,
+			local chip = Pixel.box({ Name = "Odds", Position = UDim2.fromOffset(px(80), px(55 + more)), Size = UDim2.fromOffset(px(#about.chip * 8.2 + 16), px(24)), ZIndex = 3,
 				Parent = inner }, C.gold, 2)
 			Ui.text({ Name = "OddsText", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = px(18), TextColor3 = C.ink, TextWrapped = false,
 				Text = about.chip, ZIndex = 4, Parent = chip })
@@ -192,6 +215,7 @@ function NewsCard.new(parent: Instance, kind: string, text: string, info: ChatNe
 		words = label("Words", 60, 37, 15.5, 0, Theme.Fonts.body, C.text, about.words or "")
 		words.Size = UDim2.new(1 - SIDE, -px(66), 0, px(18))
 		words.TextTruncate = Enum.TextTruncate.AtEnd
+		wear(words)
 		big(tostring(info and info.count or ""), 50)
 	elseif kind == "owner" then
 		Anim.sway(icon("bell", 4, 15), 8, 1.6)
@@ -235,6 +259,7 @@ function NewsCard.new(parent: Instance, kind: string, text: string, info: ChatNe
 		words = label("Words", 56, 10, 17, 0, Theme.Fonts.body, if kind == "join" then C.text else Color3.fromRGB(213, 210, 234), about.words or "")
 		words.Size = UDim2.new(1 - SIDE, -px(60), 0, px(20))
 		words.TextTruncate = Enum.TextTruncate.AtEnd
+		wear(words)
 		Ui.text({ Name = "Way", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -px(33), 0.5, 0), Size = UDim2.new(SIDE, -px(26), 1, 0),
 			FontFace = Theme.Fonts.button, TextSize = px(20), TextColor3 = tone, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false,
 			Text = if kind == "join" then "IN" else "OUT", ZIndex = 4, Parent = inner })

@@ -21,6 +21,7 @@ Our three buttons in Roblox's top bar (Chat, News, Menu), the chat page, NEWS an
 - TopbarPlus icons fire `toggled` for our own `select` too: react only when the source is "User", or a press is answered twice.
 - A themed property without a state also sets the hover look, which then hides the open one: give pictures the state "Deselected" and "Selected".
 - A label's back hugs its words by `TextBounds` as a share of the row's width, so `UIScale` never matters.
+- Look a player up by UserId, never by name (`Info.user`): somebody else can have the owner's display name, and would wear OWNER.
 - Roblox's buttons at the top left take 64 to 160 pixels and more with voice chat: preview `-voice`, `-narrow` and `-small-phone`.
 - The SHOP draws 299 of 300 allowed outlines (`tests/shop`), and hidden ones count. Take closed parts of the chat off the screen, not only out of sight. Run `shop` and `bags` after adding a label, and never name one `Title`: `tests/bags` takes the first it finds.
 
@@ -38,6 +39,7 @@ Our three buttons in Roblox's top bar (Chat, News, Menu), the chat page, NEWS an
 | `src/client/Vendor/` | TopbarPlus 3.5.0, unchanged: draws those buttons |
 | `src/client/Chat.luau` | The page, the text box, sending and receiving, the look of the bubbles |
 | `src/client/ChatLine.luau` | One line of a player |
+| `src/client/InlineTags.luau` | A player's labels in front of words, in the chat and the news |
 | `src/client/NewsCard.luau` | One entry of NEWS |
 | `src/client/ChatFeed.luau` | Welcome, joins, rebirths, tips |
 | `src/shared/ChatNews.luau` | Pure: the kinds of news and their words |

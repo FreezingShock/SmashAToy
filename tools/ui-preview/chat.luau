@@ -22,6 +22,7 @@ for i, one in { { "Nova" }, { "Mina Smash", 4 }, { "Blockbeater", 12 }, { "Frost
 	player:SetAttribute("Room", i)
 	player:SetAttribute("Rebirth", one[2] or 0)
 	player:SetAttribute("GameOwner", one[3] == true)
+	player:SetAttribute("Premium", i >= 4)
 	people[i] = player
 end
 Mock.localPlayer = people[1]
@@ -72,13 +73,13 @@ end
 local function talk()
 	Chat.news("tip", News.tips(input.TouchEnabled)[1])
 	Chat.news("welcome", News.welcome("Nova", true), { name = "Nova", back = true })
-	Chat.news("join", News.joined("Mina Smash"), { name = "Mina Smash" })
+	Chat.news("join", News.joined("Mina Smash"), { user = 2, name = "Mina Smash" })
 	say(5, "how do i get a better claw")
 	say(2, "win five uncommons then use the sign by your machine")
-	Chat.news("lucky", "FrostByte won a Galaxy Dragon! 1 in 400", { name = "FrostByte", won = "Galaxy Dragon", trait = "galaxy", odds = "1 in 400" })
+	Chat.news("lucky", "FrostByte won a Galaxy Dragon! 1 in 400", { user = 4, name = "FrostByte", won = "Galaxy Dragon", trait = "galaxy", odds = "1 in 400" })
 	say(3, "one in 400 lol")
 	say(4, "Everyone come to the Sky Arcade, we are smashing a Colossal one together!", nil)
-	Chat.news("rebirth", News.rebirth("Mina Smash", 5), { name = "Mina Smash", count = 5 })
+	Chat.news("rebirth", News.rebirth("Mina Smash", 5), { user = 2, name = "Mina Smash", count = 5 })
 	say(1, "omw")
 	say(2, "nova save me a hammer spot")
 end
@@ -162,6 +163,18 @@ local function shoot(name: string)
 	end
 	find("Messages").CanvasPosition = roblox.Vector2.new(0, 1e6) -- the engine stops it at the end
 	screens[name] = write.gui(root)
+	if not find("Panel").Visible then
+		-- nothing is laid out here, so what the game leaves out for lack of room (Chat.luau, whole) is left out by preview.js
+		local function mark(node: any)
+			if node.name == "Messages" or node.Name == "Messages" then
+				node.whole = true
+			end
+			for _, child in node.children do
+				mark(child)
+			end
+		end
+		mark(screens[name])
+	end
 	screens[name].view = { camera.ViewportSize.X, camera.ViewportSize.Y }
 	fake:Destroy()
 end
@@ -185,19 +198,6 @@ for _, kind in { { "", 1280, 720, false, 64 }, { "-tablet", 1024, 768, true, 64 
 	-- the first state greeted already; this one stands in for a longer visit
 	talk()
 	Mock.step(1)
-	-- nothing is laid out here, so what the game leaves out for lack of room is left out by hand
-	local rows = {}
-	for _, row in find("Messages"):GetChildren() do
-		if row.Name == "Message" then
-			table.insert(rows, row)
-		end
-	end
-	table.sort(rows, function(a, b)
-		return a.LayoutOrder > b.LayoutOrder
-	end)
-	for i, row in rows do
-		row.Visible = i <= (if kind[3] < 500 then 2 else 3)
-	end
 	shoot("playing" .. kind[1])
 	Mock.step(9)
 	shoot("closed" .. kind[1])
@@ -209,7 +209,7 @@ for _, kind in { { "", 1280, 720, false, 64 }, { "-tablet", 1024, 768, true, 64 
 	shoot("news" .. kind[1])
 	Chat.news("owner", "Winter toys are here! Win one at the claw machine before the snow melts.")
 	Chat.news("problem", "Slow down a little, then send it again.", { wait = 8 })
-	Chat.news("leave", News.left("Tiny Tim"), { name = "Tiny Tim" })
+	Chat.news("leave", News.left("Tiny Tim"), { user = 5, name = "Tiny Tim" })
 	Mock.step(1)
 	shoot("news2" .. kind[1])
 	Chat.toggle("news")

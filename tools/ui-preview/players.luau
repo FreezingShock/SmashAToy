@@ -1,4 +1,6 @@
--- lune run tools/ui-preview/players <out folder>     (from the game folder)
+-- lune run tools/ui-preview/players <out folder> [bubbles]     (from the game folder)
+-- `bubbles`: instead of all that, chat bubbles over the plates near, far and from above. Roblox draws the real ones;
+-- these stand where the game hangs them, in its colors.
 -- A full server in the hall: the player list, its hover card, the player card and the plates over heads,
 -- on a computer, a tablet and a phone. Writes world.json for world.mjs (one background per screen) and
 -- ui.json for render.mjs, which lays the play screen over them.
@@ -131,9 +133,40 @@ local function plates(view: any, factor: number)
 	end
 	return write.gui(layer)
 end
-local function shoot(name: string, clear: boolean?)
+-- chat bubbles, stacked upward from the spot Roblox hangs them on
+local SAID = { [Arcade.USER] = { "who wants to smash a Colossal?", "meet at my Arcade!" }, [104] = { "omw" } }
+local function bubbles(view: any, factor: number)
+	local look = Mock.game:GetService("TextChatService"):FindFirstChild("BubbleChatConfiguration")
+	local clear, letters = look.BackgroundTransparency, look.TextSize
+	local layer = Mock.Instance.new("Frame")
+	layer.Name, layer.Size, layer.BackgroundTransparency, layer.ZIndex = "Bubbles", UDim2.fromScale(1 / factor, 1 / factor), 1, -4
+	Mock.Instance.new("UIScale", layer).Scale = 1 / factor
+	for player in folk do
+		local at = eye:PointToObjectSpace(player.Character.Head:FindFirstChild(look.AdorneeName).WorldPosition)
+		local x, y = view.X / 2 + at.X / -at.Z * view.Y / 2 / math.tan(math.rad(35)), view.Y / 2 - at.Y / -at.Z * view.Y / 2 / math.tan(math.rad(35))
+		local lines = SAID[player.UserId] or {}
+		for i = #lines, 1, -1 do
+			local wide = math.min(#lines[i] * letters * 0.56, 300)
+			local tall = math.ceil(#lines[i] * letters * 0.58 / 300) * letters * 1.2 + 21
+			if i == #lines then
+				local cut = client("Ui").clear({ AnchorPoint = V2.new(0.5, 1), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(30, 10), ClipsDescendants = true, Parent = layer })
+				client("Ui").box({ AnchorPoint = V2.new(0.5, 0.5), Position = UDim2.fromOffset(15, -2), Size = UDim2.fromOffset(15, 15), Rotation = 45,
+					BackgroundColor3 = look.BackgroundColor3, BackgroundTransparency = clear, Parent = cut }, 1)
+				y -= 10
+			end
+			local plate = client("Art").new("speech", { AnchorPoint = V2.new(0.5, 1), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wide + 30, tall), ImageTransparency = clear, Parent = layer })
+			client("Ui").text({ AnchorPoint = V2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(wide + 6, tall), FontFace = look.FontFace, TextSize = letters,
+				TextColor3 = look.TextColor3, TextWrapped = true, Text = lines[i], ZIndex = 3, Parent = plate })
+			y -= tall + look.BubblesSpacing
+		end
+	end
+	return write.gui(layer)
+end
+local function shoot(name: string, clear: boolean?, chatter: boolean?)
 	Mock.step(0.8)
 	Camera.CFrame = eye
+	client("NameTags").update()
+	client("PlayerPlates").update(false)
 	local view = Camera.ViewportSize
 	screens.pending = {}
 	local layer = plates(view, root:FindFirstChildOfClass("UIScale").Scale)
@@ -143,7 +176,9 @@ local function shoot(name: string, clear: boolean?)
 	end
 	screens.pending = nil
 	local screen = write.gui(root)
-	if not clear then
+	if chatter then
+		screen.children = { screen.children[1], layer, bubbles(view, root:FindFirstChildOfClass("UIScale").Scale) }
+	elseif not clear then
 		table.insert(screen.children, 1, layer)
 	end
 	screens[name] = screen
@@ -162,6 +197,24 @@ local function hover(name: string, at: { number })
 	local props = rawget(find(name), "_props")
 	props.AbsolutePosition, props.AbsoluteSize = V2.new(at[1], at[2]), V2.new(at[3], at[4])
 	find(name).MouseEnter:Fire()
+end
+
+local function save()
+	fs.writeDir(out)
+	fs.writeFile(out .. "/ui.json", serde.encode("json", { images = images, screens = screens }))
+	fs.writeFile(out .. "/world.json", serde.encode("json", { parts = write.world(Mock.workspace), spots = spots }))
+	print(#spots, "screens")
+end
+if process.args[2] == "bubbles" then
+	for _, kind in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
+		size(kind[2], kind[3], kind[4])
+		for name, from in { near = V.new(2, 9, 15), far = V.new(4, 12, 36), above = V.new(2, 15, 11) } do
+			eye = CF.lookAt(from, V.new(1, if name == "above" then 5 else 7, 2))
+			shoot(name .. kind[1], false, true)
+		end
+	end
+	save()
+	process.exit(0)
 end
 
 size(1280, 720, false)
@@ -196,7 +249,4 @@ find("PlayersButton").Activated:Fire()
 shoot("open-phone")
 card(104, "card-phone")
 
-fs.writeDir(out)
-fs.writeFile(out .. "/ui.json", serde.encode("json", { images = images, screens = screens }))
-fs.writeFile(out .. "/world.json", serde.encode("json", { parts = write.world(Mock.workspace), spots = spots }))
-print(#spots, "screens")
+save()

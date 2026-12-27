@@ -207,7 +207,7 @@ local function record(session: any, prize: Won)
 	-- a very rare trait or size, or a toy three rarities past the player's machine
 	if Traits.oneIn(trait, size) >= Economy.AnnounceOneIn or prize.tier >= session.data.tier + 3 then
 		host.tellOthers(session.player, `{session.player.DisplayName} won a {Traits.title(toy.name, trait, size)}{if prize.chance then ", " .. Pool.oneIn(prize.chance) else ""}!`,
-			{ kind = "luckyWin", toy = toy.id, trait = trait, rarity = toy.rarity, name = session.player.DisplayName,
+			{ kind = "luckyWin", toy = toy.id, trait = trait, rarity = toy.rarity, user = session.player.UserId, name = session.player.DisplayName,
 				won = Traits.title(toy.name, trait, size), odds = if prize.chance then Pool.oneIn(prize.chance) else nil })
 	end
 end
@@ -423,7 +423,7 @@ function ClawGame.shout(session: any, set: Drift.Set, cards: { Drift.Card }, toy
 	local roll = best and DiceKinds.roll(best.id)
 	if roll and (roll.rank or 0) >= 6 then
 		host.tellOthers(session.player, `{session.player.DisplayName} rolled a {string.upper(roll.name)}! {Pool.oneIn(Drift.often(Economy, set, roll.id))} plays.`,
-			{ kind = "luckyWin", toy = toy.id, trait = trait, rarity = toy.rarity, name = session.player.DisplayName, won = roll.name,
+			{ kind = "luckyWin", toy = toy.id, trait = trait, rarity = toy.rarity, user = session.player.UserId, name = session.player.DisplayName, won = roll.name,
 				rolled = true, odds = `{Pool.oneIn(Drift.often(Economy, set, roll.id))} plays` })
 	end
 end
