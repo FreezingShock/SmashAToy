@@ -87,7 +87,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 | `src/shared/CoinFlight.luau` | Pure: their paths and counts |
 | `src/client/Prompts.luau` | Custom proximity prompts |
 | `src/client/PromptBody.luau` | Its motion |
-| `src/client/CardKit.luau` | A card's looks, from the SHOP's cards: starburst picture tile, full-width header, colors |
+| `src/client/CardKit.luau` | A card's looks, from the SHOP's cards: starburst picture tile, full-width header (also `head`, the bar of any titled card), colors |
 | `src/client/PromptAnim.luau` | Its curves |
 | `src/shared/PromptStyles.luau` | Their look per object |
 | `src/client/KeyCap.luau` | The key that clicks down |
