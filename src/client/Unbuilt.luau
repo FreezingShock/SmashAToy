@@ -27,6 +27,9 @@ Unbuilt.onBought = function(_: Instance, _: string): boolean
 	return false
 end
 
+-- its show, if one is on, is called off; Builds sets it
+Unbuilt.onPlay = function(_: Instance, _: string) end
+
 -- hiding and giving back ------------------------------------------------------------------------------
 
 local function put(object: Instance, saved: { [string]: any }, key: string, value: any)
@@ -162,6 +165,7 @@ end
 function Unbuilt.play(machine: Instance, id: string)
 	local plot = machine.Parent
 	if plot then
+		Unbuilt.onPlay(plot, id)
 		Unbuilt.finish(plot, id)
 	end
 end

@@ -111,6 +111,7 @@ type Show = {
 	tiles: { BuildShow.Tile }, solids: { Solid }, sent: number, flying: { Flyer }, late: { { object: BasePart, at: number, how: string } }, pops: { Pop },
 	lamps: { Instance }, lit: boolean, low: Vector3, high: Vector3, ticks: number, ticked: number, plane: BasePart?, coins: { BasePart }, coined: number,
 	onLit: (() -> ())?,
+	over: boolean?, -- called off: a play began at the machine
 	quiet: boolean, budget: number?, -- moving in: blocks knock where they land instead of the upgrade sounds; tiles at most
 }
 local shows: { Show } = {}
@@ -332,7 +333,7 @@ end
 
 local function stepShow(show: Show): boolean
 	local t = (os.clock() - show.start) * show.rate
-	if not show.plot:IsDescendantOf(Workspace) or t > BuildShow.seconds(show.id) or Unbuilt.stands(show.plot, show.id) then
+	if not show.plot:IsDescendantOf(Workspace) or t > BuildShow.seconds(show.id) or show.over then
 		return false
 	end
 	if show.own and not show.quiet then
@@ -916,6 +917,15 @@ local function stack()
 		pad.gui.SizeOffset = Vector2.new(0, 0.5 + pad.up / TALL)
 	end
 	onScreen = taken
+end
+
+-- a play begins at a machine that is still being built
+function Unbuilt.onPlay(plot: Instance, id: string)
+	for _, show in shows do
+		if show.plot == plot and show.id == id then
+			show.over = true
+		end
+	end
 end
 
 -- a room's list grew while this screen watched
