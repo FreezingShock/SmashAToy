@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtSheet = require(Shared:WaitForChild("ArtSheet"))
+local ChatLog = require(Shared:WaitForChild("ChatLog"))
 local ChatNews = require(Shared:WaitForChild("ChatNews"))
 local IconSheet = require(Shared:WaitForChild("IconSheet"))
 local PlayerTag = require(Shared:WaitForChild("PlayerTag"))
@@ -188,7 +189,15 @@ function NewsCard.new(parent: Instance, kind: string, text: string, info: ChatNe
 		bulbs(inner, z)
 		icon("star", 4, 13)
 		title(62, 13, 29, px(8))
-		words = sentence(62, 45, px(8), about.words or "")
+		if #specs > 0 and info and info.name then
+			-- the labels and the name fill the line; OWNER's crown stands out over its label
+			root.Size += UDim2.fromOffset(0, px(14))
+			words = label("Words", 62, 53, 15.5, px(8), Theme.Fonts.body, C.text, ChatLog.safe(info.name))
+			words.TextTruncate = Enum.TextTruncate.AtEnd
+			wear(words)
+		else
+			words = sentence(62, 45, px(8), about.words or "")
+		end
 	elseif kind == "lucky" then
 		local trait = if info and info.trait then "trait_" .. info.trait else ""
 		local more = if #specs > 0 and about.lead then 14 else 0 -- room for the labels and OWNER's crown
