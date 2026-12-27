@@ -230,7 +230,7 @@ local function addPlayer(player: Player)
 			if session then
 				session.closing = true -- the write is on its way: whatever changed now would be half saved
 				leaveStep("game", function()
-					DropGame.leave(session) -- shutting down mid-game costs nothing
+					DropGame.leave(session) -- what was already won is saved, the rest costs nothing
 				end)
 			end
 			leaveStep("loose parts", function()
