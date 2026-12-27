@@ -90,6 +90,14 @@ local WIDE_ROOM = { fov = 74, keys = {
 	{ t = 6, eye = { 20, 11, 31 }, look = { -9, 5, -4 } },
 } }
 
+-- the toy's face, a slow push for four seconds, then back a little for the pieces
+local FACE = { fov = 56, keys = {
+	{ t = 0, eye = { 5, 4, 23 }, look = { 0, 6, 0 } },
+	{ t = 4, eye = { 3, 4, 18 }, look = { 0, 6, 0 } },
+	{ t = 5.5, eye = { 4, 5, 23 }, look = { 0, 6, 0 } },
+	{ t = 10, eye = { 3, 5, 22 }, look = { 0, 5, 0 } },
+} }
+
 FilmShots.List = {
 	S1 = { about = "first hammer hits on a small toy", state = "new", toy = { id = "sir_quackers" }, tool = "hammer",
 		anchor = "pad", stand = { 0, 8 }, path = shoulder(13, 17, 5), seconds = 6, does = { { 0.6, "hold", 5 } } },
@@ -234,6 +242,24 @@ FilmShots.List = {
 	D4 = { about = "a Mini Nuke on the Colossal duck", state = "late", toy = { id = "sir_quackers", size = "colossal" }, tool = "nuke", anchor = "pad", stand = { -5, 13 }, seconds = 7,
 		does = { { 1, "hold", 0.4 } }, path = { fov = 66, keys = { { t = 0, eye = { 6, 5, 26 }, look = { 0, 10, 0 } }, { t = 7, eye = { 4, 5, 24 }, look = { 0, 9, 0 } } } } },
 
+	-- odd toys for stories: four seconds to look at the toy's face, then the weapon, all in one take
+	N1 = { about = "a Mini Nuke on the Doomsday Dodo", state = "late", toy = { id = "doomsday_dodo", size = "large" }, tool = "nuke", anchor = "pad", stand = { -9, 7 }, seconds = 10,
+		does = { { 4, "hold", 0.4 } }, path = FACE },
+	N2 = { about = "the black hole against the Gobble Hole, which is one", state = "late", toy = { id = "gobble_hole", size = "large" }, tool = "blackhole", anchor = "pad", stand = { -9, 7 }, seconds = 10,
+		does = { { 4, "hold", 4 } }, path = FACE },
+	N3 = { about = "the Boom Bundle on the Alarm Clock Rooster", state = "late", toy = { id = "alarm_rooster" }, tool = "dynamite", anchor = "pad", stand = { -9, 7 }, seconds = 10,
+		does = { { 4, "hold", 5 } }, path = FACE },
+	N4 = { about = "the Pogo Driller on the Endless Dachshund", state = "late", toy = { id = "endless_dachshund" }, tool = "drill", anchor = "pad", stand = { -8, 6 }, seconds = 10,
+		does = { { 4, "hold", 5 } }, path = FACE },
+	N5 = { about = "the Slicer Disc takes the top off the Nesting Pandas", state = "late", toy = { id = "nesting_pandas", size = "large" }, tool = "disc", anchor = "pad", stand = { -8, 6 }, seconds = 10,
+		does = { { 4, "hold", 3 } }, path = FACE },
+	N6 = { about = "the Zap Rod on the Blobfish King", state = "late", toy = { id = "blobfish_king", size = "large" }, tool = "zapper", anchor = "pad", stand = { -8, 6 }, seconds = 10,
+		does = { { 4, "hold", 5 } }, path = FACE },
+	N7 = { about = "wind-up teeth against the Mimic Chest, which has teeth", state = "late", toy = { id = "mimic_chest", size = "large" }, tool = "chompers", anchor = "pad", stand = { -8, 6 }, seconds = 10,
+		does = { { 4, "hold", 1.5 } }, path = FACE },
+	N8 = { about = "the Pocket Rocket on the Moo Saucer", state = "late", toy = { id = "moo_saucer" }, tool = "rocket", anchor = "pad", stand = { -8, 6 }, seconds = 10,
+		does = { { 4, "hold", 5 } }, path = FACE },
+
 	["$2"] = { about = "a full bag sold: the coin rain", state = "late", anchor = "sell", stand = { 0, 9 }, seconds = 9, keep = { "coins", "popups" },
 		path = { fov = 60, keys = { { t = 0, eye = { 6, 4, 14.5 }, look = { 0, 5, 0 } }, { t = 8, eye = { 4, 4, 13 }, look = { 0, 5, 0 } } } },
 		fill = true, does = { { 1, "sell" } } },
@@ -262,6 +288,8 @@ FilmShots.Sets = {
 	videos = { "S1", "P1", "S2", "S3", "S8", "P2", "S4", "S5", "S6", "S7", "W2", "P3", "M1", "$2", "$3", "C1", "C5", "C6", "R1", "R2", "C2", "S9", "C3", "S10" },
 	-- the game page's 16:9 video, filmed with record.py --landscape
 	page = { "B1", "U1", "C7", "C8", "C9", "S12", "$2", "C5", "C6", "T1", "T2", "T3", "T4", "T5", "S3", "S4", "S5", "S11", "W1", "W4", "R2", "E1" },
+	-- eight new toys on the pad
+	odd = { "N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8" },
 	test = { "S1" },
 }
 
