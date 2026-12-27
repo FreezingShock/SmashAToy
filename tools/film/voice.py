@@ -34,6 +34,8 @@ def load(path):
     usual = shared()
     # A story's spoken words end on its question; its ending card is silent.
     spec.setdefault("outro", usual["story_outro" if spec.get("style") == "story" else "outro"])
+    if isinstance(spec["outro"], str):
+        spec["outro"] = usual[spec["outro"]]  # a shared card by name: "follow_outro"
     if "captions" not in spec:
         top, own, tags = usual["headline"], spec.get("line", spec["title"]), usual["hashtags"]
         spec["captions"] = {

@@ -22,6 +22,7 @@ W, H, FPS, RATE = 1080, 1920, 60, 48000
 MIDDLE, HOOK_Y, TITLE_Y, SAY_Y, CARD_Y, BADGE = (W - 90) // 2, 410, 640, 1130, 1310, (36, 160)
 STORY_Y = 1340  # a story's captions: low, so that the picture stays clear
 TEXT = 880  # the widest a line of words gets
+HEADLINE = 84  # the size of a line that stays up for the whole video
 BAR = 60 / 1920  # Roblox's own buttons sit in the top of the game's view, and no script can hide them
 BPM = {"neon_after_closing": 88, "slow_quarters": 88}  # the others are 94
 VOICE = 1.5  # the lines come at -16 LUFS
@@ -321,7 +322,7 @@ def overlays(frame, spec, cut, t):
     if cut.get("title"):
         put(frame, draw.logo(640 if W > H else 800), MIDDLE, TITLE_Y, pop(t, 0.3) * (1 + 0.02 * t), gone(t, end))
     if cut.get("plate"):
-        put(frame, art("words", text=cut["plate"], size=170, width=TEXT), MIDDLE, HOOK_Y + 40, pop(t, 0.2), gone(t, end))
+        put(frame, art("words", text=cut["plate"], size=170, width=TEXT), MIDDLE, HOOK_Y + (190 if spec.get("headline") else 40), pop(t, 0.2), gone(t, end))
     if cut.get("line"):
         told(frame, cut, t)
     elif cut.get("say"):
@@ -334,6 +335,10 @@ def overlays(frame, spec, cut, t):
 
 def body(frame, spec, cut, n):
     """What stays up across cuts."""
+    if spec.get("headline"):
+        # Says what is being watched, from the first frame to the card. The corner logo would sit under it.
+        put(frame, art("words", text=spec["headline"], size=HEADLINE, width=TEXT), MIDDLE, HOOK_Y - 60, 1)
+        return
     hook = spec.get("hook")
     t = n / FPS
     if hook and t < spec.get("hook_len", 2.2):
@@ -434,6 +439,8 @@ def outro(spec, n):
     put(frame, light, MIDDLE, 600, 1, min(1, t * 4))
     put(frame, draw.logo(860), MIDDLE, 600 + 8 * math.sin(t * 5), pop(t, 0.3))
     put(frame, art("words", text=tail.get("line", "coming soon on *Roblox*"), size=tail.get("size", 92), width=960), MIDDLE, 1190 if "size" in tail else 1010, pop(t - 0.1))
+    if tail.get("sub"):
+        put(frame, art("words", text=tail["sub"], size=88, width=960), MIDDLE, 1570, pop(t - 0.3))
     if tail.get("search"):
         typed = int(max(0, t - 0.5) / 0.055)
         put(frame, art("search", text=tail["search"], typed=min(typed, len(tail["search"]) + int(t * 3) % 2 * (typed > len(tail["search"])))), MIDDLE, 1190, pop(t - 0.34))
@@ -481,6 +488,35 @@ def part(job):
     if work.wait():
         raise RuntimeError(f"encoding {path} failed")
     return wrong
+
+
+STILL = 1.5   # seconds with nothing happening that a viewer will sit through
+MOVED = 0.015  # the share of the picture that has to change, four times a second, to count as something happening
+
+
+def idle(cut):
+    """The longest stretch of this cut, in seconds, where the recording shows nothing happening. Read from the
+    recording itself, so words, zooms and shakes drawn on top do not hide it."""
+    crop = "crop={2}:{3}:{0}:{1},".format(*cut["crop"]) if cut["crop"] else ""
+    raw = takes.run("ffmpeg", "-v", "error", "-ss", f"{cut['start']:.4f}", "-t", f"{cut['frames'] / FPS * cut['speed']:.4f}", "-i", cut["source"],
+                    "-vf", f"{crop}fps=4,scale=54:96", "-pix_fmt", "gray", "-f", "rawvideo", "-").stdout
+    small = np.frombuffer(raw, np.uint8).reshape(-1, 96, 54).astype(int)
+    longest = run = 0
+    for before, after in zip(small, small[1:]):
+        run = run + 1 if (np.abs(after - before) > 24).mean() < MOVED else 0
+        longest = max(longest, run)
+    return longest / 4 / cut["speed"]
+
+
+def dull(spec):
+    """Where a viewer would swipe away. Only warnings: a still reveal can be the point."""
+    out = []
+    for i, cut in enumerate(spec["cuts"], 1):
+        seconds = idle(cut)
+        # The first picture has no time to spare at all.
+        if seconds >= (0.5 if i == 1 else STILL):
+            out.append(f"cut {i} ({cut.get('shot') or cut.get('take') or cut.get('film')}): nothing happens for {seconds:.1f} s; start it later or shorten it")
+    return out
 
 
 # sound -----------------------------------------------------------------------------------------------
@@ -755,6 +791,9 @@ def make(path, args):
     if W < H:  # the dashboard lists the videos for the apps
         index(out)
     print(f"{home}: {seconds:.1f} s, {len(spec['cuts'])} cuts, made in {time.time() - began:.0f} s", flush=True)
+    if spec.get("style") == "story":
+        for what in dull(spec):
+            print(f"  WARN {what}")
     for n, what in wrong:
         print(f"  CHECK {n / FPS:.2f} s: {what}")
     return 1 if wrong else 0

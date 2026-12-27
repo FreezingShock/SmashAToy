@@ -1,0 +1,31 @@
+{
+ "id": "meet-the-toys",
+ "title": "Meet the toys",
+ "style": "story",
+ "music": "loose_change",
+ "headline": "toys you can win, | then *smash*",
+ "cover": {
+  "at": 1.0,
+  "text": "pick *one* | to smash"
+ },
+ "captions": {
+  "tiktok": "A duck in a top hat or a golden dinosaur, who gets it first? Game: Smash a Toy on Roblox. Follow for updates #roblox #robloxgames #toys #satisfying #smashatoy",
+  "instagram": "Meet the toys. Which one would you save?\n\nWin them, keep them or break them in Smash a Toy.\n\nFree on Roblox. Follow for updates.\n#roblox #robloxgames #cutetoys #voxel #smashatoy",
+  "youtube": {
+   "title": "Which Toy Would You Smash First? (Roblox)",
+   "description": "Meet the voxel toys of Smash a Toy on Roblox. Which one is your favorite?\n#roblox #toys #satisfying"
+  }
+ },
+ "outro": "follow_outro",
+ "cuts": [
+  {"shot": "S1", "from": "hit-0.2", "len": 2.0, "say": "meet Sir Quackers. top hat, very *fancy.*"},
+  {"shot": "C2", "from": "shown-0.3", "len": 2.0, "say": "Toaster Pup. a dog with fresh *toast.*", "push": 0},
+  {"shot": "C5", "from": "shown-0.3", "len": 2.0, "say": "Gumball Gus. full of *candy.*", "push": 0},
+  {"shot": "C3", "from": "shown-0.3", "len": 2.0, "say": "Arcade Ape, the *big* one.", "push": 0},
+  {"shot": "S3", "from": "hit-0.2", "len": 2.0, "say": "a candy monster with *three* heads."},
+  {"shot": "S4", "from": "hit-0.6", "len": 1.8, "say": "a tortoise carrying a *volcano.*"},
+  {"shot": "S5", "from": "start+0.2", "len": 2.0, "say": "and a giant *golden* dinosaur."},
+  {"shot": "S6", "from": "finish-0.4", "len": 2.0, "say": "you can smash *every* one."},
+  {"shot": "S2", "from": "hit-0.4", "len": 2.2, "say": "who gets *smashed* first?"}
+ ]
+}

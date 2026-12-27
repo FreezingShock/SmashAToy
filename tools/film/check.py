@@ -74,7 +74,8 @@ def line(at, text):
 STORIES = ("never-empty", "not-indoors", "start-over", "rare-hamster", "comeback-bear", "wrong-duck",
            "toaster-dog", "gold-dino", "wanted-a-duck", "wooden-deer", "tortoise-volcano", "loud-bulldog",
            "candy-hydra", "planet-snake", "arcade-ape", "nobody-stopped-me", "six-hits", "pocket-black-hole", "button-helped",
-           "sir-quackers", "zombie-toaster", "hiding-inside", "sawing-nothing", "expensive-bang")
+           "sir-quackers", "zombie-toaster", "hiding-inside", "sawing-nothing", "expensive-bang",
+           "meet-the-game", "weapon-ladder", "meet-the-toys")
 
 
 def session(folder):
@@ -209,6 +210,12 @@ def story(folder):
     parts = edit.phrases("i *never* lose it, so what is a toy worth?")
     check([p for p, _ in parts] == ["i *never* lose it,", "so what is", "a toy worth?"] and abs(sum(s for _, s in parts) - 1) < 1e-6, f"phrases: {parts}")
     check(len(make.story_faults(voice.load(path), [t for _, t in voice.lines(voice.load(path))])) == 1, f"too short is found: {make.faults(voice.load(path))}")
+    said = lambda *cuts: make.unclear({"style": "story", "id": "u", "cuts": [{"shot": s, "say": t} for s, t in cuts]})
+    check(not said(("S4", "an *anvil* from the sky."), ("S1", "meet Sir Quackers.")), "words over their own picture")
+    check(len(said(("S4", "the *nuke.*"), ("S3", "meet Sir Quackers."))) == 2, "words over another picture are found")
+    check(len(said(("S1", "time to rebirth."))) == 2 and not said(("S1", "a colossal one."), ("S1", "that means huge.")), "a game word needs explaining")
+    takes.run("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=108x192:d=2:r=30", folder / "still.mp4")
+    check(edit.idle({"crop": None, "start": 0, "frames": 2 * edit.FPS, "speed": 1, "source": str(folder / "still.mp4")}) >= edit.STILL, "a still recording is found")
     for name in STORIES:
         own = make.video(name)[1]
         check(not make.faults(own) and "She says" in make.script(own, "nowhere"), f"{name}: {make.faults(own)}")
