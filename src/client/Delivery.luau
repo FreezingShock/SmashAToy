@@ -3,7 +3,7 @@
 -- chute onto the rail, with the camera going along, or a claw lowers it onto the empty pad. A press
 -- skips it (each machine's game calls `stop`).
 --
--- The whole show is for special wins (shared/Delivery); the rest get the wall and the toy's arrival.
+-- The whole show is for special wins (shared/Delivery); the rest get the wall and the same arrival, faster.
 -- Every game that gives a toy calls `hold` when it opens and `stop` however it ends.
 -- What the toy does in the room is client/BeltQueue's; it is told when through `hold`.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -178,8 +178,8 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame, first: boole
 		local view = Plan.view(place, tall, claw)
 		shot = { eye = view.eye, look = view.look, fov = view.fov, frame = frame }
 	end
-	local speed = if full then 1 else Plan.Repeat
-	BeltQueue.hold(false, if full then "carried" else nil, speed)
+	local speed = if full then 1 elseif place == "pad" then Plan.Quick else Plan.Repeat
+	BeltQueue.hold(false, if gentle then nil else "carried", speed)
 	if gentle and place == "line" then
 		BeltQueue.skip() -- less motion: it is simply there on the rail
 	end

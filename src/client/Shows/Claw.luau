@@ -13,13 +13,15 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Client = script.Parent.Parent
+local ClawHeld = require(Client.ClawHeld)
 local ClawRig = require(Client.ClawRig)
 local Motion = require(Client.Motion)
 local ToyModel = require(Client.ToyModel)
 
 local K = Config.Claw
 local CATCH_UP = 6 -- times as fast, once the player has pressed through it all
-local STAMP, FALL = 0.45, 0.56 -- seconds: the finished toy hangs there, and falls down the hole
+local STAMP, FALL = 1.1, 0.56 -- seconds: the finished toy is whirled round once and shown, and falls down the hole
+local WHIRL = 0.7
 
 local Show = {}
 
@@ -104,18 +106,14 @@ local function chase(s: any, drift: any, t: number)
 	end)
 end
 
--- what the toy in the claw has become once every die has hit it
-local function become(s: any, drift: any)
-	local toy = Drift.play(drift.cards, #drift.cards, s.record.toys).toys[drift.lit]
-	if drift.into then
-		toy = table.clone(toy)
-		toy.id, toy.trait, toy.size, toy.rarity = drift.into.id, drift.into.trait, drift.into.size, drift.into.tier
-	end
-	if toy ~= s.toys.want[drift.lit] then
-		local want = table.clone(s.toys.want)
-		want[drift.lit] = toy
-		s.toys:put(want)
-		s.g.held.toy = s.toys:model(drift.lit)
+-- the toy in the claw after `count` dice: it changes the way its player sees it change
+local function become(s: any, drift: any, count: number, color: Color3)
+	local g = s.g
+	local look = ClawHeld.after(drift.cards, count, s.record.toys, drift.lit, drift.into, s.record.tier)
+	if g.held:turn(look, s.toys.folder, color) then
+		local toy = table.clone(s.toys.want[drift.lit])
+		toy.id, toy.trait, toy.size, toy.rarity = look.id, look.trait, look.size, look.rarity
+		s.toys:became(drift.lit, toy, g.held.toy)
 	end
 end
 
@@ -143,7 +141,9 @@ local function take(s: any, drift: any, t: number)
 	end
 	if not g.held then
 		g.x, g.z, g.lower = toy.x, toy.z, reach
-		hold(s, drift.lit, "held")
+		local model = s.toys:model(drift.lit)
+		model:unbase()
+		g.held = ClawHeld.new(g, model, { id = toy.id, trait = toy.trait, size = toy.size }, ClawRig.hub(g))
 		s.once("bite", t, SLAM + down, function()
 			s.sound("claw_touch")
 			s.sparks("grab", s.toys:at(drift.lit).Position, { color = s.color, tier = s.record.tier })
@@ -152,6 +152,10 @@ local function take(s: any, drift: any, t: number)
 	g.prong = Motion.lerp(ClawRig.Open, ClawRig.Shut, Motion.back(math.min(1, (t - SLAM - down) / (pace.Slam - down))))
 	local up = math.clamp((t - LIFT) / pace.Lift, 0, 1)
 	g.lower = Motion.lerp(reach, K.CarryLower, Motion.back(up))
+	if not s.up then
+		g.held:settle(Motion.out(up))
+		s.up = up >= 1
+	end
 	s.once("lift", t, LIFT, function()
 		s.sound("claw_grab")
 	end)
@@ -171,9 +175,7 @@ local function take(s: any, drift: any, t: number)
 				s.say(`{string.upper(kind.name)}!`)
 			end
 		end)
-		if i == #drift.hits then
-			become(s, drift)
-		end
+		become(s, drift, i, if kind then Color3.fromRGB(table.unpack(DiceKinds.bright(kind))) else s.color)
 	end
 end
 
@@ -183,10 +185,16 @@ local function drop(s: any, drift: any, t: number): boolean
 	if s.record.grab.second and not g.second and not s.falling then
 		hold(s, s.record.grab.second, "second")
 	end
-	t -= STAMP
-	if t < 0 then
+	if t < STAMP then
+		s.once("whirl", t, 0, function()
+			s.sound("reveal_step")
+			s.sparks("beat_good", ClawRig.hub(g).Position - Vector3.new(0, 1.4, 0), { color = colorOf(s, s.toys.want[drift.lit]), scale = 1.2 })
+		end)
+		g.twist = -math.pi * 2 * (1 - Motion.out(math.min(1, t / WHIRL)))
 		return false
 	end
+	g.twist = 0
+	t -= STAMP
 	local toy = s.record.toys[drift.lit]
 	local f = Motion.smooth(math.min(1, t / pace.Carry))
 	g.x, g.z = Motion.lerp(toy.x, K.Hole.x, f), Motion.lerp(toy.z, K.Hole.z, f)
@@ -199,6 +207,9 @@ local function drop(s: any, drift: any, t: number): boolean
 	end)
 	g.prong = Motion.lerp(ClawRig.Shut, ClawRig.Open, math.min(1, t / 0.14))
 	if not s.falling then
+		if g.held then
+			g.held:finish()
+		end
 		s.falling = {}
 		for _, one in { g.held or false, g.second or false } :: { any } do
 			if one then
@@ -246,6 +257,9 @@ function Show.step(s: any, dt: number, now: number): boolean
 		end
 	end
 	ClawRig.swing(g, dt)
+	if g.held then
+		g.held:step()
+	end
 	ClawRig.pose(g)
 	return done
 end

@@ -1,16 +1,8 @@
 -- The one number of a claw win: what the toy in the claw pays, right under it. It climbs with every die that hits the toy, then
--- gets the toy's name and how rare it was. A press or a second later the toy is off to the pad.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Pool = require(Shared:WaitForChild("Pool"))
-local Rarity = require(Shared:WaitForChild("Rarity"))
-local Traits = require(Shared:WaitForChild("Traits"))
+-- what they changed about it stands under the number as labels. The rest is the reveal's to say (client/ClawReveal).
 
 local Anim = require(script.Parent.Anim)
-local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
-local RarityDress = require(script.Parent.RarityDress)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -20,7 +12,7 @@ local ClawTally = {}
 
 export type Tally = {
 	set: (worth: number, color: Color3?) -> (), -- the number climbs there with a punch
-	finish: (result: any, title: string, called: boolean) -> (), -- everything there is to say
+	wear: (look: { trait: string?, size: string? }) -> (), -- the labels of what it has by now
 	visible: (on: boolean) -> (),
 	leave: () -> (), -- it drops away with the toy
 	destroy: () -> (),
@@ -64,6 +56,23 @@ function ClawTally.new(page: Frame, compact: boolean, worth: number): Tally
 	})
 	Theme.outline(label, nil, 0.09)
 	Anim.punch(label, 1.4)
+	local tags = Ui.clear({
+		Name = "Tags",
+		Position = UDim2.fromOffset(0, 96 * k),
+		Size = UDim2.fromOffset(900 * k, 44 * k),
+		Parent = root,
+	})
+	Ui.make(
+		"UIListLayout",
+		{
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 8 * k),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = tags,
+		}
+	)
 	local now, token = worth, 0
 	local self = {}
 	function self.set(to: number, color: Color3?)
@@ -83,56 +92,18 @@ function ClawTally.new(page: Frame, compact: boolean, worth: number): Tally
 			label.TextColor3 = C.gold
 		end)
 	end
-	function self.finish(result: any, title: string, called: boolean)
-		root.Visible = true
-		self.set(result.value)
-		local tier = result.tier
-		local color, ink = RarityDress.color(tier), RarityDress.ink(tier)
-		local name = Ui.text({
-			Name = "Name",
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 90 * k),
-			Size = UDim2.fromOffset(860 * k, 52 * k),
-			FontFace = Theme.Fonts.name,
-			TextSize = math.floor(44 * k),
-			TextWrapped = false,
-			TextColor3 = ink:Lerp(C.text, 0.55),
-			Text = title,
-			Parent = root,
-		})
-		Theme.outline(name, nil, 0.11)
-		local tags = Ui.clear({
-			Name = "Tags",
-			Position = UDim2.fromOffset(0, 146 * k),
-			Size = UDim2.fromOffset(900 * k, 36 * k),
-			Parent = root,
-		})
-		Ui.make(
-			"UIListLayout",
-			{
-				FillDirection = Enum.FillDirection.Horizontal,
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				Padding = UDim.new(0, 8 * k),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				Parent = tags,
-			}
-		)
-		local specs: { any } = {
-			if result.chance then Tag.odds(Rarity.All[tier], result.chance) else Tag.rarity(Rarity.All[tier]),
-			Tag.trait(result.trait) or false,
-			Tag.size(result.size) or false,
-			if called then { tag = "first", text = "YOUR PICK x1.25" } else false,
-			if result.won == 1 then { tag = "new", text = "New!" } else false,
-		}
-		for _, spec in specs do
-			if spec then
-				Tag.new(tags, spec, math.floor(20 * k), math.floor(34 * k))
+	function self.wear(look: { trait: string?, size: string? })
+		for _, one in tags:GetChildren() do
+			if one:IsA("GuiObject") then
+				one:Destroy()
 			end
 		end
-		Anim.show(name, { from = 0.6, rise = 0, seconds = 0.2 })
-		Anim.show(tags, { from = 0.8, rise = 0, seconds = 0.25 })
-		Fx.play("card_stamp")
+		for i, spec in { Tag.size(look.size) or false, Tag.trait(look.trait) or false } :: { any } do
+			if spec then
+				Tag.new(tags, spec, math.floor(26 * k), math.floor(42 * k)).LayoutOrder = i
+			end
+		end
+		Anim.show(tags, { from = 1.5, rise = 0, seconds = 0.22 })
 	end
 	function self.visible(on: boolean)
 		root.Visible = on
@@ -148,19 +119,6 @@ function ClawTally.new(page: Frame, compact: boolean, worth: number): Tally
 		root:Destroy()
 	end
 	return self :: any
-end
-
--- what the dice made of `worth` so far is said by the same rule as the server's (Drift.value); `title` puts its words together
-function ClawTally.title(name: string, result: any): string
-	return Traits.title(name, result.trait, result.size)
-end
-
--- a win that gets the whole show in the prize chamber: rarer than the machine, or a chance of 1 in 100 and more
-function ClawTally.special(result: any, machine: number, rank: number): boolean
-	return result.first == "ever"
-		or result.tier > machine
-		or rank >= 4
-		or (result.chance ~= nil and Pool.rounded(result.chance) >= 100)
 end
 
 return ClawTally

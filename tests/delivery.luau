@@ -112,18 +112,16 @@ local function lowest(model): number
 	end
 	return low
 end
-local function winning(spot: number): boolean
+local function winning(spot: number)
 	claw:start()
 	local prize = claw.pit.toys[spot]
 	claw:steer(prize.x, prize.z)
 	claw:drop()
-	-- a special win ends in its reveal; an everyday one is on its way to the pad or the line without a press
+	-- every win is shown in the claw's hand first (client/ClawReveal)
 	for _ = 1, 300 do
-		if string.find(claw:texts(), "TO CONTINUE", 1, true) then
-			Mock.step(0.6)
-			return true
-		elseif ClawGame.phase() == "deliver" then
-			return false
+		if ClawGame.revealed() then
+			Mock.step(0.35)
+			return
 		end
 		Mock.step(1 / 30)
 	end
@@ -167,7 +165,7 @@ end
 
 -- the first win, with an empty pad: no chute, the claw shows it going onto the pad (Nate), Toy Line built or not
 local queue = plot:FindFirstChild("Conveyor"):FindFirstChild("Queue")
-check(winning(6), "a first win has its reveal")
+winning(6)
 local onPad = plot:FindFirstChild("Toy"):GetChildren()[1]
 check(onPad and lowest(onPad) < floor - 20, "the won toy is out of sight while its reveal is up")
 check(#queue:GetChildren() == 0, "and is not on the line")
@@ -176,10 +174,9 @@ for _, d in server:GetDescendants() do
 	Sessions = Sessions or (d.Name == "Sessions" and Mock.require(d))
 end
 local session = Sessions.all[player]
-Mock.step(8)
-check(claw:playing() and Mock.now < session.risingUntil, "no worker may hit it while its owner reads the reveal")
+check(claw:playing() and Mock.now < session.risingUntil, "no worker may hit it while its owner sees the reveal")
 local seconds, room, walled = watch()
-check(room and walled and seconds > 2.5 and seconds < 4, `a first win is carried to the pad in full ({seconds})`)
+check(room and walled and seconds > 1.5 and seconds < 3, `a claw sets a win on the empty pad ({seconds})`)
 check(not Mock.workspace:FindFirstChild("LineClaws"):FindFirstChild("ChutePod"), "with no capsule up any chute")
 Mock.step(0.5)
 check(lowest(onPad) > floor and not onPad:GetAttribute("Arrive"), "and stands on the pad")
@@ -188,20 +185,12 @@ check(Mock.now >= session.risingUntil and session.pad.grid.count == session.pad.
 local settled = lowest(onPad)
 
 -- the next one waits in line; a press during the trip skips it
-local fresh = 8
-while claw.pit.toys[fresh].id == claw.last.result.id do
-	fresh -= 1 -- a toy won before would only get the short trip
-end
-local shown = winning(fresh)
+winning(8)
 local waiting = queue:GetChildren()[1]
 check(waiting and lowest(waiting) < floor - 20, "a toy for the line waits out of sight until then")
 check(waiting:GetAttribute("From") == "claw", "and comes up the claw's own chute")
-if shown then
-	claw:press()
-	Mock.step(1.6)
-else
-	Mock.step(0.9)
-end
+claw:press()
+Mock.step(1.5) -- down the hole, and up the wall
 check(claw:playing() and lowest(waiting) < floor - 20, "it is still in its chute")
 check(string.find(claw:texts(), "to skip", 1, true), "and the screen says it can be skipped")
 claw:press()
@@ -212,14 +201,14 @@ Mock.step(3)
 check(lowest(waiting) > floor + 12, "where it stays")
 check(math.abs(lowest(onPad) - settled) < 0.01, "the one on the pad did not move")
 
--- a toy won before gets the short version, and the camera goes back to the machine
+-- a toy won before gets the same, and the camera goes back to the machine
 local home = roblox.CFrame.new(claw.pit.origin.Position + roblox.Vector3.new(14, 7, 0))
 camera.CFrame = home
 session.data.won[claw.pit.toys[4].id] = 3
 winning(4)
 check(claw.last.result.won == 4 and claw.last.result.tier < Plan.FullFrom, "a repeat win of a common toy")
 seconds, room, walled = watch()
-check(room and walled and seconds < 2.5, `is quick, but the toy is still seen arriving ({seconds})`)
+check(room and walled and seconds < 3, `is quick, but the toy is still seen arriving ({seconds})`)
 check(camera.CFrame.LookVector:Dot(home.LookVector) > 0.99, "after a toy for the line the player looks the way they did before")
 
 -- the tap that ends the game never swings at the toy just won
@@ -230,9 +219,7 @@ do
 	end
 	ToyPad.clear(session)
 	table.clear(session.data.stash)
-	claw.cards = { { id = "jackpot" } } -- so that it has a reveal
-	check(winning(10), "a jackpot has its reveal")
-	claw.cards = nil
+	winning(10)
 	local view = session.pad
 	local whole = view.grid.total
 	local function near()
@@ -251,8 +238,13 @@ do
 	Mock.step(1)
 	check(view.grid.count == whole, "the server takes no hit during the reveal")
 	hammer.Parent = player:FindFirstChildOfClass("Backpack")
-	claw:press()
-	Mock.step(1)
+	for _ = 1, 100 do -- it goes off by itself
+		if ClawGame.phase() == "deliver" then
+			break
+		end
+		Mock.step(1 / 30)
+	end
+	Mock.step(0.75)
 	local Input = Mock.game:GetService("UserInputService")
 	local tap = { UserInputType = roblox.Enum.UserInputType.Touch, KeyCode = { Name = "Unknown" }, Position = roblox.Vector3.zero }
 	claw.toServer:FireServer("ready") -- another message just before must not cost the server this one

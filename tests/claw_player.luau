@@ -230,6 +230,24 @@ function ClawPlayer.lift(self)
 	Mock.step(2)
 end
 
+-- client/ClawGame, however the test loaded the client
+function ClawPlayer.game(self): any
+	local Game = Mock.require(Mock.client:FindFirstChild("ClawGame"))
+	return Game
+end
+
+-- on to the reveal in the claw's hand, once all its words stand
+function ClawPlayer.shown(self)
+	local Game = ClawPlayer.game(self)
+	for _ = 1, 200 do
+		if Game.revealed() then
+			return
+		end
+		Mock.step(0.05)
+	end
+	error("the won toy was never shown")
+end
+
 -- one whole game; returns the server's result
 function ClawPlayer.play(self, tier: number): any
 	self:start(tier)
@@ -238,20 +256,11 @@ function ClawPlayer.play(self, tier: number): any
 	self:steer(prize.x, prize.z)
 	self:drop()
 	assert(self.last.grab and self.last.grab.index == spot, "the claw takes the toy that was picked")
-	self:lift()
+	self:shown()
 	assert(self.last.result.id == prize.id, "the toy that was grabbed is the toy that is won")
-	-- An everyday win goes to its place by itself; a special one has a reveal, which a first play can't skip
-	for _ = 1, 100 do
-		if string.find(self:texts(), "TO CONTINUE", 1, true) or not self:playing() then
-			break
-		end
-		Mock.step(0.1)
-	end
-	if self:playing() then
-		Mock.step(0.6)
-		assert(string.find(self:texts(), "Smash Value", 1, true), "the reveal says what the toy is worth")
-		self:press()
-	end
+	assert(string.find(self:texts(), "Smash Value", 1, true), "the reveal says what the toy is worth")
+	Mock.step(0.35)
+	self:press() -- it goes to its place by itself; this sends it off sooner
 	-- the claw takes the toy to its place first
 	for _ = 1, 100 do
 		if not self:playing() then

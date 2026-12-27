@@ -160,15 +160,6 @@ function ClawHud.close()
 	end
 end
 
--- a first play's hand on the "continue" panel under the reveal's card (client/ContinuePanel)
-function ClawHud.nudge()
-	local panel = if page then page.Parent:FindFirstChild("Continue", true) :: GuiObject? else nil
-	if panel then
-		local hand = TapHand.new(panel, if compact then 4 else 6)
-		hand.Position, hand.ZIndex = UDim2.new(0.5, if compact then 60 else 110, 1, -22), 8
-	end
-end
-
 -- the page other claw scenes may draw on, whether it is the phone layout, and its scale
 function ClawHud.page(): (Frame?, boolean, number)
 	return page, compact, if page then scaler.Scale else 1

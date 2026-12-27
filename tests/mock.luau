@@ -1556,6 +1556,7 @@ function Mock.loadProject(root: string)
 	for id in Mock.require(shared:FindFirstChild("Builds")).all() do
 		table.insert(start.built, id)
 	end
+	Mock.client = client
 	return server, client, shared
 end
 
