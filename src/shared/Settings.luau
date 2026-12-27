@@ -103,7 +103,7 @@ Settings.List = {
 		id = "chatback",
 		name = "Chat background",
 		about = "How much of the game shows through the chat",
-		default = 0.5,
+		default = 0.85,
 		choices = { { label = "CLEAR", value = 0.25 }, { label = "SHADED", value = 0.5 }, { label = "DARK", value = 0.85 } },
 	},
 	{ id = "guide", name = "Goal trail and card", about = "Shows what to do next", default = 1, choices = ON_OFF },

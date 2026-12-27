@@ -172,6 +172,14 @@ for _, kind in { { "", 1280, 720, false, 64 }, { "-tablet", 1024, 768, true, 64 
 	box.Text = ""
 	box.FocusLost:Fire(false)
 	Mock.step(12)
+	-- the menu slid away with its arrow
+	if kind[1] == "" or kind[1] == "-phone" then
+		find("MenuArrow").Activated:Fire()
+		Mock.step(1)
+		shoot("folded" .. kind[1])
+		find("MenuArrow").Activated:Fire()
+		Mock.step(1)
+	end
 end
 fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))
 print("wrote " .. out)

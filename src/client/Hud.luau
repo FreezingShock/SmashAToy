@@ -582,7 +582,7 @@ end
 
 -- what a new player has not met yet stays off the screen
 local dockRoot: GuiObject
-local dockShow: (has: (opens: string?) -> boolean) -> ()
+local dock: Dock.Dock
 local beenOut = false
 local menuShown = true
 
@@ -593,7 +593,7 @@ local function reveal(s: any)
 	if shown.menu and not menuShown then
 		Anim.slide(dockRoot, Vector2.new(-320, 0))
 	end
-	dockShow(function(opens: string?)
+	dock.show(function(opens: string?)
 		return Stages.button(s, opens)
 	end)
 	menuShown, dockRoot.Visible = shown.menu, shown.menu and not ((chatOpen or taken) and compact)
@@ -745,12 +745,12 @@ function Hud.newsSpot(kind: string): (GuiObject?, number, boolean, GuiObject?, {
 	local target: GuiObject? = purse:FindFirstChild("Coins") :: any
 	if kind == "items" then
 		local button = dockRoot:FindFirstChild("Side_items", true) :: GuiObject?
-		if button and button.Visible and dockRoot.Visible then
+		if button and button.Visible and dockRoot.Visible and not dock.folded() then
 			target = button
 		end
 	end
 	local over: { GuiObject } = {}
-	if dockRoot.Visible then
+	if dockRoot.Visible and not dock.folded() then
 		table.insert(over, dockRoot)
 	end
 	local chat = Chat.panel()
@@ -900,13 +900,13 @@ end
 function Hud.giveWay(covers: (Vector2, Vector2) -> boolean)
 	local on = false
 	if compact and not chatOpen then
-		local f, dock, chat = layout.factor, layout.dock, layout.chat
+		local f, tray, chat = layout.factor, layout.dock, layout.chat
 		local spare = Vector2.one * (if taken then 16 else 0) -- it bobs, so it has to clear by more than it came
 		local function over(left: number, top: number, right: number, bottom: number): boolean
 			return covers(Vector2.new(left, top) * f - spare, Vector2.new(right, bottom) * f + spare)
 		end
 		on = over(chat.left, 0, (layout.screen.w - layout.toy.width) / 2, chat.bar)
-			or (menuShown and over(dock.left, dock.top, dock.left + dock.width, dock.top + dock.height))
+			or (menuShown and over(if dock.folded() then 0 else tray.left, tray.top, dock.reach(), tray.top + tray.height))
 	end
 	if on == taken then
 		return
@@ -1020,15 +1020,15 @@ local function build()
 	gear.ZIndex = 3
 
 	-- left: the menu tray, a button for each window and the way home
-	local side = Dock.new(hud, layout, compact, function(opens: string?)
+	dock = Dock.new(hud, layout, compact, function(opens: string?)
 		if opens then
 			toggle(opens)
 		else
 			send("goRoom")
 		end
 	end)
-	upgradesBadge, bookBadge, rewardsBadge = side.badges.upgrades, side.badges.book, side.badges.rewards
-	dockRoot, dockShow = side.root, side.show
+	upgradesBadge, bookBadge, rewardsBadge = dock.badges.upgrades, dock.badges.book, dock.badges.rewards
+	dockRoot = dock.root
 
 	-- the toy being smashed
 	toyHud = ToyHud.new(hud, layout, function()
@@ -1040,13 +1040,13 @@ local function build()
 	Sprint.make(hud, layout)
 	overlay = Ui.clear({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 29, Parent = page })
 	under = Ui.clear({ Name = "Under", Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = hud })
-	side.root.ZIndex = 5 -- with the chat, over what flies about
+	dockRoot.ZIndex = 5 -- with the chat, over what flies about
 	Leaderboard.make(hud, layout, overlay)
 	chatOpen = false
 	Chat.onOpen = function(open: boolean)
 		chatOpen = open
-		side.tuck(open)
-		side.root.Visible = menuShown and not ((open or taken) and compact)
+		dock.cover(if open then Chat.panel() else nil)
+		dockRoot.Visible = menuShown and not ((open or taken) and compact)
 		if compact and state then
 			drawHint(state)
 		end
@@ -1110,7 +1110,7 @@ local function build()
 	-- what the HUD does each time it comes back into view
 	arriveHud = function()
 		Anim.slide(purse, Vector2.new(320, 0))
-		side.arrive()
+		dock.arrive()
 		Anim.stagger({ gearButton.body }, { from = 0.4 })
 		Hotbar.arrive()
 		Sprint.arrive()
@@ -1279,6 +1279,10 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			return
 		elseif key == "Tab" then
 			Leaderboard.toggle()
+		elseif key == "Z" then
+			if dockRoot.Visible then
+				dock.fold()
+			end
 		elseif key == "B" or (key == "ButtonY" and not Prompts.upgrading()) then
 			toggle("items")
 		elseif (key == "Q" or key == "E") and (Prompts.holds(input.KeyCode) or os.clock() - talkEnded < 0.2) then

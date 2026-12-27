@@ -43,7 +43,7 @@ Controls.Shortcuts = {
 	{ "SPACE", "Go" }, { "F", "Skip" }, { "E", "Use" }, { "X", "Close" }, { "/", "Chat" }, { "N", "News" },
 	{ Controls.Menu.shop, "Shop" }, { Controls.Menu.upgrades, "Upgrades" }, { Controls.Menu.odds, "Odds" },
 	{ Controls.Menu.book, "Book" }, { Controls.Menu.workers, "Workers" }, { Controls.Menu.items, "Items" },
-	{ Controls.Menu.rewards, "Rewards" }, { Controls.Menu.home, "Home" }, { "V", "Road" },
+	{ Controls.Menu.rewards, "Rewards" }, { Controls.Menu.home, "Home" }, { "V", "Road" }, { "Z", "Menu" },
 }
 
 -- the one rule is in Device.luau
