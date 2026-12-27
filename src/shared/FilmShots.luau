@@ -319,6 +319,8 @@ FilmShots.List = {
 		anchor = "pad", stand = SIDE, seconds = 7, calm = true, fits = 0.62, does = { { 2.2, "hold", 0.4 } }, path = CLOSE },
 	H14 = { about = "the one wide shot, for scale: a Mini Nuke on Comet Corgi", state = "late", toy = SAME, tool = "nuke", anchor = "pad", stand = { -6, 12 }, seconds = 6, calm = true,
 		does = { { 0.8, "hold", 0.4 } }, path = { fov = 66, keys = { { t = 0, eye = { 9, 9, 28 }, look = { 0, 5, 0 } }, { t = 6, eye = { 8, 8, 25 }, look = { 0, 5, 0 } } } } },
+	H15 = { about = "the toy C1 won, gone into the black hole", state = "late", prize = "C1", tool = "blackhole", anchor = "pad", stand = SIDE, seconds = 6, calm = true, fits = 0.62,
+		does = { { 0.8, "hold", 0.4 } }, path = CLOSE },
 
 	-- the ladder: one toy, one camera, a stronger weapon each time
 	L1 = rung("ladder, step 1: one hit of the hammer", SAME, "hammer", 0.3, 3),
@@ -391,8 +393,8 @@ FilmShots.Sets = {
 	-- wide, for the long video. The three claw wins are { shots = { "C1" }, takes = 3 }
 	long = { "race", "A1" },
 	race = { "Y1", "Y2", "Y3", "Y4", "Y5", "Y6", "Y7", "Y8", "Y9", "Y10", "Y11", "Y12", "Y13", "Y14" },
-	-- the calm close shots, about ten minutes: this and three claw games is one filming list
-	close = { "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14" },
+	-- the calm close shots, about five minutes a round. C1 comes first, because H15 smashes what it wins
+	close = { "C1", "H15", "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14" },
 	survive = { "V1", "V2", "V3", "V4" },
 	tour = { "C11", "C9", "C10", "B2", "U1", "W5", "E2", "C7" },
 	-- eight new toys on the pad
