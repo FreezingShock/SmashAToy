@@ -1,14 +1,14 @@
-"""Posts a finished video to TikTok, Instagram and YouTube through the user's own Chrome.
+"""Posts a finished video to TikTok, Instagram and YouTube through a Chrome kept for posting only.
 
 Runs inside the browser-use plugin's `browser_exec`, on the computer that has the video: this file uses the
 helpers found there (js, cdp, switch_tab, list ...) and has no command line. Steps and settings: skill `post-video`.
 
     load it, then:
-    connect()                      finds the Chrome profile that is signed in as HANDLE
+    connect()                      opens the posting Chrome if it is closed, and checks who is signed in
     prepare("never-empty")         fills in all three and presses nothing public; prints what each page really says
     publish("never-empty")         presses the public button on every page whose checks all passed
 """
-import datetime, json, time
+import datetime, json, socket, subprocess, time
 from pathlib import Path
 
 HANDLE = "freezingnexus"
@@ -16,7 +16,12 @@ CHANNEL = "UCz8cJq5c-yHQQhgh95O1Dwg"
 APPS = ("tiktok", "instagram", "youtube")
 CLIPS = Path.home() / "Documents/Roblox Game Development/Smash a Toy!/film/clips"
 
-state = {"context": None, "tabs": {}, "ready": {}}
+# Its own data folder: this connection cannot reach the user's everyday Chrome, and Chrome asks nobody to allow it.
+PROFILE = Path.home() / "ChromePosting"
+PORT = 9333
+CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+
+state = {"tabs": {}, "ready": {}}
 
 # The last visible element whose own text is exactly `text`.
 FIND = """((text, root) => [...document.querySelectorAll((root || 'body') + ' *')].filter(e =>
@@ -80,44 +85,54 @@ def page_text():
     return js("document.body.innerText") or ""
 
 
-def pages():
-    return [t for t in cdp("Target.getTargets")["targetInfos"] if t["type"] == "page"]
+def port_open():
+    with socket.socket() as probe:
+        probe.settimeout(0.5)
+        return probe.connect_ex(("127.0.0.1", PORT)) == 0
 
 
-def open_tab(url, app=None):
-    """A new tab beside one the profile already has: Chrome refuses to open one in a profile by its id."""
-    before = {t["targetId"] for t in pages()}
-    beside = [t for t in pages() if t["browserContextId"] == state["context"]]
-    beside.sort(key=lambda t: (t["targetId"] in state["tabs"].values(), not t["url"].startswith("http")))
-    if not beside:
-        raise RuntimeError("that profile's window was closed")
-    switch_tab(beside[0]["targetId"])
-    cdp("Runtime.evaluate", expression=f"void window.open({json.dumps(url)}, '_blank', 'noopener')", userGesture=True)
-    tab = until(lambda: next((t["targetId"] for t in pages() if t["targetId"] not in before and t["browserContextId"] == state["context"]), None), 10, "the new tab")
-    if app:
-        state["tabs"][app] = tab
+def attached():
+    """browser_exec goes back to the everyday Chrome on every call, so every public step starts with this."""
+    use_browser("posting")
+
+
+def open_tab(url, app):
+    tab = cdp("Target.createTarget", url=url)["targetId"]
+    state["tabs"][app] = tab
+    look(tab)
+
+
+def look(tab):
     switch_tab(tab)
-    return tab
+    # A tab behind another one draws nothing, and YouTube's lists then never open.
+    cdp("Emulation.setFocusEmulationEnabled", enabled=True)
+
+
+SIGNED_IN = {
+    "tiktok": ("https://www.tiktok.com/tiktokstudio/upload", lambda: has("input[type=file][accept*='.mp4']")),
+    "instagram": (f"https://www.instagram.com/{HANDLE}/", lambda: "Edit profile" in page_text()),
+    "youtube": (f"https://studio.youtube.com/channel/{CHANNEL}", lambda: CHANNEL in js("location.href") and "Channel dashboard" in page_text()),
+}
 
 
 def connect():
-    """Every Chrome profile is a context. The right one can edit HANDLE's own Instagram profile."""
-    use_my_chrome()
-    seen = pages()
-    likely = {t["browserContextId"] for t in seen if HANDLE in t["url"] or CHANNEL in t["url"]}
-    for context in sorted({t["browserContextId"] for t in seen}, key=lambda c: c not in likely):
-        state["context"], tab = context, None
+    """Says for each app whether the posting Chrome is signed in. Only the user signs in."""
+    if not port_open():
+        subprocess.Popen([CHROME, f"--user-data-dir={PROFILE}", f"--remote-debugging-port={PORT}", "--no-first-run", "--no-default-browser-check",
+                          "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "about:blank"],
+                         creationflags=0x208, close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        until(port_open, 30, "the posting Chrome to start")
+    ensure_daemon(name="posting", env={"BU_CDP_URL": f"http://127.0.0.1:{PORT}"})
+    attached()
+    found = {}
+    for app, (url, test) in SIGNED_IN.items():
+        open_tab(url, app)
         try:
-            tab = open_tab(f"https://www.instagram.com/{HANDLE}/")
-            until(lambda: "Edit profile" in page_text(), 12)
-            return f"connected to {HANDLE}'s profile"
+            found[app] = bool(until(test, 15))
         except RuntimeError:
-            continue
-        finally:
-            if tab:
-                close_tab(tab)
-    state["context"] = None
-    raise RuntimeError(f"no open Chrome window is signed in as {HANDLE}: open that profile's window and try again")
+            found[app] = False
+        close_tab(state["tabs"].pop(app))
+    return found
 
 
 def post_texts(folder):
@@ -225,6 +240,7 @@ def youtube(folder, text):
     attach("input[type=file][name=Filedata]", folder / "video.mp4")
     until(lambda: has(f"{BOX} #title-textarea #textbox"), 60, "YouTube's form")
     time.sleep(1)
+    attach(f"{BOX} input#file-loader", folder / "cover.jpg")
     write(f"{BOX} #title-textarea #textbox", text["youtube"]["title"])
     write(f"{BOX} #description-textarea #textbox", text["youtube"]["description"])
     js(f"document.querySelector('{BOX} [name=VIDEO_MADE_FOR_KIDS_NOT_MFK]').click()")
@@ -247,8 +263,7 @@ def youtube_checks(text):
 
 def prepare(name, apps=APPS, captions=None, clips=CLIPS):
     """Fills in each page and leaves it open. One that fails does not stop the others."""
-    if not state["context"]:
-        connect()
+    attached()
     folder = Path(clips) / name
     text = captions or post_texts(folder)
     for app in apps:
@@ -276,6 +291,7 @@ def posted(clips=CLIPS):
 
 def publish(name, apps=APPS, again=False, clips=CLIPS):
     """The public button, once per app and video. `again` only when the user asks for a second post."""
+    attached()
     for app in apps:
         ready = state["ready"].get(app)
         if not ready or ready["name"] != name:
@@ -284,7 +300,7 @@ def publish(name, apps=APPS, again=False, clips=CLIPS):
         if not again and any(p["app"] == app and p["video"] == name for p in posted(clips)):
             print(app, "already has this video, skipped")
             continue
-        switch_tab(state["tabs"][app])
+        look(state["tabs"][app])
         wrong = [k for k, v in globals()[app + "_checks"](ready["text"]).items() if not v]
         if wrong:
             print(app, "changed since it was prepared, skipped:", wrong)
@@ -328,6 +344,7 @@ def youtube_publish(text):
 
 def discard():
     """After a dry run: closes the prepared pages. YouTube keeps a private draft, which only the user deletes."""
+    attached()
     for tab in state["tabs"].values():
         try:
             close_tab(tab)

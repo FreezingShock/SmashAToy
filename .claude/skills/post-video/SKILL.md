@@ -1,6 +1,6 @@
 ---
 name: post-video
-description: Post a finished video to TikTok, Instagram and YouTube through the user's Chrome. Use when asked to post, upload or publish a clip, or when a daily post is due.
+description: Post a finished video to TikTok, Instagram and YouTube through the Chrome kept for posting. Use when asked to post, upload or publish a clip, or when a daily post is due.
 model: claude-sonnet-5-6
 effort: low
 ---
@@ -19,7 +19,7 @@ effort: low
    exec(code, globals())
    print(connect())
    ```
-   Chrome may ask "Allow remote debugging?" on the computer; only the user presses that. `connect` finds the Chrome profile signed in as `freezingnexus`, which needs one of its windows open. Never post from another profile.
+   `connect` opens the posting Chrome if it is closed and says for each app whether `freezingnexus` is signed in. It has its own data folder (`ChromePosting` in the user's home) and port, so it never reaches the everyday Chrome. `False` means the user has to sign in there: say which app, and post to the others.
 3. **Prepare**, one call each, since a call answers within 50 seconds: `prepare("<id>", ["tiktok"])`, then `["instagram"]`, then `["youtube"]`. Pass `captions={...}` to replace what `info.json` says. Each must print `READY`. Take a `browser_screenshot` of the first one of the day.
 4. **Publish:** `publish("<id>")`. It checks every page again, presses once, writes `film/clips/posted.json` and prints the links. It refuses a video that an app already has; `again=True` only when the user asks for a second post.
 5. **Send the links.** `PRESSED, NOT CONFIRMED` means look at the account before doing anything else; never press twice.
@@ -45,8 +45,8 @@ What decides reach is how many choose to watch and how long they stay ([YouTube]
 - Only attach to the input that takes video. Instagram's profile page has another file input, for the profile picture.
 - Click by words, not by place: dialogs slide in, and a click by place landed beside one and opened "Discard post?".
 - A list that is still closing swallows the next click, so `pick` waits for it to close.
-- YouTube refuses a cover picture until the user verifies a phone number on the channel. Until then it picks its own frame.
-- Chrome refuses to open a tab in a profile by its id; `open_tab` opens it from a tab that the profile already has.
+- A page behind another tab draws nothing, and YouTube's lists never open. `look` tells Chrome to treat it as in front.
+- `browser_exec` goes back to the everyday Chrome on every call. Every step of `post.py` attaches again; do the same (`attached()`) before your own `js` or a screenshot.
 - Not proven: `publish`. The first posts were pressed by hand with the same steps. Watch its first run.
 
 ## Improve this skill

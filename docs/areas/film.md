@@ -71,6 +71,6 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 | `tools/film/preview.luau` | Draws what a shot's camera shows, without Studio |
 | `tools/film/voice.py`, `voices.json`, `voice_setup.ps1` | Reading the lines aloud with a local model |
 | `tools/film/make.py`, `defaults.json` | Script for approval, then voice and cut; the ending and captions every video shares |
-| `tools/film/post.py` | Posts on TikTok, Instagram and YouTube in the user's Chrome |
+| `tools/film/post.py` | Posts on TikTok, Instagram and YouTube |
 | `tools/film/videos/` | One file per video |
 | `tools/film/check.py`, `tests/film.luau`, `tests/film_claw.luau`, `tests/film_crew.luau` | Checks |
