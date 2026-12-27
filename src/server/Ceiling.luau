@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Layout = require(ReplicatedStorage.Shared.MapLayout)
 local Rooms = require(ReplicatedStorage.Shared.Rooms)
 local Build = require(script.Parent.Build)
+local DaySky = require(ReplicatedStorage.Shared.DaySky)
 local LightLooks = require(ReplicatedStorage.Shared.LightLooks)
 local Lights = require(script.Parent.Lights)
 local Surfaces = require(script.Parent.Surfaces)
@@ -24,6 +25,8 @@ local CYAN = Color3.fromRGB(75, 225, 225)
 local PINK = Color3.fromRGB(255, 100, 235)
 local YELLOW = Color3.fromRGB(255, 232, 90)
 local GLASS = Color3.fromRGB(130, 190, 255)
+-- Roblox's Glass material hides every see-through thing behind it, the day and night sky's pictures too
+local PANE = if DaySky.enabled then { Material = Enum.Material.SmoothPlastic, Transparency = 0.88 } else { Material = Enum.Material.Glass, Transparency = 0.7 }
 local PLASTER = { Material = Enum.Material.Plaster }
 local METAL = { Material = Enum.Material.Metal }
 
@@ -134,7 +137,7 @@ function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: nu
 	for _, z in { north - 0.5, south + 0.5 } do
 		flat("LanternWall", west, east, z - 0.5, z + 0.5, height + 1 + (rise - 1) / 2, rise - 1, BEAM)
 	end
-	flat("Skylight", west, east, north, south, LANTERN + 0.2, 0.4, GLASS, { Material = Enum.Material.Glass, Transparency = 0.7 })
+	flat("Skylight", west, east, north, south, LANTERN + 0.2, 0.4, GLASS, PANE)
 	for i = 1, 3 do
 		local x = west + i * OPENING / 4
 		flat("Mullion", x - 0.25, x + 0.25, north, south, LANTERN + 0.7, 0.6, BEAM)
@@ -236,10 +239,7 @@ function Ceiling.hall(parent: Instance, maxX: number, roomEdge: number, half: nu
 		local belt = math.abs(Layout.beltLoop.z0)
 		glow(folder, at, "BeltLine", Vector3.new(Layout.beltLoop.x1 - Layout.beltLoop.x0, 0.2, 0.6), Vector3.new(0, height - 0.1, s * belt), YELLOW)
 	end
-	roof(folder, at, "Skylight", Vector3.new(length, 0.4, 2 * sky), Vector3.new(0, height + 0.5, 0), GLASS, {
-		Material = Enum.Material.Glass,
-		Transparency = 0.7,
-	})
+	roof(folder, at, "Skylight", Vector3.new(length, 0.4, 2 * sky), Vector3.new(0, height + 0.5, 0), GLASS, PANE)
 	for x = -maxX + 8, maxX - 8, 12 do
 		roof(folder, at, "Mullion", Vector3.new(0.5, 0.6, 2 * sky), Vector3.new(x, height + 0.3, 0), BEAM)
 	end

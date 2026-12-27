@@ -16,6 +16,7 @@ end
 
 math.randomseed(11)
 local server, client, shared = Mock.loadProject(root)
+Mock.workspace:SetAttribute("DayHour", 12) -- always noon, so the light a reveal gives back is the light it took
 local function load(name)
 	return Mock.require(shared:FindFirstChild(name))
 end

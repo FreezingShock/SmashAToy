@@ -276,8 +276,16 @@ do
 		check(set[name] == nil, `only Lights sets the lighting numbers, not the project file: {name}`)
 	end
 	local LightLooks = load("LightLooks")
+	-- tests/day_sky has the day and night. This is about the look by itself: no lean with the hour, no day's sky
+	local DaySky, DaySkyIds = Mock.require(Arcade.shared:FindFirstChild("DaySky")), Mock.require(Arcade.shared:FindFirstChild("DaySkyIds"))
+	local DayNight = Mock.require(client:FindFirstChild("DayNight"))
+	DaySky.Shift = 0
+	Mock.step(0.5)
+	DaySkyIds.noon_px = 0
+	DayNight.try(false)
+	Mock.step(0.5)
 	for key, value in LightLooks.current().light do
-		check(Lighting[key] == value, `the running arcade has the look's {key}`)
+		check(Lighting[key] == value, `the running arcade has the look's {key}: {Lighting[key]} not {value}`)
 	end
 	for name, look in LightLooks.Looks do
 		-- the sun rays need a sun at least 30 degrees up, and snow must not melt into the glow
