@@ -568,7 +568,7 @@ do
 
 	-- the button follows the coins without being replaced
 	earn(1, 1)
-	check(named("Act") == held and shows("Need "), "the same button stays, and the line over it says what is missing")
+	check(named("Act") == held and shows("NEED "), "the same button stays, and the bar over it says what is missing")
 	dismiss()
 	held.Activated:Fire()
 	Mock.step(0.3)

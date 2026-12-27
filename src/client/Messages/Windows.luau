@@ -108,7 +108,7 @@ return {
 			Hud.toast(data.text, data.tone, data.info)
 		end
 		if line then
-			Chat.news(line, data.text)
+			Chat.news(line, data.text, data.info)
 		end
 	end,
 } :: { [string]: (any) -> () }

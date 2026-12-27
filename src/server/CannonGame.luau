@@ -19,6 +19,7 @@ local Traits = require(Shared.Traits)
 local Server = script.Parent
 local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
+local Spectate = require(Server.Spectate)
 local World = require(Server.World)
 
 local K = Config.Cannon
@@ -49,6 +50,7 @@ local function sendToys(session: any)
 		room = session.plot.model.Name,
 		origin = session.plot.cannon:GetAttribute("Origin"),
 	})
+	Spectate.stock(session, "cannon", range and range.toys, range and range.tier)
 end
 
 -- toys for the machine's level: golden ones when its wins towards them are there
@@ -105,6 +107,7 @@ local function award(session: any, toy: Cannon.Toy, index: number, seconds: numb
 	local rolled = round.rolled
 	data.cannons += 1
 	session.game = nil
+	Spectate.add(session, { take = { index = index, seconds = seconds, second = Drift.twin(rolled.cards) } })
 	local range, rarity = session.range, toy.was or toy.rarity or 1
 	data.dry.cannon = if range.golden then 0 else Pool.dry(Economy, data.dry.cannon or 0, rarity, range.tier)
 	more.golden = range.golden
@@ -160,6 +163,7 @@ function CannonGame.play(session: any)
 	session.game, session.dirty = round, true
 	host.send(session.player, "cannonAim", { start = now, tier = session.range.tier, stage = data.cannonStage, toys = session.range.toys,
 		dice = Rules.diceSet(data) })
+	Spectate.begin(session, "cannon", { start = now, tier = session.range.tier, toys = Spectate.plains(session.range.toys), item = "fuse" })
 	watch(session)
 end
 
@@ -181,6 +185,7 @@ function CannonGame.roll(session: any)
 	-- the first ball may be fired as soon as the player skips them
 	round.deadline = hits[#hits] + Drift.show(Config.Claw, rolled.cards[#rolled.cards]) + Config.Claw.Drift.Settle + K.Aim
 	host.send(session.player, "cannonRolls", { cards = rolled.cards, hits = hits, winds = rolled.winds, toys = rolled.toys, deadline = round.deadline })
+	Spectate.add(session, { roll = { cards = rolled.cards, hits = hits, winds = rolled.winds, toys = Spectate.plains(rolled.toys) } })
 	watch(session)
 end
 
@@ -199,6 +204,7 @@ function CannonGame.fire(session: any, time: number, yaw: any, held: any)
 	local rules = rolled.rules
 	local shot = { yaw = Cannon.aim(rules, yaw), power = Cannon.power(rules, math.clamp(held, 0, K.Aim * 2)), at = time - round.start }
 	local flight = Cannon.fly(rules, rolled.toys, shot, rolled.winds[round.ball])
+	Spectate.add(session, { shot = { yaw = shot.yaw, power = shot.power, at = shot.at, ball = round.ball } })
 	round.ringed = round.ringed or flight.ring ~= nil
 	if flight.hit then
 		local toy = rolled.toys[flight.hit]

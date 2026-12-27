@@ -1,0 +1,30 @@
+{
+ "id": "not-indoors",
+ "title": "Not indoors, dear",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "*not* indoors, | dear"
+ },
+ "captions": {
+  "tiktok": "Wait for the last one 💥 Hammer, saw, anvil, black hole... which are you picking first? Game: Smash a Toy on Roblox #roblox #robloxgames #destruction #satisfying #smashatoy",
+  "instagram": "Five ways to break a toy, and the last one isn't allowed indoors 💥\n\nRank them: hammer, saw, anvil, black hole, or the big one?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #oddlysatisfying #destruction #gamedev",
+  "youtube": {
+   "title": "I'm Not Allowed to Use This Weapon Indoors (Roblox)",
+   "description": "It starts with a hammer and ends with something much bigger. Too much, or not enough?\nPlay Smash a Toy free on Roblox.\n#roblox #destruction #satisfying"
+  }
+ },
+ "outro": null,
+ "cuts": [
+  {"shot": "S7", "from": "launch+0.3", "len": 2.0, "say": "i'm not allowed to use this one *indoors,* dear."},
+  {"shot": "S1", "from": "hit-0.3", "len": 1.8, "say": "everyone starts with a *hammer.* sweet.", "plate": "*hammer*"},
+  {"shot": "S3", "from": "hit-0.2", "len": 1.8, "say": "then you get a *saw,* and it goes through toys like cake.", "plate": "*saw*"},
+  {"shot": "S3", "from": "hit9", "len": 1.2, "more": true},
+  {"shot": "S4", "from": "launch+0.2", "len": 1.8, "zoom": 1.3, "y": 0.4, "say": "then an *anvil,* out of the sky.", "plate": "*anvil*"},
+  {"shot": "S5", "from": "launch+0.3", "len": 1.4, "zoom": 1.25, "x": 0.4, "say": "the black hole doesn't even hit it. it *drinks* it.", "plate": "*black hole*"},
+  {"shot": "S5", "from": "big-0.2", "len": 1.6, "zoom": 1.25, "x": 0.4, "more": true},
+  {"shot": "S6", "from": "big-2.2", "len": 1.8, "say": "and *this* is why i'm not allowed indoors.", "plate": "*mini nuke*"},
+  {"shot": "S7", "from": "big-0.3", "len": 2.6, "hold": 0.6, "say": "too much, or *not enough?*"}
+ ]
+}

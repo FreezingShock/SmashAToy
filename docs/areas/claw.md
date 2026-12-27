@@ -41,7 +41,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 
 ## Gaps
 
-- The pit is not saved. Only the owner sees the toys.
+- The pit is not saved.
 - `Economy.Qte` is not tuned with real players.
 
 ## Files

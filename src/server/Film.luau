@@ -175,6 +175,9 @@ local act: { [string]: (Kit, any, any) -> () } = {
 	toy = function(kit, _, info)
 		kit.act("toy", info)
 	end,
+	set = function(kit, _, fields)
+		kit.act("set", fields)
+	end,
 	smash = function(kit, _, share)
 		kit.act("smash", share)
 	end,
@@ -234,7 +237,7 @@ local function film(kit: Kit, id: string, number: number)
 		won[id] = if view and info then { id = view.toy.id, trait = info.trait, size = info.size } else nil
 		say(`prize shot={id} toy={if view then view.toy.id else "none"}`)
 	end
-	if shot.untilMark and not found and not me.stopped then
+	if shot.untilMark and not found and not shot.orNot and not me.stopped then
 		say(`drop take={take} why=never reached "{shot.untilMark}"`)
 		return false
 	end

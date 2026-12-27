@@ -9,9 +9,11 @@
 --   path     the camera (shared/FilmPath). Without one the game's own camera is filmed
 --   keep     parts of the HUD that stay: health, coins, popups. The claw game's own screen always does
 --   seconds  how long it runs. A shot that waits for something (`untilMark`) ends 2.5 s after it, or here
+--   orNot    with `untilMark`: the take is kept when the mark never comes (the toy survived)
 --   does     what the player does: { seconds, action, argument }. Screen: hold SECONDS, walk {x,z},
 --            open WINDOW, close, rebirth. Server: play MACHINE, upgrade (the claw, to its next rarity), sell, smash SHARE, toy { id, ... },
---            build { ids of shared/Builds }
+--            build { ids of shared/Builds }, set { fields of the save }
+--   aim      seconds the player looks around before pressing, when a story talks over the machine
 --   prize    the pad gets the toy this claw shot won, so film that one first, in the same Play session.
 --            `smashed` is how much of it is gone already
 --   clean    the machine's own screen is hidden until the reveal
@@ -31,6 +33,7 @@ export type Shot = {
 	keep: { string }?,
 	seconds: number,
 	untilMark: string?,
+	orNot: boolean?,
 	does: { { any } }?,
 	set: { [string]: any }?,
 	fill: boolean?,
@@ -38,6 +41,7 @@ export type Shot = {
 	prize: string?,
 	smashed: number?,
 	clean: boolean?,
+	aim: number?,
 }
 
 -- The camera ends up `Back` times as far as a path says, and up to half as far again for a tall toy. The
@@ -55,7 +59,7 @@ FilmShots.States = {
 	-- an Arcade with nothing in it yet and the coins for all of it
 	empty = { preset = "late", set = { coins = 1e9, cannonTier = 0, built = { pad = true, sell = true } } },
 	mid = { preset = "mid", set = {} },
-	late = { preset = "max", set = { rebirths = 1, run = 1e9 } },
+	late = { preset = "max", set = { rebirths = 1, run = 1.5e9 } }, -- more than Prestige.goal, so R2 can press the button
 	-- one step before the top machine, with the coins for it
 	rising = { preset = "tier6", set = { coins = 1e9 } },
 }
@@ -87,6 +91,35 @@ local WIDE_ROOM = { fov = 74, keys = {
 	{ t = 0, eye = { 23, 12, 33 }, look = { -9, 5, -4 } },
 	{ t = 6, eye = { 20, 11, 31 }, look = { -9, 5, -4 } },
 } }
+
+-- the toy's face with a quick push, then back a little for the pieces
+local FACE = { fov = 56, keys = {
+	{ t = 0, eye = { 5, 4, 21 }, look = { 0, 6, 0 } },
+	{ t = 1.2, eye = { 3, 4, 18 }, look = { 0, 6, 0 } },
+	{ t = 2.4, eye = { 4, 5, 23 }, look = { 0, 6, 0 } },
+	{ t = 7, eye = { 3, 5, 22 }, look = { 0, 5, 0 } },
+} }
+
+-- Shots that are cut next to each other as steps of one ladder: the camera stands still at one spot, so
+-- that what changes is the weapon or the toy. The weapon starts at once.
+local STILL = { fov = 56, keys = { { t = 0, eye = { 4, 5, 24 }, look = { 0, 6, 0 } } } }
+local function rung(about: string, toy: any, tool: string, hold: number, seconds: number): any
+	return { about = about, state = "late", toy = toy, tool = tool, anchor = "pad", stand = { -9, 7 }, seconds = seconds, does = { { 0.3, "hold", hold } }, path = STILL }
+end
+local function race(tool: string): any
+	return { about = `the {tool} against a Colossal Horizon Hamster, until it is gone`, state = "late", toy = { id = "horizon_hamster", size = "colossal" }, tool = tool, anchor = "pad",
+		stand = { -10, 8 }, seconds = 75, untilMark = "finish", orNot = true, does = { { 0.3, "hold", 74 } }, path = { fov = 60, keys = { { t = 0, eye = { 6, 7, 26 }, look = { 0, 8, 0 } } } } }
+end
+local SAME = { id = "comet_corgi", size = "large" } -- every weapon of the ladder hits this one
+
+-- toys that take each other's place on the pad, one every `gap` seconds
+local function parade(gap: number, toys: { any }): { any }
+	local out = {}
+	for i, toy in toys do
+		out[i] = { 0.1 + (i - 1) * gap, "toy", toy }
+	end
+	return out
+end
 
 FilmShots.List = {
 	S1 = { about = "first hammer hits on a small toy", state = "new", toy = { id = "sir_quackers" }, tool = "hammer",
@@ -126,7 +159,7 @@ FilmShots.List = {
 	C5 = { about = "a whole Toy Drop game, to the reveal", state = "late", anchor = "drop", stand = { 0, 9 }, seconds = 45,
 		untilMark = "shown", does = { { 0.5, "play", "drop" } }, set = { capsules = 20 } },
 	C6 = { about = "a whole Toy Cannon game, to the reveal", state = "late", anchor = "cannon", stand = { 0, 11 }, seconds = 60,
-		untilMark = "shown", does = { { 0.5, "play", "cannon" } }, set = { fuses = 20 } },
+		untilMark = "shown", does = { { 0.5, "play", "cannon" } }, set = { fuses = 20 }, aim = 7 },
 
 	-- win it, then smash that same toy: once as a new player, once later
 	C2 = { about = "a new player's claw game, to the reveal", state = "new", anchor = "claw", stand = { 0, 9 }, seconds = 45,
@@ -147,6 +180,8 @@ FilmShots.List = {
 		path = { fov = 60, keys = { { t = 0, eye = { -22, 7, 27 }, look = { -41, 8, 22.5 } }, { t = 5, eye = { -26, 7, 23 }, look = { -41, 8, 22.5 } } } } },
 	C9 = { about = "all three toy machines side by side", state = "late", anchor = "room", stand = { 20, 10 }, seconds = 5,
 		path = { fov = 80, keys = { { t = 0, eye = { -18.5, 9, -5 }, look = { -41, 8, -1 } }, { t = 5, eye = { -20, 8.5, 2 }, look = { -41, 8, 1 } } } } },
+	C10 = { about = "a push toward the Toy Cannon, standing in the Arcade", state = "late", anchor = "room", stand = { 20, 10 }, seconds = 5,
+		path = { fov = 60, keys = { { t = 0, eye = { -20, 7, -12 }, look = { -41, 8, -23 } }, { t = 5, eye = { -24, 7, -15 }, look = { -41, 8, -23 } } } } },
 	S12 = { about = "the toy C7 won bursts", state = "late", prize = "C7", smashed = 0.6, tool = "bat",
 		anchor = "pad", stand = { 0, 8 }, keep = { "popups" }, seconds = 25, untilMark = "finish",
 		path = { fov = 60, keys = { { t = 0, eye = { -9, 2.2, 15 }, look = { 0, 4.5, 0 } }, { t = 6, eye = { -6, 2, 12 }, look = { 0, 4, 0 } } } },
@@ -156,6 +191,12 @@ FilmShots.List = {
 		does = { { 0.3, "build", { "claw" } }, { 1.5, "build", { "rail", "bench" } }, { 2.7, "build", { "shelves" } }, { 3.9, "build", { "drop", "plants" } },
 			{ 5.1, "build", { "chute", "art" } }, { 6.3, "build", { "zone1", "trim" } }, { 6.9, "build", { "zone2" } }, { 7.5, "build", { "zone3" } },
 			{ 8.1, "build", { "zone4" } }, { 8.9, "build", { "cannon" } }, { 10.4, "toy", { id = "geode_dragon", size = "large" } } } },
+	B2 = { about = "the same for a tall picture: empty for one second, then the camera follows what builds itself", state = "empty", anchor = "room", stand = { 20, 10 }, seconds = 12,
+		path = { fov = 74, keys = { { t = 0, eye = { -4, 9, 32 }, look = { -36, 5, 20 } }, { t = 3, eye = { -7, 9, 30 }, look = { -38, 5, 19 } },
+			{ t = 5.2, eye = { -20, 6, 8 }, look = { -40, 7, -1 } }, { t = 7.4, eye = { -2, 7, -21 }, look = { -8, 4, -40 } }, { t = 9.2, eye = { -8, 9, -8 }, look = { -40, 6, -22 } } } },
+		does = { { 1, "build", { "claw" } }, { 2.6, "build", { "rail", "bench" } }, { 3.6, "build", { "shelves", "plants" } }, { 4.7, "build", { "drop", "art" } },
+			{ 5.8, "build", { "chute", "trim" } }, { 6.4, "build", { "zone1" } }, { 6.8, "build", { "zone2" } }, { 7.2, "build", { "zone3" } },
+			{ 7.6, "build", { "zone4" } }, { 8.8, "build", { "cannon" } } } },
 
 	W2 = { about = "the crew at work, player walking past", state = "late", tool = "hammer", crew = true,
 		anchor = "pad", stand = { -11, 17 }, seconds = 9, does = { { 0.1, "toy", { id = "gumdrop_hydra", size = "colossal" } }, { 1.5, "walk", { 11, 17 } } },
@@ -168,6 +209,12 @@ FilmShots.List = {
 	W4 = { about = "two workers up close, each smashing a toy in its own zone", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 16,
 		set = crewOf(12),
 		path = { fov = 56, keys = { { t = 0, eye = { -1, 8, -24 }, look = { 8, 3, -43 } }, { t = 16, eye = { 4, 7.5, -25 }, look = { 9, 3, -43 } } } } },
+	W5 = { about = "one worker up close in a tall picture, smashing in its own zone", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 16,
+		set = crewOf(12),
+		path = { fov = 52, keys = { { t = 0, eye = { 1, 5, -27 }, look = { 1, 4.5, -41 } }, { t = 16, eye = { 3, 5, -28 }, look = { 1, 4.5, -41 } } } } },
+	W6 = { about = "the camera walks past all four workers, in a tall picture", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 16,
+		set = crewOf(12),
+		path = { fov = 60, keys = { { t = 0, eye = { -24, 7, -23 }, look = { -19, 3, -41 } }, { t = 16, eye = { 8, 7, -23 }, look = { 13, 3, -41 } } } } },
 	E1 = { about = "the last picture: from the toy on the pad up and back, until the whole Arcade is in view", state = "late", crew = true, anchor = "room", stand = { -9, 17 }, seconds = 9,
 		set = crewOf(12), does = { { 0.1, "toy", { id = "nebula_serpent", trait = "galaxy", size = "huge" } } },
 		path = { keys = { { t = 0, eye = { 5, 3.5, 20 }, look = { 0, 7, 0 }, fov = 58 }, { t = 7, eye = { 25, 11.5, 35 }, look = { -7, 7.5, -8 }, fov = 76 } } } },
@@ -187,6 +234,91 @@ FilmShots.List = {
 	S11 = { about = "a Mini Nuke on a Colossal Divine toy, wide", state = "late", toy = { id = "nebula_serpent", trait = "galaxy", size = "colossal" }, tool = "nuke",
 		anchor = "pad", stand = { 0, 16 }, seconds = 7, does = { { 0.6, "hold", 0.4 } },
 		path = { fov = 74, keys = { { t = 0, eye = { 13, 4, 19 }, look = { 0, 10, 0 } }, { t = 7, eye = { 11, 4.5, 20.5 }, look = { 0, 7, 0 } } } } },
+	S13 = { about = "a Mini Nuke on the Horizon Hamster, face to the camera", state = "late", toy = { id = "horizon_hamster", size = "huge" }, tool = "nuke",
+		anchor = "pad", stand = { -5, 12 }, seconds = 7, does = { { 1.6, "hold", 0.4 } },
+		path = { fov = 60, keys = { { t = 0, eye = { 5, 4, 25 }, look = { 0, 8, 0 } }, { t = 7, eye = { 3, 4, 21 }, look = { 0, 8, 0 } } } } },
+
+	-- Bop Bag Bear, the Keeper that rebuilds itself: with nothing else won, it walks onto the empty pad by itself
+	K1 = { about = "the hammer on Bop Bag Bear", state = "late", tool = "hammer", set = { keepers = { bop_bear = true }, keeperOut = "bop_bear", keeperClock = 0 },
+		anchor = "pad", stand = { -3, 8 }, seconds = 8, does = { { 2.2, "hold", 5 } },
+		path = { fov = 56, keys = { { t = 0, eye = { 9, 5, 19 }, look = { 0, 6, 0 } }, { t = 7, eye = { 7, 5, 17 }, look = { 0, 6, 0 } } } } },
+	K2 = { about = "the buzz saw on Bop Bag Bear", state = "late", tool = "saw", set = { keepers = { bop_bear = true }, keeperOut = "bop_bear", keeperClock = 0 },
+		anchor = "pad", stand = { -4, 7 }, seconds = 8, does = { { 2.2, "hold", 5 } },
+		path = { fov = 56, keys = { { t = 0, eye = { -10, 5, 18 }, look = { 0, 6, 0 } }, { t = 7, eye = { -8, 5, 16 }, look = { 0, 6, 0 } } } } },
+	K3 = { about = "an anvil lands on Bop Bag Bear", state = "late", tool = "anvil", set = { keepers = { bop_bear = true }, keeperOut = "bop_bear", keeperClock = 0 },
+		anchor = "pad", stand = { 0, 9 }, seconds = 8, does = { { 2.2, "hold", 5 } },
+		path = { fov = 56, keys = { { t = 0, eye = { 7, 3, 20 }, look = { 0, 6, 0 } }, { t = 7, eye = { 6, 3, 18 }, look = { 0, 6, 0 } } } } },
+	K5 = { about = "a Mini Nuke falls on Bop Bag Bear", state = "late", tool = "nuke", set = { keepers = { bop_bear = true }, keeperOut = "bop_bear", keeperClock = 0 },
+		anchor = "pad", stand = { -5, 12 }, seconds = 8, does = { { 2.2, "hold", 0.4 } },
+		path = { fov = 56, keys = { { t = 0, eye = { 5, 4, 24 }, look = { 0, 6, 0 } }, { t = 7, eye = { 4, 4, 22 }, look = { 0, 6, 0 } } } } },
+	K4 = { about = "Bop Bag Bear puts itself back together, then stands there", state = "late", anchor = "pad", stand = { 15, 4 }, seconds = 14,
+		does = { { 0.3, "set", { keepers = { bop_bear = true }, keeperOut = "bop_bear", keeperClock = 0 } } },
+		path = { fov = 50, keys = { { t = 0, eye = { 4, 5, 22 }, look = { 0, 5, 0 } }, { t = 14, eye = { 1, 5, 14 }, look = { 0, 6.5, 0 } } } } },
+
+	-- the same duck twice from the same spot: as it should be, and Colossal
+	D1 = { about = "Sir Quackers at his normal size, the player beside him", state = "new", toy = { id = "sir_quackers" }, anchor = "pad", stand = { 7, 3 }, seconds = 6,
+		path = { fov = 60, keys = { { t = 0, eye = { 3, 4, 20 }, look = { 1, 4, 0 } }, { t = 6, eye = { 2.5, 4, 18 }, look = { 1, 4, 0 } } } } },
+	D2 = { about = "Sir Quackers, Colossal, from his feet up to his face", state = "new", toy = { id = "sir_quackers", size = "colossal" }, anchor = "pad", stand = { 12, 7 }, seconds = 6,
+		path = { fov = 60, keys = { { t = 0, eye = { 3, 4, 20 }, look = { 1, 3, 0 } }, { t = 1.5, eye = { 3, 4, 20 }, look = { 1, 4, 0 } }, { t = 4.5, eye = { 4, 3, 22 }, look = { 0, 15, 0 } } } } },
+	D3 = { about = "the starter hammer on the Colossal duck, from behind the player", state = "new", toy = { id = "sir_quackers", size = "colossal" }, tool = "hammer", anchor = "pad", stand = { 0, 11 }, seconds = 7,
+		does = { { 0.6, "hold", 6 } }, path = { fov = 66, keys = { { t = 0, eye = { 6, 3, 24 }, look = { 0, 10, 0 } }, { t = 7, eye = { 5, 3, 22 }, look = { 0, 10, 0 } } } } },
+	D4 = { about = "a Mini Nuke on the Colossal duck", state = "late", toy = { id = "sir_quackers", size = "colossal" }, tool = "nuke", anchor = "pad", stand = { -5, 13 }, seconds = 7,
+		does = { { 1, "hold", 0.4 } }, path = { fov = 66, keys = { { t = 0, eye = { 6, 5, 26 }, look = { 0, 10, 0 } }, { t = 7, eye = { 4, 5, 24 }, look = { 0, 9, 0 } } } } },
+
+	-- odd toys for stories: a second to see the toy's face, then the weapon, all in one take
+	N1 = { about = "a Mini Nuke on the Doomsday Dodo", state = "late", toy = { id = "doomsday_dodo", size = "large" }, tool = "nuke", anchor = "pad", stand = { -9, 7 }, seconds = 7,
+		does = { { 1, "hold", 0.4 } }, path = FACE },
+	N2 = { about = "the black hole against the Gobble Hole, which is one", state = "late", toy = { id = "gobble_hole", size = "large" }, tool = "blackhole", anchor = "pad", stand = { -9, 7 }, seconds = 7,
+		does = { { 1, "hold", 4 } }, path = FACE },
+	N3 = { about = "the Boom Bundle on the Alarm Clock Rooster", state = "late", toy = { id = "alarm_rooster" }, tool = "dynamite", anchor = "pad", stand = { -9, 7 }, seconds = 7,
+		does = { { 1, "hold", 5 } }, path = FACE },
+	N4 = { about = "the Pogo Driller on the Endless Dachshund", state = "late", toy = { id = "endless_dachshund" }, tool = "drill", anchor = "pad", stand = { -8, 6 }, seconds = 7,
+		does = { { 1, "hold", 5 } }, path = FACE },
+	N5 = { about = "the Slicer Disc takes the top off the Nesting Pandas", state = "late", toy = { id = "nesting_pandas", size = "large" }, tool = "disc", anchor = "pad", stand = { -8, 6 }, seconds = 7,
+		does = { { 1, "hold", 3 } }, path = FACE },
+	N6 = { about = "the Zap Rod on the Blobfish King", state = "late", toy = { id = "blobfish_king", size = "large" }, tool = "zapper", anchor = "pad", stand = { -8, 6 }, seconds = 7,
+		does = { { 1, "hold", 5 } }, path = FACE },
+	N7 = { about = "wind-up teeth against the Mimic Chest, which has teeth", state = "late", toy = { id = "mimic_chest", size = "large" }, tool = "chompers", anchor = "pad", stand = { -8, 6 }, seconds = 7,
+		does = { { 1, "hold", 1.5 } }, path = FACE },
+	N8 = { about = "the Pocket Rocket on the Moo Saucer", state = "late", toy = { id = "moo_saucer" }, tool = "rocket", anchor = "pad", stand = { -8, 6 }, seconds = 7,
+		does = { { 1, "hold", 5 } }, path = FACE },
+
+	-- the ladder: one toy, one camera, a stronger weapon each time
+	L1 = rung("ladder, step 1: one hit of the hammer", SAME, "hammer", 0.3, 3),
+	L2 = rung("ladder, step 2: an anvil", SAME, "anvil", 0.4, 4),
+	L3 = rung("ladder, step 3: a rocket", SAME, "rocket", 0.4, 4),
+	L4 = rung("ladder, step 4: the black hole", SAME, "blackhole", 0.4, 6),
+	L5 = rung("ladder, the top: a Mini Nuke", SAME, "nuke", 0.4, 7),
+	-- will it survive: one weapon, one camera, another toy each time
+	V1 = rung("an anvil on the Mimic Chest", { id = "mimic_chest", size = "large" }, "anvil", 0.4, 4),
+	V2 = rung("an anvil on the Anchorhead Shark", { id = "anchorhead_shark" }, "anvil", 0.4, 4),
+	V3 = rung("an anvil on the Magma Rex", { id = "magma_rex" }, "anvil", 0.4, 4),
+	V4 = rung("an anvil on the Gobble Hole", { id = "gobble_hole" }, "anvil", 0.4, 4),
+	-- the long video: how long each weapon needs for the same Colossal Horizon Hamster, a toy that lasts. Filmed wide; `untilMark` ends a take early
+	Y1 = race("hammer"), Y2 = race("nunchucks"), Y3 = race("bat"), Y4 = race("drill"), Y5 = race("saw"), Y6 = race("blaster"), Y7 = race("dynamite"),
+	Y8 = race("anvil"), Y9 = race("zapper"), Y10 = race("chompers"), Y11 = race("disc"), Y12 = race("rocket"), Y13 = race("blackhole"), Y14 = race("nuke"),
+	A1 = { about = "a slow look around the whole Arcade", state = "late", crew = true, anchor = "room", stand = { 20, 10 }, seconds = 14, set = crewOf(12),
+		path = { fov = 70, keys = { { t = 0, eye = { 26, 10, 36 }, look = { -30, 4, 14 } }, { t = 7, eye = { 24, 10, 34 }, look = { -30, 4, -14 } }, { t = 14, eye = { 14, 10, 30 }, look = { 4, 4, -36 } } } } },
+	-- toys only, for an introduction
+	Q1 = { about = "eight of the best toys, one after another on the same pad", state = "late", anchor = "pad", stand = { 15, 4 }, seconds = 12,
+		does = parade(1.5, { { id = "horizon_hamster", size = "large" }, { id = "magma_rex", size = "large" }, { id = "prism_peacock", size = "large" }, { id = "anchorhead_shark", size = "large" },
+			{ id = "loop_dragon", size = "large" }, { id = "comet_corgi", size = "large" }, { id = "nine_tail_fox", size = "large" }, { id = "eclipse_wolf", size = "large" } }), path = STILL },
+	Q2 = { about = "one toy in six traits, one after another", state = "late", anchor = "pad", stand = { 15, 4 }, seconds = 9,
+		does = parade(1.5, { { id = "comet_corgi" }, { id = "comet_corgi", trait = "golden" }, { id = "comet_corgi", trait = "fiery" }, { id = "comet_corgi", trait = "diamond" },
+			{ id = "comet_corgi", trait = "rainbow" }, { id = "comet_corgi", trait = "galaxy" } }), path = STILL },
+	Q3 = { about = "one toy from Tiny to Colossal, the camera never moves", state = "late", anchor = "pad", stand = { 12, 6 }, seconds = 9,
+		does = parade(1.5, { { id = "sir_quackers", size = "tiny" }, { id = "sir_quackers", size = "small" }, { id = "sir_quackers" }, { id = "sir_quackers", size = "large" },
+			{ id = "sir_quackers", size = "huge" }, { id = "sir_quackers", size = "colossal" } }),
+		path = { fov = 60, keys = { { t = 0, eye = { 4, 4, 25 }, look = { 0, 7, 0 } } } } },
+	O1 = { about = "a Mini Nuke on a Colossal Magma Rex from below: the pieces fly at the camera", state = "late", toy = { id = "magma_rex", size = "colossal" }, tool = "nuke",
+		anchor = "pad", stand = { -10, 10 }, seconds = 6, does = { { 0.3, "hold", 0.4 } },
+		path = { fov = 78, keys = { { t = 0, eye = { 4, 2, 19 }, look = { 0, 11, 0 } }, { t = 2.6, eye = { 3, 2, 17 }, look = { 0, 11, 0 } }, { t = 3.4, eye = { 3, 2, 12 }, look = { 0, 8, 0 } } } } },
+	-- tall takes of the Arcade
+	C11 = { about = "a push toward the whole claw machine, tall", state = "late", anchor = "room", stand = { 20, 10 }, seconds = 4,
+		path = { fov = 66, keys = { { t = 0, eye = { -12, 8, 30 }, look = { -41, 9, 22.5 } }, { t = 4, eye = { -19, 8, 27 }, look = { -41, 9, 22.5 } } } } },
+	E2 = { about = "from one toy up and back until the whole Arcade is in view, tall", state = "late", crew = true, anchor = "room", stand = { 9, 12 }, seconds = 6, set = crewOf(12),
+		does = { { 0.1, "toy", { id = "comet_corgi" } } },
+		path = { keys = { { t = 0, eye = { 4, 6, 28 }, look = { 0, 6, 0 }, fov = 56 }, { t = 4.5, eye = { 25, 11, 37 }, look = { -10, 5, -6 }, fov = 82 } } } },
 
 	["$2"] = { about = "a full bag sold: the coin rain", state = "late", anchor = "sell", stand = { 0, 9 }, seconds = 9, keep = { "coins", "popups" },
 		path = { fov = 60, keys = { { t = 0, eye = { 6, 4, 14.5 }, look = { 0, 5, 0 } }, { t = 8, eye = { 4, 4, 13 }, look = { 0, 5, 0 } } } },
@@ -194,6 +326,8 @@ FilmShots.List = {
 	["$3"] = { about = "the same sale through the player's own camera", state = "late", anchor = "sell", stand = { 0, 9 }, seconds = 9,
 		keep = { "coins", "popups" }, fill = true, does = { { 1, "sell" } } },
 
+	R1 = { about = "the REBIRTH window opens, before anything is pressed", state = "late", anchor = "rebirth", stand = { 0, 5 }, seconds = 6,
+		does = { { 0.3, "open", "rebirth" }, { 5.4, "close" } } },
 	R2 = { about = "a rebirth: the floor opens, the dive, the galaxy", state = "late", anchor = "rebirth", stand = { 0, 5 }, seconds = 24,
 		does = { { 0.5, "rebirth" } } },
 
@@ -211,9 +345,19 @@ FilmShots.Sets = {
 	smash = { "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "F1", "F2" },
 	machines = { "C1", "C5", "C6" },
 	-- every shot that tools/film/videos/ uses: one night of filming
-	videos = { "S1", "P1", "S2", "S3", "S8", "P2", "S4", "S5", "S6", "S7", "W2", "P3", "M1", "$2", "$3", "C1", "C5", "C6", "R2", "C2", "S9", "C3", "S10" },
+	videos = { "S1", "P1", "S2", "S3", "S8", "P2", "S4", "S5", "S6", "S7", "W2", "P3", "M1", "$2", "$3", "C1", "C5", "C6", "R1", "R2", "C2", "S9", "C3", "S10" },
 	-- the game page's 16:9 video, filmed with record.py --landscape
 	page = { "B1", "U1", "C7", "C8", "C9", "S12", "$2", "C5", "C6", "T1", "T2", "T3", "T4", "T5", "S3", "S4", "S5", "S11", "W1", "W4", "R2", "E1" },
+	-- one night for the ads: what introduces the game, the ladders, and eight toys that meet a weapon
+	ads = { "Q1", "Q2", "Q3", "O1", "ladder", "survive", "odd", "tour" },
+	ladder = { "L1", "L2", "L3", "L4", "L5" },
+	-- wide, for the long video. The three claw wins are { shots = { "C1" }, takes = 3 }
+	long = { "race", "A1" },
+	race = { "Y1", "Y2", "Y3", "Y4", "Y5", "Y6", "Y7", "Y8", "Y9", "Y10", "Y11", "Y12", "Y13", "Y14" },
+	survive = { "V1", "V2", "V3", "V4" },
+	tour = { "C11", "C9", "C10", "B2", "U1", "W5", "E2", "C7" },
+	-- eight new toys on the pad
+	odd = { "N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8" },
 	test = { "S1" },
 }
 
@@ -247,9 +391,23 @@ function FilmShots.pick(wanted: string | { string }): { string }
 	for i, id in out do
 		place[id] = i
 	end
+	-- A rebirth goes last of its player: it leaves the save reset and the star room on the screen.
+	local function resets(id: string): boolean
+		for _, one in FilmShots.List[id].does or {} do
+			if one[2] == "rebirth" then
+				return true
+			end
+		end
+		return false
+	end
 	table.sort(out, function(a, b)
 		local one, two = order[FilmShots.List[a].state], order[FilmShots.List[b].state]
-		return if one ~= two then one < two else place[a] < place[b]
+		if one ~= two then
+			return one < two
+		elseif resets(a) ~= resets(b) then
+			return resets(b)
+		end
+		return place[a] < place[b]
 	end)
 	return out
 end

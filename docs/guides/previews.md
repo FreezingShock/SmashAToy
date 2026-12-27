@@ -6,7 +6,7 @@ Every tool here runs the game's own code on the mock engine and draws the result
 
 ```
 mkdir -p /tmp/npm && cd /tmp/npm
-npm i three esbuild @fontsource/{monoton,bungee-inline,londrina-solid,teko,bangers,silkscreen,nunito,lora,fredoka-one,luckiest-guy,playfair-display}
+npm i three esbuild @fontsource/{monoton,bungee-inline,londrina-solid,teko,bangers,silkscreen,nunito,figtree,lora,fredoka-one,luckiest-guy,playfair-display}
 export NODE_MODULES=/tmp/npm/node_modules UI_FONTS=/tmp/npm/node_modules
 ```
 
@@ -25,7 +25,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Any screen size:** `SIZE=640,360,touch lune run tools/ui-preview/dump /tmp/s.json`, then `node tools/ui-preview/check.mjs /tmp/s.json /tmp/s` draws the play screen and every window at that size (`WINDOWS=items,shop` for some, `BIG=1` for the longest names and largest numbers) and lists what spills, hangs off, is under 9 pixels or too small to tap. Worth running: `640,360`, `667,375`, `734,372` (a notch) and `932,430` with `touch`; `1024,768,touch`; `1366,768`; `1920,1080`; `2560,1080`.
 - **Cards over loose pieces:** `lune run tools/ui-preview/tags /tmp/tags.json`, then `render.mjs`: every rarity, piles, a Core, a full bag, far and phone sizes.
 - **Health bar arriving and leaving:** `lune run tools/ui-preview/healthbar /tmp/hb.json [phone]`, then `popups.mjs`.
-- **Player list, card and name plates:** `lune run tools/ui-preview/players <out>` with six players, then `world.mjs` on its `world.json` for the backgrounds and `render.mjs` on its `ui.json`.
+- **Player list, card and name plates:** `lune run tools/ui-preview/players <out>` with six players (add `bubbles` for chat bubbles over the plates, near, far and from above), then `world.mjs` on its `world.json` for the backgrounds and `render.mjs` on its `ui.json`.
 - **A new player's first two rounds, step by step:** `lune run tools/ui-preview/first_round <out> [phone]`, then `world.mjs` on each `*.world.json` and `render.mjs` on `ui.json` with those behind.
 - **The claw's toy card, all 15 rarities:** `lune run tools/ui-preview/cards /tmp/cards.json [phone] [calm] [still]`, then `popups.mjs`.
 - **Owner cards at the doors:** `lune run tools/ui-preview/owner_boards <out> [phone] [film] [pictures=<folder of name.png, as a path from here>]`, then `world.mjs` on its `world.json` and `render.mjs` on its `ui.json` with that folder behind (`film`: `popups.mjs` on `screen.json` over the picture).
@@ -62,6 +62,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Ceiling line:** `lune run tools/ui-preview/line /tmp/line`, then `node tools/ui-preview/trail.mjs /tmp/line`: the arm, the hatch, a toy sent next.
 - **A rebirth:** `lune run tools/ui-preview/rebirth /tmp/r [phone] [at=0.5,3.6]`, then `trail.mjs /tmp/r` for the places and `popups.mjs /tmp/r/hud.json /tmp/r "" /tmp/r/trail.mp4` to lay the screen over them (stills: `popups.mjs <hud.json> <out> 60 <picture>`, which keeps the phone size). The room alone: `tools/ui-preview/cosmos`. The window: `ONLY=rebirth` with `dump`.
 - **Signs:** `lune run tools/ui-preview/signs /tmp/s`, then `render.mjs /tmp/s/sign.json /tmp/s/signs` about 15 names at a time, then `trail.mjs /tmp/s 0,1,2` with the numbers it printed.
+- **Watching another player:** `lune run tools/ui-preview/spectate /tmp/sp`, `trail.mjs /tmp/sp 0,1,2,3,4`, then `render.mjs /tmp/sp/screens.json /tmp/sp/seen f-001,f-003 /tmp/sp 1` for the sign.
 - **Teleport:** `lune run tools/ui-preview/teleport /tmp/tp [phone|desktop] [seed]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
 
 ## The Arcade's stages

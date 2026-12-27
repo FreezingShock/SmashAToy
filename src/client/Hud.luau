@@ -34,6 +34,7 @@ local Fx = require(script.Parent.Fx)
 local Gains = require(script.Parent.Gains)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
+local Invite = require(script.Parent.Invite)
 local Leaderboard = require(script.Parent.Leaderboard)
 local Menu = require(script.Parent.Menu)
 local Panorama = require(script.Parent.Panorama)
@@ -54,6 +55,7 @@ local Theme = require(script.Parent.Theme)
 local ToyHud = require(script.Parent.ToyHud)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Tips = require(script.Parent.Tips)
+local Topbar = require(script.Parent.Topbar)
 local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local Windows = require(script.Parent.Windows)
@@ -90,7 +92,6 @@ local hud: Frame, windows: Frame
 local overlay: Frame -- what opens over the coins too: a phone's player list
 local under: Frame -- under the chat and the menu tray, over the rest of the play screen: what flies about
 local purse: Frame -- the top right corner, which also shows while coins fly to it
-local gearRoot: GuiObject
 local menuRoot: Frame?
 local menu: Menu.Controls? -- the title screen's own pieces, while it is up
 local openAs = "" -- the name the open window was built by, to build it again
@@ -133,7 +134,6 @@ local function showHud()
 	end
 	-- selling in a conversation still shows the counter while the coins land; pop-ups and coins go over its black bars
 	purse.Visible = show or (Purse.flying() and not covered)
-	gearRoot.Visible = show
 	Chat.setVisible(show)
 	if show and state then
 		ChatFeed.greet(Stages.of(state).tickets)
@@ -412,6 +412,7 @@ local OPENS: { [string]: string } = {}
 for _, info in Windows.Buttons do
 	OPENS[info.key] = info.opens or ""
 end
+OPENS[Topbar.Keys.settings.Name] = "settings" -- a row of the top bar's menu
 
 local function toggle(name: string)
 	if state and state.playing then
@@ -582,7 +583,7 @@ end
 
 -- what a new player has not met yet stays off the screen
 local dockRoot: GuiObject
-local dockShow: (has: (opens: string?) -> boolean) -> ()
+local dock: Dock.Dock
 local beenOut = false
 local menuShown = true
 
@@ -593,7 +594,7 @@ local function reveal(s: any)
 	if shown.menu and not menuShown then
 		Anim.slide(dockRoot, Vector2.new(-320, 0))
 	end
-	dockShow(function(opens: string?)
+	dock.show(function(opens: string?)
 		return Stages.button(s, opens)
 	end)
 	menuShown, dockRoot.Visible = shown.menu, shown.menu and not ((chatOpen or taken) and compact)
@@ -745,12 +746,12 @@ function Hud.newsSpot(kind: string): (GuiObject?, number, boolean, GuiObject?, {
 	local target: GuiObject? = purse:FindFirstChild("Coins") :: any
 	if kind == "items" then
 		local button = dockRoot:FindFirstChild("Side_items", true) :: GuiObject?
-		if button and button.Visible and dockRoot.Visible then
+		if button and button.Visible and dockRoot.Visible and not dock.folded() then
 			target = button
 		end
 	end
 	local over: { GuiObject } = {}
-	if dockRoot.Visible then
+	if dockRoot.Visible and not dock.folded() then
 		table.insert(over, dockRoot)
 	end
 	local chat = Chat.panel()
@@ -900,13 +901,13 @@ end
 function Hud.giveWay(covers: (Vector2, Vector2) -> boolean)
 	local on = false
 	if compact and not chatOpen then
-		local f, dock, chat = layout.factor, layout.dock, layout.chat
+		local f, tray, chat = layout.factor, layout.dock, layout.chat
 		local spare = Vector2.one * (if taken then 16 else 0) -- it bobs, so it has to clear by more than it came
 		local function over(left: number, top: number, right: number, bottom: number): boolean
 			return covers(Vector2.new(left, top) * f - spare, Vector2.new(right, bottom) * f + spare)
 		end
 		on = over(chat.left, 0, (layout.screen.w - layout.toy.width) / 2, chat.bar)
-			or (menuShown and over(dock.left, dock.top, dock.left + dock.width, dock.top + dock.height))
+			or (menuShown and over(if dock.folded() then 0 else tray.left, tray.top, dock.reach(), tray.top + tray.height))
 	end
 	if on == taken then
 		return
@@ -989,8 +990,7 @@ local function build()
 	local view = Workspace.CurrentCamera.ViewportSize
 	layout = HudLayout.get(view.X, view.Y, UserInputService.TouchEnabled)
 
-	-- top right: the coins, the settings gear beside them, and the one-use buys and boosts left of the counts
-	local corner = layout.corner
+	-- top right: the coins, and the one-use buys and boosts left of the counts
 	-- not inside `hud`: it sits above the flying coins and can show without the rest
 	purse = Purse.make(page, layout, compact, showHud)
 
@@ -1000,35 +1000,16 @@ local function build()
 		send("useCharge", id)
 	end)
 
-	local gearSize = corner.gear
-	local gearButton = Ui.button({ parent = purse, face = "violet", size = UDim2.fromOffset(gearSize, gearSize),
-		anchor = Vector2.new(0, 0.5), position = UDim2.fromScale(0, 0.5) },
-		function()
-			-- a second press closes it again
-			if openPanel and openPanel.name == "settings" then
-				Hud.closePanel()
-			else
-				toggle("settings")
-			end
-		end)
-	Ui.reach(gearButton.root, gearButton.body, HudLayout.reach(layout), HudLayout.reach(layout))
-	gearButton.root.Name = "SettingsButton"
-	gearRoot = gearButton.root
-	Tooltip.attach(gearButton.root, Tips.settings, { side = "bottom" })
-	local gear = Icons.new("gear", gearSize - 14, gearButton.body)
-	gear.Position = UDim2.fromOffset(7, 4)
-	gear.ZIndex = 3
-
 	-- left: the menu tray, a button for each window and the way home
-	local side = Dock.new(hud, layout, compact, function(opens: string?)
+	dock = Dock.new(hud, layout, compact, function(opens: string?)
 		if opens then
 			toggle(opens)
 		else
 			send("goRoom")
 		end
 	end)
-	upgradesBadge, bookBadge, rewardsBadge = side.badges.upgrades, side.badges.book, side.badges.rewards
-	dockRoot, dockShow = side.root, side.show
+	upgradesBadge, bookBadge, rewardsBadge = dock.badges.upgrades, dock.badges.book, dock.badges.rewards
+	dockRoot = dock.root
 
 	-- the toy being smashed
 	toyHud = ToyHud.new(hud, layout, function()
@@ -1040,13 +1021,13 @@ local function build()
 	Sprint.make(hud, layout)
 	overlay = Ui.clear({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 29, Parent = page })
 	under = Ui.clear({ Name = "Under", Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = hud })
-	side.root.ZIndex = 5 -- with the chat, over what flies about
+	dockRoot.ZIndex = 5 -- with the chat, over what flies about
 	Leaderboard.make(hud, layout, overlay)
 	chatOpen = false
 	Chat.onOpen = function(open: boolean)
 		chatOpen = open
-		side.tuck(open)
-		side.root.Visible = menuShown and not ((open or taken) and compact)
+		dock.cover(if open then Chat.panel() else nil)
+		dockRoot.Visible = menuShown and not ((open or taken) and compact)
 		if compact and state then
 			drawHint(state)
 		end
@@ -1054,6 +1035,20 @@ local function build()
 			quest.aside(open and layout.compact)
 		end
 	end
+	Topbar.does({
+		settings = function()
+			toggle("settings")
+		end,
+		changelog = function()
+			send("seenNews")
+			toggle("changelog")
+		end,
+		invite = function()
+			Invite.open(function(why: string)
+				Hud.toast(why, "warn")
+			end)
+		end,
+	})
 	Chat.make(hud, layout)
 
 	-- bag and tools along the bottom
@@ -1110,8 +1105,7 @@ local function build()
 	-- what the HUD does each time it comes back into view
 	arriveHud = function()
 		Anim.slide(purse, Vector2.new(320, 0))
-		side.arrive()
-		Anim.stagger({ gearButton.body }, { from = 0.4 })
+		dock.arrive()
 		Hotbar.arrive()
 		Sprint.arrive()
 		Leaderboard.arrive()
@@ -1279,12 +1273,16 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			return
 		elseif key == "Tab" then
 			Leaderboard.toggle()
+		elseif key == "Z" then
+			if dockRoot.Visible then
+				dock.fold()
+			end
 		elseif key == "B" or (key == "ButtonY" and not Prompts.upgrading()) then
 			toggle("items")
 		elseif (key == "Q" or key == "E") and (Prompts.holds(input.KeyCode) or os.clock() - talkEnded < 0.2) then
 			return -- the prompt in reach, or the conversation just left, has this press
 		elseif OPENS[key] ~= nil then
-			if dockRoot.Visible and not Prompts.holds(input.KeyCode) then
+			if (dockRoot.Visible or (Topbar.shown() and OPENS[key] == "settings")) and not Prompts.holds(input.KeyCode) then
 				if OPENS[key] == "" then
 					send("goRoom")
 				else

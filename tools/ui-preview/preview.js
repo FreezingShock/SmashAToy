@@ -15,12 +15,15 @@ const cssFont = (n, size) => { const [f, w] = face(n); return `${nearest(f[2], w
 
 // what a row measures: without rich text tags, and with a wide letter for the private one Roblox draws as its Robux sign
 const ROBUX = '\uE002';
-const bare = (node, row) => (node.RichText ? row.replace(/<[^>]*>/g, '') : row).replaceAll(ROBUX, 'O');
+// bigger letters in a line (client/InlineTags.luau): as many more of the usual ones, and a taller row
+const BIG = /<font size="(\d+)">(.*?)<\/font>/g;
+const taller = (node, size) => Math.max(0, ...[...(node.RichText && node.Text || '').matchAll(BIG)].map((m) => m[1] - size));
+const bare = (node, row) => (node.RichText ? row.replace(BIG, (_, big, words) => words[0].repeat(Math.round(words.length * big / node.TextSize))).replace(/<[^>]*>/g, '') : row).replaceAll(ROBUX, 'O');
 const robuxSign = '<i style="display:inline-block;width:.78em;height:.78em;margin-right:.1em;box-sizing:border-box;border:.17em solid currentColor;border-radius:.2em;transform:rotate(15deg)"></i>';
 function write(into, node, row) {
   if (!node.RichText && !row.includes(ROBUX)) { into.textContent = row; return; }
   const text = node.RichText ? row : row.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  into.innerHTML = text.replaceAll(ROBUX, robuxSign);
+  into.innerHTML = text.replaceAll(ROBUX, robuxSign).replace(BIG, '<span style="font-size:$1px;line-height:$1px">$2</span>');
 }
 
 function lines(node, size, width) {
@@ -91,7 +94,7 @@ function layout(node, pw, ph, given) {
     let size = Math.min(node.TextSize || 14, 100); // Roblox draws no text above 100
     if (node.TextScaled) { size = Math.min(find(node, 'UITextSizeConstraint')?.MaxTextSize || 100, 100, h); while (size > 6 && (lines(node, size, w).length * size > h || textWidth(node, size, lines(node, size, w)) > w)) size -= 1; }
     node.size = size;
-    if (auto !== 'None') { const rows = lines(node, size, auto.includes('X') ? 1e9 : w); cw = Math.max(cw, textWidth(node, size, rows)); ch = Math.max(ch, rows.length * size); 
+    if (auto !== 'None') { const rows = lines(node, size, auto.includes('X') ? 1e9 : w); cw = Math.max(cw, textWidth(node, size, rows)); ch = Math.max(ch, rows.length * size + taller(node, size)); 
       // what is hung on a label that fits its words, such as the line through a price, is as wide as they are
       if (!list && !grid && auto.includes('X')) for (const k of kids) { const q = k.Position || [0, 0, 0, 0], a = k.AnchorPoint || [0, 0]; layout(k, cw, ih); k.box[0] = pl + q[0] * cw + q[1] - a[0] * k.box[2]; k.box[1] = pt + q[2] * ih + q[3] - a[1] * k.box[3]; } }
   }
@@ -101,6 +104,9 @@ function layout(node, pw, ph, given) {
     layout(k, w, h); k.box[0] = q[0] * w + q[1] - a[0] * k.box[2]; k.box[1] = y; } }
   if (auto.includes('Y')) h = Math.max(h, ch + pt + pb);
   node.box = [0, 0, w, h];
+  // a chat line's back is as wide as its longest line of words; in the game client/ChatLine.luau measures that
+  const back = node.children.find((k) => k.Name === 'LineBack' && k.box), said = back && node.children.find((k) => k.Name === 'Words');
+  if (said) back.box[2] = Math.min(w, textWidth(said, said.size, lines(said, said.size, said.box[2])) + 18);
 }
 
 const gradientCss = (g) => `linear-gradient(${(g.Rotation || 0) + 90}deg, ${(g.Color || [[0, [255, 255, 255]], [1, [255, 255, 255]]]).map(([t, c]) => `${rgb(c)} ${t * 100}%`).join(',')})`;
@@ -283,6 +289,7 @@ function draw(node, parent, images, dpr) {
   const tall = node.CanvasSize?.[3];
   if (tall > h + 1 && node.ScrollBarThickness) { const b = document.createElement('div'), t = node.ScrollBarThickness; Object.assign(b.style, { position: 'absolute', right: 0, width: t + 'px', height: h * h / tall + 'px', top: h * Math.min(node.CanvasPosition?.[1] || 0, tall - h) / tall + 'px', background: rgb(node.ScrollBarImageColor3 || [0, 0, 0], 0) }); el.append(b); }
   if (node.CanvasPosition?.[1] > 1e5) into.style.top = Math.min(0, h - Math.max(0, ...[...into.children].map((k) => parseFloat(k.style.top) + parseFloat(k.style.height)))) + 'px'; // to its end
+  if (node.whole) for (const k of into.children) if (parseFloat(k.style.top) + parseFloat(into.style.top) < -0.5) k.style.display = 'none'; // the closed chat leaves out what does not fit whole
   parent.append(el);
 }
 

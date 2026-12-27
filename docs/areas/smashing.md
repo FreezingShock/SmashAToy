@@ -2,7 +2,7 @@
 
 Weapons, shots, breaking, loose parts, reactions, frenzy.
 
-**Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback, [coop](../reference/coop.md) for co-op.
+**Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback, [the co-op card](coop.md) for co-op.
 
 **Check:** `bash tools/test.sh loadout attacks attacks_seen combos weapon_stages combat_cam final_smash pad_edge free_shots shots impacts breaking loose coop coop_play aim toys run held`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
@@ -74,9 +74,6 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 | `src/shared/Shots/` | What weapons shoot, throw and drop, as math ([how](../reference/shots.md)) |
 | `src/shared/Reactions.luau` | Pure: the pad toy's moods and where its eyes are |
 | `src/shared/Frenzy.luau` | Pure: the smash meter and its frenzy |
-| `src/shared/Coop.luau` | Pure: team boost, team hits, a helper's share |
-| `src/server/Coop.luau` | Who visits whom, who may help, the team on each toy |
-| `src/client/Coop.luau` | Whose toy this player is smashing |
 | `src/server/ToolView.luau` | Builds the held weapon and its moving groups |
 | `src/server/GloveView.luau` | Welds the Fists' gloves to both hands |
 | `src/shared/Models/Gloves.luau` | The six pairs of gloves, one for each tier |

@@ -10,6 +10,8 @@ local Chat = require(script.Parent.Chat)
 
 local ChatFeed = {}
 
+local LABELS = 6 -- seconds a new player's card waits for their labels
+
 local greeted = false
 local nextTip = 0
 
@@ -23,7 +25,7 @@ function ChatFeed.greet(back: boolean)
 		return
 	end
 	greeted = true
-	Chat.news("welcome", ChatNews.welcome(nameOf(Players.LocalPlayer), back))
+	Chat.news("welcome", ChatNews.welcome(nameOf(Players.LocalPlayer), back), { name = nameOf(Players.LocalPlayer), back = back })
 end
 
 local function watch(player: Player)
@@ -32,7 +34,7 @@ local function watch(player: Player)
 	player:GetAttributeChangedSignal("Rebirth"):Connect(function()
 		local now = player:GetAttribute("Rebirth")
 		if before and now == before + 1 then
-			Chat.news("rebirth", ChatNews.rebirth(nameOf(player), now))
+			Chat.news("rebirth", ChatNews.rebirth(nameOf(player), now), { user = player.UserId, name = nameOf(player), count = now })
 		end
 		before = now
 	end)
@@ -45,12 +47,21 @@ function ChatFeed.start()
 	Players.PlayerAdded:Connect(function(player)
 		watch(player)
 		if player ~= Players.LocalPlayer then
-			Chat.news("join", ChatNews.joined(nameOf(player)))
+			-- their labels come with their save, a moment later
+			task.spawn(function()
+				local since = os.clock()
+				while player:GetAttribute("Rebirth") == nil and os.clock() - since < LABELS do
+					task.wait(0.2)
+				end
+				if player.Parent then
+					Chat.news("join", ChatNews.joined(nameOf(player)), { user = player.UserId, name = nameOf(player) })
+				end
+			end)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		if player ~= Players.LocalPlayer then
-			Chat.news("leave", ChatNews.left(nameOf(player)))
+			Chat.news("leave", ChatNews.left(nameOf(player)), { user = player.UserId, name = nameOf(player) })
 		end
 	end)
 	task.spawn(function()

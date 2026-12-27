@@ -20,13 +20,15 @@ ROOT = draw.ROOT
 W, H, FPS, RATE = 1080, 1920, 60, 48000
 # The apps cover the top 150, the bottom 470 and the right 140 pixels.
 MIDDLE, HOOK_Y, TITLE_Y, SAY_Y, CARD_Y, BADGE = (W - 90) // 2, 410, 640, 1130, 1310, (36, 160)
+STORY_Y = 1340  # a story's captions: low, so that the picture stays clear
 TEXT = 880  # the widest a line of words gets
+HEADLINE = 84  # the size of a line that stays up for the whole video
 BAR = 60 / 1920  # Roblox's own buttons sit in the top of the game's view, and no script can hide them
 BPM = {"neon_after_closing": 88, "slow_quarters": 88}  # the others are 94
 VOICE = 1.5  # the lines come at -16 LUFS
 SONG = 0.6  # how loud the music sits under the game's own sounds
 KEYS = {"shot", "take", "film", "from", "len", "speed", "zoom", "x", "y", "push", "kicks", "in", "sound", "say", "say_at", "title",
-        "card", "counter", "steps", "ribbon", "point", "sfx", "hush", "read", "look", "block"}
+        "card", "counter", "steps", "ribbon", "point", "sfx", "hush", "read", "look", "block", "more", "plate", "hold", "grey"}
 # Words Roblox refuses on a game page's video: claims, offers and asks (docs/guides/film.md, "The game page's video").
 CLAIMS = re.compile(r"\b(free|sale|off|best|out now|new|limited|robux|like|follow|join|play now|exclusive|bonus)\b|[%$]", re.I)
 
@@ -60,18 +62,51 @@ def page_faults(spec):
 
 # reading a video -------------------------------------------------------------------------------------
 
+TOLD = {"seconds", "line", "line_at", "line_len", "voice"}  # what tell() adds to a cut
+BREATH = 0.12  # a story's lines follow each other almost without a gap
+
+
+def tell(cuts, said):
+    """A story's timing. A cut with "more" goes on showing the line before it, so one line can have several pictures.
+    A line's cuts last as long as the voice needs, shared out by their `len`; without a voice `len` is seconds."""
+    groups = []
+    for i, cut in enumerate(cuts, 1):
+        if cut.get("more"):
+            if not groups:
+                raise SystemExit('cut 1 cannot be "more" of a line')
+            groups[-1][1].append(cut)
+        else:
+            groups.append((i, [cut]))
+    for i, group in groups:
+        first = group[0]
+        line = said.get(f"{i:02}")
+        if said and (first.get("say") or first.get("read")) and not line:
+            raise SystemExit(f"cut {i}: its line is not spoken yet; run voice.py")
+        weight = sum(c["len"] for c in group)
+        whole = line[1] + BREATH if line else weight
+        at = 0
+        for cut in group:
+            cut.update(seconds=whole * cut["len"] / weight + cut.get("hold", 0), line=first.get("say"), line_at=at,
+                       line_len=line[1] if line else whole - BREATH, voice=line if cut is first else None)
+            at += cut["seconds"]
+
+
 def plan(path, folder, spoken=None):
     """`spoken` is a folder of lines from voice.py: hook.mp3, 03.mp3 ..., outro.mp3."""
     spec = voice.load(path)
     shape(spec)
     said = {p.stem: (str(p), takes.seconds(p)) for p in Path(spoken).glob("*.mp3")} if spoken else {}
-    if spoken and "hook" not in said:
+    story = spec.get("style") == "story"
+    if spoken and not said or said and spec.get("hook") and "hook" not in said:
         raise SystemExit(f"no spoken lines in {spoken}; run voice.py, or use --voice none")
     have = takes.load(folder)
     half = 60 / BPM.get(spec.get("music"), 94) / 2
     cuts, at = [], 0
+    spec["cuts"] = [dict(cut) for cut in spec["cuts"]]
+    if story:
+        tell(spec["cuts"], said)
     for i, cut in enumerate(spec["cuts"]):
-        wrong = set(cut) - KEYS
+        wrong = set(cut) - KEYS - TOLD
         if wrong:
             raise SystemExit(f"cut {i + 1}: unknown {sorted(wrong)}")
         cut = dict(cut)
@@ -96,14 +131,17 @@ def plan(path, folder, spoken=None):
             marks, crop = [dict(m, t=m["t"] + take["slate"]) for m in take["marks"]], take.get("crop") or "bar"
         speed = cut.get("speed", 1)
         # Every cut lands on a half beat of the song.
-        line = said.get(f"{i + 1:02}") if cut.get("say") or cut.get("read") else None
-        if i == 0 and not line:
-            line = said.get("hook")
-        cut["voice"] = line
-        # A cut waits for its line to be said.
-        need = max(cut["len"], line[1] + cut.get("say_at", 0) + 0.2 if line else 0)
-        beats = max(1, round(cut["len"] / half), math.ceil(need / half - 0.05))
-        end = round((at / FPS + beats * half) * FPS) if spec.get("music") else at + round(need * FPS)
+        if story:
+            end = at + round(cut["seconds"] * FPS)
+        else:
+            line = said.get(f"{i + 1:02}") if cut.get("say") or cut.get("read") else None
+            if i == 0 and not line:
+                line = said.get("hook")
+            cut["voice"] = line
+            # A cut waits for its line to be said.
+            need = max(cut["len"], line[1] + cut.get("say_at", 0) + 0.2 if line else 0)
+            beats = max(1, round(cut["len"] / half), math.ceil(need / half - 0.05))
+            end = round((at / FPS + beats * half) * FPS) if spec.get("music") else at + round(need * FPS)
         info = takes.probe(source)
         if crop == "bar":
             top = round(max(info["width"], info["height"]) * BAR if info["height"] > info["width"] else info["height"] * BAR * 16 / 9)
@@ -118,7 +156,7 @@ def plan(path, folder, spoken=None):
         at = end
     tail = spec.get("outro")
     spec["outro_voice"] = said.get("outro") if tail else None
-    if said:
+    if "hook" in said:
         spec["hook_len"] = max(spec.get("hook_len", 2.2), said["hook"][1] + 0.3)
     ends = max(tail.get("len", 2.4), spec["outro_voice"][1] + 0.7 if spec["outro_voice"] else 0) if tail else 0
     spec.update(cuts=cuts, body=at, total=at + round(ends * FPS))
@@ -213,6 +251,42 @@ def caption(frame, text, t, end, y, size, spoken=None):
     put(frame, art("words", text=text, size=size, only=shown, width=TEXT), MIDDLE, y, jump, gone(t, end))
 
 
+def phrases(text):
+    """A line cut into the two or three words an eye takes in at once: [(words, share of the line's time)]."""
+    out, now = [], []
+    for what, word, lit in draw.tokens(text):
+        if word == "|":
+            out, now = out + [now] if now else out, []
+            continue
+        long = sum(len(w) + 1 for _, w, _ in now) + len(word)
+        if now and (len(now) == 3 or long > 17):
+            out, now = out + [now], []
+        now.append((what, word, lit))
+        if what == "word" and word[-1] in ".,!?:":
+            out, now = out + [now], []
+    out += [now] if now else []
+    # A short word left alone joins its neighbor, unless a comma or stop holds them apart.
+    for i in range(len(out) - 1, 0, -1):
+        if len(out[i]) == 1 and len(out[i][0][1]) < 5 and out[i - 1][-1][1][-1] not in ".,!?:":
+            out[i - 1:i + 1] = [out[i - 1] + out[i]]
+    weights = [sum(len(w) + 1 for _, w, _ in p) + (4 if p[-1][1][-1] in ".,!?:" else 0) for p in out]
+    show = lambda what, word, lit: f"{{{word}}}" if what == "icon" else f"*{word}*" if lit else word
+    return [(" ".join(show(*w) for w in p), weight / sum(weights)) for p, weight in zip(out, weights)]
+
+
+def told(frame, cut, t):
+    """A story's caption: one phrase at a time in the same spot, in step with the voice, across the line's cuts."""
+    since = cut["line_at"] + t
+    at = 0
+    parts = phrases(cut["line"])
+    for i, (words, share) in enumerate(parts):
+        long = share * cut["line_len"]
+        if since < at + long or i == len(parts) - 1:
+            put(frame, art("words", text=words, size=112, width=TEXT), MIDDLE, STORY_Y, 0.82 + 0.18 * pop(since - at, 0.14))
+            return
+        at += long
+
+
 def overlays(frame, spec, cut, t):
     """Everything a cut carries. `t` is seconds into the cut."""
     end = cut["frames"] / FPS
@@ -247,7 +321,11 @@ def overlays(frame, spec, cut, t):
         put(frame, art("ribbon", **r), MIDDLE - 1100 * (1 - ease(t / 0.25)), 330, 1, gone(t, end), 2)
     if cut.get("title"):
         put(frame, draw.logo(640 if W > H else 800), MIDDLE, TITLE_Y, pop(t, 0.3) * (1 + 0.02 * t), gone(t, end))
-    if cut.get("say"):
+    if cut.get("plate"):
+        put(frame, art("words", text=cut["plate"], size=170, width=TEXT), MIDDLE, HOOK_Y + (190 if spec.get("headline") else 40), pop(t, 0.2), gone(t, end))
+    if cut.get("line"):
+        told(frame, cut, t)
+    elif cut.get("say"):
         since = t - cut.get("say_at", 0)
         if since >= 0 and W > H:
             block_caption(frame, cut["say"], cut.get("look", "smash"), since, end - cut.get("say_at", 0), cut.get("block", 15))
@@ -257,6 +335,10 @@ def overlays(frame, spec, cut, t):
 
 def body(frame, spec, cut, n):
     """What stays up across cuts."""
+    if spec.get("headline"):
+        # Says what is being watched, from the first frame to the card. The corner logo would sit under it.
+        put(frame, art("words", text=spec["headline"], size=HEADLINE, width=TEXT), MIDDLE, HOOK_Y - 60, 1)
+        return
     hook = spec.get("hook")
     t = n / FPS
     if hook and t < spec.get("hook_len", 2.2):
@@ -300,7 +382,7 @@ def reader(cut, first, frames):
 def moved(frame, cut, t):
     """Slow push, a kick on every hit, and the way the cut comes in."""
     length = cut["frames"] / FPS
-    zoom = 1 + cut.get("push", 0.05) * t / length
+    zoom = 1 + cut.get("push", 0.1 if "line" in cut else 0.05) * t / length
     dx = dy = 0
     for k in cut["kicks"]:
         since = t - k
@@ -330,6 +412,8 @@ def moved(frame, cut, t):
         shift = round(slide * W * 0.6)
         frame = small.copy()
         frame.paste(small.crop((0, 0, W - shift, H)), (shift, 0))
+    if t >= cut.get("grey", math.inf):
+        frame = frame.convert("L").convert("RGB")
     if way == "flash" and t < 0.12:
         frame = Image.blend(frame, Image.new("RGB", (W, H), (255, 246, 226)), 0.72 * (1 - t / 0.12))
     return frame
@@ -354,7 +438,9 @@ def outro(spec, n):
     light = draw.rays().rotate(t * 14, Image.BILINEAR).resize((2300, 2300), Image.BILINEAR)
     put(frame, light, MIDDLE, 600, 1, min(1, t * 4))
     put(frame, draw.logo(860), MIDDLE, 600 + 8 * math.sin(t * 5), pop(t, 0.3))
-    put(frame, art("words", text=tail.get("line", "coming soon on *Roblox*"), size=92, width=860), MIDDLE, 1010, pop(t - 0.22))
+    put(frame, art("words", text=tail.get("line", "coming soon on *Roblox*"), size=tail.get("size", 92), width=960), MIDDLE, 1190 if "size" in tail else 1010, pop(t - 0.1))
+    if tail.get("sub"):
+        put(frame, art("words", text=tail["sub"], size=88, width=960), MIDDLE, 1570, pop(t - 0.3))
     if tail.get("search"):
         typed = int(max(0, t - 0.5) / 0.055)
         put(frame, art("search", text=tail["search"], typed=min(typed, len(tail["search"]) + int(t * 3) % 2 * (typed > len(tail["search"])))), MIDDLE, 1190, pop(t - 0.34))
@@ -402,6 +488,35 @@ def part(job):
     if work.wait():
         raise RuntimeError(f"encoding {path} failed")
     return wrong
+
+
+STILL = 1.5   # seconds with nothing happening that a viewer will sit through
+MOVED = 0.015  # the share of the picture that has to change, four times a second, to count as something happening
+
+
+def idle(cut):
+    """The longest stretch of this cut, in seconds, where the recording shows nothing happening. Read from the
+    recording itself, so words, zooms and shakes drawn on top do not hide it."""
+    crop = "crop={2}:{3}:{0}:{1},".format(*cut["crop"]) if cut["crop"] else ""
+    raw = takes.run("ffmpeg", "-v", "error", "-ss", f"{cut['start']:.4f}", "-t", f"{cut['frames'] / FPS * cut['speed']:.4f}", "-i", cut["source"],
+                    "-vf", f"{crop}fps=4,scale=54:96", "-pix_fmt", "gray", "-f", "rawvideo", "-").stdout
+    small = np.frombuffer(raw, np.uint8).reshape(-1, 96, 54).astype(int)
+    longest = run = 0
+    for before, after in zip(small, small[1:]):
+        run = run + 1 if (np.abs(after - before) > 24).mean() < MOVED else 0
+        longest = max(longest, run)
+    return longest / 4 / cut["speed"]
+
+
+def dull(spec):
+    """Where a viewer would swipe away. Only warnings: a still reveal can be the point."""
+    out = []
+    for i, cut in enumerate(spec["cuts"], 1):
+        seconds = idle(cut)
+        # The first picture has no time to spare at all.
+        if seconds >= (0.5 if i == 1 else STILL):
+            out.append(f"cut {i} ({cut.get('shot') or cut.get('take') or cut.get('film')}): nothing happens for {seconds:.1f} s; start it later or shorten it")
+    return out
 
 
 # sound -----------------------------------------------------------------------------------------------
@@ -575,7 +690,8 @@ def texts(spec):
 def index(out):
     """clips/index.json, which the dashboard reads. Written last, so it never names a file that is not there."""
     videos = [json.loads(p.read_text(encoding="utf-8")) for p in out.glob("*/info.json")]
-    videos.sort(key=lambda v: v["made"], reverse=True)
+    # A clip made before the date was kept has none, and goes last.
+    videos.sort(key=lambda v: v.get("made", ""), reverse=True)
     fresh = out / "index.json.new"
     fresh.write_text(json.dumps({"videos": videos}, indent=1, ensure_ascii=False), encoding="utf-8")
     os.replace(fresh, out / "index.json")
@@ -675,6 +791,9 @@ def make(path, args):
     if W < H:  # the dashboard lists the videos for the apps
         index(out)
     print(f"{home}: {seconds:.1f} s, {len(spec['cuts'])} cuts, made in {time.time() - began:.0f} s", flush=True)
+    if spec.get("style") == "story":
+        for what in dull(spec):
+            print(f"  WARN {what}")
     for n, what in wrong:
         print(f"  CHECK {n / FPS:.2f} s: {what}")
     return 1 if wrong else 0

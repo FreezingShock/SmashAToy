@@ -19,9 +19,13 @@ Designing and generating breakable toys, and the random traits and sizes they ro
 
 - Two pieces one voxel apart still touch if they share a face anywhere: brims, ears and raised hands beside a head held up three heads at once. Keep a clear column between them.
 - Past Divine, colors decide the block count: a second tone in tilted or dithered patterns took toys over 900 blocks, flat bands did not.
-- Pale eyes or a dark body hide the face. Put ink eyes on a mid or light color, and nothing in front of them.
+- Pale eyes or a dark body hide the face (a black raven was a blob in Studio: use `dusk`, never `ink`). Put ink eyes on a mid or light color, and nothing in front of them.
 - Build a figure bigger than about 5,000 voxels with `cut` between body and head as you go: a tail, sleeve or muzzle that reaches across the seam brings `biggest drop` to 0% without changing how it looks.
 - Neon on a pale toy washes out: give eyes and glows a mid tone behind them, and a colored body.
+- Pale neon (`neonrose`, `neonlilac`, `neonmint`) turns white in Roblox though Blender shows its color (Pearl Clam, seen in Studio). Large areas: plain plastic. Small glows: `neonpink`, `neonviolet`, `neoncyan`.
+- A white glint in the corner of an eye disappears on a white or cream face: use `realms.dark_eyes`.
+- On a ball-shaped head the eyes break up over the steps. Use a rounded box (`rbox`) for the face side.
+- `separate piece(s)` on a plinth edge: the raised ground stops at x 3 to 26, z 3 to 22 with round corners, so keep props inside.
 
 ## Keepers
 
@@ -48,11 +52,12 @@ Toys a player buys once for coins and keeps. One stands on the pad while no won 
 | `art/source/toys.py` | Builds every toy; the first batch |
 | `art/source/toys_common_epic.py` | 32 Common to Epic toys |
 | `art/source/toys_high.py` | Legendary to Divine toys |
+| `art/source/toys_astral.py`, `art/source/toys_primal.py`, `art/source/toys_abyssal.py` | The eight toys of each of those three |
+| `art/source/realms.py` | Scenery those share: star floors, lava, ferns, kelp, coral; eyes for pale faces |
 | `art/source/toys_eternal.py` | The eight Eternal toys: brass clockwork |
 | `art/source/toys_paradox.py` | The eight Paradox toys |
 | `art/source/toys_infinite.py` | The eight Infinite toys |
 | `art/source/forever.py` | Shapes those share: color ropes, hearts, blossoms, single eyes, cuts |
-| `art/source/toys_beyond.py` | The first toys past Divine, being redrawn by rarity |
 | `art/source/toys_cosmic.py`, `art/source/toys_singularity.py` | The end-game pets of those two |
 | `art/source/fine.py` | Drawing helpers for toys past Divine |
 | `art/source/toys_high2.py` | 13 more of them |

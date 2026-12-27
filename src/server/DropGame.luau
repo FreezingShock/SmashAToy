@@ -18,6 +18,7 @@ local Server = script.Parent
 local CannonGame = require(Server.CannonGame)
 local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
+local Spectate = require(Server.Spectate)
 local WorkerChute = require(Server.WorkerChute)
 local World = require(Server.World)
 
@@ -50,6 +51,7 @@ local function sendCups(session: any)
 		room = session.plot.model.Name,
 		origin = session.plot.drop:GetAttribute("Origin"),
 	})
+	Spectate.stock(session, "drop", board.cups, board.tier, board.lit)
 end
 
 -- a board for the machine's level: a golden one when its wins towards one are there
@@ -103,6 +105,7 @@ function DropGame.play(session: any)
 	session.game, session.dirty = round, true
 	host.send(session.player, "dropAim", { start = now, deadline = round.deadline, tier = session.board.tier, stage = data.dropStage,
 		cups = session.board.cups, lit = session.board.lit, dice = Rules.diceSet(data) })
+	Spectate.begin(session, "drop", { start = now, tier = session.board.tier, toys = Spectate.plains(session.board.cups), lit = session.board.lit, item = "capsule" })
 	-- the client lets go by itself when time is up; this catches one that never does
 	task.delay(aim + Config.Claw.Latency, function()
 		if host.alive(session) and session.game == round and round.phase == "chute" then
@@ -132,7 +135,7 @@ local function outcome(session: any, rolled: any, column: number, given: any): a
 	local dice = Drift.value(Economy, rolled.cards, nil, cup.was or cup.rarity)
 	return {
 		dice = dice, -- what they alone multiply its worth by
-		cup = cup, touched = touched,
+		cup = cup, touched = touched, path = path,
 		second = if Drift.twin(rolled.cards) then rolled.cups[Drop.beside(at)] else nil,
 		won = { toy = host.toys[cup.id], trait = cup.trait, size = cup.size, tier = cup.rarity or 1, gradeMult = 1,
 			gold = Drop.gold(Economy, touched) * dice,
@@ -155,6 +158,7 @@ function DropGame.stop(session: any, time: number)
 	local hits = Drift.hits(Config.Claw, cards, now)
 	-- `cups` is the board once every die has hit; the screen gets there card by card
 	host.send(session.player, "dropRolls", { column = round.column, rolls = round.rolled.rolls, hits = hits, cups = round.rolled.cups })
+	Spectate.add(session, { fall = { column = round.column, rolls = round.rolled.rolls, hits = hits, toys = Spectate.plains(round.rolled.cups), lean = round.rolled.lean } })
 	task.delay(hits[#hits] - now + Drift.show(Config.Claw, cards[#cards]) + K.Longest, function()
 		if host.alive(session) and session.game == round then
 			DropGame.land(session, nil) -- the screen never answered: the fall as it was, without nudges
@@ -173,6 +177,7 @@ function DropGame.land(session: any, given: any)
 	local cup, won = out.cup, out.won
 	data.drops += 1
 	session.game = nil
+	Spectate.add(session, { land = { path = out.path, second = out.second ~= nil, at = Workspace:GetServerTimeNow() } })
 	countDry(session, cup.was or cup.rarity or 1)
 	ClawGame.award(session, won, { machine = "drop", pegs = out.touched, dice = out.dice, star = cup.star, golden = board.golden })
 	ClawGame.shout(session, rolled.set, rolled.cards, won.toy, won.trait)

@@ -1,0 +1,28 @@
+{
+ "id": "candy-hydra",
+ "title": "Three heads, all candy",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "three heads, | all *candy*"
+ },
+ "captions": {
+  "tiktok": "Cut off one head and two grow back... unless you brought a saw 🍬🐉 Pink or purple first? Game: Smash a Toy on Roblox #roblox #robloxgames #hydra #candy #smashatoy",
+  "instagram": "A monster made of sweets, and one head keeps laughing at me 🍭\n\nWhich goes first: pink or purple?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #monster #candy #oddlysatisfying",
+  "youtube": {
+   "title": "Nobody Told This Candy Monster About My Saw (Roblox)",
+   "description": "In the story, two heads grow back. In my arcade it's just pieces. Which one would you pick?\nPlay Smash a Toy free on Roblox.\n#roblox #monster #satisfying"
+  }
+ },
+ "cuts": [
+  {"shot": "W2", "from": 0.1, "len": 2.2, "say": "this monster has *three* heads, and they're all candy.", "plate": "*3* heads"},
+  {"shot": "W2", "from": 1.2, "len": 1.1, "zoom": 1.7, "y": 0.25, "x": 0.62, "say": "the pink one keeps *laughing* at me, dear."},
+  {"shot": "S3", "from": 0.05, "len": 0.5, "speed": 0.5, "zoom": 1.2, "y": 0.4, "say": "cut off one head, and two grow *back.* that's the story."},
+  {"shot": "W2", "from": 0.6, "len": 1.5, "zoom": 1.4, "y": 0.3, "more": true},
+  {"shot": "S3", "from": "hit-0.2", "len": 2.0, "say": "but nobody told the story about my *saw.*"},
+  {"shot": "S3", "from": "hit9+0.8", "len": 2.0, "say": "no heads grew back. just *pieces.*"},
+  {"shot": "S3", "from": 5.0, "len": 1.6, "say": "so which head goes first: the *pink* one, or the *purple* one?"},
+  {"shot": "W2", "from": 0.3, "len": 1.6, "zoom": 1.5, "y": 0.28, "hold": 0.5, "more": true}
+ ]
+}

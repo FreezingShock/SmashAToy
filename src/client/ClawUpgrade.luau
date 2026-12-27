@@ -29,6 +29,7 @@ local Panorama = require(script.Parent.Panorama)
 local Pace = require(script.Parent.Pace)
 local Particles = require(script.Parent.Particles)
 local Prompts = require(script.Parent.Prompts)
+local Spectate = require(script.Parent.Spectate)
 
 local ClawUpgrade = {}
 
@@ -239,7 +240,9 @@ function ClawUpgrade.start(data: any)
 		ended = function()
 			shows[machine] = nil
 			listener:Disconnect()
-			if mine then
+			if not mine then
+				Spectate.morphing(data.room, data.machine or "claw", false)
+			else
 				owner.showToys(true)
 				if data.newRarity then
 					-- the screen is busy until the camera is back: then it is the camera that shows it
@@ -254,7 +257,9 @@ function ClawUpgrade.start(data: any)
 		end,
 	})
 	shows[machine] = entry
-	if mine then
+	if not mine then
+		Spectate.morphing(data.room, data.machine or "claw", true)
+	else
 		owner.showToys(false)
 		if data.newRarity and not Panorama.active() and not watch then
 			beginWatch(entry, machine)

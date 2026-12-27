@@ -32,7 +32,7 @@ local BEAMS = { Color3.fromRGB(58, 62, 92), Color3.fromRGB(255, 196, 61), Color3
 type Claw = LineClaw.Claw
 -- a toy on its way up a chute. `homes`: where each of its parts belongs, to put itself together from
 type Trip = { chute: Chute.Chute, start: number, speed: number, flown: boolean, waiting: boolean, pod: ChutePod.Pod?,
-	homes: { [BasePart]: { rel: CFrame, size: Vector3 } }, heard: number }
+	homes: { [BasePart]: { rel: CFrame, size: Vector3 } }, heard: number, own: boolean, room: string }
 -- `spot`: where on the line it is now; it goes `from` -> `to`, starting at `start`. `riding`: down the
 -- rail from a station, at the rail's own speed
 type Glide = { offset: CFrame, claw: Claw, tall: number, spot: number, from: number, to: number, start: number, still: boolean, held: boolean,
@@ -40,7 +40,8 @@ type Glide = { offset: CFrame, claw: Claw, tall: number, spot: number, from: num
 -- where each part really stands and its size (the server's), and where this screen last put it
 type Home = { rel: CFrame, size: Vector3, shown: CFrame, shownSize: Vector3 }
 -- `mode`: "held" hidden until whoever shows the win lets go, "lowered" by a claw of its own, else dropped
-type Flight = { parts: { [BasePart]: Home }, dropped: boolean, landed: boolean, start: number, mode: string?, claw: Claw?, tall: number }
+type Flight = { parts: { [BasePart]: Home }, dropped: boolean, landed: boolean, start: number, mode: string?, claw: Claw?, tall: number,
+	room: string? } -- whose machine another player's "held" toy waits for
 type Arm = { claw: Claw, beams: { Part }, start: number, tall: number, still: boolean, frame: CFrame? }
 
 local glides: { [Instance]: Glide } = {}
@@ -51,6 +52,7 @@ local pods: { [Instance]: { pod: ChutePod.Pod, start: number, speed: number, tal
 -- the trip this player is watching: what the camera follows (client/Delivery)
 local watched: { model: Instance, start: number, speed: number, chute: Chute.Chute }? = nil
 local holding, gripped = false, false
+local waiting: { [string]: boolean } = {} -- the other Arcades whose owner still shows what they won (client/Spectate)
 local folder: Folder
 
 local pace = 1 -- how fast the trip being let go is played
@@ -66,10 +68,20 @@ function BeltQueue.hold(on: boolean, how: string?, speed: number?)
 	end
 	local now = Workspace:GetServerTimeNow()
 	for _, state in flights do
-		if state.mode == "held" and not on then
+		if state.mode == "held" and not state.room and not on then
 			state.mode = if gripped then "lowered" else nil
 			state.start = if gripped then now else now - K.Carry
 			gripped = false
+		end
+	end
+end
+
+-- the same for another player's Arcade: what they just won is not on their pad before they have shown it
+function BeltQueue.holdRoom(room: string, on: boolean)
+	waiting[room] = on or nil
+	for _, state in flights do
+		if state.mode == "held" and state.room == room and not on then
+			state.mode, state.room, state.start = nil, nil, Workspace:GetServerTimeNow() - K.Carry
 		end
 	end
 end
@@ -79,12 +91,12 @@ end
 -- it, and the chute it comes up
 function BeltQueue.held(): (string?, number, number, Chute.Chute?)
 	for model, state in flights do
-		if state.mode == "held" then
+		if state.mode == "held" and not state.room then
 			return "pad", state.tall, 1 / (model:GetAttribute("Small") or 0.3), nil
 		end
 	end
 	for _, state in glides do
-		if state.trip and state.trip.waiting then
+		if state.trip and state.trip.waiting and state.trip.own then
 			return "line", state.tall, 1, state.trip.chute
 		end
 	end
@@ -149,21 +161,22 @@ local function newTrip(model: Model, conveyor: Instance, own: boolean, enters: n
 		end
 	end
 	-- a toy from anywhere but a machine only appears at the station
-	return { chute = chute, start = enters - (if flown then 0 else Chute.Out), speed = 1, flown = flown, waiting = false, homes = homes, heard = 0 }
+	return { chute = chute, start = enters - (if flown then 0 else Chute.Out), speed = 1, flown = flown, waiting = false, homes = homes, heard = 0, own = own,
+		room = (conveyor.Parent :: Instance).Name }
 end
 
 -- one frame of a trip up a chute; false once the toy has its claw
 local function travel(model: Model, conveyor: Instance, frame: CFrame, own: boolean, state: Glide, now: number): boolean
 	local trip = state.trip :: Trip
-	if own and holding and trip.flown then
+	if trip.flown and (if own then holding else waiting[trip.room]) then
 		trip.waiting = true
 		model:PivotTo(frame * CFrame.new(0, -60, 0) * state.offset) -- unseen under the floor
 		show(state.claw, false)
 		return true
 	end
 	if trip.waiting then -- let go
-		trip.waiting, trip.speed = false, pace
-		trip.start = now - (if trip.flown then 0 else Chute.Out / pace)
+		trip.waiting, trip.speed = false, if own then pace else 1
+		trip.start = now - (if trip.flown then 0 else Chute.Out / trip.speed)
 	end
 	local t = (now - trip.start) * trip.speed
 	if own and trip.flown and not watched then
@@ -374,8 +387,10 @@ local function arrive(plot: Instance, model: Instance, now: number)
 		state = { parts = {}, dropped = t > K.Carry, landed = t > QueueLine.Landing, start = start, mode = nil, claw = nil,
 			tall = model:GetAttribute("Tall") or K.ToySize }
 		flights[model] = state
-		if holding and mine(plot) and not model:GetAttribute("Carried") then
+		local own = mine(plot)
+		if (if own then holding else waiting[plot.Name]) and not model:GetAttribute("Carried") then
 			state.mode, state.dropped, state.landed = "held", false, false
+			state.room = if own then nil else plot.Name
 		end
 		local conveyor = plot:FindFirstChild("Conveyor")
 		local arm = conveyor and arms[conveyor]

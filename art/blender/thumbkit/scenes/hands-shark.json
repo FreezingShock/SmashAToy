@@ -1,0 +1,118 @@
+{
+ "about": "No words: your own hands and the hammer over an Anchorhead Shark, just before it lands.",
+ "back": {
+  "kind": "rays",
+  "inner": [
+   255,
+   240,
+   110
+  ],
+  "outer": [
+   255,
+   150,
+   0
+  ],
+  "ray": [
+   255,
+   214,
+   50
+  ],
+  "center": [
+   0.4,
+   0.45
+  ],
+  "blur": 0.0015,
+  "edge": 0.25
+ },
+ "camera": {
+  "target": [
+   0,
+   0,
+   13.4
+  ],
+  "dist": 56,
+  "lens": 40,
+  "el": 15
+ },
+ "layers": {
+  "toy": [
+   {
+    "kind": "toy",
+    "name": "anchorhead_shark",
+    "base": 4,
+    "at": [
+     -10.6,
+     8,
+     -6.2
+    ],
+    "size": 1.02,
+    "turn": 16
+   }
+  ],
+  "player": [
+   {
+    "kind": "hammer",
+    "at": [
+     3.6,
+     -3,
+     21.6
+    ],
+    "way": [
+     -0.72,
+     0.4,
+     0.56
+    ],
+    "size": 2.45,
+    "strike": [
+     -0.6,
+     0.1,
+     -0.8
+    ],
+    "game_hammer": 0
+   },
+   {
+    "kind": "hands",
+    "size": 3.6,
+    "arms": [
+     [
+      [
+       11.39,
+       -7.33,
+       15.54
+      ],
+      [
+       7.39,
+       -16.33,
+       3.54
+      ]
+     ],
+     [
+      [
+       14.57,
+       -9.1,
+       13.06
+      ],
+      [
+       21.57,
+       -17.1,
+       4.06
+      ]
+     ]
+    ],
+    "skin": [
+     222,
+     168,
+     128
+    ],
+    "sleeve": [
+     24,
+     25,
+     32
+    ]
+   }
+  ]
+ },
+ "light": "punchy",
+ "lights": 0.5,
+ "ambient": 0.85
+}

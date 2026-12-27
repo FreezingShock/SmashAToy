@@ -18,5 +18,6 @@ return {
 	name = family("FredokaOne"), -- toy, tool and character names, plates, signs in the world
 	hint = asset("12187371840"), -- Silkscreen: small hints. Never for values: its 4 looks like a 9
 	body = family("Nunito", Enum.FontWeight.Bold), -- full sentences
+	chat = family("BuilderSans", Enum.FontWeight.SemiBold), -- what players write: Roblox's own interface font
 	talk = asset("12187366657", Enum.FontWeight.SemiBold), -- Lora: what a character says
 }

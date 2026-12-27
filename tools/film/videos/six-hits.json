@@ -1,0 +1,28 @@
+{
+ "id": "six-hits",
+ "title": "Six hits for a duck",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "six hits | for a *duck*"
+ },
+ "captions": {
+  "tiktok": "6 hits, then 2, then 1. At what point is it cheating? 🔨 Game: Smash a Toy on Roblox #roblox #robloxgames #upgrades #satisfying #smashatoy",
+  "instagram": "A duck took me six hits. A dinosaur took me one 🦆🦖\n\nBetter tools, or cheating?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #levelup #oddlysatisfying #gamedev",
+  "youtube": {
+   "title": "It Took Me 6 Hits to Break a Duck. Then I Upgraded (Roblox)",
+   "description": "Hammer, bat, saw, black hole. Is that getting better, or is it cheating?\nPlay Smash a Toy free on Roblox.\n#roblox #upgrade #satisfying"
+  }
+ },
+ "cuts": [
+  {"take": "S1_1223-003239_S1-1", "from": "start+0.6", "len": 1.5, "plate": "*6* hits", "say": "it took me *six* hits to break a duck, dear."},
+  {"take": "S1_1223-003239_S1-1", "from": "start+3.0", "len": 1.4, "plate": "*6* hits", "more": true},
+  {"take": "S10_1223-173813_S10-1", "from": "start+0.4", "len": 2.0, "plate": "*2* hits", "say": "so i bought a *bat.* two hits. bye, ape."},
+  {"take": "S3_1223-005215_S3-1", "from": "start+0.6", "len": 2.0, "say": "the saw i can't *count.* it just keeps going."},
+  {"take": "S5_1223-005914_S5-1", "from": "start+1.2", "len": 2.2, "plate": "*1* hit", "say": "the black hole? *one.* and that was a whole dinosaur."},
+  {"take": "S6_1223-005914_S6-1", "from": "start+3.2", "len": 2.0, "plate": "*1* hit", "say": "the nuke is also one. it's just *louder.*"},
+  {"take": "P1_1223-005215_P1-1", "from": "start+1.2", "len": 1.0, "zoom": 1.7, "x": 0.62, "y": 0.52, "say": "the duck wants to know: is that getting *better,* or is that *cheating?*"},
+  {"take": "P1_1223-005215_P1-1", "from": "start+2.4", "len": 1.6, "zoom": 2.1, "x": 0.62, "y": 0.5, "hold": 0.4, "more": true}
+ ]
+}

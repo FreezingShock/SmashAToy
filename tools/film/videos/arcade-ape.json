@@ -1,0 +1,27 @@
+{
+ "id": "arcade-ape",
+ "title": "The ape with his own arcade",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "get your *own* | arcade"
+ },
+ "captions": {
+  "tiktok": "He came to my arcade and brought his own arcade 🦍🕹️ Guest or competition? Game: Smash a Toy on Roblox #roblox #robloxgames #gorilla #arcade #smashatoy",
+  "instagram": "Black and white, very serious, carrying an arcade machine. Into MY arcade 🕹️\n\nWelcome him, or show him the door?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #arcadegames #retrogaming #indiegame",
+  "youtube": {
+   "title": "This Ape Brought His Own Arcade to My Arcade (Roblox)",
+   "description": "He came out all black and white, and I had a bat. Was he a guest?\nPlay Smash a Toy free on Roblox.\n#roblox #arcade #retro"
+  }
+ },
+ "cuts": [
+  {"shot": "C3", "from": "shown+0.2", "len": 2.2, "push": 0, "say": "i won an ape who brought his own *arcade.*"},
+  {"shot": "C3", "from": "phase=carry+0.4", "len": 2.0, "say": "an arcade machine. into *my* arcade, dear. rude."},
+  {"shot": "C3", "from": "shown-1.2", "len": 1.6, "push": 0, "say": "he came out all *black and white.* about one toy in a hundred and ninety does."},
+  {"shot": "C3", "from": "shown+0.7", "len": 1.8, "push": 0, "more": true, "plate": "1 in *190*"},
+  {"shot": "C3", "from": "shown+1.0", "len": 1.4, "push": 0, "zoom": 1.6, "y": 0.5, "x": 0.4, "say": "maybe he's sad. maybe he's just *losing.*"},
+  {"shot": "S10", "from": "hit-0.4", "len": 1.8, "say": "i turned him off with a *bat.*"},
+  {"shot": "C3", "from": "shown+0.4", "len": 2.0, "push": 0, "zoom": 1.2, "y": 0.5, "hold": 0.5, "say": "so is he a *guest,* or is he *competition?*"}
+ ]
+}

@@ -16,6 +16,7 @@ end
 
 math.randomseed(11)
 local server, client, shared = Mock.loadProject(root)
+Mock.workspace:SetAttribute("DayHour", 12) -- always noon, so the light a reveal gives back is the light it took
 local function load(name)
 	return Mock.require(shared:FindFirstChild(name))
 end
@@ -338,8 +339,8 @@ end)
 claw:start()
 Mock.step(1)
 do
-	local text = claw:texts()
-	check(string.find(text, "GRAB!", 1, true) and not string.find(text, "BACK", 1, true) and not string.find(text, "Where this grab", 1, true),
+	local text = claw:texts() -- all labels, the chat's WELCOME BACK! card too: BACK has to be a whole one
+	check(string.find(text, "GRAB!", 1, true) and not string.find(` | {text} | `, " | BACK | ", 1, true) and not string.find(text, "Where this grab", 1, true),
 		"and shows only GRAB!: no odds and no way back")
 	check(player:FindFirstChild("PlayerGui"):FindFirstChild("TapHand", true), "with a hand tapping it")
 end
