@@ -19,7 +19,7 @@ Designing and generating breakable toys, and the random traits and sizes they ro
 
 - Two pieces one voxel apart still touch if they share a face anywhere: brims, ears and raised hands beside a head held up three heads at once. Keep a clear column between them.
 - Past Divine, colors decide the block count: a second tone in tilted or dithered patterns took toys over 900 blocks, flat bands did not.
-- Pale eyes or a dark body hide the face. Put ink eyes on a mid or light color, and nothing in front of them.
+- Pale eyes or a dark body hide the face (a black raven was a blob in Studio: use `dusk`, never `ink`). Put ink eyes on a mid or light color, and nothing in front of them.
 - Build a figure bigger than about 5,000 voxels with `cut` between body and head as you go: a tail, sleeve or muzzle that reaches across the seam brings `biggest drop` to 0% without changing how it looks.
 - Neon on a pale toy washes out: give eyes and glows a mid tone behind them, and a colored body.
 - Pale neon (`neonrose`, `neonlilac`, `neonmint`) turns white in Roblox though Blender shows its color (Pearl Clam, seen in Studio). Large areas: plain plastic. Small glows: `neonpink`, `neonviolet`, `neoncyan`.
