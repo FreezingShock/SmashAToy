@@ -10,7 +10,6 @@ local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local DiceKinds = require(Shared.DiceKinds)
 local Drift = require(Shared.Drift)
-local Landing = require(Shared.Landing)
 local Drop = require(Shared.Drop)
 local Pool = require(Shared.Pool)
 local Prestige = require(Shared.Prestige)
@@ -35,10 +34,9 @@ export type Round = {
 	ticket: boolean, -- a claw ticket paid for this go
 	lucky: boolean?, -- a ticket paid and was not used up
 	paid: boolean?, -- false while the player is still picking
-	x: number, -- the picked toy, where the cards start
-	z: number,
 	cards: { Drift.Card },
-	pick: number?, -- a first play's toy: the one won, whatever the dice roll
+	pick: number?, -- the toy the light stopped on
+	called: number?, -- the one the player called
 	dice: Drift.Set?, -- when they were rolled
 	into: any, -- what the rare rolls make of the won toy (Drift.become), nil without any
 	hits: { number }, -- when each card reaches the claw
@@ -62,6 +60,7 @@ export type Host = {
 local ClawGame = {}
 
 local host: Host
+local SLOW = 2 -- seconds more than the dice take: the player's own screen says when it is done
 local pools: { { string } } = {}
 
 function ClawGame.init(given: Host)
@@ -92,14 +91,6 @@ local function firstOf(data: any, pool: any, toy: any): string?
 		end
 	end
 	return "rarity"
-end
-
-local function shapesOf(pit: { Claw.Prize }): { Claw.Shape }
-	local out = {}
-	for i, prize in pit do
-		out[i] = Claw.shape(K, host.toys[prize.id], prize.size)
-	end
-	return out
 end
 
 local function sendPit(session: any)
@@ -149,7 +140,6 @@ end
 -- puts the one not won yet in, and the rare ones on the hard spots
 local function dress(session: any, pit: { Claw.Prize }, tier: number, luck: Traits.Luck)
 	Pool.offer(K, pit, pools, session.data.won, tier, math.random, luck)
-	Claw.arrange(K, pit, tier, math.random)
 end
 
 local function newPit(session: any, tier: number, stage: number, golden: boolean): { Claw.Prize }
@@ -339,8 +329,6 @@ function ClawGame.play(session: any, tier: any)
 		fee = fee,
 		ticket = ticket,
 		paid = false, -- nothing is taken until a toy is grabbed, with its odds on screen
-		x = 0,
-		z = 0,
 		cards = {},
 		hits = {},
 	}
@@ -367,7 +355,7 @@ function ClawGame.play(session: any, tier: any)
 				if round.fee > 0 or round.ticket then
 					ClawGame.back(session)
 				else
-					ClawGame.drop(session, { toy = Claw.favorite(session.pit), time = round.deadline })
+					ClawGame.drop(session, { toy = Claw.favorite(Economy, session.pit, if round.free then 1 else session.data.tier), time = round.deadline })
 				end
 				return
 			end
@@ -436,13 +424,13 @@ end
 -- the player's dice, thrown at "drop" or "cannon" with so many toys on show
 function ClawGame.throw(session: any, machine: string, toys: number): (Drift.Set, { Drift.Card })
 	local set: Drift.Set = Rules.diceSet(session.data)
-	return set, Drift.roll(K, Economy, toys, math.random, set, nil, machine)
+	return set, Drift.roll(K, Economy, toys, math.random, set, machine)
 end
 
 -- What rare rolls make of the toys of such a machine, and the true chance of each once the dice have changed
 -- it. `share` is how likely the place of a toy has that trait, or none.
 function ClawGame.turn(set: Drift.Set, cards: { Drift.Card }, toys: { any }, share: (toy: any, trait: string?) -> number): { any }
-	local often = Landing.specials(Economy, set).trait
+	local often = Drift.specials(Economy, set).trait
 	local turned = if Drift.turnsAt(cards) then Drift.turn(cards, toys, anyOf) else toys
 	for i, toy in turned do
 		local was = toys[i]
@@ -471,7 +459,7 @@ local function settled(session: any, round: Round, spot: Claw.Prize, prize: Claw
 		chance = reshaped(round.dice :: Drift.Set, round.cards, into, chance or 1)
 	elseif trait and trait ~= spot.trait then
 		-- the stars' "trait for all": as likely as that special, then its trait
-		chance = withTrait(spot, trait, Landing.specials(Economy, round.dice :: Drift.Set).trait)
+		chance = withTrait(spot, trait, Drift.specials(Economy, round.dice :: Drift.Set).trait)
 	end
 	local wish = Prestige.perk(data, "wish")
 	if wish > 0 and data.wins % wish == 0 and not trait then
@@ -542,9 +530,8 @@ function ClawGame.auto(session: any, luck: number): any
 		end
 	end
 	local set: Drift.Set = Rules.diceSet(data)
-	local cards = Drift.roll(K, Economy, #pit, math.random, set, pit[index])
-	local state = Drift.play(K, Economy, cards, #cards, pit[index].x, pit[index].z, pit)
-	index = Claw.settle(K, state.toys, shapesOf(state.toys), state.x, state.z)
+	local cards = Drift.roll(K, Economy, #pit, math.random, set)
+	local state = Drift.play(cards, #cards, pit)
 	data.wins += 1
 	data.grabs += 1
 	local won = settled(session, { cards = cards, dice = set, into = intoOf(cards, state.toys[index]) } :: any, pit[index], state.toys[index])
@@ -585,32 +572,19 @@ function ClawGame.gift(session: any, id: string, trait: string?): any
 		gradeMult = 1, gold = 1, bonus = machinePay(session) })
 end
 
--- where the claw ends once the cards are through, and on which toy
-local function ending(session: any, round: Round): (Drift.State, number, number, boolean)
-	local state = Drift.play(K, Economy, round.cards, #round.cards, round.x, round.z, session.pit)
-	if round.pick then
-		return state, round.pick, 0, false -- not a taller neighbor under the same spot
-	end
-	local index, distance, slid = Claw.settle(K, state.toys, shapesOf(state.toys), state.x, state.z)
-	return state, index, distance, slid
+-- the called toy pays the top grade, any other the plain one
+local function aimOf(session: any, round: Round, index: number): string
+	return if index == round.called then "Perfect" elseif Prestige.perk(session.data, "forgive") > 0 then "Good" else "Miss"
 end
 
--- The cards are done (or skipped): the claw goes down where they left it, onto the nearest toy. The toy is
--- won right here; the client plays the grab, the lift and the reveal.
+-- The cards are done (or skipped): the toy the light chose is won right here, and the client plays the rest.
 local function land(session: any, round: Round)
-	local state, index, distance, slid = ending(session, round)
-	local x, z, toys = state.x, state.z, state.toys
-	if slid then
-		x, z = toys[index].x, toys[index].z
-	end
-	local aim = Claw.aim(Economy, distance, session.data.tier, session.data.clawStage)
-	if aim == "Miss" and Prestige.perk(session.data, "forgive") > 0 then
-		aim = "Good"
-	end
-	local second = if state.twin then Drift.beside(toys, index) else nil
-	host.send(session.player, "grab", { index = index, x = x, z = z, aim = aim, second = second, into = round.into })
-	Spectate.add(session, { grab = { index = index, x = x, z = z, aim = aim, second = second, into = round.into, at = Workspace:GetServerTimeNow() } })
-	finish(session, round, index, toys[index], aim, second, toys)
+	local index, state = round.pick :: number, Drift.play(round.cards, #round.cards, session.pit)
+	local aim = aimOf(session, round, index)
+	local second = if state.twin then Drift.beside(state.toys, index) else nil
+	host.send(session.player, "grab", { index = index, aim = aim, second = second, into = round.into })
+	Spectate.add(session, { grab = { index = index, second = second, at = Workspace:GetServerTimeNow() } })
+	finish(session, round, index, state.toys[index], aim, second, state.toys)
 end
 
 -- takes the play's price, now that its odds have been on screen. False if it can no longer be paid.
@@ -646,7 +620,9 @@ function ClawGame.drop(session: any, payload: any)
 	if not round or round.phase ~= "aim" or type(payload) ~= "table" then
 		return
 	end
-	local toy, at = payload.toy, payload.time
+	local toy, now = payload.toy, Workspace:GetServerTimeNow()
+	-- the dice are timed from the press on the player's own screen, as far as that can be true
+	local at = if type(payload.time) == "number" and payload.time == payload.time then math.clamp(payload.time, now - K.Latency, now) else now
 	local prize = type(toy) == "number" and session.pit[toy]
 	if not prize then
 		return
@@ -655,26 +631,29 @@ function ClawGame.drop(session: any, payload: any)
 		ClawGame.back(session)
 		return
 	end
-	local x, z = prize.x, prize.z
 	round.phase = "drift"
-	round.x, round.z = x, z
 	local set: Drift.Set = Rules.diceSet(session.data)
 	round.dice = set
-	round.cards = Drift.roll(K, Economy, #session.pit, math.random, set, prize)
-	-- the first time ever, the lit toy is the one won (Nate)
+	round.cards = Drift.roll(K, Economy, #session.pit, math.random, set)
+	round.called, round.pick = toy, toy
 	if session.data.grabs == 0 then
-		round.cards, round.pick = Drift.steady(round.cards), toy
+		round.cards = Drift.steady(round.cards) -- the first time ever, the lit toy is the one won (Nate)
+	else
+		round.pick = Claw.lit(Claw.call(K, Economy, session.pit, if round.free then 1 else session.data.tier, toy, Drift.luck(Economy, set)), math.random())
 	end
+	local lit = round.pick :: number
+	local path = Claw.wander(K, toy, lit, K.Chase.Hops, math.random)
 	if Drift.top(round.cards) > 0 then
 		-- settled now, so that the show can say what the toy turns into
-		local state, index = ending(session, round)
-		round.into = intoOf(round.cards, state.toys[index])
+		round.into = intoOf(round.cards, Drift.play(round.cards, #round.cards, session.pit).toys[lit])
 	end
-	round.hits = Drift.hits(K, round.cards, at + Claw.travel(K, x, z))
-	host.send(session.player, "drift", { toy = toy, x = x, z = z, cards = round.cards, hits = round.hits })
-	Spectate.add(session, { drift = { toy = toy, x = x, z = z, cards = round.cards, hits = round.hits } })
+	round.hits = Drift.hits(K, round.cards, at + Claw.before(K), K.Chase.Rush)
+	host.send(session.player, "drift", { toy = toy, cards = round.cards, hits = round.hits, lit = lit, path = path, into = round.into,
+		-- what the grade and the player's own perk do to the price that climbs on screen
+		grade = select(2, Rules.grade(Economy, { aimOf(session, round, lit) })), gold = Prestige.perk(session.data, "gold") })
+	Spectate.add(session, { drift = { toy = toy, at = at, cards = round.cards, hits = round.hits, lit = lit, path = path, into = round.into } })
 	-- the client says when it is done; this catches one that never does
-	task.delay(round.hits[#round.hits] + Drift.show(K, round.cards[#round.cards]) + K.Drift.Settle + K.Latency - Workspace:GetServerTimeNow(), function()
+	task.delay(round.hits[#round.hits] + Drift.show(K, round.cards[#round.cards]) + K.Drift.Settle + SLOW - Workspace:GetServerTimeNow(), function()
 		if host.alive(session) and session.game == round and round.phase == "drift" then
 			land(session, round)
 		end

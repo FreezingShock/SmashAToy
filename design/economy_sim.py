@@ -95,7 +95,7 @@ def hardness():
 HARD=hardness()
 PIT=13       # toys in the machine, each with its own roll
 FRESH=2      # plain toys swapped for new ones after a win, besides the one won
-AIM=.75      # how often the player goes for the best toy in the machine instead of any
+PLAYERS=[('casual',.8),('average',.92),('sharp',1)] # how often each goes for the toy that pays the most: the claw lights it from the start
 VARIANTS='--plain' not in sys.argv
 def roll(r):
   v=h=1
@@ -109,9 +109,9 @@ def roll(r):
     if x<0: v*=a; h*=b; break
   return v,h
 def stock(r): return [roll(r) for _ in range(PIT)]
-def prize(r,pit,kept=True): # kept: the arrows left the claw over the toy it was aimed at
+def prize(r,pit,kept=True): # for judging prices: roughly what a pick and the light around it bring
   if not VARIANTS: return 1,1
-  i=max(range(PIT),key=lambda i:(pit[i][0],-pit[i][1])) if kept and r.random()<AIM else r.randrange(PIT)
+  i=max(range(PIT),key=lambda i:(pit[i][0],-pit[i][1])) if r.random()<.5 else r.randrange(PIT)
   won=pit[i]; pit[i]=roll(r)
   for _ in range(FRESH):
     plain=[j for j in range(PIT) if j!=i and pit[j]==(1,1)]
@@ -142,28 +142,27 @@ WALK=dict(claw=6,pad=4,parts=4)
 HUMAN=1.25 # assumption: reading, missed pickups. Correct it once real timings are recorded
 SWING=.55
 CAPACITY,SELL,PULL,CORE=(values(k) for k in ('capacity','sellMultiplier','pull','coreValue'))
-WIDE=one('wide'); reach=lambda step:1+(WIDE-1)*step/20 # by the machine's step, 0 to 20 (Claw.reachOf)
 bag=lambda l:CAPACITY[l]/8 # in chunks of 8 voxels
 buyer=lambda l:SELL[l]
-AIM_PERFECT,AIM_GOOD=.32,.7 # studs off the toy's centre, for the first machine
-STUDS=4      # how many studs off a player aims, for each second of `sd`
 MULT={1:1.0,2:1.10,3:1.25}
 # the dice between the pick and the grab: chances, what they do and what they cost are read from Economy.Drift
 _d=re.search(r'Economy\.Drift = \{(.*?)\n\}',LUAU,re.S).group(1)
 def dnum(name): return float(re.search(r'\n\t%s = ([\d.]+)'%name,_d).group(1))
 def dpair(name): return [float(x) for x in re.search(r'\n\t%s = \{ ([\d., ]+) \}'%name,_d).group(1).split(',')]
-DRIFT={k:dnum(k) for k in ('step','goldValue','sweetValue','chipValue','floor')}; DRIFT['cards']=int(dnum('start'))
+DRIFT={k:dnum(k) for k in ('goldValue','sweetValue','changeValue')}; DRIFT['cards']=int(dnum('start'))
 RARE=[(i,float(f),float(t)) for i,f,t in re.findall(r'id = "(\w+)", from = (\d+), to = (\d+)',_d)]
 def dprices(name): return [price(int(t),float(m)) if float(m) else 0 for t,m in re.findall(r'\{ (\d), ([\d.]+) \}',re.search(r'\n\t%s = (\{ \{.*?\} \})'%name,_d).group(1))]
 UP['kind'],UP['dice']=dprices('price')[1:],dprices('slotPrice') # the next kind of dice, and one more die
 if BUILDS: AT['kind']=AT['dice']='bench'
+GOLDS=float(re.search(r'claw = .*"gold", ([\d.]+)',_d).group(1)); UPS=[float(x) for x in re.search(r'claw = .*ups = \{ ([\d., ]+) \}',_d).group(1).split(',')]
+POWERUPS=re.findall(r'"(\w+)"',re.search(r'\n\tups = \{(.*?)\}',_d).group(1))
 def dice(kind): # the chance of each face of one die, as shared/Drift.chances works it out
   luck=kind/len(UP['kind'])
   mix=lambda n:dpair(n)[0]+(dpair(n)[1]-dpair(n)[0])*luck
-  bad,chips=mix('bad'),float(re.search(r'"chip", ([\d.]+)',_d).group(1)); out={w:bad*(1-chips)/3 for w in ('up','left','right')}
-  out.update(chip=bad*chips,gold=mix('gold'),pull=mix('pull'),star=dnum('star'))
-  out.update({i:1/(f*(t/f)**luck) for i,f,t in RARE})
-  out['none']=1-sum(out.values()); return out
+  out=dict(gold=mix('gold')*GOLDS,star=dnum('star'))
+  up=UPS[0]+(UPS[1]-UPS[0])*luck
+  out.update({i:(up if i in POWERUPS else 1)/(f*(t/f)**luck) for i,f,t in RARE})
+  out['change']=1-sum(out.values()); return out
 FACES={}
 RANK={i:n for n,(i,_,_) in enumerate(RARE)}
 HUGE=('rankup','jackpot','mythic','bigbang','vault','divine') # too rare to judge a purchase by a few hundred plays
@@ -172,40 +171,36 @@ GROW,BEST=SIZES['large'][1:],SIZES['colossal'][1:]
 _tr=sorted(TRAITS.values(),key=lambda e:e[0])[-5:]; BESTT=[sum(e[k] for e in _tr)/5 for k in (1,2)] # the five rarest
 DRIFTS='--still' not in sys.argv
 CELLS=[(x,z) for z in (-2.5,-.25) for x in (-4.4,-2.2,0,2.2,4.4)]+[(0,2.05),(2.2,2.05),(4.4,2.05)] # Config.Claw.Cells
-RAILS=(4.9,3) # Config.Claw.Range
-def drift(t,u,r,off):
-  # returns how far off a toy the claw lands, whether it is still the toy aimed at, and what the dice multiply the pay by
-  D=DRIFT; i=r.randrange(len(CELLS)); a=r.random()*math.tau; gold,more,trait=1,0,False; kept=True
-  x,z=CELLS[i][0]+math.cos(a)*off,CELLS[i][1]+math.sin(a)*off
-  px,pz=x,z; stars,trait_first=0,r.random()<.5
-  near=lambda:min(range(len(CELLS)),key=lambda j:math.dist(CELLS[j],(x,z)))
-  key=u['kind']; f=FACES.get(key) or FACES.setdefault(key,dice(key)); rare=[]
-  rolls=r.choices(list(f),f.values(),k=D['cards']+u['dice'])
-  for face in rolls:
-    if face in ('up','down','left','right'):
-      dx,dz={'up':(0,-1),'down':(0,1),'left':(-1,0),'right':(1,0)}[face]
-      x,z=max(-RAILS[0],min(RAILS[0],x+dx*D['step'])),max(-RAILS[1],min(RAILS[1],z+dz*D['step']))
-    elif face=='gold': gold+=D['goldValue']
+NEAR=[[j for j,b in enumerate(CELLS) if j!=i and math.dist(a,b)<3.3] for i,a in enumerate(CELLS)]
+def _steps(i):
+  far,open_={i:0},[i]
+  for at in open_:
+    for j in NEAR[at]:
+      if j not in far: far[j]=far[at]+1; open_.append(j)
+  return [far[j] for j in range(len(CELLS))]
+STEPS=[_steps(i) for i in range(len(CELLS))]
+CALL={k:float(v) for k,v in re.findall(r'(\w+) = ([\d.]+)',re.search(r'Economy\.Call = \{(.*?)\n?\}',LUAU,re.S).group(1))}
+def light(t,u,pit,aim,r): # where the light stops, as shared/Claw.call has it
+  luck=u['kind']/len(UP['kind']); mine=(CALL['first']+(CALL['best']-CALL['first'])*luck)*(CALL['rare'] if pit[aim]['r']>t else 1)
+  if r.random()<mine: return aim
+  return r.choices(range(PIT),[0 if j==aim else CALL['far']**(STEPS[aim][j]-1)*(CALL['stray'] if x['r']>t else 1) for j,x in enumerate(pit)])[0]
+CACHE={}
+def throw(u,r):
+  # what the dice add to the pay, toys more, whether the toy gets a trait, the rare rolls
+  D=DRIFT; gold,more,trait,stars,trait_first,rare=1,0,False,0,r.random()<.5,[]
+  key=u['kind']; f=FACES.get(key) or FACES.setdefault(key,dice(key))
+  for face in r.choices(list(f),f.values(),k=D['cards']+u['dice']):
+    if face=='gold': gold+=D['goldValue']
     elif face=='sweet': gold+=D['sweetValue']
-    elif face=='chip': gold-=D['chipValue']
+    elif face=='change': gold+=D['changeValue']
     elif face in RANK: rare.append(face)
-    elif face=='pull':
-      far=math.dist((x,z),(px,pz)); part=1 if far<=D['step']*1.1 else D['step']/far
-      x,z=x+(px-x)*part,z+(pz-z)*part
     elif face=='star':
       stars+=1
-      if stars==4: kept=False
+      if stars==4: gold+=D['goldValue']
       elif stars in (3,5):
         if (stars==3)==trait_first: trait=True
         else: more=1
-  j=near()
-  return math.dist(CELLS[j],(x,z)),kept and j==i,max(gold,D['floor']),more,trait,sorted(rare,key=RANK.get)
-CACHE={}
-def grab(t,u,sd,r):
-  # the grade, whether it is the toy aimed at, what gold multiplies by, toys more, whether all had a trait, the rare rolls
-  wide=reach(t['step']); off,kept,gold,more,trait,rare=abs(r.gauss(0,sd*STUDS)),True,1,0,False,[]
-  if DRIFTS: off,kept,gold,more,trait,rare=drift(t,u,r,off)
-  return (3 if off<=AIM_PERFECT*wide else 2 if off<=AIM_GOOD*wide else 1),kept,gold,more,trait,rare
+  return gold,more,trait,sorted(rare,key=RANK.get)
 COUNT=[10,10,10,9,8,8,8]
 def new_toy(r,t,s,golden=False):
   rar=r.choices(range(7),odds(t,s,golden))[0]; v,h=roll(r) if VARIANTS else (1,1)
@@ -252,8 +247,8 @@ def past(r,number): # the value of the one a spot holds, or None
     x-=FIND/max(best,one/2**number)
     if x<0: return v
 def cycle(t,u,sd,r,pit,s,got=frozenset(),dry=0,even=False):
-  T=WALK['claw']+7+(3.7 if DRIFTS else 0)+1+8 # walk, aim, cards, drop and grab, reveal
-  q,kept,gold,more,trait,rare=grab(dict(step=t*3+s-1),u,sd,r)
+  T=WALK['claw']+4+(9.5 if DRIFTS else 5) # walk, pick, then the light, the dice, the hole and the pad (measured on film)
+  gold,more,trait,rare=throw(u,r) if DRIFTS else (1,0,False,[])
   isg=dry>=PITY
   if isg: pit[:]=[new_toy(r,t,s,True) for _ in range(PIT)]
   nw=wanted(r,t,got)
@@ -261,8 +256,8 @@ def cycle(t,u,sd,r,pit,s,got=frozenset(),dry=0,even=False):
   aim=max(range(PIT),key=lambda i:(TOYS[pit[i]['r']]['value']*pit[i]['v'],-pit[i]['h']))
   ws=[j for j,x in enumerate(pit) if x.get('w') and (x['r'],x['i']) not in got]
   if ws and pit[aim]['r']<=t and r.random()<CHASE: aim=ws[0]
-  if pit[aim]['r']>t: kept=kept and r.random()<.64+.24*u['kind']/len(UP['kind']) # rarer toys stand on the hard spots
-  i=aim if kept and r.random()<AIM else r.randrange(PIT)
+  aim=aim if r.random()<sd else r.randrange(PIT)
+  i=light(t,u,pit,aim,r); q=3 if i==aim else 1
   won=dict(pit[i]); rar,v,h=won['r'],won['v'],won['h']
   if trait: v,h=max(v,TRAIT[0]),max(h,TRAIT[1])
   rar,v,h,times=special(rare,rar,v,h,r,even); won['r']=rar; gold*=times*(lucky(u,rar) if even and DRIFTS else 1)
@@ -511,8 +506,9 @@ def report(who):
   out.append('   coins a minute by rarity '+str([round(sum(x[3][i][1] for x in R)/max(sum(x[3][i][0] for x in R),.01)) for i in range(7)]))
   rr=random.Random(5);n=3000
   for t,k,m in ((0,0,0),(6,0,0),(6,len(UP['kind']),4)):
-    d=[grab(dict(step=t*3),dict(kind=k,dice=m),sd,rr) for _ in range(n)]
-    out.append('   T%d dice%d of kind %d lands on the toy aimed at %.0f%%, win/clean/mint %s'%(t+1,m+DRIFT['cards'],k+1,100*sum(e[1] for e in d)/n,[round(sum(e[0]==i for e in d)/n,2) for i in (1,2,3)]))
+    pit=[new_toy(r_,t,1) for r_ in [rr]*PIT]; u=dict(kind=k,dice=m)
+    d=[light(t,u,pit,a,rr)==a for a in (rr.randrange(PIT) for _ in range(n))]
+    out.append('   T%d dice%d of kind %d: the light stays on the pick %.0f%%, the dice pay x%.2f'%(t+1,m+DRIFT['cards'],k+1,100*sum(d)/n,sum(throw(u,rr)[0] for _ in range(n))/n))
   return '\n'.join(out+['   '+w for w in wins])
 NAMES=TOYNAMES+('Astral','Primal','Abyssal','Eternal','Paradox','Infinite','Cosmic','Singularity')
 def level_row(kind,t,s,u,n=4000,seed=7):
@@ -520,7 +516,7 @@ def level_row(kind,t,s,u,n=4000,seed=7):
   if kind=='claw':
     pit=[new_toy(r,t,s) for _ in range(PIT)]
     for _ in range(n):
-      dt,g,won,_=cycle(t,u,.08,r,pit,s,even=True);T+=dt;sales.append(g);rars.append(won['r'])
+      dt,g,won,_=cycle(t,u,.92,r,pit,s,even=True);T+=dt;sales.append(g);rars.append(won['r'])
   else:
     for _ in range(n):
       dt,g,rar=free_play(kind,t,s,u,r);T+=dt;sales.append(g);rars.append(rar)
@@ -528,7 +524,7 @@ def level_row(kind,t,s,u,n=4000,seed=7):
   mean=sum(sales)/n;med=st.median(sales)
   pool=odds(t,s);avg=sum(p*(i+1) for i,p in enumerate(pool))/100
   return dict(odds=pool,pool_rarity=avg,got_rarity=sum(rars)/n+1,mean=mean,median=med,fee=fee,sec=T/n,profit=mean-fee,minute=(mean-fee)*60/(T/n),lose=100*sum(x<fee for x in sales)/n)
-def levels(sd=.08,seeds=1):
+def levels(sd=.92,seeds=1):
   snaps={}
   play(sd,3,snaps=snaps)
   out=[]
@@ -553,13 +549,13 @@ if __name__=='__main__':
   print('traits and sizes',('on: average value x%.2f, health x%.2f'%MEAN) if VARIANTS else 'off')
   with Pool(3) as pool:
     if LOOKS:
-      for text in pool.map(looked,[('casual',.13),('average',.08),('sharp',.045)]): print(text)
+      for text in pool.map(looked,PLAYERS): print(text)
     elif '--rebirths' in sys.argv:
-      for text in pool.map(runs,[('casual',.13),('average',.08),('sharp',.045)]): print(text)
+      for text in pool.map(runs,PLAYERS): print(text)
     else:
-     for text in pool.map(report,[('casual',.13),('average',.08),('sharp',.045)]): print(text)
+     for text in pool.map(report,PLAYERS): print(text)
   if KEEPERS:
     for i,t in enumerate(TOYS[2:],2): # with the gear a player has about then
       u=dict(bag=i,buyer=i,magnet=i,core=i,frenzy=0,kind=i,dice=min(i,4),dps=dps([i*3]*min(i+2,len(TOOLS))))
-      T,g=keeper(t,u); print('T%d coins a minute: Keeper %.0f, winning %.0f'%(i+1,g/T*60,ev(i,u,.08,2)*60))
-  if '--log' in sys.argv: print([(round(t,1),e) for t,e in play(.08,3)[1]])
+      T,g=keeper(t,u); print('T%d coins a minute: Keeper %.0f, winning %.0f'%(i+1,g/T*60,ev(i,u,.92,2)*60))
+  if '--log' in sys.argv: print([(round(t,1),e) for t,e in play(.92,3)[1]])

@@ -35,6 +35,11 @@ function ClawPlayer.new(player: any, plot: any)
 		assert(#cards == set.count, "more cards asked for than dice: set save.diceCount")
 		return cards
 	end
+	-- the light stops on the toy that was picked, unless a test asks for another: `self.light`
+	local Claw = Mock.require(storage.Shared:FindFirstChild("Claw"))
+	Claw.lit = function(shares)
+		return self.light or table.find(shares, math.max(table.unpack(shares)))
+	end
 	Mock.step(0.2)
 	assert(self.pit, "the server says what is in the machine")
 	return self
@@ -99,8 +104,10 @@ function ClawPlayer.cardsHit(self, how: string?)
 	Mock.step(0.1)
 	assert(self.last.drift and not self.last.grab, "the cards come before the grab")
 	if how == "skip" then
-		Mock.step(1.8) -- the trip to the toy, then long enough that the press counts
-		self:press("F")
+		Mock.step(0.4)
+		self:press("F") -- quicker
+		Mock.step(0.5)
+		self:press("F") -- and on to the win
 	end
 	for _ = 1, 2400 do -- five rare rolls take half a minute
 		if self.last.grab then
@@ -123,7 +130,7 @@ function ClawPlayer.start(self, _tier: number?)
 	assert(string.find(self:texts(), "Chances are rounded", 1, true), "the window says how they are rounded")
 	self:gui("Tab_dice").Activated:Fire()
 	Mock.step(0.5)
-	assert(string.find(self:texts(), "Steady", 1, true), "so are the dice faces") -- every kind of die has it
+	assert(string.find(self:texts(), "Pocket Change", 1, true), "so are the dice faces") -- every kind of die has it
 	self:gui("Tab_traits").Activated:Fire()
 	Mock.step(0.5)
 	if Mock.state.luck.claw.trait > 1 then -- a potion or the rebirth tree
@@ -169,7 +176,7 @@ function ClawPlayer.steer(self, x: number, z: number)
 	local toys = self.pit.toys
 	local want = Claw.nearest(toys, x, z)
 	-- the shortest way there from the toy that is lit
-	self.picked = self.picked or Claw.favorite(toys)
+	self.picked = self.picked or Claw.favorite(Mock.require(Mock.game:GetService("ReplicatedStorage").Shared:FindFirstChild("Economy")), toys, self.pit.tier)
 	local keys = { W = { 0, -1 }, S = { 0, 1 }, A = { -1, 0 }, D = { 1, 0 } }
 	local paths, open = { [self.picked] = {} }, { self.picked }
 	while #open > 0 and not paths[want] do
@@ -233,20 +240,18 @@ function ClawPlayer.play(self, tier: number): any
 	assert(self.last.grab and self.last.grab.index == spot, "the claw takes the toy that was picked")
 	self:lift()
 	assert(self.last.result.id == prize.id, "the toy that was grabbed is the toy that is won")
-	-- skip the flight, then leave. A first play can't be skipped, so it is watched out. A short reveal may already be over, and then one press would leave.
-	if not string.find(self:texts(), "TO CONTINUE", 1, true) then
-		self:press()
-		Mock.step(0.8)
-	end
+	-- An everyday win goes to its place by itself; a special one has a reveal, which a first play can't skip
 	for _ = 1, 100 do
-		if string.find(self:texts(), "TO CONTINUE", 1, true) then
+		if string.find(self:texts(), "TO CONTINUE", 1, true) or not self:playing() then
 			break
 		end
 		Mock.step(0.1)
 	end
-	Mock.step(0.6)
-	assert(string.find(self:texts(), "Smash Value", 1, true), "the reveal says what the toy is worth")
-	self:press()
+	if self:playing() then
+		Mock.step(0.6)
+		assert(string.find(self:texts(), "Smash Value", 1, true), "the reveal says what the toy is worth")
+		self:press()
+	end
 	-- the claw takes the toy to its place first
 	for _ = 1, 100 do
 		if not self:playing() then

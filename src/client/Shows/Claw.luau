@@ -10,6 +10,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
 local Drift = require(Shared:WaitForChild("Drift"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Client = script.Parent.Parent
 local ClawRig = require(Client.ClawRig)
@@ -17,9 +18,16 @@ local Motion = require(Client.Motion)
 local ToyModel = require(Client.ToyModel)
 
 local K = Config.Claw
-local STRAIN, HANG, FALL = 0.16, 0.32, 0.56 -- seconds: the prongs take the weight, over the hole, down it
+local CATCH_UP = 6 -- times as fast, once the player has pressed through it all
+local STAMP, FALL = 0.45, 0.56 -- seconds: the finished toy hangs there, and falls down the hole
 
 local Show = {}
+
+-- seconds from GRAB to each beat, as the player's own screen has them (client/ClawGame)
+local pace = K.Chase
+local STOPS = pace.Scatter + pace.Time
+local SLAM = STOPS + pace.Hold
+local LIFT = SLAM + pace.Slam
 
 function Show.new(s: any)
 	s.g = { origin = s.origin, rig = ClawRig.new(s.machine, s.origin), goX = 0, goZ = 0, x = K.Hole.x, z = K.Hole.z, lower = K.AimLower, prong = ClawRig.Open,
@@ -28,8 +36,8 @@ function Show.new(s: any)
 	s.hit = 0
 	local drift = s.record.drift
 	if drift then
-		s.g.x, s.g.z = drift.x, drift.z -- it is over its toy already
-		s.g.lastX, s.g.lastZ = drift.x, drift.z
+		local toy = s.record.toys[drift.toy] -- it is over the picked toy already
+		s.g.x, s.g.z, s.g.lastX, s.g.lastZ = toy.x, toy.z, toy.x, toy.z
 	end
 end
 
@@ -37,113 +45,155 @@ local function height(toy: any): number
 	return ClawRules.shape(K, ToyModel.data(toy.id), toy.size).height
 end
 
--- the dice that have hit by now
-local function cards(s: any, drift: any, now: number): any
-	local count = 0
-	for i, at in drift.hits do
-		count = if now >= at then i else count
+local function colorOf(s: any, toy: any): Color3
+	local trim = Rarity.Info[Economy.toy(toy.rarity or s.record.tier).rarity].trim
+	return Color3.fromRGB(trim[1], trim[2], trim[3])
+end
+
+local function follow(g: any, toy: any, dt: number)
+	local way = Vector2.new(math.clamp(toy.x - g.x, -1, 1), math.clamp(toy.z - g.z, -1, 1))
+	g.stick = g.stick:Lerp(way, Motion.follow(12, dt))
+	ClawRig.glide(g, toy.x, toy.z, dt)
+end
+
+-- the light stands on toy `index`: a beam in the toy's color, and the toy hops
+local function light(s: any, index: number?)
+	if s.lit == index then
+		return
 	end
-	local state = Drift.play(K, Economy, drift.cards, count, drift.x, drift.z, s.record.toys)
-	while s.hit < count do
-		s.hit += 1
-		local card = drift.cards[s.hit]
-		if now - drift.hits[s.hit] < 0.5 then
-			local kind = DiceKinds.roll(card.id)
-			local rare = Drift.rank(card) > 0 and kind ~= nil
-			s.sparks(if rare then "push_gold" else "push", ClawRig.hub(s.g).Position, { scale = if rare then 1.3 else 0.8 })
+	if s.lit then
+		s.toys:model(s.lit):move(s.toys:at(s.lit))
+	end
+	s.lit = index
+	if not index then
+		if s.beam then
+			s.beam:Destroy()
+			s.beam = nil
+		end
+		return
+	end
+	if not s.beam then
+		local beam = Instance.new("Part")
+		beam.Name, beam.Shape, beam.Material = "Spot", Enum.PartType.Cylinder, Enum.Material.Neon
+		beam.Anchored, beam.CanCollide, beam.CanQuery, beam.CanTouch, beam.CastShadow = true, false, false, false, false
+		beam.Size, beam.Transparency = Vector3.new(6, 2.3, 2.3), 0.8
+		beam.Parent = s.folder
+		s.beam = beam
+	end
+	s.beam.Color = colorOf(s, s.toys.want[index])
+	s.beam.CFrame = CFrame.new(s.toys:at(index).Position + Vector3.new(0, 3, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+end
+
+-- the light wanders from the picked toy to the one that is won, one neighbor at a time
+local function chase(s: any, drift: any, t: number)
+	local at, since, step = drift.toy, 0, 0
+	for i, hop in ClawRules.hops(K) do
+		if t >= pace.Scatter + hop then
+			at, since, step = drift.path[i], pace.Scatter + hop, i
+		end
+	end
+	light(s, at)
+	s.once(`hop {step}`, t, since, function()
+		s.sound("claw_over", 0.8 + step * 0.06)
+	end)
+	local f = math.min(1, (t - since) / 0.16)
+	s.toys:model(at):move(s.toys:at(at) + Vector3.new(0, 0.45 * math.sin(f * math.pi), 0))
+	s.once("stops", t, STOPS, function()
+		s.sound("claw_lined")
+		s.sparks("beat_good", s.toys:at(at).Position + Vector3.new(0, 1.5, 0), { color = colorOf(s, s.toys.want[at]), scale = 0.8 })
+	end)
+end
+
+-- what the toy in the claw has become once every die has hit it
+local function become(s: any, drift: any)
+	local toy = Drift.play(drift.cards, #drift.cards, s.record.toys).toys[drift.lit]
+	if drift.into then
+		toy = table.clone(toy)
+		toy.id, toy.trait, toy.size, toy.rarity = drift.into.id, drift.into.trait, drift.into.size, drift.into.tier
+	end
+	if toy ~= s.toys.want[drift.lit] then
+		local want = table.clone(s.toys.want)
+		want[drift.lit] = toy
+		s.toys:put(want)
+		s.g.held.toy = s.toys:model(drift.lit)
+	end
+end
+
+local function hold(s: any, index: number, key: string)
+	local model = s.toys:model(index)
+	s.g[key] = { toy = model, offset = ClawRig.hub(s.g):ToObjectSpace(model.cframe) }
+end
+
+-- the claw comes down on the toy, takes it up, and the dice hit it. `t` is seconds since GRAB
+local function take(s: any, drift: any, t: number)
+	local g, toy = s.g, s.record.toys[drift.lit]
+	light(s, nil)
+	g.phase = "carry"
+	local reach = ClawRules.reach(K, height(toy))
+	s.once("lower", t, SLAM, function()
+		s.sound("claw_lower")
+	end)
+	local down = pace.Slam * 0.62
+	if t < SLAM + down then
+		s.from = s.from or { x = g.x, z = g.z }
+		local f = (t - SLAM) / down
+		g.x, g.z = Motion.lerp(s.from.x, toy.x, f), Motion.lerp(s.from.z, toy.z, f)
+		g.lower = Motion.lerp(K.AimLower, reach, Motion.into(f))
+		return
+	end
+	if not g.held then
+		g.x, g.z, g.lower = toy.x, toy.z, reach
+		hold(s, drift.lit, "held")
+		s.once("bite", t, SLAM + down, function()
+			s.sound("claw_touch")
+			s.sparks("grab", s.toys:at(drift.lit).Position, { color = s.color, tier = s.record.tier })
+		end)
+	end
+	g.prong = Motion.lerp(ClawRig.Open, ClawRig.Shut, Motion.back(math.min(1, (t - SLAM - down) / (pace.Slam - down))))
+	local up = math.clamp((t - LIFT) / pace.Lift, 0, 1)
+	g.lower = Motion.lerp(reach, K.CarryLower, Motion.back(up))
+	s.once("lift", t, LIFT, function()
+		s.sound("claw_grab")
+	end)
+	for i = s.hit + 1, #drift.hits do
+		if t < drift.hits[i] - drift.at then
+			break
+		end
+		s.hit = i
+		local card = drift.cards[i]
+		local kind = DiceKinds.roll(card.id)
+		local rare = Drift.rank(card) > 0 and kind ~= nil
+		s.once(`die {i}`, t, drift.hits[i] - drift.at, function()
+			g.sz += if i % 2 == 0 then 1 else -1
+			s.sparks(if rare then "push_gold" else "push", ClawRig.hub(g).Position - Vector3.new(0, 1.4, 0), { scale = if rare then 1.3 else 0.8 })
 			s.sound(if rare then "beat_perfect" else "arrow_push")
 			if rare then
 				s.say(`{string.upper(kind.name)}!`)
 			end
+		end)
+		if i == #drift.hits then
+			become(s, drift)
 		end
 	end
-	s.toys:put(state.toys)
-	return state
 end
 
-local function stick(g: any, x: number, z: number, dt: number)
-	local way = Vector2.new(math.clamp(x - g.x, -1, 1), math.clamp(z - g.z, -1, 1))
-	g.stick = g.stick:Lerp(way, Motion.follow(12, dt))
-end
-
--- down, the bite, up, over to the hole and in. True once the toy has gone down it
-local function grab(s: any, dt: number, now: number): boolean
-	local g, held = s.g, s.record.grab
-	local t = now - held.at
-	if not s.from then
-		if s.record.drift then
-			cards(s, s.record.drift, math.huge)
-		end
-		s.from = { x = g.x, z = g.z, lower = g.lower }
-		s.touch = ClawRules.reach(K, height(s.toys.want[held.index]))
-		g.phase = "drop"
+-- over to the hole, open, and down it. True once the toy is gone
+local function drop(s: any, drift: any, t: number): boolean
+	local g = s.g
+	if s.record.grab.second and not g.second and not s.falling then
+		hold(s, s.record.grab.second, "second")
 	end
-	local from = s.from
-	g.pressed = if t < 0.25 then 1 else 0
-	g.stick = g.stick:Lerp(Vector2.zero, Motion.follow(12, dt))
-	if t < K.DropTime then
-		s.once("lower", t, 0, function()
-			s.sound("claw_lower")
-		end)
-		local f = t / K.DropTime
-		local slide = Motion.smooth(math.min(1, f * 1.6))
-		g.x, g.z = Motion.lerp(from.x, held.x, slide), Motion.lerp(from.z, held.z, slide)
-		g.lower = Motion.lerp(from.lower, s.touch, Motion.into(f))
-		return false
-	end
-	t -= K.DropTime
-	if not s.bitten then
-		s.bitten = true
-		g.x, g.z, g.lower = held.x, held.z, s.touch
-		local into, toy = held.into, s.toys.want[held.index]
-		if into then
-			-- the rare rolls turn it into something else right under the claw
-			toy = table.clone(toy)
-			toy.id, toy.trait, toy.size, toy.rarity = into.id, into.trait, into.size, into.tier
-			local want = table.clone(s.toys.want)
-			want[held.index] = toy
-			s.toys:put(want)
-			s.touch = ClawRules.reach(K, height(toy))
-			g.lower = s.touch
-		end
-		local model = s.toys:model(held.index)
-		s.once("bite", t, 0, function()
-			s.sound("claw_touch")
-			s.sparks("grab", model.cframe.Position, { color = s.color, tier = s.record.tier })
-		end)
-		g.held = { toy = model, offset = ClawRig.hub(g):ToObjectSpace(model.cframe) }
-		g.tipX, g.tipZ, g.sag = (toy.z - g.z) * 0.2, -(toy.x - g.x) * 0.2, 0
-		local second = held.second and s.toys:model(held.second)
-		if second then
-			g.second = { toy = second, offset = ClawRig.hub(g):ToObjectSpace(second.cframe) }
-		end
-		g.phase = "carry"
-	end
-	if t < K.Bite + STRAIN then
-		g.prong = Motion.lerp(ClawRig.Open, ClawRig.Shut, Motion.back(math.min(1, t / K.Bite)))
-		return false
-	end
-	t -= K.Bite + STRAIN
-	s.once("lift", t, 0, function()
-		s.sound("claw_grab")
-	end)
-	g.prong = ClawRig.Shut
-	local lift = math.min(1, t / K.LiftTime)
-	g.lower = Motion.lerp(s.touch, K.CarryLower, Motion.back(lift))
-	g.sag = Motion.back(math.min(1, lift * 1.6))
-	t -= K.LiftTime
+	t -= STAMP
 	if t < 0 then
 		return false
 	end
-	local far = math.sqrt((K.Hole.x - held.x) ^ 2 + (K.Hole.z - held.z) ^ 2)
-	local trip = math.max(0.45, far * 1.35 / K.CarrySpeed)
-	local f = Motion.smooth(math.min(1, t / trip))
-	g.x, g.z = Motion.lerp(held.x, K.Hole.x, f), Motion.lerp(held.z, K.Hole.z, f)
-	t -= trip + HANG
+	local toy = s.record.toys[drift.lit]
+	local f = Motion.smooth(math.min(1, t / pace.Carry))
+	g.x, g.z = Motion.lerp(toy.x, K.Hole.x, f), Motion.lerp(toy.z, K.Hole.z, f)
+	t -= pace.Carry
 	if t < 0 then
 		return false
 	end
-	-- let go: down the hole
 	s.once("open", t, 0, function()
 		s.sound("claw_open")
 	end)
@@ -166,19 +216,33 @@ end
 
 function Show.step(s: any, dt: number, now: number): boolean
 	local g, r = s.g, s.record
+	local drift = r.drift
 	local done = false
-	if r.grab then
-		done = grab(s, dt, now)
-	elseif r.drift then
-		local state = cards(s, r.drift, now)
-		stick(g, state.x, state.z, dt)
-		ClawRig.glide(g, state.x, state.z, dt)
+	if drift then
+		-- the beats run by the record's clock; a player who hurries is done sooner, and the show catches up
+		local ends, real = drift.hits[#drift.hits] - drift.at, now - drift.at
+		if r.grab and real < ends and (s.t or 0) < ends then
+			s.t = math.min(ends, (s.t or real) + dt * CATCH_UP)
+			s.freed = now
+		else
+			s.t = math.max(s.t or 0, real)
+		end
+		g.pressed = if s.t < 0.25 then 1 else 0
+		if s.t < SLAM then
+			chase(s, drift, s.t)
+			follow(g, s.toys.want[s.lit], dt)
+		else
+			g.stick = g.stick:Lerp(Vector2.zero, Motion.follow(12, dt))
+			take(s, drift, s.t)
+			if r.grab and s.t >= ends then
+				done = drop(s, drift, now - (s.freed or math.max(r.grab.at, drift.at + ends)))
+			end
+		end
 	else
 		-- picking: the claw hangs over the toy they look at
-		local toy = r.toys[r.aim or ClawRules.favorite(r.toys)]
+		local toy = r.toys[r.aim or ClawRules.favorite(Economy, r.toys, r.tier)]
 		if now - r.start > Config.Insert.Time then
-			stick(g, toy.x, toy.z, dt)
-			ClawRig.glide(g, toy.x, toy.z, dt)
+			follow(g, toy, dt)
 		end
 	end
 	ClawRig.swing(g, dt)
@@ -190,6 +254,7 @@ end
 function Show.take(s: any)
 	local grabbed = s.record.grab
 	s.g.held, s.g.second = nil, nil
+	light(s, nil)
 	if grabbed then
 		s.toys:take(grabbed.index)
 		if grabbed.second then

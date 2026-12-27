@@ -145,7 +145,7 @@ end
 -- the pad.
 function Delivery.run(result: any, leaving: () -> (), home: CFrame, first: boolean?): boolean
 	local gentle = Anim.reduced()
-	local full = Plan.full(result.tier, result.won) and not gentle
+	local full = Reveal.on() and Plan.full(result.tier, result.won) and not gentle
 	local cover = if gentle then fade else pass
 	shot = nil
 	ClawHud.tip("")

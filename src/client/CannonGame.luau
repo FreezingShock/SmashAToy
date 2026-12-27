@@ -425,7 +425,7 @@ local function rollDice(g: any)
 	viewRange(g)
 	send("cannonRoll")
 	Throw.open({
-		dice = g.dice, tier = g.tier, x = 0, z = 0, toys = {}, hud = CannonHud.layer(), words = SHOUT,
+		dice = g.dice, tier = g.tier, toys = {}, hud = CannonHud.layer(), words = SHOUT,
 		claw = function()
 			return g.origin * g.tip
 		end,

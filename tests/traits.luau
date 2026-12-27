@@ -228,6 +228,9 @@ goTo(find(plot, "ClawMachine"):FindFirstChild("PromptPoint", true).Position)
 Mock.require(shared:FindFirstChild("Drift")).roll = function()
 	return { { id = "none" } }
 end
+Mock.require(shared:FindFirstChild("Claw")).lit = function() -- and the light stays on the pick
+	return 1
+end
 toServer:FireServer("play", 1)
 Mock.step(0.3)
 check(last.aim, "round starts")

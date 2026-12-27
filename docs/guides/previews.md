@@ -27,7 +27,6 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Health bar arriving and leaving:** `lune run tools/ui-preview/healthbar /tmp/hb.json [phone]`, then `popups.mjs`.
 - **Player list, card and name plates:** `lune run tools/ui-preview/players <out>` with six players (add `bubbles` for chat bubbles over the plates, near, far and from above), then `world.mjs` on its `world.json` for the backgrounds and `render.mjs` on its `ui.json`.
 - **A new player's first two rounds, step by step:** `lune run tools/ui-preview/first_round <out> [phone]`, then `world.mjs` on each `*.world.json` and `render.mjs` on `ui.json` with those behind.
-- **The claw's toy card, all 15 rarities:** `lune run tools/ui-preview/cards /tmp/cards.json [phone] [calm] [still]`, then `popups.mjs`.
 - **Owner cards at the doors:** `lune run tools/ui-preview/owner_boards <out> [phone] [film] [pictures=<folder of name.png, as a path from here>]`, then `world.mjs` on its `world.json` and `render.mjs` on its `ui.json` with that folder behind (`film`: `popups.mjs` on `screen.json` over the picture).
 - **Admin panel:** `lune run tools/ui-preview/admin /tmp/ui.json`, then `render.mjs`: every tab, the picker, a question; desktop and phone.
 - **Chat:** `lune run tools/ui-preview/chat /tmp/chat.json`, then `render.mjs`: playing, closed, CHAT, NEWS, typing; desktop, tablet, phone, and with voice chat's buttons.
@@ -121,7 +120,7 @@ node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
 
 `burst` is the moment the prize goes off, and `burst..burst+90` films only that stretch to a video.
 
-Other cards: `twin`, `scramble`, `trait_golden` (any trait), `chip`, `sweet`, `grow`, `enchant_fiery`, `rankup`, `jackpot`, `mythic`, `bigbang_galaxy`, `vault`, `divine_celestial`. Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal. `insert` starts before PLAY is pressed, to see the ticket go in (`coin`: without tickets; it works for `drop` and `cannon` too), and `only` stops right after it.
+Other cards: `change`, `gold`, `star`, `twin`, `trait_golden` (any trait), `sweet`, `grow`, `enchant_fiery`, `rankup`, `jackpot`, `mythic`, `bigbang_galaxy`, `vault`, `divine_celestial`. Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal. `insert` starts before PLAY is pressed, to see the ticket go in (`coin`: without tickets; it works for `drop` and `cannon` too), and `only` stops right after it.
 
 ## Toy Drop
 

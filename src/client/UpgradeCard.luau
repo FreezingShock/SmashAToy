@@ -14,7 +14,6 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Drop = require(Shared:WaitForChild("Drop"))
 local Economy = require(Shared:WaitForChild("Economy"))
-local Claw = require(Shared:WaitForChild("Claw"))
 local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local Pool = require(Shared:WaitForChild("Pool"))
@@ -162,10 +161,6 @@ local function gains(id: string, stop: any, tier: number, stage: number): { Row 
 	local now, after = bonus(tier, stage), bonus(stop.tier, stop.stage)
 	if now ~= after then
 		table.insert(rows, { name = "Toys pay", now = now, next = after, unit = "coins" })
-	end
-	if id == "claw" then
-		-- how far off a toy's middle still counts toward Clean and Mint
-		table.insert(rows, { name = "Center spot", now = string.format("x%.2f", Claw.reachOf(Economy, tier, stage)), next = string.format("x%.2f", Claw.reachOf(Economy, stop.tier, stop.stage)) })
 	end
 	if id == "drop" then
 		table.insert(rows, { name = "Gold pegs", now = tostring(Drop.litPegs(Economy, stage)), next = tostring(Drop.litPegs(Economy, stop.stage)) })

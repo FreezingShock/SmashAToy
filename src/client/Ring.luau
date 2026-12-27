@@ -13,6 +13,7 @@ export type Ring = {
 	root: Frame, -- `size` square, with the middle free for an icon or a number
 	set: (share: number, tint: Color3?) -> (), -- 0 to 1, and another color for the lit part from now on
 	face: (color: Color3) -> (), -- the disk in the middle
+	toward: (way: Vector2?) -> (), -- lights only the side that `way` points to, y down; none of it for nil
 }
 
 -- cells across the ring, how thick it is, and the dark edge around it
@@ -90,7 +91,15 @@ function Ring.new(parent: Instance, size: number, color: Color3, cells: number?,
 			end
 		end
 	end
-	return { root = root, set = set, face = face }
+	local function toward(way: Vector2?)
+		lit = -1
+		local at = if way then (math.atan2(way.X, -way.Y) / (math.pi * 2)) % 1 else 0
+		for _, block in blocks do
+			local off = math.abs(block.at - at)
+			block.frame.BackgroundColor3 = if way and math.min(off, 1 - off) < 0.13 then color else empty
+		end
+	end
+	return { root = root, set = set, face = face, toward = toward }
 end
 
 return Ring
