@@ -8,7 +8,7 @@ The top right column (below), the toy's health bar top centre, the [chat](chat.m
 
 ## The top right
 
-One column, every plate as wide as the coins: coins and gear, bag, claw tickets (time to the next), capsules (a dot per toy toward the next), fuses once the cannon is built, then a chip per kind of Core carried. All sit on `CounterPlate.luau`; a new count is a `CountRow.luau`. The bag turns gold near full, red when full. A "+500" tag says what the coins just moved by, and `Gains.luau` shows "+12" left of the bag while parts fly in.
+One column, every plate as wide as the coins: coins, bag, claw tickets (time to the next), capsules (a dot per toy toward the next), fuses once the cannon is built, then a chip per kind of Core carried. All sit on `CounterPlate.luau`; a new count is a `CountRow.luau`. The bag turns gold near full, red when full. A "+500" tag says what the coins just moved by, and `Gains.luau` shows "+12" left of the bag while parts fly in.
 
 Left of the column, `Boosts.luau` stacks a card per one-use buy (a green USE key with how many; the whole card presses) and per running boost (what it does, time left, a bar). Six to a column, two on a phone, then another. Phone rows are short, clear of the road (`tests/hud.luau`).
 

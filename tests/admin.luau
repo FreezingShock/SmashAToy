@@ -353,6 +353,19 @@ check(not Hud.isWindow("admin"), "Enter on an empty box opens the panel without 
 type_("/")
 check(Hud.isWindow("admin"), "/ and Enter does not open the panel")
 check(#Mock.sent == sent + 3, "opening the panel is said out loud")
+do -- the same with the keys alone: "/" opens the box, Enter the panel
+	Hud.closePanel()
+	Mock.step(1)
+	rawget(box(), "_props").CaptureFocus = function(self: any)
+		self.Focused:Fire()
+	end
+	Mock.game:GetService("UserInputService").InputBegan:Fire({ KeyCode = require("@lune/roblox").Enum.KeyCode.Slash }, false)
+	Mock.step(0.2)
+	check(Chat.panel() and not Hud.isWindow("admin"), "/ does not open the owner's chat first")
+	box().FocusLost:Fire(true)
+	Mock.step(0.4)
+	check(Hud.isWindow("admin") and #Mock.sent == sent + 3, "the / key and Enter do not open the panel, or say something")
+end
 
 -- the panel, on a computer and a phone --------------------------------------------------------------------------------
 local camera = Mock.workspace.CurrentCamera

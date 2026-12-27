@@ -1,2 +1,2 @@
 std = "roblox"
-exclude = ["src/server/Vendor/**"]
+exclude = ["src/server/Vendor/**", "src/client/Vendor/**"]

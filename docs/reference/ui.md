@@ -76,6 +76,7 @@ Nate chose these on 2026-12-22 from mock-ups. They live in `src/shared/Fonts.lua
 | Item names, world signs | `name` | Fredoka One | |
 | Small hints | `hint` | Silkscreen | 12187371840 |
 | Sentences | `body` | Nunito Bold | |
+| What players write | `chat` | Builder Sans SemiBold | Roblox's own interface font, only in the chat |
 | Character talk | `talk` | Lora SemiBold | 12187366657 |
 
 `Ui.button` switches to `value` by itself when its text is only a number or price. Teko is small for its TextSize, so `Ui.text` and `Ui.value(label, size)` enlarge it (`Theme.Value`): write the size you would give any other font, and pass a TextScaled number's limit through `Ui.valueSize`. A number gets `value`, never `hint`: Silkscreen's 4 looks like a 9 when small. To compare fonts, add a set to `tools/ui-preview/fonts.json` and give its name to `dump`, `talk` or `popups` as the last argument.

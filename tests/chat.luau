@@ -49,7 +49,8 @@ for _, screen in { { 1280, 720, false }, { 1920, 1080, false }, { 2560, 1080, fa
 	local at = `{screen[1]}x{screen[2]}`
 	local l = HudLayout.get(screen[1], screen[2], screen[3])
 	local w, h, chat, news = l.screen.w, l.screen.h, l.chat, l.chat.news
-	check(chat.left + chat.width <= (w - l.toy.width) / 2 - 8 and chat.width >= 210, `{at}: chat {chat.width} wide meets the health bar`)
+	check((l.compact and chat.left + chat.width <= w - chat.left or chat.left + chat.width <= (w - l.toy.width) / 2 - 8) and chat.width >= 210, `{at}: chat {chat.width} wide meets the health bar`)
+	check(not l.compact or chat.top >= l.toy.top + l.toy.height, `{at}: the open chat covers the toy's health`)
 	check(chat.bar * l.factor >= 56, `{at}: the bar is lower than Roblox's`)
 	check(news.height >= 60, `{at}: {news.height} left for messages`)
 	local bottom = news.top + news.height
@@ -61,7 +62,7 @@ for _, screen in { { 1280, 720, false }, { 1920, 1080, false }, { 2560, 1080, fa
 	else
 		check(news.top >= chat.bar and bottom <= l.dock.top, `{at}: messages over the menu tray`)
 	end
-	local low = chat.bar + chat.open
+	local low = chat.top + chat.open
 	check(chat.open >= 150 and low <= h - l.toolName.bottom - l.toolName.height, `{at}: the open chat ({chat.open}) reaches the hotbar`)
 	check(l.compact or chat.left + chat.width <= (w - l.hint.width) / 2 or low <= h - l.hint.bottom - l.hint.height, `{at}: the open chat reaches the guide card`)
 end
@@ -89,6 +90,21 @@ local Chat = Mock.require(client:FindFirstChild("Chat"))
 local page = Mock.Instance.new("Frame", Mock.Instance.new("Frame"))
 local function find(name: string): any
 	return page:FindFirstChild(name, true)
+end
+local Icon = Mock.require(client:FindFirstChild("Vendor"):FindFirstChild("TopbarPlus")) :: any
+local Topbar = Mock.require(client:FindFirstChild("Topbar"))
+local function button(name: string): any
+	return Icon.getIcon("Topbar_" .. name)
+end
+-- a press of the button itself, as a mouse makes it
+local function press(name: string)
+	Mock.step(0.2) -- the add-on ignores a second press right after the first
+	button(name):getInstance("ClickRegion").MouseButton1Click:Fire()
+	Mock.step(0.8)
+end
+local function number(name: string): string?
+	local icon = button(name)
+	return if icon.notice and icon.notice.Visible then icon.notice.NoticeLabel.Text else nil
 end
 local count = 0
 local function say(from: number?, text: string, status: string?, id: string?, channel: string?)
@@ -140,8 +156,8 @@ for _, screen in { { 1280, 720, false }, { 844, 390, true } } do
 	say(nil, "<font color='#FFFFFF'>help</font>")
 	check(string.find(newest().Words.Text, "<font", 1, true), `{at}: Roblox's own lines lose their color`)
 	Chat.news("rebirth", "<b>Bob</b> reached rebirth 2!")
-	local shout = newest():FindFirstChild("Band")
-	check(shout and shout:FindFirstChild("Heading", true).Text == "REBIRTH", `{at}: news is not a band`)
+	local shout = newest():FindFirstChild("Card")
+	check(shout and shout:FindFirstChild("Title_rebirth", true).Text == "REBIRTH!", `{at}: news is not a card`)
 	check(string.find(shout:FindFirstChild("Words", true).Text, "&lt;b&gt;Bob", 1, true), `{at}: a name in the news is drawn as rich text`)
 
 	-- the arcade's bands float over the play on a computer; on a phone they wait on NEWS
@@ -155,21 +171,26 @@ for _, screen in { { 1280, 720, false }, { 844, 390, true } } do
 	Mock.step(8)
 	check(not last.Visible, `{at}: messages never fade`)
 	check(not find("Panel").Visible, `{at}: the chat is open by itself`)
-	local chatWide, newsLeft = find("ChatButton").Size.X.Offset, find("NewsButton").Position.X.Offset
-	find("ChatButton").Activated:Fire()
-	Mock.step(0.8)
+	check(number("chat") and number("news"), `{at}: no number for what came: {number("chat")}, {number("news")}`)
+	press("chat")
 	check(last.Visible and find("Panel").Visible and find("Panel").Size.Y.Offset == layout.chat.open, `{at}: the button does not open it`)
 	check(band.Visible, `{at}: the open chat leaves the news out`)
-	check(find("ChatButton").Size.X.Offset > chatWide and find("NewsButton").Position.X.Offset > newsLeft, `{at}: CHAT does not push NEWS along`)
-	find("NewsButton").Activated:Fire()
-	Mock.step(0.8)
+	check(button("chat").isSelected and not button("news").isSelected and not number("chat") and not number("news"), `{at}: the top bar does not show CHAT as open`)
+	press("news")
 	check(find("Panel").Visible and drawnRows() < 20 and not find("Input").Visible, `{at}: NEWS shows more than the news`)
+	check(button("news").isSelected and not button("chat").isSelected, `{at}: the top bar does not go from CHAT to NEWS`)
 	for _, line in find("Messages"):GetChildren() do
 		check(line.Name ~= "Message" or not line:FindFirstChild("PlayerName"), `{at}: a player's words among the news`)
 	end
-	find("NewsButton").Activated:Fire()
-	Mock.step(0.8)
-	check(not find("Panel").Visible and find("NewsButton").Position.X.Offset == newsLeft, `{at}: NEWS does not shut`)
+	press("news")
+	check(not find("Panel").Visible and not button("news").isSelected, `{at}: NEWS does not shut`)
+	press("chat")
+	press("menu")
+	check(not find("Panel").Visible and button("menu").isSelected, `{at}: the menu opens over the chat`)
+	Chat.toggle("chat")
+	Mock.step(0.2)
+	check(find("Panel").Visible and not button("menu").isSelected, `{at}: the menu stays over the chat`)
+	press("chat")
 	Mock.step(8)
 	Mock.game:GetService("UserInputService").InputBegan:Fire({ KeyCode = Roblox.Enum.KeyCode.N }, true)
 	check(not find("Panel").Visible, `{at}: an N typed somewhere opens NEWS`)
@@ -199,7 +220,11 @@ for _, screen in { { 1280, 720, false }, { 844, 390, true } } do
 	say(1, "o##", "Success", at)
 	check(drawnRows() == drawn and string.find(newest().Words.Text, "o##", 1, true), `{at}: my message shows twice`)
 	say(1, "spam", "Floodchecked")
-	check(string.find(newest():FindFirstChild("Words", true).Text, "Slow down", 1, true), `{at}: a refused message is not explained`)
+	local refused = newest()
+	check(string.find(refused:FindFirstChild("Words", true).Text, "Slow down", 1, true), `{at}: a refused message is not explained`)
+	check(refused:FindFirstChild("Side", true).Text == "8", `{at}: SLOW DOWN does not count`)
+	Mock.step(8.5)
+	check(refused:FindFirstChild("Side", true).Text == "GO!", `{at}: SLOW DOWN never ends`)
 
 	-- a long chat draws a page at a time
 	Mock.step(1) -- the box lets go of the page
@@ -207,108 +232,141 @@ for _, screen in { { 1280, 720, false }, { 844, 390, true } } do
 		say(2, "line " .. i)
 	end
 	check(drawnRows() == 30, `{at}: {drawnRows()} rows drawn while playing`)
-	find("ChatButton").Activated:Fire()
+	Chat.toggle("chat")
+	Mock.step(0.2)
 	local list = find("Messages")
 	rawget(list, "_props").AbsoluteCanvasSize = Roblox.Vector2.new(300, 900)
 	rawget(list, "_props").AbsoluteSize = Roblox.Vector2.new(300, 200)
 	list.CanvasPosition = Roblox.Vector2.new(0, 20)
 	check(drawnRows() == 60, `{at}: scrolling up shows nothing older`)
-	find("ChatButton").Activated:Fire()
+	Chat.toggle("chat")
 	Mock.step(1)
 	check(drawnRows() == 30, `{at}: old rows are kept after closing`)
 	page:ClearAllChildren()
 end
 
--- beside Roblox's buttons, however many there are: never under them, never cut short
+-- beside Roblox's buttons, however many there are: with less room NEWS and then CHAT go into the menu
 local Gui = Mock.game:GetService("GuiService")
-local inset = rawget(Gui, "_props").TopbarInset
+local props = rawget(Gui, "_props")
+local inset = props.TopbarInset
+local function strip(taken: number, wide: number)
+	props.TopbarInset = { Min = Roblox.Vector2.new(taken, 0), Max = Roblox.Vector2.new(wide, 58), Height = 58, Width = wide - taken }
+	Gui:GetPropertyChangedSignal("TopbarInset"):Fire()
+	Mock.step(0.8)
+end
 for _, screen in { { 549, 700, false }, { 800, 600, false }, { 1280, 720, false }, { 1920, 1080, false }, { 1024, 768, true }, { 844, 390, true }, { 568, 320, true } } do
 	input.TouchEnabled = screen[3]
 	for _, taken in { 60, 110, 160, 212 } do
 		local at = `{screen[1]}x{screen[2]} with Roblox's buttons to {taken}`
-		rawget(Gui, "_props").TopbarInset = { Min = Roblox.Vector2.new(taken, 0), Max = Roblox.Vector2.new(screen[1], 58) }
 		local layout = HudLayout.get(screen[1], screen[2], screen[3])
+		strip(taken, screen[1])
 		Chat.make(page, layout)
-		local health = (layout.screen.w - layout.toy.width) / 2
-		local function look(state: string)
-			local panel = find("Panel")
-			for _, name in { "ChatButton", "NewsButton" } do
-				local button = find(name)
-				local left, top = button.Position.X.Offset, button.Position.Y.Offset - button.Size.Y.Offset / 2
-				check(left * layout.factor >= taken or top * layout.factor >= 57, `{at}, {state}: {name} is behind them`)
-				check(left + button.Size.X.Offset <= health or top >= layout.chat.bar, `{at}, {state}: {name} reaches the health bar`)
-				check(not screen[3] or math.min(button.Size.X.Offset, button.Size.Y.Offset) * layout.factor >= 36, `{at}, {state}: {name} is too small to press`)
-			end
-			local a, b = find("ChatButton"), find("NewsButton")
-			check(a.Position.X.Offset + a.Size.X.Offset <= b.Position.X.Offset, `{at}, {state}: the buttons overlap`)
-			local open = find(if state == "news" then "NewsButton" else "ChatButton")
-			if state ~= "shut" then
-				check(math.abs(open.Position.Y.Offset + open.Size.Y.Offset / 2 - panel.Position.Y.Offset) < 1, `{at}, {state}: the head and its page are apart`)
-				check(panel.Position.X.Offset + panel.Size.X.Offset <= layout.screen.w and panel.Size.Y.Offset >= 140, `{at}, {state}: the page is {panel.Size.Y.Offset} tall`)
-			end
+		Mock.step(0.2)
+		local health = (layout.screen.w - layout.toy.width) / 2 * layout.factor
+		local fit = 0
+		for _, name in { "chat", "news", "menu" } do
+			fit += if button(name).isEnabled then 1 else 0
 		end
-		look("shut")
+		check(button("menu").isEnabled, `{at}: no menu`)
+		check(fit == 1 or taken + 8 + fit * 52 - 8 <= health, `{at}: {fit} buttons reach the health bar at {health}`)
+		check(fit == 3 or taken + 8 + (fit + 1) * 52 - 8 > health - 8, `{at}: room for more than {fit}`)
+		for _, name in { "chat", "news" } do
+			check(button(name).isEnabled ~= button("row_" .. name).isEnabled, `{at}: {name} is in the bar and in the menu, or in neither`)
+		end
 		Chat.toggle("chat")
-		Mock.step(0.8)
-		look("chat")
-		local well, box = find("Well"), find("TextBox")
-		check(#box.PlaceholderText * box.TextSize * 0.45 <= find("Panel").Size.X.Offset - 16 + well.Size.X.Offset - 20, `{at}: "{box.PlaceholderText}" does not fit`)
-		Chat.toggle("news")
-		Mock.step(0.8)
-		look("news")
-		Chat.toggle("news")
-		Mock.step(0.8)
+		Mock.step(0.3)
+		local panel, box = find("Panel"), find("TextBox")
+		check(panel.Position.X.Offset + panel.Size.X.Offset <= layout.screen.w and panel.Size.Y.Offset >= 140 and panel.Position.Y.Offset * layout.factor >= 58,
+			`{at}: the page is {panel.Size.Y.Offset} tall at {panel.Position.Y.Offset}`)
+		check(#box.PlaceholderText * box.TextSize * 0.5 <= panel.Size.X.Offset - 90, `{at}: "{box.PlaceholderText}" does not fit`)
+		check(find("Input").Size.Y.Offset * layout.factor >= (if screen[3] then 43 else 22), `{at}: the text box is too low to press`)
+		Chat.toggle("chat")
+		Mock.step(0.3)
 		page:ClearAllChildren()
 	end
 end
 
--- Roblox's microphone comes and goes while somebody types: the buttons move along, the words and the page stay
+-- a phone's keyboard: the page is as wide as the screen and ends right above it
+do
+	input.TouchEnabled = true
+	strip(64, 844)
+	local layout = HudLayout.get(844, 390, true)
+	Chat.make(page, layout)
+	input.OnScreenKeyboardVisible, input.OnScreenKeyboardPosition = true, Roblox.Vector2.new(0, 206)
+	find("TextBox").Focused:Fire()
+	Mock.step(0.3)
+	local panel = find("Panel")
+	check(panel.Size.X.Offset >= 844 - 30 and panel.Position.Y.Offset + panel.Size.Y.Offset <= 206, "the keyboard covers the text box")
+	input.OnScreenKeyboardVisible = false
+	find("TextBox").FocusLost:Fire(false)
+	Mock.step(1)
+	check(panel.Size.X.Offset == layout.chat.width, "the page stays wide after typing")
+	page:ClearAllChildren()
+end
+
+-- Roblox's microphone comes while somebody types: the words and the page stay
 do
 	input.TouchEnabled = false
-	local props = rawget(Gui, "_props")
-	local function strip(taken: number, tall: number?)
-		props.TopbarInset = { Min = Roblox.Vector2.new(taken, 0), Max = Roblox.Vector2.new(1280, tall or 58) }
-		Gui:GetPropertyChangedSignal("TopbarInset"):Fire()
-		Mock.step(0.8)
-	end
-	strip(64)
+	strip(64, 1280)
 	Chat.make(page, HudLayout.get(1280, 720, false))
 	Chat.toggle("chat")
 	Mock.step(0.8)
-	local box, before = find("TextBox"), find("ChatButton").Position.X.Offset
+	local box = find("TextBox")
 	box.Text = "half a sen"
-	strip(160)
-	check(find("ChatButton").Position.X.Offset * HudLayout.get(1280, 720, false).factor >= 160, "the microphone lands on the chat button")
+	check(find("Key").BackgroundColor3.B > 0.9, "the send button does not light up")
+	strip(320, 1280)
+	check(not button("news").isEnabled and not button("chat").isEnabled, "the buttons run into the health bar")
 	check(find("TextBox") == box and box.Text == "half a sen" and find("Panel").Visible, "the microphone throws away what was being typed")
-	strip(900)
-	check(find("ChatButton").Position.Y.Offset > 58 and find("Panel").Visible, "a full strip does not send the buttons under it")
-	strip(64)
-	check(find("ChatButton").Position.X.Offset == before, "the buttons do not come back when the microphone goes")
-	-- beside a notch our screen starts further in than Roblox counts: the measured frame settles it
-	local frame = gui:FindFirstChild("Free", true)
-	local measured = rawget(frame, "_props")
-	rawget(page.Parent, "_props").AbsolutePosition = Roblox.Vector2.new(59, 0)
-	rawget(page, "_props").AbsolutePosition = Roblox.Vector2.new(59, 0)
-	measured.AbsolutePosition, measured.AbsoluteSize = Roblox.Vector2.new(59 + 120, 0), Roblox.Vector2.new(900, 58)
-	frame:GetPropertyChangedSignal("AbsolutePosition"):Fire()
-	Mock.step(0.8)
-	local x = find("ChatButton").Position.X.Offset * HudLayout.get(1280, 720, false).factor
-	check(x >= 120 and x < 140, `beside a notch the button is at {x}, not 120`)
-	measured.AbsoluteSize = Roblox.Vector2.zero
-	rawget(page, "_props").AbsolutePosition = Roblox.Vector2.zero
+	Chat.toggle("chat")
+	say(2, "psst")
+	check(number("menu") == "1", "the menu does not count what is in it")
+	press("menu")
+	press("row_chat")
+	check(find("Panel").Visible and not button("menu").isSelected, "CHAT in the menu does not open it")
+	strip(64, 1280)
+	check(button("news").isEnabled and button("chat").isEnabled and not number("menu"), "the buttons do not come back when the microphone goes")
 	Chat.toggle("chat")
 	Mock.step(0.8)
-	find("ChatButton").Activated:Fire()
-	Mock.step(0.8)
-	local shut = find("ChatButton"):FindFirstChild("Shut", true)
-	check(shut.Visible, "an open page has no X")
-	shut.Activated:Fire()
-	Mock.step(0.8)
-	check(not find("Panel").Visible, "the X does not shut the page")
+
+	-- hidden with the play screen, and for a card in the world, but not away from an open page
+	local bar = Icon.container.TopbarStandard
+	check(bar.Enabled, "no top bar while playing")
+	Chat.yield(true)
+	check(not bar.Enabled, "the top bar lies over a card")
+	Chat.yield(false)
+	Chat.setVisible(false)
+	check(not bar.Enabled, "the top bar stays over a window")
+	Chat.setVisible(true)
+	check(bar.Enabled, "the top bar does not come back")
+	-- M opens and shuts the menu
+	local keys = Mock.game:GetService("UserInputService").InputBegan
+	keys:Fire({ KeyCode = Roblox.Enum.KeyCode.M }, false)
+	check(button("menu").isSelected, "M does not open the menu")
+	keys:Fire({ KeyCode = Roblox.Enum.KeyCode.M }, false)
+	check(not button("menu").isSelected, "M does not shut the menu")
+	-- "/" for a player who is not the owner only opens the chat, and Enter then sends nothing
+	rawget(find("TextBox"), "_props").CaptureFocus = function(self: any)
+		self.Focused:Fire()
+	end
+	keys:Fire({ KeyCode = Roblox.Enum.KeyCode.Slash }, false)
+	Mock.step(0.2)
+	check(find("Panel").Visible and button("chat").isSelected, "/ does not open the chat")
+	local sent = #Mock.sent
+	find("TextBox").Text = ""
+	find("TextBox").FocusLost:Fire(true)
+	check(#Mock.sent == sent, "/ and Enter sends something")
+	Mock.step(1)
 	page:ClearAllChildren()
 end
-rawget(Gui, "_props").TopbarInset = inset
-input.TouchEnabled = false
+props.TopbarInset = inset
+
+-- what a lucky win's card says
+do
+	local News = Mock.require(shared:FindFirstChild("ChatNews"))
+	local card = News.card("lucky", "x", { name = "A<b>", won = "Galaxy Dragon", odds = "1 in 400" })
+	check(card.title == "GALAXY DRAGON" and card.chip == "1 IN 400" and string.find(card.lead, "A&lt;b&gt;", 1, true), "a lucky win's card")
+	check(News.card("owner", "hi").words == "hi" and News.card("problem", "x", { wait = 8 }).title == "SLOW DOWN!", "the owner's words or a refusal are lost")
+end
 
 -- when Roblox keeps the words to itself, its window takes over in our frame
 Chat.make(page, HudLayout.get(1280, 720, false))
@@ -322,7 +380,7 @@ check(find("RobloxWindow") and find("RobloxWindow").Visible and not find("Input"
 Chat.news("lucky", "still here")
 Chat.toggle("news")
 Mock.step(0.8)
-check(not find("RobloxWindow").Visible and find("Messages").Visible and newest():FindFirstChild("Band"), "NEWS is lost when Roblox draws the chat")
+check(not find("RobloxWindow").Visible and find("Messages").Visible and newest():FindFirstChild("Card"), "NEWS is lost when Roblox draws the chat")
 
 -- one player cannot fill the chat, and each message gets one answer however many listen
 local Guard = Mock.require(server:FindFirstChild("ChatGuard"))

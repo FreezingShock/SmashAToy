@@ -31,7 +31,7 @@ for _, view in {
 	check(top >= 0 and top + tall + 8 <= h + 0.5 or h < tall, `{at}: a window leaves the screen`)
 	check(HudLayout.underBar(l.factor) * l.factor >= 58, `{at}: corner cards still under Roblox's buttons`)
 	check(left >= dock.left + dock.width + 8, `{at}: health bar over the menu tray`)
-	check(right <= w - corner.right - corner.width - corner.gap - corner.gear - 8, `{at}: health bar over the coins`)
+	check(right <= w - corner.right - corner.width - corner.gap - 8, `{at}: health bar over the coins`)
 	-- under the bag, one column: the Core chips, then tickets, capsules and fuses
 	local ticket, boost = l.ticket, l.boost
 	check(ticket.width == corner.width, `{at}: the counts are not as wide as the coins and the bag`)

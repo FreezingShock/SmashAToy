@@ -5,11 +5,11 @@
 -- Units are design units: the HUD's root is scaled by `factor`, so a length here times `factor`
 -- is real pixels. Top edges count down from the top of the screen, bottom edges up from the bottom.
 --
---   top right      one column: the coin counter (the settings gear beside it), the bag under it, then claw
+--   top right      one column: the coin counter, the bag under it, then claw
 --                  tickets, capsules and fuses on plates of the same width, and the Cores carried. "+12" is left of the bag
---                  while parts fly in. Left of the column, under the gear: the one-use buys and running boosts
---   top left       the chat: its bar beside Roblox's own button, new messages down to the menu tray (on a phone
---                  beside the tray). Open, it lies over the tray; on a phone it takes the tray's place (Chat.luau)
+--                  while parts fly in. Left of the column: the one-use buys and running boosts
+--   top left       new chat messages, from under Roblox's top bar down to the menu tray (on a phone beside the
+--                  tray). The open page lies over the tray; on a phone it takes the tray's place (Chat.luau)
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
 --   left           the menu tray (SHOP, UPGRADES, ODDS, BOOK, WORKERS, ITEMS, REWARDS, MY ARCADE), halfway down; under
 --                  it, in Studio only, the test save label
@@ -17,7 +17,7 @@
 --   bottom right   the sprint bar, above Roblox's jump button on touch screens; over it the player list,
 --                  which on a phone is one button beside the sprint bar until it is pressed
 --
--- Roblox's own buttons are at the top left. On touch screens the bottom corners stay empty too:
+-- Roblox's own buttons are at the top left, and ours in the same bar beside them (client/Topbar.luau). On touch screens the bottom corners stay empty too:
 -- Roblox puts its thumbstick and jump button there. Pop-ups move to the bottom while a window is open.
 
 local HudLayout = {}
@@ -36,7 +36,7 @@ export type Layout = {
 	compact: boolean,
 	factor: number,
 	screen: { w: number, h: number },
-	corner: { top: number, right: number, width: number, height: number, gear: number, gap: number, bag: number },
+	corner: { top: number, right: number, width: number, height: number, gap: number, bag: number },
 	-- "+12" while parts fly in: level with the bag count and left of it, or under it on a phone
 	gain: { top: number, right: number, width: number, height: number },
 	-- under the bag count: a row each for the claw tickets, the capsules and the fuses, `gap` apart and as
@@ -45,9 +45,9 @@ export type Layout = {
 	ticket: { top: number, width: number, height: number, gap: number },
 	-- the one-use buys and running boosts: cards left of those rows, `per` in a column, then a second column
 	boost: { top: number, right: number, width: number, height: number, gap: number, per: number },
-	-- `bar` is the strip along the top, as tall as Roblox's; `news` is where messages show while playing, `open`
+	-- `bar` is Roblox's strip along the top, `top` where the open page starts; `news` is where messages show while playing, `open`
 	-- is how far the open chat reaches under the bar: over the menu tray, which stays where it is
-	chat: { left: number, width: number, bar: number, open: number, news: { left: number, top: number, width: number, height: number } },
+	chat: { left: number, width: number, bar: number, top: number, open: number, news: { left: number, top: number, width: number, height: number } },
 	-- `top` is only where a phone's tray starts; taller screens centre it
 	dock: { left: number, top: number, button: number, gap: number, pad: number, width: number, height: number },
 	toy: { top: number, width: number, height: number, medal: number, meter: number, tag: number },
@@ -111,7 +111,6 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		right = pick(16, 20, 10),
 		width = pick(230, 240, 172),
 		height = pick(60, 66, 44),
-		gear = pick(54, 60, 40),
 		gap = pick(12, 14, 10),
 		bag = pick(62, 64, 42),
 	}
@@ -145,15 +144,18 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 
 	-- the strip is as tall as Roblox's own bar, which keeps its real size
 	local strip = math.ceil(58 / factor)
-	local chatWidth = math.min(pick(340, 340, 248), math.floor((w - toyWidth) / 2) - 12 - dock.left)
+	-- on a phone the open page passes under the health bar's end
+	local chatWidth = if compact then math.min(340, w - dock.left * 2) else math.min(384, math.floor((w - toyWidth) / 2) - 12 - dock.left)
 	-- a phone's guide card steps aside for the open chat (Hud.luau). Elsewhere it may lie over the road, which hides
 	-- with a press, but not over the card and its strip
 	local floor = if not compact and dock.left + chatWidth > (w - hintWidth) / 2 - 8 then hintBottom + hintHeight + pick(58, 62, 46) else toolName.bottom + toolName.height
-	local open = math.min(pick(440, 460, 260), math.floor(h - floor - 8) - strip)
+	local pageTop = if compact then math.max(strip + 4, 62) else strip + 4 -- (a phone's health bar ends at 60)
+	local open = math.min(pick(360, 390, 262), math.floor(h - floor - 8) - pageTop)
 	local chat = {
 		left = dock.left,
 		width = chatWidth,
 		bar = strip,
+		top = pageTop,
 		open = open,
 		news = if compact
 			-- past the tray's arrow, between the toy's labels and the road; a pop-up passes in front of it

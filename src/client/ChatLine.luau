@@ -1,5 +1,6 @@
 -- One line of the chat. A player's is plain, like Roblox's own: their labels, then "Name: words", wrapping under
--- itself. The arcade's own are bands across the whole chat, cut like the SHOP's section ribbons (Shared/ChatNews).
+-- itself. While playing, each has a dark rounded back of its own, as wide as its words; on the open page the page
+-- is their back. What the arcade says is a card instead (NewsCard.luau).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -7,29 +8,31 @@ local ChatLog = require(Shared:WaitForChild("ChatLog"))
 local ChatNews = require(Shared:WaitForChild("ChatNews"))
 local PlayerTag = require(Shared:WaitForChild("PlayerTag"))
 
-local BookParts = require(script.Parent.BookParts)
-local Icons = require(script.Parent.Icons)
-local Tag = require(script.Parent.Tag)
+local NewsCard = require(script.Parent.NewsCard)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
 local ChatLine = {}
 
-export type Line = { root: Frame, words: TextLabel, name: TextButton?, paint: (ChatLog.Entry) -> () }
+-- `float` puts the dark back behind the words or takes it away
+export type Line = { root: Frame, words: TextLabel, name: TextButton?, paint: (ChatLog.Entry) -> (), dress: (float: boolean) -> () }
 export type Look = { small: boolean, scale: number, width: number }
 
 local HARD_SPACE = "\u{A0}" -- a space that never ends a line
 
+local PAD = 9 -- left and right of the words
+local BACK = Color3.fromRGB(18, 18, 21) -- the same as the top bar's buttons
+
 local function sizeOf(look: Look): number
-	return math.floor((if look.small then 18 else 20) * look.scale + 0.5)
+	return math.floor((if look.small then 18 else 19) * look.scale + 0.5)
 end
 
 -- how wide a hard space is, in the same on-screen pixels as the labels
 local function ruler(parent: Instance, size: number): () -> number
 	local function probe(text: string): TextLabel
 		return Ui.text({ Name = "Ruler", TextTransparency = 1, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X,
-			Size = UDim2.fromOffset(0, 1), FontFace = Theme.Fonts.body, TextSize = size, Text = text, Parent = parent })
+			Size = UDim2.fromOffset(0, 1), FontFace = Theme.Fonts.chat, TextSize = size, Text = text, Parent = parent })
 	end
 	local long, short = probe("|" .. string.rep(HARD_SPACE, 20) .. "|"), probe("||")
 	return function()
@@ -38,64 +41,45 @@ local function ruler(parent: Instance, size: number): () -> number
 	end
 end
 
--- a band's words set its height; the drawn frame cannot follow by itself. Before Roblox has laid them out, a guess
-local function follow(words: TextLabel, size: number, width: number, set: (tall: number) -> ())
-	local bare = string.gsub(words.Text, "<[^>]*>", "")
-	set(size * math.max(1, math.ceil((utf8.len(bare) or #bare) * size * 0.4 / width)))
-	local function fit()
-		local real = words.AbsoluteSize
-		if real and real.X > 0 and real.Y > 0 then
-			set(math.ceil(real.Y * width / real.X))
-		end
-	end
-	words:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	fit()
-end
-
-local function band(parent: Instance, entry: ChatLog.Entry, kind: ChatNews.Kind, look: Look): Line
-	local size, face = sizeOf(look), Theme.Faces[kind.face]
-	local block = if look.small then 2 else 3
-	local title = kind.title
-	local heading = math.floor((if look.small then 16 else 20) * look.scale + 0.5)
-	local root = Ui.clear({ Name = "Message", LayoutOrder = entry.seq, Size = UDim2.new(1, 0, 0, size + 10), Parent = parent })
-	local panel = BookParts.panel({ Name = "Band", Size = UDim2.fromScale(1, 1), Parent = root }, face[1], face[3]:Lerp(C.ink, 0.25), block, block)
-	local art = if title then (if look.small then 32 else 40) else size + 2
-	local icon = Icons.new(kind.icon, art, panel.root)
-	icon.AnchorPoint, icon.Position, icon.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, block * 2 + 5, 0.5, -1), 4
-	local left = art + block * 2 + 11
-	local width = look.width - left - block * 2 - 5
-	local top = block * 2 + 2
-	if title then
-		local name = Ui.text({ Name = "Heading", Position = UDim2.fromOffset(left, top), Size = UDim2.fromOffset(width, heading), FontFace = Theme.Fonts.heading,
-			TextSize = heading, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Text = title, ZIndex = 4, Parent = panel.root })
-		Theme.gradient(name, { C.text, face[2] })
-		Theme.outline(name)
-		top += heading + 1
-	end
-	local words = Ui.text({ Name = "Words", Position = UDim2.fromOffset(left, top), Size = UDim2.fromOffset(width, 0), AutomaticSize = Enum.AutomaticSize.Y,
-		FontFace = Theme.Fonts.body, TextSize = size, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
-		TextWrapped = true, RichText = true, Text = entry.text, ZIndex = 4, Parent = panel.root })
-	Theme.outline(words, nil, 0.12)
-	follow(words, size, width, function(tall)
-		root.Size = UDim2.new(1, 0, 0, top + tall + block * 3 + 3)
-	end)
-	return { root = root, words = words, name = nil, paint = function() end }
+-- a player's label: OWNER, the Premium gem's word or their rebirths
+local CHIPS: { [string]: Color3 } = { owner = Color3.fromRGB(255, 176, 46), premium = Color3.fromRGB(127, 214, 255), rebirth = Color3.fromRGB(255, 216, 74) }
+local function chip(parent: Instance, spec: PlayerTag.Spec, size: number, order: number)
+	local plate = Ui.box({ Name = "Chip_" .. spec.tag, LayoutOrder = order, Size = UDim2.fromOffset(0, size), AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = CHIPS[spec.tag] or C.gold, Parent = parent }, 5)
+	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5), Parent = plate })
+	Ui.text({ Name = "Label", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, FontFace = Theme.Fonts.chat, TextSize = math.floor(size * 0.74),
+		TextColor3 = C.ink, TextWrapped = false, RichText = true, ZIndex = 3,
+		Text = `<b>{if spec.tag == "rebirth" then "★ " .. spec.text elseif spec.tag == "premium" then "PLUS" else string.upper(spec.text)}</b>`, Parent = plate })
 end
 
 function ChatLine.new(parent: Instance, entry: ChatLog.Entry, info: PlayerTag.Info?, look: Look): Line
-	local kind = if entry.kind == "system" and entry.news then ChatNews.Kinds[entry.news] else nil
-	if kind then
-		return band(parent, entry, kind, look)
+	if entry.kind == "system" and entry.news and ChatNews.Kinds[entry.news] then
+		local card, words = NewsCard.new(parent, entry.news, entry.text, entry.info, entry.seq, entry.at, look.small, look.width)
+		return { root = card, words = words, name = nil, paint = function() end, dress = function() end }
 	end
 	local size = sizeOf(look)
 	local mark = if entry.mention then C.gold elseif entry.kind == "whisper" then C.pink else nil
-	local root = Ui.box({ Name = "Message", LayoutOrder = entry.seq, Size = UDim2.new(1, 0, 0, size + 4), AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = mark or C.ink, BackgroundTransparency = if mark then 0.72 else 1, Parent = parent })
-	local words = Ui.text({ Name = "Words", Position = UDim2.fromOffset(5, 1), Size = UDim2.new(1, -9, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y, FontFace = Theme.Fonts.body, TextSize = size, TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, RichText = true, Parent = root })
-	-- the outline alone carries the words where nothing is behind them
-	Theme.outline(words, nil, 0.13)
+	local root = Ui.clear({ Name = "Message", LayoutOrder = entry.seq, Size = UDim2.new(1, 0, 0, size + 8), AutomaticSize = Enum.AutomaticSize.Y, Parent = parent })
+	local back = Ui.box({ Name = "LineBack", Size = UDim2.fromScale(1, 1), BackgroundColor3 = if mark then BACK:Lerp(mark, 0.35) else BACK,
+		BackgroundTransparency = 0.28, Parent = root }, 9)
+	local words = Ui.text({ Name = "Words", Position = UDim2.fromOffset(PAD, 3), Size = UDim2.new(1, -PAD * 2, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		FontFace = Theme.Fonts.chat, TextSize = size, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true,
+		RichText = true, LineHeight = 1.08, ZIndex = 2, Parent = root })
+	Ui.make("UIPadding", { PaddingBottom = UDim.new(0, 4), Parent = words })
+	-- the back is as wide as the longest line of the words, as a share of the whole width, so no scale matters
+	local function hug()
+		local bounds, whole = words.TextBounds, root.AbsoluteSize
+		if bounds and whole and bounds.X > 0 and whole.X > 0 then
+			back.Size = UDim2.new(math.min(1, bounds.X / whole.X), if bounds.X >= whole.X * 0.97 then 0 else PAD * 2, 1, 0)
+		end
+	end
+	words:GetPropertyChangedSignal("TextBounds"):Connect(hug)
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(hug)
+	hug()
+	local function dress(float: boolean)
+		back.Visible = float or mark ~= nil
+	end
+	dress(false)
 
 	local indent, lead, current = 0, "", entry
 	local function paint(new: ChatLog.Entry)
@@ -112,22 +96,22 @@ function ChatLine.new(parent: Instance, entry: ChatLog.Entry, info: PlayerTag.In
 
 	local name: TextButton? = nil
 	if info then
-		lead = `{if entry.kind == "whisper" then '<font color="#FF9BE9">PRIVATE</font> ' else ""}{PlayerTag.rich(info)}: `
+		lead = `{if entry.kind == "whisper" then '<font color="#FF9BE9">PRIVATE</font> ' else ""}<b>{PlayerTag.rich(info)}:</b> `
 		local specs = PlayerTag.specs(info, true)
 		if #specs > 0 then
 			-- the labels lie over the first line, which starts with as many hard spaces as they are wide
-			local tags = Ui.clear({ Name = "Tags", Position = UDim2.fromOffset(5, 1), Size = UDim2.fromOffset(0, size),
-				AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2, Parent = root })
+			local tags = Ui.clear({ Name = "Tags", Position = UDim2.fromOffset(PAD, 4), Size = UDim2.fromOffset(0, size),
+				AutomaticSize = Enum.AutomaticSize.X, ZIndex = 3, Parent = root })
 			Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3), Parent = tags })
 			local guess = 0
 			for i, spec in specs do
-				Tag.new(tags, spec :: any, math.floor(size * 0.58), size).LayoutOrder = i
-				guess += size * (1.45 + #spec.text * 0.3)
+				chip(tags, spec, size, i)
+				guess += 15 + size * 0.52 * (if spec.tag == "rebirth" then #spec.text + 1.6 elseif spec.tag == "premium" then 4 else #spec.text)
 			end
 			local space = ruler(root, size)
 			local function measure()
 				local wide, one = tags.AbsoluteSize, space()
-				local many = if wide and wide.X > 0 and one > 0 then math.ceil(wide.X / one) else math.ceil(guess / (size * 0.19))
+				local many = if wide and wide.X > 0 and one > 0 then math.ceil(wide.X / one) else math.ceil(guess / (size * 0.24))
 				many = math.min(many, 60)
 				if many ~= indent then
 					indent = many
@@ -143,11 +127,11 @@ function ChatLine.new(parent: Instance, entry: ChatLog.Entry, info: PlayerTag.In
 			end)
 		end
 		-- the line with the name opens their card
-		name = Ui.make("TextButton", { Name = "PlayerName", Size = UDim2.new(1, 0, 0, size + 4), BackgroundTransparency = 1, AutoButtonColor = false,
+		name = Ui.make("TextButton", { Name = "PlayerName", Size = UDim2.new(1, 0, 0, size + 8), BackgroundTransparency = 1, AutoButtonColor = false,
 			Selectable = false, Text = "", ZIndex = 5, Parent = root })
 	end
 	paint(entry)
-	return { root = root, words = words, name = name, paint = paint }
+	return { root = root, words = words, name = name, paint = paint, dress = dress }
 end
 
 return ChatLine

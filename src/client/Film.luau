@@ -111,9 +111,17 @@ local function hide(shot: FilmShots.Shot)
 	if not gui then
 		return
 	end
+	local function set(parent: Instance, name: string, on: boolean)
+		local piece = parent:FindFirstChild(name)
+		if piece and not on then
+			put(piece)
+		end
+	end
 	for _, screen in gui:GetChildren() do
 		if screen:IsA("ScreenGui") and SCREENS[screen.Name] then
 			screen.Enabled = false
+		elseif screen:IsA("ScreenGui") and string.find(screen.Name, "^Topbar") then
+			set(screen, "Holders", false)
 		end
 	end
 	local screen = gui:FindFirstChild("FactoryHud")
@@ -122,19 +130,9 @@ local function hide(shot: FilmShots.Shot)
 	if not layer then
 		return
 	end
-	local function set(parent: Instance, name: string, on: boolean)
-		local piece = parent:FindFirstChild(name)
-		if piece and not on then
-			put(piece)
-		end
-	end
 	set(layer, "Corner", has(shot.keep, "coins"))
 	set(layer, "Popups", has(shot.keep, "popups"))
 	set(layer, "Overlay", false)
-	local corner = layer:FindFirstChild("Corner")
-	if corner then
-		set(corner, "SettingsButton", false)
-	end
 	local hud = layer:FindFirstChild("Hud")
 	for _, piece in if hud then hud:GetChildren() else {} do
 		if not (piece.Name == "NearPad" and has(shot.keep, "health")) then

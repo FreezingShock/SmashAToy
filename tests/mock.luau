@@ -117,6 +117,14 @@ local function signal()
 			end,
 		}
 	end
+	function s.Once(_, fn)
+		local once
+		once = s.Connect(nil, function(...)
+			once.Disconnect()
+			fn(...)
+		end)
+		return once
+	end
 	function s.Fire(_, ...)
 		for _, fn in table.clone(handlers) do
 			taskLib.spawn(fn, ...)
@@ -162,10 +170,10 @@ local function findProperty(className: string, key: string)
 end
 
 local EVENTS = {
-	AttributeChanged = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
+	AttributeChanged = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, HealthChanged = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, TouchPinch = true, LastInputTypeChanged = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
-	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true, MenuOpened = true, MenuClosed = true,
+	PreSimulation = true, MouseButton1Click = true, TouchTap = true, TouchEnded = true, Event = true, SelectionGained = true, SelectionLost = true, Destroying = true, MenuOpened = true, MenuClosed = true,
 }
 
 local Instance_ = {}
@@ -451,6 +459,13 @@ function methods.FindFirstAncestorWhichIsA(self, class: string)
 		at = at.Parent
 	end
 	return nil
+end
+function methods.FindFirstAncestor(self, name: string)
+	local node = rawget(self, "_parent")
+	while node and node.Name ~= name do
+		node = rawget(node, "_parent")
+	end
+	return node
 end
 function methods.FindFirstAncestorOfClass(self, class: string)
 	local node = rawget(self, "_parent")
@@ -1057,6 +1072,7 @@ service("TweenService", {
 				end
 			end,
 			Cancel = function() end,
+			Completed = signal(), -- never fires: what waits for the end of a tween uses task.delay
 		}
 	end,
 	GetValue = function(_, alpha)
@@ -1066,6 +1082,9 @@ service("TweenService", {
 -- pictures arrive after this many seconds; an address in `broken` never does
 Mock.pictures = { seconds = 0.05, broken = {} :: { [string]: boolean }, order = {} :: { string } }
 service("ContentProvider", {
+	GetAssetFetchStatus = function()
+		return Enum_.AssetFetchStatus.Success
+	end,
 	PreloadAsync = function(_, list, each)
 		for _, object in list do
 			if type(object) == "string" or object.ClassName == "Sky" then
@@ -1160,7 +1179,22 @@ do
 		table.insert(Mock.sent, text)
 	end
 end
-service("StarterGui", { SetCoreGuiEnabled = function() end })
+service("StarterGui", { SetCoreGuiEnabled = function() end, GetCore = function()
+	return false
+end, GetCoreGuiEnabled = function()
+	return false
+end })
+-- Roblox's own strip along the top: its menu button ends at 64, and 58 is how tall it is
+service("GuiService", {
+	GetGuiInset = function()
+		return roblox.Vector2.new(0, 58), roblox.Vector2.zero
+	end,
+	IsTenFootInterface = function()
+		return false
+	end,
+	PreferredTransparency = 1,
+	TopbarInset = { Min = roblox.Vector2.new(64, 0), Max = roblox.Vector2.new(1280, 58), Width = 1216, Height = 58 },
+})
 service("ReplicatedFirst", { RemoveDefaultLoadingScreen = function() end })
 rawget(game, "_props").IsLoaded = function() -- on `game` alone: sounds and pictures have their own
 	return true
@@ -1330,6 +1364,36 @@ local random, quietRandom = randoms(false), randoms(true)
 
 local run: (script: any) -> any
 
+-- Packages of other people read properties nobody set, so what they make starts with Roblox's own values
+local filled: { [string]: { [string]: any } } = {}
+local Whole_ = {
+	new = function(className: string, parent: any?)
+		local start = filled[className]
+		if not start then
+			start = {}
+			for _, class in classChain(className) do
+				for key, value in class.DefaultProperties do
+					if start[key] == nil then
+						start[key] = value
+					end
+				end
+			end
+			start.Name, start.Parent = nil, nil
+			start.TextBounds, start.AbsoluteCanvasSize = roblox.Vector2.zero, roblox.Vector2.zero
+			filled[className] = start
+		end
+		local object = Instance_.new(className)
+		local props = rawget(object, "_props")
+		for key, value in start do
+			props[key] = value
+		end
+		if parent then
+			object.Parent = parent
+		end
+		return object
+	end,
+}
+
 -- what a script finds as its globals
 local function around(script: any): any
 	local env: { [string]: any } = {
@@ -1337,7 +1401,7 @@ local function around(script: any): any
 		workspace = workspace,
 		script = script,
 		task = taskLib,
-		Instance = Instance_,
+		Instance = if script:FindFirstAncestor("TopbarPlus") or script.Name == "TopbarPlus" then Whole_ else Instance_,
 		Random = if string.find(script.Name, "Winter") then quietRandom else random,
 		RaycastParams = {
 			new = function()
@@ -1370,6 +1434,9 @@ local function around(script: any): any
 			table.insert(Mock.warnings, table.concat({ ... }, " "))
 		end,
 		setmetatable = setmetatable,
+		tick = function()
+			return Mock.now
+		end,
 		os = {
 			clock = function() return Mock.now end,
 			time = function() return 1800000000 + math.floor(Mock.now) end,
@@ -1398,10 +1465,25 @@ function run(script: any): any
 	local env = around(script)
 	local source = sources[script]
 	assert(source, "no source for " .. script.Name)
+	if script.Name == "Attribute" then
+		return {} -- TopbarPlus naming its maker in the console
+	end
 	if source:sub(1, 1) == "{" then
 		return serde.decode("json", source)
 	end
-	return luau.load(source, { debugName = script.Name, environment = env, injectGlobals = true, codegenEnabled = true })()
+	local module = luau.load(source, { debugName = script.Name, environment = env, injectGlobals = true, codegenEnabled = true })()
+	if script.Name == "Janitor" then
+		-- it adds its lower case names while walking the same table, and here that walk misses some
+		for name, value in table.clone(module.__index) do
+			if type(name) == "string" then
+				module.__index[string.lower(string.sub(name, 1, 1)) .. string.sub(name, 2)] = value
+			end
+		end
+	end
+	if script.Name == "VERSION" then
+		module.latestVersion = module.appVersion -- it asks Roblox otherwise
+	end
+	return module
 end
 Mock.run = run
 -- the same copy of a module the game's own scripts get from require, for tests that change one
@@ -1431,7 +1513,9 @@ local function addFolder(parent: any, directory: string)
 	for _, file in fs.readDir(directory) do
 		local path = directory .. "/" .. file
 		if fs.isDir(path) then
-			addFolder(add(parent, "Folder", file), path)
+			-- a folder with an init is a module holding the rest, as Rojo makes it
+			local whole = fs.isFile(path .. "/init.luau")
+			addFolder(add(parent, if whole then "ModuleScript" else "Folder", file, if whole then path .. "/init.luau" else nil), path)
 		elseif file:match("^init%.") == nil then
 			add(parent, "ModuleScript", (file:gsub("%.luau$", ""):gsub("%.json$", "")), path)
 		end

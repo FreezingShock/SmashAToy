@@ -101,6 +101,9 @@ function layout(node, pw, ph, given) {
     layout(k, w, h); k.box[0] = q[0] * w + q[1] - a[0] * k.box[2]; k.box[1] = y; } }
   if (auto.includes('Y')) h = Math.max(h, ch + pt + pb);
   node.box = [0, 0, w, h];
+  // a chat line's back is as wide as its longest line of words; in the game client/ChatLine.luau measures that
+  const back = node.children.find((k) => k.Name === 'LineBack' && k.box), said = back && node.children.find((k) => k.Name === 'Words');
+  if (said) back.box[2] = Math.min(w, textWidth(said, said.size, lines(said, said.size, said.box[2])) + 18);
 }
 
 const gradientCss = (g) => `linear-gradient(${(g.Rotation || 0) + 90}deg, ${(g.Color || [[0, [255, 255, 255]], [1, [255, 255, 255]]]).map(([t, c]) => `${rgb(c)} ${t * 100}%`).join(',')})`;
