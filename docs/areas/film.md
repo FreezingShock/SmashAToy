@@ -25,7 +25,6 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 ## Lessons
 
 - To study a public video, draw its frames on one canvas inside its page (the user's browser) and take a screenshot. A call ends after 45 seconds.
-- Our older videos feel slow because lines wait for the beat.
 
 - OBS shows the part of a window that hangs off the screen as white. The view has to fit on a screen, so a tall view needs a screen in portrait.
 - Studio's log gets a `print` within seconds, not at once. Record the whole session and cut it by the log's own times; never start a recording on a log line.
