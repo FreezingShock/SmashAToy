@@ -50,6 +50,11 @@ function SectionWindow.new(parent: Instance, compact: boolean, props: {
 			props.pick(section.id)
 		end)
 		button.root.Name = "Section_" .. section.id
+		-- a long word shrinks to the room beside its picture, or it runs under it (WORKERS on a phone)
+		if compact then
+			button.label.TextScaled = true
+			Ui.make("UITextSizeConstraint", { MaxTextSize = 15, Parent = button.label })
+		end
 		buttons[section.id] = { button = button, face = section.face, badge = Ui.badge(button.body, if compact then 20 else 28, UDim2.new(1, -4, 0, if compact then 4 else 8)) }
 	end
 

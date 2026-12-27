@@ -36,6 +36,7 @@ See any screen without Studio: [previews](../guides/previews.md#screens).
 `src/client/Tag.luau` draws every label: a block-cut tag with an icon, a word and, when there is one, a number in a dark socket. Every trait and size has its own face colors and edge trim (`THEMES`, keyed `trait_<id>` or `size_<id>`). Rarity tags stay plain: Nate wants no squares on them.
 
 - Kinds (color, icon, sparkle) are one line each in `KINDS`; a new label picks one or adds one. `Tag.rarity(name)`, `Tag.trait(id)` and `Tag.size(id)` fill in a toy's own.
+- A set size is `Tag.chip`, never a rounded `Ui.box`. A price is on `Tag.price`, the one gold plate. A count is the round `Ui.badge`. Outlines cost draws (shop test: under 300).
 - A job label is `Tag.job(id)` (skill `make-label`).
 - A new trait or size needs a `THEMES` entry. Leave half the tag's height under it for the trim.
 - Show a toy's trait or size as a tag wherever it appears. Over a toy in the world, `Aura.sign` makes the billboard and `Tag.sign` dresses it (`src/client/Auras.luau` calls it).
