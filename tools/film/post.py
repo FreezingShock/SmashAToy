@@ -10,7 +10,7 @@ helpers found there (js, cdp, switch_tab, list ...) and has no command line. Ste
     go("never-empty")              both, then closes the pages
     batch(plan, approved)          a plan with dates into the apps' own schedulers; stops at the last button
 """
-import datetime, json, socket, subprocess, time
+import datetime, json, re, socket, subprocess, time, urllib.request
 from pathlib import Path
 
 HANDLE = "freezingnexus"
@@ -325,6 +325,7 @@ def youtube_checks(text):
     return {"account": CHANNEL in js("location.href"), "title": same(read("#title-textarea #textbox"), text["youtube"]["title"]),
             "description": same(read("#description-textarea #textbox"), text["youtube"]["description"]), "not made for kids": kids == "true",
             "category Gaming": "Gaming" in read("#category"), "language English": "English" in read("#language-input"),
+            "uploads left today": "Daily upload limit reached" not in js(f"document.querySelector('{BOX}').innerText"),
             "game Roblox": read('input[aria-label="Game title (optional)"]', "value") == "Roblox",
             "comments on": "Comments\nOn" in js(f"document.querySelector('{BOX}').innerText")}
 
@@ -434,13 +435,24 @@ def youtube_visibility():
     until(lambda: has(f"{BOX} [name=PUBLIC]"), 20, "the visibility step")
 
 
+def on_channel(link):
+    """Asks the video's public page, as a stranger would: the form can close as if all went well with nothing posted."""
+    page = "https://www.youtube.com/watch?v=" + re.split(r"[/=]", link.rstrip("/"))[-1]
+    asked = urllib.request.Request(page, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en"})
+    with urllib.request.urlopen(asked, timeout=20) as answer:
+        found = answer.read().decode("utf-8", "ignore")
+    return '"playabilityStatus":{"status":"OK"' in found and CHANNEL in found
+
+
 def youtube_publish(text):
     youtube_visibility()
     js(f"document.querySelector('{BOX} [name=PUBLIC]').click()")
     until(lambda: js(f"document.querySelector('{BOX} [name=PUBLIC]').getAttribute('aria-checked')") == "true", 10, "Public")
     js(f"document.querySelector('{BOX} #done-button').click()")
     until(lambda: "Video published" in page_text(), 120, "YouTube to publish")
-    return js("""(document.querySelector('a[href*="youtube.com/shorts/"],a[href*="youtu.be/"]')||{}).href""")
+    link = js("""(document.querySelector('a[href*="youtube.com/shorts/"],a[href*="youtu.be/"]')||{}).href""")
+    until(lambda: on_channel(link), 90, "the video to be public")
+    return link
 
 
 def go(name, captions=None, apps=APPS, again=False):
