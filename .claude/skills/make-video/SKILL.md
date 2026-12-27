@@ -53,7 +53,7 @@ Only the computer with Studio and OBS: [film guide](../../../docs/guides/film.md
 
 - A file over 20 MB cannot be sent from the user's computer to the shared files. Zip the video's folder, split it into parts under 20 MB, note the zip's sha256, then join the parts with `cat` here and check it.
 - Cut with the video's own voice (no `--voice`), or the folder gets the voice's name on the end.
-- A claw reveal writes the toy's name at the very top of the take, and the slow push cuts it off. Give reveal cuts `"push": 0`. A shot of a different toy than the one the line is about reads as a mistake: show the tool alone instead.
+- A claw reveal writes the toy's name at the very top of the take, and the slow push cuts it off. Give reveal cuts `"push": 0`. The take ends about 4 seconds after `shown`: a longer line starts at `shown-1.2`. A shot of a different toy than the one the line is about reads as a mistake: show the tool alone instead.
 
 ## Improve this skill
 

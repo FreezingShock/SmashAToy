@@ -149,6 +149,10 @@ def video(folder):
     check(told.returncode == 0, told.stdout + told.stderr)
     info = takes.probe(folder / "page/w/video.mp4")
     check((info["width"], info["height"]) == (1920, 1080) and not (folder / "page/index.json").exists(), "the game page's video is wide, and not in the apps' list")
+    (out / "undated").mkdir()
+    (out / "undated/info.json").write_text('{"id": "undated"}')
+    edit.index(out)
+    check(json.loads((out / "index.json").read_text())["videos"][-1]["id"] == "undated", "a clip without a date goes last in the list")
     check(len(edit.page_faults(dict(page, voice="velvet", hook="x", cuts=[{"say": "50% *off*!"}, {"say": "Free toys"}, {"say": "Sell the parts"}]))) == 4, "what Roblox refuses is found")
     page["draft"] = False
     (folder / "w.json").write_text(json.dumps(page))
