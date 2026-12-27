@@ -1,0 +1,19 @@
+{
+ "id": "win-smash-sell",
+ "title": "Again, dear",
+ "music": "loose_change",
+ "hook": "win me a toy | at the *claw,* dear!",
+ "hook_read": "Win me a toy at the claw machine, dear!",
+ "line": "Win it, smash it, sell it, again 😇🔨",
+ "cuts": [
+  {"shot": "C2", "from": "phase=carry+0.7", "len": 2.2},
+  {"shot": "C2", "from": "shown-3.4", "push": 0, "len": 2.0, "in": "flash", "say": "ooh, a *toy!*"},
+  {"shot": "S9", "from": "finish-1.4", "len": 1.8, "in": "whip", "say": "now *break* it!"},
+  {"shot": "$2", "from": "sale-0.2", "len": 2.0, "in": "punch", "say": "now *sell* it, dear!"},
+  {"shot": "C3", "from": "shown-3.4", "push": 0, "len": 2.0, "in": "flash", "say": "*again!* a better one!"},
+  {"shot": "S10", "from": "finish-0.5", "len": 1.8, "in": "whip", "say": "*break* it!"},
+  {"shot": "$3", "from": "sale-0.2", "len": 1.6, "in": "punch", "say": "*sell* it!"},
+  {"shot": "S7", "from": "big-0.4", "len": 2.4, "in": "flash", "say": "*again,* dear! *bigger!*"}
+ ],
+ "cover": {"at": 0.3, "text": "win. smash. sell. | *again,* dear!"}
+}

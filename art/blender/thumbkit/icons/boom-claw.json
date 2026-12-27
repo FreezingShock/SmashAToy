@@ -1,0 +1,166 @@
+{
+ "name": "BOOM CLAW",
+ "idea": "Win it from the claw, then smash it.",
+ "camera": {
+  "target": [
+   0,
+   0,
+   0
+  ],
+  "dist": 90,
+  "lens": 80,
+  "el": 0
+ },
+ "light": "punchy",
+ "lights": 0.68,
+ "slots": {
+  "toy": {
+   "label": "Toy",
+   "options": {
+    "cat": {
+     "label": "Rainbow Cat",
+     "from": "boom-hammer/toy-cat"
+    },
+    "hamster": {
+     "label": "Rainbow Hamster",
+     "from": "boom-hammer/toy-hamster"
+    },
+    "axolotl": {
+     "label": "Rainbow Axolotl",
+     "from": "boom-hammer/toy-axolotl"
+    },
+    "dino": {
+     "label": "Rainbow Dino",
+     "from": "boom-hammer/toy-dino"
+    },
+    "pinkaxolotl": {
+     "label": "Boba Axolotl",
+     "from": "boom-hammer/toy-pinkaxolotl"
+    },
+    "whitecat": {
+     "label": "Milk Cat",
+     "from": "boom-hammer/toy-whitecat"
+    },
+    "panda": {
+     "label": "Rainbow Panda",
+     "from": "boom-hammer/toy-panda"
+    }
+   }
+  },
+  "claw": {
+   "label": "Claw",
+   "options": {
+    "claw": {
+     "label": "Claw",
+     "items": [
+      {
+       "kind": "claw",
+       "at": [
+        0,
+        4,
+        15.5
+       ],
+       "size": 1.12
+      }
+     ]
+    }
+   }
+  },
+  "coins": {
+   "label": "Loot",
+   "options": {
+    "coins": {
+     "label": "Coins",
+     "from": "boom/coins-coins"
+    }
+   }
+  }
+ },
+ "design": {
+  "bg": {
+   "color": "6a22e8",
+   "light": 0.35,
+   "rays": 0.5,
+   "room": 0.3,
+   "dots": 0.9,
+   "x": 512,
+   "y": 470,
+   "shade": 0.45
+  },
+  "burst": {
+   "show": true,
+   "color": "ffd21a",
+   "x": 512,
+   "y": 500,
+   "r": 540
+  },
+  "order": [
+   "coins",
+   "claw",
+   "toy"
+  ],
+  "slots": {
+   "toy": {
+    "pick": "hamster",
+    "x": 0,
+    "y": 120,
+    "size": 0.78,
+    "turn": 0,
+    "line": "ffffff",
+    "width": 16,
+    "gap": 7,
+    "pop": 0.15,
+    "glow": "ff5cf0"
+   },
+   "coins": {
+    "pick": "coins",
+    "x": 0,
+    "y": 0,
+    "size": 1,
+    "turn": 0,
+    "line": "ffffff",
+    "width": 0,
+    "gap": 8,
+    "pop": 0.1
+   },
+   "claw": {
+    "turn": 0,
+    "line": "ffffff",
+    "width": 20,
+    "gap": 7,
+    "pop": 0.15,
+    "pick": "claw",
+    "x": 0,
+    "y": 0,
+    "size": 1
+   }
+  },
+  "words": {
+   "show": true,
+   "text": "SMASH",
+   "style": "yellow",
+   "size": 255,
+   "x": 512,
+   "y": 878,
+   "tilt": -3,
+   "move": {
+    "toy": [
+     0,
+     -105,
+     0.86
+    ],
+    "claw": [
+     0,
+     -30,
+     0.95
+    ],
+    "coins": [
+     0,
+     -60,
+     1
+    ]
+   }
+  },
+  "glints": []
+ }
+}

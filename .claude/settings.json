@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Roblox_Studio__list_roblox_studios",
+      "mcp__Roblox_Studio__get_studio_state",
+      "mcp__Roblox_Studio__get_console_output",
+      "mcp__Roblox_Studio__search_game_tree",
+      "mcp__Roblox_Studio__inspect_instance",
+      "mcp__Roblox_Studio__script_read",
+      "mcp__Roblox_Studio__script_search",
+      "mcp__Roblox_Studio__script_grep"
+    ],
+    "ask": [
+      "mcp__Roblox_Studio__execute_luau",
+      "mcp__Roblox_Studio__insert_asset",
+      "mcp__Roblox_Studio__upload_image",
+      "mcp__Roblox_Studio__open_place",
+      "mcp__Roblox_Studio__http_get",
+      "mcp__Roblox_Studio__subagent",
+      "mcp__blender__*"
+    ],
+    "deny": [
+      "mcp__Roblox_Studio__multi_edit"
+    ]
+  }
+}

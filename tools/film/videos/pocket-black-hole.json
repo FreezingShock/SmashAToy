@@ -1,0 +1,28 @@
+{
+ "id": "pocket-black-hole",
+ "title": "A black hole in my pocket",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "it's in my | *pocket*"
+ },
+ "captions": {
+  "tiktok": "POV: you brought a black hole and he brought a dinosaur 🕳️🦖 Which one goes in your pocket? Game: Smash a Toy on Roblox #roblox #robloxgames #blackhole #satisfying #smashatoy",
+  "instagram": "Some people carry gum 🕳️\n\nBlack hole or nuke: which would you carry?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #blackhole #spacetok #oddlysatisfying",
+  "youtube": {
+   "title": "I Keep a Black Hole in My Pocket (Roblox)",
+   "description": "It gives the pieces back. The nuke does not have manners. Which one would you carry?\nPlay Smash a Toy free on Roblox.\n#roblox #blackhole #satisfying"
+  }
+ },
+ "cuts": [
+  {"take": "S5_1223-005914_S5-1", "from": "start+0.3", "len": 1.8, "say": "i keep a *black hole* in my pocket, dear."},
+  {"take": "S5_1223-005914_S5-1", "from": "start+1.1", "len": 2.0, "zoom": 1.5, "x": 0.4, "y": 0.6, "say": "it doesn't hit things. it just sort of... *invites* them."},
+  {"take": "S5_1223-005914_S5-1", "from": "start+2.05", "len": 2.0, "say": "that was a *dinosaur.* a big one."},
+  {"take": "S5_1223-005914_S5-1", "from": "start+2.7", "len": 1.6, "say": "and it gives all the pieces *back.* so polite."},
+  {"take": "S6_1223-005914_S6-1", "from": "start+1.4", "len": 1.0, "say": "i've also got a *nuke.* the nuke is not polite."},
+  {"take": "S6_1223-005914_S6-1", "from": "start+3.4", "len": 1.4, "more": true},
+  {"take": "S7_1223-005914_S7-1", "from": "start+1.0", "len": 1.0, "say": "so what goes in *your* pocket: the black hole, or the *nuke?*"},
+  {"take": "S7_1223-005914_S7-1", "from": "start+3.45", "len": 1.5, "hold": 0.5, "more": true}
+ ]
+}

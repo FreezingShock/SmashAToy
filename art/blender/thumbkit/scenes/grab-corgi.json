@@ -1,0 +1,65 @@
+{
+ "about": "GRAB: the claw lifts a Comet Corgi. The claw stands behind the toy, so nothing crosses its face.",
+ "back": {
+  "kind": "rays",
+  "inner": [
+   110,
+   225,
+   255
+  ],
+  "outer": [
+   0,
+   120,
+   245
+  ],
+  "ray": [
+   70,
+   200,
+   255
+  ],
+  "center": [
+   0.5,
+   0.45
+  ],
+  "blur": 0.0015,
+  "edge": 0.25
+ },
+ "camera": {
+  "target": [
+   0,
+   0,
+   18
+  ],
+  "dist": 108,
+  "lens": 75,
+  "el": 4
+ },
+ "layers": {
+  "toy": [
+   {
+    "kind": "claw",
+    "at": [
+     9.5,
+     8,
+     31
+    ],
+    "size": 0.98
+   },
+   {
+    "kind": "toy",
+    "name": "comet_corgi",
+    "base": 4,
+    "at": [
+     9.5,
+     -3,
+     0.8
+    ],
+    "size": 0.84,
+    "turn": -10
+   }
+  ]
+ },
+ "light": "punchy",
+ "lights": 0.5,
+ "ambient": 0.85
+}

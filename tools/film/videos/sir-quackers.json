@@ -1,0 +1,28 @@
+{
+ "id": "sir-quackers",
+ "title": "He's a Sir",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "he's a | *sir*"
+ },
+ "captions": {
+  "tiktok": "He has a bow tie and I have a hammer 🎩🦆 Rude, or part of the job? Game: Smash a Toy on Roblox #roblox #robloxgames #duck #funny #smashatoy",
+  "instagram": "Top hat. Bow tie. Little cane. Zero self defense 🎩\n\nShould I have asked for his autograph first?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #duck #voxelart #funny",
+  "youtube": {
+   "title": "Somebody Knighted This Duck and I Had a Hammer (Roblox)",
+   "description": "Sir Quackers is everyone's free first toy. Was I rude?\nPlay Smash a Toy free on Roblox.\n#roblox #duck #funny"
+  }
+ },
+ "cuts": [
+  {"take": "P1_1223-005215_P1-1", "from": "start+2.2", "len": 2.0, "zoom": 2.1, "x": 0.62, "y": 0.5, "say": "somebody *knighted* this duck, dear. he's a *sir.*"},
+  {"take": "S1_1223-003239_S1-1", "from": "start+0.1", "len": 2.0, "zoom": 1.7, "x": 0.5, "y": 0.42, "speed": 0.35, "say": "top hat. bow tie. little *cane.* very important."},
+  {"take": "P1_1223-005215_P1-1", "from": "start+0.3", "len": 2.0, "say": "he's *free.* everybody gets him on their first day."},
+  {"take": "S1_1223-003239_S1-1", "from": "start+0.65", "len": 1.2, "say": "and they give you a *hammer.* so you see the problem."},
+  {"take": "S1_1223-003239_S1-1", "from": "start+1.8", "len": 1.2, "more": true},
+  {"take": "S1_1223-003239_S1-1", "from": "start+3.4", "len": 1.8, "say": "sir quackers has *left* the building."},
+  {"take": "S1_1223-003239_S1-1", "from": "start+4.7", "len": 1.0, "say": "was that *rude,* dear? or is that what he's *for?*"},
+  {"take": "P1_1223-005215_P1-1", "from": "start+3.0", "len": 1.5, "zoom": 2.1, "x": 0.62, "y": 0.5, "hold": 0.5, "more": true}
+ ]
+}

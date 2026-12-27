@@ -1,0 +1,68 @@
+{
+ "about": "1K against 1B coins: what a Common (Milk Carton Cat) and a Singularity toy (Gobble Hole) are worth: ToyTiers and Beyond in Economy.luau.",
+ "back": {
+  "kind": "rays",
+  "inner": [
+   255,
+   120,
+   220
+  ],
+  "outer": [
+   225,
+   20,
+   130
+  ],
+  "ray": [
+   255,
+   90,
+   200
+  ],
+  "center": [
+   0.7,
+   0.5
+  ],
+  "blur": 0.0015,
+  "edge": 0.25
+ },
+ "camera": {
+  "target": [
+   0,
+   0,
+   17.6
+  ],
+  "dist": 108,
+  "lens": 75,
+  "el": 4
+ },
+ "layers": {
+  "toy": [
+   {
+    "kind": "toy",
+    "name": "milk_cat",
+    "base": 2,
+    "at": [
+     -16.5,
+     0,
+     3
+    ],
+    "size": 0.86,
+    "turn": 10
+   },
+   {
+    "kind": "toy",
+    "name": "gobble_hole",
+    "base": 4,
+    "at": [
+     12,
+     0,
+     -1.6
+    ],
+    "size": 0.8,
+    "turn": -10
+   }
+  ]
+ },
+ "light": "punchy",
+ "lights": 0.5,
+ "ambient": 0.85
+}

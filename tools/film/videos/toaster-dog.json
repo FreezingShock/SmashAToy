@@ -1,0 +1,28 @@
+{
+ "id": "toaster-dog",
+ "title": "The toaster dog",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "a dog? | a *toaster?*"
+ },
+ "captions": {
+  "tiktok": "Half dog, half toaster, and I had a hammer 🍞🐶 Was that cruel? Game: Smash a Toy on Roblox #roblox #robloxgames #dog #satisfying #smashatoy",
+  "instagram": "His ears are toast. I am so sorry 🍞\n\nBe the judge: cruel, or perfectly done?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #toaster #oddlysatisfying #indiegame",
+  "youtube": {
+   "title": "I Won a Dog That Is Also a Toaster (Roblox)",
+   "description": "I won him, I loved him, I hit him with a hammer. Was that too far?\nPlay Smash a Toy free on Roblox.\n#roblox #dog #satisfying"
+  }
+ },
+ "cuts": [
+  {"shot": "C2", "from": "shown-1.8", "len": 2.4, "push": 0, "say": "this is a dog, dear. it's *also* a toaster."},
+  {"shot": "C2", "from": "shown+0.2", "len": 2.2, "push": 0, "say": "his ears are *toast,* and he's got a little *lever.*"},
+  {"shot": "C2", "from": "phase=drop-0.2", "len": 1.4, "say": "i won him with a claw, and i loved him *immediately.*"},
+  {"shot": "C2", "from": "phase=carry+0.6", "len": 1.4, "more": true},
+  {"shot": "S9", "from": "hit-0.7", "len": 1.4, "say": "so i hit him with a *hammer.*"},
+  {"shot": "S9", "from": "finish-0.1", "len": 1.2, "say": "he popped. like *toast.*"},
+  {"shot": "S9", "from": "finish+1.4", "len": 1.8, "say": "now i've got parts to sell, and no *breakfast.*"},
+  {"shot": "C2", "from": "shown+0.9", "len": 1.4, "push": 0, "hold": 0.5, "say": "was that *cruel,* or was he *done?*"}
+ ]
+}

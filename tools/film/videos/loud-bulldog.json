@@ -1,0 +1,28 @@
+{
+ "id": "loud-bulldog",
+ "title": "The loudest dog",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "turn it | *down*"
+ },
+ "captions": {
+  "tiktok": "My neighbor is a boombox with sunglasses 🐶🔊 Hero or bad neighbor? Game: Smash a Toy on Roblox #roblox #robloxgames #bulldog #music #smashatoy",
+  "instagram": "I asked him nicely first. I want that on the record 🐶🔊\n\nWho was wrong here: me, or the dog?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #bulldog #neighbors #satisfying",
+  "youtube": {
+   "title": "This Dog Would Not Turn His Music Down (Roblox)",
+   "description": "Two speakers, sunglasses indoors, no manners. Then I came back with a bat. Was I wrong?\nPlay Smash a Toy free on Roblox.\n#roblox #bulldog #satisfying"
+  }
+ },
+ "cuts": [
+  {"shot": "P2", "from": 0.4, "len": 2.2, "zoom": 1.6, "y": 0.4, "say": "this dog will not turn his *music* down, dear."},
+  {"shot": "P2", "from": 1.6, "len": 1.8, "zoom": 2.0, "y": 0.36, "x": 0.55, "say": "look at him. *sunglasses.* indoors."},
+  {"shot": "S2", "from": 0.05, "len": 0.7, "speed": 0.5, "say": "he's got a speaker on each side, and no *manners.*"},
+  {"shot": "P2", "from": 2.6, "len": 1.2, "zoom": 1.6, "y": 0.4, "more": true},
+  {"shot": "P2", "from": 0.9, "len": 1.4, "zoom": 1.4, "y": 0.42, "say": "i asked him *nicely.*"},
+  {"shot": "S2", "from": "hit-0.4", "len": 1.8, "speed": 0.7, "say": "then i asked him with a *bat.*"},
+  {"shot": "S2", "from": "finish+0.9", "len": 1.6, "say": "and now it's quiet. it's *too* quiet."},
+  {"shot": "$3", "from": "sale-0.2", "len": 1.9, "hold": 0.5, "say": "was i the *hero,* or the bad *neighbor?*"}
+ ]
+}

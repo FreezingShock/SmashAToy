@@ -1,0 +1,14 @@
+{
+  "seed": 7,
+  "pose": "windup", "grip": "two_hand_left", "mirror": true, "position": [-1.7, 0],
+  "character": {"face": "shocked", "outfit": "teal", "hair": "puffs", "skin": [141, 92, 66]},
+  "tool": {"size": 0.5, "length": 5.5},
+  "toy": {"name": "milk_cat", "at": [3.1, -1.2, 0.32], "height": 4.3, "turn": [0, 5, -8],
+          "bite": {"side": -1, "across": 0.55, "down": 0.4}, "inner": [120, 9, 27]},
+  "coins": 26,
+  "chunks": [[1075, 560], [1140, 782]],
+  "camera": {"at": [-2.4, -14.2, 1.3], "target": [0.2, 0, 2.95], "lens": 36, "fstop": 0.2},
+  "title": {"size": 186, "ink_width": 13, "depth": 12, "over": [[488, 0, 1000, 330]],
+            "words": [{"text": "SMASH", "corner": "top_left", "tilt": 4, "nudge": [-6, -28]},
+                      {"text": "TOYS!", "corner": "top_right", "tilt": -4, "nudge": [6, -28]}]}
+}

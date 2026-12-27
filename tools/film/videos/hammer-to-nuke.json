@@ -1,0 +1,33 @@
+{
+ "id": "hammer-to-nuke",
+ "voice": "granny",
+ "title": "Hammer to nuke",
+ "music": "corner_booth",
+ "hook": "granny found | the *toolbox*",
+ "hook_read": "Granny found the toolbox.",
+ "cuts": [
+  {"shot": "S1", "from": "hit-0.3", "len": 1.6, "card": {"picture": "hammer", "title": "Hammer", "line": "Where everyone starts", "tag": "Weapon", "rim": "cyan"}},
+  {"shot": "S3", "from": "hit2-0.2", "len": 1.6, "card": {"picture": "saw", "title": "Buzz Saw", "line": "Slices straight through", "tag": "Weapon", "rim": "green"}, "in": "whip", "say": "ooh, this one *buzzes!*"},
+  {"shot": "S4", "from": "big-0.7", "zoom": 1.3, "y": 0.4, "len": 1.9, "card": {"picture": "anvil", "title": "Jumbo Anvil", "line": "Squashes it flat from above", "tag": "Weapon", "rim": "violet"}, "in": "whip", "say": "mind your *toes,* dear"},
+  {"shot": "S5", "from": "big-0.6", "zoom": 1.25, "x": 0.4, "len": 2.2, "card": {"picture": "blackhole", "title": "Pocket Black Hole", "line": "Eats the pieces", "tag": "Weapon", "rim": "pink"}, "in": "whip", "say": "well, where did *that* go?"},
+  {"shot": "S6", "from": "big-1.4", "len": 1.6, "in": "punch", "say": "now, what does *this* button do?"},
+  {"shot": "S7", "from": "big-0.2", "len": 2.2, "card": {"picture": "nuke", "title": "Mini Nuke", "line": "Flattens almost anything", "tag": "Weapon", "rim": "orange"}, "in": "flash", "say": "i'll put the *kettle* on"}
+ ],
+ "outro": {
+  "line": "coming soon on *Roblox*",
+  "search": "Smash a Toy",
+  "read": "Smash a Toy, dears! Coming soon on Roblox."
+ },
+ "cover": {
+  "at": 0.3,
+  "text": "granny found | the *toolbox*"
+ },
+ "captions": {
+  "tiktok": "which one are you picking first? #roblox #robloxgames #satisfying #smashatoy",
+  "instagram": "which one are you picking first?\n\nSmash a Toy is coming soon on Roblox.\n#roblox #robloxgames #satisfying #smashatoy",
+  "youtube": {
+   "title": "We start with a hammer, we end with a nuke #shorts",
+   "description": "which one are you picking first?\nSmash a Toy is coming soon on Roblox. #roblox #shorts"
+  }
+ }
+}

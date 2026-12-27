@@ -1,0 +1,27 @@
+{
+ "id": "wanted-a-duck",
+ "title": "I wanted the duck",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "i wanted | the *duck*"
+ },
+ "captions": {
+  "tiktok": "I wanted the duck. I got Gus. Do I tell him? 🦆💔 Game: Smash a Toy on Roblox #roblox #robloxgames #duck #funny #smashatoy",
+  "instagram": "Meet Gus. He's a gumball machine, and he was not my first choice 😬\n\nLie to him, or tell him the truth?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #arcadegames #funny #indiegame",
+  "youtube": {
+   "title": "I Wanted a Duck and Gravity Gave Me This (Roblox)",
+   "description": "Eight bounces, three little pushes, one very awkward gumball machine. Would you tell him?\nPlay Smash a Toy free on Roblox.\n#roblox #arcade #funny"
+  }
+ },
+ "cuts": [
+  {"shot": "C5", "from": "phase=fall+0.1", "len": 2.0, "say": "i dropped this, and *gravity* picked my toy, dear."},
+  {"shot": "C5", "from": "phase=cards+0.2", "len": 1.8, "say": "eight bounces. you get three little *pushes.*", "plate": "*8* bounces"},
+  {"shot": "C5", "from": "phase=cards+0.8", "len": 1.7, "zoom": 1.5, "y": 0.85, "x": 0.2, "say": "i wanted the *duck* on the end."},
+  {"shot": "C5", "from": "phase=fall+1.3", "len": 1.5, "say": "it bounced left. it bounced *right.*"},
+  {"shot": "C5", "from": "shown-1.6", "len": 2.0, "push": 0, "say": "and i got *gus.* he's a gumball machine."},
+  {"shot": "C5", "from": "shown+0.3", "len": 2.0, "push": 0, "zoom": 1.25, "y": 0.45, "say": "he's looking at me like he *knows* i wanted the duck."},
+  {"shot": "C5", "from": "shown+0.2", "len": 2.0, "push": 0, "zoom": 1.6, "y": 0.45, "hold": 0.5, "say": "do i *lie* to him, or tell him the *truth?*"}
+ ]
+}
