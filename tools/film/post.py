@@ -7,6 +7,7 @@ helpers found there (js, cdp, switch_tab, list ...) and has no command line. Ste
     connect()                      opens the posting Chrome if it is closed, and checks who is signed in
     prepare("never-empty")         fills in all three and presses nothing public; prints what each page really says
     publish("never-empty")         presses the public button on every page whose checks all passed
+    go("never-empty")              both, then closes the pages
 """
 import datetime, json, socket, subprocess, time
 from pathlib import Path
@@ -135,9 +136,12 @@ def connect():
     return found
 
 
+OLD_CAPTION = "SMASH A TOY - OUT NOW"
+
+
 def post_texts(folder):
     text = json.loads((folder / "info.json").read_text(encoding="utf-8"))["captions"]
-    if text["tiktok"].startswith("SMASH A TOY - OUT NOW"):
+    if text["tiktok"].startswith(OLD_CAPTION):
         raise RuntimeError(f"{folder.name} still has the old shared caption: cut it again or pass captions")
     return text
 
@@ -149,8 +153,11 @@ def due(name, clips=CLIPS):
 
 
 def next_up(approved, clips=CLIPS):
-    """The first of the approved ids that is cut and still missing somewhere, and how many such videos are left."""
-    left = [name for name in approved if due(name, clips) and (Path(clips) / name / "video.mp4").exists()]
+    """The first of the approved ids that is finished and still missing somewhere, and how many such videos are left.
+    A clip with the old shared caption is from before the new end card, so it still has to be cut again."""
+    def finished(folder):
+        return (folder / "video.mp4").exists() and OLD_CAPTION not in (folder / "info.json").read_text(encoding="utf-8")
+    left = [name for name in approved if due(name, clips) and finished(Path(clips) / name)]
     return (left[0] if left else None), len(left)
 
 
@@ -165,7 +172,8 @@ def numbers():
         open_tab(url, app + " numbers")
         try:
             found = until(lambda: json.loads(js(f"JSON.stringify({rows})")), 20)
-            seen[app] = list(dict.fromkeys(" ".join(row.split())[:260] for row in found))[:8]
+            rows = [" ".join(row.split()) for row in found]
+            seen[app] = list(dict.fromkeys(row if len(row) < 170 else row[:100] + " ... " + row[-60:] for row in rows))[:8]
         except RuntimeError as error:
             seen[app] = str(error)
         close_tab(state["tabs"].pop(app + " numbers"))
@@ -381,6 +389,15 @@ def youtube_publish(text):
     js(f"document.querySelector('{BOX} #done-button').click()")
     until(lambda: "Video published" in page_text(), 120, "YouTube to publish")
     return js("""(document.querySelector('a[href*="youtube.com/shorts/"],a[href*="youtu.be/"]')||{}).href""")
+
+
+def go(name, captions=None, apps=APPS, again=False):
+    """The whole post without a person: about 100 seconds for all three."""
+    try:
+        prepare(name, apps, captions, again)
+        publish(name, apps, again)
+    finally:
+        discard()
 
 
 def discard():

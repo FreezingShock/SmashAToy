@@ -24,9 +24,9 @@ effort: low
 4. **Publish:** `publish("<id>")`. It checks every page again, presses once, writes `film/clips/posted.json` and prints the links. It refuses a video that an app already has; `again=True` only when the user asks for a second post.
 5. **Send the links.** `PRESSED, NOT CONFIRMED` means look at the account before doing anything else; never press twice.
 
-**On a schedule:** the approved ids, in order, are in the shared files, `marketing/organic/post-queue.json`. Take `next_up([...])`, prepare and publish that one, then `numbers()` for the views. Report what went where with links, the views, and how many finished videos are left. Queue empty, computer off or an account signed out: post what can be posted, say what was skipped, and do not fill the gap with a video nobody approved.
+**On a schedule:** the approved ids, in order, are in the shared files, `marketing/organic/post-queue.json`. Take `next_up([...])`, `go()` that one, then `numbers()` for the views. Report what went where with links, the views, and how many finished videos are left. Queue empty, computer off or an account signed out: post what can be posted, say what was skipped, and do not fill the gap with a video nobody approved.
 
-`discard()` closes the pages after a rehearsal. YouTube keeps a private draft of it, so do not rehearse there without a reason; only the user deletes drafts.
+`discard()` closes the pages after a rehearsal. Always do it: a rehearsal left open on December 26 ended up posted, with the old caption. YouTube keeps a private draft of it, so do not rehearse there without a reason; only the user deletes drafts.
 
 ## The settings, and why
 
@@ -49,7 +49,8 @@ What decides reach is how many choose to watch and how long they stay ([YouTube]
 - A list that is still closing swallows the next click, so `pick` waits for it to close.
 - A page behind another tab draws nothing, and YouTube's lists never open. `look` tells Chrome to treat it as in front.
 - `browser_exec` goes back to the everyday Chrome on every call. Every step of `post.py` attaches again; do the same (`attached()`) before your own `js` or a screenshot.
-- Not proven: `publish`. The first posts were pressed by hand with the same steps. Watch its first run.
+- `go()` posted a whole video to all three on December 26 in 104 seconds, with no hand on it. It is longer than one `browser_exec` reply: call again with empty code until it says it ended.
+- `next_up` skips a clip that still has the old shared caption: that is a cut from before the new end card.
 
 ## Improve this skill
 
