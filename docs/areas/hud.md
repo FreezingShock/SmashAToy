@@ -1,10 +1,10 @@
 # Play screen
 
-The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and prompts.
+The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint button, pop-ups, badges and prompts.
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `bash tools/test.sh pointers road owner_boards hud hud_grow menu_tray popups goals guide_trail badges boosts coins sprint prompts run chat stages device`. Draw it on desktop, tablet, phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh pointers road owner_boards hud hud_grow menu_tray popups goals guide_trail badges boosts coins sprint prompts run chat stages device`. Draw desktop, tablet, phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -94,7 +94,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 | `src/client/Controls.luau` | Which key does what; caps on buttons, the help plate |
 | `src/client/Device.luau` | Keys, gamepad or touch: what the player is using right now |
 | `src/shared/Sprint.luau` | Sprint speed, bar and refill numbers |
-| `src/client/Sprint.luau` | Sprinting and its bar |
+| `src/client/Sprint.luau` | Sprinting and its button |
 | `src/shared/PlayerTag.luau` | Who a player is: name, OWNER, rebirth, where they stand. Anything that shows a player reads it |
 | `src/server/Features/People.luau` | Decides that on the server, and sends visitors to an Arcade |
 | `src/client/Leaderboard.luau` | The player list |
