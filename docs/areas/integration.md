@@ -15,6 +15,7 @@ Merging thread branches, the docs, the checks and repo tooling.
 ## Lessons
 
 - GitHub runs the suites in ten shares (`SHARD=2/10 bash tools/test.sh`), evened out by `tests/times.txt`. Shares far apart? `python3 tools/test_times.py <run id>`.
+- A push whose files a pull request's run already passed skips the suites (the `tested-<tree>` note); `checks` still passes on that commit, so publishing works. Any difference runs everything.
 - The longest suite sets the floor for every run. Cut one that passes 3 minutes: the `split` list in `tools/test.sh` and `tests/part.luau`. A part must set up what it needs, not inherit it (`claw` part 3 did: the machine's tier).
 - A suite that stops half way, waiting, exits clean and looked passed: PR 480 was green on GitHub that way. The mock now fails when the suite itself waits. A suite that is suddenly fast is a warning sign.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy.
