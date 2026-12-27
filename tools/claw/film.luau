@@ -173,11 +173,6 @@ local function cardOf(word: string): any
 	end
 	return card
 end
-if args.lit then
-	Mock.require(shared:FindFirstChild("Claw")).lit = function(shares)
-		return tonumber(args.lit) or table.find(shares, math.max(table.unpack(shares)))
-	end
-end
 -- the asked toy stands on the asked spot from the start, as the server sees it
 if args.toy or args.size or args.trait then
 	local Claw = Mock.require(shared:FindFirstChild("Claw"))
@@ -263,6 +258,7 @@ for _, model in Mock.workspace.Factories:GetChildren() do
 	plot = if model:GetAttribute("Owner") == 9 then model else plot
 end
 local claw = ClawPlayer.new(player, plot)
+claw.light = tonumber(args.lit)
 if args.cards then
 	claw.cards = {}
 	for word in string.gmatch(args.cards, "[%w_]+") do

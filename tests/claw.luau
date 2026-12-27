@@ -208,13 +208,13 @@ do
 	local said = claw:texts()
 	check(string.find(said, "TO GRAB IT", 1, true), "the picked toy says how likely it is")
 	do -- every toy has its own chance at its feet before anything is paid, and they are the ones the server rolls
-		local Claw, Odds = load("Claw"), load("Odds")
-		local total = 0
-		for i, share in Claw.call(Config.Claw, Economy, claw.pit.toys, claw.pit.tier, 6, 0) do
-			total += share
-			check(string.find(said, Odds.brief and Odds.brief(share * 100) or "%", 1, true), `toy {i}'s chance is on screen`)
+		local shown = 0
+		for i, share in load("Claw").call(Config.Claw, Economy, claw.pit.toys, claw.pit.tier, 6, 0) do
+			local text = claw:gui("Chance" .. i).Text
+			check(tonumber((string.gsub(text, "%%", ""))) == math.round(share * 1000) / 10, `toy {i}'s own chance is on screen: {text}`)
+			shown += math.round(share * 1000)
 		end
-		check(math.abs(total - 1) < 1e-9, "and they add up to 100%")
+		check(shown == 1000, "and they add up to exactly 100%")
 	end
 	claw:click(at)
 end
@@ -373,15 +373,15 @@ end)
 
 -- broke: the Common play is free, and the clock running out drops the claw
 claw:start()
+local lighting = Mock.game:GetService("Lighting") :: any
+local arcade = { lighting.Brightness, lighting.Ambient, lighting:FindFirstChild("ArcadeBloom").Enabled }
 check(coins() == 3 and claw.last.aim.fee == 0, "a broke player plays for free")
 spot = claw.pit.toys[4]
 claw:steer(spot.x, spot.z)
-Mock.step(Economy.Qte.aimTime + 4)
+Mock.step(Economy.Qte.aimTime + 7)
 check(claw.last.grab and claw.last.grab.index == 4, "the clock running out drops the claw")
 -- nobody presses anything: the whole show plays, waits, then closes by itself
-local lighting = Mock.game:GetService("Lighting") :: any
-local arcade = { lighting.Brightness, lighting.Ambient, lighting:FindFirstChild("ArcadeBloom").Enabled }
-Mock.step(12)
+Mock.step(9)
 check(lighting.Brightness == 0 and lighting:FindFirstChild("ArcadeBloom").Enabled == false and lighting:FindFirstChild("SceneBloomEffect"), "the reveal is lit by its own lamps alone")
 check(claw.last.result and claw:playing(), "the reveal waits to be read")
 check(string.find(claw:texts(), "SPACE", 1, true) and string.find(claw:texts(), "TO CONTINUE", 1, true), "and says how to go on")
@@ -427,8 +427,7 @@ check(label and string.find(label.TextLabel.Text, "HUGE\nGOLDEN"), "the toy in t
 check(not label.Enabled, "but not while the plates over the toys show it")
 spot = claw.pit.toys[8]
 claw:steer(spot.x, spot.z)
-check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 in %d"),
-	"the screen names it with its odds before the claw drops")
+check(string.find(claw:texts(), "Huge Golden", 1, true), "the panel names it before the claw drops")
 claw:drop()
 check(not label.Enabled, "the labels get out of the claw's way")
 claw:lift()
@@ -571,7 +570,7 @@ do
 	end
 	local watched = Mock.now - claw.last.drift.hits[1]
 	claw:lift()
-	check(claw.last.result.grade ~= "Mint" and claw.last.result.gold == 1 + 5 * rules.changeValue, "and it is won, without the pick's bonus")
+	check(claw.last.result.grade ~= "Mint" and math.abs(claw.last.result.gold - 1 - 5 * rules.changeValue) < 1e-9, "and it is won, without the pick's bonus")
 	check(round(two, "skip").index == 9 and Mock.now - claw.last.drift.hits[1] < watched - 0.5, "hurrying is quicker and changes nothing")
 	claw.light = nil
 
@@ -623,9 +622,9 @@ do
 	claw.cards, claw.light = nil, nil
 end
 do
-	-- five gold faces add up to 1.7499999999999996, which the reveal once printed in full
+	-- five gold faces add up to 1.7499999999999996, which the reveal once printed in full; a toy never won before has one
 	rejoin(function(save)
-		save.coins, save.pad, save.stash, save.upgrades, save.diceCount = 100, nil, {}, {}, 5
+		save.coins, save.pad, save.stash, save.upgrades, save.diceCount, save.won = 100, nil, {}, {}, 5, {}
 	end)
 	local gold = { id = "gold" }
 	claw.cards = { gold, gold, gold, gold, gold }

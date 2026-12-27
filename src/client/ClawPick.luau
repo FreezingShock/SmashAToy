@@ -34,9 +34,9 @@ export type Info = {
 }
 export type Mark = { at: Vector2, place: number, picked: boolean, worth: number, tier: number, chance: number?, foot: Vector2 }
 
+-- exact, not rounded: Claw.call deals in tenths of a percent
 local function percent(chance: number): string
-	local n = chance * 100
-	return if n >= 9.95 then `{math.floor(n + 0.5)}%` else `{math.floor(n * 10 + 0.5) / 10}%`
+	return `{math.floor(chance * 1000 + 0.5) / 10}%`
 end
 
 -- The panel at the bottom, a card like the shop's: the toy's name on a band in its rarity's color, under it what it pays and,

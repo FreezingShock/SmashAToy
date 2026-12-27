@@ -47,7 +47,10 @@ for luck = 0, 1, 0.25 do
 			total += share
 		end
 		check(math.abs(total - 1) < 1e-9, "the chances add up to 100%")
-		check(math.abs(shares[called] - (C.first + (C.best - C.first) * luck)) < 1e-9, "the pick has what the dice give it")
+		for _, share in shares do
+			check(share > 0 and math.abs(share * 1000 - math.round(share * 1000)) < 1e-6, "each is a whole number of tenths of a percent, so none is rounded on screen")
+		end
+		check(math.abs(shares[called] - (C.first + (C.best - C.first) * luck)) < 0.0006, "the pick has what the dice give it")
 		for i, a in shares do
 			for j, b in shares do
 				if i ~= called and j ~= called and steps[i] < steps[j] then
@@ -57,7 +60,7 @@ for luck = 0, 1, 0.25 do
 		end
 		-- one above the machine's rarity comes up less often, picked or not
 		toys[called].rarity = 3
-		check(math.abs(Claw.call(K, Economy, toys, 2, called, luck)[called] - shares[called] * C.rare) < 1e-9, "a rarer pick is harder to get")
+		check(math.abs(Claw.call(K, Economy, toys, 2, called, luck)[called] - shares[called] * C.rare) < 0.0006, "a rarer pick is harder to get")
 		toys[called].rarity = 2
 		local other = near[called][1]
 		toys[other].rarity = 3

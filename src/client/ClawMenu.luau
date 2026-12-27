@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Claw = require(Shared:WaitForChild("Claw"))
 local Machines = require(Shared:WaitForChild("Models"):WaitForChild("ClawMachines"))
 local Drift = require(Shared:WaitForChild("Drift"))
 local Economy = require(Shared:WaitForChild("Economy"))
@@ -78,15 +79,15 @@ local KIND: OddsWindow.Kind = {
 			table.insert(cores, { name = `{info.rarity} Core`, percent = Economy.Tickets.chance[i] * 100, color = Rarity.Info[info.rarity].trim })
 		end
 		local set = Rules.diceSet(state)
-		local mine = Economy.Call.first + (Economy.Call.best - Economy.Call.first) * Drift.luck(Economy, set)
+		local luck = Drift.luck(Economy, set)
 		local function light(share: number): { any }
 			return { { name = "The toy you pick", percent = share * 100, color = { 110, 235, 130 } }, { name = "One of the others", percent = 100 - share * 100, color = { 150, 160, 210 } } }
 		end
 		return { { id = "light", title = "The light", color = C.green, icon = "claw", blocks = {
-			{ head = "Where it stops", note = `The nearer a toy stands to your pick, the likelier the light ends there. *Better dice* keep it on your pick, up to {math.round(Economy.Call.best * 100)}%. Your pick pays {math.round((Economy.Qte.grades[1].multiplier - 1) * 100)}% more.`, lines = light(mine), icon = function()
+			{ head = "Where it stops", note = `The nearer a toy stands to your pick, the likelier the light ends there. *Better dice* keep it on your pick, up to {math.round(Economy.Call.best * 100)}%. Your pick pays {math.round((Economy.Qte.grades[1].multiplier - 1) * 100)}% more.`, lines = light(Claw.mine(Economy, luck, false)), icon = function()
 				return "claw"
 			end },
-			{ head = "A pick rarer than your machine", note = "The light holds on to it less.", lines = light(mine * Economy.Call.rare), icon = function()
+			{ head = "A pick rarer than your machine", note = "The light holds on to it less.", lines = light(Claw.mine(Economy, luck, true)), icon = function()
 				return "claw"
 			end },
 		} }, { id = "tickets", title = "Claw tickets", color = Color3.fromRGB(255, 92, 190), icon = "ticket", blocks = {

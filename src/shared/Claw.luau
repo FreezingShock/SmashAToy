@@ -170,22 +170,45 @@ function Claw.steps(config: any, from: number): { number }
 	return out
 end
 
+-- The share of the called toy, 0 to 1, for dice of this luck. `rare`: it is above the machine's rarity.
+function Claw.mine(economy: any, luck: number, rare: boolean): number
+	local rules = economy.Call
+	return math.round((rules.first + (rules.best - rules.first) * luck) * (if rare then rules.rare else 1) * 1000) / 1000
+end
+
 -- How likely the light stops on each toy, adding up to 1, when toy `called` is called. It scatters from there, so
 -- the toys next to it share the most of what is left, those further off less and less. `luck` is the dice's, 0 to 1.
--- The server rolls these and the screen shows them.
+-- The server rolls these and the screen shows them. Every share is a whole number of tenths of a percent, so that
+-- what is on screen is the exact chance and adds up to exactly 100% (Roblox's rule for paid random items).
 function Claw.call(config: any, economy: any, pit: { Prize }, own: number, called: number, luck: number): { number }
 	local rules, steps = economy.Call, Claw.steps(config, called)
 	local function rare(prize: Prize): boolean
 		return (prize.rarity or 1) > own
 	end
-	local mine = (rules.first + (rules.best - rules.first) * luck) * (if rare(pit[called]) then rules.rare else 1)
-	local all, out = 0, {}
+	local mine = math.round(Claw.mine(economy, luck, rare(pit[called])) * 1000)
+	local all, weights = 0, {}
 	for i, prize in pit do
-		out[i] = if i == called then 0 else rules.far ^ (steps[i] - 1) * (if rare(prize) then rules.stray else 1)
-		all += out[i]
+		weights[i] = if i == called then 0 else rules.far ^ (steps[i] - 1) * (if rare(prize) then rules.stray else 1)
+		all += weights[i]
+	end
+	-- whole tenths of a percent, and the ones left over go to those cut the most
+	local out, left, order = {}, 1000 - mine, {}
+	for i, weight in weights do
+		local exact = weight / all * (1000 - mine)
+		out[i] = if i == called then mine else math.floor(exact)
+		if i ~= called then
+			left -= out[i]
+			table.insert(order, { i = i, cut = exact - out[i] })
+		end
+	end
+	table.sort(order, function(a, b)
+		return if a.cut ~= b.cut then a.cut > b.cut else a.i < b.i
+	end)
+	for n = 1, left do
+		out[order[n].i] += 1
 	end
 	for i in out do
-		out[i] = if i == called then mine else out[i] / all * (1 - mine)
+		out[i] /= 1000
 	end
 	return out
 end
