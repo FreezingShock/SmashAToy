@@ -72,7 +72,7 @@ local function say(from: number?, text: string, channel: string?)
 end
 local function talk()
 	Chat.news("tip", News.tips(input.TouchEnabled)[1])
-	Chat.news("welcome", News.welcome("Nova", true), { name = "Nova", back = true })
+	Chat.news("welcome", News.welcome("Nova", true), { user = 1, name = "Nova", back = true })
 	Chat.news("join", News.joined("Mina Smash"), { user = 2, name = "Mina Smash" })
 	say(5, "how do i get a better claw")
 	say(2, "win five uncommons then use the sign by your machine")

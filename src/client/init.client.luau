@@ -314,7 +314,9 @@ local frame = {
 		local root = me and me:FindFirstChild("HumanoidRootPart")
 		local floor = own and own:GetAttribute("Floor")
 		local atPad = floor ~= nil and root ~= nil and ((root :: BasePart).Position - floor.Position).Magnitude < 20
-		PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active(), Builds.overlaps)
+		-- and on a phone while the health bar is up: your bubble hangs from the name, and would end behind the bar
+		local _, phone = Hud.stage()
+		PlayerPlates.update(atPad or (phone and Hud.ceiling() > 0) or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active(), Builds.overlaps)
 	end),
 	timed("ownerBoards", function()
 		OwnerBoards.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active(), Hud.ceiling())
