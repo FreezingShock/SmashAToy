@@ -30,7 +30,7 @@ type Actions = { settings: () -> (), changelog: () -> (), invite: () -> () }
 -- the chat sets this: the player pressed Chat or News
 Topbar.onPage = function(_page: string) end
 -- the drop-down opened: a page would lie under it
-Topbar.onMenu = function() end
+Topbar.onMenu = function(_open: boolean) end
 
 local RED = Color3.fromRGB(240, 56, 74)
 
@@ -180,7 +180,10 @@ function Topbar.start(parent: Instance)
 	rows.chat:setEnabled(false)
 	rows.news:setEnabled(false)
 	menu.selected:Connect(function()
-		Topbar.onMenu()
+		Topbar.onMenu(true)
+	end)
+	menu.deselected:Connect(function()
+		Topbar.onMenu(false)
 	end)
 	Icon.setTopbarEnabled(showing)
 	Device.watch(parent, captions)
