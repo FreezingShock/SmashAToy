@@ -124,7 +124,7 @@ function BookTools.new(parent: Instance, compact: boolean, position: UDim2, size
 			local level = Rules.toolLevel(state, item.id)
 			return { found = found, corner = if found then `LV {level}` else nil, lines = { if found
 				then { icon = "power", text = Ui.number(damage(state, tool, level)), color = C.cream }
-				else { icon = "coin", text = Ui.number(tool.cost), color = if state.coins >= tool.cost then C.green else C.gold } } }
+				else { icon = "coin", text = Ui.priceText(tool.cost), color = if state.coins >= tool.cost then C.green else C.gold } } }
 		end,
 		tip = function(state, item, section)
 			local tool = Tools.get(item.id) :: any
@@ -164,7 +164,7 @@ function BookTools.new(parent: Instance, compact: boolean, position: UDim2, size
 						else { label = "Double hit", value = `{math.round(double * 100)}%`, icon = "double", hue = "violet" },
 					{ label = "Parts a hit", value = Ui.number(tool.pieces), icon = "scrap", hue = "orange" },
 					{ label = "Works from", value = `{tool.reach} studs`, icon = "expand", hue = "lime" },
-					{ label = "Price", value = if tool.cost == 0 then "Free" else Ui.number(tool.cost), icon = "coin", hue = "yellow" },
+					{ label = "Price", value = if tool.cost == 0 then "Free" else Ui.priceText(tool.cost), icon = "coin", hue = "yellow" },
 				},
 				button = { text = if found then "LEVEL IT UP" else "GET IT", face = "orange", icon = "up", press = function()
 					upgrades(item.id)

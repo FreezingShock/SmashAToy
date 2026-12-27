@@ -577,7 +577,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			end
 			if claim then
 				claim.root.Visible = coins ~= nil and not narrowed
-				claim.label.Text = if coins then "CLAIM " .. Ui.number(coins) else ""
+				claim.label.Text = if coins then "CLAIM " .. Ui.coinText(coins) else ""
 			end
 		end
 		heads[s] = { panel = panel.root, offer = offer, slim = function(on: boolean)

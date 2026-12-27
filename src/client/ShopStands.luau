@@ -40,7 +40,7 @@ local function head(prompt: ProximityPrompt, view: ShopBuy.View)
 	prompt:SetAttribute("ShopStatus", status)
 	prompt:SetAttribute("ShopRobux", robux)
 	if view.price and view.price > state.coins then
-		note = `NEED {Ui.number(math.ceil(view.price - state.coins))} MORE`
+		note = `NEED {Ui.priceText(view.price - state.coins)} MORE`
 	end
 	prompt:SetAttribute("ShopNote", note)
 	prompt:SetAttribute("ShopAfford", view.price == nil or view.price <= state.coins)
@@ -68,7 +68,7 @@ local function board(stand: Instance?, view: ShopBuy.View)
 	local color = OWNED
 	local priced = view.price ~= nil and not view.board
 	if priced and view.price then
-		text = Ui.number(view.price)
+		text = Ui.priceText(view.price)
 		color = if view.price <= state.coins then CAN else CANT
 	end
 	for _, gui in tag:GetChildren() do

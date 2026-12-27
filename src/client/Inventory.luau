@@ -217,8 +217,8 @@ local function toyEntries(state: any, actions: Panels.Actions): { Entry }
 		local tier = tierOf(toy)
 		local pad = if used then nil else state.toy
 		local rows: { Row } = {
-			compare("Worth about", worth, pad and worthOf(state, pad, shareOf(state, pad)), Ui.number, "coins"),
-			compare("Its Core", math.floor(coreOf(state, toy)), pad and math.floor(coreOf(state, pad)), Ui.number, "coins"),
+			compare("Worth about", worth, pad and worthOf(state, pad, shareOf(state, pad)), Ui.coinText, "coins"),
+			compare("Its Core", math.floor(coreOf(state, toy)), pad and math.floor(coreOf(state, pad)), Ui.coinText, "coins"),
 		}
 		local hits = hitsFor(toy, line)
 		if hits then
@@ -370,7 +370,7 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 		elseif get and not owned then
 			table.insert(rows, 1, { name = "Comes with", value = get.from })
 		elseif not owned then
-			table.insert(rows, 1, { name = "Price", value = Ui.number(bag.cost), unit = "coins" })
+			table.insert(rows, 1, { name = "Price", value = Ui.priceText(bag.cost), unit = "coins" })
 		end
 		table.insert(rows, { name = "Bag", value = if get then "Special" else `{i} of {#Bags.List}` })
 		local color = rgb(bag.color)
@@ -444,14 +444,14 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 			table.insert(rows, 2, { name = "Level", value = `{level} of {max}` })
 			local cost, goal = Rules.weaponCost(state, Economy, level), Tiers.next(level, max)
 			if cost then
-				table.insert(rows, { name = "Next level", value = Ui.number(cost), unit = "coins" })
+				table.insert(rows, { name = "Next level", value = Ui.priceText(cost), unit = "coins" })
 			end
 			if goal then
 				table.insert(rows, { name = `{Tiers.get(tier + 1).name} tier`, value = `at level {goal}` })
 				table.insert(rows, { name = "It adds", value = if tool.cooldown > 0 then `{percent(Economy.Weapon.recharge)} less recharge` else `+{percent(Economy.Weapon.bigHit)} double hits` })
 			end
 		else
-			table.insert(rows, 1, { name = "Price", value = Ui.number(tool.cost), unit = "coins" })
+			table.insert(rows, 1, { name = "Price", value = Ui.priceText(tool.cost), unit = "coins" })
 			table.insert(rows, { name = "Starts at level", value = `{level} of {max}` })
 		end
 		local function upgrades()
@@ -754,7 +754,7 @@ local function newFoot(foot: Frame, compact: boolean): (any) -> ()
 		count.TextColor3 = if full then C.red else C.text
 		set(share, if full then "red" elseif share >= 0.8 and not state.endless then "yellow" else "cyan")
 		local worth = math.floor(state.bagValue)
-		setWorth(if worth >= (if compact then 1e7 else 1e9) then PriceTag.short(worth) else Ui.number(worth)) -- every figure would run out of the card
+		setWorth(Ui.coinText(worth)) -- every figure of a big one would run out of the card
 		local carried = coresCarried(state)
 		cores.Text = if full then "FULL! Sell at the counter." elseif carried ~= "" then `CORES: {carried}` else "Sell at the counter"
 		cores.TextColor3 = if full then C.red elseif carried ~= "" then C.gold else C.soft

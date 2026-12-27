@@ -126,7 +126,7 @@ local function coins(amount: number, at: Vector3, big: number)
 	local icon = Icons.new("coin", 32, gui)
 	icon.Size = UDim2.fromScale(0.24, 1)
 	icon.ZIndex = 2
-	one.label = label(gui, `+{Ui.number(amount)}`, Theme.Colors.gold, 0, 1, Theme.Fonts.value)
+	one.label = label(gui, `+{Ui.coinText(amount)}`, Theme.Colors.gold, 0, 1, Theme.Fonts.value)
 	local words = one.label :: TextLabel
 	words.Position, words.Size = UDim2.fromScale(0.26, 0), UDim2.fromScale(0.74, 1)
 	words.TextXAlignment = Enum.TextXAlignment.Left

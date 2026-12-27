@@ -502,11 +502,11 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 			VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 5), Parent = line })
 		Icons.new("coin", size, line).LayoutOrder = 1
 		local number = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, FontFace = Theme.Fonts.value,
-			TextSize = size - 2, TextColor3 = C.gold, TextWrapped = false, LayoutOrder = 2, Text = Ui.number(coins), Parent = line })
+			TextSize = size - 2, TextColor3 = C.gold, TextWrapped = false, LayoutOrder = 2, Text = Ui.coinText(coins), Parent = line })
 		Theme.outline(number)
 		y += size
 		-- one line for both: what the next pack holds, and the price without Roblox Plus
-		local struck, later = DealCard.struck(item), Ui.number(coins / 2)
+		local struck, later = DealCard.struck(item), Ui.coinText(coins / 2)
 		local small = if not first then note elseif struck then `{struck} {Rich.paint("with Plus", C.blue)}. Next: {later}` else `{later} after your first`
 		words(if compact then 14 else 24, if compact then 11 else 16, if first then C.soft else noteColor, small, { FontFace = Theme.Fonts.body, RichText = true })
 	else
