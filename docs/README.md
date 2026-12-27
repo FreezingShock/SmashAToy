@@ -43,6 +43,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 
 | Guide | For |
 |---|---|
+| [looks](guides/looks.md) | Agreeing on a new design before it is built |
 | [previews](guides/previews.md) | Drawing or filming anything without Studio |
 | [studio](guides/studio.md) | The sync, playtest and report loop |
 | [film](guides/film.md) | Recording takes and cutting a video |

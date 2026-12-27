@@ -11,7 +11,7 @@ First load `freezingnexus:feel` with the Skill tool, when it is listed.
 2. Give it its own break pattern in `src/shared/Cuts.luau` if no existing one feels like it.
 3. Give it an icon (skill `make-icon`) and check the collection book shows it.
 4. Prices and unlock pace belong to the game design thread: ask for numbers, then apply them.
-5. A tool that shoots, throws or drops something gets a file in `src/shared/Shots/`. Film any tool (`docs/guides/previews.md`) and look at it.
+5. A tool that shoots, throws or drops something gets a file in `src/shared/Shots/`. Film any tool (`docs/guides/previews.md`) and look at it. A new attack or cutscene starts with [looks](../../../docs/guides/looks.md).
 6. `bash tools/test.sh run toys attacks shots`; check the hotbar still fits a phone screen.
 
 ## Lessons

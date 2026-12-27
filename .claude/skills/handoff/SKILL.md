@@ -6,7 +6,7 @@ description: Get a finished branch into `integration`. Use as soon as your part 
 
 1. Merge the latest `integration` into your branch. Resolve conflicts in your own files; ask the owner about theirs. Look for doubled functions and rows, not only conflict markers.
 2. Run your card's suites and `python3 tools/check_docs.py`. GitHub runs the rest.
-3. Retro, now: it is skipped when left for later. Put a lesson that changes the next task in your card (skill `retro` has the rest), and a file in `docs/studio/` for anything a player can see. Look once at your own pictures as a stranger: spacing, what is this, words cut off.
+3. Retro, now: it is skipped when left for later. Put a lesson that changes the next task in your card (skill `retro` has the rest), and a file in `docs/studio/` for anything a player can see. Something new and big to look at? It has had its one look from outside ([looks](../../../docs/guides/looks.md)).
 4. Push, and fill in the pull request. Players read its title in the changelog ([rules](../../../docs/reference/changelog.md)).
 5. Who merges? [threads](../../../docs/guides/threads.md#merging) lists what goes to the integrator. Everything else you merge yourself: mark it ready, check that no [publish freeze](../../../docs/guides/threads.md#the-freeze-before-a-publish) is on, then turn on auto-merge, so it lands when `checks` is green. Frozen? Leave it ready and try again after the publish.
 6. End the turn; the merge or a failure wakes you. No `sleep` loops. Red checks or a new conflict: fix them the same turn. Never skip a test to get green.
