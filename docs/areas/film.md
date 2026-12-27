@@ -2,7 +2,7 @@
 
 Filming the real game for short vertical videos, and cutting them. Studio only: nothing here runs in a published game.
 
-**Read:** [film guide](../guides/film.md). **Making a video:** skill `make-video`.
+**Read:** [film guide](../guides/film.md). **Making a video:** skill `make-video`. **What makes short videos work:** [short-videos](../reference/short-videos.md).
 
 **Check:** `lune run tests/film`, `lune run tests/film_claw`, `lune run tests/film_crew`, `python3 tools/film/check.py` (needs ffmpeg, Pillow, NumPy; not in CI), then `edit.py --still` on what you changed.
 
@@ -23,6 +23,9 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - The golden standard for every new video is `tools/film/videos/can-i-have-it.json` as cut in the velvet voice; what to copy from it is in the `make-video` skill.
 
 ## Lessons
+
+- To study a public video, draw its frames on one canvas inside its page (the user's browser) and take a screenshot. A call ends after 45 seconds.
+- Our older videos feel slow because each line waits for the beat, not because of the voice.
 
 - OBS shows the part of a window that hangs off the screen as white. The view has to fit on a screen, so a tall view needs a screen in portrait.
 - Studio's log gets a `print` within seconds, not at once. Record the whole session and cut it by the log's own times; never start a recording on a log line.

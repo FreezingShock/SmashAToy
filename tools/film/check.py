@@ -175,6 +175,33 @@ def spoken(folder):
     check(info["voice"] == "island" and info["seconds"] > 6 * 60 / 94 / 2 + 1.5, f"cuts wait for the voice: {info['seconds']}")
 
 
+def story(folder):
+    """A story: the voice sets the pace, one line can have two pictures, and the captions follow it."""
+    spec = {"id": "s", "title": "S", "style": "story", "music": "loose_change", "captions": {"tiktok": "a", "instagram": "b", "youtube": {"title": "c", "description": "d"}},
+            "cuts": [{"shot": "S2", "from": "hit-0.4", "len": 1, "say": "this *one* does nothing at all, dear", "plate": "zero"},
+                     {"shot": "S6", "from": "finish-0.6", "len": 3, "more": True, "grey": 0.5}, {"shot": "S2", "from": 0, "len": 1, "hold": 0.5, "say": "or does it?"}]}
+    path = folder / "s.json"
+    path.write_text(json.dumps(spec))
+    check([n for n, _ in voice.lines(voice.load(path))] == ["01", "03"], "a cut that goes on with a line has none of its own")
+    home = folder / "voices/s/velvet"
+    home.mkdir(parents=True)
+    for name in ("01", "03"):
+        takes.run("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=600:d=1.6", "-ar", 48000, home / f"{name}.wav")
+        takes.run("ffmpeg", "-v", "error", "-y", "-i", home / f"{name}.wav", home / f"{name}.mp3")
+    made = edit.plan(path, folder / "takes", home)
+    line, last = takes.seconds(home / "01.mp3"), takes.seconds(home / "03.mp3")
+    check(abs(made["total"] / edit.FPS - (line + last + 2 * edit.BREATH + 0.5)) < 0.05, "no longer than its lines")
+    check(abs(made["cuts"][1]["frames"] - 3 * made["cuts"][0]["frames"]) < 4 and made["cuts"][1]["line_at"] > 0, "a line's pictures share its time")
+    check(not made["outro"] and made["cuts"][-1]["title"], "it ends on the logo, without an ending card")
+    check(next(edit.frames(made, made["cuts"][2]["first"] - 2, made["cuts"][2]["first"] - 1)).size == (1080, 1920), "a story's picture")
+    parts = edit.phrases("i *never* lose it, so what is a toy worth?")
+    check([p for p, _ in parts] == ["i *never* lose it,", "so what is", "a toy worth?"] and abs(sum(s for _, s in parts) - 1) < 1e-6, f"phrases: {parts}")
+    check(len(make.faults(voice.load(path))) == 1, f"too short is found: {make.faults(voice.load(path))}")
+    for name in ("never-empty", "not-indoors", "start-over"):
+        own = make.video(name)[1]
+        check(not make.faults(own) and "She says" in make.script(own, "nowhere"), f"{name}: {make.faults(own)}")
+
+
 def making():
     """make.py: shared ending and captions, and nothing built without the script's code."""
     path, spec = make.video("can-i-have-it")
@@ -247,4 +274,5 @@ with tempfile.TemporaryDirectory() as temp:
     small(Path(temp))
     video(Path(temp))
     spoken(Path(temp))
+    story(Path(temp))
 print(f"OK: {done} film tool checks")
