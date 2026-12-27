@@ -31,7 +31,7 @@ effort: low
 | App | Its own scheduler, seen December 26 |
 |---|---|
 | YouTube | Yes: any minute, months ahead. The video waits as private, and the time and text can be changed until then |
-| TikTok | On the upload page, after its question about saving the video on its servers. Only the user answers that. Then write `tiktok_schedule` and add TikTok to `AHEAD` |
+| TikTok | Yes: every fifth minute, 30 days ahead. The user allowed it to save videos for this on December 26 |
 | Instagram | Not on the website; the phone app has it (25 a day, 30 days ahead). Its entries go out live: `planned_now(plan)` |
 
 `discard()` closes the pages after a rehearsal. YouTube keeps a private draft of it, so do not rehearse there without a reason; only the user deletes drafts.

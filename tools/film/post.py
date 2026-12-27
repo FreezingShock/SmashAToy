@@ -459,8 +459,51 @@ def youtube_schedule(moment, press_it):
     return link
 
 
+def tiktok_time(moment):
+    """Sets TikTok's date and time and says whether the page shows them. Presses nothing that saves."""
+    js("document.querySelector('input[type=radio][value=schedule]').click()")
+    time.sleep(1)
+    if "Allow your video to be saved for scheduled posting?" in page_text():
+        raise RuntimeError("TikTok asks again whether it may save videos for scheduling: only the user answers that")
+    js("[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()=='Got it').forEach(b=>b.click())")  # news about the editor lies over the page
+
+    def box(label):
+        return f"""document.querySelector('.scheduled-picker [aria-label="{label}"]')"""
+
+    def opened(label):
+        until(lambda: js(f"!!{box(label)}"), 10, label)
+        js(f"{box(label)}.scrollIntoView({{block:'center'}});{box(label)}.click()")
+        until(lambda: js(f"{box(label)}.dataset.open") == "true", 5, label + " to open")
+
+    opened("Select date")
+    title = "document.querySelector('.DatePicker__title').innerText.replace(/\\s+/g,' ').trim()"
+    for _ in range(3):
+        if js(title) == f"{moment:%B %Y}":
+            break
+        js("""document.querySelector('[aria-label="Next month"]').click()""")
+        time.sleep(0.6)
+    day = f"[...document.querySelectorAll('.DatePicker__day:not([disabled])')].find(b=>/{moment:%B} {moment.day}(st|nd|rd|th), {moment.year}$/.test(b.getAttribute('aria-label')))"
+    until(lambda: js(f"(()=>{{const e={day};if(!e)return false;e.click();return true}})()"), 5, "that day to be free to pick")
+    time.sleep(0.6)
+    opened("Select time")
+    for part, value in (("Hours", f"{moment:%H}"), ("Minutes", f"{moment:%M}")):
+        until(lambda: js(f"""(()=>{{const e=document.querySelector('[role=option][aria-label="{part} {value}"]');if(!e)return false;e.click();return true}})()"""), 5, f"{part} {value}")
+        time.sleep(0.6)
+    return (same(js(box("Select date") + ".innerText"), f"{moment:%b} {moment.day}, {moment.year}") and same(js(box("Select time") + ".innerText"), f"{moment:%H:%M}")
+            and js("[...document.querySelectorAll('button')].some(b=>b.innerText.trim()=='Schedule')"))
+
+
+def tiktok_schedule(moment, press_it):
+    if not tiktok_time(moment):
+        raise RuntimeError("TikTok does not show the planned time")
+    if press_it:
+        js("[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()=='Schedule').pop().click()")
+        until(lambda: "/tiktokstudio/content" in js("location.href"), 60, "TikTok to take the schedule")
+    return "scheduled"
+
+
 # How far ahead each app's own scheduler takes a post. An app that is missing has none in the browser we can use.
-AHEAD = {"youtube": datetime.timedelta(days=365)}
+AHEAD = {"youtube": datetime.timedelta(days=365), "tiktok": datetime.timedelta(days=29)}
 GAP = datetime.timedelta(minutes=45)
 SOON = datetime.timedelta(minutes=30)
 
@@ -482,6 +525,8 @@ def check_plan(plan, approved, clips=CLIPS, now=None):
             wrong.append(f"{spot} no finished video")
         if app not in APPS or at < now + SOON or at > now + AHEAD.get(app, datetime.timedelta(days=30)):
             wrong.append(f"{spot} too soon or too far ahead")
+        if app == "tiktok" and at.minute % 5:
+            wrong.append(f"{spot} TikTok only takes every fifth minute")
         if any(p["video"] == name for p in earlier) and not item.get("repeat"):
             wrong.append(f"{spot} already used on this app and not marked as a repeat")
         if any(p.get("text") == item["text"] for p in earlier):
