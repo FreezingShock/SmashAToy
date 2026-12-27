@@ -589,7 +589,12 @@ def live_caption(app, link):
 
 def tiktok_publish(text):
     js("[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()=='Post').pop().click()")
-    until(lambda: "/tiktokstudio/content" in js("location.href"), 60, "TikTok to take the post")
+    try:
+        until(lambda: "/tiktokstudio/content" in js("location.href"), 60, "TikTok to take the post")
+    except RuntimeError:  # it can take the post and stay on the form, so ask the list of posts before giving up
+        if wants_user():
+            raise
+        cdp("Page.navigate", url="https://www.tiktok.com/tiktokstudio/content")
     start = text["tiktok"][:40]
     return until(lambda: js(f"""(()=>{{const a=[...document.querySelectorAll('a[href*="/video/"]')].find(a=>a.innerText.includes({json.dumps(start)}));return a&&a.href}})()"""), 60, "the new post in the list")
 
