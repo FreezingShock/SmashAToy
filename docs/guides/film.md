@@ -90,7 +90,7 @@ Every hit in a take gives the picture a small kick. For a `film`, list them in `
 
 A hit for a short video is one line: `hit("an anvil on Toaster Pup", toy, "anvil", 4)`. It turns on two keys any pad shot can use:
 
-- `calm`: the room goes dark while the shot runs. No glow, signs, damage numbers, snow or sky, and what is behind the toy is blurred. Only the filming player's screen changes, and only in Studio on a test save.
+- `calm`: only the toy, its pad and a dark floor stay while the shot runs. Walls, machines, signs, damage numbers, snow, light shafts and sky are gone, also what the Arcade builds or loads meanwhile. Only the filming player's screen changes, and only in Studio on a test save.
 - `fits = 0.62`: the toy fills that share of the picture's height, whatever its size. The path is then written in toys: `eye` is a direction (length 1 is the distance worked out), `look = { 0, 0.5, 0 }` the toy's middle.
 
 See the framing first: `lune run tools/film/preview /tmp/pv H1:0.5 --tall`. A shot takes about a minute; run several side by side.
