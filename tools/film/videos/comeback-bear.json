@@ -1,0 +1,31 @@
+{
+ "id": "comeback-bear",
+ "title": "The bear that comes back",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 0.6,
+  "text": "he keeps | *coming back*"
+ },
+ "captions": {
+  "tiktok": "This bear has been hammered, sawed and flattened by an anvil. Look who's back 🐻 Leave him alone or go again? Game: Smash a Toy on Roblox #roblox #robloxgames #teddybear #satisfying #smashatoy",
+  "instagram": "Sixty seconds. That's how long he stays broken 🐻⏱️\n\nI've started my whole arcade over, and he was still there after. Does he deserve a break?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #bear #oddlysatisfying #indiegame",
+  "youtube": {
+   "title": "I Can't Get Rid of This Bear (Roblox)",
+   "description": "Hammer, saw, anvil, and a minute later he looks brand new. Would you hit him again?\nPlay Smash a Toy free on Roblox.\n#roblox #bear #satisfying"
+  }
+ },
+ "cuts": [
+  {"shot": "K1", "from": "hit-0.3", "len": 2.2, "say": "i've broken this bear a *hundred* times, dear."},
+  {"shot": "K4", "from": 3.0, "len": 1.6, "say": "and he keeps coming *back.*"},
+  {"shot": "K1", "from": "big-0.4", "len": 0.8, "hold": 0.45, "say": "hammer."},
+  {"shot": "K2", "from": "finish-0.9", "len": 0.8, "hold": 0.45, "say": "saw."},
+  {"shot": "K3", "from": "big-0.6", "len": 1.0, "hold": 0.6, "say": "*anvil.*"},
+  {"shot": "K4", "from": 5.6, "len": 2.6, "say": "sixty seconds later, he's standing there like nothing *happened.*", "plate": "*60* seconds"},
+  {"shot": "R2", "from": "rebirth-0.2", "len": 1.1, "say": "i even started over. i lost nearly *everything.* the bear stayed."},
+  {"shot": "R2", "from": "below+1.6", "len": 1.1, "more": true},
+  {"shot": "K4", "from": 9.0, "len": 1.1, "more": true},
+  {"shot": "K4", "from": 11.2, "len": 1.4, "say": "so do i give him a *rest,* or hit him *again?*"},
+  {"shot": "K5", "from": "big-0.9", "len": 1.9, "hold": 0.5, "more": true}
+ ]
+}

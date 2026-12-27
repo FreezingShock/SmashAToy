@@ -276,15 +276,16 @@ local function playMachine(t: Take)
 		end
 	end
 	local waited = os.clock() - t.phaseAt
-	if index == 1 and phase == "aim" and waited > AIM then
+	local aim = t.shot.aim or AIM
+	if index == 1 and phase == "aim" and waited > aim then
 		ClawGame.press()
-	elseif index == 2 and phase == "chute" and waited > AIM then
+	elseif index == 2 and phase == "chute" and waited > aim then
 		DropGame.press()
-	elseif index == 3 and phase == "aim" and waited > AIM then
+	elseif index == 3 and phase == "aim" and waited > aim then
 		if not t.charged then
 			t.charged = true
 			CannonGame.press(true)
-		elseif waited > AIM + CHARGE then
+		elseif waited > aim + CHARGE then
 			CannonGame.press(false)
 		end
 	end

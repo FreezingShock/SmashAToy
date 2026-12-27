@@ -10,17 +10,18 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 
 - Film on the `film` test save only; the director refuses a real one.
 - Show only what the game does. A number on screen comes from the take (`"to": "sale"`), and a card's line from the item's own text.
-- The game is out: endings and captions say "out now". No prices or Robux.
+- New videos end on a card: PLAY NOW ON ROBLOX AGES 16+ (the user). No prices or Robux.
 - The game page's video (`videos/game-page.json`) is the exception to the voice and the endings: 16:9, music and short captions only, because Roblox refuses voices, claims and ads there. `edit.py` checks it.
 - The user sees the whole script and says yes before anything is voiced, filmed or cut (`make.py` asks for its code).
 - Words stay below y=150, above y=1450 and out of the right 140 pixels: the apps cover the rest.
-- A cheeky, rebellious grown woman reads every new video, in the `velvet` voice (the six older ones keep the British granny): she bosses the player around (win, smash, sell), each ask bigger, keeps asking and says "dear". Calm and playful, never flirty or suggestive. Captions are written the way she talks.
+- A cheeky, rebellious grown woman reads every new video, in the `velvet` voice (the six older ones keep the British granny): she talks about her Arcade and says "dear". Playful, never flirty or suggestive. Captions are written the way she talks.
 - Voices are written descriptions of made-up characters. Never a recording or an imitation of a real person or a known character, and accents stay warm, not mocking.
 - No password in the repo, a message or a log. `record.py` makes a new one for each run.
 - The recorder puts back all it changes, also after an error. Keep new changes inside its `finally`.
 - Only `win.py` calls Windows, so the rest can be checked anywhere.
 
-- The golden standard for every new video is `tools/film/videos/can-i-have-it.json` as cut in the velvet voice; what to copy from it is in the `make-video` skill.
+- The golden standard is a story: `never-empty.json` and `not-indoors.json` in `tools/film/videos/` (the user: "exactly how the videos go"). What to copy is in the `make-video` skill.
+- Each video has its own captions for each app (the user). Two never open alike.
 
 ## Lessons
 
@@ -53,7 +54,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 
 ## Gaps
 
-- Not filmed yet: F1, F2 and M2.
+- Not filmed yet: F1, F2, M2, B2, C10, D1 to D4, K1 to K5, S13, W5, W6. Wide: B1, C7 to C9, E1, S11, S12, T1 to T5, U1, W1, W3, W4.
 - One player is filmed. Several real players in one shot is not built.
 
 ## Files
@@ -72,5 +73,6 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 | `tools/film/voice.py`, `voices.json`, `voice_setup.ps1` | Reading the lines aloud with a local model |
 | `tools/film/make.py`, `defaults.json` | Script for approval, then voice and cut; the ending and captions every video shares |
 | `tools/film/post.py` | Posts on TikTok, Instagram and YouTube |
+| `tools/film/make.py`, `defaults.json` | Script for approval, then voice and cut; what videos share |
 | `tools/film/videos/` | One file per video |
 | `tools/film/check.py`, `tests/film.luau`, `tests/film_claw.luau`, `tests/film_crew.luau` | Checks |

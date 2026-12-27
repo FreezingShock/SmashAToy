@@ -175,6 +175,9 @@ local act: { [string]: (Kit, any, any) -> () } = {
 	toy = function(kit, _, info)
 		kit.act("toy", info)
 	end,
+	set = function(kit, _, fields)
+		kit.act("set", fields)
+	end,
 	smash = function(kit, _, share)
 		kit.act("smash", share)
 	end,

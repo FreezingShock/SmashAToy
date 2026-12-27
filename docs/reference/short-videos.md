@@ -34,7 +34,7 @@ How it was measured: a picture every 0.2 to 0.9 seconds, cuts by picture differe
 
 ## What we took
 
-The `story` style of `tools/film` ([guide](../guides/film.md#a-story)): the voice sets the pace, phrases replace each other, a line can have several pictures, big words, a slow push, and the logo over the last shot in place of an ending card. `make.py` refuses a story that opens slowly, is too short or long, stands still or does not end on a question.
+The `story` style of `tools/film` ([guide](../guides/film.md#a-story)): the voice sets the pace, phrases replace each other, a line can have several pictures, big words, a slow push, and a short silent card at the end (the user asked for it). `make.py` refuses a story that opens slowly, is too short or long, stands still or does not end on a question.
 
 What we keep of our own: the velvet voice and "dear" (it already says 3.6 words a second; only the gaps between lines were long), yellow key words, lowercase, music and hits, the logo in the corner.
 
