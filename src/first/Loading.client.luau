@@ -33,6 +33,12 @@ local DEEP = { rgb(190, 255, 250), rgb(110, 240, 244), rgb(60, 214, 244), rgb(56
 local SKY = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(10, 22, 74)), ColorSequenceKeypoint.new(0.45, rgb(34, 84, 172)),
 	ColorSequenceKeypoint.new(1, rgb(8, 14, 54)) })
 
+-- Roblox's own "Gameplay Paused" box would sit on top of all this while the Arcade streams in. The pause
+-- itself stays; client/PauseNote says so in the game's look if one lasts during play.
+pcall(function()
+	GuiService:SetGameplayPausedNotificationEnabled(false)
+end)
+
 local player = Players.LocalPlayer
 local still = GuiService.ReducedMotionEnabled
 local dice = Random.new(11)
