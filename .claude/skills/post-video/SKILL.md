@@ -26,7 +26,7 @@ effort: low
 
 **On a schedule:** the approved ids, in order, are in the shared files, `marketing/organic/post-queue.json`. Take `next_up([...])`, `go()` that one, then `numbers()` for the views. Report what went where with links, the views, and how many finished videos are left. Queue empty, computer off or an account signed out: post what can be posted, say what was skipped, and do not fill the gap with a video nobody approved.
 
-`discard()` closes the pages after a rehearsal. Always do it: a rehearsal left open on December 26 ended up posted, with the old caption. YouTube keeps a private draft of it, so do not rehearse there without a reason; only the user deletes drafts.
+`discard()` closes the pages after a rehearsal. YouTube keeps a private draft of it, so do not rehearse there without a reason; only the user deletes drafts.
 
 ## The settings, and why
 
