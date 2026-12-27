@@ -14,6 +14,7 @@ local Pickup = require(Server.Pickup)
 local Refit = require(Server.Refit)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
+local Spectate = require(Server.Spectate)
 local ToyPad = require(Server.ToyPad)
 
 type Session = Sessions.Session
@@ -112,6 +113,7 @@ handlers.rebirth = function(session)
 	local stars = Rules.rebirth(data, Economy, ToyPad.tierOf)
 	session.dirty = true
 	send(session.player, "rebirthed", { stars = stars, rebirths = data.rebirths })
+	Spectate.moment(session, "rebirth", session.plot.padPosition, { rebirths = data.rebirths })
 	goBelow(session)
 	Refit.later(session, if session.below then AWAY else 0)
 end

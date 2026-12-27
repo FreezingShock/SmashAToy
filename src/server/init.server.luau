@@ -26,6 +26,7 @@ local Reach = require(Server.Reach)
 local Room = require(Server.Room)
 local Sessions = require(Server.Sessions)
 local Snapshot = require(Server.Snapshot)
+local Spectate = require(Server.Spectate)
 local ToyPad = require(Server.ToyPad)
 local Uploads = require(Server.Uploads)
 local World = require(Server.World)
@@ -73,7 +74,7 @@ Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 		return
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
-	if kind == "seen" or kind == "sync" or kind == "titlePlay" or kind == "shopSeen" or kind == "sawDeal" then
+	if kind == "seen" or kind == "sync" or kind == "titlePlay" or kind == "shopSeen" or kind == "sawDeal" or kind == "peek" then
 		handler(session, payload) -- goes out as a game closes: a lost one would lock the won toy, and it must not cost the next message
 		return
 	end
@@ -111,6 +112,7 @@ RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 	local step = elapsed
 	elapsed = 0
 	Npcs.step()
+	Spectate.step()
 	for player, session in sessions do
 		if session.closing then
 			continue

@@ -22,7 +22,7 @@ local Funnels = require(Server.Funnels)
 local ToyPad = require(Server.ToyPad)
 
 type Session = Sessions.Session
-type Visit = { host: Session?, allowed: boolean, sent: string }
+type Visit = { host: Session?, allowed: boolean, sent: string, since: number?, greeted: Session? }
 
 local sessions, send, toast = Sessions.all, Sessions.send, Sessions.toast
 local C = Config.Coop
@@ -117,7 +117,7 @@ end
 function Team.step(session: Session)
 	local visit = visits[session]
 	if not visit then
-		visit = { host = nil, allowed = false, sent = "0" }
+		visit = { host = nil, allowed = false, sent = "0" } :: Visit
 		visits[session] = visit
 	end
 	local host: Session? = nil
@@ -136,7 +136,8 @@ function Team.step(session: Session)
 	end
 	local at = host or session
 	local smashing = if at.pad then Coop.smashers(teams[at.pad], os.clock()) else 0
-	local toy = if host and allowed then ToyPad.info(host) else nil
+	-- a toy just won stays a surprise until its owner has seen it
+	local toy = if host and allowed and not host.unseen then ToyPad.info(host) else nil
 	local key = `{if host then host.player.UserId else ""}/{allowed}/{if toy then `{toy.number}/{toy.left}` else ""}/{smashing}`
 	if key == visit.sent and not moved then
 		return
@@ -158,12 +159,13 @@ function Team.arrivals(session: Session)
 	local visit = visits[session] :: any
 	if not visit or not visit.host then
 		if visit then
-			visit.since = nil
+			visit.since, visit.greeted = nil, nil
 		end
 		return
 	end
 	visit.since = visit.since or os.clock()
-	if os.clock() - visit.since >= C.Pause then
+	if os.clock() - visit.since >= C.Pause and visit.greeted ~= visit.host then
+		visit.greeted = visit.host -- once a visit, however long they stay
 		greet(session, visit.host, visit.allowed)
 	end
 end

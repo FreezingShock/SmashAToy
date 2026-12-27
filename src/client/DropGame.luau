@@ -22,11 +22,11 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
-local Anim = require(script.Parent.Anim)
 local ClawHud = require(script.Parent.ClawHud)
 local CombatCam = require(script.Parent.CombatCam)
 local Delivery = require(script.Parent.Delivery)
 local DropHud = require(script.Parent.DropHud)
+local DropRig = require(script.Parent.DropRig)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Insert = require(script.Parent.Insert)
@@ -43,12 +43,13 @@ local Unbuilt = require(script.Parent.Unbuilt)
 
 local K = Config.Drop
 local C = Theme.Colors
-local GOLD = Color3.fromRGB(255, 205, 50)
-local BIGGER = 1.4 -- a gold peg against a plain one
+local GOLD = DropRig.Gold
 local OPEN_WAIT = 2 -- seconds a paid drop waits for the machine before the capsule goes back
-local HOP = 0.34 -- how high the capsule jumps off a peg
 local SHOUT = Vector2.new(0.5, 0.44) -- where the dice say what they did, over the pegs
 local WIND = { wide = 5, low = 7.2, high = 12.8, z = -0.5 } -- where its lines blow, from the middle
+
+local columnX, cupX, rowY, bounceAt, LANDS = DropRig.columnX, DropRig.cupX, DropRig.rowY, DropRig.bounceAt, DropRig.Lands
+local moveChute, moveDoors, moveBall = DropRig.chute, DropRig.doors, DropRig.ball
 
 local DropGame = {}
 
@@ -61,7 +62,7 @@ local shown: { [number]: { cup: Drop.Cup, toy: any } } = {}
 local shownAt: CFrame? = nil
 local folder: Folder? = nil
 local toysHidden = false
-local painted: { [BasePart]: { color: Color3, size: Vector3 } } = {} -- gold pegs, as they were before
+local painted: DropRig.Painted = {} -- gold pegs, as they were before
 local paintedFor: any = nil
 local game_: any = nil
 local opening: any = nil
@@ -73,31 +74,6 @@ end
 local function now(): number
 	return Workspace:GetServerTimeNow()
 end
-
--- places in the machine's space --------------------------------------------------------------------
-
-local function columnX(column: number): number
-	return (column - Drop.Edge / 2) * K.Step
-end
-
-local function cupX(cup: number): number
-	return columnX((cup - 1) * 2)
-end
-
-local function rowY(row: number): number
-	return K.LastRow + (Drop.Rows - row) * K.Row
-end
-
--- the capsule's middle as it touches a peg of that row
-local function restY(row: number): number
-	return rowY(row) + (K.Peg + K.Ball) / 2 - 0.04
-end
-
-local function bounceAt(row: number): number
-	return K.First + (row - 1) * K.Beat
-end
-
-local LANDS = bounceAt(Drop.Rows) + K.Last
 
 -- the toys in the cups -------------------------------------------------------------------------------
 
@@ -154,22 +130,8 @@ end
 
 -- gold pegs --------------------------------------------------------------------------------------------
 
-local function gild(machine: Model, pegs: { [string]: boolean })
-	local group = machine:FindFirstChild("Pegs")
-	for peg in pegs do
-		local part = group and group:FindFirstChild("Peg_" .. peg) :: BasePart?
-		if part and not painted[part] then
-			painted[part] = { color = part.Color, size = part.Size }
-			part.Color, part.Size = GOLD, part.Size * Vector3.new(1, BIGGER, BIGGER)
-		end
-	end
-end
-
 local function unpaint()
-	for part, was in painted do
-		part.Color, part.Size = was.color, was.size
-	end
-	table.clear(painted)
+	DropRig.unpaint(painted)
 	paintedFor = nil
 end
 
@@ -177,7 +139,7 @@ local function paint(machine: Model)
 	local key = `{machine:GetAttribute("Look")} {tostring(board.lit)}`
 	if paintedFor ~= key then
 		unpaint()
-		gild(machine, board.lit)
+		DropRig.gild(machine, board.lit, painted)
 		-- pegs that have not loaded yet are painted when they have
 		paintedFor = if Machine.wholeDrop(board.room) then key else nil
 	end
@@ -194,98 +156,6 @@ function DropGame.showToys(on: boolean)
 		folder.Parent = if on then Workspace else nil
 	end
 	unpaint()
-end
-
--- the machine's moving parts --------------------------------------------------------------------------
-
-local function rig(machine: Model, origin: CFrame): any
-	local out: any = { chute = {}, doors = {}, cards = {}, pegs = {}, rest = {} }
-	local function take(list: { any }, part: BasePart, more: any?)
-		local entry = more or {}
-		entry.part, entry.offset = part, origin:ToObjectSpace(part.CFrame)
-		out.rest[part] = part.CFrame
-		table.insert(list, entry)
-	end
-	for _, part in PlayStage.partsOf(machine, "Chute") do
-		take(out.chute, part)
-	end
-	for _, part in PlayStage.partsOf(machine, "Doors") do
-		local cup, side = string.match(part.Name, "^Door(%d)([LR])$")
-		if cup then
-			take(out.doors, part, { cup = tonumber(cup), side = if side == "L" then -1 else 1 })
-		end
-	end
-	for _, part in PlayStage.partsOf(machine, "Cards") do
-		local cup = tonumber(string.match(part.Name, "^Card(%d)$") or "")
-		if cup then
-			take(out.cards, part, { cup = cup })
-		end
-	end
-	for _, part in PlayStage.partsOf(machine, "Pegs") do
-		out.pegs[string.gsub(part.Name, "^Peg_", "")] = part
-	end
-	return out
-end
-
-local function moveChute(g: any, column: number)
-	g.chuteX = columnX(column)
-	local at = g.origin * CFrame.new(g.chuteX, 0, 0)
-	for i, item in g.rig.chute do
-		g.chuteParts[i], g.chuteFrames[i] = item.part, at * item.offset
-	end
-	Workspace:BulkMoveTo(g.chuteParts, g.chuteFrames, Enum.BulkMoveMode.FireCFrameChanged)
-end
-
--- `open` 0 to 1: the two halves of a cup's floor swing down from its walls
-local function moveDoors(g: any, cup: number, open: number)
-	for _, item in g.rig.doors do
-		if item.cup == cup then
-			local hinge = CFrame.new(cupX(cup) + item.side * (K.Step - 0.03), K.Floor - 0.02, 0)
-			item.part.CFrame = g.origin * hinge * CFrame.Angles(0, 0, item.side * open * math.rad(94)) * hinge:Inverse() * item.offset
-		end
-	end
-end
-
--- a capsule: two half-sunk balls and a band
-local function capsule(parent: Instance, color: Color3, glow: Color3): any
-	local out: any = { parts = {}, offsets = {} }
-	local model = Instance.new("Model")
-	model.Name = "Capsule"
-	local function part(shape: Enum.PartType, size: Vector3, offset: CFrame, tint: Color3, material: Enum.Material)
-		local made = Instance.new("Part")
-		made.Shape, made.Size, made.Color, made.Material = shape, size, tint, material
-		made.Anchored, made.CanCollide, made.CanQuery, made.CanTouch, made.CastShadow = true, false, false, false, false
-		made.Parent = model
-		table.insert(out.parts, made)
-		table.insert(out.offsets, offset)
-	end
-	local d = K.Ball
-	part(Enum.PartType.Ball, Vector3.one * d * 0.95, CFrame.new(0, 0.045, 0), color, Enum.Material.SmoothPlastic)
-	part(Enum.PartType.Ball, Vector3.one * d * 0.95, CFrame.new(0, -0.045, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
-	part(Enum.PartType.Cylinder, Vector3.new(0.12, d * 1.02, d * 1.02), CFrame.Angles(0, 0, math.pi / 2), glow, Enum.Material.Neon)
-	-- a ribbon behind it, for the fall
-	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position, b.Position = Vector3.new(-d * 0.36, 0, 0), Vector3.new(d * 0.36, 0, 0)
-	a.Parent, b.Parent = out.parts[1], out.parts[1]
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = a, b
-	trail.Lifetime, trail.LightEmission, trail.FaceCamera = 0.18, 0.7, true
-	trail.Color = ColorSequence.new(glow, color)
-	trail.Transparency = NumberSequence.new(0.45, 1)
-	trail.Enabled = false
-	trail.Parent = out.parts[1]
-	out.trail = trail
-	model.Parent = parent
-	out.model = model
-	return out
-end
-
-local function moveBall(g: any, x: number, y: number, turn: number)
-	g.ballAt = Vector3.new(x, y, K.Deep)
-	local at = g.origin * CFrame.new(g.ballAt) * CFrame.Angles(0.35, 0, turn)
-	for i, part in g.ball.parts do
-		part.CFrame = at * g.ball.offsets[i]
-	end
 end
 
 -- camera ------------------------------------------------------------------------------------------------
@@ -320,9 +190,7 @@ local function wait(seconds: number)
 end
 
 local function putBack(g: any)
-	for part, cframe in g.rig.rest do
-		part.CFrame = cframe
-	end
+	DropRig.rest(g)
 	PlayStage.hide(g.hidden, false)
 end
 
@@ -407,7 +275,7 @@ local function playCards(g: any, count: number, quick: boolean)
 		for _, peg in card.pegs or {} do
 			g.lit[peg], fresh[peg] = true, true
 		end
-		gild(g.machine, fresh)
+		DropRig.gild(g.machine, fresh, painted)
 		for peg in if still then {} else fresh do
 			local part = g.rig.pegs[peg]
 			if part then
@@ -709,19 +577,9 @@ local function stepFall(g: any, dt: number)
 		bounce(g, g.row)
 	end
 	local row = g.row -- the one it is on its way to; one past the last is the cup
-	local x1 = columnX(g.columns[row])
-	local turn = t * 5
-	if row == 1 then
-		local s = t / K.First
-		-- it leaves the chute wherever that hangs, and slants a little toward the nearest peg or wall
-		moveBall(g, Motion.lerp(g.chuteX, x1, s), Motion.lerp(K.Mouth, restY(1), s * s), turn)
-	else
-		local last = row > Drop.Rows
-		local s = (t - bounceAt(row - 1)) / (if last then K.Last else K.Beat)
-		local y0 = restY(row - 1)
-		local y1 = if last then K.Floor + g.slots[Drop.cupAt(g.columns[row])].toy.height + 0.3 else restY(row)
-		moveBall(g, Motion.lerp(columnX(g.columns[row - 1]), x1, s), Motion.lerp(y0, y1, if last then s * s else s) + 4 * HOP * s * (1 - s), turn)
-	end
+	local last = row > Drop.Rows
+	local x, y = DropRig.along(g.columns, row, t, g.chuteX, if last then K.Floor + g.slots[Drop.cupAt(g.columns[row])].toy.height + 0.3 else 0)
+	moveBall(g, x, y, t * 5)
 	if t >= LANDS then
 		dive(g)
 		return
@@ -805,7 +663,7 @@ local function open(data: any, machine: Model)
 		table.insert(hidden, d)
 	end
 	local g: any = {
-		origin = origin, machine = machine, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
+		origin = origin, machine = machine, rig = DropRig.new(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
 		dice = data.dice, tier = data.tier, stage = data.stage, start = data.start, deadline = data.deadline,
 		color = Color3.fromRGB(trim[1], trim[2], trim[3]), theme = theme, pegColor = Color3.fromRGB(theme.glow[1], theme.glow[2], theme.glow[3]),
 		cups = data.cups, lit = table.clone(data.lit), lean = 0, played = 0, chuteParts = {}, chuteFrames = {}, slots = {}, places = {},
@@ -825,6 +683,7 @@ local function open(data: any, machine: Model)
 	end
 	game_ = g
 	Delivery.hold()
+	PlayStage.face(origin)
 	setFrozen(true)
 	ProximityPromptService.Enabled = false
 	Hud.setBusy(true)
@@ -850,7 +709,7 @@ local function open(data: any, machine: Model)
 		return Enum.ContextActionResult.Sink
 	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.A, Enum.KeyCode.D, Enum.KeyCode.Left, Enum.KeyCode.Right,
 		Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight)
-	g.ball = capsule(folder :: Folder, g.color, g.pegColor)
+	g.ball = DropRig.capsule(folder :: Folder, g.color, g.pegColor)
 	g.column = Drop.hole(Economy, Drop.chute(Economy, now() - g.start))
 	g.ball.model.Parent = nil
 	phase(g, "insert")

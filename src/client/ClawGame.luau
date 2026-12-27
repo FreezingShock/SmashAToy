@@ -26,8 +26,8 @@ local Traits = require(Shared:WaitForChild("Traits"))
 local WinFacts = require(Shared:WaitForChild("WinFacts"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 
-local Anim = require(script.Parent.Anim)
 local ClawHud = require(script.Parent.ClawHud)
+local ClawRig = require(script.Parent.ClawRig)
 local Delivery = require(script.Parent.Delivery)
 local CombatCam = require(script.Parent.CombatCam)
 local Drift = require(script.Parent.Drift)
@@ -41,6 +41,7 @@ local Insert = require(script.Parent.Insert)
 local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
+local Peek = require(script.Parent.Peek)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
 local Sight = require(script.Parent.Sight)
@@ -50,7 +51,6 @@ local ToyModel = require(script.Parent.ToyModel)
 local Unbuilt = require(script.Parent.Unbuilt)
 
 local K = Config.Claw
-local OPEN, SHUT = 0.36, 0.05 -- prong angles, in radians
 local GRABS: { [string]: { any } } = { -- how centred the claw came down
 	Perfect = { "DEAD CENTER!", Theme.Colors.gold, "beat_perfect" },
 	Good = { "NICE GRAB!", Theme.Colors.green, "beat_good" },
@@ -60,7 +60,8 @@ local HOP_LAG, DRESS_LAG = 0.35, 0.8 -- share of a scramble, and of a trait for 
 local OPEN_WAIT = 2 -- seconds a paid game waits for the machine before the coins go back
 local OVER_PIT = 1.4 -- studs of trolley travel per tick of the motor sound
 
-local partsOf, hide, view = PlayStage.partsOf, PlayStage.hide, PlayStage.view
+local hide, view = PlayStage.hide, PlayStage.view
+local OPEN, SHUT, hubFrame, pose = ClawRig.Open, ClawRig.Shut, ClawRig.hub, ClawRig.pose
 local hideCharacters, stepCamera = PlayStage.hideCharacters, PlayStage.stepCamera
 
 local ClawGame = {}
@@ -161,79 +162,6 @@ function ClawGame.showToys(on: boolean)
 	pitHidden = not on
 	if folder then
 		folder.Parent = if on then Workspace else nil
-	end
-end
-
--- machine parts --------------------------------------------------------------------
-
-local function rig(machine: Model, origin: CFrame): any
-	local out = { swing = {}, prongs = {}, stick = {}, button = {}, rest = {}, parts = {}, frames = {} }
-	local hub = CFrame.new(0, K.Hub, 0)
-	for _, part in partsOf(machine, "Claw") do
-		local offset = origin:ToObjectSpace(part.CFrame)
-		out.rest[part] = part.CFrame
-		local prong = tonumber(string.match(part.Name, "^Prong(%d)$"))
-		if part.Name == "Bridge" then
-			out.bridge, out.bridgeOffset = part, offset
-		elseif part.Name == "Trolley" then
-			out.trolley, out.trolleyOffset = part, offset
-		elseif part.Name == "Cable" then
-			out.cable, out.cableSize = part, part.Size
-		elseif prong then
-			local hinge = CFrame.Angles(0, math.rad(K.Prongs[prong]), 0) * CFrame.new(K.Hinge.r, K.Hinge.y, 0)
-			table.insert(out.prongs, { part = part, hinge = hinge, offset = (hub * hinge):ToObjectSpace(offset) })
-		else
-			table.insert(out.swing, { part = part, offset = hub:ToObjectSpace(offset) })
-		end
-	end
-	for _, name in { "Stick", "Button" } do
-		for _, part in partsOf(machine, name) do
-			out.rest[part] = part.CFrame
-			table.insert(out[string.lower(name)], { part = part, offset = origin:ToObjectSpace(part.CFrame) })
-		end
-	end
-	return out
-end
-
--- the hub's position in the world
-local function hubFrame(g: any): CFrame
-	return g.origin * CFrame.new(g.x, K.Pivot, g.z) * CFrame.Angles(g.ax, 0, g.az) * CFrame.new(0, K.Hub - K.Pivot - g.lower, 0)
-end
-
-local function pose(g: any)
-	local r = g.rig
-	local n = 0
-	local function put(part: BasePart, cframe: CFrame)
-		n += 1
-		r.parts[n], r.frames[n] = part, cframe
-	end
-	local hub = hubFrame(g)
-	put(r.bridge, g.origin * CFrame.new(g.x, 0, 0) * r.bridgeOffset)
-	put(r.trolley, g.origin * CFrame.new(g.x, 0, g.z) * r.trolleyOffset)
-	local length = K.Pivot - K.Hub + g.lower
-	r.cable.Size = Vector3.new(r.cableSize.X, length, r.cableSize.Z)
-	put(r.cable, hub * CFrame.new(0, length / 2, 0))
-	for _, item in r.swing do
-		put(item.part, hub * item.offset)
-	end
-	for _, item in r.prongs do
-		put(item.part, hub * item.hinge * CFrame.Angles(0, 0, g.prong) * item.offset)
-	end
-	local base = CFrame.new(K.Stick.x, K.Floor, K.Stick.z)
-	local tilt = base * CFrame.Angles(g.stick.Y * 0.42, 0, -g.stick.X * 0.42) * base:Inverse()
-	for _, item in r.stick do
-		put(item.part, g.origin * tilt * item.offset)
-	end
-	for _, item in r.button do
-		put(item.part, g.origin * CFrame.new(0, -0.22 * g.pressed, 0) * item.offset)
-	end
-	Workspace:BulkMoveTo(r.parts, r.frames, Enum.BulkMoveMode.FireCFrameChanged)
-	for _, held in { g.held or false, g.second or false } :: { any } do
-		if held then
-			-- the toy hangs from the palm, tipped toward its heavy side
-			local palm = CFrame.new(0, -K.PalmBelow, 0)
-			held.toy:move(hub * palm * CFrame.Angles(g.tipX * g.sag, 0, g.tipZ * g.sag) * palm:Inverse() * held.offset)
-		end
 	end
 end
 
@@ -519,10 +447,7 @@ local startReveal: (any) -> ()
 
 -- the machine as it stands when nobody plays
 local function putBack(g: any)
-	for part, cframe in g.rig.rest do
-		part.CFrame = cframe
-	end
-	g.rig.cable.Size = g.rig.cableSize
+	ClawRig.rest(g)
 	hide(g.hidden, false)
 end
 
@@ -1052,21 +977,8 @@ end
 local function glide(g: any, dt: number)
 	local prize = g.toys[g.picked]
 	local toX, toZ = Claw.limit(K, prize.x, prize.z)
-	local spring = K.Glide
-	local calm = if Anim.reduced() then 2 * math.sqrt(spring.Pull) else spring.Calm -- no overshoot with reduced motion
 	local x, z = g.x, g.z
-	local steps = math.ceil(dt * 120)
-	for _ = 1, steps do -- small steps: the same motion at 20 frames a second as at 144
-		local h = dt / steps
-		g.goX += (spring.Pull * (toX - g.x) - calm * g.goX) * h
-		g.goZ += (spring.Pull * (toZ - g.z) - calm * g.goZ) * h
-		local speed = math.sqrt(g.goX * g.goX + g.goZ * g.goZ)
-		if speed > spring.Speed then
-			g.goX, g.goZ = g.goX * spring.Speed / speed, g.goZ * spring.Speed / speed
-		end
-		g.x += g.goX * h
-		g.z += g.goZ * h
-	end
+	ClawRig.glide(g, toX, toZ, dt)
 	local speed = math.sqrt(g.goX * g.goX + g.goZ * g.goZ)
 	local share = math.min(speed / 8, 1)
 	g.stick = g.stick:Lerp(if share > 0.1 then Vector2.new(g.goX, g.goZ) / speed * share else Vector2.zero, Motion.follow(16, dt))
@@ -1228,22 +1140,10 @@ local function stepAim(g: any, dt: number)
 		end
 		return
 	end
+	Peek.toy(g.picked)
 	glide(g, dt)
 	viewPit(g)
 	stepGuides(g)
-end
-
--- the claw hangs from a cable: it lags behind the trolley and swings when it stops
-local function stepSwing(g: any, dt: number)
-	local vx, vz = (g.x - g.lastX) / dt, (g.z - g.lastZ) / dt
-	local ax, az = (vx - g.lastVx) / dt, (vz - g.lastVz) / dt
-	g.lastX, g.lastZ, g.lastVx, g.lastVz = g.x, g.z, vx, vz
-	local calm = if g.phase == "drop" then 14 else 2.4
-	local push = 0.05
-	g.sx += (-24 * g.ax - calm * g.sx + push * math.clamp(az, -60, 60)) * dt
-	g.sz += (-24 * g.az - calm * g.sz - push * math.clamp(ax, -60, 60)) * dt
-	g.ax = math.clamp(g.ax + g.sx * dt, -0.3, 0.3)
-	g.az = math.clamp(g.az + g.sz * dt, -0.3, 0.3)
 end
 
 -- start and stop ---------------------------------------------------------------------------------
@@ -1268,7 +1168,7 @@ local function open(data: any, machine: Model)
 	end
 	local look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12)
 	local g: any = {
-		origin = origin, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
+		origin = origin, rig = ClawRig.new(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
 		tier = data.tier, dice = data.dice, bonus = data.bonus or 1, golden = data.golden, first = data.first,
 		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline,
 		toys = pit.toys, shapes = shapes(), rocking = {},
@@ -1283,6 +1183,7 @@ local function open(data: any, machine: Model)
 	}
 	game_ = g
 	Delivery.hold()
+	PlayStage.face(origin)
 	g.ring, g.ringStroke = reticle()
 	g.ring.Parent = nil -- until picking starts
 	local markStroke
@@ -1493,7 +1394,7 @@ function ClawGame.update(dt: number)
 	elseif g.phase == "drift" then
 		stepDrift(g, dt)
 	end
-	stepSwing(g, dt)
+	ClawRig.swing(g, dt)
 	pose(g)
 	stepRocking(g, dt)
 	stepCamera(g, dt)
