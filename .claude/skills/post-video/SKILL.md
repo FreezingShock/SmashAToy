@@ -24,7 +24,7 @@ effort: low
 4. **Publish:** `publish("<id>")`. It checks every page again, presses once, writes `film/clips/posted.json` and prints the links. It refuses a video that an app already has; `again=True` only when the user asks for a second post.
 5. **Send the links.** `PRESSED, NOT CONFIRMED` means look at the account before doing anything else; never press twice.
 
-**On a schedule:** the approved ids, in order, are in the shared files, `marketing/organic/post-queue.json`. Take `next_up([...])`, `go()` that one, then `numbers()` for the views. Report what went where with links, the views, and how many finished videos are left. Computer off or an account signed out: post what can be posted and say what was skipped.
+**On a schedule:** the approved ids, in order, are in the shared files, `marketing/organic/post-queue.json`. Its `hold` names apps the user paused: leave those out of `apps`; `all` means post nothing. At most 3 or 4 posts a day per account, hours apart: a burst can get an account suspended. If an app shows a suspension or a warning, stop everywhere and tell the user. Take `next_up([...])`, `go()` that one, then `numbers()` for the views. Report what went where with links, the views, and how many finished videos are left. Computer off or an account signed out: post what can be posted and say what was skipped.
 
 **Nothing new in the queue** (the user, December 26): post one we already have again. Take the first of `repost_order(reposts, app)` that suits all three apps, with `reposts` from the same file; among equals the one with the most views. Write new captions for each app, and a new YouTube title: a different question, another moment from the video, checked against `fresh`. Then `go(id, captions, again=True)`. An app that warns about repeats or spam: no more reposts there, and tell the user.
 
@@ -53,7 +53,7 @@ What decides reach is how many choose to watch and how long they stay ([YouTube]
 ## Lessons
 
 - `browser_exec` goes back to the everyday Chrome on every call. Every step of `post.py` attaches again; do the same (`attached()`) before your own `js` or a screenshot.
-- YouTube takes only a few custom covers a day (the fifth or so was refused on December 26). The script then posts without one; the user can lift the limit with YouTube's one-time verification. `go()` posted a whole video to all three on December 26 in 104 seconds, with no hand on it. It is longer than one `browser_exec` reply: call again with empty code until it says it ended.
+- YouTube takes only a few custom covers a day (the fifth or so was refused on December 26). The script then posts without one. About ten uploads a day is the limit too. The user can lift both with YouTube's one-time verification. `go()` posted a whole video to all three on December 26 in 104 seconds, with no hand on it. It is longer than one `browser_exec` reply: call again with empty code until it says it ended.
 
 ## Improve this skill
 
