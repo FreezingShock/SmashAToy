@@ -9,7 +9,7 @@
 --                  tickets, capsules and fuses on plates of the same width, and the Cores carried. "+12" is left of the bag
 --                  while parts fly in. Left of the column, under the gear: the one-use buys and running boosts
 --   top left       the chat: its bar beside Roblox's own button, new messages down to the menu tray (on a phone
---                  beside the tray). Open, the tray slides down under it; on a phone it takes the tray's place (Chat.luau)
+--                  beside the tray). Open, it lies over the tray; on a phone it takes the tray's place (Chat.luau)
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
 --   left           the menu tray (SHOP, UPGRADES, ODDS, BOOK, WORKERS, ITEMS, REWARDS, MY ARCADE), halfway down; under
 --                  it, in Studio only, the test save label
@@ -46,10 +46,8 @@ export type Layout = {
 	-- the one-use buys and running boosts: cards left of those rows, `per` in a column, then a second column
 	boost: { top: number, right: number, width: number, height: number, gap: number, per: number },
 	-- `bar` is the strip along the top, as tall as Roblox's; `news` is where messages show while playing, `open`
-	-- is how far the open chat reaches under the bar. `tuck` is where the menu tray slides to and how small it gets,
-	-- to stay in sight under the open chat; none on a phone, where the chat takes its place
-	chat: { left: number, width: number, bar: number, open: number, news: { left: number, top: number, width: number, height: number },
-		tuck: { top: number, scale: number }? },
+	-- is how far the open chat reaches under the bar: over the menu tray, which stays where it is
+	chat: { left: number, width: number, bar: number, open: number, news: { left: number, top: number, width: number, height: number } },
 	-- `top` is only where a phone's tray starts; taller screens centre it
 	dock: { left: number, top: number, button: number, gap: number, pad: number, width: number, height: number },
 	toy: { top: number, width: number, height: number, medal: number, meter: number, tag: number },
@@ -152,25 +150,15 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	-- with a press, but not over the card and its strip
 	local floor = if not compact and dock.left + chatWidth > (w - hintWidth) / 2 - 8 then hintBottom + hintHeight + pick(58, 62, 46) else toolName.bottom + toolName.height
 	local open = math.min(pick(440, 460, 260), math.floor(h - floor - 8) - strip)
-	local tuck: { top: number, scale: number }? = nil
-	if not compact and strip + open + 16 > dock.top then
-		local scale = pick(0.8, 0.86, 1)
-		-- down to the edge, or only to the hotbar where that reaches over the tray
-		local clear = (w - bar.maxWidth) / 2 >= dock.left + dock.width * scale + 4
-		local low = h - (if clear then 16 else bar.bottom + bar.height + 8) - math.ceil(dockHeight * scale)
-		open = math.min(open, low - strip - 12)
-		tuck = { top = math.min(low, math.max(dock.top, strip + open + 12)), scale = scale }
-	end
 	local chat = {
 		left = dock.left,
 		width = chatWidth,
 		bar = strip,
 		open = open,
 		news = if compact
-			-- between the toy's labels and the road; a pop-up passes in front of it
-			then { left = dock.left + dock.width + 8, top = h - hintBottom - hintHeight - hintSaving - 66, width = 236, height = 62 }
+			-- past the tray's arrow, between the toy's labels and the road; a pop-up passes in front of it
+			then { left = dock.left + dock.width + 28, top = h - hintBottom - hintHeight - hintSaving - 66, width = 236, height = 62 }
 			else { left = dock.left, top = strip, width = chatWidth, height = dock.top - strip - 8 },
-		tuck = tuck,
 	}
 	-- bottom right; on touch screens above Roblox's jump button, which keeps its real size (it
 	-- reaches 90 pixels up on a phone and 210 on a tablet)

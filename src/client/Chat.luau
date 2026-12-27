@@ -3,7 +3,7 @@
 --   playing   only the buttons. New messages show under them and fade
 --   open      the pressed button grows into the head of its page, pushes the button right of it along, and one
 --             outline runs round head and page. CHAT has everything and the text box, newest at the bottom;
---             NEWS has only what the arcade says. "/" opens CHAT, N opens or shuts NEWS. The menu tray slides down
+--             NEWS has only what the arcade says. "/" opens CHAT, N opens or shuts NEWS. It lies over the menu tray
 --
 -- Only the look is ours. Roblox's TextChatService sends, filters, mutes, blocks and delivers every message,
 -- as its rules demand, and nothing here may pass words between players in another way. From May 2027 (perhaps
@@ -72,7 +72,7 @@ local token, holdToken = 0, 0
 local onScreen = false
 local yielding = false -- aside for a card in the world
 
--- the play screen sets this: the menu tray slides under the open chat, or steps aside on a phone
+-- the play screen sets this: the menu tray stays under the open chat, or steps aside on a phone
 Chat.onOpen = function(_open: boolean) end
 
 -- Set for the owner alone (server/OwnerKit): gets every line before it is sent, and whether "/" opened the box.
@@ -726,7 +726,7 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 	rows, wanted, typing, pointing, holding = {}, PAGE, false, false, false
 	local chat, small = layout.chat, layout.compact
 	-- an open page lies over whatever is under it
-	local root = Ui.clear({ Name = "Chat", Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = parent })
+	local root = Ui.clear({ Name = "Chat", Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = parent })
 	local place = beside(layout)
 	local side = place.side
 	-- where the page starts, and the buttons

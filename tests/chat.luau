@@ -63,9 +63,6 @@ for _, screen in { { 1280, 720, false }, { 1920, 1080, false }, { 2560, 1080, fa
 	end
 	local low = chat.bar + chat.open
 	check(chat.open >= 150 and low <= h - l.toolName.bottom - l.toolName.height, `{at}: the open chat ({chat.open}) reaches the hotbar`)
-	if chat.tuck then
-		check(chat.tuck.top >= low + 8 and chat.tuck.top + l.dock.height * chat.tuck.scale <= h, `{at}: the menu tray does not fit under the open chat`)
-	end
 	check(l.compact or chat.left + chat.width <= (w - l.hint.width) / 2 or low <= h - l.hint.bottom - l.hint.height, `{at}: the open chat reaches the guide card`)
 end
 

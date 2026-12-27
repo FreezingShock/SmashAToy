@@ -160,6 +160,12 @@ function Tips.settings(): Tip
 		hint = Tips.press("OPEN") }
 end
 
+-- the arrow that slides the menu buttons away and back
+function Tips.menuArrow(folded: boolean): Tip
+	return { title = if folded then "Show the menu" else "Hide the menu", kicker = "Menu", icon = if folded then "next" else "back", face = "violet",
+		hint = Tips.press(if folded then "SHOW" else "HIDE") }
+end
+
 -- the title screen's own pages
 local TITLE = {
 	howto = { title = "How to play", icon = "help", face = "cyan", text = "The loop in four steps, and the controls for what you are holding." },
