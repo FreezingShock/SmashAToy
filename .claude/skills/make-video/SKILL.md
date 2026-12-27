@@ -19,6 +19,11 @@ Two commands and one yes. Film files, marks and keys: [film guide](../../../docs
 
 Once per computer: `python tools/film/make.py setup --takes <dir> --voices <dir> --clips <dir> --voice-python <voice folder>/env/Scripts/python.exe`. It needs `pillow` and `numpy` in the Python that runs it, and `ffmpeg`.
 
+## Two kinds
+
+- **Orders** (`can-i-have-it.json`): she bosses the player around, a montage of the loop. The golden standard below.
+- **Story** (`"style": "story"`, `never-empty.json`): she explains one thing. For ads and posts about one feature. Write it in this order: a claim that sounds wrong (10 words at most), "so" or "but", how it works in three or four short steps, the biggest moment, a question with two sides. Name a thing only while it is on screen, change the picture every 1.5 to 2.5 seconds, and check every claim against the game's code. [Rules and keys](../../../docs/guides/film.md#a-story), [where they come from](../../../docs/reference/short-videos.md). `make.py script` prints `FIX` for what breaks them.
+
 ## The golden standard
 
 The user called "Get it for me, dear" (`tools/film/videos/can-i-have-it.json`, velvet voice) the golden standard. Copy its shape and measure every new video against it before showing the script:

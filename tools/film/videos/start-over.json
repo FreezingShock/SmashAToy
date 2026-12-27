@@ -1,0 +1,23 @@
+{
+ "id": "start-over",
+ "title": "I gave it all away",
+ "style": "story",
+ "music": "loose_change",
+ "line": "Would you press it? 👇🌌",
+ "cover": {
+  "at": 1.0,
+  "text": "i gave it | *all* away"
+ },
+ "cuts": [
+  {"shot": "R2", "from": 0.2, "len": 1.6, "say": "this button takes *nearly everything* i own, dear."},
+  {"shot": "$2", "from": "sale-0.2", "len": 1.4, "say": "all my *coins.* every hammer. every machine."},
+  {"shot": "C1", "from": "phase=drift+0.6", "len": 1.4, "more": true},
+  {"shot": "R2", "from": "rebirth-0.2", "len": 1.6, "say": "and i pressed it *anyway.*"},
+  {"shot": "R2", "from": "below+1.6", "len": 2.0, "say": "because the floor *opens,* and down here there are *stars.*"},
+  {"shot": "R2", "from": "below+4.4", "len": 2.0, "more": true},
+  {"shot": "R2", "from": "below+7.5", "len": 2.2, "say": "stars buy upgrades that i *never* lose.", "plate": "kept *forever*"},
+  {"shot": "P1", "from": 0.4, "len": 1.6, "say": "so i start again with nothing."},
+  {"shot": "$3", "from": "sale-0.2", "len": 1.6, "say": "only this time, everything sells for *more.*"},
+  {"shot": "S7", "from": "big-0.5", "len": 2.4, "hold": 0.6, "say": "would *you* press it?"}
+ ]
+}

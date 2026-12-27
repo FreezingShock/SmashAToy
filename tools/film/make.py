@@ -86,13 +86,14 @@ def script(spec, folder):
     said = dict(voice.lines(spec))
     plain = lambda text: voice.spoken(text) if text else ""
     out = [f"**{spec['title']}** (`{spec['id']}`, music: {spec.get('music', 'none')})", "",
-           f"**Opening words on screen:** {plain(spec['hook'])}", f"**She says:** \"{said['hook']}\"", "",
+           *([f"**Opening words on screen:** {plain(spec['hook'])}", f"**She says:** \"{said['hook']}\"", ""] if spec.get("hook") else []),
            "| # | What you see | She says | Also on screen |", "|---|---|---|---|"]
     for i, cut in enumerate(spec["cuts"], 1):
         seen = about.get(cut.get("shot"), cut.get("film") or cut.get("take", "?"))
         extra = [f"item card: {cut['card']['title']}" if cut.get("card") else "", "game logo" if cut.get("title") else "",
                  "coin counter" if cut.get("counter") else "", f"banner: {cut['ribbon']['text']}" if cut.get("ribbon") else ""]
-        words = said.get(f"{i:02}", "")
+        extra.append(f"big words: {plain(cut['plate'])}" if cut.get("plate") else "")
+        words = said.get(f"{i:02}", "(same line)" if cut.get("more") else "")
         out.append(f"| {i} | {seen} | {words} | {', '.join(x for x in extra if x)} |")
     if spec.get("outro"):
         out += ["", f"**Ending on screen:** {plain(spec['outro']['line'])}", f"**She says:** \"{said['outro']}\""]
@@ -104,8 +105,37 @@ def script(spec, folder):
 
 
 def faults(spec):
-    said = " ".join(t for _, t in voice.lines(spec)[:-1 if spec.get("outro") else None])
-    return [] if re.search(r"\bdears?\b", said, re.I) else ['no line before the ending says "dear"']
+    lines = [t for _, t in voice.lines(spec)[:-1 if spec.get("outro") else None]]
+    out = [] if re.search(r"\bdears?\b", " ".join(lines), re.I) else ['no line before the ending says "dear"']
+    return out + (story_faults(spec, lines) if spec.get("style") == "story" else [])
+
+
+PACE = 3.6  # words a second, measured on the velvet voice
+
+
+def story_faults(spec, lines):
+    """What makes a story slow or unclear. The numbers come from docs/reference/short-videos.md."""
+    out, count = [], sum(len(t.split()) for t in lines)
+    if spec.get("hook"):
+        out.append("a story has no `hook`: its first line is the hook")
+    if len(lines[0].split()) > 10:
+        out.append(f"the first line has {len(lines[0].split())} words; 10 at most")
+    if not 45 <= count <= 110:
+        out.append(f"{count} words; a story has 45 to 110 (about {count / PACE:.0f} seconds now)")
+    if not any("?" in t for t in lines[-2:]):
+        out.append("it does not end on a question")
+    spoken_ = dict(voice.lines(spec))
+    shown = []
+    for i, cut in enumerate(spec["cuts"], 1):
+        if cut.get("more"):
+            shown[-1][1] += 1
+        else:
+            shown.append([i, 1])
+    for i, pictures in shown:
+        seconds = len(spoken_.get(f"{i:02}", "").split()) / PACE
+        if seconds / pictures > 3.2:
+            out.append(f"cut {i} would stand still for {seconds / pictures:.1f} s; give its line another picture with \"more\"")
+    return out
 
 
 def record_steps(shots_wanted):
