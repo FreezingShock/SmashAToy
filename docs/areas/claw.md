@@ -66,7 +66,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 | `src/client/ClawGame.luau` | The claw as played: pick, light, slam, dice, drop, camera |
 | `src/client/ClawHud.luau` | Its screen: clock, GRAB, BACK, keys, titles |
 | `src/client/ClawPick.luau` | The pick's panel, medals, thumb stick |
-| `src/client/ClawTally.luau` | The climbing price, with the labels the dice gave |
+| `src/client/ClawTally.luau` | The climbing price at the left |
 | `src/client/ClawHeld.luau` | The toy in the claw's hand: grip, and what a die changes |
 | `src/client/ClawReveal.luau` | The reveal in the claw's hand |
 | `src/client/ClawStage.luau` | The backdrop of the held toy and its reveal |
