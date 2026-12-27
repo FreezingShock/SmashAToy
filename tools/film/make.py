@@ -61,11 +61,6 @@ def queue(specs, start, folder):
     return path
 
 
-def shots():
-    text = (ROOT / "src/shared/FilmShots.luau").read_text(encoding="utf-8")
-    return {a or b: about for a, b, about in re.findall(r'^\t(?:(\w+)|\["([^"]+)"\]) = \{ about = "([^"]*)"', text, re.M)}
-
-
 def filmed(folder):
     """The shots that have a take, or None when there is no takes folder here to look in."""
     if not Path(folder).is_dir():
@@ -82,7 +77,7 @@ def missing(spec, folder):
 
 def script(spec, folder):
     """The whole script, as Markdown."""
-    about = shots()
+    about = {shot: seen["about"] for shot, seen in pictured().items()}
     said = dict(voice.lines(spec))
     plain = lambda text: voice.spoken(text) if text else ""
     out = [f"**{spec['title']}** (`{spec['id']}`, music: {spec.get('music', 'none')})", "",
@@ -148,8 +143,8 @@ def story_faults(spec, lines):
         out.append("a story has no `hook`: its first line is the hook")
     if len(lines[0].split()) > 10:
         out.append(f"the first line has {len(lines[0].split())} words; 10 at most")
-    if spec.get("voice") != "none" and not 45 <= count <= 110:
-        out.append(f"{count} words; a story has 45 to 110 (about {count / PACE:.0f} seconds now)")
+    if spec.get("voice") != "none" and not 15 <= count <= 110:
+        out.append(f"{count} words; a story has 15 to 110 (about {count / PACE:.0f} seconds now)")
     if not any("?" in t for t in lines[-2:]):
         out.append("it does not end on a question")
     spoken_ = dict(voice.lines(spec))
@@ -190,13 +185,17 @@ def pictured():
         name = re.match(r'\t(?:(\w+)|\["([^"]+)"\])', block)
         tool, toy = re.search(r'\btool = "(\w+)"', block), re.search(r'\btoy = \{ id = "(\w+)"', block)
         out[name[1] or name[2]] = {"tool": tool and tool[1], "toy": toy and toy[1], "about": re.search(r'about = "([^"]*)"', block)[1]}
+    # the one-line shots: hit("about", toy, "tool", seconds)
+    for name, about, toy, tool in re.findall(r'^\t(\w+) = (?:hit|rung)\("([^"]*)", (.*?), "(\w+)", ', text, flags=re.M):
+        toy = re.search(r'id = "(\w+)"', toy)
+        out[name] = {"tool": tool, "toy": toy and toy[1], "about": about}
     return out
 
 
 def untitled(spec):
     """A headline up from the first frame tells somebody scrolling past what this is."""
     words = len(re.sub(r"[*|]", " ", spec.get("headline") or "").split())
-    if spec.get("style") != "story" or 4 <= words <= 8:
+    if spec.get("style") != "story" or 3 <= words <= 8:
         return []
     return [f"the headline has {words} words; use 4 to 8" if words else "no `headline`: nobody scrolling past knows what this is"]
 

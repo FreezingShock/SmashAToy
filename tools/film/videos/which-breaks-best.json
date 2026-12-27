@@ -1,0 +1,29 @@
+{
+ "id": "which-breaks-best",
+ "title": "Which one breaks it best?",
+ "style": "story",
+ "voice": "none",
+ "headline": "which one breaks | it *best?*",
+ "music": "loose_change",
+ "cover": {
+  "cut": 4,
+  "at": 0.9,
+  "text": "hammer or | *nuke?*"
+ },
+ "captions": {
+  "tiktok": "hammer, anvil, black hole or nuke. pick one 👇 which are you using? Game: Smash a Toy on Roblox #roblox #robloxgames #robloxdev #satisfying #devlog",
+  "instagram": "Same corgi, four weapons 🔨\n\nWhich one did it best?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #robloxdev #satisfying #gamedev",
+  "youtube": {
+   "title": "Hammer vs Anvil vs Black Hole vs Nuke (Roblox)",
+   "description": "One toy, four ways to break it. Which one would you use?\nPlay Smash a Toy free on Roblox.\n#roblox #satisfying #robloxgames"
+  }
+ },
+ "cuts": [
+  {"shot": "H4", "from": "hit+0.7", "len": 1.2},
+  {"shot": "H1", "from": "hit-0.3", "len": 1.8, "say": "hammer"},
+  {"shot": "H2", "from": "hit-0.9", "len": 2.3, "say": "anvil"},
+  {"shot": "H3", "from": "hit-0.7", "len": 2.3, "say": "black hole"},
+  {"shot": "H14", "from": "hit-1.6", "len": 1.5, "say": "*nuke*"},
+  {"shot": "H4", "from": "hit+0.65", "len": 2.2, "say": "which one are *you* using?"}
+ ]
+}
