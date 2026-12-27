@@ -26,6 +26,14 @@ effort: low
 
 **On a schedule:** the approved ids, in order, are in the shared files, `marketing/organic/post-queue.json`. Take `next_up([...])`, `go()` that one, then `numbers()` for the views. Report what went where with links, the views, and how many finished videos are left. Queue empty, computer off or an account signed out: post what can be posted, say what was skipped, and do not fill the gap with a video nobody approved.
 
+**In a batch, with the computer off later:** the user plans it; you turn the plan into a list for `batch(plan, approved)` (fields: `check_plan` in `post.py`). It refuses a plan with an unapproved video, a repeat that is not marked `repeat`, a caption used before on that app, or two posts within 45 minutes. It stops at the last button; `press_it=True` only for a plan the user approved with its dates. Scheduled posts go into `posted.json` with their time, so the live schedule skips those slots and videos.
+
+| App | Its own scheduler, seen December 26 |
+|---|---|
+| YouTube | Yes: any minute, months ahead. The video waits as private, and the time and text can be changed until then |
+| TikTok | On the upload page, after its question about saving the video on its servers. Only the user answers that. Then write `tiktok_schedule` and add TikTok to `AHEAD` |
+| Instagram | Not on the website; the phone app has it (25 a day, 30 days ahead). Its entries go out live: `planned_now(plan)` |
+
 `discard()` closes the pages after a rehearsal. YouTube keeps a private draft of it, so do not rehearse there without a reason; only the user deletes drafts.
 
 ## The settings, and why
