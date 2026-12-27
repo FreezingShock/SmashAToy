@@ -420,7 +420,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			if not following then
 				return { title = "Top machine", icon = kind.icon, color = color, text = `The best {string.lower(kind.machine)} there is. A rebirth starts over and opens rarer toys.` }
 			end
-			return { title = "Next upgrade", icon = kind.icon, color = color, text = if (state.coins or 0) >= following.cost then "Press UPGRADE to make this machine better. Each line shows your chance now, then after." else `You need {Ui.number(following.cost - (state.coins or 0))} more coins. Each line shows your chance now, then after.`, rows = every }
+			return { title = "Next upgrade", icon = kind.icon, color = color, text = if (state.coins or 0) >= following.cost then "Press UPGRADE to make this machine better. Each line shows your chance now, then after." else `You need {Ui.priceText(following.cost - (state.coins or 0))} more coins. Each line shows your chance now, then after.`, rows = every }
 		end, { tap = true, side = "left" })
 		if not following then
 			-- what is still to come: the rarities a rebirth opens
@@ -670,7 +670,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 			{ label = "Times won", value = Ui.number(entry.toy.won), icon = "trophy", hue = "orange" },
 		} else {
 			{ label = OddsWindow.oneIn(entry.each), value = Odds.text(entry.each), icon = "luck", hue = "lime" },
-			{ label = "Parts pay", value = Ui.number(entry.pays), icon = "coin_bag", hue = "yellow" },
+			{ label = "Parts pay", value = Ui.coinText(entry.pays), icon = "coin_bag", hue = "yellow" },
 			{ label = "Sell bonus", value = `+{math.round(Economy.ToyBonus[rarity] * 1000) / 10}%`, icon = "up", hue = "cyan" },
 			{ label = "Times won", value = Ui.number(entry.toy.won), icon = "trophy", hue = "orange" },
 			{ label = "Toughness", value = Ui.number(Breaking.power(require(Toys:FindFirstChild(id)) :: any, entry.tier)), icon = "heart", hue = "red" },
@@ -709,7 +709,7 @@ function OddsWindow.panel(kind: Kind, parent: Instance, compact: boolean, action
 		local often = if line.percent >= 50 then "Most plays win one of these." else `About one play in {string.gsub(OddsWindow.oneIn(line.percent), "^1 in ", "")} wins one of these.`
 		return { title = line.name, kicker = "Toy rarity", icon = shardOf(line.name), rarity = line.name, text = often, rows = {
 			{ icon = "luck", name = "Chance", value = chance },
-			{ icon = "coin_bag", name = "Parts pay", value = Ui.number(math.floor(info.value * Economy.Worth * Pool.pay(Economy, tier, stage) + 0.5)) },
+			{ icon = "coin_bag", name = "Parts pay", value = Ui.coinText(math.floor(info.value * Economy.Worth * Pool.pay(Economy, tier, stage) + 0.5)) },
 			{ icon = "toys", name = "You have won", value = `{won} of {#info.toys}` },
 		} }
 	end

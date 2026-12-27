@@ -32,7 +32,7 @@ local KIND: OddsWindow.Kind = {
 			return { value = "1 TICKET", icon = "ticket" }
 		end
 		local cost = state.tiers[state.tier].playCost
-		return { value = if cost == 0 then "FREE" else require(script.Parent.Ui).number(cost), icon = "coin" }
+		return { value = if cost == 0 then "FREE" else require(script.Parent.Ui).priceText(cost), icon = "coin" }
 	end,
 	after = function(state)
 		return Rules.nextClawStep(state, Economy)
@@ -61,7 +61,7 @@ local KIND: OddsWindow.Kind = {
 			offer.common = true
 			return offer
 		end
-		return play(`PLAY {require(script.Parent.Ui).number(mine.playCost)}`, "coin", state.tier, state.coins >= mine.playCost)
+		return play(`PLAY {require(script.Parent.Ui).priceText(mine.playCost)}`, "coin", state.tier, state.coins >= mine.playCost)
 	end,
 	traits = function(_, luck)
 		local blocks: { OddsWindow.Block } = {}

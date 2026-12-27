@@ -291,7 +291,7 @@ local function draw(board: Board)
 	})
 	local best = Rarity.Order[player:GetAttribute("Tier") or 1] or Rarity.Order[1]
 	local list = {
-		{ name = "Coins", icon = "coins", value = Ui.short(player:GetAttribute("Coins") or 0), color = C.gold },
+		{ name = "Coins", icon = "coins", value = Ui.shortCoins(player:GetAttribute("Coins") or 0), color = C.gold },
 		{ name = "Toys", icon = "toys", value = Ui.number(player:GetAttribute("Found") or 0), color = C.text },
 		{ name = "Best", icon = "machine", value = best, color = Tag.rarity(best).color:Lerp(C.text, 0.3) },
 	}

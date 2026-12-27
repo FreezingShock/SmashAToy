@@ -7,7 +7,7 @@ helpers found there (js, cdp, switch_tab, list ...) and has no command line. Ste
     connect()                      opens the posting Chrome if it is closed, and checks who is signed in
     prepare("never-empty")         fills in all three and presses nothing public; prints what each page really says
     publish("never-empty")         presses the public button on every page whose checks all passed
-    go("never-empty")              both, then closes the pages
+    go("never-empty")              one app after the other: opens its tab, posts, confirms, closes the tab
     batch(plan, approved)          a plan with dates into the apps' own schedulers; stops at the last button
 """
 import datetime, json, re, socket, subprocess, time, urllib.request
@@ -21,9 +21,10 @@ CLIPS = Path.home() / "Documents/Roblox Game Development/Smash a Toy!/film/clips
 # Its own data folder: this connection cannot reach the user's everyday Chrome, and Chrome asks nobody to allow it.
 PROFILE = Path.home() / "ChromePosting"
 PORT = 9333
+EMPTY = ("about:blank", "chrome://newtab/", "chrome://new-tab-page/")
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
-state = {"tabs": {}, "ready": {}}
+state = {"tabs": {}, "ready": {}, "kept": {}}  # kept: tabs left open because an app wants the user
 
 # The last visible element whose own text is exactly `text`.
 FIND = """((text, root) => [...document.querySelectorAll((root || 'body') + ' *')].filter(e =>
@@ -146,7 +147,73 @@ def attached():
     use_browser("posting")
 
 
+# What an app shows when it wants the person. Its own form and our captions never use these words.
+WANTS_USER = re.compile(r"confirm (that )?(you.re|it.s you|you are)|verify (that )?(you.re|it.s you|your identity|to continue)|real person|"
+                        r"unusual (activity|login)|suspicious|account (is|was|has been) (suspended|disabled|banned|restricted)|suspended your account|"
+                        r"we restrict certain activity|community guidelines (strike|violation)|drag the (slider|puzzle)|session (has )?expired", re.I)
+SIGN_IN = re.compile(r"/login|/signin|/challenge|/checkpoint|/suspended|accounts\.google\.com", re.I)
+
+
+def wants_user():
+    """The words or address on this page that only the user may answer, or None."""
+    address = js("location.origin+location.pathname") or ""
+    if SIGN_IN.search(address):
+        return address
+    found = WANTS_USER.search(page_text() or "")
+    return found and found.group(0)
+
+
+def close(app, look_first=True):
+    """Closes the app's tab. A page that wants the user stays open for them, one for each app."""
+    tab = state["tabs"].pop(app, None)
+    state["ready"].pop(app, None)
+    if not tab:
+        return
+    if look_first:
+        try:
+            look(tab)
+            why = wants_user()
+        except Exception:
+            why = None  # the page is gone or broken: nothing there to answer
+        if why:
+            before = state["kept"].get(app)
+            state["kept"][app] = tab
+            print(app, "WANTS THE USER, tab left open, stop posting there:", why)
+            tab = before if before != tab else None
+    shut(tab)
+
+
+def shut(tab):
+    if tab:
+        one_empty_tab()  # first, so that Chrome never closes with its last tab
+        try:
+            close_tab(tab)
+        except Exception as error:
+            if tab in [t["targetId"] for t in list_tabs()]:
+                print("A TAB DID NOT CLOSE:", error)
+
+
+def one_empty_tab():
+    empty = [t["targetId"] for t in list_tabs() if t["url"] in EMPTY]
+    if not empty:
+        cdp("Target.createTarget", url="about:blank", background=True)
+    for tab in empty[1:]:
+        close_tab(tab)
+
+
+def tidy():
+    """Closes every tab that this connection opened and nothing uses, also those of an earlier run. The user's own stay."""
+    attached()
+    used = [*state["tabs"].values(), *state["kept"].values()]
+    left = [t["targetId"] for t in list_tabs() if t["owner"] == "you" and t["targetId"] not in used and t["url"] not in EMPTY]
+    one_empty_tab()
+    for tab in left:
+        shut(tab)
+    return len(left)
+
+
 def open_tab(url, app):
+    close(app, look_first=False)  # a second try never leaves the first tab behind
     tab = cdp("Target.createTarget", url=url)["targetId"]
     state["tabs"][app] = tab
     look(tab)
@@ -181,7 +248,10 @@ def connect():
             found[app] = bool(until(test, 15))
         except RuntimeError:
             found[app] = False
-        close_tab(state["tabs"].pop(app))
+        close(app)
+        if found[app]:
+            shut(state["kept"].pop(app, None))  # the user has dealt with it
+    tidy()
     return found
 
 
@@ -244,7 +314,7 @@ def numbers():
             seen[app] = list(dict.fromkeys(row if len(row) < 170 else row[:100] + " ... " + row[-60:] for row in rows))[:8]
         except RuntimeError as error:
             seen[app] = str(error)
-        close_tab(state["tabs"].pop(app + " numbers"))
+        close(app + " numbers")
     return seen
 
 
@@ -261,6 +331,7 @@ def tiktok(folder, text):
     write_tiktok(text["tiktok"])
     press("Show more")
     until(lambda: "Disclose post content" in page_text(), 10)
+    tiktok_switch("Music copyright check")  # the form sometimes opens with it off, and then the check never starts
     if YOUR_BRAND:
         tiktok_switch("Disclose post content")
         until(lambda: "Your brand" in json.loads(js(TIKTOK_SWITCHES)), 10, "the brand choices")
@@ -397,7 +468,7 @@ def youtube_checks(text):
 
 
 def prepare(name, apps=APPS, captions=None, again=False, clips=CLIPS):
-    """Fills in each page and leaves it open. One that fails does not stop the others."""
+    """Fills in each page and leaves it open for `publish`. One that fails says why and closes; the others go on."""
     attached()
     folder = Path(clips) / name
     apps = [app for app in apps if again or app in due(name, clips)]
@@ -409,12 +480,12 @@ def prepare(name, apps=APPS, captions=None, again=False, clips=CLIPS):
             state["ready"][app] = {"name": name, "text": text}
             print(app, "READY", list(checks))
         except Exception as error:
-            state["ready"].pop(app, None)
             try:
                 wrong = [k for k, v in globals()[app + "_checks"](text).items() if not v]
             except Exception:
                 wrong = "the form did not open"
             print(app, "NOT READY:", error, "| wrong:", wrong)
+            close(app)
 
 
 def log_file(clips=CLIPS):
@@ -449,45 +520,52 @@ def record(app, name, link, text, at=None, clips=CLIPS):
 
 
 def publish(name, apps=APPS, again=False, clips=CLIPS):
-    """The public button, once per app and video. `again` only when the user asks for a second post."""
+    """The public button, once per app and video, then the tab closes, posted or not. `again` only when the user asks for a second post."""
     attached()
     for app in apps:
-        ready = state["ready"].get(app)
-        if not ready or ready["name"] != name:
-            print(app, "not prepared, skipped")
-            continue
-        if not again and any(p["app"] == app and p["video"] == name for p in posted(clips)):
-            print(app, "already has this video, skipped")
-            continue
-        taken = booked(app, datetime.datetime.now(), clips)
-        if not fresh(app, ready["text"][app], clips):
-            print(app, "has had this caption before, skipped")
-            continue
-        if taken:
-            print(app, "has a scheduled post at", taken["at"], "so this slot is taken, skipped")
-            continue
-        if too_soon(app, clips):
-            print(app, "posted less than 30 minutes ago, skipped; free again at", too_soon(app, clips).strftime("%H:%M"))
-            continue
-        look(state["tabs"][app])
-        wrong = [k for k, v in globals()[app + "_checks"](ready["text"]).items() if not v]
-        if wrong:
-            print(app, "changed since it was prepared, skipped:", wrong)
-            continue
-        state["ready"].pop(app)  # never a second press for one preparation
         try:
-            link = globals()[app + "_publish"](ready["text"])
+            publish_one(app, name, again, clips)
+        finally:
+            close(app)
+
+
+def publish_one(app, name, again, clips):
+    ready = state["ready"].get(app)
+    if not ready or ready["name"] != name:
+        print(app, "not prepared, skipped")
+        return
+    if not again and any(p["app"] == app and p["video"] == name for p in posted(clips)):
+        print(app, "already has this video, skipped")
+        return
+    taken = booked(app, datetime.datetime.now(), clips)
+    if not fresh(app, ready["text"][app], clips):
+        print(app, "has had this caption before, skipped")
+        return
+    if taken:
+        print(app, "has a scheduled post at", taken["at"], "so this slot is taken, skipped")
+        return
+    if too_soon(app, clips):
+        print(app, "posted less than 30 minutes ago, skipped; free again at", too_soon(app, clips).strftime("%H:%M"))
+        return
+    look(state["tabs"][app])
+    wrong = [k for k, v in globals()[app + "_checks"](ready["text"]).items() if not v]
+    if wrong:
+        print(app, "changed since it was prepared, skipped:", wrong)
+        return
+    state["ready"].pop(app)  # never a second press for one preparation
+    try:
+        link = globals()[app + "_publish"](ready["text"])
+    except Exception as error:
+        print(app, "PRESSED, NOT CONFIRMED: look at the account before trying again:", error)
+        link = "not confirmed"
+    record(app, name, link, ready["text"][app], clips=clips)
+    print(app, link)
+    if app in ("instagram", "tiktok") and link != "not confirmed":
+        try:
+            wrong = live_caption(app, link)
+            print(app, "CAPTION, tell the user:" if wrong else "caption and hashtags are live", *wrong)
         except Exception as error:
-            print(app, "PRESSED, NOT CONFIRMED: look at the account before trying again:", error)
-            link = "not confirmed"
-        record(app, name, link, ready["text"][app], clips=clips)
-        print(app, link)
-        if app in ("instagram", "tiktok") and link != "not confirmed":
-            try:
-                wrong = live_caption(app, link)
-                print(app, "CAPTION, tell the user:" if wrong else "caption and hashtags are live", *wrong)
-            except Exception as error:
-                print(app, "CAPTION NOT CHECKED, look at it:", error)
+            print(app, "CAPTION NOT CHECKED, look at it:", error)
 
 
 def live_caption(app, link):
@@ -559,8 +637,9 @@ def youtube_publish(text):
 def go(name, captions=None, apps=APPS, again=False):
     """The whole post without a person: about 100 seconds for all three."""
     try:
-        prepare(name, apps, captions, again)
-        publish(name, apps, again)
+        for app in apps:
+            prepare(name, [app], captions, again)
+            publish(name, [app], again)
     finally:
         discard()
 
@@ -718,12 +797,9 @@ def planned_now(plan, clips=CLIPS, now=None):
 
 
 def discard():
-    """After a dry run: closes the prepared pages. YouTube keeps a private draft, which only the user deletes."""
+    """After a dry run, and at the end of every post: closes what is still open. YouTube keeps a private draft, which only the user deletes."""
     attached()
-    for tab in state["tabs"].values():
-        try:
-            close_tab(tab)
-        except Exception:
-            pass
-    state["tabs"].clear()
+    for app in list(state["tabs"]):
+        close(app)
     state["ready"].clear()
+    tidy()

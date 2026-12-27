@@ -17,6 +17,7 @@ local Charms = require(Shared.Charms)
 local DevPresets = require(Shared.DevPresets)
 local Economy = require(Shared.Economy)
 local Frenzy = require(Shared.Frenzy)
+local Numbers = require(Shared.Numbers)
 local Rarity = require(Shared.Rarity)
 local Rules = require(Shared.Rules)
 local Store = require(Shared.Store)
@@ -103,14 +104,7 @@ local function words(name: string, need: boolean?): Arg
 end
 
 local function n(value: number): string
-	local text = string.format("%.0f", value)
-	while true do
-		local next_, changed = string.gsub(text, "^(-?%d+)(%d%d%d)", "%1,%2")
-		text = next_
-		if changed == 0 then
-			return text
-		end
-	end
+	return Numbers.commas(value)
 end
 local function nameOf(target: any): string
 	return if typeof(target) == "Instance" then target.Name else target.player.Name
@@ -148,7 +142,7 @@ end
 
 -- give ------------------------------------------------------------------------------------
 
-local MOST = 1e15 -- what a save can hold
+local MOST = Rules.MOST -- what a save can hold
 
 local function counter(command: { [string]: any }, field: string, what: string, max: number)
 	table.insert(list, {

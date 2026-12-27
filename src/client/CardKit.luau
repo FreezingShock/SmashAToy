@@ -69,20 +69,21 @@ function CardKit.art(parent: Instance, x: number, y: number, width: number, heig
 	}
 end
 
-export type Band = {
-	label: TextLabel,
-	paint: (color: Color3) -> (), -- the card's rim color
+export type Head = {
+	root: Frame,
+	paint: (top: Color3, bottom: Color3, shine: Color3, line: Color3) -> (),
 	fit: (tall: number, closed: boolean) -> (), -- `closed`: the header is all there is, so the rim ends it and no rail does
 }
 
-local CORNER = 9 -- the window's, which the header's top corners follow
+local CORNER = 9 -- a card's and a window's, which the header's top corners follow
 
--- The card's header: from one side of the window to the other, under its rim, so the border is its
--- outline and a rail like the border closes it. `window` is the bordered frame itself.
-function CardKit.band(window: GuiObject, height: number): Band
+--- A header that is part of a bordered card: from one side to the other, under its rim, so the border is its
+--- outline and a rail like the border closes it (the rail ends 4 under `height`). `card` is the bordered frame
+--- itself, and anything written on the header is its child too, with a ZIndex of 2.
+function CardKit.head(card: GuiObject, height: number): Head
 	local function part(name: string, y: number, tall: number, radius: number?): Frame
 		return Ui.box({ Name = name, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, tall),
-			BackgroundColor3 = C.text, ZIndex = 0, Parent = window }, radius) -- 0: under the rim's picture
+			BackgroundColor3 = C.text, ZIndex = 0, Parent = card }, radius) -- 0: under the rim's picture
 	end
 	local head = part("Header", 0, height, CORNER)
 	local gradient = Theme.gradient(head, { C.text, C.text })
@@ -92,7 +93,32 @@ function CardKit.band(window: GuiObject, height: number): Band
 	local rail = part("Rail", height - 3, 7)
 	rail.BackgroundColor3 = C.ink
 	local line = Ui.box({ Name = "Line", Position = UDim2.fromOffset(0, 2), Size = UDim2.new(1, 0, 0, 3), ZIndex = 0, Parent = rail })
+	return {
+		root = head,
+		paint = function(top, bottom, light, edge)
+			gradient.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, top),
+				ColorSequenceKeypoint.new(math.max(0.01, 1 - CORNER / height), bottom), ColorSequenceKeypoint.new(1, bottom) })
+			foot.BackgroundColor3 = bottom
+			shine.BackgroundColor3 = light
+			line.BackgroundColor3 = edge
+		end,
+		fit = function(tall, closed)
+			head.Size = UDim2.new(1, 0, 0, tall)
+			foot.Position, rail.Position = UDim2.fromOffset(0, tall - CORNER), UDim2.fromOffset(0, tall - 3)
+			foot.Visible, rail.Visible = not closed, not closed
+		end,
+	}
+end
 
+export type Band = {
+	label: TextLabel,
+	paint: (color: Color3) -> (), -- the card's rim color
+	fit: (tall: number, closed: boolean) -> (),
+}
+
+-- The card's header with its title on it. `window` is the bordered frame itself.
+function CardKit.band(window: GuiObject, height: number): Band
+	local head = CardKit.head(window, height)
 	local item = { name = "", hue = "violet" }
 	local label = DealCard.title(item, { Name = "Title", Position = UDim2.fromOffset(10, 3), Size = UDim2.new(1, -20, 0, height - 8),
 		ZIndex = 2, Parent = window }, 27, true)
@@ -101,19 +127,10 @@ function CardKit.band(window: GuiObject, height: number): Band
 		label = label,
 		paint = function(color)
 			local faces = CardKit.faces(color)
-			local top, bottom = faces[1]:Lerp(faces[3], 0.35), faces[3]
-			gradient.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, top),
-				ColorSequenceKeypoint.new(1 - CORNER / height, bottom), ColorSequenceKeypoint.new(1, bottom) })
-			foot.BackgroundColor3 = bottom
-			shine.BackgroundColor3 = faces[2]
-			line.BackgroundColor3 = color
+			head.paint(faces[1]:Lerp(faces[3], 0.35), faces[3], faces[2], color)
 			ink.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.text), ColorSequenceKeypoint.new(0.5, C.text), ColorSequenceKeypoint.new(1, faces[2]) })
 		end,
-		fit = function(tall, closed)
-			head.Size = UDim2.new(1, 0, 0, tall)
-			foot.Position, rail.Position = UDim2.fromOffset(0, tall - CORNER), UDim2.fromOffset(0, tall - 3)
-			foot.Visible, rail.Visible = not closed, not closed
-		end,
+		fit = head.fit,
 	}
 end
 

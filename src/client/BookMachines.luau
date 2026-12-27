@@ -114,7 +114,7 @@ function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, s
 				TextWrapped = false, TextColor3 = if lit then C.text else color:Lerp(C.text, 0.4), Text = string.rep("I", stage), ZIndex = 3, Parent = body })
 			Theme.outline(numeral, nil, 0.1)
 			local bonus = math.round((Pool.pay(Economy, one.tier, stage) - 1) * 100)
-			local words = { if bonus > 0 then `+{bonus}% PAY` else "BASE PAY", if stage == now then "YOURS" elseif lit then "OWNED" else Ui.number(price(one.kind, one.tier, stage)) }
+			local words = { if bonus > 0 then `+{bonus}% PAY` else "BASE PAY", if stage == now then "YOURS" elseif lit then "OWNED" else Ui.priceText(price(one.kind, one.tier, stage)) }
 			for i, said in words do
 				local label = Ui.text({ Name = "Said", Position = UDim2.new(0.44, 0, 0, (if compact then 5 else 8) + (i - 1) * (M.label + (if compact then 3 else 6))), Size = UDim2.new(0.56, -8, 0, M.label + 4), FontFace = Theme.Fonts.button,
 					TextSize = M.label, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = said, ZIndex = 3, Parent = body,
@@ -162,12 +162,12 @@ function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, s
 		status = function(state, item)
 			local one, stage = about[item.id], stageOf(state, item.id)
 			return { found = has(state, item.id), corner = if stage > 0 then string.rep("I", stage) else nil,
-				lines = { { icon = "coin_bag", text = Ui.number(pays(one.tier, math.max(1, stage))) .. " a toy", color = if has(state, item.id) then C.cream else C.muted } } }
+				lines = { { icon = "coin_bag", text = Ui.coinText(pays(one.tier, math.max(1, stage))) .. " a toy", color = if has(state, item.id) then C.cream else C.muted } } }
 		end,
 		tip = function(state, item)
 			local one, found = about[item.id], has(state, item.id)
 			return { title = item.name, kicker = if found then one.kind.title else "Not found yet", icon = one.kind.icon, rarity = one.rarity, color = colorOf(one.rarity), text = one.kind.line,
-				rows = { { icon = "coin_bag", name = "Toys pay about", value = Ui.number(pays(one.tier, math.max(1, stageOf(state, item.id)))) } } }
+				rows = { { icon = "coin_bag", name = "Toys pay about", value = Ui.coinText(pays(one.tier, math.max(1, stageOf(state, item.id)))) } } }
 		end,
 		-- the set is the claw machines
 		waiting = function(state, section)
@@ -196,9 +196,9 @@ function BookMachines.new(parent: Instance, compact: boolean, position: UDim2, s
 				tags = { Tag.rarity(one.rarity), { tag = "plain", text = kind.title, color = Theme.Faces[kind.hue][1], icon = kind.icon } },
 				line = if found then kind.line elseif kind.id == "cannon" and now == 0 and state.tier < Economy.Cannon.needs then `Needs the {Rarity.Order[Economy.Cannon.needs]} claw machine first.` else "Upgrade your machine to get here.",
 				stats = {
-					{ label = "Toys pay", value = Ui.number(pays(one.tier, stage)), icon = "coin_bag", hue = "yellow" },
-					{ label = "A play", value = if kind.id == "claw" then Ui.number(Pool.price(Economy, one.tier, stage)) else kind.pay, icon = kind.payIcon, hue = "cyan" },
-					{ label = "Stage price", value = if price(kind, one.tier, stage) == 0 then "Free" else Ui.number(price(kind, one.tier, stage)), icon = "up", hue = "lime" },
+					{ label = "Toys pay", value = Ui.coinText(pays(one.tier, stage)), icon = "coin_bag", hue = "yellow" },
+					{ label = "A play", value = if kind.id == "claw" then Ui.priceText(Pool.price(Economy, one.tier, stage)) else kind.pay, icon = kind.payIcon, hue = "cyan" },
+					{ label = "Stage price", value = if price(kind, one.tier, stage) == 0 then "Free" else Ui.priceText(price(kind, one.tier, stage)), icon = "up", hue = "lime" },
 					{ label = "Toys won", value = `{won} of {#list}`, icon = "toys", hue = "violet" },
 					{ label = "Ticket drop", value = `{math.round(Economy.Tickets.chance[one.tier] * 100)}%`, icon = "ticket", hue = "orange" },
 					special,

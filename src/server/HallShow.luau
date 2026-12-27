@@ -8,6 +8,7 @@ local Server = script.Parent
 local Sessions = require(Server.Sessions)
 local ToyList = require(Server.ToyList)
 local ToyView = require(Server.ToyView)
+local Numbers = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Numbers"))
 
 local sessions = Sessions.all
 local toysByTier = ToyList.byTier
@@ -31,7 +32,7 @@ function HallShow.open(plots: { any }, hall: any)
 		end)
 		local lines = {}
 		for i, row in rows do
-			table.insert(lines, `{i}. {row.name}   {row.coins} coins`)
+			table.insert(lines, `{i}. {row.name}   {Numbers.amount(row.coins)} coins`)
 		end
 		for _ = #rows + 1, #plots do
 			table.insert(lines, "-")

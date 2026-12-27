@@ -110,7 +110,7 @@ function CharmFind.show(data: { id: string, at: Vector3, found: number, coins: n
 		return
 	end
 	Hud.banner({ kind = "charm", charm = data.id, rarity = charm.rarity, text = charm.name, level = if full then 3 else 2, seconds = RISE + HOLD,
-		sub = if full then `{row.name} complete! Its powers are doubled` else `{gives}{if data.coins then ` and {Ui.number(data.coins)} coins` else ""}! {row.name} {data.found}/{#row.charms}` })
+		sub = if full then `{row.name} complete! Its powers are doubled` else `{gives}{if data.coins then ` and {Ui.coinText(data.coins)} coins` else ""}! {row.name} {data.found}/{#row.charms}` })
 end
 
 -- for the tests

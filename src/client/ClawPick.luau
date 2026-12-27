@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Anim = require(script.Parent.Anim)
+local CardKit = require(script.Parent.CardKit)
 local Controls = require(script.Parent.Controls)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
@@ -90,10 +91,9 @@ function ClawPick.panel(parent: Instance, compact: boolean, first: boolean?): (I
 		Theme.gradient(face, { color:Lerp(C.ink, 0.72), C.window })
 		local over = Ui.clear({ Name = "Over", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = body })
 		local inset = if compact then 5 else 8
-		local top = Ui.box({ Name = "Band", Position = UDim2.fromOffset(inset, inset), Size = UDim2.new(1, -inset * 2, 0, band), BackgroundColor3 = C.text, Parent = over }, 0)
-		Theme.gradient(top, { color:Lerp(C.text, 0.12), color:Lerp(C.ink, 0.35) })
-		Ui.box({ Name = "Shine", Size = UDim2.new(1, 0, 0, if compact then 3 else 5), BackgroundColor3 = C.text, BackgroundTransparency = 0.72, Parent = top }, 0)
-		Ui.box({ Name = "Edge", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, if compact then 2 else 4), BackgroundColor3 = C.ink, BackgroundTransparency = 0.45, Parent = top }, 0)
+		-- the band is part of the card: under its rim, and what is written on it stands over both
+		CardKit.head(face, inset + band - 4).paint(color:Lerp(C.text, 0.12), color:Lerp(C.ink, 0.35), color:Lerp(C.text, 0.4), color)
+		local top = Ui.clear({ Name = "Band", Position = UDim2.fromOffset(inset, inset), Size = UDim2.new(1, -inset * 2, 0, band - 4), Parent = over })
 		-- its rarity, trait and size as labels at the band's right end; the name has what they leave
 		local tags = Ui.clear({ Name = "Tags", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, -(if compact then 8 else 12), 1, 0), ZIndex = 2, Parent = top })
 		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
@@ -111,7 +111,7 @@ function ClawPick.panel(parent: Instance, compact: boolean, first: boolean?): (I
 		local below = Ui.clear({ Name = "Below", Position = UDim2.fromOffset(inset, inset + band), Size = UDim2.new(1, -inset * 2, 1, -inset * 2 - band), Parent = over })
 		local split = if first then 1 else 0.54
 		StatRow.flow(below, { Name = "Worth", Position = UDim2.fromOffset(if compact then 6 else 12, 0), Size = UDim2.new(split, if compact then -8 else -16, 1, 0) },
-			if compact then 34 else 58, Theme.Fonts.button, if first then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left, 0.12)(`\{coin} {Ui.number(info.worth)}`, C.gold)
+			if compact then 34 else 58, Theme.Fonts.button, if first then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left, 0.12)(`\{coin} {Ui.coinText(info.worth)}`, C.gold)
 		if first then
 			return
 		end

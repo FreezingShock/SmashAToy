@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Fonts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Fonts"))
 local IconPicture = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("IconPicture"))
 local PromptStyles = require(ReplicatedStorage.Shared.PromptStyles)
+local Numbers = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Numbers"))
 
 local Build = {}
 
@@ -141,14 +142,9 @@ function Build.prompt(
 	return prompt
 end
 
--- 12500 as 12,500
+-- a price on a sign: 12500 as 12,500, and from a million 1.25M
 function Build.commas(n: number): string
-	local text = tostring(math.floor(n))
-	local count
-	repeat
-		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
-	until count == 0
-	return text
+	return Numbers.amount(n, true)
 end
 
 return Build

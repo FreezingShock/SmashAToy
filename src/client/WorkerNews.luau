@@ -76,7 +76,7 @@ local function words(parent: Instance, text: string, size: number, color: Color3
 end
 
 local function sum(n: number): string
-	return "+" .. Ui.number(n)
+	return "+" .. Ui.coinText(n)
 end
 
 local function make(layer: GuiObject, compact: boolean, news: News): Courier

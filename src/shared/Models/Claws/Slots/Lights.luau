@@ -58,7 +58,9 @@ function Lights.uncommon(k)
 	string_(k, function(_, x, y, z, i, phase)
 		local color = if i % 3 == 0 then { 255, 140, 190 } else { 240, 255, 120 }
 		k.ball("Light", x, y + 0.1, z + 0.1, 0.36, color, { material = "Neon", anim = Kit.bob(0.16, 2.2, phase) })
-		k.box("LightLeaf", x, y - 0.14, z, 0.4, 0.12, 0.34, { 96, 200, 72 })
+		if i % 3 == 0 then
+			k.box("LightLeaf", x, y - 0.14, z, 0.4, 0.12, 0.34, { 96, 200, 72 })
+		end
 	end)
 end
 

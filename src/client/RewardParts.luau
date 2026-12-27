@@ -59,7 +59,7 @@ export type Words = {
 
 function RewardParts.words(row: Rewards.Row): Words
 	if row.kind == "coins" then
-		return { id = "coins", icon = "coin", name = "Coins", value = "+" .. Ui.number(row.amount), color = C.gold, coins = row.amount }
+		return { id = "coins", icon = "coin", name = "Coins", value = "+" .. Ui.coinText(row.amount), color = C.gold, coins = row.amount }
 	elseif row.kind == "tickets" then
 		return { id = "tickets", icon = "ticket", name = if row.amount == 1 then "Claw ticket" else "Claw tickets", value = "+" .. row.amount, color = C.pink }
 	end

@@ -718,6 +718,7 @@ end
 -- start and stop --------------------------------------------------------------------------------------------
 
 local function open(data: any, machine: Model)
+	Unbuilt.play(machine, "cannon")
 	range.toys = data.toys
 	fillShelves(math.huge)
 	CombatCam.stop()

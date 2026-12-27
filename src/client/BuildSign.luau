@@ -68,7 +68,7 @@ local function face(card: Instance, color: string, word: string, price: number?,
 	made.label.Position, made.label.Size = UDim2.fromOffset(8, 0), UDim2.new(1, -cost - 20, 1, -5)
 	local plate = Tag.price({ Name = "Cost", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 7), Size = UDim2.new(0, cost, 1, -19),
 		ZIndex = 2, Parent = made.body })
-	local amount, _, value = Amount.new(plate, { unit = "coins", text = Ui.number(price), size = 27, icon = 30, color = ink,
+	local amount, _, value = Amount.new(plate, { unit = "coins", text = Ui.priceText(price), size = 27, icon = 30, color = ink,
 		align = Enum.HorizontalAlignment.Center, outline = 0.1 })
 	amount.ZIndex, value.ZIndex = 3, 3
 	amount.AnchorPoint, amount.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
@@ -172,7 +172,7 @@ function BuildSign.draw(parent: Instance, thing: Builds.Build, view: Builds.View
 			Theme.outline(label, nil, 0.15)
 			sign.save = function(now)
 				set(1 - now.missing / math.max(1, now.price))
-				label.Text = `{Ui.number(now.missing)} {if now.missing == 1 then "COIN" else "COINS"} TO GO`
+				label.Text = `{Ui.priceText(now.missing)} {if now.missing == 1 then "COIN" else "COINS"} TO GO`
 			end
 			;(sign.save :: any)(view)
 			from(3, row)

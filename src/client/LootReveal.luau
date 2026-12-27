@@ -469,7 +469,7 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 						return
 					end
 					total += worth
-					value.Text = "+" .. Ui.number(if last then amount else total)
+					value.Text = "+" .. Ui.coinText(if last then amount else total)
 					if last then
 						Fx.play("coin_total")
 						Anim.punch(card, 1.12)

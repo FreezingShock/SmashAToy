@@ -77,7 +77,7 @@ local function note(by: number)
 	end
 	change += by
 	changed = now
-	chip.words.Text = (if change > 0 then "+" else "-") .. (if chip.short then PriceTag.short else Ui.number)(math.abs(change))
+	chip.words.Text = (if change > 0 then "+" else "-") .. (if chip.short then PriceTag.short else Ui.coinText)(math.abs(change))
 	-- as wide as what it says
 	chip.root.Size = UDim2.fromOffset(#chip.words.Text * chip.letter + 16, chip.high)
 	chip.set(if change > 0 then Theme.Faces.lime[3] else Theme.Faces.red[3])
@@ -93,7 +93,7 @@ end
 -- coins reaching the counter: it ticks up, bumps and clinks, higher as the shower goes on
 local function onCoins(worth: number, last: boolean)
 	pending = if last then 0 else math.max(0, pending - worth)
-	Anim.set(coins, math.max(0, known - pending), Ui.number)
+	Anim.set(coins, math.max(0, known - pending), Ui.coinText)
 	local now = os.clock()
 	if last then
 		Anim.punch(wallet, 1.16)
@@ -151,7 +151,7 @@ function Purse.draw(total: number)
 	seen = true
 	known = total
 	if CoinFly.flying() > 0 then
-		Anim.set(coins, math.min(held or math.huge, math.max(0, known - pending)), Ui.number)
+		Anim.set(coins, math.min(held or math.huge, math.max(0, known - pending)), Ui.coinText)
 	else
 		Ui.setCoins(coins, math.min(held or math.huge, known))
 	end
@@ -183,7 +183,7 @@ end
 function Purse.settle()
 	if CoinFly.flying() > 0 then
 		Purse.reset()
-		Anim.set(coins, known, Ui.number)
+		Anim.set(coins, known, Ui.coinText)
 	end
 end
 
@@ -215,7 +215,7 @@ function Purse.throw(earned: number, total: number?, sale: Sale): boolean
 	held = nil
 	pending += worth
 	thrown, show = pending, sale.size
-	Anim.set(coins, math.max(0, known - pending), Ui.number)
+	Anim.set(coins, math.max(0, known - pending), Ui.coinText)
 	return true
 end
 

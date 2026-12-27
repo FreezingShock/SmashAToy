@@ -27,6 +27,9 @@ Unbuilt.onBought = function(_: Instance, _: string): boolean
 	return false
 end
 
+-- its show, if one is on, is called off; Builds sets it
+Unbuilt.onPlay = function(_: Instance, _: string) end
+
 -- hiding and giving back ------------------------------------------------------------------------------
 
 local function put(object: Instance, saved: { [string]: any }, key: string, value: any)
@@ -155,6 +158,15 @@ function Unbuilt.finish(plot: Instance, id: string)
 			give(object, saved)
 		end
 		watch(room)
+	end
+end
+
+-- A play starts at a machine: all of it is there from the first frame, also when its show was still on the way.
+function Unbuilt.play(machine: Instance, id: string)
+	local plot = machine.Parent
+	if plot then
+		Unbuilt.onPlay(plot, id)
+		Unbuilt.finish(plot, id)
 	end
 end
 
