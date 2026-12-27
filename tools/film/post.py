@@ -200,7 +200,13 @@ def pick(option):
 
 def choose(select, option):
     """One of YouTube's drop-down lists."""
-    js(f"(()=>{{const e=document.querySelector('{BOX} {select}');e.scrollIntoView({{block:'center'}});e.querySelector('ytcp-dropdown-trigger').click()}})()")
+    for _ in range(3):
+        js(f"(()=>{{const e=document.querySelector('{BOX} {select}');e.scrollIntoView({{block:'center'}});e.querySelector('ytcp-dropdown-trigger').click()}})()")
+        try:
+            until(lambda: js(f"{MENU}.length") > 0, 3, "the list to open")
+            break
+        except RuntimeError:
+            continue  # the click came while the page was busy
     pick(option)
     until(lambda: option in js(f"document.querySelector('{BOX} {select}').innerText"), 10, f"{option} to be chosen")
 

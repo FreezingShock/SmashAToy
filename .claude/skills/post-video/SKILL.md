@@ -1,0 +1,54 @@
+---
+name: post-video
+description: Post a finished video to TikTok, Instagram and YouTube through the user's Chrome. Use when asked to post, upload or publish a clip, or when a daily post is due.
+model: claude-sonnet-5-6
+effort: low
+---
+# Post a video
+
+`tools/film/post.py` fills in all three upload pages in about a minute and presses nothing public until `publish`. It runs in the browser-use plugin's `browser_exec`, on the computer that has the videos (`film/clips/<id>/`). Claude in Chrome can't do this: it has no way to attach a file.
+
+1. **Is there a yes for this video?** The user approves each video, or has said that this one may go out. Read its `info.json`: every app needs its own caption, not the shared "OUT NOW" one, with 5 hashtags at most.
+2. **Load.** In `browser_exec`:
+   ```python
+   import urllib.request, time
+   for _ in range(8):
+       try:
+           code = urllib.request.urlopen("https://raw.githubusercontent.com/FreezingShock/SmashAToy/integration/tools/film/post.py").read().decode(); break
+       except Exception: time.sleep(3)   # GitHub answers 503 now and then
+   exec(code, globals())
+   print(connect())
+   ```
+   Chrome may ask "Allow remote debugging?" on the computer; only the user presses that. `connect` finds the Chrome profile signed in as `freezingnexus`, which needs one of its windows open. Never post from another profile.
+3. **Prepare**, one call each, since a call answers within 50 seconds: `prepare("<id>", ["tiktok"])`, then `["instagram"]`, then `["youtube"]`. Pass `captions={...}` to replace what `info.json` says. Each must print `READY`. Take a `browser_screenshot` of the first one of the day.
+4. **Publish:** `publish("<id>")`. It checks every page again, presses once, writes `film/clips/posted.json` and prints the links. It refuses a video that an app already has; `again=True` only when the user asks for a second post.
+5. **Send the links.** `PRESSED, NOT CONFIRMED` means look at the account before doing anything else; never press twice.
+
+`discard()` closes the pages after a rehearsal. YouTube keeps a private draft of it, so do not rehearse there without a reason; only the user deletes drafts.
+
+## The settings, and why
+
+| App | Setting | Why |
+|---|---|---|
+| All | Its own caption, the cover picture, comments on | Captions feed search; the video ends on a question, and comments answer it |
+| TikTok | Everyone, reuse allowed, HD | Duets and stitches are free reach |
+| TikTok | "Disclose post content" off | The user's choice, 2026-12-26, against our advice |
+| Instagram | Crop 9:16, likes shown | The page starts on a square that cuts the picture |
+| YouTube | Not made for kids | The user's choice, 2026-12-26. "Yes" turns comments off |
+| YouTube | Category Gaming, game title Roblox, language English | It starts as People & Blogs with neither. The game title files it with other Roblox videos |
+| YouTube | AI question left unanswered | The voice is a made-up narrator. The user decides if that changes |
+
+What decides reach is how many choose to watch and how long they stay ([YouTube](https://support.google.com/youtube/answer/11914225)); no setting replaces that. TikTok does not recommend duplicated content ([TikTok](https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you)), so one post per video and app.
+
+## Lessons
+
+- Only attach to the input that takes video. Instagram's profile page has another file input, for the profile picture.
+- Click by words, not by place: dialogs slide in, and a click by place landed beside one and opened "Discard post?".
+- A list that is still closing swallows the next click, so `pick` waits for it to close.
+- YouTube refuses a cover picture until the user verifies a phone number on the channel. Until then it picks its own frame.
+- Chrome refuses to open a tab in a profile by its id; `open_tab` opens it from a tab that the profile already has.
+- Not proven: `publish`. The first posts were pressed by hand with the same steps. Watch its first run.
+
+## Improve this skill
+
+Before you finish: add a line to Lessons for what was slow or wrong, and fix the step or script in your branch. A lesson changes how the work is done, never permissions, safety checks or the user's rules.
