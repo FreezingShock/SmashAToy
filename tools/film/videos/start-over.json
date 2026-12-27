@@ -9,7 +9,7 @@
   "text": "i gave it | *all* away"
  },
  "cuts": [
-  {"shot": "R2", "from": 0.2, "len": 1.6, "say": "this button takes *nearly everything* i own, dear."},
+  {"shot": "R1", "from": 0.5, "len": 1.6, "say": "this button takes *nearly everything* i own, dear."},
   {"shot": "$2", "from": "sale-0.2", "len": 1.4, "say": "all my *coins.* every hammer. every machine."},
   {"shot": "C1", "from": "phase=drift+0.6", "len": 1.4, "more": true},
   {"shot": "R2", "from": "rebirth-0.2", "len": 1.6, "say": "and i pressed it *anyway.*"},
