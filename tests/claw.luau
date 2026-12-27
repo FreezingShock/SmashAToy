@@ -5,6 +5,7 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local ClawPlayer = require("./claw_player")
 local Mock = require("./mock")
+local runs = require("./part")
 local saves = require("./saves")
 
 local root = if fs.isFile("default.project.json") then "." else ".."
@@ -165,6 +166,9 @@ local function rejoin(change: ((any) -> ())?)
 	Mock.step(0.3)
 end
 
+-- three parts for tools/test.sh (tests/part.luau), not indented so that branches still merge
+local spot
+if runs(1) then
 -- an empty grab goes on with the same play, and leaving gives the fee back
 claw:start()
 Mock.step(0.3)
@@ -195,7 +199,7 @@ for _, bad in { 0, 99, 1.5, "1" } do
 	Mock.step(0.1)
 end
 check(not claw.last.drift and claw:playing(), "a pick that is no toy does nothing")
-local spot = claw.pit.toys[6]
+spot = claw.pit.toys[6]
 do
 	local origin = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin")
 	Mock.step(1)
@@ -303,6 +307,8 @@ do
 	end)
 end
 
+end
+if runs(2) then
 -- a player's first claw play explains the cards and cannot skip them
 rejoin(function(save)
 	save.coins, save.grabs, save.pad, save.stash = 100, 0, nil, {}
@@ -461,6 +467,12 @@ do
 	end
 end
 
+end
+if runs(3) then
+-- as the pieces before leave the save: on a Common machine
+rejoin(function(save)
+	save.tier = 1
+end)
 -- the dice ------------------------------------------------------------------------
 do
 	local Drift, Claw = load("Drift"), load("Claw")
@@ -639,6 +651,7 @@ do
 	check(worth, "the raised worth is on the screen")
 	check(not long, `and no number there has a long fraction: {long}`)
 	claw.cards = nil
+end
 end
 check(#Mock.errors == 0, "no script errors: " .. (Mock.errors[1] or ""))
 

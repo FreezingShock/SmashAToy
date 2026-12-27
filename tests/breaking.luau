@@ -2,6 +2,7 @@
 -- Breaking power: rarity, materials, trait and size all count, and every toy can be broken with every tool.
 local fs = require("@lune/fs")
 local Mock = require("./mock")
+local runs = require("./part")
 
 local root = if fs.isFile("default.project.json") then "." else ".."
 local passed = 0
@@ -86,7 +87,10 @@ best.toolLevels = {}
 for _, tool in Tools.List do
 	best.toolLevels[tool.id] = #Economy.Weapon.cost
 end
-for _, toy in toys do
+for i, toy in toys do
+	if not runs(i) then
+		continue
+	end
 	local tier = Config.Rarity[toy.rarity].tier
 	local power = Breaking.power(toy, tier, "galaxy", "colossal")
 	for _, tool in Tools.List do
