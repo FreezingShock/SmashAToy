@@ -654,7 +654,8 @@ def texts(spec):
 def index(out):
     """clips/index.json, which the dashboard reads. Written last, so it never names a file that is not there."""
     videos = [json.loads(p.read_text(encoding="utf-8")) for p in out.glob("*/info.json")]
-    videos.sort(key=lambda v: v["made"], reverse=True)
+    # A clip made before the date was kept has none, and goes last.
+    videos.sort(key=lambda v: v.get("made", ""), reverse=True)
     fresh = out / "index.json.new"
     fresh.write_text(json.dumps({"videos": videos}, indent=1, ensure_ascii=False), encoding="utf-8")
     os.replace(fresh, out / "index.json")

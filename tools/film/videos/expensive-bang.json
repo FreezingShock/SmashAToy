@@ -18,7 +18,7 @@
  "cuts": [
   {"take": "S7_1226-174921_S7-1", "from": "start+3.2", "len": 2.2, "plate": "*656K*", "say": "this *bang* made over six hundred thousand coins, dear."},
   {"take": "S7_1226-174921_S7-1", "from": "start+0.6", "len": 1.8, "say": "he was solid *gold.* so really, it's recycling."},
-  {"take": "C1_1226-174921_C1-1", "from": "shown+0.3", "len": 2.0, "zoom": 1.25, "y": 0.5, "push": 0, "plate": "*112K*", "say": "a moldy *toaster* is a hundred thousand. people will buy anything."},
+  {"take": "C1_1226-174921_C1-1", "from": "shown-1.2", "len": 2.0, "zoom": 1.25, "y": 0.5, "push": 0, "plate": "*112K*", "say": "a moldy *toaster* is a hundred thousand. people will buy anything."},
   {"take": "$3_1226-174921_$3-1", "from": "start+0.1", "len": 1.4, "say": "then i emptied one *bag* at the counter."},
   {"take": "$2_1226-174921_$2-1", "from": "start+0.8", "len": 2.2, "plate": "*36 million*", "say": "thirty-six *million.* for broken toys."},
   {"take": "$3_1226-174921_$3-1", "from": "start+1.2", "len": 1.0, "say": "do i *stop* there, or go fill the bag *again?*"},
