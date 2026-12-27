@@ -54,7 +54,7 @@ Add `--voices <voices>`: the lines are read aloud in the video's own voice (`vel
 
 ## A video's file
 
-`id`, `title`, `hook`, `music` (a song in `art/music`), `cuts`, and `captions` (`tiktok`, `instagram`, `youtube` with `title` and `description`), its own for each app. `outro` and `cover` come from `tools/film/defaults.json` unless written. The older videos have `line` in place of `captions`. `"draft": true` marks one that is not for posting. In text, `*word*` is lit, `|` breaks the line and `{icon}` draws an icon from `IconSheet`.
+`id`, `title`, `hook`, `music` (a song in `art/music`), `cuts`, and `captions` (`tiktok`, `instagram`, `youtube` with `title` and `description`), its own for each app. `outro` and `cover` come from `tools/film/defaults.json` unless written. `cover.at` is the second its picture is taken from; with `"cut": 8` it counts from that cut, which a story needs because its voice sets the times. The older videos have `line` in place of `captions`. `"draft": true` marks one that is not for posting. In text, `*word*` is lit, `|` breaks the line and `{icon}` draws an icon from `IconSheet`.
 
 A cut:
 

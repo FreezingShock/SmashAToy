@@ -5,6 +5,7 @@
  "music": "loose_change",
  "headline": "a game where you | *smash* toys",
  "cover": {
+  "cut": 8,
   "at": 1.0,
   "text": "win it | *smash* it"
  },

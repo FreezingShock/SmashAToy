@@ -207,6 +207,8 @@ def story(folder):
     check(voice.spoken(made["outro"]["line"]).split() == "PLAY NOW ON ROBLOX AGES 16+".split(), "the card's words, as the user gave them")
     check(next(edit.frames(made, made["total"] - 1, made["total"])).size == (1080, 1920), "the ending card's picture")
     check(next(edit.frames(made, made["cuts"][2]["first"] - 2, made["cuts"][2]["first"] - 1)).size == (1080, 1920), "a story's picture")
+    made["cover"] = {"text": "c", "cut": 3, "at": 0.1}
+    check(edit.cover(made).size == (1080, 1920), "a cover taken from a cut")
     parts = edit.phrases("i *never* lose it, so what is a toy worth?")
     check([p for p, _ in parts] == ["i *never* lose it,", "so what is", "a toy worth?"] and abs(sum(s for _, s in parts) - 1) < 1e-6, f"phrases: {parts}")
     check(len(make.story_faults(voice.load(path), [t for _, t in voice.lines(voice.load(path))])) == 1, f"too short is found: {make.faults(voice.load(path))}")
