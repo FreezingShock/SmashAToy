@@ -133,7 +133,7 @@ local function statCard(window: Frame, stat: Stat, x: number, size: Sizes): (Fra
 	local head = CardKit.head(card, size.statHead - 3)
 	local top = stat.color:Lerp(C.ink, 0.12)
 	head.paint(top, stat.color:Lerp(C.ink, 0.45), top:Lerp(C.text, 0.3), stat.color)
-	local name = Ui.text({ Name = "Name", Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, size.statHead - 6), FontFace = Theme.Fonts.button,
+	local name = Ui.text({ Name = "Name", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, size.statHead - 7), FontFace = Theme.Fonts.button,
 		TextSize = math.floor(size.statHead * 0.62), TextWrapped = false, Text = stat.name, ZIndex = 2, Parent = card })
 	Theme.outline(name, nil, 0.13)
 

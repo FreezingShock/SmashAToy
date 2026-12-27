@@ -100,8 +100,8 @@ local function block(parent: Instance, name: string, word: string, color: Color3
 	card.Parent = parent
 	local head = CardKit.head(card, strip + 3)
 	head.paint(Theme.Faces[face][1], Theme.Faces[face][3], Theme.Faces[face][2], color)
-	local label = Ui.text({ Name = "Word", Position = UDim2.fromOffset(13, 4), Size = UDim2.new(1, -26, 0, strip - 4), FontFace = Theme.Fonts.button,
-		TextSize = strip - 6, Text = word, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2, Parent = card })
+	local label = Ui.text({ Name = "Word", Position = UDim2.fromOffset(13, 5), Size = UDim2.new(1, -26, 0, strip - 5), FontFace = Theme.Fonts.button,
+		TextSize = strip - 7, Text = word, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2, Parent = card })
 	Theme.outline(label)
 	-- what is in it: the card under the strip
 	local body = Ui.clear({ Name = "Body", Position = UDim2.fromOffset(8, strip + 7), Size = UDim2.new(1, -16, 1, -strip - 11) })

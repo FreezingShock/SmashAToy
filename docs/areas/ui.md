@@ -21,7 +21,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 ## Lessons
 
-- Title bars are `Ui.titleBar`, a card's top bar `CardKit.head`: both under the frame art. Inset ones float (Nate).
+- Bars: `Ui.titleBar`, `CardKit.head`; inset ones float (Nate).
 - Square pieces hide stepped corners: `BookParts.panel` redraws over insides, `BookParts.corners` outsiders.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
 - Cameras: `Sight.giveBack`, `Lens` (raycasts miss stage looks).
