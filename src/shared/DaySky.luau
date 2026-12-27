@@ -222,7 +222,7 @@ function DaySky.ready(): boolean
 		return false
 	end
 	for _, time in DaySky.Times do
-		if not DaySky.pictures(time.name) then
+		if not six(time.name) then
 			return false
 		end
 	end
