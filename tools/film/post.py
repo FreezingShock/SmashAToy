@@ -210,6 +210,7 @@ def next_up(approved, clips=CLIPS):
     return (left[0] if left else None), len(left)
 
 
+YOUR_BRAND = False  # TikTok's "Your brand" label: the user's choice (December 27)
 PACE = datetime.timedelta(minutes=30)  # the user's limit per account; a burst got one suspended
 REST = datetime.timedelta(hours=20)  # not on the same day; a full 24 would lose the slot just before last evening's time
 
@@ -260,9 +261,10 @@ def tiktok(folder, text):
     write_tiktok(text["tiktok"])
     press("Show more")
     until(lambda: "Disclose post content" in page_text(), 10)
-    tiktok_switch("Disclose post content")
-    until(lambda: "Your brand" in json.loads(js(TIKTOK_SWITCHES)), 10, "the brand choices")
-    tiktok_switch("Your brand")
+    if YOUR_BRAND:
+        tiktok_switch("Disclose post content")
+        until(lambda: "Your brand" in json.loads(js(TIKTOK_SWITCHES)), 10, "the brand choices")
+        tiktok_switch("Your brand")
     state["filled"] = time.time()
 
 
@@ -285,7 +287,7 @@ def tiktok_checks(text):
     return {"account": f"\n{HANDLE}\n" in page, "caption": same(js("document.querySelector('[contenteditable=true]').innerText"), text["tiktok"]),
             "real hashtags": json.loads(js("JSON.stringify([...document.querySelectorAll('[contenteditable=true] .mention')].map(e=>e.innerText.trim()))")) == hashtags(text["tiktok"]),
             "everyone can see it": "Who can see this post\nEveryone" in page, "comments on": on.get("Comment") is True,
-            "your brand": on.get("Disclose post content") is True and on.get("Your brand") is True and on.get("Branded content") is False, "not limited to adults": on.get("Audience control") is False,
+            f"your brand {'on' if YOUR_BRAND else 'off'}": on.get("Disclose post content") is YOUR_BRAND and on.get("Your brand", False) is YOUR_BRAND and not on.get("Branded content"), "not limited to adults": on.get("Audience control") is False,
             "no issues found": "Music copyright check\nNo issues found" in page and (
                 "Content check lite\nNo issues found" in page
                 # It can hang for over ten minutes. TikTok reviews every post again afterwards, so waiting longer gains nothing.

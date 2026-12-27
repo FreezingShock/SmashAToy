@@ -26,7 +26,7 @@ effort: low
 
 **On a schedule:** the approved ids, in order, are in the shared files, `marketing/organic/post-queue.json`. Its `hold` names apps the user paused: leave those out of `apps`; `all` means post nothing. At most one post every 30 minutes per account (the user's limit; `publish` refuses sooner), because a burst can get an account suspended. If an app shows a suspension, a warning or a check that a person is there, stop on that app, answer nothing and tell the user. Take `next_up([...])`, `go()` that one, then `numbers()` for the views. Report what went where with links, the views, and how many finished videos are left. Computer off or an account signed out: post what can be posted and say what was skipped.
 
-**How often** (the user, December 27: "less frequency and higher quality videos"): one new video a day on each app, at noon Pacific. Nothing new in the queue: post nothing and say so. A repost only when the user asks for one: the first of `repost_order(reposts, app)`, with new captions for each app and a new YouTube title, checked against `fresh`, then `go(id, captions, again=True)`. An app that warns about repeats or spam: no more reposts there, and tell the user.
+**How often** (the user, December 27): 5 to 10 a day on each app, in the `slots` of the queue file, new videos first. Nothing new left: a repost, the first of `repost_order(reposts, app)` that suits all apps; among equals the one with the most views. It needs new captions for each app and a new YouTube title, checked against `fresh`, then `go(id, captions, again=True)`, and never twice in a day on one account. An app that warns about repeats or spam: no more reposts there, and tell the user.
 
 **In a batch, with the computer off later:** the user plans it; you turn the plan into a list for `batch(plan, approved)` (fields: `check_plan` in `post.py`). It refuses a plan with an unapproved video, a repeat that is not marked `repeat`, a caption used before on that app, or two posts within 45 minutes. It stops at the last button; `press_it=True` only for a plan the user approved with its dates. A YouTube rehearsal leaves a private draft, which only the user deletes. Scheduled posts go into `posted.json` with their time, so the live schedule skips those slots and videos.
 
@@ -42,13 +42,13 @@ effort: low
 |---|---|---|
 | All | Its own caption, the cover picture, comments on | Captions feed search; the video ends on a question, and comments answer it |
 | TikTok | Everyone, reuse allowed, HD | Duets and stitches are free reach |
-| TikTok | "Disclose post content" and "Your brand" on, "Branded content" off | Promoting your own product [must be disclosed](https://www.tiktok.com/community-guidelines/en/regulated-commercial-activities). `post.py` sets it and refuses to post without it |
+| TikTok | "Disclose post content" off (`YOUR_BRAND` in `post.py`) | The user's choice, December 27, after hearing that TikTok [asks for it](https://www.tiktok.com/community-guidelines/en/regulated-commercial-activities) |
 | Instagram | Crop 9:16, likes shown | The page starts on a square that cuts the picture |
 | YouTube | Not made for kids | The user's choice, 2026-12-26. "Yes" turns comments off |
 | YouTube | Category Gaming, game title Roblox, language English | It starts as People & Blogs with neither. The game title files it with other Roblox videos |
 | YouTube | AI question left unanswered | The voice is a made-up narrator. The user decides if that changes |
 
-What decides reach is how many choose to watch and how long they stay ([YouTube](https://support.google.com/youtube/answer/11914225)); no setting replaces that. TikTok does not recommend duplicated content ([TikTok](https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you)), so a repost is the exception.
+What decides reach is how many choose to watch and how long they stay ([YouTube](https://support.google.com/youtube/answer/11914225)); no setting replaces that. TikTok does not recommend duplicated content ([TikTok](https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you)); the user wants reposts with new captions anyway.
 
 ## Lessons
 
