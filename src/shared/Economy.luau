@@ -36,17 +36,19 @@ Economy.ToyTiers = {
 	{ value = 600000, health = 48000, voxels = 1400, rarity = "Divine", unlockCost = 60000000, stageCost = { 48000000, 84000000 }, playCost = 1500000 },
 }
 -- The rarities past Divine (Rarity.Beyond), in order: tiers 8 to 15. No machine is one. A toy of one comes
--- from a Divine machine, one in `oneIn` toys it puts out, once the player has rebirthed `rebirths` times (0: no rebirth needed).
+-- from a Divine machine once the player has rebirthed `rebirths` times (0: no rebirth needed). `oneIn` is its
+-- chance before any rebirth; each rebirth doubles it until it is one in `best` (Pool.beyond). So every rebirth
+-- up to the fifth opens a new rarity at 1 in 2,500 and doubles the ones already open.
 -- health steps by Pool.ease, so beside a Divine machine each is that much tougher and no more.
 Economy.Beyond = {
-	{ rarity = "Astral", value = 1500000, health = 72000, voxels = 1400, rebirths = 0, oneIn = 200 },
-	{ rarity = "Primal", value = 3750000, health = 108000, voxels = 1400, rebirths = 0, oneIn = 1000 },
-	{ rarity = "Abyssal", value = 9000000, health = 162000, voxels = 1400, rebirths = 0, oneIn = 5000 },
-	{ rarity = "Eternal", value = 22000000, health = 243000, voxels = 1400, rebirths = 1, oneIn = 25000 },
-	{ rarity = "Paradox", value = 55000000, health = 364500, voxels = 1400, rebirths = 2, oneIn = 150000 },
-	{ rarity = "Infinite", value = 150000000, health = 546750, voxels = 1400, rebirths = 3, oneIn = 1000000 },
-	{ rarity = "Cosmic", value = 400000000, health = 820000, voxels = 1400, rebirths = 4, oneIn = 5000000 },
-	{ rarity = "Singularity", value = 1000000000, health = 1230000, voxels = 1400, rebirths = 5, oneIn = 25000000 },
+	{ rarity = "Astral", value = 1500000, health = 72000, voxels = 1400, rebirths = 0, oneIn = 200, best = 40 },
+	{ rarity = "Primal", value = 3750000, health = 108000, voxels = 1400, rebirths = 0, oneIn = 1000, best = 60 },
+	{ rarity = "Abyssal", value = 9000000, health = 162000, voxels = 1400, rebirths = 0, oneIn = 4000, best = 90 },
+	{ rarity = "Eternal", value = 25000000, health = 243000, voxels = 1400, rebirths = 1, oneIn = 5000, best = 130 },
+	{ rarity = "Paradox", value = 60000000, health = 364500, voxels = 1400, rebirths = 2, oneIn = 10000, best = 200 },
+	{ rarity = "Infinite", value = 150000000, health = 546750, voxels = 1400, rebirths = 3, oneIn = 20000, best = 300 },
+	{ rarity = "Cosmic", value = 400000000, health = 820000, voxels = 1400, rebirths = 4, oneIn = 40000, best = 500 },
+	{ rarity = "Singularity", value = 1000000000, health = 1230000, voxels = 1400, rebirths = 5, oneIn = 80000, best = 800 },
 }
 
 -- what a toy of this tier is, 1 (Common) to 15 (Singularity)
@@ -157,7 +159,7 @@ Economy.Cannon = {
 }
 
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
-Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.01, Mythic = 0.0125, Divine = 0.015, Astral = 0.02, Primal = 0.025, Abyssal = 0.03, Eternal = 0.035, Paradox = 0.04, Infinite = 0.05, Cosmic = 0.06, Singularity = 0.08 }
+Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.01, Mythic = 0.0125, Divine = 0.015, Astral = 0.02, Primal = 0.025, Abyssal = 0.03, Eternal = 0.03, Paradox = 0.03, Infinite = 0.03, Cosmic = 0.03, Singularity = 0.03 }
 
 -- How hard each voxel kind is to break (the toy's "type"), beside plastic. A toy's breaking power
 -- is its rarity's health x this averaged over its voxels x trait x size (shared/Breaking).
@@ -214,8 +216,8 @@ Economy.CodexRewards = {
 		Astral = { 500000, 1500000 },
 		Primal = { 1200000, 3750000 },
 		Abyssal = { 3000000, 9000000 },
-		Eternal = { 7000000, 22000000 },
-		Paradox = { 18000000, 55000000 },
+		Eternal = { 8000000, 25000000 },
+		Paradox = { 20000000, 60000000 },
 		Infinite = { 50000000, 150000000 },
 		Cosmic = { 130000000, 400000000 },
 		Singularity = { 330000000, 1000000000 },

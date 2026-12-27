@@ -68,8 +68,26 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
     steps:
-      - env:
+      # A run that a newer push replaced must not report a failure (it wakes whoever watches the pull
+      # request), and must never report success or skipped, which both let an untested commit merge.
+      # So it cancels itself, which only a force-cancel can do past always(). cancelled() is false in a
+      # job that starts after the cancel, so ask whether the pull request has moved on. A run of the
+      # newest commit that was cancelled or timed out still fails.
+      - if: github.event_name == 'pull_request' && contains(needs.*.result, 'cancelled')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          TESTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          now="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)"
+          [ "$now" = "$TESTED" ] && exit 0
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/force-cancel" && sleep 60
+      - if: always()
+        env:
           QUICK: ${{ needs.quick.result }}
           WANTED: ${{ needs.quick.outputs.suites }}
           SUITES: ${{ needs.suites.result }}

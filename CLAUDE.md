@@ -18,7 +18,7 @@ Skill `refine` is one pass of 1 to 4. The list of passes is `docs/memory/roadmap
 
 ## Start here
 
-1. Read `docs/memory/lessons.md`, then **only the card of your area**. The card names everything else worth reading, its rules, its test suites and the files it owns. Reading more costs time and makes the rules you need easier to miss.
+1. Read `docs/memory/lessons.md`, then **only the card of your area**. The card names everything else worth reading, its rules, its test suites and the files it owns. Reading more costs time and makes the rules you need easier to miss. Search with `grep -n` and read the lines you need: every later call pays again for all you opened.
 2. Branch from `integration`; pull requests go back into it. With other threads around, `docs/guides/threads.md` first.
 3. Start the matching skill below before the work, not after.
 
@@ -65,7 +65,7 @@ Whose file is it? `grep -l "<file name>" docs/areas/*.md`. Full index: `docs/REA
 | Hand off your branch, or merge others | `handoff`, `merge-branches` |
 | Finish a task, or prune the docs | `retro`, `doc-audit` |
 
-A skill the Skill tool does not list is in `.claude/skills/<name>/SKILL.md`: read it and follow it, its last step included.
+A skill the Skill tool does not list is in `.claude/skills/<name>/SKILL.md`: read it and follow it, its last step included. When `freezingnexus:` skills are listed, load the matching one beside it (`ui` for screens, `models` for toys and models, `feel` for sounds and effects, `economy`, `showcase`): they hold what is true of Roblox in general. This repo wins where they differ.
 
 ## Commands
 

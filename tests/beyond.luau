@@ -50,17 +50,25 @@ for _, rebirths in { 0, 1, 2, 3, 4, 5, 40 } do
 	local odds = Pool.odds(Economy, 7, 1, { rebirths = rebirths })
 	for i, info in Economy.Beyond do
 		if rebirths >= info.rebirths then
-			check(math.abs(odds[7 + i] - 100 / info.oneIn) < 1e-9, `{info.rarity} is one in {info.oneIn}`)
+			local oneIn = math.max(info.best, info.oneIn / 2 ^ rebirths)
+			check(math.abs(odds[7 + i] - 100 / oneIn) < 1e-9, `{info.rarity} is one in {oneIn}`)
+			check(i == 1 or odds[7 + i] < odds[6 + i], `{info.rarity} is rarer than the one below it`)
 		else
 			check(odds[7 + i] == nil, `{info.rarity} is not there yet`)
 		end
 	end
 end
 
--- they are a bonus on top: a play costs what it did, and they stay a small share of its pay
+-- a rebirth never lowers a chance, and the last five start alike: one in 2,500 when they open
+for i, info in Economy.Beyond do
+	for rebirths = 0, 20 do
+		check(Pool.beyond(info, rebirths + 1) <= Pool.beyond(info, rebirths), `{info.rarity} never gets rarer`)
+	end
+	check(info.rebirths == 0 or Pool.beyond(info, info.rebirths) == 2500, `{info.rarity} opens at one in 2,500`)
+end
+
+-- before a rebirth they are a small bonus on top; after five a Divine machine pays several times as much
 for stage = 1, 3 do
-	local price = Pool.price(Economy, 7, stage)
-	check(price == Pool.price(Economy, 7, stage), "a price")
 	local function pay(rebirths: number): number
 		local sum = 0
 		for rarity, percent in Pool.odds(Economy, 7, stage, { rebirths = rebirths }) do
@@ -68,8 +76,15 @@ for stage = 1, 3 do
 		end
 		return sum
 	end
-	local divine = pay(0) - 150000 / 200 - 375000 / 1000 - 900000 / 5000
-	check(pay(0) < divine * 1.08 and pay(5) < divine * 1.1, `stage {stage}: the pay stays close ({pay(0)}, {pay(5)}, {divine})`)
+	local divine = 0
+	for rarity, percent in Pool.odds(Economy, 7, stage) do
+		divine += percent / 100 * Economy.toy(rarity).value
+	end
+	check(pay(0) < divine * 1.08, `stage {stage}: the pay stays close before a rebirth ({pay(0)}, {divine})`)
+	for rebirths = 1, 5 do
+		check(pay(rebirths) > pay(rebirths - 1), `stage {stage}: rebirth {rebirths} pays more`)
+	end
+	check(pay(5) > divine * 3 and pay(5) < divine * 12, `stage {stage}: five rebirths pay several times as much ({pay(5)}, {divine})`)
 end
 
 local listed = 0

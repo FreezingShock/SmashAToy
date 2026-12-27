@@ -3,7 +3,7 @@
 --   Common bare stone · Uncommon sprouts, leaves · Rare crystals, light shafts · Epic a charged crystal, lightning
 --   Legendary a crown, falling gold · Mythic a horned crown, magic waves · Divine wings and a halo, clouds
 --   Astral a great star, constellations · Primal a burning edge, flames · Abyssal a crashing wave, bubbles
---   Eternal an hourglass, petals · Paradox a split cube, turning tiles · Infinite a running loop, a tunnel
+--   Eternal an hourglass, meshing brass gears · Paradox a split cube, turning tiles · Infinite a running loop, a tunnel
 --   Cosmic a ringed planet with moons, a galaxy · Singularity a black hole which pulls the card's own light in
 --
 -- RarityDress draws it for a look with `scene`. With "Reduce flashing" or reduced motion it stands still. A phone
@@ -39,7 +39,7 @@ local PALETTE: { [number]: { Color3 } } = {
 	[8] = { rgb(255, 232, 140), rgb(255, 255, 255), rgb(120, 130, 255) },
 	[9] = { rgb(255, 70, 48), rgb(255, 160, 40), rgb(255, 232, 120) },
 	[10] = { rgb(0, 214, 178), rgb(20, 110, 220), rgb(170, 255, 240) },
-	[11] = { rgb(255, 128, 168), rgb(255, 214, 120), rgb(255, 235, 240) },
+	[11] = { rgb(214, 164, 92), rgb(94, 200, 170), rgb(255, 240, 210) },
 	[12] = { rgb(255, 255, 255), rgb(40, 34, 70), rgb(160, 120, 255) },
 	[13] = { rgb(170, 120, 255), rgb(255, 94, 122), rgb(80, 220, 255) },
 	[14] = { rgb(127, 168, 255), rgb(200, 90, 255), rgb(255, 170, 230) },
@@ -51,7 +51,7 @@ local FACE: { [number]: { Color3 } } = {
 	[8] = { rgb(64, 58, 122), rgb(22, 20, 58), rgb(84, 70, 60) },
 	[9] = { rgb(104, 18, 14), rgb(46, 8, 14), rgb(140, 54, 12) },
 	[10] = { rgb(4, 82, 88), rgb(8, 28, 78), rgb(0, 58, 70) },
-	[11] = { rgb(112, 40, 68), rgb(60, 20, 54), rgb(116, 72, 30) },
+	[11] = { rgb(92, 58, 28), rgb(38, 24, 18), rgb(20, 78, 68) },
 	[12] = { rgb(66, 56, 100), rgb(24, 20, 46), rgb(84, 70, 124) },
 	[13] = { rgb(70, 42, 128), rgb(112, 30, 64), rgb(18, 78, 112) },
 	[14] = { rgb(34, 48, 124), rgb(78, 26, 122), rgb(122, 50, 104) },
@@ -489,16 +489,19 @@ function RarityScene.new(stage: Stage, tier: number)
 		end
 		falling(34, -0.13, 7, unit * 1.5)
 	elseif tier == 11 then
-		-- two clock rings that turn against each other round the toy, and petals
+		-- two brass gears that turn round the toy and drive each other a tooth at a time, like a clock
 		for ring = 1, 2 do
-			local count, reach = many(20 + ring * 8), (if compact then 40 else 66) + ring * (if compact then 14 else 22)
+			local count, reach = many(24 + ring * 12), (if compact then 34 else 58) + ring * (if compact then 18 else 28)
 			field(sky, count, function(i, now, bit)
-				local turn = i / count * math.pi * 2 + math.floor(now * 4) / 4 * 0.35 * (if ring == 1 then 1 else -1)
-				bit.x, bit.y = cx + math.cos(turn) * reach, cy + math.sin(turn) * reach
-				bit.size, bit.color, bit.see = if i % 4 == 0 then unit * 2 else unit, if i % 4 == 0 then own[2] else own[1], 0.1
+				local beat = math.floor(now * 2) + math.min(1, (now * 2) % 1 * 4) -- jumps on, then rests
+				local turn = i / count * math.pi * 2 + beat * 0.11 * (if ring == 1 then 1 else -1)
+				local tooth = i % 3 == 0
+				local out = reach + (if tooth then unit * 2 else 0)
+				bit.x, bit.y = cx + math.cos(turn) * out, cy + math.sin(turn) * out
+				bit.size, bit.color, bit.see = if tooth then unit * 3 else unit * 2, if tooth then own[1] elseif ring == 1 then own[1]:Lerp(C.ink, 0.3) else own[2], 0.1
 			end)
 		end
-		falling(34, 0.1, 16, unit * 1.5)
+		falling(20, -0.08, 6, unit)
 	elseif tier == 12 then
 		-- tiles that turn over from black to white in a wave which starts at the toy
 		local tile = if compact then 26 else 30

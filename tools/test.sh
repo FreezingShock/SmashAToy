@@ -17,6 +17,17 @@ if [ $# -eq 0 ]; then
 	fi
 fi
 [ $# -gt 0 ] || { echo "No suites to run"; exit 1; }
+# a new cloud session has no Lune: without this every suite reports FAILED
+if ! command -v lune >/dev/null && [ "$(uname -sm)" = "Linux x86_64" ]; then
+	tools="${XDG_CACHE_HOME:-$HOME/.cache}/smash-tools"
+	if [ ! -x "$tools/lune" ]; then
+		mkdir -p "$tools"
+		curl -sSfL --retry 3 -o "$tools/lune.zip" https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip &&
+			python3 -m zipfile -e "$tools/lune.zip" "$tools" && chmod +x "$tools/lune"
+	fi
+	export PATH="$tools:$PATH"
+fi
+command -v lune >/dev/null || { echo "Lune is missing: docs/guides/setup.md"; exit 1; }
 export out
 printf '%s\n' "$@" | xargs -P "$(getconf _NPROCESSORS_ONLN)" -I{} bash -c \
 	'SECONDS=0; lune run tests/{} >"$out/{}" 2>&1 || { touch "$out/failed"; echo "FAILED {}"; tail -n 25 "$out/{}"; }; echo "$SECONDS {}" >>"$out/times"'

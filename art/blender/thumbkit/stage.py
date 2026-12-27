@@ -5,7 +5,7 @@ Each scene writes <out>/<name>/: back.png, the other layers, shot.json and previ
 no outlines and no words: those are added afterwards). --draft is a third of the size and fast.
 --sheet puts the previews of all the scenes given into <out>/sheet.png.
 Needs bpy, numpy and Pillow; lune for the game's models (see README). The scene format is in README."""
-import argparse, json, math, os, random, shutil, subprocess, sys, time
+import argparse, contextlib, json, math, os, random, shutil, subprocess, sys, tempfile, time
 
 import bpy
 from bpy_extras.object_utils import world_to_camera_view
@@ -138,6 +138,36 @@ def worker(spec):
 
 # things ---------------------------------------------------------------------------
 
+@contextlib.contextmanager
+def without_base(name, rows):
+    """While open, the toy `name` has lost its bottom `rows` and whatever then hangs loose: only the animal is left."""
+    d = json.load(open(os.path.join(store.TOYS, name + ".json")))
+    cells = {}
+    for x, y, z, bw, bh, bd, c in d["blocks"]:
+        cells.update({(i, j, k): c for i in range(x, x + bw) for j in range(y, y + bh) for k in range(z, z + bd) if j >= rows})
+    left, biggest = set(cells), set()
+    while left:
+        piece, edge = set(), [left.pop()]
+        while edge:
+            x, y, z = edge.pop()
+            piece.add((x, y, z))
+            for n in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)):
+                if n in left:
+                    left.remove(n)
+                    edge.append(n)
+        biggest = max(biggest, piece, key=len)
+    d["blocks"] = [[x, y, z, 1, 1, 1, cells[x, y, z]] for x, y, z in sorted(biggest)]
+    was = store.TOYS
+    with tempfile.TemporaryDirectory() as folder:
+        with open(os.path.join(folder, name + ".json"), "w") as f:
+            json.dump(d, f)
+        store.TOYS = folder
+        try:
+            yield
+        finally:
+            store.TOYS = was
+
+
 def coat(item):
     """A trait's paint for a toy, with its eyes left dark and white so the face still reads.
     `light_eyes` = the color its eyes glow in, for a dark coat such as galaxy; the toy's own whites stay too.
@@ -233,6 +263,9 @@ def coins(protos, spec, seed):
 def make(item, protos, models, people, number):
     """One entry of a layer. Returns face corners, when it has a face the words must not cover."""
     kind = item["kind"]
+    if item.get("base"):
+        with without_base(item["name"], item["base"]):
+            return make({k: v for k, v in item.items() if k != "base"}, protos, models, people, number)
     at, turn = item.get("at", (0, 0, 0)), item.get("turn", 0)
     if kind == "person":
         names, head, hands = character(item, number)
