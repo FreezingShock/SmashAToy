@@ -26,6 +26,14 @@ effort: low
 
 **On a schedule:** the approved ids, in order, are in the shared files, `marketing/organic/post-queue.json`. Take `next_up([...])`, `go()` that one, then `numbers()` for the views. Report what went where with links, the views, and how many finished videos are left. Queue empty, computer off or an account signed out: post what can be posted, say what was skipped, and do not fill the gap with a video nobody approved.
 
+**In a batch, with the computer off later:** the user plans it; you turn the plan into a list for `batch(plan, approved)` (fields: `check_plan` in `post.py`). It refuses a plan with an unapproved video, a repeat that is not marked `repeat`, a caption used before on that app, or two posts within 45 minutes. It stops at the last button; `press_it=True` only for a plan the user approved with its dates. Scheduled posts go into `posted.json` with their time, so the live schedule skips those slots and videos.
+
+| App | Its own scheduler, seen December 26 |
+|---|---|
+| YouTube | Yes: any minute, months ahead. The video waits as private, and the time and text can be changed until then |
+| TikTok | Yes: every fifth minute, 30 days ahead. The user allowed it to save videos for this on December 26 |
+| Instagram | Not on the website; the phone app has it (25 a day, 30 days ahead). Its entries go out live: `planned_now(plan)` |
+
 `discard()` closes the pages after a rehearsal. YouTube keeps a private draft of it, so do not rehearse there without a reason; only the user deletes drafts.
 
 ## The settings, and why
@@ -44,13 +52,8 @@ What decides reach is how many choose to watch and how long they stay ([YouTube]
 
 ## Lessons
 
-- Only attach to the input that takes video. Instagram's profile page has another file input, for the profile picture.
-- Click by words, not by place: dialogs slide in, and a click by place landed beside one and opened "Discard post?".
-- A list that is still closing swallows the next click, so `pick` waits for it to close.
-- A page behind another tab draws nothing, and YouTube's lists never open. `look` tells Chrome to treat it as in front.
 - `browser_exec` goes back to the everyday Chrome on every call. Every step of `post.py` attaches again; do the same (`attached()`) before your own `js` or a screenshot.
 - `go()` posted a whole video to all three on December 26 in 104 seconds, with no hand on it. It is longer than one `browser_exec` reply: call again with empty code until it says it ended.
-- `next_up` skips a clip that still has the old shared caption: that is a cut from before the new end card.
 
 ## Improve this skill
 

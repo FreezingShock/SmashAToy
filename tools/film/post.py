@@ -8,6 +8,7 @@ helpers found there (js, cdp, switch_tab, list ...) and has no command line. Ste
     prepare("never-empty")         fills in all three and presses nothing public; prints what each page really says
     publish("never-empty")         presses the public button on every page whose checks all passed
     go("never-empty")              both, then closes the pages
+    batch(plan, approved)          a plan with dates into the apps' own schedulers; stops at the last button
 """
 import datetime, json, socket, subprocess, time
 from pathlib import Path
@@ -332,6 +333,22 @@ def posted(clips=CLIPS):
     return json.loads(log_file(clips).read_text(encoding="utf-8")) if log_file(clips).exists() else []
 
 
+def when(entry):
+    return datetime.datetime.fromisoformat(entry["at"])
+
+
+def booked(app, moment, clips=CLIPS):
+    """A post already scheduled on this app within GAP of the moment: the two ways of posting never share a slot."""
+    return next((p for p in posted(clips) if p["app"] == app and p.get("scheduled") and abs(when(p) - moment) < GAP), None)
+
+
+def record(app, name, link, text, at=None, clips=CLIPS):
+    entry = {"app": app, "video": name, "link": link, "at": (at or datetime.datetime.now()).isoformat(timespec="minutes"), "text": text}
+    if at:
+        entry["scheduled"] = True
+    log_file(clips).write_text(json.dumps(posted(clips) + [entry], indent=1), encoding="utf-8")
+
+
 def publish(name, apps=APPS, again=False, clips=CLIPS):
     """The public button, once per app and video. `again` only when the user asks for a second post."""
     attached()
@@ -342,6 +359,10 @@ def publish(name, apps=APPS, again=False, clips=CLIPS):
             continue
         if not again and any(p["app"] == app and p["video"] == name for p in posted(clips)):
             print(app, "already has this video, skipped")
+            continue
+        taken = booked(app, datetime.datetime.now(), clips)
+        if taken:
+            print(app, "has a scheduled post at", taken["at"], "so this slot is taken, skipped")
             continue
         look(state["tabs"][app])
         wrong = [k for k, v in globals()[app + "_checks"](ready["text"]).items() if not v]
@@ -354,8 +375,7 @@ def publish(name, apps=APPS, again=False, clips=CLIPS):
         except Exception as error:
             print(app, "PRESSED, NOT CONFIRMED: look at the account before trying again:", error)
             link = "not confirmed"
-        entries = posted(clips) + [{"app": app, "video": name, "link": link, "at": datetime.datetime.now().isoformat(timespec="minutes")}]
-        log_file(clips).write_text(json.dumps(entries, indent=1), encoding="utf-8")
+        record(app, name, link, ready["text"][app], clips=clips)
         print(app, link)
 
 
@@ -379,11 +399,15 @@ def instagram_publish(text):
     return until(newest, 90, "the new reel")
 
 
-def youtube_publish(text):
+def youtube_visibility():
     for _ in range(3):
         js(f"document.querySelector('{BOX} #next-button').click()")
         time.sleep(1.5)
     until(lambda: has(f"{BOX} [name=PUBLIC]"), 20, "the visibility step")
+
+
+def youtube_publish(text):
+    youtube_visibility()
     js(f"document.querySelector('{BOX} [name=PUBLIC]').click()")
     until(lambda: js(f"document.querySelector('{BOX} [name=PUBLIC]').getAttribute('aria-checked')") == "true", 10, "Public")
     js(f"document.querySelector('{BOX} #done-button').click()")
@@ -398,6 +422,158 @@ def go(name, captions=None, apps=APPS, again=False):
         publish(name, apps, again)
     finally:
         discard()
+
+
+def enter():
+    for kind in ("keyDown", "keyUp"):
+        cdp("Input.dispatchKeyEvent", type=kind, key="Enter", code="Enter", windowsVirtualKeyCode=13, **({"text": "\r"} if kind == "keyDown" else {}))
+
+
+def youtube_time(moment):
+    """Sets the date and time under Schedule and says whether the page shows them. Presses nothing that saves."""
+    day, clock = f"{moment:%b} {moment.day}, {moment.year}", f"{moment.hour % 12 or 12}:{moment:%M %p}"
+    if not has(f"{BOX} #datepicker-trigger"):
+        js(f"document.querySelector('{BOX} #second-container-expand-button').click()")
+    until(lambda: has(f"{BOX} #datepicker-trigger"), 10, "the schedule box")
+    js(f"document.querySelector('{BOX} #datepicker-trigger').click()")
+    date_box = "[...document.querySelectorAll('ytcp-date-picker input')].filter(e=>e.getClientRects().length).pop()"
+    until(lambda: js(f"!!({date_box})"), 10, "the date box")
+    time_box = f"document.querySelector('{BOX} #time-of-day-container input')"
+    for box, value in ((date_box, day), (time_box, clock)):
+        js(f"(()=>{{const e={box};e.focus();e.select()}})()")
+        cdp("Input.insertText", text=value)
+        enter()
+        time.sleep(1)
+    return (same(js(f"document.querySelector('{BOX} #datepicker-trigger').innerText"), day) and same(js(f"{time_box}.value"), clock)
+            and js(f"document.querySelector('{BOX} #done-button').innerText").strip() == "Schedule")
+
+
+def youtube_schedule(moment, press_it):
+    youtube_visibility()
+    if not youtube_time(moment):
+        raise RuntimeError("YouTube does not show the planned time")
+    link = js(f"""(document.querySelector('{BOX} a[href*="youtube.com/shorts/"],{BOX} a[href*="youtu.be/"]')||{{}}).href""")
+    if press_it:
+        js(f"document.querySelector('{BOX} #done-button').click()")
+        until(lambda: "Video scheduled" in page_text(), 120, "YouTube to confirm the schedule")
+    return link
+
+
+def tiktok_time(moment):
+    """Sets TikTok's date and time and says whether the page shows them. Presses nothing that saves."""
+    js("document.querySelector('input[type=radio][value=schedule]').click()")
+    time.sleep(1)
+    if "Allow your video to be saved for scheduled posting?" in page_text():
+        raise RuntimeError("TikTok asks again whether it may save videos for scheduling: only the user answers that")
+    js("[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()=='Got it').forEach(b=>b.click())")  # news about the editor lies over the page
+
+    def box(label):
+        return f"""document.querySelector('.scheduled-picker [aria-label="{label}"]')"""
+
+    def opened(label):
+        until(lambda: js(f"!!{box(label)}"), 10, label)
+        js(f"{box(label)}.scrollIntoView({{block:'center'}});{box(label)}.click()")
+        until(lambda: js(f"{box(label)}.dataset.open") == "true", 5, label + " to open")
+
+    opened("Select date")
+    title = "document.querySelector('.DatePicker__title').innerText.replace(/\\s+/g,' ').trim()"
+    for _ in range(3):
+        if js(title) == f"{moment:%B %Y}":
+            break
+        js("""document.querySelector('[aria-label="Next month"]').click()""")
+        time.sleep(0.6)
+    day = f"[...document.querySelectorAll('.DatePicker__day:not([disabled])')].find(b=>/{moment:%B} {moment.day}(st|nd|rd|th), {moment.year}$/.test(b.getAttribute('aria-label')))"
+    until(lambda: js(f"(()=>{{const e={day};if(!e)return false;e.click();return true}})()"), 5, "that day to be free to pick")
+    time.sleep(0.6)
+    opened("Select time")
+    for part, value in (("Hours", f"{moment:%H}"), ("Minutes", f"{moment:%M}")):
+        until(lambda: js(f"""(()=>{{const e=document.querySelector('[role=option][aria-label="{part} {value}"]');if(!e)return false;e.click();return true}})()"""), 5, f"{part} {value}")
+        time.sleep(0.6)
+    return (same(js(box("Select date") + ".innerText"), f"{moment:%b} {moment.day}, {moment.year}") and same(js(box("Select time") + ".innerText"), f"{moment:%H:%M}")
+            and js("[...document.querySelectorAll('button')].some(b=>b.innerText.trim()=='Schedule')"))
+
+
+def tiktok_schedule(moment, press_it):
+    if not tiktok_time(moment):
+        raise RuntimeError("TikTok does not show the planned time")
+    if press_it:
+        js("[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()=='Schedule').pop().click()")
+        until(lambda: "/tiktokstudio/content" in js("location.href"), 60, "TikTok to take the schedule")
+    return "scheduled"
+
+
+# How far ahead each app's own scheduler takes a post. An app that is missing has none in the browser we can use.
+AHEAD = {"youtube": datetime.timedelta(days=365), "tiktok": datetime.timedelta(days=29)}
+GAP = datetime.timedelta(minutes=45)
+SOON = datetime.timedelta(minutes=30)
+
+
+def check_plan(plan, approved, clips=CLIPS, now=None):
+    """What is wrong with a plan, in words; an empty list means it can run.
+
+    One entry per post: {"video", "app", "at": "2026-12-29T12:00" (this computer's time), "text", "repeat": true}.
+    `text` is what that app's part of the captions looks like. `repeat` marks a video that goes up again on purpose."""
+    now = now or datetime.datetime.now()
+    wrong, before = [], posted(clips)
+    for i, item in enumerate(plan):
+        app, name, at = item["app"], item["video"], when(item)
+        spot = f"{app} {item['at']} {name}:"
+        earlier = [p for p in before if p["app"] == app] + [p for p in plan[:i] if p["app"] == app]
+        if name not in approved:
+            wrong.append(f"{spot} not approved")
+        if not (Path(clips) / name / "video.mp4").exists():
+            wrong.append(f"{spot} no finished video")
+        if app not in APPS or at < now + SOON or at > now + AHEAD.get(app, datetime.timedelta(days=30)):
+            wrong.append(f"{spot} too soon or too far ahead")
+        if app == "tiktok" and at.minute % 5:
+            wrong.append(f"{spot} TikTok only takes every fifth minute")
+        if any(p["video"] == name for p in earlier) and not item.get("repeat"):
+            wrong.append(f"{spot} already used on this app and not marked as a repeat")
+        if any(p.get("text") == item["text"] for p in earlier):
+            wrong.append(f"{spot} the same caption as another post")
+        if any(abs(when(p) - at) < GAP for p in plan[:i] if p["app"] == app) or booked(app, at, clips):
+            wrong.append(f"{spot} less than 45 minutes from another post")
+    return wrong
+
+
+def batch(plan, approved, press_it=False, clips=CLIPS):
+    """Puts a plan into the apps' own schedulers, so the computer can be off when they go out. Without `press_it` it
+    stops at the last button. Entries for an app without a scheduler stay in the plan for `planned_now`."""
+    wrong = check_plan(plan, approved, clips)
+    if wrong:
+        print("NOTHING DONE:", *wrong, sep="\n  ")
+        return
+    for item in plan:
+        app, name, at = item["app"], item["video"], when(item)
+        if app not in AHEAD:
+            print(app, item["at"], name, "has no scheduler here, stays for the live run")
+            continue
+        text = {app: item["text"]}
+        pressed = False
+        try:
+            prepare(name, [app], text, again=True, clips=clips)
+            if app not in state["ready"]:
+                continue
+            attached()
+            look(state["tabs"][app])
+            pressed = press_it
+            link = globals()[app + "_schedule"](at, press_it)
+            print(app, item["at"], name, link if press_it else "READY, not pressed")
+        except Exception as error:
+            link = "not confirmed"
+            print(app, item["at"], name, "LOOK AT THE ACCOUNT BEFORE TRYING AGAIN:" if pressed else "FAILED:", error)
+        finally:
+            discard()
+        if pressed:
+            record(app, name, link, item["text"], at, clips)
+
+
+def planned_now(plan, clips=CLIPS, now=None):
+    """The entries of a plan that are due about now on an app without a scheduler. Post each with
+    go(video, {app: text}, [app], again=True), which records it, so it is not due twice."""
+    now, done = now or datetime.datetime.now(), posted(clips)
+    return [item for item in plan if item["app"] not in AHEAD and abs(when(item) - now) < GAP
+            and not any(p["app"] == item["app"] and p.get("text") == item["text"] for p in done)]
 
 
 def discard():
