@@ -23,11 +23,12 @@ ChatNews.Kinds = {
 } :: { [string]: Kind }
 
 -- What one entry says, besides its plain line. All of it may be left out: a kind without it shows the line.
+--   user    their UserId, for their labels. Never look somebody up by name: two players can have the same one
 --   name    who it is about        won    what they won, or the roll
 --   odds    "1 in 400"             toy, trait   which picture to show
 --   count   their rebirths         back   they have played before
 --   wait    seconds until they can write again
-export type Info = { name: string?, won: string?, rolled: boolean?, odds: string?, trait: string?, count: number?, back: boolean?, wait: number? }
+export type Info = { user: number?, name: string?, won: string?, rolled: boolean?, odds: string?, trait: string?, count: number?, back: boolean?, wait: number? }
 
 -- the words of a card, ready for RichText labels: `lead` stands over the title, `words` under it
 export type Card = { title: string, lead: string?, words: string?, chip: string? }

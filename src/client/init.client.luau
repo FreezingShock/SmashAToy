@@ -168,7 +168,6 @@ if not MemorySwitches.skip("previews") then
 	RewardsWindow.warm()
 end
 Actors.init()
-PlayerPlates.onTall = Chat.raise
 PlayerPlates.init()
 OwnerBoards.init()
 Talk.init(send, function(busy: boolean)

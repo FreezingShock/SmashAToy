@@ -524,10 +524,29 @@ check(boss.Character.Humanoid.DisplayDistanceType == Enum.HumanoidDisplayDistanc
 check(not rawget(plate, "_props").AlwaysOnTop, "the plate shows through walls")
 set(boss, "rebirths", 13)
 check(said(plate, "13") and not said(plate, "12"), "the plate keeps the old rebirths")
--- Roblox's chat bubbles sit over the tallest plate, and its own chat button is off
+-- Roblox's chat bubbles hang from a spot over each plate's own top edge, as the camera sees it; its own chat button is off
 local bubbles = Mock.game:GetService("TextChatService"):FindFirstChild("BubbleChatConfiguration")
-local over = bubbles.VerticalStudsOffset
-check(over > 2.9 and over < 3.2, `bubbles sit {over} studs up, over three lines`)
+check(bubbles.VerticalStudsOffset == 0 and bubbles.BackgroundTransparency > 0 and bubbles.BackgroundTransparency < 0.4, "the bubbles are solid, or too faint")
+local camera = Mock.workspace.CurrentCamera
+local was = camera.CFrame
+local function over(from: any): (number, number, number)
+	camera.CFrame = CF.lookAt(head.Position + from, head.Position)
+	client("NameTags").update()
+	client("PlayerPlates").update(false)
+	check(plate.Enabled, "no plate to stand over")
+	local view = camera.CFrame
+	local middle = view:PointToObjectSpace(head.Position + plate.StudsOffsetWorldSpace)
+	local spot = view:PointToObjectSpace(head:FindFirstChild(bubbles.AdorneeName).WorldPosition)
+	-- three lines and the crown, in the lower part of a drawing 116 high
+	local size = plate.Size.Y.Scale
+	return spot.X, spot.Y - (middle.Y - size / 2 + size * 126 / 116), spot.Z - middle.Z
+end
+for name, from in { near = V3.new(0, 1, 8), far = V3.new(30, 8, 60), above = V3.new(0, 25, 12), below = V3.new(3, -4, 14) } do
+	local aside, clear, deeper = over(from)
+	check(math.abs(aside) < 0.01 and math.abs(deeper) < 0.01, `{name}: the bubbles are not centered over the head`)
+	check(clear > 0 and clear < 0.5, `{name}: the bubbles start {clear} studs over the labels`)
+end
+camera.CFrame = was
 check(hidden.Chat and hidden.PlayerList and hidden.Backpack, "something of Roblox's is still on screen")
 head.LocalTransparencyModifier = 1
 Mock.step(0.1)
@@ -548,7 +567,6 @@ check(head:FindFirstChild("PlayerPlate"), "a body that comes back has no name")
 boss.Parent = nil
 game.players.PlayerRemoving:Fire(boss)
 Mock.step(0.5)
-check(bubbles.VerticalStudsOffset < 1.2, "bubbles stay high after the tall plate has left")
 check(not find(board, "Player_boss") and find(board, "Count").Text == "2", "someone who left stays on the list")
 
 -- a phone: one button, and the list over it ---------------------------------------------------------

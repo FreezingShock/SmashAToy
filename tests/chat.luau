@@ -144,7 +144,7 @@ for _, screen in { { 1280, 720, false }, { 844, 390, true } } do
 	local row = newest()
 	check(string.find(row.Words.Text, "Mina &lt;3", 1, true), `{at}: name is not escaped: {row.Words.Text}`)
 	check(string.find(row.Words.Text, "hello &lt;b&gt;", 1, true), `{at}: a player's words are drawn as rich text: {row.Words.Text}`)
-	check(row:FindFirstChild("Tags"), `{at}: no rebirth label`)
+	check(row:FindFirstChild("Tags") and row.Tags:FindFirstChild("Tag") and row.Tags.Tag:FindFirstChild("Shape"), `{at}: no rebirth label like the one over their head`)
 	local before = newest().LayoutOrder
 	say(2, "again")
 	say(2, "again")
@@ -155,6 +155,10 @@ for _, screen in { { 1280, 720, false }, { 844, 390, true } } do
 	check(string.find(newest().Words.Text, "PRIVATE", 1, true), `{at}: a whisper is not marked`)
 	say(nil, "<font color='#FFFFFF'>help</font>")
 	check(string.find(newest().Words.Text, "<font", 1, true), `{at}: Roblox's own lines lose their color`)
+	Chat.news("rebirth", "<b>Bob</b> reached rebirth 2!")
+	check(not newest():FindFirstChild("Tags", true), `{at}: a name alone gives a card labels`)
+	Chat.news("join", "Mina joined", { user = 2, name = "Mina" })
+	check(newest():FindFirstChild("Tags", true), `{at}: a name on a card has no labels`)
 	Chat.news("rebirth", "<b>Bob</b> reached rebirth 2!")
 	local shout = newest():FindFirstChild("Card")
 	check(shout and shout:FindFirstChild("Title_rebirth", true).Text == "REBIRTH!", `{at}: news is not a card`)
@@ -187,6 +191,29 @@ for _, screen in { { 1280, 720, false }, { 844, 390, true } } do
 	press("chat")
 	press("menu")
 	check(not find("Panel").Visible and button("menu").isSelected, `{at}: the menu opens over the chat`)
+	say(2, "under the menu")
+	Mock.step(0.3)
+	for _, line in find("Messages"):GetChildren() do
+		check(line.Name ~= "Message" or not line.Visible, `{at}: messages show behind the menu's list`)
+	end
+	press("menu")
+	check(newest().Visible, `{at}: the messages do not come back after the menu`)
+	-- shut, only whole messages show: the oldest that does not fit is left out, however tall the newest
+	local newestTall = layout.chat.news.height - 10
+	for _, line in find("Messages"):GetChildren() do
+		if line.Name == "Message" then
+			rawget(line, "_props").AbsoluteSize = Roblox.Vector2.new(200, (if line == newest() then newestTall else 20) * layout.factor)
+		end
+	end
+	local top = newest()
+	say(3, "one more")
+	Mock.step(0.3)
+	rawget(newest(), "_props").AbsoluteSize = Roblox.Vector2.new(200, 20 * layout.factor)
+	Chat.yield(false)
+	say(3, "two more")
+	Mock.step(0.3)
+	check(newest().Visible and not top.Visible, `{at}: half a message shows at the top`)
+	press("menu")
 	Chat.toggle("chat")
 	Mock.step(0.2)
 	check(find("Panel").Visible and not button("menu").isSelected, `{at}: the menu stays over the chat`)
