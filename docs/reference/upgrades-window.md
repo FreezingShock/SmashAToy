@@ -4,6 +4,8 @@ What coins buy: the UPGRADES menu, and the same gear standing in every Arcade. T
 
 What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): weapons, gear and workers in `src/client/Upgrades.luau`. Tiles on the left, the chosen thing on a podium (`UpgradeStage.luau`), its next level and price on the right. On the weapon in the hand, the whole-tier button is a yellow MAX that buys every level the coins cover (Nate). A level sends a wave of voxels over it; a tier takes it apart, spells the tier and rebuilds it. Both are the shared `Morph` animation (the effects card). The screen compares each state from the server with the last one to know what to play. Add a section to `Upgrades.Sections`; a new weapon needs nothing here, a new bag needs a shape in `src/shared/Models/BagModels.luau`, new gear needs a model in `src/shared/Models/GearModels.luau` and a line in `GearInfo.List` and `GEAR_ROWS`, a style in `MorphStyles` and a place in the Arcade (`gear` in `MapLayout.json`). Neither menu links to the other. The counters, the upgrades sign, the characters and the book all open UPGRADES.
 
+- The window lists only the numbers the next level changes, plus what is only told (a perk, the next bag). Something not yours yet, or maxed, lists everything. A price out of reach shows the card's coins-to-go bar, not a sentence. A phone has no sentence over the numbers.
+
 ## Gear in the Arcade
 
 The five gear upgrades and the player's dice also stand in every Arcade (Nate): on the door wall: a Workbench (dice, magnet, Core, Frenzy) left of the door, Bags and buyer deal right of it.

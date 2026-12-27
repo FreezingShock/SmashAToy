@@ -6,7 +6,7 @@ description: Polish, simplify or modernise one existing screen, model or moment.
 
 One pass makes one thing better. It adds no new feature.
 
-1. **Pick.** What Nate named, or the first row under "Passes" in `docs/memory/roadmap.md`. Read that area's card, and Nate's words about it in project memory: never undo a look Nate chose.
+1. **Pick.** What Nate named, or the first row under "Passes" in `docs/memory/roadmap.md`. A row can already be done: search the code for it before you start. Read that area's card, and Nate's words about it in project memory: never undo a look Nate chose.
 2. **Look.** Make pictures of it as it is now ([previews](../../../docs/guides/previews.md)): desktop, phone, and its worst case (longest name, biggest number, empty, locked).
 3. **Judge** as a ten-year-old on a phone who has never played and will not read. Score each 0 to 2, and write why:
 
