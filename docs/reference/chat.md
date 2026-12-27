@@ -23,7 +23,7 @@
 - `src/server/ChatGuard.luau` lets 10 messages in 15 seconds through from one player, on top of Roblox's own limit.
 - Someone who may not chat (`CanUserChatAsync`) sees the box say so.
 - Roblox's menu button cannot be removed. Its chat window, chat button (`CoreGuiType.Chat`, in init.client) and player list can.
-- Bubbles over heads are Roblox's (`BubbleChatConfiguration`): white and a fifth see-through with solid dark Nunito, 24 pixels on a computer and 19 on a phone. Roblox's height setting is one for everybody, so they hang on an attachment in each head instead (`AdorneeName`, `BubbleSpot`): `PlayerPlates.update` keeps it right over that player's own labels as the camera sees them.
+- Bubbles over heads are Roblox's (`BubbleChatConfiguration`): white and a fifth see-through with solid dark Nunito, 24 pixels on a computer and 18 on a phone, two at most so they stay under the toy's health bar. Roblox's height setting is one for everybody, so they hang on an attachment in each head instead (`AdorneeName`, `BubbleSpot`): `PlayerPlates.update` keeps it right over that player's own labels as the camera sees them.
 
 ## The owner's commands
 

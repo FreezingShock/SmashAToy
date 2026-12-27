@@ -670,7 +670,12 @@ end
 -- letters over heads are real pixels: as tall on a phone as on a computer for the size of the screen
 local function sizeBubbles()
 	if bubbles and at then
-		bubbles.TextSize = if at.compact then 19 else math.floor(24 * math.clamp(at.factor, 0.8, 1.4) + 0.5)
+		bubbles.TextSize = if at.compact then 18 else math.floor(24 * math.clamp(at.factor, 0.8, 1.4) + 0.5)
+		local pad = bubbles:FindFirstChildOfClass("UIPadding")
+		if pad then
+			local room = UDim.new(0, if at.compact then 7 else 10)
+			pad.PaddingTop, pad.PaddingBottom = room, room
+		end
 	end
 end
 
@@ -916,13 +921,11 @@ function Chat.init()
 			look.BackgroundColor3, look.BackgroundTransparency = Color3.new(1, 1, 1), CLEAR
 			look.AdorneeName, look.VerticalStudsOffset, look.LocalPlayerStudsOffset = PlayerPlates.Spot, 0, Vector3.zero -- over the name, never on it
 			look.TextColor3, look.FontFace = C.ink, Font.new(Theme.Fonts.body.Family, Enum.FontWeight.ExtraBold)
-			look.TailVisible, look.BubblesSpacing = true, 8
+			look.TailVisible, look.BubblesSpacing, look.MaxBubbles = true, 6, 2 -- three of them reach the toy's health bar
 			look.MaxDistance, look.MinimizeDistance = 130, 70
-			Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 15), PaddingRight = UDim.new(0, 15), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 11), Parent = look })
+			Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), Parent = look })
 			Ui.round(16, look)
-			if Art.ready("speech") then
-				Art.new("speech", { Name = "Frame", ImageTransparency = CLEAR, Parent = look }) -- the dark edge round the white
-			end
+			-- no picture for an edge: Roblox drew it over the first and last letters (Studio, 2026-12-26)
 			bubbles = look
 			sizeBubbles()
 		end

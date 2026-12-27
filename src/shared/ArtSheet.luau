@@ -32,7 +32,6 @@ return {
 	ribbon = { size = { 1024, 176 }, density = 2 },
 	seal = { size = { 192, 192 }, density = 2 },
 	shelf = { size = { 96, 72 }, density = 2, slice = { 28, 30, 68, 40 } },
-	speech = { size = { 96, 96 }, density = 2, slice = { 40, 40, 56, 56 } },
 	stage = { size = { 1024, 512 }, density = 2 },
 	stripes = { size = { 64, 64 }, density = 2 },
 	tag = { size = { 96, 64 }, density = 2, slice = { 22, 22, 74, 42 } },

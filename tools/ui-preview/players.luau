@@ -147,14 +147,14 @@ local function bubbles(view: any, factor: number)
 		local lines = SAID[player.UserId] or {}
 		for i = #lines, 1, -1 do
 			local wide = math.min(#lines[i] * letters * 0.56, 300)
-			local tall = math.ceil(#lines[i] * letters * 0.58 / 300) * letters * 1.2 + 21
+			local tall = math.ceil(#lines[i] * letters * 0.58 / 300) * letters * 1.2 + look:FindFirstChildOfClass("UIPadding").PaddingTop.Offset * 2
 			if i == #lines then
 				local cut = client("Ui").clear({ AnchorPoint = V2.new(0.5, 1), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(30, 10), ClipsDescendants = true, Parent = layer })
 				client("Ui").box({ AnchorPoint = V2.new(0.5, 0.5), Position = UDim2.fromOffset(15, -2), Size = UDim2.fromOffset(15, 15), Rotation = 45,
 					BackgroundColor3 = look.BackgroundColor3, BackgroundTransparency = clear, Parent = cut }, 1)
 				y -= 10
 			end
-			local plate = client("Art").new("speech", { AnchorPoint = V2.new(0.5, 1), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wide + 30, tall), ImageTransparency = clear, Parent = layer })
+			local plate = client("Ui").box({ AnchorPoint = V2.new(0.5, 1), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wide + 28, tall), BackgroundColor3 = look.BackgroundColor3, BackgroundTransparency = clear, Parent = layer }, 16)
 			client("Ui").text({ AnchorPoint = V2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(wide + 6, tall), FontFace = look.FontFace, TextSize = letters,
 				TextColor3 = look.TextColor3, TextWrapped = true, Text = lines[i], ZIndex = 3, Parent = plate })
 			y -= tall + look.BubblesSpacing

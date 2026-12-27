@@ -21,6 +21,7 @@ Our three buttons in Roblox's top bar (Chat, News, Menu), the chat page, NEWS an
 - TopbarPlus icons fire `toggled` for our own `select` too: react only when the source is "User", or a press is answered twice.
 - A themed property without a state also sets the hover look, which then hides the open one: give pictures the state "Deselected" and "Selected".
 - A label's back hugs its words by `TextBounds` as a share of the row's width, so `UIScale` never matters.
+- No picture in `BubbleChatConfiguration`: Roblox drew a sliced edge over the first and last letters (Studio, 2026-12-26). Color, corner, padding and see-through work.
 - Look a player up by UserId, never by name (`Info.user`): somebody else can have the owner's display name, and would wear OWNER.
 - Roblox's buttons at the top left take 64 to 160 pixels and more with voice chat: preview `-voice`, `-narrow` and `-small-phone`.
 - The SHOP draws 299 of 300 allowed outlines (`tests/shop`), and hidden ones count. Take closed parts of the chat off the screen, not only out of sight. Run `shop` and `bags` after adding a label, and never name one `Title`: `tests/bags` takes the first it finds.
@@ -28,7 +29,6 @@ Our three buttons in Roblox's top bar (Chat, News, Menu), the chat page, NEWS an
 ## Gaps
 
 - No gamepad button opens it directly; a controller reaches the top bar as it does Roblox's own.
-- The tail of a bubble has no dark edge of its own until seen in Studio.
 - Roblox's own window in our page (2027) was never tried in Studio.
 
 ## Files
