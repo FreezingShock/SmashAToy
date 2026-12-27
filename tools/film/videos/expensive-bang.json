@@ -1,0 +1,27 @@
+{
+ "id": "expensive-bang",
+ "title": "The expensive bang",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "one *bang,* | 656,000"
+ },
+ "captions": {
+  "tiktok": "One bang: 656 thousand. One bag: 36 million 💰 Stop there, or fill it again? Game: Smash a Toy on Roblox #roblox #robloxgames #tycoon #money #smashatoy",
+  "instagram": "Financial advice from someone holding a very large hammer 💰\n\nStop at thirty-six million, or keep going?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #robloxtycoon #satisfying #coins",
+  "youtube": {
+   "title": "This One Bang Paid 656,000 Coins (Roblox)",
+   "description": "Then I emptied my bag. Would you stop there?\nPlay Smash a Toy free on Roblox.\n#roblox #tycoon #satisfying"
+  }
+ },
+ "cuts": [
+  {"take": "S7_1226-174921_S7-1", "from": "start+3.2", "len": 2.2, "plate": "*656K*", "say": "this *bang* made over six hundred thousand coins, dear."},
+  {"take": "S7_1226-174921_S7-1", "from": "start+0.6", "len": 1.8, "say": "he was solid *gold.* so really, it's recycling."},
+  {"take": "C1_1226-174921_C1-1", "from": "shown+0.3", "len": 2.0, "zoom": 1.25, "y": 0.5, "push": 0, "plate": "*112K*", "say": "a moldy *toaster* is a hundred thousand. people will buy anything."},
+  {"take": "$3_1226-174921_$3-1", "from": "start+0.1", "len": 1.4, "say": "then i emptied one *bag* at the counter."},
+  {"take": "$2_1226-174921_$2-1", "from": "start+0.8", "len": 2.2, "plate": "*36 million*", "say": "thirty-six *million.* for broken toys."},
+  {"take": "$3_1226-174921_$3-1", "from": "start+1.2", "len": 1.0, "say": "do i *stop* there, or go fill the bag *again?*"},
+  {"take": "S7_1223-173813_S7-1", "from": "start+3.4", "len": 1.5, "hold": 0.5, "more": true}
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "id": "hiding-inside",
+ "title": "Something was hiding inside",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "what's | *inside?*"
+ },
+ "captions": {
+  "tiktok": "Every toy is hiding something 👀 Would you break your favorite to find out? Game: Smash a Toy on Roblox #roblox #robloxgames #treasure #satisfying #smashatoy",
+  "instagram": "Best part of a toy? The part you can't see 💎\n\nBreak your favorite and look, or never know?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #mystery #oddlysatisfying #indiegame",
+  "youtube": {
+   "title": "There Is Something Hiding Inside Every Toy (Roblox)",
+   "description": "One little block, worth a fifth of the whole toy. Would you break your favorite to see it?\nPlay Smash a Toy free on Roblox.\n#roblox #treasure #satisfying"
+  }
+ },
+ "cuts": [
+  {"take": "S9_1223-173813_S9-1", "from": "start+0.7", "len": 1.8, "say": "something was *hiding* inside my toaster, dear."},
+  {"take": "S9_1223-173813_S9-1", "from": "start+1.55", "len": 1.8, "zoom": 1.6, "x": 0.45, "y": 0.4, "speed": 0.4, "say": "*there.* the gold one. did you see it?"},
+  {"take": "S1_1223-003239_S1-1", "from": "start+3.5", "len": 1.6, "say": "every toy has one. the *duck* had one."},
+  {"take": "S10_1223-173813_S10-1", "from": "start+3.2", "len": 2.0, "zoom": 1.4, "x": 0.58, "y": 0.42, "speed": 0.5, "plate": "*1/5*", "say": "it's one little block, worth a *fifth* of the whole toy."},
+  {"take": "S8_1223-005914_S8-1", "from": "start+0.7", "len": 1.8, "say": "so i opened a *temple,* to be sure."},
+  {"take": "S8_1223-005914_S8-1", "from": "start+4.4", "len": 1.4, "more": true},
+  {"take": "C1_1223-003239_C1-1", "from": "shown+0.3", "len": 1.0, "push": 0, "say": "would you break your *favorite* to look, or would you rather not *know?*"},
+  {"take": "C1_1223-003239_C1-1", "from": "shown+0.9", "len": 1.5, "zoom": 1.4, "y": 0.47, "push": 0, "hold": 0.4, "more": true}
+ ]
+}

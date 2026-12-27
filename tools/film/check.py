@@ -73,7 +73,8 @@ def line(at, text):
 
 STORIES = ("never-empty", "not-indoors", "start-over", "rare-hamster", "comeback-bear", "wrong-duck",
            "toaster-dog", "gold-dino", "wanted-a-duck", "wooden-deer", "tortoise-volcano", "loud-bulldog",
-           "candy-hydra", "planet-snake", "arcade-ape")
+           "candy-hydra", "planet-snake", "arcade-ape", "nobody-stopped-me", "six-hits", "pocket-black-hole", "button-helped",
+           "sir-quackers", "zombie-toaster", "hiding-inside", "sawing-nothing", "expensive-bang")
 
 
 def session(folder):
