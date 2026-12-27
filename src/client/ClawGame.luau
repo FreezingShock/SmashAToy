@@ -1221,6 +1221,7 @@ local function whole(): Model?
 end
 
 local function open(data: any, machine: Model)
+	Unbuilt.play(machine, "claw")
 	fillPit(math.huge)
 	CombatCam.stop()
 	local origin: CFrame = pit.origin

@@ -7,7 +7,7 @@ return {
 	108996233468669, -- icons_4.png
 	88815478631713, -- icons_5.png (before the size redraw: 78366122036264)
 	74569481632084, -- icons_6.png
-	138414344403834, -- icons_7.png: the claw machine's own art
+	96286368242277, -- icons_7.png: the claw machine's own art
 	87910517091180, -- icons_8.png: the arrow cards
 	102273684246854, -- icons_9.png: the changelog's major updates
 	100614526241136, -- icons_10.png: the Fists

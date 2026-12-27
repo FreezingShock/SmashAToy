@@ -332,7 +332,7 @@ end
 
 local function stepShow(show: Show): boolean
 	local t = (os.clock() - show.start) * show.rate
-	if not show.plot:IsDescendantOf(Workspace) or t > BuildShow.seconds(show.id) then
+	if not show.plot:IsDescendantOf(Workspace) or t > BuildShow.seconds(show.id) or Unbuilt.stands(show.plot, show.id) then
 		return false
 	end
 	if show.own and not show.quiet then

@@ -4,7 +4,7 @@ Playing the claw, the prize reveal, the odds and upgrading at the machine.
 
 **Read:** [design](../reference/design.md#claw), [traits](../reference/traits.md) for rolls. How the machines are built is the [models](models.md) card.
 
-**Check:** `bash tools/test.sh claw claw_held first_hand_over landing claw_machines drop_upgrade cannon_upgrade delivery traits run pool win_facts`. Then [film it](../guides/previews.md#claw).
+**Check:** `bash tools/test.sh claw claw_held claw_safe first_hand_over landing claw_machines drop_upgrade cannon_upgrade delivery traits run pool win_facts`. [Film it](../guides/previews.md#claw).
 
 ## Rules
 

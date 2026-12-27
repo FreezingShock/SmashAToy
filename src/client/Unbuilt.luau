@@ -158,6 +158,14 @@ function Unbuilt.finish(plot: Instance, id: string)
 	end
 end
 
+-- A play starts at a machine: all of it is there from the first frame, also when its show was still on the way.
+function Unbuilt.play(machine: Instance, id: string)
+	local plot = machine.Parent
+	if plot then
+		Unbuilt.finish(plot, id)
+	end
+end
+
 -- held or playing its show: it is coming, but not all there
 function Unbuilt.arriving(plot: Instance, id: string): boolean
 	local room = rooms[plot]
