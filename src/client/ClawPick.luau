@@ -304,7 +304,7 @@ function ClawPick.stick(parent: Instance): (at: Vector2?, pull: Vector2?) -> ()
 				Parent = ring,
 			}
 		)
-		Ui.make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = disc })
+		Ui.make("UICorner", { CornerRadius = UDim.new(0, 999), Parent = disc })
 		Ui.make("UIStroke", { Thickness = 3, Color = C.text, Transparency = 0.25, Parent = disc })
 		return disc
 	end
