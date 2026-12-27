@@ -260,6 +260,9 @@ def tiktok(folder, text):
     write_tiktok(text["tiktok"])
     press("Show more")
     until(lambda: "Disclose post content" in page_text(), 10)
+    tiktok_switch("Disclose post content")
+    until(lambda: "Your brand" in json.loads(js(TIKTOK_SWITCHES)), 10, "the brand choices")
+    tiktok_switch("Your brand")
     state["filled"] = time.time()
 
 
@@ -268,12 +271,21 @@ TIKTOK_SWITCHES = """JSON.stringify(Object.fromEntries([...document.querySelecto
     return [t.split('\\n')[0],String(s.getAttribute('aria-checked')??s.checked)=='true']})))"""
 
 
+def tiktok_switch(name):
+    """Turns one of the form's switches on, and leaves it alone when it is on already."""
+    if json.loads(js(TIKTOK_SWITCHES)).get(name) is False:
+        js(f"""[...document.querySelectorAll('[role=switch],input[type=checkbox]')].find(s=>{{
+            let p=s,t='';for(let i=0;i<5&&t.length<6;i++){{p=p.parentElement;t=p.innerText.trim()}}
+            return t.split('\\n')[0]=={json.dumps(name)}}}).click()""")
+        until(lambda: json.loads(js(TIKTOK_SWITCHES)).get(name) is True, 10, f"{name} to turn on")
+
+
 def tiktok_checks(text):
     page, on = page_text(), json.loads(js(TIKTOK_SWITCHES))
     return {"account": f"\n{HANDLE}\n" in page, "caption": same(js("document.querySelector('[contenteditable=true]').innerText"), text["tiktok"]),
             "real hashtags": json.loads(js("JSON.stringify([...document.querySelectorAll('[contenteditable=true] .mention')].map(e=>e.innerText.trim()))")) == hashtags(text["tiktok"]),
             "everyone can see it": "Who can see this post\nEveryone" in page, "comments on": on.get("Comment") is True,
-            "no promotion label": on.get("Disclose post content") is False, "not limited to adults": on.get("Audience control") is False,
+            "your brand": on.get("Disclose post content") is True and on.get("Your brand") is True and on.get("Branded content") is False, "not limited to adults": on.get("Audience control") is False,
             "no issues found": "Music copyright check\nNo issues found" in page and (
                 "Content check lite\nNo issues found" in page
                 # It can hang for over ten minutes. TikTok reviews every post again afterwards, so waiting longer gains nothing.
