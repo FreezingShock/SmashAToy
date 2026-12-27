@@ -53,7 +53,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 
 ## Gaps
 
-- Not filmed yet: F1, F2, M2, B2, C10, D1 to D4, K1 to K5, N1 to N8, S13, W5, W6. Wide: B1, C7 to C9, E1, S11, S12, T1 to T5, U1, W1, W3, W4.
+- Not filmed yet: F1, F2, M2, C10, D1 to D4, K1 to K5, S13, sets `ads` (tall), `long` (wide). Wide: B1, C7 to C9, E1, S11, S12, T1 to T5, U1, W1, W3, W4.
 - One player is filmed. Several real players in one shot is not built.
 
 ## Files
