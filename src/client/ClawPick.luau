@@ -184,11 +184,8 @@ function ClawPick.marks(parent: Instance, compact: boolean): ({ Mark }, number) 
 					local high = 40 * k
 					local wide = (if mark.place <= 3 then 42 else 8) * k + #Ui.short(mark.worth) * 14 * k + 42 * k
 					one.root.Size = UDim2.fromOffset(wide, high + 10 * k)
-					local plate = StatRow.frame(
-						{ Name = "Plate", Size = UDim2.new(1, 0, 0, high), Parent = one.root },
-						color,
-						if compact then 1 else 2
-					)
+					local plate, rim = Tag.price({ Name = "Plate", Size = UDim2.new(1, 0, 0, high), Parent = one.root })
+					rim(if mark.place == 1 then nil else color)
 					local top =
 						Ui.clear({ Name = "Top", Size = UDim2.new(1, 0, 0, high), ZIndex = 3, Parent = one.root })
 					if mark.place <= 3 then

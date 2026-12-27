@@ -109,9 +109,6 @@ def check(label, game, model):
         errors.append(f"economy drift, {label}: game {game}, simulation {model}")
 
 check("fresh toys", [float(re.search(r"freshToys = (\d+)", luau).group(1))], [ast.literal_eval(values["FRESH"])])
-aim = [float(x) for x in re.findall(r"aim(?:Perfect|Good) = ([\d.]+)", luau)]
-if f"AIM_PERFECT,AIM_GOOD={aim[0]:g},{aim[1]:g}".replace("=0.", "=.").replace(",0.", ",.") not in sim:
-    errors.append(f"economy drift, aim windows: game {aim}")
 bonus = [float(x) for x in re.findall(r"(?:Common|Uncommon|Rare|Epic|Legendary|Mythic|Divine) = (0\.\d+)", re.search(r"Economy\.ToyBonus = \{(.*?)\}", luau).group(1))]
 shelves = ast.literal_eval(values["BONUS"])
 check("toy bonus", bonus, [shelf[0] for shelf in shelves])

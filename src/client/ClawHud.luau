@@ -13,6 +13,7 @@ local Icons = require(script.Parent.Icons)
 local Ring = require(script.Parent.Ring)
 local Settings = require(script.Parent.Settings)
 local StatRow = require(script.Parent.StatRow)
+local Tag = require(script.Parent.Tag)
 local TapHand = require(script.Parent.TapHand)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -223,10 +224,9 @@ function ClawHud.price(price: string?)
 	end
 	if price and not writePrice then
 		grab.label.Text, grab.label.Size = "GRAB", UDim2.fromScale(1, 0.52)
-		-- the price lies in a dark slot, like the coin slot it goes into
-		StatRow.frame({ Name = "Slot", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.36), Parent = grab.body },
-			C.gold, if compact then 1 else 2)
-		writePrice = StatRow.flow(grab.body, { Name = "Price", Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.36), ZIndex = 2 },
+		-- the price on the plate every price has
+		Tag.price({ Name = "Slot", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.76, 0.4), Parent = grab.body })
+		writePrice = StatRow.flow(grab.body, { Name = "Price", Position = UDim2.fromScale(0, 0.48), Size = UDim2.fromScale(1, 0.4), ZIndex = 2 },
 			if compact then 17 else 25, Theme.Fonts.button, Enum.HorizontalAlignment.Center, 0.14)
 	end
 	if price and writePrice then
