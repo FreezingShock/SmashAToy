@@ -5,6 +5,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
 **Check:** `bash tools/test.sh pointers road owner_boards hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages device`. Draw desktop, tablet, phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh pointers road owner_boards hud hud_grow menu_tray popups goals guide_trail badges boosts coins sprint prompts run chat stages device`. Draw it on desktop, tablet, phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -29,7 +30,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 - A phone window with foot buttons returns `notices = kit.notices(compact, x)`.
 - Every prompt and `UpgradeCard` move alike, in `PromptBody.luau` and `PromptAnim.luau`: [why](../reference/prompts.md#motion).
 - Something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).
-- Move a voxel shape as one, or it falls apart (Nate).
+- Move a voxel shape as one (Nate).
 - A goal is reached where its prompt acts.
 - PlayerGui guis need `ResetOnSpawn = false`.
 - Phones may join tiny: rebuild width-sized parts (`tests/hud_grow`).
@@ -49,7 +50,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 |---|---|
 | `src/client/Walk.luau` | Stops and frees the player's feet |
 | `src/client/Windows.luau` | Every window: its builder and its side button. A new window is a row here |
-| `src/client/Dock.luau` | The menu tray on the left |
+| `src/client/Dock.luau` | The menu tray on the left, and the arrow that slides it away |
 | `src/client/Purse.luau` | The coin counter, its landing coins and "+500" tag |
 | `src/client/CounterPlate.luau` | The plate and medallion the two counters share |
 | `src/client/BagMeter.luau` | The bag counter under the coins |
