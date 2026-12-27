@@ -45,8 +45,44 @@ function PartAnim.read(part: BasePart): (Playing?, CFrame?)
 	}, part:GetAttribute("Rest")
 end
 
+-- What a machine's face is up to (client/ClawIdle): the point its eyes follow, in its model's space,
+-- and whether it is celebrating. Without a gaze the eyes wander by themselves.
+export type Mood = { gaze: Vector3?, joy: boolean? }
+
+PartAnim.Face = { look = true, lid = true, joy = true } -- the kinds that take a mood
+
+local GAZE = 7 -- studs to the side at which the pupils reach the edge of the eye
+local BLINK, SHUT = 3.7, 0.14 -- seconds from blink to blink, and how long the lids stay down
+
+local function shut(t: number): boolean
+	local round, into = math.floor(t / BLINK), t % BLINK
+	-- every third time twice in a row
+	return into < SHUT or round % 3 == 0 and into > SHUT * 2 and into < SHUT * 3
+end
+
+-- -1, 0 or 1 across and down, a new one every second or two
+local function wander(t: number): (number, number)
+	local step = math.floor(t / 1.9)
+	return math.round(math.sin(step * 12.9898) * 1.2), math.round(math.sin(step * 78.233) * 0.9)
+end
+
 -- the part's place in its model's space at time t; `rest` is where it was drawn
-function PartAnim.frame(a: Playing, t: number, rest: CFrame): CFrame
+function PartAnim.frame(a: Playing, t: number, rest: CFrame, mood: Mood?): CFrame
+	if a.kind == "look" then
+		if mood and mood.joy then
+			return CFrame.new(0, 0, -1.35) * rest -- into the head: the stars take over
+		end
+		local x, y = wander(t)
+		local gaze = mood and mood.gaze
+		if gaze then
+			x, y = math.clamp((gaze.X - a.at.X) / GAZE, -1, 1), math.clamp((gaze.Y - a.at.Y) / GAZE, -1, 1)
+		end
+		return CFrame.new(x * a.amp, y * a.lift, 0) * rest
+	elseif a.kind == "lid" then
+		return if shut(t) and not (mood and mood.joy) then CFrame.new(0, 0, a.lift) * rest else rest
+	elseif a.kind == "joy" then
+		return if mood and mood.joy then CFrame.new(0, 0.12 * math.sin(t * 14), a.lift) * rest else rest
+	end
 	local wave = math.sin(t * a.speed + a.phase * math.pi * 2)
 	if a.kind == "spin" or a.kind == "roll" then
 		-- speed is degrees per second here, so the drift has its own pace

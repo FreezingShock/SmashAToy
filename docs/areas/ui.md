@@ -9,6 +9,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 ## Rules
 
 - One design system: fonts, colors and one helper each for buttons, pop-ups and numbers. Nothing smooth and round; corners go in steps.
+- Numbers: `Ui.coinText` (held, paid; rounds down), `Ui.priceText` (costs; rounds up). Never format by hand.
 - Every screen works with mouse, touch and gamepad, at desktop and phone size.
 - A window wears its dock button's color: SHOP pink, UPGRADES gold, ODDS cyan, BOOK and SETTINGS violet, ITEMS orange, REWARDS mint.
 - A window opened over the title shuts back to it (`Hud.open`, `Hud.closePanel`); only PLAY leaves the title (Nate).
@@ -16,20 +17,21 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - The loading screen (FreezingNexus, frost) stays until `Hud.setState` sets the player's `TitleReady`: 20 s at most, 45 s while the game itself has not arrived. Only parts, frames and `Enum.Font.Arcade`, never a picture or module. Its bar looks for `Shared` and `FactoryHud` by name.
 - Anything new that a player can point at gets `Tooltip.attach`, with its words in `Tips.luau` ([how](../reference/tooltips.md)). Never build a second hover card.
 - A collection list is `BookPage` (side buttons, one scroll, title bars, cards dark until found); a pressed card opens `BookView` beside it, never a full page (Nate).
-- A line with a name and a number is a `StatRow`, in a card or a window; `StatRow.frame` is its empty frame.
-- Menus never wait on pictures (Nate): use `Icons`, `Art` or `Preload.cover`.
+- A name-and-number line is a `StatRow`; `StatRow.frame` is its empty frame.
+- Menus never wait on pictures (Nate): `Icons`, `Art`, `Preload.cover`.
 
 ## Lessons
 
 - Bars: `Ui.titleBar`, `CardKit.head`; inset ones float (Nate).
 - Square pieces hide stepped corners: `BookParts.panel` redraws over insides, `BookParts.corners` outsiders.
+- Title bars are `Ui.titleBar`, under the frame art; inset ones float (Nate).
+- Square pieces hide stepped corners: redraw with `BookParts.panel` or `.corners`.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
 - Cameras: `Sight.giveBack`, `Lens` (raycasts miss stage looks).
 - Fade only what is on screen: all of SHOP froze the closing frame.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; on a page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
-- Title tests read only the first button of a name, so each needs its own (`Title_gear`).
-- Tests press title buttons by name (`Title_shop`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
-- Never key UI state by Instance in a weak table: Roblox drops unheld frames (the mock cannot show it).
+- Tests press title buttons by name (`Title_shop`), so each needs its own; a badge's number joins the words.
+- No weak tables keyed by Instance: Roblox drops unheld frames (the mock cannot show it).
 - Never `AutomaticSize` a frame whose scale-sized child reaches past it (drawn rims): it grows for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`).
 - A label over a drawn frame needs room: rims reach 3 px past a card, 12 past a cabinet (8 on phones).
 - An `Anim.tile` body is white until you set its transparency.
@@ -56,6 +58,7 @@ From git history: PR titles are read. [Versions](../reference/changelog.md).
 | `src/client/Theme.luau` | Colors and text effects: the only place for them |
 | `src/client/Ui.luau` | Labels, buttons, windows, bars, plates |
 | `src/client/Amount.luau` | A number with its icon: coins, bag space, damage |
+| `src/shared/Numbers.luau` | How big numbers are written |
 | `src/client/Tooltip.luau` | The one tooltip: hover, hold, tap, selection, and where the card goes |
 | `src/client/TooltipCard.luau` | How a tooltip looks and moves |
 | `src/client/StatRow.luau` | The one value row (icon, name, number in a pixel frame): hover cards, UPGRADES, ITEMS |

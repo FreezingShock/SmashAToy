@@ -71,7 +71,7 @@ local function card(layer: Instance, L: any, spec: any): (Frame, GuiObject, Text
 	end
 	-- the longest numbers get smaller letters, so that they stay inside
 	local room = L.card.X - (L.badge - L.lean) - 26 - (if spec.coins then L.coin + 5 else 0)
-	local longest = #(if spec.total then Ui.number(spec.total) else spec.text)
+	local longest = #(if spec.total then Ui.coinText(spec.total) else spec.text)
 	local size = math.min(if spec.share then L.value * 0.88 else L.value, room / longest / VALUE)
 	local value = Ui.text({ Name = "Value", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
 		FontFace = Theme.Fonts.value, TextSize = math.floor(size), TextColor3 = spec.tint or C.cream, Text = spec.text, LayoutOrder = 2, Parent = line })
@@ -249,7 +249,7 @@ function RevealCards.specs(s: any, result: any): { any }
 		table.insert(left, { best = true, icon = "trophy", color = C.gold, text = "RAREST YET",
 			title = if bests.payout then "Biggest payout too" else `Before: {Pool.oneIn(1 / bests.rarest)}` })
 	elseif bests.payout then
-		table.insert(left, { best = true, icon = "trophy", color = C.gold, text = "TOP PAYOUT", title = `Before: {Ui.number(bests.payout)} coins` })
+		table.insert(left, { best = true, icon = "trophy", color = C.gold, text = "TOP PAYOUT", title = `Before: {Ui.coinText(bests.payout)} coins` })
 	end
 
 	local isNew = result.won == 1
@@ -464,7 +464,7 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 		end
 		for _, item in cards do
 			if item.spec.total then
-				item.value.Text = Ui.number(item.spec.total)
+				item.value.Text = Ui.coinText(item.spec.total)
 			end
 			if item.fill then
 				item.fill(item.spec.share)
@@ -540,13 +540,13 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 			Anim.slide(item.frame, Vector2.new(if spec.right then 340 else -340, 0))
 		end
 		if spec.stands then
-			item.value.Text = Ui.number(spec.total)
+			item.value.Text = Ui.coinText(spec.total)
 			Anim.punch(item.value)
 			Particles.screen("coins", item.frame, UDim2.fromScale(0.62, 0.62), { amount = 1 })
 		elseif spec.total then
 			Motion.over(rest / pace, function(t)
 				if live() then
-					item.value.Text = Ui.number(math.floor(spec.total * Motion.out(t)))
+					item.value.Text = Ui.coinText(math.floor(spec.total * Motion.out(t)))
 				end
 			end)
 			if live() then

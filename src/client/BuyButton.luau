@@ -43,7 +43,7 @@ function BuyButton.new(props: any, onClick: () -> ()): Button
 			label.Size = UDim2.new(1, -12, 0, if amount then inner - plateHeight - 1 else inner)
 		end
 		if amount then
-			local words = Ui.number(amount)
+			local words = Ui.priceText(amount)
 			-- eight letters and more ("5,000,000") run past the usual plate, onto green where they can't be read
 			plate.Size = UDim2.new(if #words >= 8 then 0.94 else 0.56, 0, 0, plateHeight)
 			set(words)

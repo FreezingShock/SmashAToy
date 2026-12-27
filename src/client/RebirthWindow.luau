@@ -402,14 +402,14 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 		machineText.Text = `Get the {Economy.ToyTiers[Prestige.Tier].rarity} claw machine`
 		machineText.TextColor3 = if has then C.green else C.text
 		machineTick.Visible = has
-		coinText.Text = `Earn {Ui.number(want)} coins`
+		coinText.Text = `Earn {Ui.priceText(want)} coins`
 		coinText.TextColor3 = if earned >= want then C.green else C.text
 		coinTick.Visible = earned >= want
 		local machine = math.clamp(state.tier, 1, Prestige.Tier)
 		setMachine(machine / Prestige.Tier, if has then "lime" else "cyan")
 		machineCount.Text = `{Economy.ToyTiers[machine].rarity}   {machine} / {Prestige.Tier}`
 		setBar(state.run / want, if earned >= want then "lime" else "cyan")
-		barText.Text = `{Ui.number(state.run)} / {Ui.number(want)}`
+		barText.Text = `{Ui.coinText(state.run)} / {Ui.priceText(want)}`
 		local reward = Prestige.reward(state.rebirths, state.run)
 		starWord.Text = if reward == 1 then "STAR" else "STARS"
 		local function plus(n: number): string

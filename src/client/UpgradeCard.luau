@@ -152,9 +152,9 @@ local function gains(id: string, stop: any, tier: number, stage: number): { Row 
 	local rows: { Row } = { odds(stop, tier, stage) }
 	if stop.tier > tier then
 		if id == "claw" then
-			table.insert(rows, { name = "Toy value", now = Ui.number(ClawPath.worth(tier, stage)), next = Ui.number(ClawPath.worth(stop.tier, stop.stage)), unit = "coins" })
-			table.insert(rows, { name = "Play cost", now = Ui.number(Pool.price(Economy, tier, stage)),
-				next = Ui.number(Pool.price(Economy, stop.tier, stop.stage)), unit = "coins", cost = true })
+			table.insert(rows, { name = "Toy value", now = Ui.coinText(ClawPath.worth(tier, stage)), next = Ui.coinText(ClawPath.worth(stop.tier, stop.stage)), unit = "coins" })
+			table.insert(rows, { name = "Play cost", now = Ui.priceText(Pool.price(Economy, tier, stage)),
+				next = Ui.priceText(Pool.price(Economy, stop.tier, stop.stage)), unit = "coins", cost = true })
 		end
 		return rows
 	end

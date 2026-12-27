@@ -192,6 +192,12 @@ function Arcade.start()
 			if d.Name == "Coins" then
 				for _, label in d:GetDescendants() do
 					if label.ClassName == "TextLabel" then
+						if string.find(label.Text, "%a") then
+							-- from a million the counter cuts short, so it must say what the server holds, and that is the exact count
+							local held = Mock.state.coins
+							assert(label.Text == Arcade.load("Numbers").amount(held), `the counter says {label.Text} for {held}`)
+							return math.floor(held)
+						end
 						return tonumber((label.Text:gsub("[^%d]", ""))) :: number
 					end
 				end

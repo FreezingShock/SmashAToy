@@ -214,12 +214,15 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 			local coin = Icons.new("coins", art, left)
 			coin.AnchorPoint, coin.Position, coin.ZIndex = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, top), 2
 			Anim.breathe(coin)
-			local total = Ui.text({ Name = "Coins", Position = UDim2.fromOffset(0, top + art), Size = UDim2.new(1, 0, 0, if compact then 46 else 72),
-				FontFace = Theme.Fonts.value, TextSize = if compact then 40 else 64, TextWrapped = false, TextColor3 = C.gold, ZIndex = 3, Parent = left })
+			-- inset from the card's rim, and shrunk to fit: the longest number never leaves the card
+			local size3 = if compact then 40 else 64
+			local total = Ui.text({ Name = "Coins", Position = UDim2.fromOffset(6, top + art), Size = UDim2.new(1, -12, 0, if compact then 46 else 72),
+				FontFace = Theme.Fonts.value, TextSize = size3, TextScaled = true, TextWrapped = false, TextColor3 = C.gold, ZIndex = 3, Parent = left })
+			Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.valueSize(size3), MinTextSize = 12, Parent = total })
 			Theme.outline(total)
-			Anim.count(total, 0, Ui.number)
+			Anim.count(total, 0, Ui.coinText)
 			Anim.count(total, now.coins, function(n)
-				return "+" .. Ui.number(n)
+				return "+" .. Ui.coinText(n)
 			end, 1.4)
 			local crew = row(left, { Name = "Workers", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
 				Size = UDim2.new(1, 0, 0, faces) }, 6, Enum.HorizontalAlignment.Center)
@@ -237,7 +240,7 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 				local camera = portrait.CurrentCamera :: Camera
 				camera.CFrame += camera.CFrame.LookVector * -2.6
 				Tooltip.attach(card, function()
-					return { title = worker.name, icon = "friends", text = `Made {Ui.number(share.coins)} coins.` }
+					return { title = worker.name, icon = "friends", text = `Made {Ui.coinText(share.coins)} coins.` }
 				end, { tap = true })
 				table.insert(cards, card)
 			end

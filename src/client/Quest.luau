@@ -27,6 +27,7 @@ local Ticket = require(script.Parent.Ticket)
 local Tips = require(script.Parent.Tips)
 local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
+local Numbers = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Numbers"))
 local C = Theme.Colors
 
 local Quest = {}
@@ -508,7 +509,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			setIcon(unlockIcon, unlock.icon)
 			unlockName.Text = `NEXT UNLOCK: {unlock.name}`
 			setUnlockBar(unlock.progress, if unlock.ready then "lime" else "yellow")
-			setUnlockPrice(if unlock.ready then "READY!" else `{Ui.number(s.coins)} / {Ui.number(unlock.cost)}`, if unlock.ready then "" else "coins")
+			setUnlockPrice(if unlock.ready then "READY!" else `{Ui.coinText(s.coins)} / {Ui.priceText(unlock.cost)}`, if unlock.ready then "" else "coins")
 			unlockButton.label.Text = if not unlock.focus then "SHOW ME" elseif unlock.ready then "BUY IT" else "LOOK"
 			unlockButton.setFace(if unlock.ready then "lime" else "grey")
 		end
@@ -524,7 +525,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			nextWords.TextColor3 = if at.ready then C.green else C.cream
 			priceRow.Visible = at.coins ~= nil
 			if at.coins then
-				setNextPrice(Road.short(at.coins), "coins")
+				setNextPrice(Numbers.short(at.coins, true), "coins")
 			end
 		end
 		-- the "!" is for what can be bought that the strip does not name: the machine's own step it does

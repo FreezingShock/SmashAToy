@@ -89,7 +89,7 @@ local function stats(player: Player, info: PlayerTag.Info): { Stat }
 	local rarity = Rarity.Order[player:GetAttribute("Tier") or 1] or Rarity.Order[1]
 	return {
 		{ icon = "star", name = "Rebirths", value = Ui.number(info.rebirth) },
-		{ icon = "coins", name = "Coins", value = Ui.number(player:GetAttribute("Coins") or 0), color = C.gold },
+		{ icon = "coins", name = "Coins", value = Ui.coinText(player:GetAttribute("Coins") or 0), color = C.gold },
 		{ icon = "toys", name = "Toys found", value = Ui.number(player:GetAttribute("Found") or 0) },
 		{ icon = "machine", name = "Best machine", value = rarity, color = Tag.rarity(rarity).color:Lerp(C.text, 0.35) },
 	}

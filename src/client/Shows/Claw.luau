@@ -14,6 +14,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Client = script.Parent.Parent
 local ClawHeld = require(Client.ClawHeld)
+local ClawIdle = require(Client.ClawIdle)
 local ClawRig = require(Client.ClawRig)
 local Motion = require(Client.Motion)
 local ToyModel = require(Client.ToyModel)
@@ -21,6 +22,7 @@ local ToyModel = require(Client.ToyModel)
 local K = Config.Claw
 local CATCH_UP = 6 -- times as fast, once the player has pressed through it all
 local STAMP, FALL = 1.1, 0.56 -- seconds: the finished toy is whirled round once and shown, and falls down the hole
+local CHEER = 6 -- seconds the machine is happy about a win
 local WHIRL = 0.7
 
 local Show = {}
@@ -67,6 +69,7 @@ local function light(s: any, index: number?)
 		s.toys:model(s.lit):move(s.toys:at(s.lit))
 	end
 	s.lit = index
+	ClawIdle.gaze(s.machine, index and s.toys:at(index).Position)
 	if not index then
 		if s.beam then
 			s.beam:Destroy()
@@ -188,6 +191,7 @@ local function drop(s: any, drift: any, t: number): boolean
 	if t < STAMP then
 		s.once("whirl", t, 0, function()
 			s.sound("reveal_step")
+			ClawIdle.cheer(s.machine, CHEER)
 			s.sparks("beat_good", ClawRig.hub(g).Position - Vector3.new(0, 1.4, 0), { color = colorOf(s, s.toys.want[drift.lit]), scale = 1.2 })
 		end)
 		g.twist = -math.pi * 2 * (1 - Motion.out(math.min(1, t / WHIRL)))
@@ -282,6 +286,7 @@ function Show.mouth(s: any): Vector3
 end
 
 function Show.rest(s: any)
+	ClawIdle.gaze(s.machine, nil)
 	ClawRig.rest(s.g)
 end
 
