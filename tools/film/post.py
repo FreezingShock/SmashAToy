@@ -15,7 +15,7 @@ from pathlib import Path
 
 HANDLE = "freezingnexus"
 CHANNEL = "UCz8cJq5c-yHQQhgh95O1Dwg"
-APPS = ("tiktok", "instagram", "youtube")
+APPS = ("instagram", "youtube", "tiktok")  # TikTok last: its content check can take ten minutes
 CLIPS = Path.home() / "Documents/Roblox Game Development/Smash a Toy!/film/clips"
 
 # Its own data folder: this connection cannot reach the user's everyday Chrome, and Chrome asks nobody to allow it.
@@ -284,6 +284,10 @@ def youtube(folder, text):
     until(lambda: has(f"{BOX} #title-textarea #textbox"), 60, "YouTube's form")
     time.sleep(1)
     attach(f"{BOX} input#file-loader", folder / "cover.jpg")
+    time.sleep(3)
+    if "One-time verification needed" in page_text():
+        press("Cancel")  # over the day's number of covers; only the user can do the verification that lifts it
+        print("youtube goes without its cover: the daily number of covers is used up")
     write(f"{BOX} #title-textarea #textbox", text["youtube"]["title"])
     write(f"{BOX} #description-textarea #textbox", text["youtube"]["description"])
     js(f"document.querySelector('{BOX} [name=VIDEO_MADE_FOR_KIDS_NOT_MFK]').click()")
@@ -313,7 +317,7 @@ def prepare(name, apps=APPS, captions=None, again=False, clips=CLIPS):
     for app in apps:
         try:
             globals()[app](folder, text)
-            checks = until(lambda: (lambda c: c if all(c.values()) else None)(globals()[app + "_checks"](text)), 45, "every check")
+            checks = until(lambda: (lambda c: c if all(c.values()) else None)(globals()[app + "_checks"](text)), 660 if app == "tiktok" else 45, "every check")
             state["ready"][app] = {"name": name, "text": text}
             print(app, "READY", list(checks))
         except Exception as error:
