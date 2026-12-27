@@ -3,11 +3,19 @@
  "title": "Not indoors, dear",
  "style": "story",
  "music": "loose_change",
- "line": "Too much, or not enough? 👇💥",
  "cover": {
   "at": 1.0,
   "text": "*not* indoors, | dear"
  },
+ "captions": {
+  "tiktok": "Wait for the last one 💥 Hammer, saw, anvil, black hole... which are you picking first? Game: Smash a Toy on Roblox #roblox #robloxgames #destruction #satisfying #smashatoy",
+  "instagram": "Five ways to break a toy, and the last one isn't allowed indoors 💥\n\nRank them: hammer, saw, anvil, black hole, or the big one?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #oddlysatisfying #destruction #gamedev",
+  "youtube": {
+   "title": "I'm Not Allowed to Use This Weapon Indoors (Roblox)",
+   "description": "It starts with a hammer and ends with something much bigger. Too much, or not enough?\nPlay Smash a Toy free on Roblox.\n#roblox #destruction #satisfying"
+  }
+ },
+ "outro": null,
  "cuts": [
   {"shot": "S7", "from": "launch+0.3", "len": 2.0, "say": "i'm not allowed to use this one *indoors,* dear."},
   {"shot": "S1", "from": "hit-0.3", "len": 1.8, "say": "everyone starts with a *hammer.* sweet.", "plate": "*hammer*"},
