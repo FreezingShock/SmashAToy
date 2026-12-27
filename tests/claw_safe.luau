@@ -77,6 +77,40 @@ Mock.step(0.5)
 off = missing()
 check(off == 0, "and it stays when the play is left")
 
+-- the machine's eyes turn to stars on a win, also when the show is cut short (a Studio test
+-- with cutscenes skipped does that) ------
+local function stars(): number
+	local star = plot.ClawMachine:FindFirstChild("JoyStar", true)
+	return plot.ClawMachine:GetAttribute("Origin"):PointToObjectSpace(star.Position).Z
+end
+local cut = false
+Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient").OnClientEvent:Connect(function(kind)
+	if cut and kind == "result" then
+		Mock.require(Arcade.client:FindFirstChild("ClawGame")).leave() -- before the show gets another frame, as Roblox does it
+	end
+end)
+for _, now in { false, true } do
+	cut = now
+	session.data.pad, session.data.stash = nil, {}
+	if session.pad then
+		ToyPad.finish(session)
+	end
+	beside()
+	begin()
+	Mock.step(1.5)
+	local hidden, out = stars(), 0
+	claws:press()
+	for _ = 1, 150 do
+		Mock.step(0.1)
+		out = math.max(out, stars() - hidden)
+	end
+	check(claws.last.result ~= nil and not claws:playing(), "the toy is won and the machine is left")
+	check(out > 1, `stars in its eyes, show {if cut then "cut short" else "seen"}`)
+	Mock.step(12)
+	check(math.abs(stars() - hidden) < 0.01, "and they go again")
+end
+cut = false
+
 -- called off before GRAB, a play costs nothing and wins nothing
 session.data.coins = 5000
 local wins = session.data.wins

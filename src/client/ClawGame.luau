@@ -939,7 +939,6 @@ local function stamp(g: any)
 		lens(g, 0.6)
 		RunService.RenderStepped:Wait()
 	end
-	ClawIdle.cheer(g.body, CHEER)
 	g.words = { seat = g.tally } -- the counter becomes the reveal's first card
 	if g.tally then
 		g.tally.seat()
@@ -1470,6 +1469,7 @@ end
 function ClawGame.onResult(data: any)
 	if game_ then
 		game_.result = data
+		ClawIdle.cheer(game_.body, CHEER) -- from the win on, however much of the show is seen
 		if DevFlags.skip("cutscenes") then
 			task.defer(ClawGame.leave) -- a Studio test: the toy is won, so skip the show
 		end
