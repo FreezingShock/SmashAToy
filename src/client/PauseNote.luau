@@ -33,7 +33,7 @@ function PauseNote.start()
 		Size = UDim2.fromOffset(WIDE, TALL), Parent = gui }, Theme.Colors.gold, 4)
 	Pixel.box({ Name = "Face", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), Parent = card }, Theme.Colors.card, 4)
 	local scaler = Ui.make("UIScale", { Parent = card })
-	Ui.text({ Name = "Title", FontFace = Theme.Fonts.button, TextColor3 = Theme.Colors.gold, Text = "LOADING",
+	Ui.text({ Name = "PauseWord", FontFace = Theme.Fonts.button, TextColor3 = Theme.Colors.gold, Text = "LOADING",
 		Position = UDim2.fromOffset(0, 12), Size = UDim2.new(1, 0, 0, 28), TextSize = 24, ZIndex = 2, Parent = card })
 	local blocks = {}
 	for i = 1, 3 do
