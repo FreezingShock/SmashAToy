@@ -1,0 +1,26 @@
+{
+ "id": "wooden-deer",
+ "title": "The wooden deer",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "a deer made | of *wood*"
+ },
+ "captions": {
+  "tiktok": "Shelf or fireplace? I shot him out of a carnival booth and he's made of wood 🦌🪵 Game: Smash a Toy on Roblox #roblox #robloxgames #deer #cannon #smashatoy",
+  "instagram": "Meant to be made of stars. Came out as furniture 🦌\n\nShelf, or fire?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #woodworking #satisfying #gamedev",
+  "youtube": {
+   "title": "I Shot a Magical Deer and It Was Made of Wood (Roblox)",
+   "description": "Nobody was hurt. That's how you win a toy from the cannon. So, shelf or fire?\nPlay Smash a Toy free on Roblox.\n#roblox #deer #cannon"
+  }
+ },
+ "cuts": [
+  {"shot": "C6", "from": "phase=fly-0.9", "len": 1.7, "say": "i shot a magical *deer,* dear."},
+  {"shot": "C6", "from": "phase=land+0.1", "len": 2.2, "say": "with a *cannon.* don't worry, that's how you win one."},
+  {"shot": "C6", "from": "shown-2.0", "len": 1.8, "push": 0, "say": "he's supposed to be full of *stars.*"},
+  {"shot": "C6", "from": "shown-0.4", "len": 2.2, "push": 0, "say": "but about one toy in *sixty-five* comes out made of wood.", "plate": "1 in *65*"},
+  {"shot": "C6", "from": "shown+0.4", "len": 1.8, "push": 0, "zoom": 1.2, "y": 0.5, "say": "so now he's a very fancy *chair.*"},
+  {"shot": "C6", "from": "shown+0.3", "len": 2.0, "push": 0, "zoom": 1.5, "y": 0.4, "hold": 0.5, "say": "do i put him on a *shelf,* or on the *fire?*"}
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "id": "planet-snake",
+ "title": "The snake with a planet",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "*save* the | planet?"
+ },
+ "captions": {
+  "tiktok": "There's a snake wrapped around a tiny planet, and I have a hammer 🐍🌍 Save it or sell it? Game: Smash a Toy on Roblox #roblox #robloxgames #snake #planet #smashatoy",
+  "instagram": "One small world. One very big snake. One terrible decision 🌍\n\nWould you save it, or sell it?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #space #snake #satisfying",
+  "youtube": {
+   "title": "I Won a Whole Planet From a Claw Machine (Roblox)",
+   "description": "It came with a snake. Planets sell for parts, so what would you do?\nPlay Smash a Toy free on Roblox.\n#roblox #space #clawmachine"
+  }
+ },
+ "cuts": [
+  {"take": "C1_1223-003239_C1-1", "from": "shown+0.2", "len": 2.2, "push": 0, "say": "this snake is guarding a whole *planet,* dear."},
+  {"take": "C1_1223-003239_C1-1", "from": "phase=carry+0.8", "len": 2.0, "say": "i picked it up with a *claw.* you're welcome."},
+  {"take": "C1_1223-003239_C1-1", "from": "shown-1.6", "len": 1.3, "push": 0, "say": "it wraps around that little world one and a *half* times."},
+  {"take": "C1_1223-003239_C1-1", "from": "shown+0.6", "len": 1.3, "push": 0, "zoom": 1.5, "y": 0.5, "more": true},
+  {"shot": "S1", "from": "hit-0.5", "len": 1.4, "say": "nothing gets past it. except a *hammer.*"},
+  {"shot": "$2", "from": "sale-0.2", "len": 1.5, "say": "and planets sell for *parts.*"},
+  {"take": "C1_1223-003239_C1-1", "from": "shown+0.4", "len": 2.0, "push": 0, "zoom": 1.25, "y": 0.48, "hold": 0.5, "say": "so do we *save* the planet, or *sell* it?"}
+ ]
+}
