@@ -16,14 +16,16 @@ local C = Theme.Colors
 local ClawStage = {}
 
 local FAR = 10 -- studs from the camera to the dark, about
-local BEHIND = 4.1 -- and from the toy: behind the claw, which stands behind the toy, and before the machine's back wall
-local SIDE, LONG = 5.4, 6 -- the dark comes forward at both sides, over the machine's bright posts: studs from the middle, and how far
+local BEHIND = 4 -- and from the toy to the light on it: behind the claw, which stands behind the toy
+-- the dark itself lies on the machine's back wall and both sides, in the machine's space: turned with the camera, the wall
+-- came through it in a corner
+local BACK, SIDE, LONG = -3.6, 5.6, 6.4
 local WIDE = FAR / 8.4 -- everything on it is drawn this much larger
 local RAYS, REACH = 12, 9 * WIDE
 local SHOW = 0.22 -- seconds it takes to come up
 local FLASH = 5 -- how fast a hit's light fades
 local RING, TICKS, BEAMS, CUBES = 2.75 * WIDE, 16, 9, 10
-local LADDER, STEP = 4.5 * WIDE, 0.74 * WIDE -- how far out the lamps stand, and from one up to the next
+local LADDER, STEP = 4 * WIDE, 0.74 * WIDE -- how far out the lamps stand, and from one up to the next
 
 export type Stage = {
 	step: (at: Vector3) -> (), -- once a frame, with the toy's middle
@@ -43,14 +45,15 @@ local function part(parent: Instance, name: string, size: Vector3, color: Color3
 	return one
 end
 
-function ClawStage.new(color: Color3): Stage
+-- `origin` is the machine's
+function ClawStage.new(color: Color3, origin: CFrame): Stage
 	local folder = Instance.new("Folder")
 	folder.Name = "ClawStage"
 	folder.Parent = Workspace
-	local dark = part(folder, "Dark", Vector3.new(70, 46, 0.1), C.well, Enum.Material.SmoothPlastic)
+	local dark = part(folder, "Dark", Vector3.new(SIDE * 2, 14, 0.06), C.well, Enum.Material.SmoothPlastic)
 	local sides = {}
 	for i = 1, 2 do
-		sides[i] = part(folder, "Dark", Vector3.new(0.1, 46, LONG), C.well, Enum.Material.SmoothPlastic)
+		sides[i] = part(folder, "Dark", Vector3.new(0.06, 14, LONG), C.well, Enum.Material.SmoothPlastic)
 	end
 	local discs = {}
 	for i, wide in { 7.4, 5.2, 3.4 } do
@@ -102,10 +105,10 @@ function ClawStage.new(color: Color3): Stage
 		local camera = Workspace.CurrentCamera.CFrame
 		local seen = camera:PointToObjectSpace(at)
 		local far = BEHIND - seen.Z
-		dark.CFrame = camera * CFrame.new(0, 0, -far)
+		dark.CFrame = origin * CFrame.new(0, 8, BACK)
 		dark.Transparency = 1 - 0.96 * f
 		for i, side in sides do
-			side.CFrame = camera * CFrame.new(seen.X + (if i == 1 then -SIDE else SIDE), 0, -far + LONG / 2)
+			side.CFrame = origin * CFrame.new(if i == 1 then -SIDE else SIDE, 8, BACK + LONG / 2)
 			side.Transparency = dark.Transparency
 		end
 		-- right behind the toy as the camera sees it

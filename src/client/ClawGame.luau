@@ -736,7 +736,7 @@ local function lens(g: any, close: number)
 	g.key.CFrame = g.origin * CFrame.new(LENS.x - 1.6, y + 1.8, LENS.z + 3.4)
 	view(g, Vector3.new(LENS.x * 0.5, y + 0.2, LENS.z + away), Vector3.new(LENS.x, y, LENS.z), fov, 9)
 	if not g.stage and (Workspace.CurrentCamera.CFrame.Position - shown[g.index].toy.cframe.Position).Magnitude < STAGE_AT then
-		g.stage = ClawStage.new(colorOf(shown[g.index].prize, g.tier))
+		g.stage = ClawStage.new(colorOf(shown[g.index].prize, g.tier), g.origin)
 	end
 end
 
