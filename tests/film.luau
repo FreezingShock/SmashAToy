@@ -3,7 +3,8 @@
 -- the editor, and none of it exists without a test save or outside Studio.
 local Arcade = require("./arcade")
 local Mock = require("./mock")
-local Vector3 = require("@lune/roblox").Vector3
+local roblox = require("@lune/roblox")
+local Vector3 = roblox.Vector3
 local check, load = Arcade.check, Arcade.load
 
 local FilmPath, FilmShots = load("FilmPath"), load("FilmShots")
@@ -173,8 +174,23 @@ local sign = Mock.Instance.new("BillboardGui")
 sign.Parent = Mock.workspace
 check(not sign.Enabled, "a number that comes up during the shot stays away")
 sign:Destroy()
+-- the Arcade builds itself meanwhile (client/Unbuilt), and rooms load late
+local rooms = Mock.workspace:FindFirstChild("Factories")
+local function glowing(at: any): any
+	local part = Mock.Instance.new("Part")
+	part.Material, part.Size, part.Position = roblox.Enum.Material.Neon, Vector3.new(4, 1, 1), at
+	part.Parent = rooms
+	return part
+end
+local late = glowing(calmAt + Vector3.new(20, 6, 0))
+check(late.LocalTransparencyModifier == 1, "a part that loads during the shot is hidden too")
+late.LocalTransparencyModifier = 0
+Calm.hold(20)
+check(late.LocalTransparencyModifier == 1, "and stays hidden when the game shows it")
 Calm.off()
 check(not Calm.active() and look() == before, "and is as it was afterwards")
+check(late.LocalTransparencyModifier == 0, "what the game showed meanwhile is there")
+late:Destroy()
 check(not Mock.workspace:FindFirstChild("FilmSky"), "with its sky")
 film({ "H2" }, 60)
 check(said("name=finish") or said("name=hit"), "a calm shot hits from where the player stands")
