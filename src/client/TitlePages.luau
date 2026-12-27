@@ -54,7 +54,7 @@ local WAY = {
 local CONTROLS = {
 	keys = { { "WASD", "Walk" }, { "SHIFT", "Sprint" }, { "CLICK", "Swing" }, { "1-0", "Weapons" }, { "B", "Items" } },
 	pad = { { "STICK", "Walk" }, { "L3", "Sprint" }, { "R2", "Swing" }, { "LB RB", "Weapons" }, { "Y", "Items" } },
-	touch = { { "STICK", "Walk" }, { "BAR", "Sprint" }, { "TAP", "Swing" }, { "SLOTS", "Weapons" }, { "BAG", "Items" } },
+	touch = { { "STICK", "Walk" }, { "BOOT", "Sprint" }, { "TAP", "Swing" }, { "SLOTS", "Weapons" }, { "BAG", "Items" } },
 }
 
 local function holding(): string

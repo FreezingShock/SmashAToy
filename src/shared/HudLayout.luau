@@ -14,7 +14,7 @@
 --   left           the menu tray (SHOP, UPGRADES, ODDS, BOOK, WORKERS, ITEMS, REWARDS, MY ARCADE), halfway down; under
 --                  it, in Studio only, the test save label
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the guide card
---   bottom right   the sprint bar, above Roblox's jump button on touch screens; over it the player list,
+--   bottom right   the sprint bar; on touch screens a round button above Roblox's jump button. Over it the player list,
 --                  which on a phone is one button beside the sprint bar until it is pressed
 --
 -- Roblox's own buttons are at the top left. On touch screens the bottom corners stay empty too:
@@ -56,8 +56,8 @@ export type Layout = {
 	bar: { bottom: number, maxWidth: number, slot: number, gap: number, height: number },
 	test: { left: number, top: number, width: number, height: number },
 	toolName: { bottom: number, height: number },
-	-- the sprint bar's button, from the bottom right corner
-	sprint: { right: number, bottom: number, width: number, height: number },
+	-- the sprint button, from the bottom right corner: a bar with its name on a computer, `round` on touch screens
+	sprint: { right: number, bottom: number, width: number, height: number, round: boolean },
 	-- the player list, from the bottom right corner up; `row` is one player and `most` how many it holds.
 	-- On a phone `chip` is the button that opens it, and `head` is 0: the button says how many are here
 	players: { right: number, bottom: number, width: number, head: number, row: number, gap: number, pad: number, most: number,
@@ -172,25 +172,31 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			else { left = dock.left, top = strip, width = chatWidth, height = dock.top - strip - 8 },
 		tuck = tuck,
 	}
-	-- bottom right; on touch screens above Roblox's jump button, which keeps its real size (it
-	-- reaches 90 pixels up on a phone and 210 on a tablet)
-	local sprint = {
-		right = if touch then pick(16, 40, 14) / factor else corner.right,
-		bottom = if touch then pick(226, 226, 94) / factor else bar.bottom,
-		width = pick(170, 150, if touch then 92 else 118),
-		height = pick(56, 62, 46),
-	}
+	-- bottom right. On touch screens a round button for the thumb, centred above Roblox's jump button,
+	-- which keeps its real size (on a phone it reaches 90 pixels up and its middle is 60 in; on a tablet
+	-- 210 and 110)
+	local across = pick(0, 72, 64) -- real pixels
+	local sprint = if touch
+		then {
+			right = (pick(0, 110, 60) - across / 2) / factor,
+			bottom = pick(216, 216, 98) / factor,
+			width = math.ceil(across / factor),
+			height = math.ceil(across / factor),
+			round = true,
+		}
+		else { right = corner.right, bottom = bar.bottom, width = pick(170, 150, 118), height = pick(56, 62, 46), round = false }
 	local players = {
 		right = sprint.right,
-		bottom = sprint.bottom + sprint.height + pick(10, 10, 6),
+		bottom = sprint.bottom + sprint.height + pick(10, 4, 6),
 		width = pick(250, 250, 214),
 		head = pick(32, 30, 0),
-		row = pick(40, 36, 32),
+		row = pick(40, 35, 32),
 		gap = pick(3, 2, 3),
 		pad = 4,
 		most = 6, -- as many as there are Arcades
 		chip = if compact
-			then { right = sprint.right + sprint.width + 6, bottom = sprint.bottom, width = 48, height = sprint.height }
+			-- level with the sprint button's middle
+			then { right = sprint.right + sprint.width + 6, bottom = sprint.bottom + math.floor(math.max(0, sprint.height - 46) / 2), width = 48, height = 46 }
 			else nil,
 	}
 	-- a narrow window has the guide card reaching under the list

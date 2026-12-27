@@ -95,6 +95,33 @@ check(camera.FieldOfView == 70, "a left-over wide view is put back")
 Sprint.fit(HudLayout.get(1024, 768, true))
 check(page:FindFirstChild("SprintBar") and page:FindFirstChild("SprintBar") ~= button, "rebuilt for a tablet")
 
+-- touch screens: a round button whose ring empties and fills
+local wide = HudLayout.get(844, 390, true)
+check(wide.sprint.round and wide.sprint.width == wide.sprint.height, "a square spot for the round button")
+check(wide.sprint.width * wide.factor >= 60, "a thumb's width and more")
+check(not HudLayout.get(1280, 720, false).sprint.round, "a computer keeps the bar")
+Sprint.fit(wide)
+local round = page:FindFirstChild("SprintBar")
+local function lit(): number
+	local n = 0
+	for _, d in round:GetDescendants() do
+		if d.Name == "Lit" then
+			n += 1
+		end
+	end
+	return n
+end
+check(round:FindFirstChild("Ring", true) and not round:FindFirstChild("Stamina", true), "a ring, and no bar")
+frames(Rules.Refill + 2)
+local full = lit()
+check(full > 40, `a full ring: {full}`)
+round.Activated:Fire()
+frames(Rules.Seconds / 2)
+check(math.abs(lit() - full / 2) < full * 0.1, `half a run, half a ring: {lit()} of {full}`)
+frames(Rules.Seconds)
+frames(Rules.Refill + 2)
+check(lit() == full, "and full again")
+
 -- the feet
 local Fx = Mock.require(client:FindFirstChild("Fx"))
 local Steps = Mock.require(client:FindFirstChild("Steps"))
