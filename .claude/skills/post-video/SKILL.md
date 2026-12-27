@@ -53,7 +53,7 @@ What decides reach is how many choose to watch and how long they stay ([YouTube]
 ## Lessons
 
 - `browser_exec` goes back to the everyday Chrome on every call. Every step of `post.py` attaches again; do the same (`attached()`) before your own `js` or a screenshot.
-- YouTube takes only a few custom covers a day (the fifth or so was refused on December 26). The script then posts without one. About ten uploads a day is the limit too. The user can lift both with YouTube's one-time verification. `go()` posted a whole video to all three on December 26 in 104 seconds, with no hand on it. It is longer than one `browser_exec` reply: call again with empty code until it says it ended.
+- YouTube takes only a few custom covers a day (the fifth or so was refused on December 26). The script then posts without one. About ten uploads a day is the limit too. The user can lift both with YouTube's one-time verification. `go()` posted a whole video to all three on December 26 in 104 seconds, with no hand on it. It is longer than one `browser_exec` reply: call again with empty code until it says it ended. What a form shows is not what gets posted: a caption put in as one piece reached TikTok without real hashtags and Instagram not at all. Read the `CAPTION` line after each post; it comes from the live page.
 
 ## Improve this skill
 
