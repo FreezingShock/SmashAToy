@@ -121,6 +121,31 @@ for _, at in { 0, 0.3, 0.8, 1.6 } do
 		continues += if d.Name == "Continue" then 1 else 0
 	end
 	check(shown == 6 and continues == 1, `every card and one TO CONTINUE after a press at {at} s ({shown}, {continues})`)
+	if at == 0 then -- the panel follows the controls in use
+		local input = Mock.game:GetService("UserInputService")
+		local key = s.layer:FindFirstChild("Continue", true):FindFirstChild("Key", true)
+		for kind, says in { Gamepad1 = "A", Touch = "TAP", MouseMovement = "SPACE" } do
+			input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType[kind])
+			check(key.Text == says, `{kind}: press {says} ({key.Text})`)
+		end
+	end
+	s.layer:Destroy()
+end
+
+-- a toy the claw still holds: only what it is worth, its core and the collection beside it, and nothing to press
+do
+	local s: any = { tier = 5, color = gold, pace = 1, done = false }
+	Mock.task.spawn(Cards.show, s, result({ won = 1, chance = 1 / 2e6, bests = { rarest = 60 } }), function()
+		return true
+	end, true)
+	Mock.step(6)
+	local cards = 0
+	for _, d in s.layer:GetDescendants() do
+		check(d.Name ~= "Continue", "no TO CONTINUE in the claw's hand")
+		cards += if (d.Name == "Card" or d.Name == "Best") and d.Visible then 1 else 0
+	end
+	check(cards == 3, `three cards ({cards})`)
+	check(s.done, "and then it goes on")
 	s.layer:Destroy()
 end
 

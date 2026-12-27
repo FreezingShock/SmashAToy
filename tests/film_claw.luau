@@ -83,7 +83,7 @@ Mock.task.spawn(function()
 		local page, phase = ClawHud.page(), Claw.phase()
 		if page and said("name=start") and not said("name=end") then
 			dark = dark or (phase == "drift" and not page.Visible)
-			lit = lit or (phase == "done" and page.Visible)
+			lit = lit or (phase == "reveal" and page.Visible)
 		end
 	end
 end)

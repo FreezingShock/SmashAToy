@@ -17,6 +17,7 @@ Delivery.Views = {
 }
 Delivery.LineFov = 64
 Delivery.Repeat = 2.2 -- how much faster the trip up the chute plays for a toy won before
+Delivery.Quick = 1.7 -- and how much faster the claw sets one down on the empty pad
 
 -- The view for a toy `tall` studs high in a claw of size `claw` (LineClaw's scale). On the pad, one that
 -- the usual view would cut off is seen from further back, with room for the open claw and its top.
@@ -47,7 +48,7 @@ end
 -- seconds the room is watched, from the moment the toy is let go
 function Delivery.watch(place: string, full: boolean): number
 	if place == "pad" then
-		return if full then QueueLine.Lowered else QueueLine.Arrival - K.Carry
+		return if full then QueueLine.Lowered else (K.Lower + K.LetGo) / Delivery.Quick -- the claw goes off by itself
 	end
 	return Chute.Watch / (if full then 1 else Delivery.Repeat)
 end

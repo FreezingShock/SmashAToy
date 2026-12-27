@@ -68,7 +68,6 @@ for _, model in Mock.workspace.Factories:GetChildren() do
 end
 local claw = ClawPlayer.new(player, plot)
 local Game = Mock.require(client:FindFirstChild("ClawGame"))
-local Reveal = Mock.require(client:FindFirstChild("Reveal"))
 local point = claw:find("ClawMachine"):FindFirstChild("PromptPoint", true)
 root.CFrame = roblox.CFrame.new(point.Position + roblox.Vector3.new(0, 2, 0))
 claw.toServer:FireServer("play", tier)
@@ -78,7 +77,7 @@ local began, pressed = Mock.now, 0
 while Mock.now - began < 60 do
 	Mock.step(1 / 60)
 	local phase = Game.phase()
-	if phase == "done" and Reveal.finished() then
+	if phase == "reveal" and Game.revealed() then
 		phase = "read"
 	end
 	if phase ~= last then

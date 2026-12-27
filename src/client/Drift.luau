@@ -366,11 +366,12 @@ local function hit(i: number)
 	else
 		screen(if look.rare then "tierup" elseif look.shout then "good" else "tap", at, { color = color, scale = 1.2 })
 	end
-	if look.rare then
+	local shout = look.shout or if look.rare and live.quiet then string.format(look.rare, nameOf(card)) else nil
+	if look.rare and not live.quiet then -- the toy in the claw's hand is not written over
 		ClawHud.pop(string.format(look.rare, nameOf(card)), color:Lerp(C.text, 0.25), math.max(0.9, Rules.show(K, card)))
-	elseif look.shout then
+	elseif shout then
 		floater(
-			look.shout,
+			shout,
 			color,
 			if live.shoutAt
 				then live.shoutAt

@@ -40,7 +40,7 @@ type Glide = { offset: CFrame, claw: Claw, tall: number, spot: number, from: num
 -- where each part really stands and its size (the server's), and where this screen last put it
 type Home = { rel: CFrame, size: Vector3, shown: CFrame, shownSize: Vector3 }
 -- `mode`: "held" hidden until whoever shows the win lets go, "lowered" by a claw of its own, else dropped
-type Flight = { parts: { [BasePart]: Home }, dropped: boolean, landed: boolean, start: number, mode: string?, claw: Claw?, tall: number,
+type Flight = { parts: { [BasePart]: Home }, dropped: boolean, landed: boolean, start: number, mode: string?, claw: Claw?, tall: number, speed: number?,
 	room: string? } -- whose machine another player's "held" toy waits for
 type Arm = { claw: Claw, beams: { Part }, start: number, tall: number, still: boolean, frame: CFrame? }
 
@@ -59,7 +59,7 @@ local pace = 1 -- how fast the trip being let go is played
 
 -- While on, a toy that just joined this player's line stays unseen in its chute: whoever shows it being
 -- won lets go. For one won straight onto the empty pad, `how` "carried": a claw lowers it at full size.
--- `speed` plays the trip up the chute faster, for a win of a toy seen before.
+-- `speed` plays that, or the trip up the chute, faster.
 function BeltQueue.hold(on: boolean, how: string?, speed: number?)
 	holding, gripped = on, not on and how == "carried"
 	pace = speed or 1
@@ -70,6 +70,7 @@ function BeltQueue.hold(on: boolean, how: string?, speed: number?)
 	for _, state in flights do
 		if state.mode == "held" and not state.room and not on then
 			state.mode = if gripped then "lowered" else nil
+			state.speed = pace
 			state.start = if gripped then now else now - K.Carry
 			gripped = false
 		end
@@ -373,7 +374,7 @@ local function arrive(plot: Instance, model: Instance, now: number)
 		return
 	end
 	local state = flights[model]
-	local t = now - (if state then state.start else start)
+	local t = (now - (if state then state.start else start)) * (if state and state.mode == "lowered" then state.speed or 1 else 1)
 	if not state then
 		if t >= QueueLine.Arrival then
 			model:SetAttribute("Arrive", nil)

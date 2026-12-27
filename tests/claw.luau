@@ -378,30 +378,26 @@ local arcade = { lighting.Brightness, lighting.Ambient, lighting:FindFirstChild(
 check(coins() == 3 and claw.last.aim.fee == 0, "a broke player plays for free")
 spot = claw.pit.toys[4]
 claw:steer(spot.x, spot.z)
-Mock.step(Economy.Qte.aimTime + 7)
-check(claw.last.grab and claw.last.grab.index == 4, "the clock running out drops the claw")
--- nobody presses anything: the whole show plays, waits, then closes by itself
-Mock.step(9)
-check(lighting.Brightness == 0 and lighting:FindFirstChild("ArcadeBloom").Enabled == false and lighting:FindFirstChild("SceneBloomEffect"), "the reveal is lit by its own lamps alone")
-check(claw.last.result and claw:playing(), "the reveal waits to be read")
-check(string.find(claw:texts(), "SPACE", 1, true) and string.find(claw:texts(), "TO CONTINUE", 1, true), "and says how to go on")
+Mock.step(Economy.Qte.aimTime)
+-- nobody presses anything: the whole show plays, and goes on to the pad by itself
 do
-	-- the panel follows the controls in use
-	local input = Mock.game:GetService("UserInputService")
-	input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType.Gamepad1)
-	local panel = player:FindFirstChild("PlayerGui"):FindFirstChild("Continue", true)
-	local key = panel:FindFirstChild("Key", true)
-	check(key.Text == "A", "a gamepad is told to press A")
-	input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType.Touch)
-	check(key.Text == "TAP", "a finger to tap")
-	input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType.MouseMovement)
-	check(key.Text == "SPACE", "and a keyboard its space bar")
+	local Game, waited = claw:game(), 0
+	while claw:playing() and not Game.revealed() and waited < 16 do
+		Mock.step(0.05)
+		waited += 0.05
+	end
+	check(Game.revealed() and claw.last.result, "the toy is revealed in the claw's hand")
+	check(claw.last.grab and claw.last.grab.index == 4, "the clock running out drops the claw")
+	for _, words in { "Smash Value", "Core Value", "1 in" } do
+		check(string.find(claw:texts(), words, 1, true), `with {words}`)
+	end
+	check(not string.find(claw:texts(), "TO CONTINUE", 1, true), "and nothing waits for a press")
 end
-Mock.step(Config.Claw.AutoClose + 4)
-check(not claw:playing() and humanoid.WalkSpeed == 16, "and closes by itself")
+Mock.step(5)
+check(not claw:playing() and humanoid.WalkSpeed == 16, "and it closes by itself")
 check(lighting.Brightness == arcade[1] and lighting.Ambient == arcade[2]
 	and lighting:FindFirstChild("ArcadeBloom").Enabled == true and not lighting:FindFirstChild("SceneBloomEffect"),
-	"and gives the arcade its lighting back")
+	"with the arcade's lighting as it was")
 check(claw.last.state.toy, "the toy is on the pad")
 local stored = claw:play(1)
 check(stored.stored and #claw.last.state.stash == 1 and claw.last.state.stash[1].id == stored.id,
@@ -430,9 +426,8 @@ claw:steer(spot.x, spot.z)
 check(string.find(claw:texts(), "Huge Golden", 1, true), "the panel names it before the claw drops")
 claw:drop()
 check(not label.Enabled, "the labels get out of the claw's way")
-claw:lift()
+claw:shown()
 check(claw.last.result.grade == "Mint", "the middle of a toy is Mint")
-Mock.step(12)
 check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "GOLDEN", 1, true) and string.find(claw:texts(), "1 IN 400", 1, true), "the reveal names it with its odds")
 -- the spot may hold a rarer toy than the machine's own (the mixed pool)
 local worth = Economy.ToyTiers[claw.last.result.tier].value * Economy.Worth * 1.25 * Traits.value("golden", "huge")

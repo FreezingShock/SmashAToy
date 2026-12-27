@@ -169,7 +169,7 @@ Config.Claw = {
 	-- the light that runs over the toys after GRAB and stops on the one that is won, in seconds
 	Chase = {
 		Scatter = 0.3, -- the toys next to the pick light up one after another
-		Time = 1.6, -- from the light's first hop to where it stops
+		Time = 1.4, -- from the light's first hop to where it stops
 		Hops = 13, -- each to a toy next to the last (Claw.wander)
 		Slow = 1.9, -- over 1 it slows down towards the end
 		Hold = 0.25, -- it stands there
@@ -177,7 +177,7 @@ Config.Claw = {
 		Lift = 0.5, -- the toy comes up to the camera
 		Rush = 0.9, -- the claw's dice all hit within this
 		Fly = 0.42, -- a die's flight into the toy
-		Stamp = 1, -- the finished toy stays this long before the claw takes it to the hole by itself
+		Stamp = 0.75, -- the revealed toy stays this long before the claw takes it to the hole by itself; a rare one twice that
 		Carry = 0.36, -- over to the hole
 		Fall = 0.5, -- the claw opens and the toy drops down it
 		Hurry = 0.35, -- after a press everything takes this share of its time: nothing is left out

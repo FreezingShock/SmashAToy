@@ -40,15 +40,23 @@ function ToyModel.new(parent: Instance, id: string, scale: number, cframe: CFram
 	local self = setmetatable({
 		id = id,
 		cframe = cframe,
-		height = toy.grid[2] * scale,
+		scale = scale, -- as it was built; `stretch` leaves these three
+		tall = toy.grid[2] * scale,
+		wide = math.max(toy.grid[1], toy.grid[3]) * scale,
+		height = toy.grid[2] * scale, -- as it stands now
 		model = Instance.new("Model"),
 		body = Instance.new("Model"), -- the voxels only, for glows
 		aura = nil :: BasePart?,
+		mute = false, -- its floating name is put away
 		plain = nil :: { size: UDim2, offset: Vector3 }?, -- the label as it is when nobody aims at it
 		parts = {} :: { BasePart },
 		offsets = {} :: { CFrame },
 		looks = {} :: { { color: Color3, material: Enum.Material } },
 		frames = {} :: { CFrame },
+		-- of the parts as they were built, for `stretch` and the claw's grip; the first `solid` are its voxels
+		solid = 0,
+		sizes = {} :: { Vector3 },
+		plain = {} :: { Vector3 },
 	}, ToyModel)
 	self.model.Name = id
 	self.body.Name = "Body"
@@ -77,6 +85,7 @@ function ToyModel.new(parent: Instance, id: string, scale: number, cframe: CFram
 		self.parts[i], self.offsets[i] = part, offset
 		self.looks[i] = { color = style.color, material = style.material }
 	end
+	self.solid = #self.parts
 	self.body.Parent = self.model
 	if aura and (info or Traits.size(size)) then
 		local holder = Aura.new(self.model, self.body, trait, size, aura == "label", wide)
@@ -86,6 +95,9 @@ function ToyModel.new(parent: Instance, id: string, scale: number, cframe: CFram
 		table.insert(self.parts, holder)
 		table.insert(self.offsets, offset)
 		self.aura = holder
+	end
+	for i, part in self.parts do
+		self.sizes[i], self.plain[i] = part.Size, self.offsets[i].Position
 	end
 	self.model.Parent = parent
 	return self
@@ -110,6 +122,27 @@ function ToyModel.move(self, cframe: CFrame)
 	Workspace:BulkMoveTo(self.parts, self.frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
+-- `by` times the size it was built in, standing where it stands. The next `move` shows it.
+function ToyModel.stretch(self, by: number)
+	if math.abs(self.height - self.tall * by) < 1e-4 then
+		return
+	end
+	self.height = self.tall * by
+	for i, size in self.sizes do
+		self.parts[i].Size = size * by
+		self.offsets[i] = CFrame.new(self.plain[i] * by) * self.offsets[i].Rotation
+	end
+end
+
+-- Only what is under `share` of its height shows, or with `above` only what is over it: two of these make one toy turn
+-- into another. nil shows all of it.
+function ToyModel.cut(self, share: number?, above: boolean?)
+	for i = 1, self.solid do
+		local under = share == nil or self.plain[i].Y <= self.tall * share
+		self.parts[i].LocalTransparencyModifier = if share == nil or under ~= (above == true) then 0 else 1
+	end
+end
+
 -- one flat color for the whole toy, or its own colors again
 function ToyModel.paint(self, color: Color3?)
 	for i, look in self.looks do
@@ -119,7 +152,7 @@ function ToyModel.paint(self, color: Color3?)
 	end
 	-- a dark toy keeps its trait secret
 	for _, effect in if self.aura then self.aura:GetChildren() else {} do
-		(effect :: any).Enabled = color == nil
+		(effect :: any).Enabled = color == nil and not (self.mute and effect.Name == "Label")
 	end
 end
 
@@ -149,10 +182,21 @@ function ToyModel.base(self, color: Color3, wide: number)
 	plate.Parent = self.model
 	table.insert(self.parts, plate)
 	table.insert(self.offsets, offset)
+	table.insert(self.sizes, plate.Size)
+	table.insert(self.plain, offset.Position)
+end
+
+-- leaves that plate where it is: the toy goes up without it
+function ToyModel.unbase(self)
+	local last = #self.parts
+	if last > 0 and self.parts[last].Name == "Base" then
+		self.parts[last], self.offsets[last], self.frames[last], self.sizes[last], self.plain[last] = nil, nil, nil, nil, nil
+	end
 end
 
 -- the trait's floating name, out of the way while the claw is busy
 function ToyModel.label(self, on: boolean)
+	self.mute = not on
 	local gui = self.aura and self.aura:FindFirstChild("Label")
 	if gui then
 		(gui :: BillboardGui).Enabled = on
@@ -179,10 +223,10 @@ end
 function ToyModel.focus(self, on: boolean)
 	local gui = self.aura and self.aura:FindFirstChild("Label") :: BillboardGui?
 	if gui then
-		self.plain = self.plain or { size = gui.Size, offset = gui.StudsOffset }
+		self.said = self.said or { size = gui.Size, offset = gui.StudsOffset }
 		local grow = if on then 1.3 else 1
-		gui.Size = UDim2.fromScale(self.plain.size.X.Scale * grow, self.plain.size.Y.Scale * grow)
-		gui.StudsOffset = Vector3.new(0, self.plain.offset.Y * grow, if on then 1 else 0)
+		gui.Size = UDim2.fromScale(self.said.size.X.Scale * grow, self.said.size.Y.Scale * grow)
+		gui.StudsOffset = Vector3.new(0, self.said.offset.Y * grow, if on then 1 else 0)
 	end
 end
 

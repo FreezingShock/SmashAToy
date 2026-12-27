@@ -1,5 +1,5 @@
 -- The claw machine as the player sees it: toys in the pit, picking one, the trip to it, the cards, the
--- lift, the fall down the shaft, then the reveal. It reacts at once by applying the shared rules
+-- lift, the reveal in its hand, then the fall down the hole. It reacts at once by applying the shared rules
 -- (Shared/Claw) to the same numbers it sends; the server's answer is what counts.
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
@@ -17,13 +17,14 @@ local DevFlags = require(Shared:WaitForChild("DevFlags"))
 local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Drift"))
-local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 
+local ClawHeld = require(script.Parent.ClawHeld)
 local ClawHud = require(script.Parent.ClawHud)
 local ClawPick = require(script.Parent.ClawPick)
+local ClawReveal = require(script.Parent.ClawReveal)
 local ClawTally = require(script.Parent.ClawTally)
 local ClawRig = require(script.Parent.ClawRig)
 local ClawStage = require(script.Parent.ClawStage)
@@ -42,7 +43,6 @@ local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local Peek = require(script.Parent.Peek)
 local PlayStage = require(script.Parent.PlayStage)
-local Reveal = require(script.Parent.Reveal)
 local Sight = require(script.Parent.Sight)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -248,7 +248,7 @@ local function shapes(): { Claw.Shape }
 	return out
 end
 
-local LANDED, LANDED_FIRST = 0.3, 1.2 -- seconds the camera stays on a toy that has landed on the pad
+local LANDED, LANDED_FIRST = 0.3, 0.6 -- seconds the camera stays on a toy that has landed on the pad
 local FAR_ZOOM, NEAR_ZOOM = 22, 16 -- studs: past the first, a first play's end is brought in to the second
 local SHADE = 0.6 -- how dark the other toys go in a new player's first play
 
@@ -463,7 +463,6 @@ local function startAiming(g: any)
 	viewPit(g)
 end
 
-local startReveal: (any) -> ()
 local play: (any) -> ()
 
 -- the machine as it stands when nobody plays
@@ -496,7 +495,7 @@ local function endAtPad(g: any, root: BasePart, pad: Vector3)
 	end
 end
 
--- the reveal has been read: the claw takes the toy to its place, then the game is over
+-- the claw has let go of it: the machine takes the toy to its place, then the game is over
 local function deliver(g: any)
 	if game_ ~= g then
 		return
@@ -529,34 +528,6 @@ local function deliver(g: any)
 			end
 		end)
 	end)
-end
-
-startReveal = function(g: any)
-	phase(g, "reveal")
-	ClawHud.tip("")
-	Motion.over(0.18, function(t)
-		ClawHud.cover(g.color, t)
-	end)
-	shown[g.index].toy.model.Parent = nil
-	Reveal.fall(g.color, g.theme, g.tier, shown[g.index].prize)
-	-- the server's word on the win normally arrives during the lift
-	local waited = os.clock()
-	while not g.result and os.clock() - waited < 6 do
-		RunService.RenderStepped:Wait()
-	end
-	if not g.result then
-		task.defer(ClawGame.leave)
-		return
-	end
-	Reveal.hush()
-	phase(g, "done") -- before the show: a press during the count finishes it, and never starts a second one
-	Reveal.show(g.result, false)
-	if g.first and game_ == g then
-		g.asked = os.clock() -- the card is all in: now a press puts the toy on the pad
-		ClawHud.nudge()
-	end
-	Motion.over(K.AutoClose, function() end)
-	task.defer(deliver, g)
 end
 
 -- the play ------------------------------------------------------------------------------------------
@@ -710,6 +681,14 @@ local function chase(g: any)
 	end)
 end
 
+-- the claw's hand is on the toy: from here on it is ClawHeld's
+local function takes(g: any): any
+	local slot = shown[g.index]
+	slot.toy:label(false)
+	slot.toy:unbase()
+	return ClawHeld.new(g, slot.toy, { id = slot.prize.id, trait = slot.prize.trait, size = slot.prize.size }, hubFrame(g))
+end
+
 local function slam(g: any)
 	local prize = shown[g.index].prize
 	local from, height = g.lower, g.shapes[g.index].height
@@ -724,6 +703,7 @@ local function slam(g: any)
 	Fx.play("claw_grab")
 	rock(g, prize.x, prize.z, 0.4, g.index)
 	Particles.play("grab", shown[g.index].toy.cframe.Position, { color = colorOf(prize, g.tier), tier = g.tier })
+	g.hand = takes(g)
 	local open = g.prong
 	Motion.over(haste(g, K.Chase.Slam * 0.38), function(t)
 		g.prong = Motion.lerp(open, SHUT, Motion.back(t))
@@ -734,34 +714,45 @@ local STAGE_AT = 7.2 -- studs: once the toy is this near the camera, everything 
 
 -- where the camera looks at the held toy, in the machine's space
 local function lens(g: any, close: number)
-	local tall = g.shapes[g.index].height
-	local y = K.Hub - K.CarryLower - K.PalmBelow - tall * 0.5
-	-- the toy stands over the middle of the screen: the price and the dice are under it
+	local tall = g.hand.toy.height
+	local y = K.Hub - K.CarryLower + g.hand.offset.Y + tall * 0.5
+	local away = 5.9 - close
+	-- A big toy gets a wider picture and a tiny one a closer one, though never so much that they look alike. All of it stands in
+	-- the upper half of the screen (a phone's words start higher): the price, the dice and its name are under it.
+	local _, compact = ClawHud.page()
+	local share, centre = if compact then 0.36 else 0.4, if compact then 0.265 else 0.295
+	local fov = math.max(math.clamp(46 + 7 * (math.max(tall, g.hand.toy.wide * g.hand.size) - 1.85), 40, 56),
+		2 * math.deg(math.atan(tall / (2 * share * away))))
+	local below = (0.5 - centre) * 2 * math.tan(math.rad(fov / 2)) * away
 	if not g.key then -- a soft light from beside the camera, or the toy hangs in the dark
-		g.key = lamp("Ball", 0.05, 0.05, 1)
+		g.key = lamp("Lamp", 0.05, 0.05, 1)
 		Ui.make(
 			"PointLight",
-			{ Brightness = 3, Range = 9, Color = Color3.fromRGB(255, 244, 226), Shadows = false, Parent = g.key }
+			{ Brightness = 3, Range = 10, Color = Color3.fromRGB(255, 244, 226), Shadows = false, Parent = g.key }
 		)
 	end
 	g.key.CFrame = g.origin * CFrame.new(LENS.x - 1.6, y + 1.8, LENS.z + 3.4)
-	view(g, Vector3.new(LENS.x * 0.5, y + 0.35, LENS.z + 5.9 - close), Vector3.new(LENS.x, y - 0.8, LENS.z), 46, 9)
+	view(g, Vector3.new(LENS.x * 0.5, y + 0.2, LENS.z + away), Vector3.new(LENS.x, y - below, LENS.z), fov, 9)
 	if not g.stage and (Workspace.CurrentCamera.CFrame.Position - shown[g.index].toy.cframe.Position).Magnitude < STAGE_AT then
 		g.stage = ClawStage.new(colorOf(shown[g.index].prize, g.tier))
 	end
 end
 
 local function hoist(g: any)
-	local slot = shown[g.index]
-	g.held = { toy = slot.toy, offset = hubFrame(g):ToObjectSpace(slot.toy.cframe) }
-	slot.toy:label(false)
+	g.held = g.hand
 	dark(g)
+	for i, slot in shown do -- the ones left behind are out of the light
+		if i ~= g.index then
+			slot.toy:shade(0.78)
+		end
+	end
 	local lower, x, z = g.lower, g.x, g.z
 	Fx.play("claw_lift", 1.3)
 	Motion.over(haste(g, K.Chase.Lift), function(t)
 		local f = Motion.out(t)
 		g.lower = Motion.lerp(lower, K.CarryLower, f)
 		g.x, g.z = Motion.lerp(x, LENS.x, f), Motion.lerp(z, LENS.z, f)
+		g.hand:settle(f)
 		lens(g, 0)
 	end)
 end
@@ -773,14 +764,14 @@ end
 
 -- where the dice hit: the front of the toy, as the player sees it
 local function front(g: any): Vector3
-	local at = middle(g)
+	local at = middle(g) - Vector3.new(0, g.hand.toy.height * 0.22, 0) -- under its face
 	return at + (Workspace.CurrentCamera.CFrame.Position - at).Unit * 0.8
 end
 
 -- what the toy pays once the first `count` dice have hit it
 local function tallied(g: any, count: number): number
 	local cards = table.move(g.dealing.cards, 1, count, 1, {})
-	local prize = shown[g.index].prize
+	local prize = g.toys[g.index] -- as it stood in the pit: the one in the claw has changed by now
 	local value = worth(g, prize) * (g.dealing.grade or 1)
 	local into = Rules.become(cards, prize, prize.rarity or g.tier, function()
 		return prize.id
@@ -802,26 +793,24 @@ local function tallied(g: any, count: number): number
 	)
 end
 
--- the toy in the claw turns into what was won
-local function turn(g: any)
-	local result, slot = g.result, shown[g.index]
-	local prize = slot.prize
-	if result.id == prize.id and result.trait == prize.trait and result.size == prize.size then
+-- the toy in the claw turns into `look`, where everyone can see it, and gets the label for it under its price
+local function turn(g: any, look: ClawHeld.Look)
+	local trait, tier = Traits.get(look.trait), look.rarity or g.tier
+	local color = if trait and look.trait ~= g.hand.look.trait
+		then rgb(trait.color)
+		else rgb(Rarity.Info[Economy.toy(tier).rarity].trim)
+	if not g.hand:turn(look, folder :: Folder, color) then
 		return
 	end
-	local new = table.clone(prize)
-	new.id, new.trait, new.size, new.rarity = result.id, result.trait, result.size, result.tier
-	local at = slot.toy.cframe
-	slot.toy:destroy()
-	g.shapes[g.index] = shape(new)
-	shown[g.index] = {
-		prize = new,
-		toy = ToyModel.new(folder :: Folder, new.id, shape(new).scale, at, new.trait, new.size, "glow", nil, true),
-	}
-	g.held.toy = shown[g.index].toy
+	local prize = table.clone(shown[g.index].prize)
+	prize.id, prize.trait, prize.size, prize.rarity = look.id, look.trait, look.size, tier
+	shown[g.index] = { prize = prize, toy = g.hand.toy }
 	g.shake = 0.5
 	Fx.play("circle_in")
 	Fx.play("up_built")
+	if g.tally then
+		g.tally.wear(look)
+	end
 end
 
 -- the dice: they fall in along the bottom and fly into the toy one after another, which gains with each
@@ -832,6 +821,7 @@ local function dice(g: any)
 	end
 	phase(g, "drift")
 	g.tally = ClawTally.new(page, compact, tallied(g, 0))
+	g.tally.wear(g.hand.look)
 	Drift.open({
 		quiet = true,
 		dice = g.dice,
@@ -852,8 +842,10 @@ local function dice(g: any)
 			Fx.play(if card.id == "gold" then "arrow_gold" else "brace_perfect", 1 + 0.08 * count)
 			-- behind the toy, so that what flies out comes from round it and the toy stays in sight (Nate)
 			Particles.play("dice_hit", middle(g) + Workspace.CurrentCamera.CFrame.LookVector * 1.2, { color = color, scale = if big then 1.4 else 1 })
+			local worthNow = tallied(g, count)
+			turn(g, ClawHeld.after(g.dealing.cards, count, g.toys, g.index, g.dealing.into, g.tier))
 			if g.tally then
-				g.tally.set(tallied(g, count), color)
+				g.tally.set(worthNow, color)
 			end
 		end,
 		onSkip = function() end,
@@ -877,11 +869,12 @@ end
 local function letGo(g: any)
 	phase(g, "drop")
 	dark(g)
-	if g.tally then
-		g.tally.leave()
-		g.tally = nil
+	if g.words then
+		ClawReveal.close(g.words)
 	end
-	local x, z = g.x, g.z
+	g.hand:finish()
+	g.hand.toy:paint(nil)
+	local x, z, twist = g.x, g.z, (g.twist or 0) % (math.pi * 2)
 	for i, slot in shown do
 		slot.toy:shade(0)
 		if i ~= g.index then
@@ -891,17 +884,18 @@ local function letGo(g: any)
 	Fx.play("claw_motor", 1.2)
 	Motion.over(haste(g, K.Chase.Carry), function(t)
 		local f = Motion.smooth(t)
-		g.x, g.z = Motion.lerp(x, K.Hole.x, f), Motion.lerp(z, K.Hole.z, f)
+		g.x, g.z, g.twist = Motion.lerp(x, K.Hole.x, f), Motion.lerp(z, K.Hole.z, f), Motion.lerp(twist, if twist > math.pi then math.pi * 2 else 0, f)
 		view(g, Vector3.new(K.Hole.x * 0.25, 13.8, K.Hole.z + 8.8), Vector3.new(K.Hole.x * 0.72, 6.6, K.Hole.z), 46, 11)
 	end)
-	local toy = shown[g.index].toy
-	local from = toy.cframe
+	local toy, small = shown[g.index].toy, g.hand:narrow()
+	local size, from = g.hand.size, toy.cframe
 	g.held = nil
 	Fx.play("claw_open")
 	Particles.play("push", from.Position, { color = g.color, scale = 0.7 })
 	local fall = K.Hub - K.CarryLower - K.Floor + 5 -- to well under the edge of the hole
 	Motion.over(haste(g, K.Chase.Fall), function(t)
 		g.prong = Motion.lerp(SHUT, OPEN, Motion.back(math.min(1, t * 3.5)))
+		toy:stretch(size * Motion.lerp(1, small, math.min(1, t * 2.5)))
 		toy:move(CFrame.new(0, -fall * t * t, 0) * from * CFrame.Angles(t * 0.5, t * 1.1, 0))
 	end)
 	toy.model.Parent = nil
@@ -910,8 +904,8 @@ local function letGo(g: any)
 	Particles.play("coins", g.origin * Vector3.new(K.Hole.x, K.Floor + 0.3, K.Hole.z), { scale = 0.6 })
 end
 
--- the last beats: name, price and how rare it was, then the claw lets go and the toy is on its way without a press. A special
--- win goes on to the prize chamber at the bottom of the shaft for the whole show.
+-- The reveal, the same for every play (Nate): what the toy has become, in the claw's hand (client/ClawReveal). Then the claw
+-- lets go, and the hole is only the way out.
 local function stamp(g: any)
 	Drift.close()
 	if not g.settled then
@@ -926,36 +920,44 @@ local function stamp(g: any)
 		end
 		RunService.RenderStepped:Wait()
 	end
-	phase(g, "stamp")
+	phase(g, "reveal")
 	local result = g.result
-	turn(g)
-	g.special = g.first or ClawTally.special(result, g.tier, Rules.top(g.dealing.cards))
-	if g.special then
-		-- its name and price are the chamber's to tell
-		if g.tally then
-			g.tally.destroy()
-			g.tally = nil
-		end
-	else
-		if g.tally then
-			g.tally.finish(result, ClawTally.title(ToyModel.data(result.id).name, result), g.called)
-		end
-		Particles.play(
-			"beat_perfect",
-			middle(g),
-			{ color = colorOf(shown[g.index].prize, g.tier), accent = Theme.Colors.gold, scale = 1.2 }
-		)
-		Fx.play("reveal_show", 1.2)
-		Motion.over(haste(g, K.Chase.Stamp), function(t)
-			lens(g, 0.6 + 0.4 * t)
-		end)
+	local look = { id = result.id, trait = result.trait, size = result.size, rarity = result.tier }
+	turn(g, look) -- already so, unless a press skipped the dice
+	while g.hand.change do -- what the last die did is seen through
+		lens(g, 0.6)
+		RunService.RenderStepped:Wait()
 	end
+	if g.tally then
+		g.tally.leave()
+		g.tally = nil
+	end
+	g.words = {}
+	ClawReveal.play(g.words, {
+		held = g.hand,
+		stage = g.stage,
+		result = result,
+		machine = g.tier,
+		hurry = if g.hurried then 1 / K.Chase.Hurry else 1,
+		middle = function()
+			return middle(g)
+		end,
+		lens = function(close)
+			lens(g, 0.6 + 0.7 * close)
+		end,
+		twist = function(angle)
+			g.twist = angle
+		end,
+		shake = function(by)
+			g.shake = math.max(g.shake, by)
+		end,
+	})
+	g.asked = os.clock()
+	Motion.over(K.Chase.Stamp * (if ClawReveal.special(result, g.tier) then 2 else 1), function(t)
+		lens(g, 0.6 + 0.2 * t)
+	end)
 	letGo(g)
-	if g.special then
-		startReveal(g)
-	else
-		task.defer(deliver, g)
-	end
+	task.defer(deliver, g)
 end
 
 play = function(g: any)
@@ -984,9 +986,11 @@ local function lift(g: any)
 	if not g.held then
 		g.lower = Claw.reach(K, g.shapes[index].height)
 		g.x, g.z, g.prong, g.ax, g.az = g.toys[index].x, g.toys[index].z, SHUT, 0, 0
-		g.held = { toy = shown[index].toy, offset = hubFrame(g):ToObjectSpace(standing(shown[index].prize)) }
-		shown[index].toy:label(false)
+		shown[index].toy:move(standing(shown[index].prize))
+		g.hand = g.hand or takes(g)
+		g.held = g.hand
 	end
+	g.hand:settle(1)
 	g.lower, g.x, g.z = K.CarryLower, LENS.x, LENS.z
 	lens(g, 0.6)
 	g.eye, g.look, g.fov = g.want.eye, g.want.look, g.want.fov
@@ -1090,14 +1094,10 @@ local function press()
 		return
 	end
 	-- A new player's first play is shown whole: they are still tapping where the hand was, and no press may skip any
-	-- of it. The one that counts comes after the reveal's card, to send the toy to the pad.
-	if g.first and g.phase ~= "aim" then
-		if g.phase == "done" and g.asked and os.clock() - g.asked >= 0.5 then
-			deliver(g)
-		end
+	-- of it until the words stand under the toy.
+	if g.first and g.phase ~= "aim" and not (g.phase == "reveal" and g.asked and os.clock() - g.asked >= 0.3) then
 		return
 	end
-	local settled = os.clock() - g.since >= K.SkipAfter
 	if g.phase == "insert" then
 		Insert.skip(g)
 	elseif g.phase == "aim" then
@@ -1106,21 +1106,21 @@ local function press()
 		if os.clock() - g.since >= 0.25 then
 			hurry(g)
 		end
-	elseif g.phase == "stamp" and g.result and not g.special and os.clock() - g.since >= 0.25 then
-		g.hurried = true
-		scene(g, function()
-			letGo(g)
-			task.defer(deliver, g)
-		end)
-	elseif g.phase == "drop" and not g.special and os.clock() - g.since >= 0.2 then
+	elseif g.phase == "reveal" and g.words and os.clock() - g.since >= 0.25 then
+		if g.words.done then
+			g.hurried = true
+			scene(g, function()
+				letGo(g)
+				task.defer(deliver, g)
+			end)
+		elseif g.words.finish then
+			g.words.finish()
+		else
+			g.words.hurried = true -- still on the way up: from here on at once
+		end
+	elseif g.phase == "drop" and os.clock() - g.since >= 0.2 then
 		scene(g, function() end)
 		task.defer(deliver, g)
-	elseif g.phase == "done" and settled then
-		if Reveal.finished() then
-			deliver(g)
-		else
-			Reveal.finish()
-		end
 	elseif g.phase == "deliver" and os.clock() - g.since >= K.SkipAfter then
 		ClawGame.leave()
 	end
@@ -1386,7 +1386,9 @@ function ClawGame.leave()
 	dark(g)
 	Drift.close()
 	Delivery.stop()
-	Reveal.close()
+	if g.words then
+		ClawReveal.close(g.words)
+	end
 	ClawHud.close()
 	Hud.setBusy(false)
 	g.ring:Destroy()
@@ -1418,6 +1420,11 @@ end
 ClawGame.press = press
 function ClawGame.phase(): string?
 	return game_ and game_.phase
+end
+
+-- whether every word of the reveal stands under the toy
+function ClawGame.revealed(): boolean
+	return game_ ~= nil and game_.phase == "reveal" and game_.asked ~= nil
 end
 
 -- server messages -----------------------------------------------------------------------------------
@@ -1476,16 +1483,8 @@ function ClawGame.update(dt: number)
 		g.nextHide = os.clock() + 0.25
 		hideCharacters(g)
 	end
-	if g.phase == "reveal" or g.phase == "done" then
-		Reveal.update(dt)
-		return
-	end
 	if g.phase == "deliver" then
-		if Delivery.inRoom() then
-			Delivery.update()
-		else
-			Reveal.update(dt)
-		end
+		Delivery.update()
 		return
 	end
 	if g.phase == "insert" then
@@ -1499,6 +1498,9 @@ function ClawGame.update(dt: number)
 	end
 	g.pressed *= math.exp(-6 * dt)
 	ClawRig.swing(g, dt)
+	if g.held then
+		g.held:step()
+	end
 	pose(g)
 	stepRocking(g, dt)
 	stepCamera(g, dt)
