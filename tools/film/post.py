@@ -227,7 +227,8 @@ def instagram(folder, text):
 
 
 def instagram_checks(text):
-    dialog = js("document.querySelector('[role=dialog]').innerText")
+    # Instagram can put its own question ("Turn on Notifications") in a second dialog on the same page.
+    dialog = js("document.querySelector('[role=dialog] [contenteditable=true]').closest('[role=dialog]').innerText")
     on = json.loads(js("JSON.stringify(Object.fromEntries([...document.querySelectorAll('[role=dialog] [role=switch]')].map(s=>[s.getAttribute('aria-label'),s.checked])))"))
     return {"account": HANDLE in dialog, "caption": same(js("document.querySelector('[role=dialog] [contenteditable=true]').innerText"), text["instagram"]),
             "a reel": "New reel" in dialog, "comments on": on.get("Turn off commenting") is False,
@@ -360,8 +361,14 @@ def tiktok_publish(text):
 def instagram_publish(text):
     press("Share", "[role=dialog]")
     until(lambda: "Your reel has been shared" in page_text(), 180, "Instagram to share the reel")
-    cdp("Page.navigate", url=f"https://www.instagram.com/{HANDLE}/")
-    return until(lambda: js(f"""(document.querySelector('a[href*="/{HANDLE}/reel/"]')||{{}}).href"""), 40, "the new reel")
+    old = [p["link"] for p in posted() if p["app"] == "instagram"]
+
+    def newest():
+        """The profile can show its old list for a while, so a link we already have is not the new one."""
+        cdp("Page.navigate", url=f"https://www.instagram.com/{HANDLE}/")
+        link = until(lambda: js(f"""(document.querySelector('a[href*="/{HANDLE}/reel/"]')||{{}}).href"""), 20)
+        return link if link not in old else time.sleep(4)
+    return until(newest, 90, "the new reel")
 
 
 def youtube_publish(text):
