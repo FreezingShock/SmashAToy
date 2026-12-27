@@ -20,7 +20,8 @@
   {"take": "C1_1223-003239_C1-1", "from": "phase=carry+0.8", "len": 2.0, "say": "i picked it up with a *claw.* you're welcome."},
   {"take": "C1_1223-003239_C1-1", "from": "shown-1.6", "len": 1.3, "push": 0, "say": "it wraps around that little world one and a *half* times."},
   {"take": "C1_1223-003239_C1-1", "from": "shown+0.6", "len": 1.3, "push": 0, "zoom": 1.5, "y": 0.5, "more": true},
-  {"shot": "S1", "from": "hit-0.5", "len": 1.4, "say": "nothing gets past it. except a *hammer.*"},
+  {"take": "C1_1223-003239_C1-1", "from": "shown+0.9", "len": 1.1, "push": 0, "zoom": 1.7, "y": 0.42, "say": "nothing gets past it. except a *hammer.*"},
+  {"take": "$2_1226-174921_$2-1", "from": "start+0.05", "len": 0.8, "zoom": 2.2, "x": 0.33, "y": 0.42, "more": true},
   {"shot": "$2", "from": "sale-0.2", "len": 1.5, "say": "and planets sell for *parts.*"},
   {"take": "C1_1223-003239_C1-1", "from": "shown+0.4", "len": 2.0, "push": 0, "zoom": 1.25, "y": 0.48, "hold": 0.5, "say": "so do we *save* the planet, or *sell* it?"}
  ]
