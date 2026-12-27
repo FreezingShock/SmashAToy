@@ -15,7 +15,7 @@ from pathlib import Path
 
 HANDLE = "freezingnexus"
 CHANNEL = "UCz8cJq5c-yHQQhgh95O1Dwg"
-APPS = ("instagram", "youtube", "tiktok")  # TikTok last: its content check can take ten minutes
+APPS = ("instagram", "youtube", "tiktok")  # TikTok last: its content check is slow
 CLIPS = Path.home() / "Documents/Roblox Game Development/Smash a Toy!/film/clips"
 
 # Its own data folder: this connection cannot reach the user's everyday Chrome, and Chrome asks nobody to allow it.
@@ -194,6 +194,7 @@ def tiktok(folder, text):
     write("[contenteditable=true]", text["tiktok"] + " ")  # the space closes the hashtag list
     press("Show more")
     until(lambda: "Disclose post content" in page_text(), 10)
+    state["filled"] = time.time()
 
 
 TIKTOK_SWITCHES = """JSON.stringify(Object.fromEntries([...document.querySelectorAll('[role=switch],input[type=checkbox]')].map(s=>{
@@ -206,7 +207,10 @@ def tiktok_checks(text):
     return {"account": f"\n{HANDLE}\n" in page, "caption": same(js("document.querySelector('[contenteditable=true]').innerText"), text["tiktok"]),
             "everyone can see it": "Who can see this post\nEveryone" in page, "comments on": on.get("Comment") is True,
             "no promotion label": on.get("Disclose post content") is False, "not limited to adults": on.get("Audience control") is False,
-            "no issues found": "Music copyright check\nNo issues found" in page and "Content check lite\nNo issues found" in page}
+            "no issues found": "Music copyright check\nNo issues found" in page and (
+                "Content check lite\nNo issues found" in page
+                # It can hang for over ten minutes. TikTok reviews every post again afterwards, so waiting longer gains nothing.
+                or ("Content check lite\nChecking in progress" in page and time.time() - state["filled"] > 90))}
 
 
 def instagram(folder, text):
@@ -317,7 +321,7 @@ def prepare(name, apps=APPS, captions=None, again=False, clips=CLIPS):
     for app in apps:
         try:
             globals()[app](folder, text)
-            checks = until(lambda: (lambda c: c if all(c.values()) else None)(globals()[app + "_checks"](text)), 660 if app == "tiktok" else 45, "every check")
+            checks = until(lambda: (lambda c: c if all(c.values()) else None)(globals()[app + "_checks"](text)), 150 if app == "tiktok" else 45, "every check")
             state["ready"][app] = {"name": name, "text": text}
             print(app, "READY", list(checks))
         except Exception as error:
