@@ -251,7 +251,7 @@ local function specsOf(prize: any, name: string): { any }
 			{ tag = "rarity", text = `{Workers.rarityName(kind)} {kind.name}`, color = rgb(Rarity.Info[Workers.rarityName(kind)].trim) } }
 	end
 	local toy = ToyModel.data(prize.id)
-	local odds: any = { tag = "rarity", text = prize.rarity, color = rgb(Rarity.Info[prize.rarity].trim), icon = "shard_" .. string.lower(prize.rarity) }
+	local odds: any = { tag = "rarity", text = prize.rarity, color = rgb(Rarity.Info[prize.rarity].trim), icon = `shard_{string.lower(prize.rarity)}` }
 	if prize.chance then
 		odds.value = Pool.oneIn(prize.chance)
 	end
