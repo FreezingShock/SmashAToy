@@ -55,7 +55,7 @@ FilmShots.States = {
 	-- an Arcade with nothing in it yet and the coins for all of it
 	empty = { preset = "late", set = { coins = 1e9, cannonTier = 0, built = { pad = true, sell = true } } },
 	mid = { preset = "mid", set = {} },
-	late = { preset = "max", set = { rebirths = 1, run = 1e9 } },
+	late = { preset = "max", set = { rebirths = 1, run = 1.5e9 } }, -- more than Prestige.goal, so R2 can press the button
 	-- one step before the top machine, with the coins for it
 	rising = { preset = "tier6", set = { coins = 1e9 } },
 }
@@ -249,9 +249,23 @@ function FilmShots.pick(wanted: string | { string }): { string }
 	for i, id in out do
 		place[id] = i
 	end
+	-- A rebirth goes last of its player: it leaves the save reset and the star room on the screen.
+	local function resets(id: string): boolean
+		for _, one in FilmShots.List[id].does or {} do
+			if one[2] == "rebirth" then
+				return true
+			end
+		end
+		return false
+	end
 	table.sort(out, function(a, b)
 		local one, two = order[FilmShots.List[a].state], order[FilmShots.List[b].state]
-		return if one ~= two then one < two else place[a] < place[b]
+		if one ~= two then
+			return one < two
+		elseif resets(a) ~= resets(b) then
+			return resets(b)
+		end
+		return place[a] < place[b]
 	end)
 	return out
 end
