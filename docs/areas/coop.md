@@ -12,6 +12,7 @@ What players see and do of each other: watching plays at the machines, prizes an
 - A new step in a machine's game needs `Spectate.add` on the server and its half in `client/Shows/`, or others see it stop there.
 - What a screen says about its aim (`peek`) moves pictures only. It is checked, limited and never decides a win.
 - Others learn a prize no sooner than the player may know it, and it stays off the pad and the health bar until it was shown.
+- Test a play with the player skipping everything: `seen` can arrive while the ball is still in the air here. Tests that waited politely missed exactly that.
 - A show stops when its player leaves, dies, steps back or walks off, and puts every part back.
 - Nothing is sent when nobody is near. Shows and idle toys are capped, and a slow device gets fewer (`Config.Spectate`).
 

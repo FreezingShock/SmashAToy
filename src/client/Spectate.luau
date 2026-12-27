@@ -49,6 +49,7 @@ local KINDS: { [string]: { show: any, near: (string?) -> Model?, find: (string?)
 local BUILDS = 3 -- toys built a frame for a play; one for toys that only stand there
 local LATE = 0.5 -- seconds: an effect further back than this is left out
 local LOOK = 0.25 -- seconds between two looks at which plays and toys are near
+local CATCH = 6 -- seconds a show may still take to its end once the player is done with it
 local LAST = 0.9 -- seconds the prize stays once the player is done with it
 local WORKER_TALL = 5
 -- both hands on the controls, and both up with the prize
@@ -168,6 +169,20 @@ local function putBack(entry: any)
 	end
 end
 
+-- what they won may go to their pad and line on this screen as well
+local function release(entry: any)
+	if not entry.released then
+		entry.released = true
+		BeltQueue.holdRoom(entry.record.room, false)
+	end
+end
+
+local function forget(id: number, entry: any)
+	putBack(entry)
+	release(entry)
+	records[id] = nil
+end
+
 local function open(entry: any, machine: Model)
 	local record = entry.record
 	local origin = machine:GetAttribute("Origin") :: CFrame
@@ -222,6 +237,11 @@ function Spectate.onShow(part: any)
 		entry = { record = part }
 		records[part.id] = entry
 		-- the toy they win stays out of sight until they have shown it
+		for id, old in records do
+			if old.record.who == part.who and old ~= entry then
+				forget(id, old) -- they play again already: one machine, one play
+			end
+		end
 		BeltQueue.holdRoom(part.room, true)
 		nextLook = 0
 		return
@@ -234,10 +254,11 @@ function Spectate.onShow(part: any)
 		show.heard(entry.s, part)
 	end
 	if part.over then
-		BeltQueue.holdRoom(entry.record.room, false)
+		entry.overAt = os.clock()
 		if not entry.record.prize or not entry.s then
-			putBack(entry)
-			records[part.id] = nil
+			forget(part.id, entry)
+		elseif busy or entry.s.prize or not show.finishes then
+			release(entry)
 		end
 	end
 end
@@ -346,10 +367,14 @@ local function step(entry: any, dt: number): boolean
 	if s.toys then
 		s.toys:step(if Pace.light() then 1 else BUILDS)
 	end
-	-- the player has already put it away (they skipped): the end of it is enough
-	local out = if record.over then true else show.step(s, dt, now())
+	-- The player has already put it away: what still falls or flies here comes to its end first, because this
+	-- screen is behind theirs. The claw goes straight to the prize.
+	local out = if record.over and not (show.finishes and os.clock() - entry.overAt < CATCH) then true else show.step(s, dt, now())
 	if out and record.prize then
 		present(s, record.prize)
+		if record.over then
+			release(entry)
+		end
 	end
 	return record.over and not record.prize
 end
@@ -456,9 +481,7 @@ local function look()
 		local player = playerOf(entry.record.who)
 		if not player then
 			-- they left the game
-			putBack(entry)
-			BeltQueue.holdRoom(entry.record.room, false)
-			records[id] = nil
+			forget(id, entry)
 			continue
 		end
 		local kind = KINDS[entry.record.machine]
@@ -520,13 +543,14 @@ function Spectate.update(dt: number, playing: boolean)
 	for id, entry in records do
 		if entry.s then
 			if step(entry, dt) then
-				putBack(entry)
 				if entry.record.over then
-					records[id] = nil
+					forget(id, entry)
+				else
+					putBack(entry)
 				end
 			end
 		elseif entry.record.over then
-			records[id] = nil
+			forget(id, entry)
 		end
 	end
 	for _, stand in stands do

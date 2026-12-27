@@ -235,13 +235,28 @@ says("dropStop", { time = clock() })
 Mock.step(0.2)
 check(shown().g.chuteX == client("DropRig").columnX(her.game.column), "and stops where she stopped it")
 Mock.step(4)
-says("dropLand", { nudges = { 0, 0.05, 0, 0, 0, 0, 0, 0 } })
-Mock.step(0.2)
 local drop = shown()
+check(math.abs(drop.g.ballAt.Y - Config.Drop.Mouth) < 0.01, "the capsule waits for her fall")
+for _, bad in { { nudges = 5 }, { nudges = { "x", 0 / 0 }, fell = 0 / 0 }, { fell = 1 } } :: { any } do
+	says("peek", bad)
+	Mock.step(0.15)
+end
+check(drop.g.ballAt.Y > Config.Drop.Mouth - 1, "nonsense breaks nothing")
+drop.record.falling, drop.fell, drop.pushed = nil, nil, nil
+-- as her own screen goes: the start, a push, the landing
+says("peek", { nudges = { 0, 0, 0, 0, 0, 0, 0, 0 }, fell = 0 })
+Mock.step(1)
+check(drop.g.ballAt.Y < Config.Drop.Mouth - 1 and not drop.record.land, "it falls while hers does")
+check(her.game, "which wins nothing yet")
+says("peek", { nudges = { 0, 0, 0, 0, 0.05, 0, 0, 0 }, fell = 1 })
+Mock.step(0.2)
+check(drop.record.falling.nudges[5] == 0.05, "her push is known")
+Mock.step(client("DropRig").Lands - 1.2)
+says("dropLand", { nudges = { 0, 0, 0, 0, 0.05, 0, 0, 0 } })
+Mock.step(0.2)
 local cup = drop.record.toys and drop.record.land.path[9] // 2 + 1
 check(drop.record.fall.toys[cup].id == heard.result.id, "the path ends in the cup she won")
-Mock.step(1.5)
-check(drop.g.ballAt.Y < Config.Drop.Mouth - 2, "the capsule falls")
+check(drop.path[9] == drop.record.land.path[9], "and in the cup it fell to here")
 untilTrue("the prize of the drop", 6, function()
 	return drop.prize
 end)
@@ -250,6 +265,45 @@ says("seen")
 Mock.step(4)
 check(not shown() and next(drop.painted) == nil, "over, and the gold pegs are plain again")
 calm("at Toy Drop")
+
+-- she hurries everything: the fall is still seen, and the toy is not on her pad or line before
+freePad()
+her.data.capsules = 3
+visit(plot.drop)
+says("dropPlay")
+Mock.step(1)
+says("dropStop", { time = clock() })
+Mock.step(3)
+says("dropLand", { nudges = {} })
+says("seen")
+drop = shown()
+local lowest, waited = math.huge, 0
+while not drop.prize and waited < 6 do
+	Mock.step(1 / 30)
+	waited += 1 / 30
+	lowest = math.min(lowest, drop.g.ballAt.Y)
+end
+check(drop.prize and drop.fell >= client("DropRig").Lands and lowest < client("DropRig").restY(8), `the capsule falls all the way before the prize, got {lowest} {drop.fell} {waited}`)
+check(waited > 1 and waited < 5, `without much of a wait, got {waited}`)
+Mock.step(4)
+check(not shown(), "and that is over too")
+-- the next go at once ends the last one here
+freePad()
+says("dropPlay")
+Mock.step(1)
+says("dropStop", { time = clock() })
+Mock.step(3)
+says("dropLand", { nudges = {} })
+says("seen")
+Mock.step(0.3)
+her.data.stash, her.game = {}, nil
+says("dropPlay")
+Mock.step(0.5)
+check(#Spectate.drawn() == 1 and not shown().record.fall, "a new go takes the place of the old one")
+says("dropNoshow")
+Mock.step(0.5)
+check(not shown(), "left again")
+calm("after hurried drops")
 
 -- Toy Cannon -----------------------------------------------------------------------------------------
 freePad()
@@ -284,6 +338,32 @@ says("seen")
 Mock.step(4)
 check(not shown(), "and it is over")
 calm("at the cannon")
+
+-- a shot she skips: the ball still flies to the end
+freePad()
+her.data.fuses = 3
+says("cannonPlay")
+Mock.step(1)
+says("cannonRoll")
+Mock.step(0.5)
+cannon = shown()
+while her.game do
+	untilTrue("the next ball", 8, function()
+		return not her.game or clock() > her.game.ready + 4
+	end)
+	says("cannonFire", { time = clock(), yaw = 0, held = 0.4 })
+	Mock.step(0.05)
+end
+says("seen")
+Mock.step(0.1)
+check(cannon.flight and not cannon.prize, "the last ball is still in the air here")
+untilTrue("the prize after the skipped shot", 6, function()
+	return cannon.prize
+end)
+check(cannon.taking, "the toy came off its shelf first")
+Mock.step(4)
+check(not shown(), "and it is over")
+calm("after a skipped shot")
 
 -- Worker Chute ----------------------------------------------------------------------------------------
 her.data.workerTickets = 2

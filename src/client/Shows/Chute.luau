@@ -17,7 +17,7 @@ local K = Config.Chute
 local TALL = 1.62 -- the worker in the tower
 local HURRY = 3 -- how much faster a floor plays while others wait behind it
 
-local Show = {}
+local Show = { finishes = true }
 
 function Show.new(s: any)
 	s.g = { origin = s.origin, folder = s.folder }
