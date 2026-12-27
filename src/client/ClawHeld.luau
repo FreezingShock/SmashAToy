@@ -25,6 +25,9 @@ local TURN = 0.55 -- seconds a change takes
 local SWEEP = 0.62 -- the share of it in which the new look runs up the toy
 local FIT_LEAST, FIT_MOST = -0.36, 0.72 -- radians a prong may close or open to
 local GRIP = 0.2 -- half the width of a prong that touches the toy
+-- held out to the player (`front`): the toy's floor from the hub, how far the claw stands behind it, and how the prongs
+-- spread there, so that their tips show under the toy
+local SHOWN, BEHIND, SPREAD = -1.95, 1.25, 0.16
 -- a prong's inner side when it hangs straight: { studs under the hub, studs out from the middle } (Slots/Grabbers)
 local PRONG = { { 0.62, 0.72 }, { 0.95, 1.1 }, { 1.35, 1.12 }, { 1.75, 1.1 }, { 2.0, 0.92 }, { 2.3, 0.66 } }
 
@@ -63,6 +66,8 @@ function ClawHeld.new(g: any, toy: any, look: Look, hub: CFrame): any
 		look = look,
 		grown = scaleOf(look) / toy.scale, -- times the size its model was built in
 		size = 1, -- and now
+		front = 0, -- 0 hanging in the claw, 1 held out to the player with the claw behind it
+		spin = 0, -- radians it is turned round by itself
 		change = nil :: any,
 	}, ClawHeld)
 	self:grip(1)
@@ -98,7 +103,28 @@ function ClawHeld.grip(self: any, size: number)
 end
 
 function ClawHeld.place(self: any)
-	self.offset = CFrame.new(0, -drop(self.toy.height), 0) * self.yaw
+	local front = self.front
+	local out = BEHIND + math.min(self.toy.wide * self.size / 2, 1.2)
+	self.offset = CFrame.new(0, Motion.lerp(-drop(self.toy.height), SHOWN, front), out * front) * CFrame.Angles(0, self.spin, 0) * self.yaw
+end
+
+-- how far in front of the claw the toy is, in studs
+function ClawHeld.out(self: any): number
+	return self.offset.Z
+end
+
+-- brings the toy in front of the claw, `front` of the way. ClawHeld.step keeps it there
+function ClawHeld.present(self: any, front: number)
+	self.front = front
+	self:place()
+	self:spread()
+end
+
+-- the hand opens behind the toy it holds out
+function ClawHeld.spread(self: any)
+	for i, fit in self.fits do
+		self.g.fit[i] = Motion.lerp(self.g.fit[i], SPREAD, self.front)
+	end
 end
 
 -- on the way up it comes to hang straight, in the size it has in the hand; `f` of the way
@@ -115,6 +141,7 @@ function ClawHeld.settle(self: any, f: number)
 	for i, fit in self.fits do
 		self.g.fit[i] = Motion.lerp(self.from[i], fit, f)
 	end
+	self:spread()
 end
 
 local function same(a: Look, b: Look): boolean
@@ -137,6 +164,7 @@ local function finish(self: any)
 	self.toy:stretch(self.size)
 	self:place()
 	table.move(self.fits, 1, #self.fits, 1, self.g.fit)
+	self:spread()
 end
 ClawHeld.finish = finish
 
@@ -179,6 +207,10 @@ end
 function ClawHeld.step(self: any)
 	local change = self.change
 	if not change then
+		if self.front > 0 then
+			table.move(self.fits, 1, #self.fits, 1, self.g.fit)
+			self:present(self.front)
+		end
 		return
 	end
 	local t = (os.clock() - change.at) / TURN
@@ -195,6 +227,7 @@ function ClawHeld.step(self: any)
 	for i, fit in self.fits do
 		self.g.fit[i] = Motion.lerp(change.fit[i], fit, math.min(1, t * 1.6)) -- the hand opens ahead of the toy
 	end
+	self:spread()
 	if change.old then
 		local up = math.clamp(t / SWEEP, 0, 1)
 		self.toy:cut(up, false)

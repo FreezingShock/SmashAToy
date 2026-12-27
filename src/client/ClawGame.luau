@@ -535,7 +535,7 @@ end
 -- up to the camera, the dice hit it and its price climbs, and it is off to the pad. One scene, one toy, one number.
 
 local DIM = 0.55 -- how dark the toys are that the light is not on
-local LENS = { x = 0.9, z = 1.1 } -- where the claw hangs while the toy is before the camera
+local LENS = { x = 0.9, z = 1.1, lower = 2.1 } -- where the toy hangs before the camera, and how low the claw: the middle of the window
 
 local function lamp(name: string, high: number, wide: number, see: number): Part
 	local part = Instance.new("Part")
@@ -710,20 +710,22 @@ local function slam(g: any)
 	end)
 end
 
-local STAGE_AT = 7.2 -- studs: once the toy is this near the camera, everything behind it goes dark
+local STAGE_AT = 7.4 -- studs: once the toy is this near the camera, everything behind it goes dark
 
 -- where the camera looks at the held toy, in the machine's space
 local function lens(g: any, close: number)
+	if g.hand.front >= 1 then
+		g.z = LENS.z - g.hand:out() -- the toy keeps its place however large it gets, the claw makes room behind it
+	end
 	local tall = g.hand.toy.height
-	local y = K.Hub - K.CarryLower + g.hand.offset.Y + tall * 0.5
+	local y = K.Hub - LENS.lower + g.hand.offset.Y + tall * 0.5
 	local away = 5.9 - close
-	-- A big toy gets a wider picture and a tiny one a closer one, though never so much that they look alike. All of it stands in
-	-- the upper half of the screen (a phone's words start higher): the price, the dice and its name are under it.
+	-- A big toy gets a wider picture and a tiny one a closer one, though never so much that they look alike. It stands in the
+	-- middle of the screen (Nate): its name and labels are over it, everything else at the sides, the dice under it.
 	local _, compact = ClawHud.page()
-	local share, centre = if compact then 0.36 else 0.4, if compact then 0.265 else 0.295
+	local share = if compact then 0.36 else 0.4
 	local fov = math.max(math.clamp(46 + 7 * (math.max(tall, g.hand.toy.wide * g.hand.size) - 1.85), 40, 56),
 		2 * math.deg(math.atan(tall / (2 * share * away))))
-	local below = (0.5 - centre) * 2 * math.tan(math.rad(fov / 2)) * away
 	if not g.key then -- a soft light from beside the camera, or the toy hangs in the dark
 		g.key = lamp("Lamp", 0.05, 0.05, 1)
 		Ui.make(
@@ -732,9 +734,9 @@ local function lens(g: any, close: number)
 		)
 	end
 	g.key.CFrame = g.origin * CFrame.new(LENS.x - 1.6, y + 1.8, LENS.z + 3.4)
-	view(g, Vector3.new(LENS.x * 0.5, y + 0.2, LENS.z + away), Vector3.new(LENS.x, y - below, LENS.z), fov, 9)
+	view(g, Vector3.new(LENS.x * 0.5, y + 0.2, LENS.z + away), Vector3.new(LENS.x, y, LENS.z), fov, 9)
 	if not g.stage and (Workspace.CurrentCamera.CFrame.Position - shown[g.index].toy.cframe.Position).Magnitude < STAGE_AT then
-		g.stage = ClawStage.new(colorOf(shown[g.index].prize, g.tier))
+		g.stage = ClawStage.new(colorOf(shown[g.index].prize, g.tier), g.origin)
 	end
 end
 
@@ -750,9 +752,11 @@ local function hoist(g: any)
 	Fx.play("claw_lift", 1.3)
 	Motion.over(haste(g, K.Chase.Lift), function(t)
 		local f = Motion.out(t)
-		g.lower = Motion.lerp(lower, K.CarryLower, f)
+		g.lower = Motion.lerp(lower, LENS.lower, f)
 		g.x, g.z = Motion.lerp(x, LENS.x, f), Motion.lerp(z, LENS.z, f)
+		g.hand.front = Motion.smooth(math.clamp(t * 1.5 - 0.5, 0, 1)) -- first out of the pit, then before the claw
 		g.hand:settle(f)
+		g.z -= g.hand:out()
 		lens(g, 0)
 	end)
 end
@@ -820,7 +824,7 @@ local function dice(g: any)
 		return
 	end
 	phase(g, "drift")
-	g.tally = ClawTally.new(page, compact, tallied(g, 0))
+	g.tally = ClawTally.new(page, compact, tallied(g, 0), tallied(g, #g.dealing.cards))
 	g.tally.wear(g.hand.look)
 	Drift.open({
 		quiet = true,
@@ -874,7 +878,8 @@ local function letGo(g: any)
 	end
 	g.hand:finish()
 	g.hand.toy:paint(nil)
-	local x, z, twist = g.x, g.z, (g.twist or 0) % (math.pi * 2)
+	g.hand.spin %= math.pi * 2
+	local x, z, lower, twist, front = g.x, g.z, g.lower, g.hand.spin, g.hand.front
 	for i, slot in shown do
 		slot.toy:shade(0)
 		if i ~= g.index then
@@ -884,7 +889,11 @@ local function letGo(g: any)
 	Fx.play("claw_motor", 1.2)
 	Motion.over(haste(g, K.Chase.Carry), function(t)
 		local f = Motion.smooth(t)
-		g.x, g.z, g.twist = Motion.lerp(x, K.Hole.x, f), Motion.lerp(z, K.Hole.z, f), Motion.lerp(twist, if twist > math.pi then math.pi * 2 else 0, f)
+		g.x, g.z = Motion.lerp(x, K.Hole.x, f), Motion.lerp(z, K.Hole.z, f)
+		g.lower = Motion.lerp(lower, K.CarryLower, f)
+		g.hand.spin = Motion.lerp(twist, if twist > math.pi then math.pi * 2 else 0, f)
+		table.move(g.hand.fits, 1, #g.hand.fits, 1, g.fit)
+		g.hand:present(front * (1 - Motion.smooth(math.min(1, t * 1.4)))) -- back into the claw
 		view(g, Vector3.new(K.Hole.x * 0.25, 13.8, K.Hole.z + 8.8), Vector3.new(K.Hole.x * 0.72, 6.6, K.Hole.z), 46, 11)
 	end)
 	local toy, small = shown[g.index].toy, g.hand:narrow()
@@ -928,11 +937,11 @@ local function stamp(g: any)
 		lens(g, 0.6)
 		RunService.RenderStepped:Wait()
 	end
+	g.words = { seat = g.tally } -- the counter becomes the reveal's first card
 	if g.tally then
-		g.tally.leave()
+		g.tally.seat()
 		g.tally = nil
 	end
-	g.words = {}
 	ClawReveal.play(g.words, {
 		held = g.hand,
 		stage = g.stage,
@@ -946,7 +955,7 @@ local function stamp(g: any)
 			lens(g, 0.6 + 0.7 * close)
 		end,
 		twist = function(angle)
-			g.twist = angle
+			g.hand.spin = angle
 		end,
 		shake = function(by)
 			g.shake = math.max(g.shake, by)
@@ -990,8 +999,9 @@ local function lift(g: any)
 		g.hand = g.hand or takes(g)
 		g.held = g.hand
 	end
+	g.hand.front = 1
 	g.hand:settle(1)
-	g.lower, g.x, g.z = K.CarryLower, LENS.x, LENS.z
+	g.lower, g.x, g.z = LENS.lower, LENS.x, LENS.z - g.hand:out()
 	lens(g, 0.6)
 	g.eye, g.look, g.fov = g.want.eye, g.want.look, g.want.fov
 end
@@ -1013,7 +1023,7 @@ local function hurry(g: any)
 	scene(g, function()
 		if not g.tally then
 			local page, compact = ClawHud.page()
-			g.tally = page and ClawTally.new(page, compact, tallied(g, #g.dealing.cards))
+			g.tally = page and ClawTally.new(page, compact, tallied(g, #g.dealing.cards), tallied(g, #g.dealing.cards))
 		end
 		stamp(g)
 	end)
