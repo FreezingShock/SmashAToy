@@ -1,0 +1,17 @@
+{
+ "id": "tour-weapons",
+ "title": "Six ways to break a toy",
+ "music": "loose_change",
+ "hook": "six ways to | *break a toy,* dear",
+ "hook_read": "Six ways to break a toy, dear.",
+ "line": "Which one would you use? 👇🔨",
+ "cuts": [
+  {"shot": "S1", "from": "hit-0.3", "len": 1.6},
+  {"shot": "S3", "from": "hit2-0.2", "len": 1.8, "in": "whip", "say": "the saw *carves* it."},
+  {"shot": "S4", "from": "big-0.7", "len": 1.9, "zoom": 1.3, "y": 0.4, "in": "punch", "say": "the anvil *flattens* it."},
+  {"shot": "S5", "from": "big-0.6", "len": 2.2, "zoom": 1.25, "x": 0.4, "in": "flash", "say": "a black hole *drinks* it."},
+  {"shot": "S6", "from": "big-1.4", "len": 1.6, "in": "whip", "say": "a mini nuke, *up close.*"},
+  {"shot": "S7", "from": "big-0.2", "len": 2.2, "in": "flash", "say": "and *no more toy,* dear."}
+ ],
+ "cover": {"at": 0.3, "text": "which one | *first,* dear?"}
+}

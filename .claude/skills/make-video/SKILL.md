@@ -15,6 +15,8 @@ Two commands and one yes. Film files, marks and keys: [film guide](../../../docs
 5. **Look** at the cover and a few stills. A `CHECK` line is a fault: fix it.
 6. **Gallery.** Copy the video's folder to the shared files `marketing/organic/clips/<id>/`, and add its `info.json` to `clips/index.json` without dropping the others. The dashboard's Videos page reads it live. Post nothing to any app. The user downloads it there with SAVE VIDEO and SAVE COVER.
 
+**A week at once.** `script` and `build` take several ids. `script` prints every script and one code; `build <ids> --ok <code> --start <date>` cuts them all and writes `queue.csv` in the clips folder: one video a day with its captions. The `tour-*` files are the first batch, where the voice describes what is on screen.
+
 Once per computer: `python tools/film/make.py setup --takes <dir> --voices <dir> --clips <dir> --voice-python <voice folder>/env/Scripts/python.exe`. It needs `pillow` and `numpy` in the Python that runs it, and `ffmpeg`.
 
 ## The golden standard

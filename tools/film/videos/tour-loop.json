@@ -1,0 +1,18 @@
+{
+ "id": "tour-loop",
+ "title": "How you smash a toy",
+ "music": "loose_change",
+ "hook": "this is how you | *smash a toy,* dear",
+ "hook_read": "This is how you smash a toy, dear.",
+ "line": "The whole game in twenty seconds 🔨",
+ "cuts": [
+  {"shot": "C2", "from": "phase=carry+0.7", "len": 2.2},
+  {"shot": "C2", "from": "shown-3.4", "len": 2.0, "push": 0, "in": "flash", "say": "first, the claw *grabs* one."},
+  {"shot": "S9", "from": "hit-0.3", "len": 1.8, "in": "whip", "say": "then you *hammer* it."},
+  {"shot": "S9", "from": "finish-1.0", "len": 1.8, "say": "until it *bursts!*"},
+  {"shot": "$2", "from": "sale-0.2", "len": 2.0, "in": "punch", "say": "*sell* the pieces for coins."},
+  {"shot": "C3", "from": "shown-3.4", "len": 2.0, "push": 0, "in": "flash", "say": "win a *better* one."},
+  {"shot": "S10", "from": "finish-0.5", "len": 1.8, "in": "whip", "say": "and break *that* too, dear."}
+ ],
+ "cover": {"at": 0.3, "text": "watch me | *first,* dear"}
+}
