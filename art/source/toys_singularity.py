@@ -181,46 +181,39 @@ def gravity_pangolin():
 
 def quasar_raven():
     v = rift(Vox("quasar_raven", "Quasar Raven", "Singularity", 30, 32, 27))
-    v.use("void", "midnight", "cobalt", "purple", "plum", "neonviolet", "neonblue", "neonwhite", "neoncyan", "gold", "bronze", "ash", "slate", "white", "ink", "gemviolet")
-    # its perch: a quasar, a bright disc with a jet of light up and down
+    v.use("void", "dusk", "slate", "indigo", "purple", "neonviolet", "neonblue", "gold", "amber", "bronze", "ink", "white", "honey", "gemviolet")
+    # its perch: a quasar, a bright disc on a jet of light
     v.cyl("y", 15, 14, 3, 5, 1.6, "neonblue").cyl("y", 15, 14, 3, 3, 3.2, "neonviolet")
-    for r, c in ((9.4, "rust"), (8.2, "neonorange"), (6.4, "neonyellow"), (4.2, "neonwhite")):
+    for r, c in ((9.4, "rust"), (8.2, "neonorange"), (6, "amber")):
         v.cyl("y", 15, 14, 6, 6, r, c)
     v.cyl("y", 15, 14, 7, 7, 3.4, "void")
-    # golden talons, sleek body, shaggy throat
+    # golden talons and a sleek blue-black body, never true black: that swallows every edge in the game's light
     v.box(11, 7, 9, 12, 8, 14, "gold", mx=True).box(10, 7, 8, 10, 7, 9, "gold", mx=True).box(13, 7, 8, 13, 7, 9, "gold", mx=True)
-    v.ell(15, 13, 14, 6.6, 6.2, 6.6, "ink")
-    v.ell(15, 12.4, 9.4, 4.4, 4.6, 2.6, "midnight", only="ink")
-    for x, y in ((12, 14), (15, 13), (13, 11), (16, 10), (11, 12), (17, 12), (18, 14), (14, 9)):
-        v.paint(x, y, "neonviolet")
-    # tail feathers
+    v.ell(15, 13, 14, 6.6, 6.2, 6.6, "dusk")
+    # the shaggy throat only a raven has: a paler bib that ends in points
+    for y, x0, x1 in ((17, 11, 18), (16, 11, 18), (15, 11, 18), (14, 12, 17), (13, 12, 17), (12, 13, 16), (11, 14, 15)):
+        v.decal(x0, y, x1, y, "slate")
+    # wedge tail
     for x, l in ((15, 25), (12.4, 24), (17.6, 24)):
-        tube(v, [(x, 10, 18), (15 + (x - 15) * 2, 8.4, l)], [1.6, 1.2], "midnight")
-        v.box(int(15 + (x - 15) * 2) - 1, 7, l - 1, int(15 + (x - 15) * 2), 9, l, "neonviolet", only="midnight")
-    # wings raised, three layers of feathers each with a lit tip, on 2 x 3 shoulders
-    v.box(7, 14, 13, 9, 15, 15, "ink", mx=True)
-    v.rbox(4, 11, 12, 7, 19, 16, "ink", r=1.4, mx=True)
-    for x, y0, y1, z0, c, t in ((3, 12, 23, 13, "midnight", "neonblue"), (2, 14, 26, 15, "cobalt", "neonviolet"), (1, 16, 28, 17, "purple", "neonorange"), (0, 18, 29, 19, "plum", "neonyellow")):
-        v.box(x, y0, z0, x + 3, y1, z0 + 3, c, mx=True).box(x, y1 + 1, z0, x + 2, y1 + 2, z0 + 2, t, mx=True)
-        v.box(x, y0, z0, x, y0 + 1, z0 + 3, t, mx=True)
-    v.box(5, 14, 11, 6, 17, 11, "neonviolet", mx=True)
-    # head, big shining beak, crest of flame
-    v.box(14, 18, 12, 15, 20, 14, "ink")
-    v.rbox(8, 20, 7, 21, 28, 17, "ink", r=3.2)
-    v.box(8, 26, 7, 21, 28, 17, "midnight", only="ink")
-    v.use("neonorange", "neonyellow")
+        tube(v, [(x, 10, 18), (15 + (x - 15) * 2, 8.4, l)], [1.6, 1.2], "indigo")
+        v.box(int(15 + (x - 15) * 2) - 1, 7, l - 1, int(15 + (x - 15) * 2), 9, l, "neonviolet", only="indigo")
+    # wings held out and up: one broad arm, then feathers that hang like fingers, longest at the tip
+    v.box(7, 14, 14, 9, 15, 16, "dusk", mx=True)
+    for x, y0, y1 in ((6, 12, 18), (4, 10, 20), (2, 11, 22), (0, 14, 24)):
+        v.box(x, y0 + 2, 14, x + 1, y1, 16, "indigo", mx=True).box(x, y1 - 3, 13, x + 1, y1, 16, "dusk", mx=True)
+        v.box(x, y0, 14, x + 1, y0 + 1, 16, "neonviolet", mx=True)
+    # head: smooth, a little taller at the back, with a ruffled crown
+    v.box(14, 18, 12, 15, 20, 14, "dusk")
+    v.rbox(7, 20, 7, 22, 28, 18, "dusk", r=3.2)
+    for x, z, h in ((14, 10, 30), (14, 13, 31), (12, 13, 30), (17, 13, 30), (14, 16, 30)):
+        v.box(x, 28, z, x + 1 if x == 14 else x, h, z + 1, "indigo")
+    # big pale eyes, so the face reads from across the room
     for x0 in (8, 18):
-        v.decal(x0, 22, x0 + 3, 25, "neonorange").decal(x0 + 1, 22, x0 + 2, 24, "void").paint(x0, 25, "neonyellow").paint(x0 + 1, 24, "white")
-    v.box(12, 22, 4, 17, 24, 7, "gold").box(13, 21, 2, 16, 24, 4, "gold").box(14, 20, 1, 15, 23, 2, "gold")
-    v.box(12, 21, 3, 17, 21, 7, "bronze").box(13, 24, 5, 14, 24, 5, "bronze")
-    for x, z, h, c in ((14, 9, 30, "neonorange"), (14, 12, 31, "neonyellow"), (12, 12, 29, "neonviolet"), (17, 12, 29, "neonviolet"), (14, 15, 30, "neonorange")):
-        v.box(x, 28, z, x + 1 if x == 14 else x, h, z + 1, c)
-    # a stolen trinket: a ringed planet on a chain
-    v.box(14, 17, 8, 15, 18, 9, "gold").box(14, 15, 5, 15, 17, 7, "neoncyan").box(12, 16, 6, 17, 16, 6, "gold", only="")
-    # lights caught in the disc
-    for k in range(6):
-        a = math.pi * (k + .5) / 3
-        v.put(int(15 + 8.4 * math.cos(a)), 7, int(14 + 8.4 * math.sin(a)), ("neoncyan", "neonwhite")[k % 2])
+        v.decal(x0, 22, x0 + 3, 26, "honey").decal(x0 + 1, 22, x0 + 2, 25, "ink").paint(x0 + 1, 25, "white")
+    # a long straight beak, closed on a stolen star: ravens take what shines
+    v.box(12, 21, 5, 17, 24, 8, "gold").box(13, 21, 2, 16, 23, 4, "gold").box(14, 21, 0, 15, 22, 1, "gold")
+    v.box(12, 21, 5, 17, 21, 7, "bronze").box(13, 21, 2, 16, 21, 4, "bronze").box(14, 21, 0, 15, 21, 1, "bronze")
+    v.use("azure").box(13, 18, 1, 16, 19, 2, "azure").box(14, 17, 1, 15, 20, 2, "azure")
     v.box(14, 1, 13, 16, 3, 15, "gemviolet")
     return surprise(v, "neonviolet", "neonblue", "neonorange")
 
