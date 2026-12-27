@@ -1,11 +1,12 @@
--- Divine, "Sky Claw": a temple above the clouds. A halo, then marble columns and a sun disc, then
--- turning rings around a star, great wings and floating stairs of cloud.
+-- Divine, "Sky Claw": a spirit made of cloud. A puff with a halo, then golden rays, a gem on its
+-- brow and cloud hands, then turning rings, great wings and the clouds it stands on.
+local Face = require(script.Parent.Parent.Face)
 local Kit = require(script.Parent.Parent.Kit)
 
 local WHITE, GOLD = Kit.White, Kit.Gold
-local MARBLE, SHADE, SKY = { 244, 248, 255 }, { 204, 222, 250 }, { 104, 190, 255 }
+local SHADE, SKY = { 204, 222, 250 }, { 104, 190, 255 }
 local CYAN, SUN, CREAM = { 130, 255, 255 }, { 255, 226, 110 }, { 255, 246, 214 }
-local METAL, NEON, STONE = { material = "Metal" }, { material = "Neon" }, { material = "Marble" }
+local METAL = { material = "Metal" }
 
 local HEAVEN = {
 	"bbbbbbbyyybbbbb",
@@ -20,16 +21,6 @@ local HEAVEN = {
 	"wwwwwwwwwwwwwww",
 	"sswwwwsswwwwwss",
 }
-
-local function column(k: any, x: number, z: number, high: number)
-	k.box("ColumnFoot", x, 0.7, z, 1.9, 0.6, 1.9, GOLD, METAL)
-	k.cyl("Column", "y", x, 1 + high / 2, z, high, 1.3, MARBLE, STONE)
-	for i = -1, 1, 2 do
-		k.box("Flute", x + i * 0.3, 1 + high / 2, z + 0.58, 0.16, high, 0.16, SHADE)
-	end
-	k.box("ColumnHead", x, 1.3 + high, z, 1.9, 0.6, 1.9, GOLD, METAL)
-	k.box("ColumnHead", x, 1.7 + high, z, 2.3, 0.3, 2.3, MARBLE)
-end
 
 local function halo(k: any, y: number, radius: number, count: number, thick: number, color: any, extra: any)
 	for i = 0, count - 1 do
@@ -52,53 +43,51 @@ return function(k: any, s: number)
 		end
 	end)
 
-	if s == 1 then
-		-- a cloud with a halo
-		for i, c in { { 0, 17.2, 2.2 }, { -1.5, 16.9, 1.7 }, { 1.5, 16.9, 1.7 } } do
-			k.ball("Cloud", c[1], c[2], 0, c[3], if i == 1 then WHITE else SHADE)
-		end
-		halo(k, 19.1, 1.3, 10, 0.3, SUN, { material = "Neon", anim = Kit.spin(0, 0, 40, 0.2) })
-		return
-	end
-
-	-- a temple front: columns and a stepped roof
+	-- the spirit: a face in front, puffs of cloud around it
+	local wide, high = ({ 6.6, 8.6, 9 })[s], ({ 3.1, 3.7, 3.7 })[s]
+	local top = 16.28 + high
+	k.span("Head", -wide / 2, wide / 2, 16.28, top - 0.4, -2, Face.Front, WHITE)
+	k.span("HeadTop", -wide / 2 + 0.8, wide / 2 - 0.8, top - 0.4, top, -1.6, Face.Front - 0.4, WHITE)
+	local size = ({ 2.0, 2.5, 2.6 })[s]
+	Face.eyes(k, { x = ({ 1.6, 2.1, 2.2 })[s], y = 16.75 + size / 2 + 0.2, z = Face.Front, w = size, h = size, disc = true, socket = GOLD, white = { 24, 84, 190 }, ring = CYAN, ringSize = size * 0.66, pw = size * 0.4, ph = size * 0.4, pupil = WHITE, cross = 0.1, lid = { 226, 240, 255 }, joy = SUN })
 	k.sides(function(side)
-		column(k, side * 7.15, 2.7, if s == 2 then 11 else 13.4)
-	end)
-
-	if s == 2 then
-		for i, w in { 11.6, 9, 6.4, 3.8 } do
-			k.box("Pediment", 0, 16.2 + i * 0.42, 0, w, 0.44, 7.4 - i * 0.6, if i % 2 == 0 then SHADE else MARBLE, STONE)
-		end
-		-- a sun disc turns above it
-		local roll = Kit.roll(0, 19.9, 30)
-		k.cyl("SunDisc", "z", 0, 19.9, 0, 0.6, 2.2, SUN, NEON)
-		for i = 0, 7 do
-			local a = i * math.pi / 4
-			k.box("Ray", math.cos(a) * 1.75, 19.9 + math.sin(a) * 1.75, 0, 0.9, 0.34, 0.4, GOLD, { material = "Metal", rot = { 0, 0, math.deg(a) }, anim = roll })
-		end
-		k.sides(function(side)
-			for i = 0, 2 do
-				k.box("Feather", side * (2.6 + i * 0.35), 18.5 + i * 0.55, 0, 2.2 + i * 0.5, 0.44, 0.5, if i % 2 == 0 then WHITE else SHADE,
-					{ rot = { 0, 0, side * (12 + i * 9) }, anim = Kit.sway(side * 1.4, 18.6, side * 6, 1.5) })
+		k.box("Cheek", side * (wide / 2 - 0.5), 16.9, Face.Front + 0.05, 0.8, 0.4, 0.3, { 255, 196, 220 })
+		for i, c in { { 0.1, 17.2, 2.2 }, { 0.3, 18.5, 2.0 }, { -1.0, top, 2.0 }, { -2.5, top + 0.3, 1.9 } } do
+			if s > 1 or i ~= 2 then
+				k.ball("Puff", side * (wide / 2 + c[1]), c[2], 0.4 - (i % 2) * 0.6, c[3], if i % 2 == 0 then SHADE else WHITE, { anim = Kit.bob(0.08, 1.2, i / 4) })
 			end
-			k.ball("FootCloud", side * 7.4, 0.9, 4.0, 1.4, WHITE)
-			k.ball("FootCloud", side * 8.1, 0.8, 3.4, 1.1, SHADE)
-		end)
+		end
+	end)
+	Face.teeth(k, { gum = SKY, color = WHITE, top = { { 0, 1, 0.6 }, { 1.2, 1, 0.8 }, { 2.4, 1, 0.6 }, { 3.6, 1, 0.8 }, { 4.8, 0.9, 0.6 } }, low = if s > 1 then { { 0.7, 0.9, 0.4 }, { 1.9, 0.9, 0.4 } } else nil })
+	if s == 1 then
+		halo(k, top + 1.9, 1.5, 10, 0.34, SUN, { material = "Neon", anim = Kit.spin(0, 0, 40, 0.2) })
 		return
 	end
 
-	-- a star in turning rings
-	k.box("Altar", 0, 16.5, 0, 8, 0.5, 6, MARBLE, STONE)
-	k.box("Altar", 0, 16.95, 0, 5.4, 0.44, 4.4, SHADE, STONE)
-	local star = Kit.spin(0, 0, 55, 0.25)
-	k.box("Star", 0, 19.4, 0, 1.5, 1.5, 1.5, CREAM, { material = "Neon", rot = { 45, 0, 45 }, anim = star, light = 16 })
-	for _, d in { { 0, 1.5, 0 }, { 0, -1.5, 0 }, { 1.5, 0, 0 }, { -1.5, 0, 0 } } do
-		k.box("StarPoint", d[1], 19.4 + d[2], d[3], 0.6 + math.abs(d[1]) * 0.6, 0.6 + math.abs(d[2]) * 0.6, 0.6, SUN, { material = "Neon", anim = star })
+	-- golden rays behind the head, a gem on the brow
+	local rays = if s == 2 then 7 else 9
+	for i = 0, rays - 1 do
+		local a = math.pi * (0.08 + 0.84 * i / (rays - 1))
+		local long = if i % 2 == 0 then 2.6 else 1.8
+		local r = 4.6 + long / 2 * 0.5
+		k.box("Ray", math.cos(a) * (r + 0.9), math.min(17.4 + math.sin(a) * r, 22.6), -1.9, long, 0.6, 0.5, if i % 2 == 0 then GOLD else SUN, { material = if i % 2 == 0 then "Metal" else "Neon", rot = { 0, 0, math.deg(a) } })
 	end
-	halo(k, 18.2, 3.1, 16, 0.36, GOLD, { material = "Metal", anim = Kit.spin(0, 0, 34) })
-	halo(k, 19.4, 3.9, 16, 0.3, CYAN, { material = "Neon", anim = Kit.spin(0, 0, -24, 0.3) })
-	halo(k, 20.8, 2.6, 12, 0.3, SUN, { material = "Neon", anim = Kit.spin(0, 0, 44) })
+	k.box("BrowGem", 0, top - 0.7, Face.Front + 0.1, 0.9, 0.9, 0.4, CYAN, { material = "Neon", rot = { 0, 0, 45 } })
+	k.box("BrowGold", 0, top - 0.7, Face.Front + 0.02, 1.25, 1.25, 0.3, GOLD, { material = "Metal", rot = { 0, 0, 45 } })
+	Face.arms(k, { arm = WHITE, joint = GOLD, hand = WHITE, wide = 1.3 })
+	if s == 2 then
+		k.sides(function(side)
+			k.ball("FootCloud", side * 7.8, 0.9, 1.6, 1.8, WHITE)
+			k.ball("FootCloud", side * 8.5, 0.8, 0.8, 1.4, SHADE)
+		end)
+		halo(k, top + 1.7, 1.9, 12, 0.36, SUN, { material = "Neon", anim = Kit.spin(0, 0, 40, 0.2) })
+		return
+	end
+
+	-- turning rings over its head
+	halo(k, top + 1.3, 3.3, 16, 0.34, GOLD, { material = "Metal", anim = Kit.spin(0, 0, 34) })
+	halo(k, top + 2.0, 2.3, 12, 0.34, SUN, { material = "Neon", anim = Kit.spin(0, 0, -44, 0.2) })
+	k.box("Star", 0, top + 2.1, 0, 1, 1, 1, CREAM, { material = "Neon", rot = { 45, 0, 45 }, anim = Kit.spin(0, 0, 55, 0.2), light = 16 })
 	-- great wings behind the machine
 	k.sides(function(side)
 		local beat = Kit.sway(side * 5.6, 13, side * 4, 1.3)
@@ -110,14 +99,9 @@ return function(k: any, s: number)
 		for i = 0, 2 do
 			k.box("FeatherTip", side * (9.0 - i * 0.2), 12.3 + i * 1.9, -2.45, 0.9, 0.5, 0.5, CYAN, { material = "Neon", rot = { 0, 0, side * (8 + i * 16) }, anim = beat })
 		end
-		-- fire bowls on the columns
-		k.box("Bowl", side * 7.15, 15.5, 2.7, 1.6, 0.6, 1.6, GOLD, METAL)
-		k.box("SkyFire", side * 7.15, 16.2, 2.7, 0.9, 1, 0.9, CYAN, { material = "Neon", rot = { 0, 45, 0 }, anim = Kit.bob(0.12, 5) })
-		k.box("SkyFire", side * 7.15, 16.9, 2.7, 0.5, 0.8, 0.5, WHITE, { material = "Neon", rot = { 0, 45, 0 }, anim = Kit.bob(0.18, 6, 0.3) })
 		-- clouds hold it all up
-		for i, c in { { 7.3, 0.9, 4.2, 1.7 }, { 8.3, 1.0, 3.2, 1.6 }, { 8.3, 0.9, 1.4, 1.5 }, { 7.6, 1.2, 0.2, 1.7 }, { 6.6, 0.8, 4.6, 1.1 } } do
+		for i, c in { { 7.7, 0.9, 3.2, 1.7 }, { 8.4, 1.0, 2.2, 1.6 }, { 8.3, 0.9, 1.0, 1.5 }, { 7.6, 1.2, 0.2, 1.7 } } do
 			k.ball("Cloud", side * c[1], c[2], c[3], c[4], if i % 2 == 0 then SHADE else WHITE)
 		end
-		k.box("Gem", side * 7.9, 5.4, 0.2, 0.7, 1.3, 0.7, CYAN, { material = "Neon", rot = { 0, 45, 0 }, anim = Kit.bob(0.5, 1.5, side / 4) })
 	end)
 end

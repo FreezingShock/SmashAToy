@@ -4,7 +4,7 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 
 **Read:** [models](../reference/models.md); [blender](../guides/blender.md) only if a mesh is needed.
 
-**Check:** `bash tools/test.sh models claw_machines flicker`, then render: [previews](../guides/previews.md#models).
+**Check:** `bash tools/test.sh models claw_machines claw_faces flicker`, then render: [previews](../guides/previews.md#models).
 
 ## Rules
 

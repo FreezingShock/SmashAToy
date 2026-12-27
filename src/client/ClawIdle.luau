@@ -1,5 +1,7 @@
 -- Keeps the claw machines and their signs moving: turning crowns, swaying tentacles, chasing
 -- lights. What moves and how is in the model specs (Models/PartAnim); this plays it nearby only.
+-- The claw machines are creatures: their eyes follow the player who stands near, or what `gaze` says,
+-- and `cheer` puts stars in them.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +22,7 @@ local NEAR, LIGHT_NEAR = 110, 45 -- studs from the camera; the second on a slow 
 local TICK, LIGHT_TICK, SCAN = 1 / 30, 1 / 12, 0.5
 local BEHIND = 30 -- studs past the camera's own plane before a whole machine counts as out of sight
 local CALM_SPEED = 0.15 -- most blinks per second when the player turns flashing down
+local NOTICE = 45 -- studs at which a machine's eyes find the player
 local DARK = 0.3 -- how much of its color a light keeps when it is off
 
 type Moving = { part: BasePart, anim: any, rest: CFrame, model: Instance, color: Color3, reach: number }
@@ -30,6 +33,7 @@ local known: { [BasePart]: Moving } = {}
 local moving: { Moving } = {}
 local nextTick, nextScan = 0, 0
 local thinned: { [Instance]: string } = {}
+local faces: { [Instance]: { gaze: Vector3?, joy: number } } = {} -- `joy`: until when, by os.clock
 
 -- the model a part belongs to is the one that knows where it stands
 local function owner(part: Instance): Instance?
@@ -40,12 +44,41 @@ local function owner(part: Instance): Instance?
 	return node
 end
 
+local function face(machine: Instance): { gaze: Vector3?, joy: number }
+	local found = faces[machine] or { joy = 0 }
+	faces[machine] = found
+	return found
+end
+
+-- the machine's eyes follow this point in the world; nil: back to whoever stands near
+function ClawIdle.gaze(machine: Instance, at: Vector3?)
+	face(machine).gaze = at
+end
+
+function ClawIdle.cheer(machine: Instance, seconds: number)
+	face(machine).joy = os.clock() + seconds
+end
+
+local function mood(machine: Instance, origin: CFrame, player: Vector3?, now: number): PartAnim.Mood
+	local own = faces[machine]
+	local at = own and own.gaze or player
+	if at and (at - origin.Position).Magnitude > NOTICE then
+		at = nil
+	end
+	return { gaze = if at then origin:PointToObjectSpace(at) else nil, joy = own ~= nil and own.joy > now }
+end
+
 -- what has left the game is put back as it was, so that it reads true if it comes back
 local function forget()
 	for part, entry in known do
 		if not part:IsDescendantOf(game) then
 			part.Color = entry.color
 			known[part] = nil
+		end
+	end
+	for machine in faces do
+		if not machine:IsDescendantOf(game) then
+			faces[machine] = nil
 		end
 	end
 	for machine in thinned do
@@ -123,6 +156,10 @@ function ClawIdle.update()
 	local time = server % 3600
 	local origins: { [Instance]: CFrame | false } = {}
 	local parts, frames = {}, {}
+	local moods: { [Instance]: PartAnim.Mood } = {}
+	local character = Players.LocalPlayer.Character
+	local head = character and character:FindFirstChild("Head") :: BasePart?
+	local player = head and head.Position
 	for _, m in moving do
 		local origin = origins[m.model]
 		if origin == nil then
@@ -148,8 +185,13 @@ function ClawIdle.update()
 				end
 				m.part.Color = m.color:Lerp(Color3.new(0, 0, 0), (1 - DARK) * (1 - PartAnim.glow(a, time)))
 			else
+				local how = nil
+				if PartAnim.Face[m.anim.kind] then
+					how = moods[m.model] or mood(m.model, origin, player, now)
+					moods[m.model] = how
+				end
 				table.insert(parts, m.part)
-				table.insert(frames, origin * PartAnim.frame(m.anim, if clock then server else time, m.rest))
+				table.insert(frames, origin * PartAnim.frame(m.anim, if clock then server else time, m.rest, how))
 			end
 		end
 	end
