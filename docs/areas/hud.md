@@ -21,11 +21,11 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 - Chat changes in 2027: read [chat](../reference/chat.md) first.
 - An entrance moves a cell around a thing (`Anim.cell`), never a thing that may be bumping. Hide with `Visible`: an interrupted fade stays see-through.
 - After touching `Ticket.luau`, preview all rarities.
-- Text placed by drawn width: wait for scale 1.
+- Text placed by drawn width: wait for scale 1; new words read old.
 - A badge reads by outline alone: judge it at 42 px.
 - `HudLayout` units are not pixels (45 were 40 on a phone): give a small button `Ui.reach`.
 - Phones keep slots thumb-wide and page.
-- Phone pop-ups have no spare room under the toy bar: run `tests/popups` after changing its or the guide card's height.
+- Phone pop-ups have no spare room under the toy bar: run `tests/popups` after height changes.
 - A phone window with foot buttons returns `notices = kit.notices(compact, x)`.
 - Every prompt and `UpgradeCard` move alike, in `PromptBody.luau` and `PromptAnim.luau`: [why](../reference/prompts.md#motion).
 - Something solid placed in code needs a box in `Walkways.luau` (`tests/guide_trail`).
