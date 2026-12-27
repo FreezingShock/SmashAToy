@@ -1,4 +1,4 @@
-"""The plain white signs of the top bar and the text box, drawn like Roblox's own, and the frame of the bubbles over heads."""
+"""The plain white signs of the top bar and the text box, drawn like Roblox's own, and the backs of the news."""
 import math
 
 from PIL import Image, ImageDraw
@@ -95,17 +95,7 @@ def signs():
     return out
 
 
-def bubble():
-    """White, with a thick dark edge: read against a bright hall and a dark one"""
-    n, k = 96, 4
-    im = Image.new('RGBA', (n * k, n * k), (20, 18, 28, 0))
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle([0, 0, n * k - 1, n * k - 1], 32 * k, fill=(20, 18, 28, 255))
-    d.rounded_rectangle([8 * k, 8 * k, (n - 8) * k - 1, (n - 8) * k - 1], 24 * k, fill=W)
-    return im.resize((n, n), Image.LANCZOS)
-
-
-KIT = {'topbar': (signs, None, 4), 'speech': (bubble, (40, 40, 56, 56), 2)}
+KIT = {'topbar': (signs, None, 4)}
 
 
 # the backs of the news entries, one row each; client/NewsCard.luau puts the frame, the picture and the words on them
