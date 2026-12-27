@@ -261,6 +261,7 @@ def tiktok(folder, text):
     write_tiktok(text["tiktok"])
     press("Show more")
     until(lambda: "Disclose post content" in page_text(), 10)
+    tiktok_switch("Music copyright check")  # the form sometimes opens with it off, and then the check never starts
     if YOUR_BRAND:
         tiktok_switch("Disclose post content")
         until(lambda: "Your brand" in json.loads(js(TIKTOK_SWITCHES)), 10, "the brand choices")
