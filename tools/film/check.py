@@ -183,11 +183,16 @@ def making():
     check(not make.faults(spec) and "She says" in make.script(spec, "nowhere") and make.missing(spec, "nowhere") is None, "the script")
     for wrong in (None, "00000000"):
         try:
-            make.build(path, spec, wrong)
+            make.build([(path, spec)], wrong)
             check(False, "built without approval")
         except SystemExit as why:
             check("not approved" in str(why), "refused without approval")
     check(make.code(spec) != make.code(dict(spec, hook="other")), "a changed script needs a new yes")
+    other = make.video("tour-loop")[1]
+    check(make.batch_code([spec]) == make.code(spec) and make.batch_code([spec, other]) != make.code(spec), "a batch has its own code")
+    with tempfile.TemporaryDirectory() as folder:
+        rows = make.queue([spec, other], make.datetime.date(2026, 12, 31), folder).read_text(encoding="utf-8-sig")
+        check("2026-12-31,can-i-have-it/video.mp4" in rows and "2027-01-01,tour-loop/video.mp4" in rows, "one video a day")
 
 
 def plans():

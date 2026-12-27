@@ -1,0 +1,17 @@
+{
+ "id": "tour-rebirth",
+ "title": "Under the floor",
+ "music": "loose_change",
+ "hook": "there is something | *under the floor,* dear",
+ "hook_read": "There is something under the floor, dear.",
+ "line": "Press rebirth. I dare you 🌌",
+ "cuts": [
+  {"shot": "R2", "from": "below+0.6", "len": 1.7},
+  {"shot": "P3", "from": 0.6, "len": 1.7, "in": "flash", "say": "it starts in your *arcade.*"},
+  {"shot": "R2", "from": "below+2.6", "len": 2.4, "in": "whip", "say": "rebirth, and *down you go.*"},
+  {"shot": "R2", "from": "below+5.5", "len": 2.4, "say": "a whole *galaxy* down here."},
+  {"shot": "R2", "from": "below+8.3", "len": 2.4, "say": "spend your *star,* dear."},
+  {"shot": "S7", "from": "big-0.4", "len": 2.0, "in": "flash", "say": "then smash your way *back.*"}
+ ],
+ "cover": {"at": 0.3, "text": "don't look | *down,* dear"}
+}

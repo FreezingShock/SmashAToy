@@ -2,10 +2,13 @@
 
     python tools/film/make.py script <id>              the whole script, what must be filmed, and an approval code
     python tools/film/make.py build <id> --ok <code>   voices the new lines, cuts, writes the cover and captions
+    python tools/film/make.py script <id> <id> ...     a batch: every script, and one code for all of them
+    python tools/film/make.py build <id> <id> ... --ok <code> --start 2026-01-05
+                                                       builds the batch and writes queue.csv, one video a day
     python tools/film/make.py setup --takes D:/takes --voices D:/voices --clips D:/clips --voice-python D:/v/env/Scripts/python.exe
 
 <id> is a file in videos/. `setup` is run once on a computer and remembered in film/paths.json."""
-import argparse, hashlib, json, os, re, subprocess, sys
+import argparse, csv, datetime, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -36,6 +39,26 @@ def video(name):
 def code(spec):
     """Changes whenever a spoken line, a shot, a word on screen or a caption does."""
     return hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:8]
+
+
+def batch_code(specs):
+    """One video keeps its own code; a batch has one for all of its scripts."""
+    return code(specs[0]) if len(specs) == 1 else code(specs)
+
+
+def queue(specs, start, folder):
+    """queue.csv in the clips folder: one video a day from `start`, with everything to paste into each app."""
+    path = Path(folder) / "queue.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # utf-8-sig so that Excel shows the emojis
+    with path.open("w", newline="", encoding="utf-8-sig") as out:
+        rows = csv.writer(out)
+        rows.writerow(["date", "video", "cover", "tiktok", "instagram", "youtube_title", "youtube_description"])
+        for day, spec in enumerate(specs):
+            text, tube = spec["captions"], spec["captions"]["youtube"]
+            rows.writerow([start + datetime.timedelta(days=day), f"{spec['id']}/video.mp4", f"{spec['id']}/cover.jpg",
+                           text["tiktok"], text["instagram"], tube["title"], tube["description"]])
+    return path
 
 
 def shots():
@@ -99,32 +122,50 @@ def unvoiced(spec, folder):
     return [n for n, t in voice.lines(spec) if had.get(n) != t or not (home / f"{n}.mp3").exists()]
 
 
-def build(path, spec, ok):
+def build(found, ok, start=None):
+    """Every check runs on every video before the first one is voiced, so a batch does not stop halfway."""
     at = paths()
-    if ok != code(spec):
-        raise SystemExit(f"not approved: show `make.py script {spec['id']}` to the user, then use the code it prints ({'it changed since' if ok else 'none given'})")
-    if faults(spec):
-        raise SystemExit("; ".join(faults(spec)))
-    gone = missing(spec, at["takes"])
-    if gone is None:
-        raise SystemExit(f"no takes folder at {at['takes']}; run `make.py setup --takes <folder>`")
+    specs = [spec for _, spec in found]
+    if ok != batch_code(specs):
+        names = " ".join(s["id"] for s in specs)
+        raise SystemExit(f"not approved: show `make.py script {names}` to the user, then use the code it prints ({'it changed since' if ok else 'none given'})")
+    for spec in specs:
+        if faults(spec):
+            raise SystemExit(f"{spec['id']}: " + "; ".join(faults(spec)))
+    gone = set()
+    for spec in specs:
+        lacking = missing(spec, at["takes"])
+        if lacking is None:
+            raise SystemExit(f"no takes folder at {at['takes']}; run `make.py setup --takes <folder>`")
+        gone.update(lacking)
     if gone:
-        raise SystemExit(record_steps(gone))
-    if unvoiced(spec, at["voices"]):
-        if not at["voice_python"]:
-            raise SystemExit("new lines to voice: run `make.py setup --voice-python <voice folder>/env/Scripts/python.exe` once")
-        subprocess.run([at["voice_python"], str(HERE / "voice.py"), "--out", at["voices"], "--video", spec["id"]], check=True)
-    done = subprocess.run([sys.executable, str(HERE / "edit.py"), str(path), "--takes", at["takes"], "--voices", at["voices"], "--out", at["clips"]])
-    if not done.returncode:
-        print(f"ready: {Path(at['clips']) / spec['id']} (video.mp4, cover.jpg, captions); copy it and index.json into the gallery folder")
-    return done.returncode
+        raise SystemExit(record_steps(sorted(gone)))
+    silent = [spec for spec in specs if unvoiced(spec, at["voices"])]
+    if silent and not at["voice_python"]:
+        raise SystemExit("new lines to voice: run `make.py setup --voice-python <voice folder>/env/Scripts/python.exe` once")
+    failed = []
+    for path, spec in found:
+        if spec in silent:
+            subprocess.run([at["voice_python"], str(HERE / "voice.py"), "--out", at["voices"], "--video", spec["id"]], check=True)
+        done = subprocess.run([sys.executable, str(HERE / "edit.py"), str(path), "--takes", at["takes"], "--voices", at["voices"], "--out", at["clips"]])
+        if done.returncode:
+            failed.append(spec["id"])
+        else:
+            print(f"ready: {Path(at['clips']) / spec['id']} (video.mp4, cover.jpg, captions); copy it and index.json into the gallery folder")
+    if failed:
+        print(f"CHECK: failed to build: {', '.join(failed)}")
+        return 1
+    if start:
+        print(f"posting queue: {queue(specs, start, at['clips'])}")
+    return 0
 
 
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("what", choices=["script", "build", "setup"])
-    args.add_argument("video", nargs="?")
+    args.add_argument("video", nargs="*")
     args.add_argument("--ok", help="the code `script` printed, after the user said yes")
+    args.add_argument("--start", type=datetime.date.fromisoformat, help="build: the first day of queue.csv, as YYYY-MM-DD")
     for key in KEYS:
         args.add_argument("--" + key.replace("_", "-"))
     args = args.parse_args()
@@ -136,15 +177,20 @@ def main():
         return print(json.dumps(paths(), indent=1))
     if not args.video:
         raise SystemExit("which video?")
-    path, spec = video(args.video)
+    found = [video(name) for name in args.video]
     if args.what == "build":
-        return build(path, spec, args.ok)
-    print(script(spec, paths()["takes"]))
-    gone = missing(spec, paths()["takes"])
-    print("\nFootage: " + ("not checked, no takes folder here" if gone is None else record_steps(gone) if gone else "all filmed already"))
-    for fault in faults(spec):
-        print(f"FIX: {fault}")
-    print(f"Approval code: {code(spec)}")
+        return build(found, args.ok, args.start)
+    gone, checked, broken = set(), True, []
+    for _, spec in found:
+        print(script(spec, paths()["takes"]) + "\n")
+        lacking = missing(spec, paths()["takes"])
+        checked = checked and lacking is not None
+        gone.update(lacking or [])
+        broken += [f"FIX: {spec['id']}: {fault}" for fault in faults(spec)]
+    print("Footage: " + ("not checked, no takes folder here" if not checked else record_steps(sorted(gone)) if gone else "all filmed already"))
+    for fault in broken:
+        print(fault)
+    print(f"Approval code: {batch_code([spec for _, spec in found])}")
 
 
 if __name__ == "__main__":
