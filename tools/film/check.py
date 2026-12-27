@@ -71,7 +71,9 @@ def line(at, text):
     return f"{stamp}Z,1564.478638,25d8,6,Info [FLog::CreatorOutput] [Film] {text}\n"
 
 
-STORIES = ("never-empty", "not-indoors", "start-over", "rare-hamster", "comeback-bear", "wrong-duck")
+STORIES = ("never-empty", "not-indoors", "start-over", "rare-hamster", "comeback-bear", "wrong-duck",
+           "toaster-dog", "gold-dino", "wanted-a-duck", "wooden-deer", "tortoise-volcano", "loud-bulldog",
+           "candy-hydra", "planet-snake", "arcade-ape")
 
 
 def session(folder):

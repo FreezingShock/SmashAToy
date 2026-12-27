@@ -1,0 +1,27 @@
+{
+ "id": "gold-dino",
+ "title": "The golden dinosaur",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "solid *gold* | dinosaur"
+ },
+ "captions": {
+  "tiktok": "He's giant, he's gold, and he's blocking my skylight 🦖✨ Keep the statue or take the money? Game: Smash a Toy on Roblox #roblox #robloxgames #dinosaur #gold #smashatoy",
+  "instagram": "Golden toys are worth five times more. Giant ones too. This one is both 🦖\n\nStatue or money? You only get one.\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #dinosaur #satisfying #gamedev",
+  "youtube": {
+   "title": "This Dinosaur Is Solid Gold. Should I Break It? (Roblox)",
+   "description": "About one toy in 400 comes out golden, and gold doesn't sell standing up. What would you do?\nPlay Smash a Toy free on Roblox.\n#roblox #dinosaur #gold"
+  }
+ },
+ "cuts": [
+  {"shot": "S5", "from": 0.3, "len": 1.8, "say": "somebody turned this whole *dinosaur* to gold, dear."},
+  {"shot": "S7", "from": 0.2, "len": 2.2, "say": "only about one toy in *four hundred* comes out golden.", "plate": "1 in *400*"},
+  {"shot": "S6", "from": 0.5, "len": 1.8, "say": "gold is worth *five times* more. and giant is worth five times more *again.*", "plate": "*x5*"},
+  {"shot": "S7", "from": 1.4, "len": 1.8, "more": true, "plate": "*x5 x5*"},
+  {"shot": "S5", "from": "launch+0.2", "len": 1.8, "say": "but gold doesn't sell *standing up.*"},
+  {"shot": "S6", "from": "big-1.2", "len": 1.7, "say": "so do i keep the *statue,* or take the *money?*"},
+  {"shot": "$2", "from": "sale-0.2", "len": 1.7, "hold": 0.5, "more": true}
+ ]
+}
