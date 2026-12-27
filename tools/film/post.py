@@ -136,7 +136,40 @@ def connect():
 
 
 def post_texts(folder):
-    return json.loads((folder / "info.json").read_text(encoding="utf-8"))["captions"]
+    text = json.loads((folder / "info.json").read_text(encoding="utf-8"))["captions"]
+    if text["tiktok"].startswith("SMASH A TOY - OUT NOW"):
+        raise RuntimeError(f"{folder.name} still has the old shared caption: cut it again or pass captions")
+    return text
+
+
+def due(name, clips=CLIPS):
+    """The apps that do not have this video yet."""
+    done = {p["app"] for p in posted(clips) if p["video"] == name}
+    return [app for app in APPS if app not in done]
+
+
+def next_up(approved, clips=CLIPS):
+    """The first of the approved ids that is cut and still missing somewhere, and how many such videos are left."""
+    left = [name for name in approved if due(name, clips) and (Path(clips) / name / "video.mp4").exists()]
+    return (left[0] if left else None), len(left)
+
+
+def numbers():
+    """What each app shows about our newest posts: views and the like, as its own page words them."""
+    attached()
+    seen = {}
+    for app, url, rows in (
+        ("tiktok", "https://www.tiktok.com/tiktokstudio/content", """[...document.querySelectorAll('a[href*="/video/"]')].map(a=>{let r=a;while(r.parentElement&&!/Everyone|Only me|Friends/.test(r.innerText))r=r.parentElement;return a.href+' '+r.innerText})"""),
+        ("instagram", f"https://www.instagram.com/{HANDLE}/reels/", """[...document.querySelectorAll('a[href*="/reel/"]')].map(a=>a.href+' '+a.innerText)"""),
+        ("youtube", f"https://studio.youtube.com/channel/{CHANNEL}/videos/short", "[...document.querySelectorAll('ytcp-video-row')].map(r=>r.innerText)")):
+        open_tab(url, app + " numbers")
+        try:
+            found = until(lambda: json.loads(js(f"JSON.stringify({rows})")), 20)
+            seen[app] = list(dict.fromkeys(" ".join(row.split())[:260] for row in found))[:8]
+        except RuntimeError as error:
+            seen[app] = str(error)
+        close_tab(state["tabs"].pop(app + " numbers"))
+    return seen
 
 
 def tiktok(folder, text):
@@ -261,10 +294,11 @@ def youtube_checks(text):
             "comments on": "Comments\nOn" in js(f"document.querySelector('{BOX}').innerText")}
 
 
-def prepare(name, apps=APPS, captions=None, clips=CLIPS):
+def prepare(name, apps=APPS, captions=None, again=False, clips=CLIPS):
     """Fills in each page and leaves it open. One that fails does not stop the others."""
     attached()
     folder = Path(clips) / name
+    apps = [app for app in apps if again or app in due(name, clips)]
     text = captions or post_texts(folder)
     for app in apps:
         try:
