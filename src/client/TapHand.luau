@@ -44,9 +44,24 @@ local FILL: { [string]: Color3 } = { ["#"] = C.ink, o = C.text, ["-"] = C.cream,
 local BOB = 0.34 -- seconds down, and the same back up
 local REACH = 3 -- blocks the hand draws back between taps
 
+local drawn: { [Frame]: boolean } = {}
+local hidden = false
+
+-- Out of sight for a recording (Film), the ones that come later too.
+function TapHand.setHidden(on: boolean)
+	hidden = on
+	for root in drawn do
+		root.Visible = not on
+	end
+end
+
 -- A hand whose fingertip sits where the returned frame is placed (its Position), `block` pixels to a block.
 function TapHand.new(parent: Instance, block: number): Frame
-	local root = Ui.clear({ Name = "TapHand", Size = UDim2.fromOffset(0, 0), ZIndex = 20, Parent = parent })
+	local root = Ui.clear({ Name = "TapHand", Size = UDim2.fromOffset(0, 0), ZIndex = 20, Visible = not hidden, Parent = parent })
+	drawn[root] = true
+	root.Destroying:Connect(function()
+		drawn[root] = nil
+	end)
 
 	local ring = Ui.clear({ Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(block * 5, block * 5), ZIndex = 1,
 		Parent = root })
