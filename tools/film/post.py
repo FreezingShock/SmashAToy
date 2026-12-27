@@ -80,8 +80,20 @@ def page_text():
     return js("document.body.innerText") or ""
 
 
+def pages():
+    return [t for t in cdp("Target.getTargets")["targetInfos"] if t["type"] == "page"]
+
+
 def open_tab(url, app=None):
-    tab = cdp("Target.createTarget", url=url, browserContextId=state["context"])["targetId"]
+    """A new tab beside one the profile already has: Chrome refuses to open one in a profile by its id."""
+    before = {t["targetId"] for t in pages()}
+    beside = [t for t in pages() if t["browserContextId"] == state["context"]]
+    beside.sort(key=lambda t: (t["targetId"] in state["tabs"].values(), not t["url"].startswith("http")))
+    if not beside:
+        raise RuntimeError("that profile's window was closed")
+    switch_tab(beside[0]["targetId"])
+    cdp("Runtime.evaluate", expression=f"void window.open({json.dumps(url)}, '_blank', 'noopener')", userGesture=True)
+    tab = until(lambda: next((t["targetId"] for t in pages() if t["targetId"] not in before and t["browserContextId"] == state["context"]), None), 10, "the new tab")
     if app:
         state["tabs"][app] = tab
     switch_tab(tab)
@@ -91,18 +103,19 @@ def open_tab(url, app=None):
 def connect():
     """Every Chrome profile is a context. The right one can edit HANDLE's own Instagram profile."""
     use_my_chrome()
-    pages = [t for t in cdp("Target.getTargets")["targetInfos"] if t["type"] == "page"]
-    contexts = sorted({t["browserContextId"] for t in pages}, key=lambda c: not any(HANDLE in t["url"] for t in pages if t["browserContextId"] == c))
-    for context in contexts:
-        state["context"] = context
-        tab = open_tab(f"https://www.instagram.com/{HANDLE}/")
+    seen = pages()
+    likely = {t["browserContextId"] for t in seen if HANDLE in t["url"] or CHANNEL in t["url"]}
+    for context in sorted({t["browserContextId"] for t in seen}, key=lambda c: c not in likely):
+        state["context"], tab = context, None
         try:
+            tab = open_tab(f"https://www.instagram.com/{HANDLE}/")
             until(lambda: "Edit profile" in page_text(), 12)
             return f"connected to {HANDLE}'s profile"
         except RuntimeError:
             continue
         finally:
-            close_tab(tab)
+            if tab:
+                close_tab(tab)
     state["context"] = None
     raise RuntimeError(f"no open Chrome window is signed in as {HANDLE}: open that profile's window and try again")
 
