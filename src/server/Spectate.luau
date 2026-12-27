@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Drop = require(ReplicatedStorage.Shared.Drop)
 local Sessions = require(script.Parent.Sessions)
 
 type Session = Sessions.Session
@@ -20,6 +21,7 @@ type Show = { record: Record, round: any, at: Vector3, viewers: { [Player]: bool
 type Stock = { data: Record, at: Vector3, told: { [Player]: boolean } }
 
 local K = Config.Spectate
+local FALL = Config.Drop.First + Drop.Rows * Config.Drop.Beat + Config.Drop.Last -- no capsule falls longer
 local MODELS = { claw = "machine", drop = "drop", cannon = "cannon", worker = "chute" }
 
 local Spectate = {}
@@ -98,6 +100,11 @@ function Spectate.peek(session: Session, given: any)
 		Spectate.add(session, { aim = toy })
 	elseif show.record.machine == "cannon" and type(yaw) == "number" and yaw == yaw then
 		Spectate.add(session, { yaw = math.clamp(yaw, -math.pi, math.pi), held = given.held == true })
+	elseif show.record.machine == "drop" and show.record.fall and not show.record.land and type(given.nudges) == "table" then
+		-- the capsule falls: with these pushes so far, and since then
+		local fell = given.fell
+		fell = if type(fell) == "number" and fell == fell then math.clamp(fell, 0, FALL) else 0
+		Spectate.add(session, { falling = { nudges = Drop.nudges(given.nudges, Drop.Rows), at = Workspace:GetServerTimeNow() - fell } })
 	end
 end
 

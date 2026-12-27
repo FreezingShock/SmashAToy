@@ -5,10 +5,10 @@
 Stand near somebody's machine and their play happens on your screen too: the claw, Toy Drop, Toy Cannon and Worker Chute, with the toys in them. Then they hold the prize over their head under a sign with its name and rarity.
 
 1. `server/Spectate.luau` keeps one record for each play. A machine's game calls `begin`, `add` for each step, `win` and `finish`. Ten times a second it looks who came within `Near` studs or went past `Far`, and sends them the whole record (`show`), so whoever walks up halfway sees it from there.
-2. While anybody watches, the player is told (`watched`), and `client/Peek` sends which toy or angle they are on.
+2. While anybody watches, the player is told (`watched`), and `client/Peek` sends which toy or angle they are on, or how their capsule falls.
 3. `client/Spectate.luau` gives the record to its show in `client/Shows/`, which moves that Arcade's real machine through the same rig as the player's own game. Everything is worked out on each screen from the record; no parts are sent.
-4. Toy Drop's fall starts once the pushes are known, so watchers see it about 3 seconds later, and as it really went.
-5. The won toy waits under the floor (`BeltQueue.holdRoom`) until it was held up. Skipping the reveal goes straight to the prize.
+4. Toy Drop's fall runs along with the player's own: their screen says when it starts and each push. Every show runs a little behind, so when the player is done or skips, a drop, a shot or a ride still plays to its end (`finishes`), faster if need be.
+5. The won toy waits under the floor (`BeltQueue.holdRoom`) until it was held up. Skipping the claw's reveal goes straight to the prize.
 6. Toys standing in the machines (`showToys`) are drawn for the nearest other Arcade only, and not on a slow device.
 7. Short moments (`showMoment`): a finished toy, a sale's coins, a rebirth.
 

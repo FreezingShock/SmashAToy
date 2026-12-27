@@ -39,4 +39,11 @@ function Peek.barrel(yaw: number, held: boolean)
 	end
 end
 
+-- the capsule in its fall: the pushes so far, and how long it has been falling
+function Peek.fall(nudges: { number }, fell: number)
+	if watched then
+		say("fall " .. table.concat(nudges, " "), { nudges = nudges, fell = fell })
+	end
+end
+
 return Peek

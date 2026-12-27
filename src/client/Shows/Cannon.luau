@@ -16,7 +16,7 @@ local Pace = require(Client.Pace)
 
 local K = Config.Cannon
 
-local Show = {}
+local Show = { finishes = true }
 
 function Show.new(s: any)
 	s.g = { origin = s.origin, rig = CannonRig.new(s.machine, s.origin), parts = {}, frames = {}, count = 0, yaw = 0, kick = 0, power = 0 }
