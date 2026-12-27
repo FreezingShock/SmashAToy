@@ -148,7 +148,7 @@ def story_faults(spec, lines):
         out.append("a story has no `hook`: its first line is the hook")
     if len(lines[0].split()) > 10:
         out.append(f"the first line has {len(lines[0].split())} words; 10 at most")
-    if not 45 <= count <= 110:
+    if spec.get("voice") != "none" and not 45 <= count <= 110:
         out.append(f"{count} words; a story has 45 to 110 (about {count / PACE:.0f} seconds now)")
     if not any("?" in t for t in lines[-2:]):
         out.append("it does not end on a question")
@@ -191,6 +191,14 @@ def pictured():
         tool, toy = re.search(r'\btool = "(\w+)"', block), re.search(r'\btoy = \{ id = "(\w+)"', block)
         out[name[1] or name[2]] = {"tool": tool and tool[1], "toy": toy and toy[1], "about": re.search(r'about = "([^"]*)"', block)[1]}
     return out
+
+
+def untitled(spec):
+    """A headline up from the first frame tells somebody scrolling past what this is."""
+    words = len(re.sub(r"[*|]", " ", spec.get("headline") or "").split())
+    if spec.get("style") != "story" or 4 <= words <= 8:
+        return []
+    return [f"the headline has {words} words; use 4 to 8" if words else "no `headline`: nobody scrolling past knows what this is"]
 
 
 def unclear(spec):
@@ -307,7 +315,7 @@ def main():
         lacking = missing(spec, paths()["takes"])
         checked = checked and lacking is not None
         gone.update(lacking or [])
-        broken += [f"FIX: {spec['id']}: {fault}" for fault in faults(spec)] + [f"WARN: {spec['id']}: {what}" for what in unclear(spec)]
+        broken += [f"FIX: {spec['id']}: {fault}" for fault in faults(spec)] + [f"WARN: {spec['id']}: {what}" for what in untitled(spec) + unclear(spec)]
     print("Footage: " + ("not checked, no takes folder here" if not checked else record_steps(sorted(gone)) if gone else "all filmed already"))
     for fault in broken:
         print(fault)

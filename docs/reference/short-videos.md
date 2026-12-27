@@ -44,4 +44,4 @@ The user (2026-12-26): introduce the game, "show all the cool looking toys, fun 
 | The toys | toys you can win, then smash | a toy every 2 s by name, smash, "who first?" | `meet-the-toys.json` |
 | A reply | the viewer's words | the thing they asked for | |
 
-Kept from the kiniasstudio study: the voice starts on frame 1 with no gaps, captions two or three words at a time low in the picture, one idea a video, the last spoken line is a question.
+Kept from the kiniasstudio study: the voice starts on frame 1 with no gaps, captions one whole phrase at a time low in the picture, one idea a video, the last spoken line is a question.

@@ -17,6 +17,9 @@
 --   prize    the pad gets the toy this claw shot won, so film that one first, in the same Play session.
 --            `smashed` is how much of it is gone already
 --   clean    the machine's own screen is hidden until the reveal
+--   calm     the room round the pad goes dark: no glow, signs, damage numbers or snow (client/FilmCalm)
+--   fits     the toy fills this share of the picture's height, whatever its size. The path is then written in
+--            toys: `eye` is a direction as long as the push (1 = the distance worked out), `look` a height in toys
 --   crew     the hired workers stay. Otherwise they are sent home, because they finish a toy in seconds;
 --            a shot with a crew puts its toy down with `does`, so that there is something left to see
 --   fill     smash a big toy first and bag all of it, so there is something to sell
@@ -42,6 +45,8 @@ export type Shot = {
 	smashed: number?,
 	clean: boolean?,
 	aim: number?,
+	calm: boolean?,
+	fits: number?,
 }
 
 -- The camera ends up `Back` times as far as a path says, and up to half as far again for a tall toy. The
@@ -111,6 +116,19 @@ local function race(tool: string): any
 		stand = { -10, 8 }, seconds = 75, untilMark = "finish", orNot = true, does = { { 0.3, "hold", 74 } }, path = { fov = 60, keys = { { t = 0, eye = { 6, 7, 26 }, look = { 0, 8, 0 } } } } }
 end
 local SAME = { id = "comet_corgi", size = "large" } -- every weapon of the ladder hits this one
+
+-- The close camera: high enough that only the floor and the dark are behind the toy, pushing in slowly.
+local CLOSE = { fov = 50, keys = {
+	{ t = 0, eye = { 0.3, 0.32, 0.9 }, look = { 0, 0.47, 0 } },
+	{ t = 6, eye = { 0.26, 0.28, 0.82 }, look = { 0, 0.47, 0 } },
+} }
+local SIDE = { -11, 8 } -- the player beside the toy, out of a tall picture
+local REACH = { hammer = { -5, 7 }, saw = { -5, 6 } } -- these have to stand near it
+local function hit(about: string, toy: any, tool: string, seconds: number): any
+	local swing = REACH[tool]
+	return { about = about, state = "late", toy = toy, tool = tool, anchor = "pad", stand = swing or SIDE, seconds = seconds, calm = true, fits = 0.62,
+		does = { { 0.8, "hold", if swing then seconds - 1.2 else 0.4 } }, path = CLOSE }
+end
 
 -- toys that take each other's place on the pad, one every `gap` seconds
 local function parade(gap: number, toys: { any }): { any }
@@ -283,6 +301,25 @@ FilmShots.List = {
 	N8 = { about = "the Pocket Rocket on the Moo Saucer", state = "late", toy = { id = "moo_saucer" }, tool = "rocket", anchor = "pad", stand = { -8, 6 }, seconds = 7,
 		does = { { 1, "hold", 5 } }, path = FACE },
 
+	-- One toy, one weapon, close, in the calm room (client/FilmCalm): the shots every short video is cut from.
+	-- The camera works out its own distance from the toy, so any toy fills the same share of the picture.
+	H1 = hit("the hammer on Comet Corgi", SAME, "hammer", 3),
+	H2 = hit("an anvil on Comet Corgi", SAME, "anvil", 4),
+	H3 = hit("the black hole on Comet Corgi", SAME, "blackhole", 6),
+	H4 = hit("a Mini Nuke on Comet Corgi", SAME, "nuke", 6),
+	H5 = hit("an anvil on Toaster Pup", { id = "toaster_pup", size = "large" }, "anvil", 4),
+	H6 = hit("the buzz saw on Gumdrop Hydra", { id = "gumdrop_hydra", size = "large" }, "saw", 5),
+	H7 = hit("the black hole on Volcano Tortoise", { id = "volcano_tortoise", size = "large" }, "blackhole", 6),
+	H8 = hit("a Mini Nuke on the Horizon Hamster", { id = "horizon_hamster", size = "huge" }, "nuke", 6),
+	H9 = hit("the hammer on a Colossal Sir Quackers", { id = "sir_quackers", size = "colossal" }, "hammer", 4),
+	H10 = hit("a Mini Nuke on a Colossal Sir Quackers", { id = "sir_quackers", size = "colossal" }, "nuke", 6),
+	H11 = hit("an anvil on Prism Peacock", { id = "prism_peacock", size = "large" }, "anvil", 4),
+	H12 = hit("the Boom Bundle on Magma Rex", { id = "magma_rex", size = "large" }, "dynamite", 5),
+	H13 = { about = "an anvil on Bop Bag Bear, nobody in front", state = "late", tool = "anvil", set = { keepers = { bop_bear = true }, keeperOut = "bop_bear", keeperClock = 0 },
+		anchor = "pad", stand = SIDE, seconds = 7, calm = true, fits = 0.62, does = { { 2.2, "hold", 0.4 } }, path = CLOSE },
+	H14 = { about = "the one wide shot, for scale: a Mini Nuke on Comet Corgi", state = "late", toy = SAME, tool = "nuke", anchor = "pad", stand = { -6, 12 }, seconds = 6, calm = true,
+		does = { { 0.8, "hold", 0.4 } }, path = { fov = 66, keys = { { t = 0, eye = { 9, 9, 28 }, look = { 0, 5, 0 } }, { t = 6, eye = { 8, 8, 25 }, look = { 0, 5, 0 } } } } },
+
 	-- the ladder: one toy, one camera, a stronger weapon each time
 	L1 = rung("ladder, step 1: one hit of the hammer", SAME, "hammer", 0.3, 3),
 	L2 = rung("ladder, step 2: an anvil", SAME, "anvil", 0.4, 4),
@@ -354,6 +391,8 @@ FilmShots.Sets = {
 	-- wide, for the long video. The three claw wins are { shots = { "C1" }, takes = 3 }
 	long = { "race", "A1" },
 	race = { "Y1", "Y2", "Y3", "Y4", "Y5", "Y6", "Y7", "Y8", "Y9", "Y10", "Y11", "Y12", "Y13", "Y14" },
+	-- the calm close shots, about ten minutes: this and three claw games is one filming list
+	close = { "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13", "H14" },
 	survive = { "V1", "V2", "V3", "V4" },
 	tour = { "C11", "C9", "C10", "B2", "U1", "W5", "E2", "C7" },
 	-- eight new toys on the pad

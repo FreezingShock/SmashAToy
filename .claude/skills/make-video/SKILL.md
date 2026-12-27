@@ -22,10 +22,12 @@ Once per computer: `python tools/film/make.py setup --takes <dir> --voices <dir>
 The user (2026-12-26): "show all the cool looking toys, fun parts of the game, and make it very simple", engaging, and ask viewers to like and follow for updates. Models: `meet-the-game.json`, `weapon-ladder.json`, `meet-the-toys.json`. [Why](../../../docs/reference/short-videos.md).
 
 - **A stranger's video:** someone who has never heard of the game knows what it is in two seconds.
-- **`headline`:** one plain line up the whole video, 6 to 12 words; `|` balances it over two rows.
-- **Frame 1:** the biggest smash or the best toy, already moving.
+- **`headline`:** one plain line up the whole video, 4 to 8 words; `|` balances it over two rows.
+- **Frame 1:** a toy already breaking. No menu in the first 3 seconds.
+- **Picture:** close, calm shots (set `close`), one wide for scale. Old takes: `"zoom"` 1.3 to 1.4 with `y` 0.42 cuts off the floor and Roblox's buttons. Model without a voice: `bear-comes-back.json`.
 - **Body:** one shape: win, smash, sell; a numbered ladder, biggest last; or toys by name. A new picture every 1.5 to 3 s, on the word that names it. Every claim checked in the code.
-- **End:** a question with a choice, then `"outro": "follow_outro"` (play now, ages 16+, like and follow, said aloud).
+- **End:** a question with a choice, then `"outro": "follow_outro"` (play now, ages 16+, like and follow, said aloud), or leave `outro` out for the silent card. Never without the card.
+- **Sound:** no voice for a showcase (`"voice": "none"`); with one, stop talking for a second on the 2 or 3 biggest hits.
 - **Voice:** `velvet`, short plain lines. No "dear" jokes unless asked.
 - **Never** another creator's words, footage, music or characters.
 
@@ -46,7 +48,6 @@ The user wants them unique, so that the posts do not look like spam, and ready t
 - Show only what the game does. No prices or Robux.
 
 ## New footage
-
 Only the computer with Studio and OBS: [film guide](../../../docs/guides/film.md), part 1. Film only the shots `script` names as missing.
 
 ## Lessons

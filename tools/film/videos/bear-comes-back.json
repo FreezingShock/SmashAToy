@@ -1,0 +1,24 @@
+{
+ "id": "bear-comes-back",
+ "title": "The bear will not stay broken",
+ "style": "story",
+ "voice": "none",
+ "headline": "this bear will not | stay *broken*",
+ "music": "loose_change",
+ "cover": {"cut": 6, "at": 0.3, "text": "he keeps | *coming back*"},
+ "captions": {
+  "tiktok": "what do i hit him with next? 🐻 Game: Smash a Toy on Roblox #roblox #robloxgames #robloxdev #satisfying #devlog",
+  "instagram": "He's back in 60 seconds, every time 🐻\n\nWhat should I try on him next?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #robloxdev #satisfying #devlog",
+  "youtube": {"title": "This Bear Will Not Stay Broken (Roblox)", "description": "Hammer, saw, anvil, nuke. What should I try next?\nPlay Smash a Toy free on Roblox.\n#roblox #satisfying #robloxgames"}
+ },
+ "cuts": [
+  {"shot": "K1", "from": "hit+0.55", "len": 1.2, "zoom": 1.4, "x": 0.55, "y": 0.42},
+  {"shot": "K4", "from": 2.8, "len": 1.7, "zoom": 1.4, "x": 0.52, "y": 0.43, "say": "sixty seconds later..."},
+  {"shot": "K1", "from": "hit-0.3", "len": 1.7, "zoom": 1.4, "x": 0.45, "y": 0.43, "say": "hit him with a hammer"},
+  {"shot": "K2", "from": "hit-0.3", "len": 1.7, "zoom": 1.4, "x": 0.52, "y": 0.43, "say": "cut him with a saw"},
+  {"shot": "K3", "from": "hit-0.55", "len": 2.0, "zoom": 1.35, "x": 0.45, "y": 0.42, "say": "drop an anvil on him"},
+  {"shot": "K4", "from": 6.0, "len": 1.6, "zoom": 1.25, "x": 0.5, "y": 0.45, "say": "and he's *back* again."},
+  {"shot": "K5", "from": "hit-1.3", "len": 1.0, "zoom": 1.4, "x": 0.5, "y": 0.42, "say": "fine. a *nuke.*"},
+  {"shot": "K5", "from": "hit+0.8", "len": 1.9, "zoom": 1.2, "x": 0.5, "y": 0.42, "say": "what should i try *next?*"}
+ ]
+}
