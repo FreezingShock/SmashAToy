@@ -54,7 +54,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 
 - The set `close` (H1 to H14: calm room, camera that fits any toy) is not filmed or seen in Studio.
 - Not filmed yet: F1, F2, M2, C10, D1 to D4, K1 to K5, S13, sets `ads` (tall), `long` (wide). Wide: B1, C7 to C9, E1, S11, S12, T1 to T5, U1, W1, W3, W4.
-- Only one player is filmed.
+- One player is filmed.
 
 ## Files
 
