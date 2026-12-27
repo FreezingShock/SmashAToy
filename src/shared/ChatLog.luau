@@ -60,6 +60,15 @@ function ChatLog.put(log: Log, id: string, new: { at: number, kind: any, from: n
 	return entry, true
 end
 
+-- takes an entry out again: a message that was on its way and got refused
+function ChatLog.drop(log: Log, id: string)
+	local at = table.find(log.entries, log.byId[id])
+	if at then
+		table.remove(log.entries, at)
+		log.byId[id] = nil
+	end
+end
+
 -- the `count`-th newest entry
 function ChatLog.newest(log: Log, count: number): Entry?
 	return log.entries[#log.entries - count + 1]
@@ -134,6 +143,13 @@ function ChatLog.problem(status: string): string?
 		return nil
 	end
 	return PROBLEMS[status] or "That message was not sent."
+end
+
+-- The status in a line Roblox itself writes when it refuses a message, by its Metadata (the words are translated);
+-- nil for any other line
+function ChatLog.refusal(metadata: string?, text: string): string?
+	local status = string.match(metadata or "", "^Roblox%.MessageStatus%.%a+%.(%a+)$")
+	return status or (if string.find(text, "^You must wait before sending") then "Floodchecked" else nil)
 end
 
 return ChatLog

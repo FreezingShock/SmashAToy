@@ -104,7 +104,9 @@ local function press(name: string)
 end
 local function number(name: string): string?
 	local icon = button(name)
-	return if icon.notice and icon.notice.Visible then icon.notice.NoticeLabel.Text else nil
+	local label = icon.notice and icon.notice.Visible and icon.notice.NoticeLabel
+	check(not label or label:FindFirstChildOfClass("UIStroke"), `{name}: the count has no black edge`)
+	return if label then label.Text else nil
 end
 local count = 0
 local function say(from: number?, text: string, status: string?, id: string?, channel: string?)
@@ -254,8 +256,20 @@ for _, screen in { { 1280, 720, false }, { 844, 390, true } } do
 	local refused = newest()
 	check(string.find(refused:FindFirstChild("Words", true).Text, "Slow down", 1, true), `{at}: a refused message is not explained`)
 	check(refused:FindFirstChild("Side", true).Text == "8", `{at}: SLOW DOWN does not count`)
+	-- ten fast messages: the blocked ones come blank, each with a line of Roblox's own. One card, nothing else
+	local quiet = drawnRows()
+	for i = 1, 4 do
+		local id = `{at} fast {i}`
+		say(1, if i % 2 == 0 then "" else "words", "Sending", id)
+		say(1, "", "Floodchecked", id)
+		service.MessageReceived:Fire({ MessageId = id .. " why", Text = "Debes esperar.", Metadata = "Roblox.MessageStatus.Warning.Floodchecked" })
+		service.MessageReceived:Fire({ MessageId = id .. " why2", Text = "You must wait before sending another message." })
+	end
+	check(drawnRows() == quiet and newest() == refused, `{at}: typing too fast shows {drawnRows() - quiet} lines beside SLOW DOWN`)
 	Mock.step(8.5)
 	check(refused:FindFirstChild("Side", true).Text == "GO!", `{at}: SLOW DOWN never ends`)
+	service.MessageReceived:Fire({ MessageId = at .. " again", Text = "x", Metadata = "Roblox.MessageStatus.Warning.Floodchecked" })
+	check(newest() ~= refused and newest():FindFirstChild("Title_problem", true), `{at}: too fast again later is not explained`)
 
 	-- a long chat draws a page at a time
 	Mock.step(1) -- the box lets go of the page

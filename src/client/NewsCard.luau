@@ -17,6 +17,7 @@ local BookParts = require(script.Parent.BookParts)
 local Icons = require(script.Parent.Icons)
 local InlineTags = require(script.Parent.InlineTags)
 local Pixel = require(script.Parent.Pixel)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -212,11 +213,8 @@ function NewsCard.new(parent: Instance, kind: string, text: string, info: ChatNe
 			words = sentence(80, 42, px(8), about.words or "")
 		end
 		if about.chip then
-			local chip = Pixel.box({ Name = "Odds", Position = UDim2.fromOffset(px(80), px(55 + more)), Size = UDim2.fromOffset(px(#about.chip * 8.2 + 16), px(24)), ZIndex = 3,
-				Parent = inner }, C.gold, 2)
-			Ui.text({ Name = "OddsText", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = px(18), TextColor3 = C.ink, TextWrapped = false,
-				Text = about.chip, ZIndex = 4, Parent = chip })
-			Anim.shimmer(chip, 2, 2.4)
+			Tag.chip({ Name = "Odds", Position = UDim2.fromOffset(px(80), px(55 + more)), Size = UDim2.fromOffset(px(#about.chip * 8.2 + 18), px(24)), ZIndex = 3,
+				Parent = inner }, C.gold, { name = "OddsText", text = about.chip, textSize = px(17), sparkle = true })
 		end
 	elseif kind == "rebirth" then
 		icon("level", 4, 5)

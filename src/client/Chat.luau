@@ -501,6 +501,19 @@ local function handOver()
 	end
 end
 
+-- Says once why a message of yours was not sent. Roblox reports it twice, in the message and in a line of its own, and
+-- again for each try: SLOW DOWN stays one card for as long as it counts.
+local refused: { [string]: number } = {}
+local function refuse(status: string)
+	local flood = status == "Floodchecked"
+	local now, last = os.clock(), refused[status]
+	if last and now - last < (if flood then ChatNews.WaitSeconds else 2) then
+		return
+	end
+	refused[status] = now
+	Chat.news("problem", ChatLog.problem(status) :: string, if flood then { wait = ChatNews.WaitSeconds } else nil)
+end
+
 local function received(message: any)
 	local source = message.TextSource
 	local status = message.Status and message.Status.Name or "Success"
@@ -520,7 +533,10 @@ local function received(message: any)
 		text = message.Translation
 	end
 	if not source then
-		if text ~= "" then
+		local status = ChatLog.refusal(message.Metadata, text)
+		if status then
+			refuse(status)
+		elseif text ~= "" then
 			add(message.MessageId, { at = os.clock(), kind = "system", text = text })
 		end
 		return
@@ -534,14 +550,21 @@ local function received(message: any)
 	local problem = ChatLog.problem(status)
 	local me = Players.LocalPlayer
 	local plain = ChatLog.plain(text)
+	if problem and source.UserId == me.UserId then
+		refuse(status)
+	end
+	if status == "Floodchecked" then
+		ChatLog.drop(log, message.MessageId)
+		arrange()
+		return
+	elseif text == "" and not log.byId[message.MessageId] then
+		return -- a message Roblox blocked arrives without its words
+	end
 	add(message.MessageId, { at = os.clock(), kind = if whispered then "whisper" else "player", from = source.UserId, text = plain,
 		sending = status == "Sending", failed = problem ~= nil,
 		mention = source.UserId ~= me.UserId and ChatLog.mentions(plain, { me.Name, me.DisplayName }) })
 	if whispered and not problem and source.UserId ~= me.UserId then
 		Fx.play("whisper")
-	end
-	if problem and source.UserId == me.UserId then
-		Chat.news("problem", problem, if status == "Floodchecked" then { wait = ChatNews.WaitSeconds } else nil)
 	end
 end
 
