@@ -128,7 +128,7 @@ for _, home in { sky, core:FindFirstChild(NAME) } do
 end
 local ids = Mock.require(shared.DaySkyIds)
 local function shows(name: string): boolean
-	local id = "rbxassetid://" .. ids[name .. "_px"]
+	local id = "rbxassetid://" .. (ids[name .. "_bright_px"] or ids[name .. "_px"])
 	local paper = sky.DaySky
 	return if paper.Front_px.Paper.Picture.ImageTransparency < 0.5
 		then paper.Front_px.Paper.Picture.Image == id

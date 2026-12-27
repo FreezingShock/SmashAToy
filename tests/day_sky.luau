@@ -102,9 +102,21 @@ for _, time in DaySky.Times do
 		id += 1
 		Ids[`{time.name}_{face}`] = id
 		owner["rbxassetid://" .. id] = time.name
+		if time.bright then
+			id += 1
+			Ids[`{time.name}_bright_{face}`] = id
+			owner["rbxassetid://" .. id] = time.name
+		end
 	end
 end
 check(DaySky.ready(), "with every id the sky is ready")
+check(select(2, DaySky.pictures("noon")) == DaySky.Gain and select(2, DaySky.pictures("night")) == 1, "the day is lit more strongly, the night is not")
+check(DaySky.behind("noon").SkyboxLf == DaySky.picture("noon_px"), "the real Sky takes the plain pictures")
+local strong = Ids.noon_bright_px
+Ids.noon_bright_px = 0
+local plain, gain = DaySky.pictures("noon")
+check(plain.px == DaySky.picture("noon_px") and gain == 1, "without all the strong pictures it takes the plain ones, plainly lit")
+Ids.noon_bright_px = strong
 Ids.noon_px = 0
 check(not DaySky.ready(), "one missing picture keeps the still sky")
 Ids.noon_px = 999
@@ -205,6 +217,11 @@ local function frame(dt: number)
 		check(backSeeds[i].IsLoaded or over > 0.99, "a back picture is only changed behind the front one")
 		check(frontSeeds[i].IsLoaded or over < 0.01, "a front picture is only changed while it is clear")
 	end
+	for _, name in { "Back", "Front" } do
+		local gui = folder:FindFirstChild(name .. "_px").Paper
+		local time = owner[gui.Picture.Image]
+		check(not time or gui.Brightness == select(2, DaySky.pictures(time)), "each picture is lit as strongly as it was made for")
+	end
 	local now = seen()
 	if was then
 		for name, share in now do
@@ -253,8 +270,8 @@ check(wrong < 0.5, `and keeps up with the clock: {wrong} behind`)
 -- a picture that will not come holds the sky
 clock(12.5, 0)
 run(40, 1 / 30)
-Mock.pictures.broken[DaySky.picture("noon_to_afternoon_px")] = true
-Mock.pictures.broken[DaySky.picture("afternoon_px")] = true
+Mock.pictures.broken[DaySky.picture("noon_to_afternoon_bright_px")] = true
+Mock.pictures.broken[DaySky.picture("afternoon_bright_px")] = true
 clock(15.6, 0)
 run(5, 1 / 30)
 local held = seen()
@@ -314,6 +331,9 @@ check(folder.Back_px.Paper.Enabled, "and back")
 camera.CFrame = CF.new(-200, 12, -100)
 frame(1 / 30)
 check((folder.Back_px.Position - V.new(-200 + 485, 12, -100)).Magnitude < 0.01, "the sky goes with the camera")
+for name in Ids do
+	Ids[name] = nil
+end
 for name, value in real do
 	Ids[name] = value
 end

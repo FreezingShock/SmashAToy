@@ -16,6 +16,7 @@ The day and night cycle: sixteen pictures of Nate's Orvale sky that fade into ea
 - Nothing jumps. The front cube takes other pictures only while it is clear, the back one only while the front hides it, and neither is shown before all six are loaded (`turn` in `DayNight`). Any change of the clock goes through the same steps.
 - The real Sky shows in Glass parts and on metal. It takes the cubes' picture once they hide it (`follow`); until the first pictures are in, and after a failure, it is the look's dusk sky.
 - `sky_day.py` bends the pictures against Roblox's tone curve and the grade of `bluehour`. Change that grade and the sky shifts with it: measure the `test` faces again and run it anew.
+- Roblox shows white at about 220 of 255 at most, so the day looked pale. Five times (`bright` in `DaySky`) have a second set, `<time>_bright_<face>`, made for a `SurfaceGui.Brightness` of `DaySky.Gain`; the plain set stays for the real Sky, and stands in until the bright one has ids. More than 2 passes the look's bloom threshold.
 - A picture that fails is asked for again every 4 s.
 - Nothing over an opening to the sky may be `Glass`: Roblox hides see-through things behind it, and pictures on parts are. The skylights are clear `SmoothPlastic`.
 - The cubes hide where another place has a sky of its own: the prize chamber and the space room.

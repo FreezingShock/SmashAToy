@@ -14,9 +14,14 @@ export type Time = {
 	name: string, -- of its pictures: art/sky/day/<name>_<face>.jpg
 	hour: number,
 	halfway: boolean?, -- phones and slow devices leave these out
+	bright: boolean?, -- has a second set of pictures, <name>_bright_<face>, shown at `Gain`
 	sun: Vector3, -- toward the sun
 }
 export type Light = { shade: Color3, sun: number, shafts: number, tint: Color3 }
+
+-- Roblox's tone curve ends white at about 220 of 255, which left the day pale beside Orvale's. Lit twice as strongly it
+-- reaches about 240. The pictures are made for this number (art/source/sky_day.py)
+DaySky.Gain = 2
 
 -- in order of the hour
 DaySky.Times = {
@@ -24,11 +29,11 @@ DaySky.Times = {
 	{ name = "midnight_to_dawn", hour = 3.125, halfway = true, sun = Vector3.new(0.7299, -0.4884, -0.4783) },
 	{ name = "dawn", hour = 6.25, sun = Vector3.new(0.9987, 0.0024, 0.051) },
 	{ name = "dawn_to_morning", hour = 7.375, halfway = true, sun = Vector3.new(0.9617, 0.0849, 0.2606) },
-	{ name = "morning", hour = 8.5, sun = Vector3.new(0.8473, 0.2578, 0.4644) },
-	{ name = "morning_to_noon", hour = 10.5, halfway = true, sun = Vector3.new(0.4027, 0.5986, 0.6925) },
-	{ name = "noon", hour = 12.5, sun = Vector3.new(-0.1316, 0.6889, 0.7128) },
-	{ name = "noon_to_afternoon", hour = 14, halfway = true, sun = Vector3.new(-0.5352, 0.5223, 0.6639) },
-	{ name = "afternoon", hour = 15.5, sun = Vector3.new(-0.8458, 0.2531, 0.4696) },
+	{ name = "morning", bright = true, hour = 8.5, sun = Vector3.new(0.8473, 0.2578, 0.4644) },
+	{ name = "morning_to_noon", bright = true, hour = 10.5, halfway = true, sun = Vector3.new(0.4027, 0.5986, 0.6925) },
+	{ name = "noon", bright = true, hour = 12.5, sun = Vector3.new(-0.1316, 0.6889, 0.7128) },
+	{ name = "noon_to_afternoon", bright = true, hour = 14, halfway = true, sun = Vector3.new(-0.5352, 0.5223, 0.6639) },
+	{ name = "afternoon", bright = true, hour = 15.5, sun = Vector3.new(-0.8458, 0.2531, 0.4696) },
 	{ name = "afternoon_to_dusk", hour = 16.5, halfway = true, sun = Vector3.new(-0.9519, 0.0962, 0.2908) },
 	{ name = "dusk", hour = 17.5, sun = Vector3.new(-0.9943, 0.009, 0.106) },
 	{ name = "dusk_to_evening", hour = 18.25, halfway = true, sun = Vector3.new(-0.9977, -0.0608, -0.0315) },
@@ -171,8 +176,12 @@ function DaySky.picture(name: string): string?
 	return if id == 0 then nil else "rbxassetid://" .. id
 end
 
--- the six pictures of a time by face, or nil while one has no id yet
-function DaySky.pictures(name: string): { [string]: string }?
+local bright: { [string]: boolean } = {}
+for _, time in DaySky.Times do
+	bright[time.name] = time.bright == true
+end
+
+local function six(name: string): { [string]: string }?
 	local out = {}
 	for face in DaySky.Faces do
 		local id = DaySky.picture(`{name}_{face}`)
@@ -184,13 +193,19 @@ function DaySky.pictures(name: string): { [string]: string }?
 	return out
 end
 
+-- the six pictures of a time by face and how brightly to show them, or nil while one has no id yet
+function DaySky.pictures(name: string): ({ [string]: string }?, number)
+	local strong = if bright[name] then six(name .. "_bright") else nil
+	return strong or six(name), if strong then DaySky.Gain else 1
+end
+
 -- Which face of a Roblox Sky looks the same way as each face here (seen in Studio, 2026-12-26). Roblox draws the top
 -- one a quarter turn round, so it has a turned picture of its own, <time>_up
 local SKY = { px = "Lf", nx = "Rt", py = "Up", ny = "Dn", pz = "Bk", nz = "Ft" }
 
 -- a time's pictures as a Sky's properties, for the real sky behind the cubes
 function DaySky.behind(name: string): { [string]: string }?
-	local pictures = DaySky.pictures(name)
+	local pictures = six(name) -- the plain ones: a Sky cannot be lit more strongly
 	if not pictures then
 		return nil
 	end

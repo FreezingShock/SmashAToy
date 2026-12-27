@@ -184,7 +184,7 @@ local function ask(layer: Layer)
 end
 
 local function hang(layer: Layer, name: string)
-	local pictures = DaySky.pictures(name)
+	local pictures, gain = DaySky.pictures(name)
 	if layer.name == name or not pictures then
 		return
 	end
@@ -192,6 +192,9 @@ local function hang(layer: Layer, name: string)
 	for face, label in layer.labels do
 		label.Image = pictures[face]
 		layer.seeds[face].Image = pictures[face]
+	end
+	for _, gui in layer.guis do
+		gui.Brightness = gain
 	end
 	ask(layer)
 end
