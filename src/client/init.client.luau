@@ -66,6 +66,7 @@ local Spectate = require(script.Spectate)
 local Steps = require(script.Steps)
 local Talk = require(script.Talk)
 local Teleport = require(script.Teleport)
+local PauseNote = require(script.PauseNote)
 local TestLabel = require(script.TestLabel)
 local Theme = require(script.Theme)
 local Ui = require(script.Ui)
@@ -125,6 +126,7 @@ if not MemorySwitches.skip("sounds") then
 	Fx.init()
 end
 TestLabel.start()
+PauseNote.start()
 
 -- the player stands still while the title screen's camera is away
 local function onTitle(showing: boolean)

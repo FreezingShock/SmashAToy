@@ -435,6 +435,11 @@ function Hud.openCharms()
 	end
 end
 
+-- the title screen, or a window over it
+function Hud.atTitle(): boolean
+	return menuOpen
+end
+
 function Hud.openMenu()
 	if state and state.playing then
 		return

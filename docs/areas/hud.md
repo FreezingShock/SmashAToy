@@ -41,7 +41,7 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 
 ## Gaps
 
-- No tutorial but the guide card.
+- No tutorial
 
 ## Files
 
@@ -102,5 +102,6 @@ The play screen: coins, menu tray, health bar, guide card, hotbar, backpack, boo
 | `src/client/AvatarStage.luau` | A player's own avatar in 3D: waving on that card, and its head in the list |
 | `src/client/PlayerPlates.luau` | The name plates over heads |
 | `src/client/OwnerBoards.luau` | Door cards |
-| `src/client/TestLabel.luau` | The TEST SAVE label, Studio only |
+| `src/client/PauseNote.luau` | Pause card |
+| `src/client/TestLabel.luau` | TEST SAVE label |
 | `src/client/init.client.luau` | Starts every screen, collects Messages, runs the frame clock |
