@@ -617,7 +617,7 @@ do
 	claw.cards, claw.light = nil, nil
 end
 do
-	-- five gold faces add up to 1.7499999999999996, which the reveal once printed in full; a toy never won before has one
+	-- five gold faces add up to 1.7499999999999996, which the reveal once printed in full
 	rejoin(function(save)
 		save.coins, save.pad, save.stash, save.upgrades, save.diceCount, save.won = 100, nil, {}, {}, 5, {}
 	end)
@@ -626,9 +626,18 @@ do
 	claw:start()
 	claw:steer(claw.pit.toys[8].x, claw.pit.toys[8].z)
 	claw:drop()
-	claw:lift()
-	Mock.step(12)
-	check(string.find(claw:texts(), "gold x1.75", 1, true) and not string.find(claw:texts(), "1.7499", 1, true), "gold on the grab card is a short number")
+	claw:shown()
+	check(math.abs(claw.last.result.gold - 1.75) < 1e-9, "five gold faces are on the toy")
+	local number = Mock.require(client:FindFirstChild("Ui")).number
+	local worth, long = false, nil
+	while claw:playing() do
+		local words = claw:texts()
+		worth = worth or string.find(words, number(claw.last.result.value), 1, true) ~= nil
+		long = long or string.match(words, "%d+%.%d%d%d+")
+		Mock.step(0.1)
+	end
+	check(worth, "the raised worth is on the screen")
+	check(not long, `and no number there has a long fraction: {long}`)
 	claw.cards = nil
 end
 check(#Mock.errors == 0, "no script errors: " .. (Mock.errors[1] or ""))
