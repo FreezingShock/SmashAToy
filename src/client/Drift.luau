@@ -234,7 +234,9 @@ local function lock(i: number)
 	slot.locked, slot.rank = os.clock(), rank
 	slot.die.land(faceOf(card))
 	slot.from = slot.turned
-	slot.die.glow(color, if rank > 0 or look.rare then 6 elseif plain then 1 else 3.5)
+	-- at the claw the toy hangs right over the dice, and strong lights bleach it
+	slot.shine = (if rank > 0 or look.rare then 6 elseif plain then 1 else 3.5) * (if live.quiet then 0.4 else 1)
+	slot.die.glow(color, slot.shine)
 	Fx.play(if plain then "arrow_none" elseif bad then "arrow_stop" else "arrow_gold", (if rank > 0 or look.rare then 0.75 else 1) + (i - 1) * 0.07)
 	-- a tag under it says it in words: red for a bad roll, grey when nothing happens, else in the roll's color
 	local compact = live.compact
@@ -308,7 +310,7 @@ local function startShow(i: number)
 	end
 	table.clear(live.said)
 	if slot.aura then
-		slot.aura.rate(2)
+		slot.aura.rate(if live.quiet then 0.35 else 2) -- at the claw it would hang before the toy as mist
 	end
 	live.show = { at = now(), card = card, slot = slot, index = i, alone = alone, seconds = seconds,
 		scene = RollShow.start({
@@ -331,7 +333,11 @@ local function endShow()
 	live.title.Visible = show.index < #live.cards
 	spend(show.slot)
 	local color, at = colorOf(show.card), clawAt()
-	screen("tierup", at, { color = color, scale = 1.2 })
+	if live.quiet then
+		screen("hit_ring", at, { color = color, scale = if live.compact then 0.75 else 1.4 })
+	else
+		screen("tierup", at, { color = color, scale = 1.2 })
+	end
 	live.onHit(state(show.index), show.card, color, show.index)
 end
 
@@ -355,10 +361,11 @@ local function hit(i: number)
 	end
 	local look, color, at = LOOKS[card.id] or {}, colorOf(card), clawAt()
 	if live.quiet then
-		Particles.play("dice_good", live.claw(), { color = color, accent = color:Lerp(C.text, 0.5), scale = 0.3 })
+		-- at the claw the toy is right there: a ring round it says it was hit, and it stays in sight
+		screen("hit_ring", at, { color = color, scale = (if live.compact then 0.55 else 1) * (if look.rare then 1.3 else 1) })
+	else
+		screen(if look.rare then "tierup" elseif look.shout then "good" else "tap", at, { color = color, scale = 1.2 })
 	end
-	-- at the claw the toy is right there: the ring round it says it was hit, and it stays in sight
-	screen(if look.rare then "tierup" elseif look.shout then "good" else "tap", at, { color = color, scale = if live.quiet then 0.7 else 1.2 })
 	if look.rare then
 		ClawHud.pop(string.format(look.rare, nameOf(card)), color:Lerp(C.text, 0.25), math.max(0.9, Rules.show(K, card)))
 	elseif look.shout then
@@ -434,6 +441,9 @@ local function move(i: number, left: number?)
 		if not slot.flew then
 			slot.flew = true
 			slot.holder.Visible = false
+			if live.quiet and slot.aura then
+				slot.aura.rate(0) -- its mist and glints would stay hanging before the toy
+			end
 			Fx.play("arrow_fly")
 		end
 		local t = 1 - math.clamp(left / live.fly, 0, 1)
@@ -446,6 +456,7 @@ local function move(i: number, left: number?)
 			local f = t * t * (3 - 2 * t) * 0.65 + t * 0.35
 			cf = cf:Lerp(over, f):Lerp(over:Lerp(to, f), f)
 			turn = CFrame.Angles(f * 5.5, f * 7, 0) * turn
+			slot.die.glow(colorOf(card), slot.shine * (1 - t)) -- out by the time it is at the toy
 			size *= 1 + 0.3 * math.sin(math.min(1, t * 1.25) * math.pi) - 0.55 * math.max(0, t - 0.75) * 4 * 0.8
 		else
 			-- a small wind-up away from the claw, then in, spinning and shrinking
@@ -454,7 +465,9 @@ local function move(i: number, left: number?)
 			size *= 1 - 0.6 * t
 		end
 		local seen = Workspace.CurrentCamera:WorldToViewportPoint(cf)
-		screen("trail", Vector2.new(seen.X, seen.Y) / live.scale, { color = colorOf(card), amount = 0.5 })
+		if not live.quiet or t < 0.65 then -- none over the toy
+			screen("trail", Vector2.new(seen.X, seen.Y) / live.scale, { color = colorOf(card), amount = 0.5 })
+		end
 	end
 	slot.where, slot.side = cf, size
 	slot.die.set(CFrame.new(cf) * rotation * turn, size)

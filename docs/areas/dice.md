@@ -37,6 +37,7 @@ The dice of all three toy machines and the workers: kinds, odds, bad to DIVINE r
 - Seven dice only fit beside the SKIP button when the row moves left and its title goes above.
 - Preview bloom bleaches big white Neon parts: use a cream SmoothPlastic, as on Celestial's wings.
 - A scene is a function of time: test it by stepping it (`tests/dice`), and play whole games only for a few.
+- Nothing bright before the toy in the claw (Nate: it stays visible): hits play behind it (`dice_hit`), the ring starts outside it (`hit_ring`), a die's light and aura go out on the way in.
 
 ## Gaps
 

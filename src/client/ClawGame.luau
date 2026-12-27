@@ -850,7 +850,8 @@ local function dice(g: any)
 				g.stage.hit(color)
 			end
 			Fx.play(if card.id == "gold" then "arrow_gold" else "brace_perfect", 1 + 0.08 * count)
-			Particles.play("push_gold", middle(g), { color = color, scale = 0.24 }) -- small: the camera is close, and the toy has to stay in sight
+			-- behind the toy, so that what flies out comes from round it and the toy stays in sight (Nate)
+			Particles.play("dice_hit", middle(g) + Workspace.CurrentCamera.CFrame.LookVector * 1.2, { color = color, scale = if big then 1.4 else 1 })
 			if g.tally then
 				g.tally.set(tallied(g, count), color)
 			end
