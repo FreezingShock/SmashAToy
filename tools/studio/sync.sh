@@ -36,7 +36,10 @@ done
 mkdir -p build
 "$rojo" build -o build/check.rbxlx >/dev/null
 
-if (exec 3<>/dev/tcp/127.0.0.1/34872) 2>/dev/null; then
+# our own port, from the project file: Rojo's default 34872 belongs to whatever else is open on this computer
+port="$(sed -n 's/.*"servePort": *\([0-9]*\).*/\1/p' default.project.json)"
+port="${port:-34872}"
+if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
 	serving="rojo serve was already running (restart it if it serves another folder)"
 else
 	nohup "$rojo" serve >build/rojo-serve.log 2>&1 &
@@ -48,4 +51,5 @@ echo "OK: $branch at $(git log -1 --format='%h %s')"
 echo "$serving"
 echo "$sounds"
 echo "$versions"
-echo "Next: check the Rojo plugin says Connected, then follow .claude/skills/studio-check/SKILL.md"
+echo "Next: connect the Rojo plugin to port $port, then follow .claude/skills/studio-check/SKILL.md"
+echo "Stop rojo serve when the test is over."
