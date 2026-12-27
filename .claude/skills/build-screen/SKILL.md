@@ -6,7 +6,7 @@ description: Build or change any game screen, window, button, HUD element, promp
 
 First load `freezingnexus:ui`, or `freezingnexus:prompts` for text in the world with the Skill tool, when it is listed.
 
-Read `docs/reference/ui.md` and the card that owns it: `docs/areas/hud.md` for the play screen, `docs/areas/ui.md` for windows.
+A new screen or a big change starts with [looks](../../../docs/guides/looks.md): agree on a mock-up before the code. Then read `docs/reference/ui.md` and the card that owns it: `docs/areas/hud.md` for the play screen, `docs/areas/ui.md` for windows.
 
 1. Put a new screen in its own file in `src/client/`; a window gets one row in `src/client/Windows.luau`, and a message that opens it goes in `src/client/Messages/Windows.luau`.
 2. Reuse `Panels.frame`, `closeAndCoins`, `scroller`, `Ui.button`, `Icons.new` and `Anim`. Read settings from `src/client/Settings.luau`.

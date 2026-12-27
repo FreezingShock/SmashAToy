@@ -2,7 +2,6 @@
 name: post-video
 description: Post a finished video to TikTok, Instagram and YouTube through the Chrome kept for posting. Use when asked to post, upload or publish a clip, or when a daily post is due.
 model: claude-sonnet-5-6
-effort: low
 ---
 # Post a video
 

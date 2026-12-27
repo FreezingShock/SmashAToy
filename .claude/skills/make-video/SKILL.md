@@ -2,7 +2,6 @@
 name: make-video
 description: Make a video (short vertical clip) of the game. Use when asked for a video, clip, short, TikTok, Reel or trailer-style montage of Smash a Toy.
 model: claude-sonnet-5-6
-effort: medium
 ---
 # Make a video
 
