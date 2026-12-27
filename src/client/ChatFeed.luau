@@ -25,7 +25,8 @@ function ChatFeed.greet(back: boolean)
 		return
 	end
 	greeted = true
-	Chat.news("welcome", ChatNews.welcome(nameOf(Players.LocalPlayer), back), { name = nameOf(Players.LocalPlayer), back = back })
+	local me = Players.LocalPlayer
+	Chat.news("welcome", ChatNews.welcome(nameOf(me), back), { user = me.UserId, name = nameOf(me), back = back })
 end
 
 local function watch(player: Player)
