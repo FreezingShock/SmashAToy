@@ -26,6 +26,7 @@ local ClawHud = require(script.Parent.ClawHud)
 local ClawPick = require(script.Parent.ClawPick)
 local ClawTally = require(script.Parent.ClawTally)
 local ClawRig = require(script.Parent.ClawRig)
+local ClawStage = require(script.Parent.ClawStage)
 local Delivery = require(script.Parent.Delivery)
 local CombatCam = require(script.Parent.CombatCam)
 local Drift = require(script.Parent.Drift)
@@ -347,12 +348,12 @@ end
 
 -- the toy that pays the most
 local function best(g: any): number
-	return table.find(ranks(g), 1) :: number
+	return Claw.favorite(Economy, g.toys, g.tier)
 end
 
 local function shares(g: any): { number }
 	if not g.odds[g.picked] then
-		g.odds[g.picked] = Claw.call(Economy, g.toys, g.tier, g.picked, Rules.luck(Economy, g.dice))
+		g.odds[g.picked] = Claw.call(K, Economy, g.toys, g.tier, g.picked, Rules.luck(Economy, g.dice))
 	end
 	return g.odds[g.picked]
 end
@@ -370,12 +371,6 @@ local function show(g: any)
 		ClawHud.price(g.price)
 	end
 	local prize, odds, place = g.toys[g.picked], shares(g), ranks(g)
-	local least, most = 1, 0
-	for i, share in odds do
-		if i ~= g.picked then
-			least, most = math.min(least, share), math.max(most, share)
-		end
-	end
 	g.panel({
 		key = `{g.picked}`,
 		title = Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size),
@@ -385,13 +380,13 @@ local function show(g: any)
 		worth = math.floor(worth(g, prize) + 1e-6),
 		place = place[g.picked],
 		chance = odds[g.picked],
-		others = { least, most },
 	})
 	local marks = {}
 	for i, toy in g.toys do
 		local point = Workspace.CurrentCamera:WorldToScreenPoint(
 			g.origin * Vector3.new(toy.x, K.Floor + g.shapes[i].height + 0.35, toy.z)
 		)
+		local foot = Workspace.CurrentCamera:WorldToScreenPoint(g.origin * Vector3.new(toy.x, K.Floor + 0.1, toy.z + 0.95))
 		-- a first play has one toy to see
 		marks[i] = {
 			at = Vector2.new(point.X, point.Y) - page.AbsolutePosition,
@@ -399,6 +394,8 @@ local function show(g: any)
 			picked = i == g.picked,
 			worth = math.floor(worth(g, toy) + 1e-6),
 			tier = toy.rarity or g.tier,
+			chance = if g.first then nil else odds[i],
+			foot = Vector2.new(foot.X, foot.Y) - page.AbsolutePosition,
 		}
 	end
 	g.marks(marks, scale)
@@ -416,7 +413,15 @@ end
 
 local function viewPit(g: any)
 	-- leans after the claw, or it would leave the top of the screen over the back row
-	view(g, Vector3.new(g.x * 0.1, 16.6, 9.4), Vector3.new(g.x * 0.08, 4.4, 1.0 + math.min(g.z, 0) * 0.2), 46, 6)
+	local _, compact = ClawHud.page()
+	-- a phone is closer in, with the toys over the panel: they are what there is to choose from
+	view(
+		g,
+		Vector3.new(g.x * 0.1, 16.6, 9.4),
+		Vector3.new(g.x * 0.08, 4.4, (if compact then 1.65 else 1.0) + math.min(g.z, 0) * 0.2),
+		if compact then 39 else 46,
+		6
+	)
 end
 
 -- scenes -------------------------------------------------------------------------------------
@@ -529,7 +534,6 @@ end
 startReveal = function(g: any)
 	phase(g, "reveal")
 	ClawHud.tip("")
-	Fx.play("claw_open")
 	Motion.over(0.18, function(t)
 		ClawHud.cover(g.color, t)
 	end)
@@ -573,14 +577,28 @@ local function lamp(name: string, high: number, wide: number, see: number): Part
 	return part
 end
 
--- the light stands on toy `index` in `color`
+local TRAIL = { 0.05, 0.62, 0.84 } -- how clear the disc is under the toy the light is on, and under the last two
+
+-- the light stands on toy `index` in `color`; the two before it go on glowing a little
 local function shine(g: any, index: number, color: Color3)
-	local at = shown[index].toy.cframe.Position
-	g.lamps = g.lamps or { lamp("Spot", 9, 2.3, 0.86), lamp("Spot", 0.14, 2.9, 0.05) }
+	if not g.lamps then
+		g.lamps = { lamp("Spot", 9, 2.3, 0.86) }
+		for i, see in TRAIL do
+			g.lamps[i + 1] = lamp("Spot", 0.14, 2.9 - 0.2 * i, see)
+		end
+	end
+	g.trail = g.trail or {}
+	table.insert(g.trail, 1, { index = index, color = color })
+	g.trail[#TRAIL + 1] = nil
 	for i, part in g.lamps do
-		part.Color = color
-		part.CFrame = CFrame.new(at.X, g.origin.Y + K.Floor + (if i == 1 then 4.5 else 0.1), at.Z)
-			* CFrame.Angles(0, 0, math.pi / 2)
+		local one = g.trail[math.max(1, i - 1)]
+		part.Parent = if one then folder else nil
+		if one then
+			local at = shown[one.index].toy.cframe.Position
+			part.Color = one.color
+			part.CFrame = CFrame.new(at.X, g.origin.Y + K.Floor + (if i == 1 then 4.5 else 0.1), at.Z)
+				* CFrame.Angles(0, 0, math.pi / 2)
+		end
 	end
 end
 
@@ -588,7 +606,11 @@ local function dark(g: any)
 	for _, part in g.lamps or {} do
 		part:Destroy()
 	end
-	g.lamps = nil
+	g.lamps, g.trail = nil, nil
+	if g.stage then
+		g.stage.destroy()
+		g.stage = nil
+	end
 	if g.key then
 		g.key:Destroy()
 		g.key = nil
@@ -603,7 +625,11 @@ end
 local function hopTo(g: any, index: number, step: number)
 	local before = g.lit
 	if before and before ~= index then
-		shown[before].toy:shade(DIM)
+		local older = g.trail and g.trail[2]
+		if older and older.index ~= index then
+			shown[older.index].toy:shade(DIM)
+		end
+		shown[before].toy:shade(DIM * 0.55)
 		shown[before].toy:move(standing(shown[before].prize))
 	end
 	g.lit, g.litAt = index, os.clock()
@@ -612,48 +638,55 @@ local function hopTo(g: any, index: number, step: number)
 	Fx.play("claw_over", 0.8 + step * 0.06)
 end
 
+-- how long something takes: after a press everything is quicker, and nothing is left out
+local function haste(g: any, seconds: number): number
+	return seconds * (if g.hurried then K.Chase.Hurry else 1)
+end
+
+-- one frame of the light's show, `t` of the way through: the lit toy jumps once, and the camera comes closer
+local function follow(g: any, t: number)
+	local f = math.clamp((os.clock() - g.litAt) / 0.16, 0, 1)
+	shown[g.lit].toy:move(standing(shown[g.lit].prize) + Vector3.new(0, 0.45 * math.sin(f * math.pi), 0))
+	view(g, Vector3.new(g.x * 0.12, 16.4 - 2.4 * t, 10 + 1.2 * t), Vector3.new(g.x * 0.14, 4.6, 0.6), 50 - 7 * t, 6)
+	RunService.RenderStepped:Wait()
+end
+
+-- The light starts on the called toy, flickers over those next to it, then wanders from toy to neighbor, slower and slower,
+-- until it stops. The server rolled where, and the way there.
 local function chase(g: any)
-	local hops = Claw.hops(K)
-	for i, slot in shown do
+	local pace = K.Chase
+	for _, slot in shown do
 		slot.toy:shade(DIM)
 	end
-	local began, last = os.clock(), #hops
-	local index = g.picked
-	hopTo(g, index, 0)
-	for step, at in hops do
-		while os.clock() - began < at do
-			-- the lit toy jumps once, and the claw stays above the light
-			local f = math.clamp((os.clock() - g.litAt) / 0.16, 0, 1)
-			shown[g.lit].toy:move(standing(shown[g.lit].prize) + Vector3.new(0, 0.45 * math.sin(f * math.pi), 0))
-			local t = (os.clock() - began) / K.Chase.Time
-			view(
-				g,
-				Vector3.new(g.x * 0.12, 16.4 - 2.4 * t, 10 + 1.2 * t),
-				Vector3.new(g.x * 0.14, 4.6, 0.6),
-				50 - 7 * t,
-				6
-			)
-			RunService.RenderStepped:Wait()
+	hopTo(g, g.picked, 0)
+	local near, began, n = Claw.beside(K)[g.picked], os.clock(), 0
+	while not g.dealing or os.clock() - began < haste(g, pace.Scatter) do
+		if os.clock() - began > K.Drift.Lost then
+			task.defer(ClawGame.leave)
+			return
 		end
-		if step == last then
-			local waited = os.clock()
-			while not g.dealing do -- the server says where it stops
-				if os.clock() - waited > K.Drift.Lost then
-					task.defer(ClawGame.leave)
-					return
+		if os.clock() - began >= n * pace.Scatter / #near then
+			local slot = shown[near[n % #near + 1]]
+			slot.toy:shade(0.1)
+			Particles.play("push", slot.toy.cframe.Position + Vector3.new(0, 0.6, 0), { color = colorOf(slot.prize, g.tier), scale = 0.4 })
+			task.delay(0.12, function()
+				if g.phase == "chase" and slot.prize ~= shown[g.lit].prize then
+					slot.toy:shade(DIM)
 				end
-				RunService.RenderStepped:Wait()
-			end
-			index = g.dealing.lit
-		else
-			local other = math.random(#g.toys - 1)
-			index = if other >= index then other + 1 else other
-			if step == last - 1 and g.dealing and index == g.dealing.lit then
-				index = index % #g.toys + 1 -- or the last hop would be none
-			end
+			end)
+			n += 1
+		end
+		follow(g, 0)
+	end
+	local hops = Claw.hops(K)
+	began = os.clock()
+	for step, index in g.dealing.path do
+		while os.clock() - began < haste(g, hops[step]) do
+			follow(g, (os.clock() - began) / haste(g, pace.Time))
 		end
 		hopTo(g, index, step)
 	end
+	local index = g.dealing.lit
 	g.index = index
 	-- it stands: everything stops for a breath
 	local prize = shown[index].prize
@@ -670,9 +703,9 @@ local function chase(g: any)
 	ClawHud.pop(
 		if g.called then "YOUR PICK!" else string.upper(ToyModel.data(prize.id).name) .. "!",
 		if g.called then Theme.Colors.gold else color:Lerp(Theme.Colors.text, 0.3),
-		K.Chase.Hold + K.Chase.Slam
+		haste(g, pace.Hold + pace.Slam)
 	)
-	Motion.over(K.Chase.Hold, function(t)
+	Motion.over(haste(g, pace.Hold), function(t)
 		view(g, Vector3.new(prize.x * 0.45, 12.6, prize.z + 9.4), Vector3.new(prize.x * 0.9, 5, prize.z), 40 - 3 * t, 9)
 	end)
 end
@@ -682,7 +715,7 @@ local function slam(g: any)
 	local from, height = g.lower, g.shapes[g.index].height
 	g.touchLower = Claw.reach(K, height)
 	Fx.play("claw_lower")
-	Motion.over(K.Chase.Slam * 0.62, function(t)
+	Motion.over(haste(g, K.Chase.Slam * 0.62), function(t)
 		g.x, g.z, g.goX, g.goZ = Motion.lerp(g.x, prize.x, t), Motion.lerp(g.z, prize.z, t), 0, 0
 		g.lower = Motion.lerp(from, g.touchLower, Motion.into(t))
 	end)
@@ -692,10 +725,12 @@ local function slam(g: any)
 	rock(g, prize.x, prize.z, 0.4, g.index)
 	Particles.play("grab", shown[g.index].toy.cframe.Position, { color = colorOf(prize, g.tier), tier = g.tier })
 	local open = g.prong
-	Motion.over(K.Chase.Slam * 0.38, function(t)
+	Motion.over(haste(g, K.Chase.Slam * 0.38), function(t)
 		g.prong = Motion.lerp(open, SHUT, Motion.back(t))
 	end)
 end
+
+local STAGE_AT = 7.2 -- studs: once the toy is this near the camera, everything behind it goes dark
 
 -- where the camera looks at the held toy, in the machine's space
 local function lens(g: any, close: number)
@@ -706,11 +741,14 @@ local function lens(g: any, close: number)
 		g.key = lamp("Ball", 0.05, 0.05, 1)
 		Ui.make(
 			"PointLight",
-			{ Brightness = 2.2, Range = 9, Color = Color3.fromRGB(255, 244, 226), Shadows = false, Parent = g.key }
+			{ Brightness = 3, Range = 9, Color = Color3.fromRGB(255, 244, 226), Shadows = false, Parent = g.key }
 		)
 	end
 	g.key.CFrame = g.origin * CFrame.new(LENS.x - 1.6, y + 1.8, LENS.z + 3.4)
-	view(g, Vector3.new(LENS.x * 0.5, y + 0.35, LENS.z + 6.1 - close), Vector3.new(LENS.x, y - 0.75, LENS.z), 46, 9)
+	view(g, Vector3.new(LENS.x * 0.5, y + 0.35, LENS.z + 5.9 - close), Vector3.new(LENS.x, y - 0.8, LENS.z), 46, 9)
+	if not g.stage and (Workspace.CurrentCamera.CFrame.Position - shown[g.index].toy.cframe.Position).Magnitude < STAGE_AT then
+		g.stage = ClawStage.new(colorOf(shown[g.index].prize, g.tier))
+	end
 end
 
 local function hoist(g: any)
@@ -720,7 +758,7 @@ local function hoist(g: any)
 	dark(g)
 	local lower, x, z = g.lower, g.x, g.z
 	Fx.play("claw_lift", 1.3)
-	Motion.over(K.Chase.Lift, function(t)
+	Motion.over(haste(g, K.Chase.Lift), function(t)
 		local f = Motion.out(t)
 		g.lower = Motion.lerp(lower, K.CarryLower, f)
 		g.x, g.z = Motion.lerp(x, LENS.x, f), Motion.lerp(z, LENS.z, f)
@@ -733,11 +771,17 @@ local function middle(g: any): Vector3
 	return slot.toy.cframe.Position + Vector3.new(0, slot.toy.height / 2, 0)
 end
 
+-- where the dice hit: the front of the toy, as the player sees it
+local function front(g: any): Vector3
+	local at = middle(g)
+	return at + (Workspace.CurrentCamera.CFrame.Position - at).Unit * 0.8
+end
+
 -- what the toy pays once the first `count` dice have hit it
 local function tallied(g: any, count: number): number
 	local cards = table.move(g.dealing.cards, 1, count, 1, {})
 	local prize = shown[g.index].prize
-	local value = worth(g, prize) * (if g.called then Economy.Qte.grades[1].multiplier else 1)
+	local value = worth(g, prize) * (g.dealing.grade or 1)
 	local into = Rules.become(cards, prize, prize.rarity or g.tier, function()
 		return prize.id
 	end)
@@ -750,7 +794,7 @@ local function tallied(g: any, count: number): number
 	local before = Economy.toy(prize.rarity or g.tier).value * Traits.value(prize.trait, prize.size)
 	return math.floor(
 		value
-				* Rules.value(Economy, cards, 0, prize.rarity)
+				* Rules.value(Economy, cards, g.dealing.gold, prize.rarity)
 				* Economy.toy(into.tier).value
 				* Traits.value(trait, into.size)
 				/ before
@@ -779,7 +823,7 @@ local function turn(g: any)
 	Fx.play("up_built")
 end
 
--- the dice: they fall in along the bottom and fly into the toy, which gains with each
+-- the dice: they fall in along the bottom and fly into the toy one after another, which gains with each
 local function dice(g: any)
 	local page, compact = ClawHud.page()
 	if not page then
@@ -792,24 +836,34 @@ local function dice(g: any)
 		quiet = true,
 		dice = g.dice,
 		tier = g.tier,
-		x = g.x,
-		z = g.z,
 		toys = g.toys,
 		claw = function()
-			return middle(g)
+			return front(g)
 		end,
 		onHit = function(_, card, color, count)
-			g.shake = if Rules.rank(card) > 0 then 0.5 else 0.22
-			g.bump = os.clock()
+			-- the toy takes the blow: it swings on its cable, and the light behind it takes the die's color
+			local big = Rules.rank(card) > 0
+			g.shake = if big then 0.5 else 0.22
+			g.sx = math.max(g.sx - 0.7, -0.9) -- never so far that the toy leaves the screen
+			g.sz = (if count % 2 == 0 then 1 else -1) * (if big then 1.1 else 0.7)
+			if g.stage then
+				g.stage.hit(color)
+			end
 			Fx.play(if card.id == "gold" then "arrow_gold" else "brace_perfect", 1 + 0.08 * count)
-			Particles.play("push_gold", middle(g), { color = color, scale = 0.6 })
-			g.tally.set(tallied(g, count), color)
+			Particles.play("push_gold", middle(g), { color = color, scale = 0.24 }) -- small: the camera is close, and the toy has to stay in sight
+			if g.tally then
+				g.tally.set(tallied(g, count), color)
+			end
 		end,
 		onSkip = function() end,
 	})
-	Drift.deal(g.dealing.cards, g.dealing.hits)
+	-- timed from here, not from the press: a slow connection takes nothing from them
+	Drift.deal(g.dealing.cards, Rules.hits(K, g.dealing.cards, now(), K.Chase.Rush))
+	if g.hurried then
+		Drift.hurry()
+	end
 	while not Drift.done() do
-		lens(g, 0.7 * math.clamp((os.clock() - g.since) / 1.6, 0, 1))
+		lens(g, 0.6 * math.clamp((os.clock() - g.since) / 1.6, 0, 1))
 		Drift.step()
 		if g.tally then
 			g.tally.visible(not Drift.showing()) -- a huge roll has the screen to itself
@@ -818,8 +872,44 @@ local function dice(g: any)
 	end
 end
 
--- the last beat: name, price and how rare it was, then on to the pad without a press. A special win goes down the shaft
--- into the prize chamber for the whole show.
+-- The claw swings over to the hole, opens, and the toy drops down it. The price goes with it.
+local function letGo(g: any)
+	phase(g, "drop")
+	dark(g)
+	if g.tally then
+		g.tally.leave()
+		g.tally = nil
+	end
+	local x, z = g.x, g.z
+	for i, slot in shown do
+		slot.toy:shade(0)
+		if i ~= g.index then
+			slot.toy:move(standing(slot.prize))
+		end
+	end
+	Fx.play("claw_motor", 1.2)
+	Motion.over(haste(g, K.Chase.Carry), function(t)
+		local f = Motion.smooth(t)
+		g.x, g.z = Motion.lerp(x, K.Hole.x, f), Motion.lerp(z, K.Hole.z, f)
+		view(g, Vector3.new(K.Hole.x * 0.25, 13.8, K.Hole.z + 8.8), Vector3.new(K.Hole.x * 0.72, 6.6, K.Hole.z), 46, 11)
+	end)
+	local toy = shown[g.index].toy
+	local from = toy.cframe
+	g.held = nil
+	Fx.play("claw_open")
+	Particles.play("push", from.Position, { color = g.color, scale = 0.7 })
+	local fall = K.Hub - K.CarryLower - K.Floor + 5 -- to well under the edge of the hole
+	Motion.over(haste(g, K.Chase.Fall), function(t)
+		g.prong = Motion.lerp(SHUT, OPEN, Motion.back(math.min(1, t * 3.5)))
+		toy:move(CFrame.new(0, -fall * t * t, 0) * from * CFrame.Angles(t * 0.5, t * 1.1, 0))
+	end)
+	toy.model.Parent = nil
+	Fx.play("claw_prize", 1.1)
+	Particles.play("coins", g.origin * Vector3.new(K.Hole.x, K.Floor + 0.3, K.Hole.z), { scale = 0.6 })
+end
+
+-- the last beats: name, price and how rare it was, then the claw lets go and the toy is on its way without a press. A special
+-- win goes on to the prize chamber at the bottom of the shaft for the whole show.
 local function stamp(g: any)
 	Drift.close()
 	if not g.settled then
@@ -837,29 +927,33 @@ local function stamp(g: any)
 	phase(g, "stamp")
 	local result = g.result
 	turn(g)
-	if g.first or ClawTally.special(result, g.tier, Rules.top(g.dealing.cards)) then
+	g.special = g.first or ClawTally.special(result, g.tier, Rules.top(g.dealing.cards))
+	if g.special then
+		-- its name and price are the chamber's to tell
 		if g.tally then
 			g.tally.destroy()
 			g.tally = nil
 		end
-		dark(g)
-		g.held = nil
+	else
+		if g.tally then
+			g.tally.finish(result, ClawTally.title(ToyModel.data(result.id).name, result), g.called)
+		end
+		Particles.play(
+			"beat_perfect",
+			middle(g),
+			{ color = colorOf(shown[g.index].prize, g.tier), accent = Theme.Colors.gold, scale = 1.2 }
+		)
+		Fx.play("reveal_show", 1.2)
+		Motion.over(haste(g, K.Chase.Stamp), function(t)
+			lens(g, 0.6 + 0.4 * t)
+		end)
+	end
+	letGo(g)
+	if g.special then
 		startReveal(g)
-		return
+	else
+		task.defer(deliver, g)
 	end
-	if g.tally then
-		g.tally.finish(result, ClawTally.title(ToyModel.data(result.id).name, result), g.called)
-	end
-	Particles.play(
-		"beat_perfect",
-		middle(g),
-		{ color = colorOf(shown[g.index].prize, g.tier), accent = Theme.Colors.gold, scale = 1.2 }
-	)
-	Fx.play("reveal_show", 1.2)
-	Motion.over(K.Chase.Stamp * (if g.hurried then 0.55 else 1), function(t)
-		lens(g, 0.7 + 0.5 * t)
-	end)
-	task.defer(deliver, g)
 end
 
 play = function(g: any)
@@ -874,39 +968,43 @@ play = function(g: any)
 	end)
 end
 
--- a press while the show runs: straight to the toy in the claw with its last price. A huge roll is always seen
-local function hurry(g: any)
-	if not g.dealing or g.settled then
-		return
-	end
+-- the toy is simply up there in the claw, for a second press while the light or the claw is still at it
+local function lift(g: any)
 	local index = g.dealing.lit
-	if g.phase ~= "drift" then
-		-- the toy is simply up there
-		for i, slot in shown do
-			slot.toy:shade(0)
-			if i ~= index then
-				slot.toy:move(standing(slot.prize))
-			end
+	for i, slot in shown do
+		slot.toy:shade(0)
+		if i ~= index then
+			slot.toy:move(standing(slot.prize))
 		end
-		dark(g)
-		g.index, g.called = index, index == g.picked
-		if not g.held then
-			g.lower = Claw.reach(K, g.shapes[index].height)
-			g.x, g.z, g.prong, g.ax, g.az = g.toys[index].x, g.toys[index].z, SHUT, 0, 0
-			g.held = { toy = shown[index].toy, offset = hubFrame(g):ToObjectSpace(standing(shown[index].prize)) }
-			shown[index].toy:label(false)
-		end
-		g.lower, g.x, g.z = K.CarryLower, LENS.x, LENS.z
-		lens(g, 0.7)
-		g.eye, g.look, g.fov = g.want.eye, g.want.look, g.want.fov
-	elseif not Drift.skip() then
+	end
+	dark(g)
+	g.index, g.called = index, index == g.picked
+	if not g.held then
+		g.lower = Claw.reach(K, g.shapes[index].height)
+		g.x, g.z, g.prong, g.ax, g.az = g.toys[index].x, g.toys[index].z, SHUT, 0, 0
+		g.held = { toy = shown[index].toy, offset = hubFrame(g):ToObjectSpace(standing(shown[index].prize)) }
+		shown[index].toy:label(false)
+	end
+	g.lower, g.x, g.z = K.CarryLower, LENS.x, LENS.z
+	lens(g, 0.6)
+	g.eye, g.look, g.fov = g.want.eye, g.want.look, g.want.fov
+end
+
+-- A press while the show runs. The first one makes everything quick, with nothing left out. The next one goes on to the
+-- stamp, past whatever is still to come but a huge roll.
+local function hurry(g: any)
+	if not g.hurried then
+		g.hurried, g.hurriedAt = true, os.clock()
+		Drift.hurry()
 		return
 	end
-	g.hurried = true
+	if not g.dealing or g.settled or os.clock() - g.hurriedAt < K.SkipAfter / 2 or Rules.top(g.dealing.cards) >= 5 then
+		return
+	end
+	if g.phase ~= "drift" then
+		lift(g)
+	end
 	scene(g, function()
-		if Rules.top(g.dealing.cards) >= 5 and g.phase ~= "drift" then
-			dice(g)
-		end
 		if not g.tally then
 			local page, compact = ClawHud.page()
 			g.tally = page and ClawTally.new(page, compact, tallied(g, #g.dealing.cards))
@@ -1006,7 +1104,13 @@ local function press()
 		if os.clock() - g.since >= 0.25 then
 			hurry(g)
 		end
-	elseif g.phase == "stamp" and g.result and os.clock() - g.since >= 0.25 then
+	elseif g.phase == "stamp" and g.result and not g.special and os.clock() - g.since >= 0.25 then
+		g.hurried = true
+		scene(g, function()
+			letGo(g)
+			task.defer(deliver, g)
+		end)
+	elseif g.phase == "drop" and not g.special and os.clock() - g.since >= 0.2 then
 		scene(g, function() end)
 		task.defer(deliver, g)
 	elseif g.phase == "done" and settled then
@@ -1396,6 +1500,9 @@ function ClawGame.update(dt: number)
 	pose(g)
 	stepRocking(g, dt)
 	stepCamera(g, dt)
+	if g.stage and g.index then
+		g.stage.step(middle(g)) -- after the camera, which it stands before
+	end
 end
 
 function ClawGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())

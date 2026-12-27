@@ -22,6 +22,7 @@ export type Tally = {
 	set: (worth: number, color: Color3?) -> (), -- the number climbs there with a punch
 	finish: (result: any, title: string, called: boolean) -> (), -- everything there is to say
 	visible: (on: boolean) -> (),
+	leave: () -> (), -- it drops away with the toy
 	destroy: () -> (),
 }
 
@@ -135,6 +136,12 @@ function ClawTally.new(page: Frame, compact: boolean, worth: number): Tally
 	end
 	function self.visible(on: boolean)
 		root.Visible = on
+	end
+	function self.leave()
+		token += 1
+		Anim.close(root, function()
+			root:Destroy()
+		end)
 	end
 	function self.destroy()
 		token += 1

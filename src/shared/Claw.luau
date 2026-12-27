@@ -94,22 +94,6 @@ local function swap(pit: { Prize }, i: number, j: number)
 	pit[i], pit[j] = b, a
 end
 
--- Toys above the machine's rarity stand on the spots the claw lands on least (config.HardCells), as far
--- as there are spots for them.
-function Claw.arrange(config: any, pit: { Prize }, own: number, random: (number) -> number)
-	local free: { number } = {}
-	for _, cell in config.HardCells do
-		if (pit[cell].rarity or 1) <= own then
-			table.insert(free, cell)
-		end
-	end
-	for i, prize in pit do
-		if #free > 0 and (prize.rarity or 1) > own and not table.find(config.HardCells, i) then
-			swap(pit, i, table.remove(free, random(#free)) :: number)
-		end
-	end
-end
-
 -- the same toys on different spots, so no two plays look alike. Toy i still stands on spot i.
 function Claw.shuffle(pit: { Prize }, random: (number) -> number)
 	for i = #pit, 2, -1 do
@@ -182,11 +166,11 @@ function Claw.settle(config: any, pit: { Prize }, shapes: { Shape }, x: number, 
 	return near, math.sqrt((pit[near].x - x) ^ 2 + (pit[near].z - z) ^ 2), true
 end
 
--- The toy picked for a player who has not picked one: one not won yet, else the rarest, then the best roll.
-function Claw.favorite(pit: { Prize }): number
+-- The toy lit before the player has called one, in a machine of rarity `own`: the one that pays the most.
+function Claw.favorite(economy: any, pit: { Prize }, own: number): number
 	local best, most = 1, -1
 	for i, prize in pit do
-		local worth = (if prize.new then 1e9 else 0) + (prize.rarity or 1) * 1e4 + Traits.value(prize.trait, prize.size)
+		local worth = economy.toy(prize.rarity or own).value * Traits.value(prize.trait, prize.size)
 		if worth > most then
 			best, most = i, worth
 		end
@@ -194,21 +178,100 @@ function Claw.favorite(pit: { Prize }): number
 	return best
 end
 
--- How likely the light stops on each toy, adding up to 1, when toy `called` is called. `luck` is the dice's, 0 to 1.
+local NEXT_TO = 3.3 -- studs between the middles of two spots that count as next to each other: a row, a column or a corner
+
+-- the spots next to each spot
+local beside: { [any]: { { number } } } = setmetatable({}, { __mode = "k" }) :: any
+function Claw.beside(config: any): { { number } }
+	local cells = config.Cells
+	if not beside[cells] then
+		local all = {}
+		for i, a in cells do
+			all[i] = {}
+			for j, b in cells do
+				if i ~= j and math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2) < NEXT_TO then
+					table.insert(all[i], j)
+				end
+			end
+		end
+		beside[cells] = all
+	end
+	return beside[cells]
+end
+
+-- how many hops each spot is from spot `from`
+function Claw.steps(config: any, from: number): { number }
+	local next_, out, open = Claw.beside(config), table.create(#config.Cells, 0), { from }
+	local seen = { [from] = true }
+	while #open > 0 do
+		local at = table.remove(open, 1) :: number
+		for _, to in next_[at] do
+			if not seen[to] then
+				seen[to] = true
+				out[to] = out[at] + 1
+				table.insert(open, to)
+			end
+		end
+	end
+	return out
+end
+
+-- How likely the light stops on each toy, adding up to 1, when toy `called` is called. It scatters from there, so
+-- the toys next to it share the most of what is left, those further off less and less. `luck` is the dice's, 0 to 1.
 -- The server rolls these and the screen shows them.
-function Claw.call(economy: any, pit: { Prize }, own: number, called: number, luck: number): { number }
-	local rules = economy.Call
+function Claw.call(config: any, economy: any, pit: { Prize }, own: number, called: number, luck: number): { number }
+	local rules, steps = economy.Call, Claw.steps(config, called)
 	local function rare(prize: Prize): boolean
 		return (prize.rarity or 1) > own
 	end
 	local mine = (rules.first + (rules.best - rules.first) * luck) * (if rare(pit[called]) then rules.rare else 1)
 	local all, out = 0, {}
 	for i, prize in pit do
-		out[i] = if i == called then 0 elseif rare(prize) then rules.stray else 1
+		out[i] = if i == called then 0 else rules.far ^ (steps[i] - 1) * (if rare(prize) then rules.stray else 1)
 		all += out[i]
 	end
 	for i in out do
 		out[i] = if i == called then mine else out[i] / all * (1 - mine)
+	end
+	return out
+end
+
+-- The light's way from toy `from` to toy `to` in so many hops, each to a toy next to the last one. Every way there is
+-- can come up; going straight back is rarer, so that it wanders.
+function Claw.wander(config: any, from: number, to: number, hops: number, random: (number) -> number): { number }
+	local next_ = Claw.beside(config)
+	-- how many ways lead from each spot to `to` in 0, 1, 2... hops
+	local ways: { { number } } = { table.create(#next_, 0) }
+	ways[1][to] = 1
+	for k = 2, hops do
+		ways[k] = table.create(#next_, 0)
+		for i, list in next_ do
+			for _, j in list do
+				ways[k][i] += ways[k - 1][j]
+			end
+		end
+	end
+	local out, at, last = {}, from, 0
+	for step = 1, hops do
+		local left, all = ways[hops - step + 1], 0
+		local function weight(j: number): number
+			return left[j] * (if j == last then 0.2 else 1)
+		end
+		for _, j in next_[at] do
+			all += weight(j)
+		end
+		local roll, going = (random(1000000) - 1) / 1000000 * all, at
+		for _, j in next_[at] do
+			local w = weight(j)
+			if w > 0 then
+				going = j
+				roll -= w
+				if roll < 0 then
+					break
+				end
+			end
+		end
+		out[step], last, at = going, at, going
 	end
 	return out
 end
@@ -224,7 +287,7 @@ function Claw.lit(shares: { number }, roll: number): number
 	return #shares
 end
 
--- When the light hops, in seconds from GRAB: quick at first, then slower and slower to the last one.
+-- When the light hops, in seconds from its first one: quick at first, then slower and slower to the last one.
 function Claw.hops(config: any): { number }
 	local chase, out = config.Chase, {}
 	for i = 1, chase.Hops do
@@ -236,7 +299,7 @@ end
 -- seconds from GRAB until the toy hangs before the camera and the dice fall
 function Claw.before(config: any): number
 	local chase = config.Chase
-	return chase.Time + chase.Hold + chase.Slam + chase.Lift
+	return chase.Scatter + chase.Time + chase.Hold + chase.Slam + chase.Lift
 end
 
 -- The toy one step from toy `from` toward dx, dz (one of them 1 or -1), for keys and a gamepad. Stays
@@ -269,22 +332,6 @@ function Claw.reach(config: any, height: number): number
 	local toToy = config.Hub - config.PalmBelow - (config.Floor + height)
 	local toFloor = config.Hub - config.TipBelow - config.Floor - 0.05
 	return math.min(toToy, toFloor)
-end
-
--- times how far off a toy's middle still counts, for a machine of this rarity and stage
-function Claw.reachOf(economy: any, tier: number, stage: number): number
-	local stages = #economy.StageValue
-	return 1 + (economy.Qte.wide - 1) * ((tier - 1) * stages + stage - 1) / (#economy.ToyTiers * stages - 1)
-end
-
-function Claw.aim(economy: any, distance: number, tier: number, stage: number): string
-	local grow = Claw.reachOf(economy, tier, stage)
-	if distance <= economy.Qte.aimPerfect * grow then
-		return "Perfect"
-	elseif distance <= economy.Qte.aimGood * grow then
-		return "Good"
-	end
-	return "Miss"
 end
 
 return Claw

@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Machines = require(Shared:WaitForChild("Models"):WaitForChild("ClawMachines"))
+local Drift = require(Shared:WaitForChild("Drift"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
@@ -39,7 +40,7 @@ local KIND: OddsWindow.Kind = {
 		local claw = if state.luck then state.luck.claw else { trait = 1, size = 1 }
 		return { trait = claw.trait, size = claw.size, rarity = state.luck ~= nil and state.luck.other > 1 }
 	end,
-	intro = `You always win the toy you touch, and one spot holds a toy you have not won yet. Toys rarer than your machine stand in the hardest spots, leave after {Economy.Pool.stay} plays and are tougher to smash.`,
+	intro = `You always win a toy. Pick one, and a light scatters from it over the toys around it: the one it stops on is yours. Every toy shows its own chance before you pay. One spot holds a toy you have not won yet. Toys rarer than your machine are harder to get and to smash, and leave after {Economy.Pool.stay} plays.`,
 	-- the machine's own play, or a free Common I one for a player who cannot pay it
 	path = "clawpath",
 	offer = function(state, actions)
@@ -68,15 +69,27 @@ local KIND: OddsWindow.Kind = {
 	end,
 	-- the faces of this player's own dice, which better dice change
 	dice = function(state)
-		return DiceOdds.page(state, "claw", "before the claw goes down",
-			`A slip knocks the claw one toy away, a chipped die takes {math.round(Economy.Drift.chipValue * 100)}% off the toy's worth, Pocket Gold adds {math.round(Economy.Drift.goldValue * 100)}%, and a magnet pulls the claw one toy back to your pick.`)
+		return DiceOdds.page(state, "claw", "into the toy once the claw has it",
+			`Every die adds something: Pocket Change makes the toy worth {math.round(Economy.Drift.changeValue * 100)}% more, Pocket Gold {math.round(Economy.Drift.goldValue * 100)}%.`)
 	end,
-	parts = function()
+	parts = function(state)
 		local cores = {}
 		for i, info in Economy.ToyTiers do
 			table.insert(cores, { name = `{info.rarity} Core`, percent = Economy.Tickets.chance[i] * 100, color = Rarity.Info[info.rarity].trim })
 		end
-		return { { id = "tickets", title = "Claw tickets", color = Color3.fromRGB(255, 92, 190), icon = "ticket", blocks = {
+		local set = Rules.diceSet(state)
+		local mine = Economy.Call.first + (Economy.Call.best - Economy.Call.first) * Drift.luck(Economy, set)
+		local function light(share: number): { any }
+			return { { name = "The toy you pick", percent = share * 100, color = { 110, 235, 130 } }, { name = "One of the others", percent = 100 - share * 100, color = { 150, 160, 210 } } }
+		end
+		return { { id = "light", title = "The light", color = C.green, icon = "claw", blocks = {
+			{ head = "Where it stops", note = `The nearer a toy stands to your pick, the likelier the light ends there. *Better dice* keep it on your pick, up to {math.round(Economy.Call.best * 100)}%. Your pick pays {math.round((Economy.Qte.grades[1].multiplier - 1) * 100)}% more.`, lines = light(mine), icon = function()
+				return "claw"
+			end },
+			{ head = "A pick rarer than your machine", note = "The light holds on to it less.", lines = light(mine * Economy.Call.rare), icon = function()
+				return "claw"
+			end },
+		} }, { id = "tickets", title = "Claw tickets", color = Color3.fromRGB(255, 92, 190), icon = "ticket", blocks = {
 			{ head = "Win free plays", note = `Bag a toy's *Core* for this chance of a claw ticket, a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Plus or Premium).`, lines = cores, icon = function(line)
 				return `shard_{string.lower(string.match(line.name, "^%a+") :: string)}`
 			end },

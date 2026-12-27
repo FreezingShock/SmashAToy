@@ -386,7 +386,7 @@ local function deal(g: any)
 	phase(g, "cards")
 	DropHud.phase("cards")
 	Throw.open({
-		dice = g.dice, tier = g.tier, x = 0, z = 0, toys = {}, hud = DropHud.layer(), words = SHOUT,
+		dice = g.dice, tier = g.tier, toys = {}, hud = DropHud.layer(), words = SHOUT,
 		claw = function()
 			return g.origin * Vector3.new(g.chuteX or 0, K.Mouth - 0.4, K.Deep)
 		end,

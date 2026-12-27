@@ -28,14 +28,13 @@ local C = Theme.Colors
 
 local K = Config.Claw
 local PACE = K.Drift
-local DEPTH = 7 -- studs ahead of the camera the dice hang: in front of the whole machine
+local DEPTH, CLOSE = 7, 4.4 -- studs ahead of the camera the dice hang: in front of the whole machine, or of the toy in the claw
 local SETTLE = 0.2 -- seconds a die takes to come to rest on its face
 local DROP = 0.3 -- seconds the dice take to fall into their row
 local TILT = CFrame.Angles(math.rad(7), math.rad(-8), 0) -- a resting die looks at the player; just enough to see it is a cube
 -- Every other face's words are in DiceKinds. `shout` is over the claw when it hits, `rare` across the screen,
 -- `word` under the die instead of the roll's own.
 local LOOKS: { [string]: { word: string?, shout: string?, rare: string? } } = {
-	push = { shout = "SLIPPED!" },
 	-- Toy Drop
 	gust_left = { shout = "GUST LEFT!" },
 	gust_right = { shout = "GUST RIGHT!" },
@@ -49,30 +48,27 @@ local LOOKS: { [string]: { word: string?, shout: string?, rare: string? } } = {
 	extra = { shout = "+1 BALL!" },
 	none = {},
 	star = {},
-	chip = { shout = `-{math.round(Economy.Drift.chipValue * 100)}% VALUE` },
+	change = { shout = `+{math.round(Economy.Drift.changeValue * 100)}%` },
 	gold = { shout = `+{math.round(Economy.Drift.goldValue * 100)}% VALUE!` },
-	pull = { shout = "PULLED BACK!" },
 	twin = { word = "TWIN", rare = "TWO TOYS!" },
 	trait = { word = "ALL %s", rare = "ALL %s!" },
 	scramble = { word = "SCRAMBLE", rare = "SCRAMBLE!" },
 }
 -- the six pictures a die tumbles with, before its front takes the one it rolled
-local TUMBLE = { "divine", "jackpot", "star", "vault", "enchant", "gold", "bigbang", "rankup", "pull", "mythic", "sweet" }
+local TUMBLE = { "divine", "jackpot", "star", "vault", "enchant", "gold", "bigbang", "rankup", "change", "mythic", "sweet" }
 
 local Drift = {}
 
 export type Setup = {
 	dice: Rules.Set, -- the player's
 	tier: number,
-	x: number, -- where the claw was let go
-	z: number,
-	claw: () -> Vector3, -- where it hangs now, in the world
+	claw: () -> Vector3, -- where the dice fly to, in the world
 	toys: { Claw.Prize },
 	-- what the machine is like now that the first `count` cards have hit
 	onHit: (state: Rules.State, card: Rules.Card, color: Color3, count: number) -> (),
 	onSkip: () -> (),
 	-- Toy Drop and the Toy Cannon, which have a SKIP button and a line of help of their own:
-	hud: GuiObject?, -- their screen, out of sight during a huge roll. `x`, `z` and `toys` are not used then
+	hud: GuiObject?, -- their screen, out of sight during a huge roll. `toys` is not used then
 	words: Vector2?, -- where on the screen the dice shout, clear of the toys
 	first: boolean?, -- the player's first claw play
 	quiet: boolean?, -- the claw's: the toy has the screen, so no title, no SKIP and no line of help
@@ -86,7 +82,7 @@ end
 
 -- the face a die shows for its card
 local function faceOf(card: Rules.Card): string
-	return if card.id == "push" then card.way :: string elseif card.id == "none" then "hold"
+	return if card.id == "none" then "hold"
 		elseif DiceKinds.roll(card.id) then card.id else "star" -- its specials too
 end
 
@@ -145,10 +141,13 @@ function Drift.open(setup: Setup)
 		return
 	end
 	local count = setup.dice.count
-	local size, gap = if compact then 56 else 104, if compact then 12 else 26
+	-- at the claw there is nothing but the toy and the dice, so they are as large as a row of them can be
+	local gap = if compact then 12 else 26
+	local size = if setup.quiet then (if compact then 74 else 136) elseif compact then 56 else 104
 	live = setup :: any
 	live.compact, live.scale, live.size = compact, scale, size
 	live.landed, live.since, live.show = 0, os.clock(), nil
+	live.depth, live.fly, live.rush = if setup.quiet then CLOSE else DEPTH, if setup.quiet then K.Chase.Fly else PACE.Fly, if setup.quiet then K.Chase.Rush else nil
 	live.shoutAt = if setup.words then setup.words * Workspace.CurrentCamera.ViewportSize / scale else nil
 	live.layer = Ui.clear({ Name = "Drift", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = page })
 	live.folder = Instance.new("Folder")
@@ -161,7 +160,7 @@ function Drift.open(setup: Setup)
 	local wide = count * (size + gap) - gap
 	local row = Vector2.new(
 		if setup.quiet then view.X / 2 else math.min(view.X / 2, view.X - (if compact then 140 else 250) - wide / 2),
-		view.Y - (if setup.quiet then (if compact then 30 else 52) elseif compact then 82 else 132) - size / 2
+		view.Y - (if setup.quiet then (if compact then 34 else 58) elseif compact then 82 else 132) - size / 2
 	)
 	local left = row.X - wide / 2
 	local above = left < (if compact then 145 else 260)
@@ -272,9 +271,9 @@ end
 
 local function state(count: number): Rules.State
 	if live.hud then
-		return { x = 0, z = 0, toys = {}, twin = false } -- these machines keep their own
+		return { toys = {}, twin = false } -- these machines keep their own
 	end
-	return Rules.play(K, Economy, live.cards, count, live.x, live.z, live.toys)
+	return Rules.play(live.cards, count, live.toys)
 end
 
 -- a rare die's turn: its scene, which ends with the die in the claw
@@ -296,9 +295,15 @@ function Drift.showing(): boolean
 	return live ~= nil and live.show ~= nil
 end
 
+-- seconds a card's own show takes: shorter once the player is in a hurry, a huge roll excepted
+local function lasts(card: Rules.Card): number
+	local roll = DiceKinds.roll(card.id)
+	return Rules.show(K, card) * (if live.brisk and not (roll and roll.big) then K.Chase.Hurry else 1)
+end
+
 local function startShow(i: number)
 	local slot, card = live.slots[i], live.cards[i]
-	local alone = (DiceKinds.roll(card.id) :: DiceKinds.Roll).big == true
+	local alone, seconds = (DiceKinds.roll(card.id) :: DiceKinds.Roll).big == true, lasts(card)
 	slot.holder.Visible, slot.shown = false, true
 	live.title.Visible = false -- the scene has the screen
 	for _, old in live.said do
@@ -308,9 +313,9 @@ local function startShow(i: number)
 	if slot.aura then
 		slot.aura.rate(2)
 	end
-	live.show = { at = now(), card = card, slot = slot, index = i, alone = alone, seconds = Rules.show(K, card),
+	live.show = { at = now(), card = card, slot = slot, index = i, alone = alone, seconds = seconds,
 		scene = RollShow.start({
-			card = card, chance = Rules.chance(Economy, live.dice, card.id), seconds = Rules.show(K, card), die = slot.die,
+			card = card, chance = Rules.chance(Economy, live.dice, card.id), seconds = seconds, die = slot.die,
 			from = CFrame.new(slot.where or live.claw()), size = slot.side or 1, turn = slot.die.turn(1), claw = live.claw,
 			layer = live.layer, folder = live.folder, compact = live.compact, crowded = not alone,
 		}) }
@@ -352,7 +357,11 @@ local function hit(i: number)
 		return
 	end
 	local look, color, at = LOOKS[card.id] or {}, colorOf(card), clawAt()
-	screen(if look.rare then "tierup" elseif look.shout then "good" else "tap", at, { color = color, scale = 1.2 })
+	if live.quiet then
+		Particles.play("dice_good", live.claw(), { color = color, accent = color:Lerp(C.text, 0.5), scale = 0.3 })
+	end
+	-- at the claw the toy is right there: the ring round it says it was hit, and it stays in sight
+	screen(if look.rare then "tierup" elseif look.shout then "good" else "tap", at, { color = color, scale = if live.quiet then 0.7 else 1.2 })
 	if look.rare then
 		ClawHud.pop(string.format(look.rare, nameOf(card)), color:Lerp(C.text, 0.25), math.max(0.9, Rules.show(K, card)))
 	elseif look.shout then
@@ -365,7 +374,14 @@ local function hit(i: number)
 				else at + Vector2.new(0, if live.compact then 44 else 84)
 		)
 	end
-	if card.id ~= "star" then
+	if card.id == "star" and live.quiet then
+		local stars = 0
+		for k = 1, i do
+			stars += if live.cards[k].star then 1 else 0
+		end
+		floater(`STAR {stars} OF 3`, color, at + Vector2.new(if live.compact then 130 else 250, 0))
+	end
+	if card.id ~= "star" or live.quiet then
 		live.onHit(state(i), card, color, i)
 	end
 end
@@ -381,7 +397,7 @@ local function move(i: number, left: number?)
 		return
 	end
 	local clock = os.clock()
-	local rest, pixel = Dice.at(slot.at.X * live.scale, slot.at.Y * live.scale, DEPTH)
+	local rest, pixel = Dice.at(slot.at.X * live.scale, slot.at.Y * live.scale, live.depth)
 	local size = live.size * live.scale * pixel
 	local turn: CFrame
 	local lift = 0
@@ -391,7 +407,8 @@ local function move(i: number, left: number?)
 		slot.turned = turn
 		-- dropping in, then bouncing on the spot
 		local f = math.clamp(t / DROP, 0, 1)
-		lift = if Anim.reduced() then 0 else (1 - f * f) * 6 + f * math.abs(math.sin(clock * 9 + i)) * 0.35
+		-- at the claw they come up from below, clear of the toy
+		lift = if Anim.reduced() then 0 else (1 - f * f) * (if live.quiet then -2.6 else 6) + f * math.abs(math.sin(clock * 9 + i)) * 0.35
 	else
 		local f = math.clamp((clock - slot.locked) / SETTLE, 0, 1)
 		local eased = 1 - (1 - f) ^ 3
@@ -403,7 +420,7 @@ local function move(i: number, left: number?)
 			turn = CFrame.Angles(math.sin(clock * 2.4 + i) * 0.04, math.sin(clock * 1.7 + i * 2) * 0.05, 0) * rested
 			lift = math.sin(clock * 3 + i) * 0.04
 			-- the next one to go is a rare roll: it rattles harder and harder until it does
-			local wait = if slot.rank > 0 and i == live.landed + 1 and not live.show then 1 - math.clamp((live.hits[i] - now()) / Rules.gap(K, live.cards[i], #live.cards), 0, 1) else 0
+			local wait = if slot.rank > 0 and i == live.landed + 1 and not live.show then 1 - math.clamp((live.hits[i] - now()) / Rules.gap(K, live.cards[i], #live.cards, live.rush), 0, 1) else 0
 			if wait > 0 and not Anim.reduced() then
 				turn *= CFrame.Angles(math.sin(clock * 47) * 0.22 * wait, math.sin(clock * 39) * 0.22 * wait, math.cos(clock * 53) * 0.22 * wait)
 				size *= 1 + 0.25 * wait
@@ -422,12 +439,23 @@ local function move(i: number, left: number?)
 			slot.holder.Visible = false
 			Fx.play("arrow_fly")
 		end
-		local t = 1 - math.clamp(left / PACE.Fly, 0, 1)
-		-- a small wind-up away from the claw, then in, spinning and shrinking
-		local f = t * t * (2.6 * t - 1.6)
-		cf = cf:Lerp(live.claw(), f)
-		turn = CFrame.Angles(t * 7, t * 9, 0) * turn
-		size *= 1 - 0.6 * t
+		local t = 1 - math.clamp(left / live.fly, 0, 1)
+		if live.quiet then
+			-- into the toy in a bow from its own side, toward the player first: it crosses the screen in full view, and grows
+			-- before it goes in
+			local to = live.claw()
+			local side = camera.RightVector * (if slot.at.X * live.scale < Workspace.CurrentCamera.ViewportSize.X / 2 then -1 else 1)
+			local over = cf:Lerp(to, 0.45) + side * 0.95 - camera.LookVector * 0.5
+			local f = t * t * (3 - 2 * t) * 0.65 + t * 0.35
+			cf = cf:Lerp(over, f):Lerp(over:Lerp(to, f), f)
+			turn = CFrame.Angles(f * 5.5, f * 7, 0) * turn
+			size *= 1 + 0.3 * math.sin(math.min(1, t * 1.25) * math.pi) - 0.55 * math.max(0, t - 0.75) * 4 * 0.8
+		else
+			-- a small wind-up away from the claw, then in, spinning and shrinking
+			cf = cf:Lerp(live.claw(), t * t * (2.6 * t - 1.6))
+			turn = CFrame.Angles(t * 7, t * 9, 0) * turn
+			size *= 1 - 0.6 * t
+		end
 		local seen = Workspace.CurrentCamera:WorldToViewportPoint(cf)
 		screen("trail", Vector2.new(seen.X, seen.Y) / live.scale, { color = colorOf(card), amount = 0.5 })
 	end
@@ -444,7 +472,7 @@ function Drift.step()
 	if s.cards then
 		for i, slot in s.slots do
 			-- they stop one by one, the last a moment before the first one leaves
-			if not slot.locked and time >= s.hits[1] - Rules.gap(K, s.cards[1], #s.cards) - PACE.Wait - PACE.Stop * (#s.slots - i) / math.max(#s.slots - 1, 1) then
+			if not slot.locked and time >= s.hits[1] - Rules.gap(K, s.cards[1], #s.cards, s.rush) - PACE.Wait - PACE.Stop * (#s.slots - i) / math.max(#s.slots - 1, 1) then
 				lock(i)
 			end
 		end
@@ -464,7 +492,7 @@ function Drift.step()
 	for i, slot in s.slots do
 		local left: number? = nil
 		local card = s.cards and s.cards[i]
-		if i > s.landed and card and slot.locked and slot.rank == 0 and s.hits[i] - time <= PACE.Fly then
+		if i > s.landed and card and slot.locked and slot.rank == 0 and s.hits[i] - time <= s.fly then
 			left = s.hits[i] - time
 		end
 		move(i, left)
@@ -522,13 +550,33 @@ function Drift.skip(): boolean
 	return true
 end
 
--- whether a rare roll's scene has the screen
-function Drift.showing(): boolean
-	return live ~= nil and live.show ~= nil
+-- A press at the claw: nothing is left out, it only goes faster. The dice show what they rolled at once and fly in right after
+-- each other; a huge roll keeps its time.
+function Drift.hurry()
+	local s = live
+	if not s or not s.cards or s.brisk then
+		return
+	end
+	s.brisk = true
+	local at = now() + 0.12 + s.fly
+	if s.show and not s.show.alone then
+		s.show.seconds = math.min(s.show.seconds, now() - s.show.at + 0.25)
+	elseif s.show then
+		at = math.max(at, s.show.at + s.show.seconds)
+	end
+	s.hits = table.clone(s.hits)
+	for k = s.landed + 1, #s.cards do
+		if not s.slots[k].locked then
+			lock(k)
+		end
+		at += if Rules.rank(s.cards[k]) > 0 then Rules.gap(K, s.cards[k], #s.cards, s.rush) else 0.08
+		s.hits[k] = math.min(at, s.hits[k])
+		at = s.hits[k] + lasts(s.cards[k])
+	end
 end
 
 function Drift.done(): boolean
-	return live == nil or (live.cards ~= nil and live.landed >= #live.cards and now() >= live.hits[#live.hits] + Rules.show(K, live.cards[#live.cards]) + PACE.Settle)
+	return live == nil or (live.cards ~= nil and live.landed >= #live.cards and now() >= live.hits[#live.hits] + lasts(live.cards[#live.cards]) + PACE.Settle)
 end
 
 -- the machine once every card has hit

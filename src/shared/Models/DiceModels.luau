@@ -27,10 +27,6 @@ export type Part = {
 
 -- The sides' pictures, seven by seven: # is the roll's ink, o its brighter partner
 DiceModels.Pictures = {
-	up = { "...#...", "..###..", ".#####.", "...#...", "...#...", "...o...", "...o..." },
-	left = { ".......", "..#....", ".##....", "#####oo", ".##....", "..#....", "......." },
-	right = { ".......", "....#..", "....##.", "oo#####", "....##.", "....#..", "......." },
-	chip = { "....#..", "...#...", "..##...", ".o###..", "...##..", "...#...", "..#...." },
 	gust_left = { ".......", "..#.###", ".##....", "#######", ".##....", "..#.oo.", "......." },
 	gust_right = { ".......", "###.#..", "....##.", "#######", "....##.", ".oo.#..", "......." },
 	shift = { ".......", "..#.#..", ".##.##.", "###.###", ".##.##.", "..#.#..", "......." },
@@ -41,8 +37,8 @@ DiceModels.Pictures = {
 	slow = { "#######", ".#ooo#.", "..#o#..", "...#...", "..#o#..", ".#ooo#.", "#######" },
 	extra = { "..###..", "..#o#..", "..###..", "...#...", ".......", "ooo.ooo", "ooo.ooo" },
 	hold = { "##...##", "##...##", ".......", "..###..", ".......", "##...##", "##...##" },
+	change = { ".......", "..ooo..", ".o###o.", ".o#o#o.", ".o###o.", "..ooo..", "......." },
 	gold = { "..###..", ".#ooo#.", "#oo#oo#", "#oo#oo#", "#oo#oo#", ".#ooo#.", "..###.." },
-	pull = { "ooo.ooo", "ooo.ooo", "###.###", "###.###", "###.###", "#######", ".#####." },
 	star = { "...#...", "...#...", "#######", ".##o##.", "..###..", ".##.##.", "##...##" },
 	sweet = { "...#...", ".#####.", "##.o...", ".####..", "...o##.", ".#####.", "...#..." },
 	grow = { "###.###", "##...##", "#.....#", "...o...", "#.....#", "##...##", "###.###" },
@@ -424,7 +420,7 @@ function DiceModels.ink(roll: DiceKinds.Roll, bright: boolean): C3
 end
 
 -- the pictures a die of the podium shows, one a side
-DiceModels.Display = { "gold", "sweet", "jackpot", "divine", "star", "pull" }
+DiceModels.Display = { "gold", "sweet", "jackpot", "divine", "star", "change" }
 
 -- one part as the podium's pieces are written (UpgradeShow.fromSpecs), `size` studs to the die's side
 -- A picture is too fine for its cubes, so it says which `side` it is painted on

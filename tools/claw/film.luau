@@ -1,7 +1,7 @@
 -- Records a claw game from the real server and client scripts, for a preview outside Roblox.
 -- lune run tools/claw/film <out.json> [spot=8] [toy=id] [trait=id] [size=id] [phone] [tier=N] [select]
 --   [kind=1..9] [dice=3..7] which dice, and how many
---   [cards=push_up,hold,gold,pull,star,twin,trait_golden,scramble,chip,sweet,grow,enchant_fiery,rankup,jackpot,
+--   [cards=change,hold,gold,star,twin,trait_golden,scramble,sweet,grow,enchant_fiery,rankup,jackpot,
 --   mythic,bigbang_galaxy,vault,divine_celestial] one for each die, the rare ones last [skip] [leave] [line] [again]
 --   [cannon] a round of the Toy Cannon: a miss, then a hit; its marks are aim, fly, miss, aim2, fly2, land, reveal, shown
 --   [drop] [stage=1..3] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip]
@@ -146,7 +146,7 @@ local function loops(seconds: number)
 		end
 	end
 	for _, child in Mock.workspace:GetChildren() do
-		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "ClawDice" or child.Name == "DropToys" or child.Name == "CannonToys" or child.Name == "ChuteRide" or child.Name == "PrizeChamber" then
+		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "ClawDice" or child.Name == "ClawStage" or child.Name == "DropToys" or child.Name == "CannonToys" or child.Name == "ChuteRide" or child.Name == "PrizeChamber" then
 			take(child)
 		end
 	end
@@ -162,13 +162,12 @@ local TOYS = if args.drop then 7 elseif args.cannon then 23 else nil -- on show 
 local function cardOf(word: string): any
 	local Drift, K = Mock.require(shared:FindFirstChild("Drift")), Mock.require(shared:FindFirstChild("Config")).Claw
 	local id, what = string.match(word, "^(%a+)_?(.*)$")
-	-- a face of a die (push_left, hold, gold, pull, star; gust_left, pegs, bigball and the like at the other
+	-- a face of a die (change, gold, star; hold, gust_left, pegs, bigball and the like at the other
 	-- machines) or a star special (trait_golden, twin, scramble)
-	local face = if id == "gust" then word elseif id == "push" then what elseif id == "trait" or id == "twin" or id == "scramble" then "star" else id
+	local face = if id == "gust" then word elseif id == "trait" or id == "twin" or id == "scramble" then "star" else id
 	local stars = if id == "trait" or id == "twin" then 3 elseif id == "scramble" then 4 else 1
-	local at = K.Cells[spot]
-	local card = Drift.card(K, face, TOYS or #K.Cells, math.random, stars, id, { x = at[1], z = at[2] })
-	card.trait = if what ~= "" and id ~= "push" and id ~= "gust" then what else card.trait
+	local card = Drift.card(K, face, TOYS or #K.Cells, math.random, stars, id, not TOYS)
+	card.trait = if what ~= "" and id ~= "gust" then what else card.trait
 	if not card.trait and (id == "enchant" or id == "bigbang" or id == "divine") then
 		card.trait = "galaxy"
 	end
@@ -317,6 +316,7 @@ local function collect(): { any }
 	take(Mock.workspace:FindFirstChild(if args.chute then "ChuteRide" elseif args.cannon then "CannonToys" elseif args.drop then "DropToys" else "ClawToys"))
 	take(Mock.workspace:FindFirstChild("PrizeChamber"))
 	take(Mock.workspace:FindFirstChild("ClawDice"))
+	take(Mock.workspace:FindFirstChild("ClawStage"))
 	-- what goes into the machine
 	for _, child in Mock.workspace:GetChildren() do
 		if child.Name == "Play" then
