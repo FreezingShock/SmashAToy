@@ -103,12 +103,13 @@ local taskLib = {
 }
 
 -- signals --------------------------------------------------------------------
+local connections = setmetatable({}, { __mode = "k" }) -- what `typeof` calls a connection, as Roblox does
 local function signal()
 	local handlers = {}
 	local s = {}
 	function s.Connect(_, fn)
 		table.insert(handlers, fn)
-		return {
+		local connection = {
 			Disconnect = function()
 				local i = table.find(handlers, fn)
 				if i then
@@ -116,6 +117,8 @@ local function signal()
 				end
 			end,
 		}
+		connections[connection] = true
+		return connection
 	end
 	function s.Once(_, fn)
 		local once
@@ -1421,6 +1424,8 @@ local function around(script: any): any
 		typeof = function(v)
 			if type(v) == "table" and getmetatable(v) == meta then
 				return "Instance"
+			elseif type(v) == "table" and connections[v] then
+				return "RBXScriptConnection"
 			end
 			return typeof(v)
 		end,
