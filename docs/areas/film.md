@@ -20,7 +20,6 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - The recorder puts back all it changes, also after an error. Keep new changes inside its `finally`.
 - Only `win.py` calls Windows, so the rest can be checked anywhere.
 
-- The golden standard is a story: `never-empty.json` and `not-indoors.json` in `tools/film/videos/` (the user: "exactly how the videos go"). What to copy is in the `make-video` skill.
 - Each video has its own captions for each app (the user). Two never open alike.
 
 ## Lessons
@@ -29,9 +28,9 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 
 - OBS shows the part of a window that hangs off the screen as white. The view has to fit on a screen, so a tall view needs a screen in portrait.
 - Studio's log gets a `print` within seconds, not at once. Record the whole session and cut it by the log's own times; never start a recording on a log line.
-- OBS's window capture has no picture for a moment after it is made or the window moves, and OBS answers "not ready" while it changes profile. Wait and ask again; never trust the first look.
+- OBS's window capture has no picture for a moment after it is made or the window moves, and OBS answers "not ready" while it changes profile. Ask again.
 - OBS in the tray ignores its window's close; `taskkill /PID` without `/F` works.
-- Roblox's own buttons at the top left stay in every recording. The editor crops the top 60 of 1920 rows off each take.
+- Roblox's buttons are at the top left of every take; the editor crops the top 60 of 1920 rows.
 - Hired workers finish a toy in about 5 seconds, before the player swings. A shot sends them home unless it says `crew`; then `does` puts the toy down when the camera rolls.
 - `rebirths` and `run` of a filmed player have to pass `Prestige.goal`, or R2 has no `rebirth` mark (the goal went up once). `tests/film.luau` checks it now.
 - Look at the marks before the picture: a weapon shot without a `launch` was still recharging (the nuke needs 25 s), and a `finish` before the first `hit` was not the player.
