@@ -29,6 +29,7 @@ local React = require(script.Parent.React)
 local Rebirth = require(script.Parent.Rebirth)
 local Reveal = require(script.Parent.Reveal)
 local Settings = require(script.Parent.Settings)
+local TapHand = require(script.Parent.TapHand)
 local Weapons = require(script.Parent.Weapons)
 
 local Film = {}
@@ -147,6 +148,7 @@ local function hide(shot: FilmShots.Shot)
 	end
 	Prompts.setHidden("film", true) -- its own frame turns the service on again otherwise
 	ProximityPromptService.Enabled = false
+	TapHand.setHidden(true) -- the hand that shows a new player where to press
 	-- the signs over the build buttons, which their own code switches on again
 	for _, sign in gui:GetChildren() do
 		if sign:IsA("BillboardGui") and sign.Name == "BuildSign" then
@@ -409,6 +411,7 @@ local function leave()
 	end
 	UserInputService.MouseIconEnabled = true
 	Prompts.setHidden("film", false)
+	TapHand.setHidden(false)
 	ProximityPromptService.Enabled = true
 	if not Rebirth.active() then
 		Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
