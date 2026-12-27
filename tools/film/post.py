@@ -79,6 +79,54 @@ def write(selector, text):
     raise RuntimeError(f"{selector} did not take the text")
 
 
+def key(name, code, number, text=None):
+    about = dict(key=name, code=code, windowsVirtualKeyCode=number)
+    cdp("Input.dispatchKeyEvent", type="keyDown", **about, **({"text": text} if text else {}))
+    cdp("Input.dispatchKeyEvent", type="keyUp", **about)
+    time.sleep(0.05)
+
+
+def hashtags(text):
+    return re.findall(r"#\w+", text)
+
+
+def write_instagram(text):
+    """Word by word with real Enter keys. Put in as one piece the caption shows in the form, and the reel goes up without it."""
+    box = "document.querySelector('[role=dialog] [contenteditable=true]')"
+    until(lambda: has("[role=dialog] [contenteditable=true]"), 20, "the caption box")
+    js(f"{box}.focus()")
+    time.sleep(0.3)
+    if js(f"{box}.innerText").strip():
+        raise RuntimeError("the caption box is not empty")
+    for number, line in enumerate(text.split("\n")):
+        if number:
+            key("Enter", "Enter", 13, "\r")
+        for piece in re.findall(r"\S+|\s+", line):
+            cdp("Input.insertText", text=piece)
+            time.sleep(0.05)
+    js(f"{box}.blur()")
+    time.sleep(1)
+
+
+def write_tiktok(text):
+    """The hashtags at the end are typed and picked from TikTok's list one by one: pasted ones stay plain text."""
+    box = "[contenteditable=true]"
+    tags = hashtags(text)
+    body = text[:text.index(tags[0])].rstrip() if tags else text
+    if text[len(body):].split() != tags:
+        raise RuntimeError("the hashtags have to stand together at the end of the caption")
+    write(box, body + " ")
+    for tag in tags:
+        js(f"document.querySelector('{box}').focus()")
+        for letter in tag:
+            key(letter, "", 0, letter)
+        found = ("[...document.querySelectorAll('.hashtag-suggestion-item')].find(e=>"
+                 f"e.innerText.trim().split('\\n')[0].toLowerCase()=={json.dumps(tag.lower())})")
+        until(lambda: js(f"!!({found})"), 15, f"TikTok to know {tag}")
+        js(f"(e=>{{for(const k of ['mousedown','mouseup','click'])e.dispatchEvent(new MouseEvent(k,{{bubbles:true}}))}})({found})")
+        time.sleep(1)
+
+
 def same(a, b):
     return " ".join((a or "").split()) == " ".join((b or "").split())
 
@@ -209,7 +257,7 @@ def tiktok(folder, text):
     time.sleep(2)
     press("Save")
     until(lambda: "Upload cover" not in page_text(), 30, "the cover to be saved")
-    write("[contenteditable=true]", text["tiktok"] + " ")  # the space closes the hashtag list
+    write_tiktok(text["tiktok"])
     press("Show more")
     until(lambda: "Disclose post content" in page_text(), 10)
     state["filled"] = time.time()
@@ -223,6 +271,7 @@ TIKTOK_SWITCHES = """JSON.stringify(Object.fromEntries([...document.querySelecto
 def tiktok_checks(text):
     page, on = page_text(), json.loads(js(TIKTOK_SWITCHES))
     return {"account": f"\n{HANDLE}\n" in page, "caption": same(js("document.querySelector('[contenteditable=true]').innerText"), text["tiktok"]),
+            "real hashtags": json.loads(js("JSON.stringify([...document.querySelectorAll('[contenteditable=true] .mention')].map(e=>e.innerText.trim()))")) == hashtags(text["tiktok"]),
             "everyone can see it": "Who can see this post\nEveryone" in page, "comments on": on.get("Comment") is True,
             "no promotion label": on.get("Disclose post content") is False, "not limited to adults": on.get("Audience control") is False,
             "no issues found": "Music copyright check\nNo issues found" in page and (
@@ -252,7 +301,7 @@ def instagram(folder, text):
     attach("[role=dialog] input[type=file][accept='image/jpeg,image/png']", folder / "cover.jpg")
     time.sleep(2)
     press("Next", "[role=dialog]")
-    write("[role=dialog] [contenteditable=true]", text["instagram"])
+    write_instagram(text["instagram"])
     press("Advanced settings", "[role=dialog]")
     until(lambda: "Turn off commenting" in page_text(), 10)
 
@@ -417,6 +466,31 @@ def publish(name, apps=APPS, again=False, clips=CLIPS):
             link = "not confirmed"
         record(app, name, link, ready["text"][app], clips=clips)
         print(app, link)
+        if app in ("instagram", "tiktok") and link != "not confirmed":
+            try:
+                wrong = live_caption(app, link)
+                print(app, "CAPTION, tell the user:" if wrong else "caption and hashtags are live", *wrong)
+            except Exception as error:
+                print(app, "CAPTION NOT CHECKED, look at it:", error)
+
+
+def live_caption(app, link):
+    """Opens the post and says what is wrong with the caption people see; an empty list means nothing."""
+    cdp("Page.navigate", url=link)
+    if app == "instagram":
+        until(lambda: has("[aria-label='Add a comment…'],textarea,form"), 30, "the reel")
+        time.sleep(4)
+        shown, address = js("(document.querySelector('meta[property=\"og:title\"]')||{}).content") or "", "/explore/"
+    else:
+        until(lambda: has("[data-e2e*=desc]"), 30, "the video")
+        time.sleep(3)
+        shown, address = js("[...document.querySelectorAll('[data-e2e*=desc]')].map(e=>e.innerText).join(' ')") or "", "/tag/"
+    text = next(p["text"] for p in reversed(posted()) if p["app"] == app and p["link"] == link)
+    links = json.loads(js(f"JSON.stringify([...document.querySelectorAll('a[href*=\"{address}\"]')].map(a=>a.innerText.trim().toLowerCase()))"))
+    wrong = [f"{tag} is not a link" for tag in hashtags(text) if tag.lower() not in links]
+    if " ".join(text.split())[:40] not in " ".join(shown.split()):
+        wrong.insert(0, "the caption is missing")
+    return wrong
 
 
 def tiktok_publish(text):
