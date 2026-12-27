@@ -3,8 +3,10 @@
  "title": "This is Smash a Toy",
  "style": "story",
  "music": "loose_change",
+ "title_for": 1.0,
  "headline": "a game where you | *smash* toys",
  "cover": {
+  "cut": 8,
   "at": 1.0,
   "text": "win it | *smash* it"
  },
@@ -18,7 +20,7 @@
  },
  "outro": "follow_outro",
  "cuts": [
-  {"shot": "S7", "from": "finish-0.2", "len": 2.0, "say": "this is *Smash a Toy.*"},
+  {"shot": "S2", "from": "hit-0.9", "len": 2.0, "say": "this is *Smash a Toy.*"},
   {"shot": "C2", "from": "phase=carry+0.6", "len": 1.4, "say": "step one. *win* a toy from the claw."},
   {"shot": "C2", "from": "shown-0.3", "len": 1.4, "more": true, "push": 0},
   {"shot": "S9", "from": "finish-0.5", "len": 2.0, "say": "step two. *smash* it into tiny cubes."},
@@ -29,6 +31,6 @@
   {"shot": "S4", "from": "hit-0.6", "len": 1.6, "say": "an *anvil* from the sky."},
   {"shot": "S5", "from": "finish-0.3", "len": 1.6, "say": "a *black hole.*"},
   {"shot": "S6", "from": "finish-0.3", "len": 2.0, "say": "and yes, a *nuke.*"},
-  {"shot": "S2", "from": "hit-0.4", "len": 2.0, "say": "which would you *try* first?"}
+  {"shot": "S1", "from": "hit-0.2", "len": 2.0, "say": "which would you *try* first?"}
  ]
 }

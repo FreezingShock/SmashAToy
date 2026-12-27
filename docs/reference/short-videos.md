@@ -18,6 +18,8 @@ How sure: pictures every 0.4 to 2 seconds, cuts, loudness, caption tracks or a s
 10. **A reply to a comment, and a numbered series, grow an account.** 422K with "add a bird" pinned on screen (usual: 3K to 10K). A daily "Day N": 240K to 2.6M. Repeating one hit format is no promise: seven repeats got 14K to 53K.
 11. **One post a day or fewer.** None of the successful accounts posts many a day.
 
+The user (12-26) wants the first second to show the game's title over gameplay that is easy to read: `"title_for": 1`, on a shot where one toy stands clear before the hit.
+
 ## Checked by the tool
 
 The user (2026-12-26): no stretch of capture where nothing happens, "audio and captions making sense and things getting explained". `make.py script` and `build` print `WARN` for these. A warning is read, not obeyed blindly: it does not stop a build.
@@ -25,6 +27,7 @@ The user (2026-12-26): no stretch of capture where nothing happens, "audio and c
 | Rule | Limit | What to do |
 |---|---|---|
 | Something is happening | a recording still for 1.5 s; 0.5 s in the first picture (our numbers, from rules 1 and 6) | start the cut just before the hit (`hit-0.4`), or shorten it |
+| The opening can be seen | a white flash over a quarter of the picture for 0.3 s of the first 1.5 s | open on a smash without one (the bat, the hammer), not the Mini Nuke |
 | Words and picture match | a weapon, toy, claw, sale or Toy Drop is named over another | swap the shot or the line |
 | New things are explained | a game word (rebirth, frenzy, colossal, inked, keeper, charm and the like) with no plain words in its line or the next | say what it does, or leave the word out |
 
