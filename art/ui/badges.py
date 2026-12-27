@@ -45,6 +45,21 @@ def halves(*rows):
 BANG = [(-92, 11.8), (-50, 14), (-14, 11.2), (22, 12.8), (58, 13), (97, 11.4), (133, 14.2), (172, 11.6), (217, 14)]
 BANG = polygon([(np.cos(np.radians(a)) * far, np.sin(np.radians(a)) * far) for (a, out), (b, _) in zip(BANG, BANG[1:] + [(268, 0)]) for a, far in ((a, out), ((a + b) / 2, 7.8))])
 
+angle = np.arctan2(y, x)
+# past Divine: a moon under a star, a flame, a clam's fan, a thrown blade, a ringed planet
+CRESCENT = (np.hypot(x, y - .8) < 10.8) & (np.hypot(x, y + 5.5) > 10.2)
+STAR = (np.abs(x) * 2 + np.abs(y + 7.6) < 4.6) | (np.abs(x) + np.abs(y + 7.6) * 2 < 6.5)
+FLAME = polygon([(0, 11), (-7, 9), (-10.5, 3), (-9.5, -3), (-11, -8), (-6, -5), (-4.5, -9), (-3, -6.5), (1, -11.8), (3, -6), (6.5, -8.5), (7, -4), (11, -6), (9.5, 0), (10.5, 4), (7, 9)])
+# a scallop: seven shallow ribs fanning from a hinge with two ears
+FAN = polygon([(-3, 9)] + [(np.cos(np.radians(-196 + i * 8)) * far, 1 + np.sin(np.radians(-196 + i * 8)) * far)
+              for i, far in enumerate([10, 11.2] + [11.8, 12.6, 11.8, 10.4] * 6 + [11.8, 11.2, 10])] + [(3, 9)])
+HINGE = box(-7, 7, 7, 11, 1)
+# four points, all leaning the same way round
+BLADE = polygon([(-11.8, -11.8), (1, -8), (8, -8), (11.8, -11.8), (8, 1), (8, 8), (11.8, 11.8), (-1, 8), (-8, 8), (-11.8, 11.8), (-8, -1), (-8, -8)])
+OVAL = lambda a, b: ((x * .93 - y * .36) / a) ** 2 + ((x * .36 + y * .93) / b) ** 2 < 1
+RING = OVAL(13.2, 6.2) & ~OVAL(10, 3) & (ax < 11.6) & (ay < 11.6)
+LOOPS = np.hypot(ax - 6.2, y)
+
 SHAPES = {
     # rarities, plain to grand
     'tile': box(-10, 10, -10, 10) & ~((ax > 8) & (ay > 8)),
@@ -79,12 +94,29 @@ SHAPES = {
     'house': box(-9, 9, -3, 11) | ((y > -11) & (y < 0) & (ax < 2 + (y + 11) * 1.3) & (ax < 11)) | box(5, 8, -11, -4),
     'disk': box(-10, 10, -10, 10, 1) & ~(x - y > 14.5),
     'cabinet': box(-9, 9, -11, 11) | box(-11, 11, -11, -5) | box(-11, 11, 6, 11),
+    # past Divine: last, so the shapes before them keep their cells
+    'moon': CRESCENT | ((np.hypot(x, y - 1.5) < 8) & (y > -6)) | STAR,
+    'flame': FLAME,
+    'shell': FAN | HINGE,
+    'alarm': (np.hypot(x, y - 1) < 9.2) | (np.hypot(ax - 7.3, y + 7) < 4) | box(-2, 2, -11, -7) | ((y > 7) & (y < 11) & (np.abs(ax - (y - 1.5)) < 1.7)),
+    'blades': BLADE,
+    'infinity': (((LOOPS < 5.8) & (ax < 11.6)) | (r < 7.8)) & ~((np.abs(ax - 9) + np.abs(y) < 2.2)),
+    'planet': (r < 8.4) | RING,
+    'vortex': (r < 8 + 3.8 * ((angle * 5 / (2 * np.pi) - r * .09) % 1) ** 1.5) & (ax < 11.6) & (ay < 11.6),
 }
 
 # extras on the rim: (where, brightness), 255 is the badge's light color and 120 its dark one
 MARKS = {
     'tile': [((ax > 8) & (ay < 1.1), 120), ((ay > 8) & (ax < 1.1), 120), (box(-8, 8, -8, 8) & (ax > 6) & (ay > 6), 255)],
     'halo': [(box(-5, 5, -11, -8), 255), ((ax > 8) & (y > -11) & (y < -8), 255)],
+    'moon': [(STAR, 255), ((np.hypot(x, y - 1.5) > 8) & CRESCENT, 150)],
+    'flame': [((y < -4) & (ax < 12), 255), ((y > 7), 130)],
+    'shell': [((y < 7) & (np.abs((np.degrees(np.arctan2(y - 9, x)) + 180) % 30 - 15) > 11.5) & (r > 7), 130), (HINGE & (y > 8), 150)],
+    'alarm': [((np.hypot(ax - 7.3, y + 7) < 4) & (np.hypot(x, y - 1) > 9.2), 150), (box(-2, 2, -11, -9), 255), ((y > 9.5) & (r > 9), 120)],
+    'blades': [(((x * y > 0) & (ax + ay > 15)), 255), (((x * y < 0) & (ax + ay > 15)), 120)],
+    'infinity': [((LOOPS < 4) & (ax > 7), 255), ((y > 3) & (ax > 3), 140)],
+    'planet': [(RING & (r > 8.4), 255), (RING & (r > 8.4) & (y > 0), 165), ((y < -5) & (ax < 4) & (r < 8.4) & ~RING, 255)],
+    'vortex': [((r > 8.8), 150), ((r > 7.8) & (((angle * 5 / (2 * np.pi) - r * .09) % 1) < .2), 100)],
     'toolbox': [((y > -5) & (y < -3) & (ax > 9), 120), ((ax > 5) & (ax < 8) & (y > 7), 255), (box(-6, 6, -11, -10), 255)],
     'bag': [((ax > 8.9) & (ax < 9.9) & (y > -1), 110), ((ax > 9.9) & (y > -1) & (y < 1), 255), ((ax < 6) & (y > 7) & (y < 8), 120), ((ax < 1) & (y > 7) & (y < 9), 255), ((ax > 7) & (y > -5) & (y < -4), 120)],
     'awning': [((y < -5) & (np.floor(ax + 1) // 4 % 2 == 1), 120), ((y < -5) & (np.floor(ax + 1) // 4 % 2 == 0), 255), ((y > -6) & (y < -5), 80)],
@@ -112,6 +144,8 @@ WELLS = {
     'tile': box(-7, 7, -7, 7), 'halo': round_box(0, 0, 6, 9), 'toolbox': box(-9, 9, -6, 7, 1), 'bag': box(-7, 7, -7, 6, 2),
     'bubble': box(-9, 9, -7, 6, 3), 'awning': box(-7, 7, -5, 9), 'impact': round_box(0, 0, 6, 9), 'rosette': round_box(0, -1, 7, 10),
     'screen': box(-9, 9, -6, 7, 1),
+    'moon': round_box(0, 1.5, 6, 9), 'flame': round_box(0, 1, 7, 10), 'shell': round_box(0, -.5, 6.5, 9.5), 'alarm': round_box(0, 1, 7, 10),
+    'blades': box(-6, 6, -6, 6, 2), 'infinity': round_box(0, 0, 6, 9), 'planet': round_box(0, 0, 6, 9), 'vortex': round_box(0, 0, 6.5, 9.5),
 }
 
 
