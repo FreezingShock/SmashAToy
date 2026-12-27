@@ -189,11 +189,29 @@ def instagram_checks(text):
 BOX = "ytcp-uploads-dialog"
 
 
+MENU = "[...document.querySelectorAll('tp-yt-paper-item')].filter(e=>e.getClientRects().length)"
+
+
+def pick(option):
+    """An entry of the list that is open now, by its whole text."""
+    until(lambda: js(f"(()=>{{const e={MENU}.find(e=>e.innerText.trim().replace(/\\s+/g,' ')=={json.dumps(option)});if(!e)return false;e.click();return true}})()"), 10, f'"{option}" in the list')
+    until(lambda: js(f"{MENU}.length") == 0, 10, "the list to close")  # a list that is still closing swallows the next one's click
+
+
 def choose(select, option):
     """One of YouTube's drop-down lists."""
-    until(lambda: js(f"(()=>{{const e=document.querySelector('{BOX} {select}');if(!e)return false;(e.querySelector('ytcp-dropdown-trigger')||e).click();return true}})()"), 10, select)
-    press(option, "tp-yt-paper-listbox", 10)
+    js(f"(()=>{{const e=document.querySelector('{BOX} {select}');e.scrollIntoView({{block:'center'}});e.querySelector('ytcp-dropdown-trigger').click()}})()")
+    pick(option)
     until(lambda: option in js(f"document.querySelector('{BOX} {select}').innerText"), 10, f"{option} to be chosen")
+
+
+def game_title():
+    """Puts the video with YouTube's other Roblox videos. The box appears once the category is Gaming."""
+    box = f"""document.querySelector('{BOX} input[aria-label="Game title (optional)"]')"""
+    until(lambda: js(f"!!{box}"), 10, "the game title box")
+    js(f"{box}.scrollIntoView({{block:'center'}});{box}.focus();{box}.select()")
+    cdp("Input.insertText", text="Roblox")
+    pick("Roblox 2006")
 
 
 def youtube(folder, text):
@@ -205,8 +223,9 @@ def youtube(folder, text):
     write(f"{BOX} #description-textarea #textbox", text["youtube"]["description"])
     js(f"document.querySelector('{BOX} [name=VIDEO_MADE_FOR_KIDS_NOT_MFK]').click()")
     press("Show more", BOX)
-    choose("#category", "Gaming")
     choose("#language-input", "English")
+    choose("#category", "Gaming")
+    game_title()
 
 
 def youtube_checks(text):
@@ -216,7 +235,8 @@ def youtube_checks(text):
     return {"account": CHANNEL in js("location.href"), "title": same(read("#title-textarea #textbox"), text["youtube"]["title"]),
             "description": same(read("#description-textarea #textbox"), text["youtube"]["description"]), "not made for kids": kids == "true",
             "category Gaming": "Gaming" in read("#category"), "language English": "English" in read("#language-input"),
-            "comments on": "\nOn" in read("#comments-and-ratings, ytcp-comment-moderation-settings") or "Comments\nOn" in js(f"document.querySelector('{BOX}').innerText")}
+            "game Roblox": read('input[aria-label="Game title (optional)"]', "value") == "Roblox",
+            "comments on": "Comments\nOn" in js(f"document.querySelector('{BOX}').innerText")}
 
 
 def prepare(name, apps=APPS, captions=None, clips=CLIPS):
