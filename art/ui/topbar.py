@@ -106,3 +106,91 @@ def bubble():
 
 
 KIT = {'topbar': (signs, None, 4), 'speech': (bubble, (40, 40, 56, 56), 2)}
+
+
+# the backs of the news entries, one row each; client/NewsCard.luau puts the frame, the picture and the words on them
+BACKS = ['welcome', 'lucky', 'rebirth', 'owner', 'tip', 'problem', 'join', 'leave']
+WIDE, TALL = 1024, 128
+
+
+def back_cells():
+    return {name: (0, i * TALL) for i, name in enumerate(BACKS)}
+
+
+def back(name):
+    k = 2
+    w, h = WIDE * k, TALL * k
+
+    def fade(a, b, end=1.0):
+        row = [tuple(round(x + (y - x) * min(1, i / (w * end))) for x, y in zip(a, b)) + (255,) for i in range(w)]
+        im = Image.new('RGBA', (w, 1))
+        im.putdata(row)
+        return im.resize((w, h))
+
+    def over(im, color, *shapes):
+        layer = Image.new('RGBA', (w, h), (*color[:3], 0))
+        d = ImageDraw.Draw(layer)
+        for points in shapes:
+            d.polygon(points, fill=color)
+        im.alpha_composite(layer)
+
+    def rays(im, color, x, y, many=17):
+        turn = math.tau / many
+        far = w * 1.3
+        over(im, color, *[[(x, y), (x + far * math.cos((i - .25) * turn), y + far * math.sin((i - .25) * turn)),
+                           (x + far * math.cos((i + .25) * turn), y + far * math.sin((i + .25) * turn))] for i in range(many)])
+
+    if name == 'welcome':
+        im = fade((206, 112, 4), (178, 88, 0))
+        rays(im, (255, 186, 62, 150), 95 * k, 64 * k)
+    elif name == 'lucky':
+        im = fade((116, 30, 180), (36, 16, 88), .7)
+        rays(im, (190, 74, 240, 120), 100 * k, 62 * k)
+    elif name == 'rebirth':
+        im = fade((74, 40, 196), (24, 12, 74))
+        over(im, (143, 107, 255, 255), [(840 * k, 0), (w, 0), (w, h), (790 * k, h)])
+        over(im, (205, 190, 255, 255), [(828 * k, 0), (840 * k, 0), (790 * k, h), (778 * k, h)])
+    elif name == 'owner':
+        im = fade((150, 18, 46), (112, 10, 32))
+        d = ImageDraw.Draw(im)
+        d.rectangle([0, 0, w, 20 * k], fill=(20, 18, 28, 255))
+        for x in range(-40, WIDE + 40, 54):
+            d.polygon([((x + 20) * k, 0), ((x + 47) * k, 0), ((x + 27) * k, 20 * k), (x * k, 20 * k)], fill=(255, 217, 46, 255))
+    elif name == 'tip':
+        im = fade((18, 116, 204), (10, 44, 112), .8)
+        d = ImageDraw.Draw(im)
+        for i, x in enumerate(range(470, WIDE, 38)):
+            for y in range(12, TALL, 26):
+                r = min(4.6, 1.2 + i * .28) * k
+                d.ellipse([x * k - r, y * k - r, x * k + r, y * k + r], fill=(52, 108, 190, 255))
+        over(im, (53, 217, 255, 255), [(0, 0), (190 * k, 0), (140 * k, h), (0, h)])
+        over(im, (176, 244, 255, 255), [(190 * k, 0), (201 * k, 0), (151 * k, h), (140 * k, h)])
+    elif name == 'problem':
+        im = fade((214, 74, 14), (122, 22, 8), .85)
+        over(im, (255, 176, 74, 58), *[[((x + 60) * k, 0), ((x + 104) * k, 0), ((x + 44) * k, h), (x * k, h)] for x in range(-60, WIDE, 96)])
+        over(im, (255, 154, 46, 255), [(840 * k, 0), (w, 0), (w, h), (790 * k, h)])
+        over(im, (255, 213, 149, 255), [(828 * k, 0), (840 * k, 0), (790 * k, h), (778 * k, h)])
+    else:  # a ticket with a notch at each end, and where it tears
+        face = (13, 138, 108, 255) if name == 'join' else (70, 64, 108, 255)
+        edge = (46, 240, 180, 255) if name == 'join' else (122, 115, 164, 255)
+        im = Image.new('RGBA', (w, h), (*face[:3], 0))
+        d = ImageDraw.Draw(im)
+
+        def ticket(inset, color):
+            i = inset * k
+            d.polygon([(i, i), (w - i, i), (w - i, 40 * k), (w - i - 22 * k, 64 * k), (w - i, 88 * k), (w - i, h - i), (i, h - i), (i, 88 * k), (i + 22 * k, 64 * k), (i, 40 * k)], fill=color)
+        ticket(0, edge)
+        ticket(7, face)
+        for y in range(16, 112, 22):
+            d.rectangle([824 * k, y * k, 830 * k, (y + 12) * k], fill=edge)
+    return im.resize((WIDE, TALL), Image.LANCZOS)
+
+
+def backs():
+    out = Image.new('RGBA', (WIDE, TALL * len(BACKS)), NONE)
+    for name, at in back_cells().items():
+        out.paste(back(name), at)
+    return out
+
+
+KIT['news'] = (backs, None, 2)

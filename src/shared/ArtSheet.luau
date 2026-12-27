@@ -25,6 +25,7 @@ return {
 	marquee = { size = { 1024, 208 }, density = 2 },
 	marquee_a = { size = { 1024, 208 }, density = 2 },
 	marquee_b = { size = { 1024, 208 }, density = 2 },
+	news = { size = { 1024, 1024 }, density = 2, cell = 128, cells = { welcome = { 0, 0 }, lucky = { 0, 128 }, rebirth = { 0, 256 }, owner = { 0, 384 }, tip = { 0, 512 }, problem = { 0, 640 }, join = { 0, 768 }, leave = { 0, 896 } } },
 	notch = { size = { 32, 32 }, density = 2 },
 	notice = { size = { 192, 128 }, density = 2, slice = { 60, 62, 132, 66 } },
 	rays = { size = { 1024, 172 }, density = 2 },
