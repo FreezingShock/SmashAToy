@@ -1,8 +1,8 @@
 -- Pure: where winter lies in the hall. The snow on the floor, and the icicles, fairy lights, snowflakes and
 -- ledge snow on what the hall already has. World studs. server/WinterShell makes the parts.
 --
--- Everything follows something real: snow banks against walls, planters and plinths and thins out to bare floor
--- where people walk; icicles hang from beams, frames and roofs; lights run from pilaster to pilaster and from truss to truss.
+-- Everything follows something real: snow lies in one thin even blanket over the floor (Nate picked it over
+-- scattered patches) and banks against walls, planters and plinths; icicles hang from beams, frames and roofs; lights run from pilaster to pilaster and from truss to truss.
 local Shared = script.Parent
 local DecorLayout = require(Shared.DecorLayout)
 local Layout = require(Shared.MapLayout)
@@ -65,6 +65,9 @@ local function keeps(): { Keep }
 	end
 	return list
 end
+
+-- frozen puddles, as a middle and half sizes: smooth ice showing where the wind has cleared the snow
+local PUDDLES = { { -34, 9, 5, 3 }, { 26, -17, 4, 3 }, { 72, 15, 5, 3 }, { -112, 8, 6, 4 }, { -140, -5, 5, 3 }, { 110, -17, 5, 3 }, { 160, 14, 4, 3 }, { -52, 41, 5, 2 }, { 66, -41, 6, 2 }, { 160, 41, 5, 2 }, { -86, -41, 5, 2 }, { 27, 41, 4, 2 }, { -170, 41, 4, 2 } }
 
 -- the props standing on the floor, as circles for snow to gather round
 local function standing(): { { x: number, z: number, r: number, seat: boolean } }
@@ -132,13 +135,12 @@ function WinterHall.ground(free: Headroom?): Headroom
 		return math.min(h, top)
 	end
 	wanted = function(x: number, z: number): number
-		local near, bank = math.huge, 0
+		local bank = 0
 		for _, keep in kept do
 			local out = outside(keep, x, z)
 			if out < 1 then -- half a voxel, so none pokes in
 				return 0
 			end
-			near = math.min(near, out)
 			if keep.bank and out < 4 then
 				bank = math.max(bank, keep.bank * (1 - (out - 1) / 3.4) * (0.8 + 0.35 * math.noise(x / 5, z / 5, 9.1)))
 			end
@@ -148,15 +150,15 @@ function WinterHall.ground(free: Headroom?): Headroom
 		if side > 23.4 and side < 26 and math.abs(x) < BELT.x1 then
 			return 0
 		end
-		local drifted = math.noise(x / 17, z / 13, 3.7) + 0.45 * math.noise(x / 6, z / 6, 1.3)
-		local h = 0
-		if drifted > -0.46 then
-			h = if drifted > -0.08 and near > 2.4 then 0.8 else 0.4
+		for _, p in PUDDLES do
+			if math.abs(p[2]) < BELT.z1 and ((x - p[1]) / p[3]) ^ 2 + ((z - p[2]) / p[4]) ^ 2 < 1 then
+				return 0 -- the ones by the walls lie under the banks
+			end
 		end
-		h = math.max(h, bank)
+		local h = math.max(0.4, bank)
 
 		-- against the walls, deeper in the corners, swept lower in front of a door
-		local swell = 0.85 + 0.55 * math.noise(x / 9, z / 9, 5.5) + 0.2 * math.noise(x / 3.1, z / 3.1, 8.2)
+		local swell = 0.9 + 0.25 * math.noise(x / 19, z / 19, 5.5) -- long and slow, so a bank's edge runs straight
 		local door = math.huge
 		for _, room in Layout.rooms do
 			door = math.min(door, math.abs(x - room.x))
@@ -181,8 +183,8 @@ function WinterHall.ground(free: Headroom?): Headroom
 				end
 			elseif out < 1.2 then
 				h = math.min(h, 0.8) -- not up over a planter's rim
-			elseif out < 3 then
-				h = math.max(h, (1.7 - math.max(0, out) * 0.42) * (0.85 + 0.5 * math.noise(x / 4, z / 4, 2.2)))
+			elseif out < 2.2 then
+				h = math.max(h, 0.8)
 			end
 		end
 		return h
@@ -206,7 +208,6 @@ function WinterHall.floor(free: Headroom?): { any }
 	return out
 end
 
--- frozen puddles: smooth ice showing where the wind has cleared the snow
 function WinterHall.ice(free: Headroom?): { any }
 	local out = {}
 	local ground, cell = WinterHall.ground(free), WinterHall.Cell
@@ -215,7 +216,7 @@ function WinterHall.ice(free: Headroom?): { any }
 	local function height(x: number, z: number): number
 		return ground(-MAX_X + (math.floor((x + MAX_X) / cell) + 0.5) * cell, (math.floor(z / cell + nz / 2) + 0.5 - nz / 2) * cell)
 	end
-	for i, spot in { { -34, 9, 5, 3 }, { 26, -17, 4, 3 }, { 72, 15, 5, 3 }, { -112, 8, 6, 4 }, { -140, -5, 5, 3 }, { 110, -17, 5, 3 }, { 160, 14, 4, 3 }, { -52, 41, 5, 2 }, { 66, -41, 6, 2 }, { 160, 41, 5, 2 }, { -86, -41, 5, 2 }, { 27, 41, 4, 2 }, { -170, 41, 4, 2 } } do
+	for i, spot in PUDDLES do
 		local nx, nz = spot[3] * 2, spot[4] * 2
 		for k, r in Kit.cover(nx, nz, function(x, z)
 			local px, pz = (x - 0.5) / nx * 2 - 1, (z - 0.5) / nz * 2 - 1
