@@ -344,13 +344,21 @@ TIKTOK_SWITCHES = """JSON.stringify(Object.fromEntries([...document.querySelecto
     return [t.split('\\n')[0],String(s.getAttribute('aria-checked')??s.checked)=='true']})))"""
 
 
-def tiktok_switch(name):
-    """Turns one of the form's switches on, and leaves it alone when it is on already."""
-    if json.loads(js(TIKTOK_SWITCHES)).get(name) is False:
+def tiktok_switch(name, on=True):
+    """Turns one of the form's switches on (or off), and leaves it alone when it is so already."""
+    if json.loads(js(TIKTOK_SWITCHES)).get(name) is (not on):
         js(f"""[...document.querySelectorAll('[role=switch],input[type=checkbox]')].find(s=>{{
             let p=s,t='';for(let i=0;i<5&&t.length<6;i++){{p=p.parentElement;t=p.innerText.trim()}}
             return t.split('\\n')[0]=={json.dumps(name)}}}).click()""")
-        until(lambda: json.loads(js(TIKTOK_SWITCHES)).get(name) is True, 10, f"{name} to turn on")
+        until(lambda: json.loads(js(TIKTOK_SWITCHES)).get(name) is on, 10, f"{name} to turn {'on' if on else 'off'}")
+
+
+def tiktok_nudge():
+    """The music check sometimes stays silent for as long as anyone waits. Once per form, after a minute, it is started again."""
+    if state.get("nudged") != state["filled"] and time.time() - state["filled"] > 60:
+        state["nudged"] = state["filled"]
+        tiktok_switch("Music copyright check", False)
+        tiktok_switch("Music copyright check")
 
 
 def tiktok_checks(text):
@@ -476,7 +484,12 @@ def prepare(name, apps=APPS, captions=None, again=False, clips=CLIPS):
     for app in apps:
         try:
             globals()[app](folder, text)
-            checks = until(lambda: (lambda c: c if all(c.values()) else None)(globals()[app + "_checks"](text)), 300 if app == "tiktok" else 45, "every check")  # its music check can take minutes to start
+            def passed():
+                found = globals()[app + "_checks"](text)
+                if app == "tiktok" and "Music copyright check\nNo issues found" not in page_text():
+                    tiktok_nudge()
+                return found if all(found.values()) else None
+            checks = until(passed, 300 if app == "tiktok" else 45, "every check")  # its music check can take minutes to start
             state["ready"][app] = {"name": name, "text": text}
             print(app, "READY", list(checks))
         except Exception as error:
