@@ -13,6 +13,7 @@ local Welcome = require(Shared:WaitForChild("Welcome"))
 local Controls = require(script.Parent.Controls)
 local Anim = require(script.Parent.Anim)
 local Book = require(script.Parent.Book)
+local CardKit = require(script.Parent.CardKit)
 local DealCard = require(script.Parent.DealCard)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
@@ -97,10 +98,10 @@ end
 local function block(parent: Instance, name: string, word: string, color: Color3, face: string, y: number, height: number, strip: number): Frame
 	local card = Ui.card({ Name = name, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, height) }, color)
 	card.Parent = parent
-	local head = Ui.box({ Name = "Strip", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 0, strip), BackgroundColor3 = C.text, Parent = card }, 4)
-	Theme.gradient(head, { Theme.Faces[face][1], Theme.Faces[face][3] })
-	local label = Ui.text({ Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0), FontFace = Theme.Fonts.button,
-		TextSize = strip - 3, Text = word, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2, Parent = head })
+	local head = CardKit.head(card, strip + 3)
+	head.paint(Theme.Faces[face][1], Theme.Faces[face][3], Theme.Faces[face][2], color)
+	local label = Ui.text({ Name = "Word", Position = UDim2.fromOffset(13, 5), Size = UDim2.new(1, -26, 0, strip - 5), FontFace = Theme.Fonts.button,
+		TextSize = strip - 7, Text = word, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2, Parent = card })
 	Theme.outline(label)
 	-- what is in it: the card under the strip
 	local body = Ui.clear({ Name = "Body", Position = UDim2.fromOffset(8, strip + 7), Size = UDim2.new(1, -16, 1, -strip - 11) })
@@ -278,7 +279,7 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 		end
 		local unlock = Goals.unlock(state)
 		local news = if now.since then Welcome.news(now.since) else {}
-		local strip = if compact then 17 else 24
+		local strip = if compact then 21 else 29
 		local line = if compact then 22 else 32
 		local least = strip + line + 13 -- a block with one line
 		local function text(props: { [string]: any }): TextLabel
