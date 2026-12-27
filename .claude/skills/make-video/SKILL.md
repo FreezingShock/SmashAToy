@@ -6,7 +6,7 @@ effort: medium
 ---
 # Make a video
 
-Two commands and one yes. Film files, marks and keys: [film guide](../../../docs/guides/film.md).
+First load `freezingnexus:showcase` with the Skill tool, when it is listed. Two commands and one yes. Film files, marks and keys: [film guide](../../../docs/guides/film.md).
 
 1. **Write** `tools/film/videos/<id>.json`: `"style": "story"`, `id`, `title`, `headline`, `music`, `cover`, `captions`, `outro` and `cuts`. Copy a model and follow the standard below. `make.py script` prints `FIX` for what breaks it; clear those, and read each `WARN` (words over the wrong picture, a game word left unexplained, a stretch where [nothing happens](../../../docs/reference/short-videos.md#checked-by-the-tool)).
 2. **Reuse footage.** Prefer shots already filmed (`python tools/film/make.py script <id>` says what is missing). Add a shot to `FilmShots.luau` only when the idea needs it, or when the game changed what an old take shows.

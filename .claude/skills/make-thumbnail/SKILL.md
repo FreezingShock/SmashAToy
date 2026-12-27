@@ -4,6 +4,8 @@ description: Make a game thumbnail, icon or ad picture in Blender from the asset
 ---
 # Thumbnails
 
+First load `freezingnexus:showcase` with the Skill tool, when it is listed.
+
 1. Read `.claude/skills/make-thumbnail/lessons.md`, newest lines first, and `art/blender/thumbkit/README.md`.
 2. What gets clicks is the user's `roblox-thumbnail-ctr` skill, if this computer has it. Follow it there; do not copy it here.
 3. The library is the `thumb-kit` folder in the Blender working folder. If it is missing, say so; do not rebuild a scene by hand.

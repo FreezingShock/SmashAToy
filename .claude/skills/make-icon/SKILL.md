@@ -4,6 +4,8 @@ description: Draw, add or upload a game icon or image. Use before drawing any ic
 ---
 # Icons and images
 
+First load `freezingnexus:showcase` for the game icon, `freezingnexus:assets` for any other with the Skill tool, when it is listed.
+
 Read `docs/reference/icons.md`.
 
 1. Check the name is not already there, and that no other thread is drawing it. The icon set thread owns the look.
