@@ -91,7 +91,7 @@ local row, column = math.floor(5 / columns), 5 % columns
 local left = dock.left + dock.pad + column * (dock.button + dock.gap)
 local top = (if phone then dock.top else size[2] / scale / 2 - dock.height / 2) + dock.pad + row * (dock.button + dock.gap)
 place(find("Under"), 0, 0, size[1], size[2])
-place(find("Coins"), (size[1] / scale - corner.right - corner.gear - corner.gap - corner.width) * scale, corner.top * scale, corner.width * scale, corner.height * scale)
+place(find("Coins"), (size[1] / scale - corner.right - corner.width) * scale, corner.top * scale, corner.width * scale, corner.height * scale)
 place(find("Side_items"), left * scale, top * scale, dock.button * scale, dock.button * scale)
 
 local states = Mock.Instance.new("Folder")

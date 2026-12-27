@@ -56,7 +56,8 @@ do
 	end
 	for _, folder in { shared, client, server } do
 		for _, script in folder:GetDescendants() do
-			local source = Mock.source(script)
+			-- the top bar add-on's own numbers are places, a badge and three small pictures that may load when first shown
+			local source = if script:FindFirstAncestor("Vendor") then nil else Mock.source(script)
 			if source and string.sub(source, 1, 1) ~= "{" then -- toys are data
 				for line in string.gmatch(source, "[^\n]+") do
 					local code = string.gsub(line, "%-%-.*$", "")
@@ -82,14 +83,14 @@ for _, group in Pictures.Groups do
 end
 
 -- a player joins on a slow connection ----------------------------------------------
-local Preload, Hud, Icons, DealCard = screen("Preload"), screen("Hud"), screen("Icons"), screen("DealCard")
-local ids = load("StoreIds").sheets
-local lost = "rbxassetid://" .. load("CardIds")[1]
-Mock.pictures.seconds, Mock.pictures.broken[lost] = 0.5, true
 local player = Mock.Instance.new("Player")
 rawget(player, "_props").UserId = 1
 rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
 local gui = Mock.Instance.new("PlayerGui", player)
+local Preload, Hud, Icons, DealCard = screen("Preload"), screen("Hud"), screen("Icons"), screen("DealCard")
+local ids = load("StoreIds").sheets
+local lost = "rbxassetid://" .. load("CardIds")[1]
+Mock.pictures.seconds, Mock.pictures.broken[lost] = 0.5, true
 Preload.start(screen("Theme").Fonts)
 local keeper = gui:FindFirstChild("KeepLoaded")
 local clock = Mock.now

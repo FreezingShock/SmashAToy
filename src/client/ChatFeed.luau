@@ -23,7 +23,7 @@ function ChatFeed.greet(back: boolean)
 		return
 	end
 	greeted = true
-	Chat.news("welcome", ChatNews.welcome(nameOf(Players.LocalPlayer), back))
+	Chat.news("welcome", ChatNews.welcome(nameOf(Players.LocalPlayer), back), { name = nameOf(Players.LocalPlayer), back = back })
 end
 
 local function watch(player: Player)
@@ -32,7 +32,7 @@ local function watch(player: Player)
 	player:GetAttributeChangedSignal("Rebirth"):Connect(function()
 		local now = player:GetAttribute("Rebirth")
 		if before and now == before + 1 then
-			Chat.news("rebirth", ChatNews.rebirth(nameOf(player), now))
+			Chat.news("rebirth", ChatNews.rebirth(nameOf(player), now), { name = nameOf(player), count = now })
 		end
 		before = now
 	end)
@@ -45,12 +45,12 @@ function ChatFeed.start()
 	Players.PlayerAdded:Connect(function(player)
 		watch(player)
 		if player ~= Players.LocalPlayer then
-			Chat.news("join", ChatNews.joined(nameOf(player)))
+			Chat.news("join", ChatNews.joined(nameOf(player)), { name = nameOf(player) })
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		if player ~= Players.LocalPlayer then
-			Chat.news("leave", ChatNews.left(nameOf(player)))
+			Chat.news("leave", ChatNews.left(nameOf(player)), { name = nameOf(player) })
 		end
 	end)
 	task.spawn(function()

@@ -468,5 +468,8 @@
   {"path": "art/sky/day/noon_to_afternoon_bright_pz.jpg", "sha256": "989a0138c142fe629dd11251296c69dd9140389d2eb8b4cf517fdb74cb6ed44a", "asset": 95092118285222, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/sky/day/noon_to_afternoon_up.jpg", "sha256": "7f1cdac0ab79c36cd02a6797fb240019694538f1a22cf290cd91b20cbe19f2a5", "asset": 96763556086722, "type": "Image", "moderation": "Reviewing"},
   {"path": "art/sky/day/noon_up.jpg", "sha256": "b235c3f1bfe5eae29a4294c90b82650d351a771fc05f0e3f01460cc93129ef6d", "asset": 88337041259792, "type": "Image", "moderation": "Reviewing"},
-  {"path": "art/sky/day/test_up.jpg", "sha256": "77b6c4858ae5cd6d5f2b150f67d7b8628f653dde366e9a285a749e56504dddd2", "asset": 127994273564341, "type": "Image", "moderation": "Reviewing"}
+  {"path": "art/sky/day/test_up.jpg", "sha256": "77b6c4858ae5cd6d5f2b150f67d7b8628f653dde366e9a285a749e56504dddd2", "asset": 127994273564341, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/ui/out/topbar.png", "sha256": "ae60c26df0ecd4ebf1b8d377fdd0b89d6ba174ec739f0075cd1b047c8b4ea55e", "asset": 127665441854079, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/ui/out/speech.png", "sha256": "d7e54d590051c4eee5fbb69a48abd69d6a90f706ebb33e861fc5365a110c7528", "asset": 118142137162019, "type": "Image", "moderation": "Reviewing"},
+  {"path": "art/ui/out/news.png", "sha256": "6c002cfffeb6f4a40fe027c430ca960ba25a3e6796ecd3917395258f0ac9c0fe", "asset": 77690609747895, "type": "Image", "moderation": "Reviewing"}
 ]

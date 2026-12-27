@@ -34,6 +34,7 @@ local Fx = require(script.Parent.Fx)
 local Gains = require(script.Parent.Gains)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
+local Invite = require(script.Parent.Invite)
 local Leaderboard = require(script.Parent.Leaderboard)
 local Menu = require(script.Parent.Menu)
 local Panorama = require(script.Parent.Panorama)
@@ -54,6 +55,7 @@ local Theme = require(script.Parent.Theme)
 local ToyHud = require(script.Parent.ToyHud)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Tips = require(script.Parent.Tips)
+local Topbar = require(script.Parent.Topbar)
 local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local Windows = require(script.Parent.Windows)
@@ -90,7 +92,6 @@ local hud: Frame, windows: Frame
 local overlay: Frame -- what opens over the coins too: a phone's player list
 local under: Frame -- under the chat and the menu tray, over the rest of the play screen: what flies about
 local purse: Frame -- the top right corner, which also shows while coins fly to it
-local gearRoot: GuiObject
 local menuRoot: Frame?
 local menu: Menu.Controls? -- the title screen's own pieces, while it is up
 local openAs = "" -- the name the open window was built by, to build it again
@@ -133,7 +134,6 @@ local function showHud()
 	end
 	-- selling in a conversation still shows the counter while the coins land; pop-ups and coins go over its black bars
 	purse.Visible = show or (Purse.flying() and not covered)
-	gearRoot.Visible = show
 	Chat.setVisible(show)
 	if show and state then
 		ChatFeed.greet(Stages.of(state).tickets)
@@ -412,6 +412,7 @@ local OPENS: { [string]: string } = {}
 for _, info in Windows.Buttons do
 	OPENS[info.key] = info.opens or ""
 end
+OPENS[Topbar.Keys.settings.Name] = "settings" -- a row of the top bar's menu
 
 local function toggle(name: string)
 	if state and state.playing then
@@ -989,8 +990,7 @@ local function build()
 	local view = Workspace.CurrentCamera.ViewportSize
 	layout = HudLayout.get(view.X, view.Y, UserInputService.TouchEnabled)
 
-	-- top right: the coins, the settings gear beside them, and the one-use buys and boosts left of the counts
-	local corner = layout.corner
+	-- top right: the coins, and the one-use buys and boosts left of the counts
 	-- not inside `hud`: it sits above the flying coins and can show without the rest
 	purse = Purse.make(page, layout, compact, showHud)
 
@@ -999,25 +999,6 @@ local function build()
 	boostRow = Boosts.new(boosts, layout.boost, compact, function(id: string)
 		send("useCharge", id)
 	end)
-
-	local gearSize = corner.gear
-	local gearButton = Ui.button({ parent = purse, face = "violet", size = UDim2.fromOffset(gearSize, gearSize),
-		anchor = Vector2.new(0, 0.5), position = UDim2.fromScale(0, 0.5) },
-		function()
-			-- a second press closes it again
-			if openPanel and openPanel.name == "settings" then
-				Hud.closePanel()
-			else
-				toggle("settings")
-			end
-		end)
-	Ui.reach(gearButton.root, gearButton.body, HudLayout.reach(layout), HudLayout.reach(layout))
-	gearButton.root.Name = "SettingsButton"
-	gearRoot = gearButton.root
-	Tooltip.attach(gearButton.root, Tips.settings, { side = "bottom" })
-	local gear = Icons.new("gear", gearSize - 14, gearButton.body)
-	gear.Position = UDim2.fromOffset(7, 4)
-	gear.ZIndex = 3
 
 	-- left: the menu tray, a button for each window and the way home
 	dock = Dock.new(hud, layout, compact, function(opens: string?)
@@ -1054,6 +1035,20 @@ local function build()
 			quest.aside(open and layout.compact)
 		end
 	end
+	Topbar.does({
+		settings = function()
+			toggle("settings")
+		end,
+		changelog = function()
+			send("seenNews")
+			toggle("changelog")
+		end,
+		invite = function()
+			Invite.open(function(why: string)
+				Hud.toast(why, "warn")
+			end)
+		end,
+	})
 	Chat.make(hud, layout)
 
 	-- bag and tools along the bottom
@@ -1111,7 +1106,6 @@ local function build()
 	arriveHud = function()
 		Anim.slide(purse, Vector2.new(320, 0))
 		dock.arrive()
-		Anim.stagger({ gearButton.body }, { from = 0.4 })
 		Hotbar.arrive()
 		Sprint.arrive()
 		Leaderboard.arrive()
@@ -1288,7 +1282,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		elseif (key == "Q" or key == "E") and (Prompts.holds(input.KeyCode) or os.clock() - talkEnded < 0.2) then
 			return -- the prompt in reach, or the conversation just left, has this press
 		elseif OPENS[key] ~= nil then
-			if dockRoot.Visible and not Prompts.holds(input.KeyCode) then
+			if (dockRoot.Visible or (Topbar.shown() and OPENS[key] == "settings")) and not Prompts.holds(input.KeyCode) then
 				if OPENS[key] == "" then
 					send("goRoom")
 				else

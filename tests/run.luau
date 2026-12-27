@@ -139,11 +139,19 @@ do
 end
 
 -- the side buttons and the menu button open and close their screens
-click("SettingsButton")
-check(findButton("TITLE SCREEN"), "the gear opens settings")
-click("SettingsButton")
-check(not findButton("TITLE SCREEN"), "the gear closes settings again")
-click("SettingsButton")
+local function settings()
+	Mock.game:GetService("UserInputService").InputBegan:Fire({ KeyCode = require("@lune/roblox").Enum.KeyCode.O }, false)
+	Mock.step(0.1)
+end
+settings()
+check(findButton("TITLE SCREEN"), "O opens settings")
+settings()
+check(not findButton("TITLE SCREEN"), "O closes settings again")
+do -- and so does its row in the top bar's menu
+	local Icon = Mock.require(Arcade.client:FindFirstChild("Vendor"):FindFirstChild("TopbarPlus")) :: any
+	Icon.getIcon("Topbar_settings"):getInstance("ClickRegion").MouseButton1Click:Fire()
+	Mock.step(0.1)
+end
 check(shadowed(), "shadows and glow are on by default")
 for _, pick in { "sound_75%", "shake_OFF", "particles_OFF", "calm_ON", "shadows_OFF", "glow_OFF", "guide_OFF" } do
 	Mock.step(0.1)

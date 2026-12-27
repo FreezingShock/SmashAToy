@@ -13,6 +13,7 @@ export type Entry = {
 	sending: boolean?,
 	failed: boolean?,
 	news: string?, -- a line from the arcade: a name in ChatNews.Kinds
+	info: any?, -- and what it is about (ChatNews.Info)
 	count: number?, -- how often it was said in a row; none is once
 	mention: boolean?, -- it names this player
 }
@@ -27,7 +28,7 @@ function ChatLog.new(): Log
 end
 
 -- Adds an entry, or brings the one with the same id up to date. True when it is new.
-function ChatLog.put(log: Log, id: string, new: { at: number, kind: any, from: number?, text: string, sending: boolean?, failed: boolean?, news: string?, mention: boolean? }): (Entry, boolean)
+function ChatLog.put(log: Log, id: string, new: { at: number, kind: any, from: number?, text: string, sending: boolean?, failed: boolean?, news: string?, info: any?, mention: boolean? }): (Entry, boolean)
 	local old = log.byId[id]
 	if old then
 		if new.text ~= "" then
@@ -45,7 +46,7 @@ function ChatLog.put(log: Log, id: string, new: { at: number, kind: any, from: n
 	log.seq += 1
 	local entry: Entry = { id = id, seq = log.seq, at = new.at, kind = new.kind, from = new.from, text = new.text,
 		sending = new.sending, failed = new.failed,
-		news = new.news, mention = new.mention }
+		news = new.news, info = new.info, mention = new.mention }
 	log.byId[id] = entry
 	table.insert(log.entries, entry)
 	-- dropped in one go now and then, because taking the first item off a long list moves all the others
