@@ -12,6 +12,7 @@ local Charms = require(Shared.Charms)
 local DevFlags = require(Shared.DevFlags)
 local DevPresets = require(Shared.DevPresets)
 local FrameCost = require(Shared.FrameCost)
+local DaySky = require(Shared.DaySky)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 local Workers = require(Shared.Workers)
@@ -111,13 +112,13 @@ end
 
 -- the commands ------------------------------------------------------------------
 local commands: { [string]: (any) -> any } = {}
-local READ_ONLY = { help = true, state = true, pad = true, perf = true, report = true, cost = true }
+local READ_ONLY = { help = true, state = true, pad = true, sky = true, perf = true, report = true, cost = true }
 
 function commands.help()
 	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,fuses=,cannonTier=,cannonStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
 		.. "charm ID (found now, beside the pad), queue {ids}, clear, pad, cost {seconds=}, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
-		.. "advance {toys=}, furnish, stay, daily DAY, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
+		.. "advance {toys=}, furnish, stay, daily DAY, sky HOUR|{hour=,speed=}|false, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
 end
 
 function commands.state()
@@ -456,6 +457,16 @@ function commands.advance(info: any)
 	ToyPad.clear(s)
 	s.dirty = true
 	return table.concat(log, "\n")
+end
+
+-- the time of day, for everyone: { hour = 19 } holds it there, { hour = 5, speed = 60 } runs on from it, false is the real clock
+function commands.sky(info: any)
+	local to = if type(info) == "number" then { hour = info } else info or {}
+	local speed = to.speed or 0
+	workspace:SetAttribute("DayHour", if to.hour and speed == 0 then to.hour else nil)
+	workspace:SetAttribute("DaySpeed", if speed ~= 0 then speed else nil)
+	workspace:SetAttribute("DayZero", if speed ~= 0 then DaySky.zero(workspace:GetServerTimeNow(), to.hour or 0, speed) else nil)
+	return `hour {math.floor((DaySky.read(workspace)) * 100) / 100}`
 end
 
 function commands.perf(info: any)

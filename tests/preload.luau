@@ -30,9 +30,9 @@ for _, entry in Pictures.list() do
 end
 do
 	-- not for the preloader: fonts, sounds, songs, 3D models (the server fetches those), skies (Lighting loads the
-	-- one in use, and the other would only cost memory), and what is sold for Robux
+	-- one in use, and DayNight loads two times of day by itself; the rest would only cost memory), and what is sold for Robux
 	local other = {}
-	for _, name in { "SoundIds", "SongIds", "ModelIds", "SkyIds" } do
+	for _, name in { "SoundIds", "SongIds", "ModelIds", "SkyIds", "DaySkyIds" } do
 		for _, id in load(name) do
 			other[tostring(id)] = true
 		end

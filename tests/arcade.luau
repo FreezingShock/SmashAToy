@@ -65,6 +65,7 @@ function Arcade.start()
 	for name in models do
 		models[name] = 0
 	end
+	Mock.workspace:SetAttribute("DayHour", 12) -- always noon: tests/day_sky covers the day and night
 	Mock.run(server)
 	if not Arcade.movingIn then -- client/Builds reads it
 		local storage = Mock.game:GetService("ReplicatedStorage") -- added to the switches the server set, not over them
