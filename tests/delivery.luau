@@ -102,6 +102,7 @@ local claw = ClawPlayer.new(player, plot)
 local camera = Mock.workspace.CurrentCamera
 local floor = plot:FindFirstChild("Conveyor"):GetAttribute("Frame").Position.Y
 
+local ClawGame = Mock.require(client:FindFirstChild("ClawGame"))
 local function lowest(model): number
 	local low = math.huge
 	for _, part in model:GetDescendants() do
@@ -111,25 +112,22 @@ local function lowest(model): number
 	end
 	return low
 end
-local function winning(spot: number)
+local function winning(spot: number): boolean
 	claw:start()
 	local prize = claw.pit.toys[spot]
 	claw:steer(prize.x, prize.z)
 	claw:drop()
-	claw:lift()
-	claw:press()
-	Mock.step(0.9)
-	-- a first play can't be skipped, so it is watched out to the end of its reveal
-	if not string.find(claw:texts(), "Smash Value", 1, true) then
-		for _ = 1, 200 do
-			if string.find(claw:texts(), "TO CONTINUE", 1, true) then
-				break
-			end
-			Mock.step(0.1)
+	-- a special win ends in its reveal; an everyday one is on its way to the pad or the line without a press
+	for _ = 1, 300 do
+		if string.find(claw:texts(), "TO CONTINUE", 1, true) then
+			Mock.step(0.6)
+			return true
+		elseif ClawGame.phase() == "deliver" then
+			return false
 		end
-		Mock.step(0.6)
+		Mock.step(1 / 30)
 	end
-	check(string.find(claw:texts(), "Smash Value", 1, true), "the reveal is up")
+	error("the win never came")
 end
 local function wall()
 	return player:FindFirstChild("PlayerGui"):FindFirstChild("ShaftWall", true)
@@ -150,7 +148,9 @@ end
 -- presses on, and steps until the game is over; returns how long that took and whether the view was the room's
 local function watch(): (number, boolean, boolean)
 	local seconds, room, walled = 0, false, false
-	claw:press()
+	if ClawGame.phase() ~= "deliver" then
+		claw:press()
+	end
 	while claw:playing() and seconds < 8 do
 		Mock.step(1 / 30)
 		seconds += 1 / 30
@@ -167,7 +167,7 @@ end
 
 -- the first win, with an empty pad: no chute, the claw shows it going onto the pad (Nate), Toy Line built or not
 local queue = plot:FindFirstChild("Conveyor"):FindFirstChild("Queue")
-winning(6)
+check(winning(6), "a first win has its reveal")
 local onPad = plot:FindFirstChild("Toy"):GetChildren()[1]
 check(onPad and lowest(onPad) < floor - 20, "the won toy is out of sight while its reveal is up")
 check(#queue:GetChildren() == 0, "and is not on the line")
@@ -192,12 +192,16 @@ local fresh = 8
 while claw.pit.toys[fresh].id == claw.last.result.id do
 	fresh -= 1 -- a toy won before would only get the short trip
 end
-winning(fresh)
+local shown = winning(fresh)
 local waiting = queue:GetChildren()[1]
 check(waiting and lowest(waiting) < floor - 20, "a toy for the line waits out of sight until then")
 check(waiting:GetAttribute("From") == "claw", "and comes up the claw's own chute")
-claw:press()
-Mock.step(1.6)
+if shown then
+	claw:press()
+	Mock.step(1.6)
+else
+	Mock.step(0.9)
+end
 check(claw:playing() and lowest(waiting) < floor - 20, "it is still in its chute")
 check(string.find(claw:texts(), "to skip", 1, true), "and the screen says it can be skipped")
 claw:press()
@@ -226,7 +230,9 @@ do
 	end
 	ToyPad.clear(session)
 	table.clear(session.data.stash)
-	winning(10)
+	claw.cards = { { id = "jackpot" } } -- so that it has a reveal
+	check(winning(10), "a jackpot has its reveal")
+	claw.cards = nil
 	local view = session.pad
 	local whole = view.grid.total
 	local function near()

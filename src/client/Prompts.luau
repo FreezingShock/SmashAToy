@@ -466,8 +466,8 @@ local function build(prompt: ProximityPrompt): View
 		local cost: GuiObject?, setCost, costText = nil, nil, nil
 		local coinPart: GuiObject?, have: GuiObject?, haveText: TextLabel? = nil, nil, nil
 		if member:GetAttribute("PromptPriced") or member:GetAttribute("PromptHave") ~= nil then
-			local plate = Ui.box({ Name = "Cost" .. suffix, Position = UDim2.fromOffset(left + width - PRICE_W - 4, y + 5),
-				Size = UDim2.fromOffset(PRICE_W, 28), BackgroundColor3 = C.well, ZIndex = 5, Parent = card }, 5)
+			local plate = Tag.price({ Name = "Cost" .. suffix, Position = UDim2.fromOffset(left + width - PRICE_W - 4, y + 5),
+				Size = UDim2.fromOffset(PRICE_W, 28), ZIndex = 5, Parent = card })
 			-- the number shrinks to stay on its plate, however many figures it has
 			local amount = Ui.clear({ Name = "Amount", Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = plate })
 			local coin = Icons.new(Amount.Icons.coins, 22, amount)
@@ -542,6 +542,7 @@ local function build(prompt: ProximityPrompt): View
 	if shop then
 		local well = Ui.clear({ Name = "BigPrice", Position = UDim2.fromOffset(MARGIN, 49), Size = UDim2.fromOffset(cardW - MARGIN * 2, BAND),
 			ZIndex = 3, Parent = card })
+		Tag.price({ Name = "Plate", Position = UDim2.fromOffset(8, -2), Size = UDim2.new(1, -16, 0, 36), ZIndex = 3, Parent = well })
 		local amount, set, value = Amount.new(well, { unit = "coins", size = 38, icon = 36, align = Enum.HorizontalAlignment.Center,
 			props = { Name = "Value", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 32), ZIndex = 4 } })
 		value.ZIndex = 4

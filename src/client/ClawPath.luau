@@ -190,10 +190,21 @@ local function build(machine: Machine, parent: Instance, compact: boolean, actio
 				Ui.rim(body, if index == chosen then C.text elseif inSkip then C.green elseif owned then color else color:Lerp(C.window, 0.6))
 				Ui.text({ Size = UDim2.new(1, 0, 0.5, 0), Position = UDim2.fromScale(0, 0.06), TextSize = if compact then 18 else 32,
 					TextColor3 = if owned or stop == path[1] or inSkip then C.text else C.muted, Text = ROMAN[stage], Parent = body })
-				Amount.new(body, { unit = if index == here or owned or needs then "" else "coins", size = if compact then 12 else 16,
-					text = if index == here then "YOU" elseif owned then "OWNED" elseif needs then "LOCKED" else Ui.number(stop.total),
-					color = if stop and stop.total <= state.coins then C.cream else C.soft, align = Enum.HorizontalAlignment.Center,
-					props = { Name = "Cost", Size = UDim2.new(1, -6, 0.4, 0), Position = UDim2.new(0, 3, 0.55, 0) } })
+				-- what it costs on the price plate of every button, or a label for one that has no price
+				local low = { Name = "Cost", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -4 else -7),
+					Size = UDim2.new(1, if compact then -8 else -14, 0, if compact then 18 else 26), ZIndex = 2, Parent = body }
+				local word = if index == here then "YOU" elseif owned then "OWNED" elseif needs then "LOCKED" else nil
+				if word or not stop then
+					Tag.chip(low, if index == here then C.gold elseif owned then color else C.card:Lerp(C.muted, 0.4),
+						{ text = word or "", textSize = if compact then 11 else 16, thin = true })
+				else
+					local plate, rim = Tag.price(low)
+					local ready = stop.total <= state.coins
+					rim(if ready then nil else C.muted)
+					Amount.new(plate, { unit = "coins", size = if compact then 11 else 16, text = Ui.short(stop.total),
+						color = if ready then C.cream else C.soft, align = Enum.HorizontalAlignment.Center,
+						props = { Name = "Said", Size = UDim2.new(1, -6, 1, 0), Position = UDim2.fromOffset(3, 0), ZIndex = 2 } })
+				end
 				Tooltip.attach(button, function()
 					return machine.tip(tier, stage, if stop then stop.total else nil, index == here, needs)
 				end)

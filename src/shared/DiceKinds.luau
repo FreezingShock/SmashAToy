@@ -41,13 +41,9 @@ export type Roll = {
 
 local BAD, BAD_INK = { 214, 44, 82 }, { 255, 240, 243 }
 DiceKinds.Rolls = {
-	{ id = "up", name = "Slip up", line = "Knocks the claw one toy back", short = "SLIP BACK", icon = "drift_up", color = BAD, ink = BAD_INK, group = "bad" },
-	{ id = "left", name = "Slip left", line = "Knocks the claw one toy left", short = "SLIP LEFT", icon = "drift_left", color = BAD, ink = BAD_INK, group = "bad" },
-	{ id = "right", name = "Slip right", line = "Knocks the claw one toy right", short = "SLIP RIGHT", icon = "drift_right", color = BAD, ink = BAD_INK, group = "bad" },
-	{ id = "chip", name = "Chipped", line = "The toy is worth 10% less", short = "CHIPPED", icon = "scrap", color = { 92, 70, 84 }, ink = { 255, 150, 130 }, group = "bad" },
 	{ id = "hold", name = "Steady", line = "Nothing moves", short = "STEADY", icon = "drift_none", color = { 176, 188, 230 }, ink = { 43, 42, 85 }, group = "plain" },
+	{ id = "change", name = "Pocket Change", line = "The toy is worth 5% more", short = "+5%", icon = "coin", color = { 38, 96, 168 }, ink = { 178, 226, 255 }, group = "good" },
 	{ id = "gold", name = "Pocket Gold", line = "The toy is worth 15% more", short = "+15%", icon = "gold_up", color = { 178, 118, 0 }, ink = { 255, 226, 110 }, group = "good" },
-	{ id = "pull", name = "Magnet", line = "Pulls the claw one toy back to your pick", short = "MAGNET", icon = "magnet", color = { 11, 110, 142 }, ink = { 127, 240, 255 }, group = "good" },
 	{ id = "star", name = "Star", line = "Three put a trait on every toy or grab a second one", short = "STAR", icon = "star", color = { 106, 47, 196 }, ink = { 241, 220, 255 }, group = "good" },
 	-- Toy Drop's own
 	{ id = "gust_left", name = "Gust left", line = "Every bounce leans left", short = "GUST LEFT", icon = "drop_wind_left", color = BAD, ink = BAD_INK, group = "bad" },

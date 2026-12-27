@@ -147,7 +147,6 @@ Config.Claw = {
 		{ -4.4, -0.25 }, { -2.2, -0.25 }, { 0, -0.25 }, { 2.2, -0.25 }, { 4.4, -0.25 },
 		{ 0, 2.05 }, { 2.2, 2.05 }, { 4.4, 2.05 },
 	},
-	HardCells = { 8, 9, 7, 3 }, -- the spots the claw lands on least: toys above the machine's rarity stand here
 	Jitter = 0.08, -- studs a toy may stand off its spot
 	Turn = 10, -- degrees a toy may be turned
 	Hole = { x = -3.5, z = 2.3, w = 3.1, d = 2.5 },
@@ -162,29 +161,36 @@ Config.Claw = {
 	PalmBelow = 0.6, -- hub centre to the pad that touches a toy
 	TipBelow = 2.35, -- hub centre to the prong tips
 	Range = { x = 4.9, z = 3 }, -- how far the cards can push the claw from the centre
-	TouchRadius = 0.3, -- the claw touches a toy this far past its edge
-	-- the middle of the toys, from which the trip after GRAB! is timed (Claw.travel)
-	Start = { x = 0.6, z = -0.7 },
 	-- while picking, the claw follows the lit toy on a spring: how hard it pulls, how fast it calms, studs per second
 	Glide = { Pull = 70, Calm = 11.5, Speed = 15 },
-	-- how long the claw takes from GRAB! to the dice: studs per second, and never shorter than this
-	Travel = { Speed = 6.5, Least = 0.6 },
-
 	AimLower = 2.6, -- how far the claw hangs while aiming: its tips stay clear of the tallest toy
 	CarryLower = 0.9,
 
+	-- the light that runs over the toys after GRAB and stops on the one that is won, in seconds
+	Chase = {
+		Scatter = 0.3, -- the toys next to the pick light up one after another
+		Time = 1.6, -- from the light's first hop to where it stops
+		Hops = 13, -- each to a toy next to the last (Claw.wander)
+		Slow = 1.9, -- over 1 it slows down towards the end
+		Hold = 0.25, -- it stands there
+		Slam = 0.32, -- the claw comes down and shuts
+		Lift = 0.5, -- the toy comes up to the camera
+		Rush = 0.9, -- the claw's dice all hit within this
+		Fly = 0.42, -- a die's flight into the toy
+		Stamp = 1, -- the finished toy stays this long before the claw takes it to the hole by itself
+		Carry = 0.36, -- over to the hole
+		Fall = 0.5, -- the claw opens and the toy drops down it
+		Hurry = 0.35, -- after a press everything takes this share of its time: nothing is left out
+	},
+
 	-- timing, in seconds
-	DropTime = 0.75, -- press to touching the toy
-	Bite = 0.3, -- how long the prongs take to close
 	Answer = 1.5, -- seconds after touching a toy that the server's word may still come
-	LiftTime = 0.95,
-	CarrySpeed = 6.5, -- studs per second
 	-- the cards between the drop and the grab, in seconds. Together 2 to 3, however many dice there are
 	Drift = {
-		Spin = 0.5, -- all dice tumble this long, then stop one by one
-		Stop = 0.25, -- from the first die that stops to the last
-		Wait = 0.6, -- from there until the dice start hitting, so that they can be read
-		Rush = 0.9, -- all of them hit within this, evenly spread
+		Spin = 0.3, -- all dice tumble this long, then stop one by one
+		Stop = 0.2, -- from the first die that stops to the last
+		Wait = 0.35, -- from there until the dice start hitting, so that they can be read
+		Rush = 0.8, -- all of them hit within this, evenly spread
 		Fly = 0.32, -- a die's flight from its place to the claw; the next may leave before it is there
 		-- extra seconds the last dice keep tumbling before a rare roll, by its rank (DiceKinds)
 		Tease = { 0, 0.15, 0.3, 0.5, 0.7, 0.9, 1, 1.1, 1.3 },

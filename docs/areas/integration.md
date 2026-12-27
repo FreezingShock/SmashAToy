@@ -2,7 +2,7 @@
 
 Merging thread branches, the docs, the checks and repo tooling.
 
-**Read:** [threads](../guides/threads.md), [improvement](../improvement.md)
+**Read:** [threads](../guides/threads.md), [improvement](../improvement.md); [engine tests](../guides/engine-tests.md) when the `engine` run fails
 
 **Check:** `python3 tools/check_docs.py`, `rojo build -o /tmp/SmashAToy.rbxlx`, and the suites of whatever you merged. GitHub runs all of them on every pull request and after every merge.
 
@@ -36,6 +36,7 @@ Merging thread branches, the docs, the checks and repo tooling.
 | `tests/` | One suite per file; `mock.luau` is the stand-in engine |
 | `tools/test.sh` | Runs the suites at once and prints only failures |
 | `tools/publish/` | Publishes a tested commit to Roblox; `status.py` says what is next ([guide](../guides/publishing.md)) |
+| `tools/engine/`, `tests/engine.luau` | The tests GitHub runs in Roblox's own engine; the suite runs them on the stand-in ([guide](../guides/engine-tests.md)) |
 | `tools/upload/` | Uploads models, pictures and sounds from `art/` ([guide](../guides/uploading.md)) |
 | `tools/check_docs.py` | Fails when the docs drift from the code |
 | `tools/dump_models.luau`, `tools/dump_props.luau` | Model, weapon and trait-painted toy specs as JSON, for the renderers |

@@ -4,13 +4,15 @@ description: Polish, simplify or modernise one existing screen, model or moment.
 ---
 # Refine
 
+First load the one that fits: `freezingnexus:ui` for a screen, `models` for a model, `feel` for a moment with the Skill tool, when it is listed.
+
 One pass makes one thing better. It adds no new feature.
 
 1. **Pick.** What Nate named, or the first row under "Passes" in `docs/memory/roadmap.md`. A row can already be done: search the code for it before you start. Read that area's card, and Nate's words about it in project memory: never undo a look Nate chose.
 2. **Look.** Make pictures of it as it is now ([previews](../../../docs/guides/previews.md)): desktop, phone, and its worst case (longest name, biggest number, empty, locked).
-3. **Judge** as a ten-year-old on a phone who has never played and will not read. Score each 0 to 2, and write why:
+3. **Judge it as it is now**, as a ten-year-old on a phone who has never played and will not read. Which of these fail?
 
-   | Question | 2 means |
+   | Question | Good means |
    |---|---|
    | What do I press? | One thing is clearly the biggest and brightest |
    | What do I get? | Shown by a picture and a number, not a sentence |
@@ -19,8 +21,8 @@ One pass makes one thing better. It adds no new feature.
    | Does it match the newest work? | Same frames, fonts, icons and detail as the best screen or model |
    | Does it run smoothly? | No more parts, effects or per-frame work than it needs |
 
-4. **Fix the lowest scores**, at most three. Remove before you add: a word, a number, a box, a color. Use the shared systems (`docs/reference/architecture.md`), never a second one. Screens: skill `build-screen`. Models: `add-model`.
-5. **Compare.** The same pictures again, side by side with the old ones, scored again. Not clearly better at a glance? Try once more or leave the old one.
+4. **Fix what fails most**, at most three. Is it a whole new look? Then [looks](../../../docs/guides/looks.md) first. Remove before you add: a word, a number, a box, a color. Use the shared systems (`docs/reference/architecture.md`), never a second one. Screens: skill `build-screen`. Models: `add-model`.
+5. **Compare once**, old and new side by side. Not clearly better at a glance? Leave the old one.
 6. **Ask only about taste.** For a new look of something Nate chose or a whole model set, show two or three pictures. Otherwise decide, and list your choices.
 7. **Close.** Delete the row in the roadmap, add what you noticed on the way as new rows, remove what the new version replaced, then `/retro` and `/handoff`.
 

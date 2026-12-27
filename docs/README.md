@@ -43,6 +43,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 
 | Guide | For |
 |---|---|
+| [looks](guides/looks.md) | Agreeing on a new design before it is built |
 | [previews](guides/previews.md) | Drawing or filming anything without Studio |
 | [studio](guides/studio.md) | The sync, playtest and report loop |
 | [film](guides/film.md) | Recording takes and cutting a video |
@@ -52,6 +53,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [saves](guides/saves.md) | The save format: adding fields and versions |
 | [publishing](guides/publishing.md) | Putting a tested build live, and rolling back |
 | [uploading](guides/uploading.md) | Sending models, pictures and sounds to Roblox without Studio |
+| [engine tests](guides/engine-tests.md) | The tests GitHub runs in Roblox's own engine |
 | [update announcements](guides/update-announcements.md) | Telling opted-in players about an update |
 | [hub-files](guides/hub-files.md) | Plan for splitting the files every feature edits |
 

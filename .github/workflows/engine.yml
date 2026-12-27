@@ -1,0 +1,36 @@
+# Runs tools/engine/tests in Roblox's own engine, in a private test experience: never the live game.
+# The key and both ids are in the engine-test environment, which allows only integration.
+# It is not a required check. Guide: docs/guides/engine-tests.md
+name: engine
+on:
+  push:
+    branches: [integration]
+    paths: ["src/**", "assets/**", "tools/engine/**", "default.project.json", ".github/workflows/engine.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+# Roblox limits how often a task may be made: one run at a time, and merges that arrive meanwhile share the next
+concurrency:
+  group: engine
+  cancel-in-progress: false
+jobs:
+  engine:
+    if: github.ref == 'refs/heads/integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: engine-test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install Rojo
+        run: |
+          curl -sSfLo rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip
+          unzip -q rojo.zip -d "$RUNNER_TEMP/tools"
+          chmod +x "$RUNNER_TEMP/tools/rojo"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+      - run: python3 tools/engine/run.py
+        env:
+          ROBLOX_TEST_KEY: ${{ secrets.ROBLOX_TEST_KEY }}
+          ROBLOX_TEST_UNIVERSE_ID: ${{ vars.ROBLOX_TEST_UNIVERSE_ID }}
+          ROBLOX_TEST_PLACE_ID: ${{ vars.ROBLOX_TEST_PLACE_ID }}

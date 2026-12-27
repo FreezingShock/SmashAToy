@@ -316,6 +316,7 @@ function RollShow.start(setup: Setup): Show
 			g = g * g * (2.6 * g - 1.6)
 			position = position:Lerp(setup.claw(), g)
 			size *= 1 - 0.8 * (1 - gone)
+			setup.die.glow(colors[1], 5 * gone) -- out by the time it is at the toy, or its light bleaches it
 			rotation = CFrame.Angles(g * 6, g * 9, 0) * rotation
 		end
 		local words = math.clamp((seconds - t) / FADE, 0, 1)

@@ -1,6 +1,6 @@
 -- Another player's go at Toy Drop, for whoever stands beside it. See Shows/Claw for what `s` is.
--- Their pushes count only once the capsule has landed (server/DropGame), so the fall plays here when all of it is
--- known, the way it really went; until then the capsule trembles in the chute.
+-- The capsule falls here as it falls for them: their screen says when it starts and each push (client/Peek), and
+-- `land` brings the way it really went. Without word of the start it falls once it has landed over there.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -16,7 +16,9 @@ local Motion = require(Client.Motion)
 
 local K = Config.Drop
 
-local Show = {}
+local BEHIND = 0.25 -- seconds this fall runs after theirs, so that a push is known before its peg
+
+local Show = { finishes = true }
 
 function Show.new(s: any)
 	local r = s.record
@@ -68,7 +70,8 @@ function Show.step(s: any, _: number, now: number): boolean
 		DropRig.chute(g, fall.column)
 		s.sound("claw_motor")
 	end
-	if not r.land then
+	local live = r.falling
+	if not r.land and not live then
 		playCards(s, fall, now)
 		local ready = s.hit == #fall.rolls.cards
 		DropRig.ball(g, g.chuteX + (if ready then math.sin(now * 40) * 0.03 else 0), K.Mouth, 0)
@@ -77,10 +80,22 @@ function Show.step(s: any, _: number, now: number): boolean
 	playCards(s, fall, math.huge)
 	if not s.fell then
 		-- one who walks up after it all sees the end of it
-		s.fell = if now - r.land.at > DropRig.Lands + 1 then now - DropRig.Lands else now
-		s.row = 1
+		local since = now - (if live then live.at + BEHIND else r.land.at)
+		s.fell = if live then math.clamp(since, -BEHIND, DropRig.Lands) elseif since > DropRig.Lands + 1 then DropRig.Lands else 0
+		s.row, s.at = 1, now
 	end
-	local t, path = now - s.fell, r.land.path
+	-- down over there already: this one hurries
+	s.fell += (now - s.at) * (if r.over then 2 elseif r.land then 1.4 else 1)
+	s.at = now
+	local t = math.max(0, s.fell)
+	if live ~= s.pushed then
+		s.pushed = live
+		s.path = Rules.path(Economy, fall.column, fall.lean, fall.rolls, live.nudges)
+	end
+	if not r.land then
+		t = math.min(t, DropRig.Lands - 0.01) -- what it lands on is theirs to say
+	end
+	local path = if r.land then r.land.path else s.path
 	while s.row <= Rules.Rows and t >= DropRig.bounceAt(s.row) do
 		local peg = Rules.peg(s.row, path[s.row])
 		if t - DropRig.bounceAt(s.row) < 0.3 then

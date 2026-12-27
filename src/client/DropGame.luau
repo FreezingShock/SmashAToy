@@ -33,6 +33,7 @@ local Insert = require(script.Parent.Insert)
 local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
+local Peek = require(script.Parent.Peek)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
 local Sight = require(script.Parent.Sight)
@@ -386,7 +387,7 @@ local function deal(g: any)
 	phase(g, "cards")
 	DropHud.phase("cards")
 	Throw.open({
-		dice = g.dice, tier = g.tier, x = 0, z = 0, toys = {}, hud = DropHud.layer(), words = SHOUT,
+		dice = g.dice, tier = g.tier, toys = {}, hud = DropHud.layer(), words = SHOUT,
 		claw = function()
 			return g.origin * Vector3.new(g.chuteX or 0, K.Mouth - 0.4, K.Deep)
 		end,
@@ -583,6 +584,9 @@ local function stepFall(g: any, dt: number)
 	if t >= LANDS then
 		dive(g)
 		return
+	end
+	if not g.hurried then
+		Peek.fall(g.nudges, t)
 	end
 	local ringed = not g.hurried and row <= Drop.Rows and g.left > 0 and g.nudges[row] == 0
 	local left = if ringed then bounceAt(row) - t else 0

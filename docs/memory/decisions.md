@@ -24,10 +24,8 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Stages 2 and 3 add 5% and 10% toy value | Decision card | Nate |
 | Plays cost coins; the claw takes what it touches and drops it in the hole; the reveal stays inside the machine | Nate's request | Nate; prices and the free play for broke players are Claude's |
 | A grab never loses the toy | A paid play always wins something | Claude |
-| No timing games in the claw: five rolled cards move it, some big, some rare (scramble, a trait for all) | Nate's request, instead of the three timing games and the brace | Nate; magnet, twister, twin, the odds, and the grade by how centred the grab is are Claude's |
-| Arrows (or an X) push the claw before it drops; they can be reduced and skipped. Cards in one row along the bottom | So winning is not just picking a toy | Nate; gold arrows and numbers are Claude's |
+| The claw: pick a toy, then a light scatters from it to toys next to it and stops by chance; the pick wins 40% with the first dice, 60% with the best | Nate found the old play long and "not even really random", 2026-12-27 | Nate; near toys likelier than far, rarer toys less likely, x1.25 for the pick, dice that only add, and one press to hurry are Claude's |
 | Every toy, trait and size chance shows before paying | Roblox requires it once coins are sold | Nate |
-| Keep the feel of the claw as it is; only fix bugs and speed | Nate played it: "absolutely amazing" | Nate |
 | Trait toys stay in the pit until won; two plain ones swap after a win | Something to hunt for, and it keeps the pacing | Claude |
 
 ## Smashing, toys and economy

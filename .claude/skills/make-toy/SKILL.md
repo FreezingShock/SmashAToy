@@ -4,7 +4,9 @@ description: Add or change a breakable toy. Use when the task mentions new toys,
 ---
 # Make a toy
 
-Read `docs/reference/toy-style.md`, `docs/reference/modelling.md` and `docs/reference/toy-format.md`.
+First load `freezingnexus:models` with the Skill tool, when it is listed.
+
+A batch: make one toy first, then show the finished sheet once ([looks](../../../docs/guides/looks.md), step 5). Read `docs/reference/toy-style.md`, `docs/reference/modelling.md` and `docs/reference/toy-format.md`.
 
 1. Write the toy in your batch's own `art/source/toys_<batch>.py` with an `ALL` list, so no two threads edit one file. Ids never change once shipped.
 2. Build: `python art/source/toys.py src/shared/Toys <id>`. Read `biggest drop` and the part count.

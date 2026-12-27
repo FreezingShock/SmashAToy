@@ -403,12 +403,7 @@ Economy.RoomExpansions = { open = false, cost = { 6000, 60000, 450000 } }
 Economy.Qte = {
 	aimTime = 20, -- the claw drops by itself after this
 	freshToys = 2, -- plain toys swapped for new ones after a win, besides the one won
-	-- How centred the claw comes down on the toy is the grade: studs from the toy's centre, for the first
-	-- machine. Each of its steps up reaches a little further, evenly, up to `wide` times that at Divine III
-	-- (Claw.reachOf). The claw always keeps what it touches, so the lowest grade is still a win.
-	aimPerfect = 0.32,
-	aimGood = 0.7,
-	wide = 1.87,
+	-- The toy that was called is Perfect; one the light chose instead is a Miss, or Good with the Second Orbit star.
 	points = { Perfect = 2, Good = 1, Miss = 0 },
 	-- share of the points needed, and the multiplier on part value
 	grades = {
@@ -418,14 +413,17 @@ Economy.Qte = {
 	},
 }
 
+-- The light that chooses the claw's toy (Claw.call): the share the called toy gets, with the first dice and with the
+-- best ones (Nate: "Balanced"). The others share the rest, each hop further off `far` times as much as the one before.
+-- A toy above the machine's rarity gets less of either.
+Economy.Call = { first = 0.4, best = 0.6, rare = 0.75, stray = 0.5, far = 0.55 }
+
 -- The dice rolled between the pick and the grab (shared/Drift). Every die in a set is of the same kind.
 Economy.Drift = {
 	start = 3, -- dice a new player rolls; `slots` buys the others, one at a time
-	step = 2.2, -- studs an arrow or a pull moves the claw: one toy
 	goldValue = 0.15, -- a gold face adds this to the toy's worth
 	sweetValue = 0.5, -- a Sweet Deal adds this
-	chipValue = 0.1, -- a chipped die takes this off, never below `floor` of the worth
-	floor = 0.5,
+	changeValue = 0.05, -- and what any other die adds at the claw, where none does nothing
 	divineValue = 3, -- a DIVINE ROLL also multiplies the worth by this; so does a roll for a rarity the toy already has
 	cap = 1000, -- the most one play can multiply a toy by
 	favor = 10, -- times as likely a kind's own trait is, against the others, when a die enchants
@@ -438,10 +436,13 @@ Economy.Drift = {
 	-- What the bad, gold and pull rolls are at each machine: the same dice, in that machine's own way. A list
 	-- shares its chance out.
 	decks = {
-		claw = { bad = { { "up", 0.8 / 3 }, { "left", 0.8 / 3 }, { "right", 0.8 / 3 }, { "chip", 0.2 } }, gold = { { "gold", 1 } }, pull = { { "pull", 1 } } },
+		-- the claw's dice only add: which toy comes up is the light's business (Economy.Call). `rest` is the face of a die with nothing else to show, "hold" elsewhere. `ups` is how much more
+		-- often the everyday power-ups come than elsewhere, at luck 0 and at luck 1: it pays back what a freer light costs
+		claw = { bad = {}, gold = { { "gold", 2 } }, pull = {}, ups = { 5, 1.2 }, rest = "change" },
 		drop = { bad = { { "gust_left", 0.3 }, { "gust_right", 0.3 }, { "shift", 0.4 } }, gold = { { "pegs", 1 } }, pull = { { "nudge", 1 } } },
 		cannon = { bad = { { "gust_left", 0.35 }, { "gust_right", 0.35 }, { "fuse", 0.3 } }, gold = { { "bigball", 1 } }, pull = { { "slow", 0.5 }, { "extra", 0.5 } } },
 	} :: { [string]: { [string]: { { any } } } },
+	ups = { "sweet", "grow", "enchant", "rankup" }, -- what `ups` of a machine's deck counts for
 	-- the rare rolls, one in so many dice at luck 0 and at luck 1, least rare first
 	rare = {
 		{ id = "sweet", from = 40, to = 16 },

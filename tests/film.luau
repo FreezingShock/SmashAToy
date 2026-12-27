@@ -115,6 +115,9 @@ end
 
 local gui = Mock.localPlayer:FindFirstChildOfClass("PlayerGui")
 local layer = gui.FactoryHud.Root.Layer
+local TapHand = Mock.require(Arcade.client:FindFirstChild("TapHand"))
+local tap = TapHand.new(gui, 4)
+local tapSeen, lateSeen = false, false
 local hidden = false
 local watch = game and Mock.task.spawn(function()
 	while true do
@@ -125,6 +128,10 @@ local watch = game and Mock.task.spawn(function()
 				shown = shown or (piece:IsA("GuiObject") and piece.Visible)
 			end
 			hidden = hidden or not shown
+			tapSeen = tapSeen or (hidden and tap.Visible)
+			local late = TapHand.new(gui, 4)
+			lateSeen = lateSeen or (hidden and late.Visible)
+			late:Destroy()
 		end
 	end
 end)
@@ -137,6 +144,9 @@ check(said("[Film] stop take=S2-1"), "and to stop")
 check(said("name=hit"), "real hits are marked:\n" .. table.concat(lines, "\n"))
 check(said("name=finish"), "and the toy breaking")
 check(hidden, "the HUD is away while the shot runs")
+check(not tapSeen and not lateSeen, "and so is the hand that shows where to press, also one that comes during the shot")
+check(tap.Visible, "which is back afterwards")
+tap:Destroy()
 check(said("done takes=1"), "one take was made")
 check(watch ~= nil, "watched")
 

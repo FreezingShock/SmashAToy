@@ -4,7 +4,9 @@ description: Add or change a machine, prop, claw model or character model. Use f
 ---
 # Add a model
 
-Read `docs/reference/models.md`; `docs/guides/blender.md` only if a mesh is truly needed.
+First load `freezingnexus:models` with the Skill tool, when it is listed.
+
+A new machine or a whole set starts with [looks](../../../docs/guides/looks.md): agree on a picture before the code. Then read `docs/reference/models.md`; `docs/guides/blender.md` only if a mesh is truly needed.
 
 1. Write a spec (`src/shared/Models/Spec.luau` format) and add a row to `src/shared/Models/Catalog.luau`.
 2. Spawn it with `ModelLoader.spawn`. Front is +Z, origin is the floor centre.

@@ -577,6 +577,11 @@ function Reveal.finish()
 	end
 end
 
+-- whether a toy is in the prize chamber
+function Reveal.on(): boolean
+	return now_ ~= nil
+end
+
 -- the words are all in, so the next click leaves
 function Reveal.finished(): boolean
 	return now_ ~= nil and now_.done

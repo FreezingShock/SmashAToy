@@ -23,7 +23,8 @@ export type Page = {
 	parts: { any }, -- as a Kind's `parts` (OddsWindow.luau)
 }
 
-local STARS = "*Three stars* put a trait on every toy or grab a second one, four scramble the toys, five do all of it."
+local STARS = "*Three stars* put a trait on every toy or grab a second one, five do both. Four scramble the toys."
+local CLAW_STARS = "*Three stars* put a trait on the toy or grab a second one, five do both. The fourth is gold."
 local GROUPS = {
 	{ id = "good", title = "Good rolls", color = C.green, icon = "luck", of = { good = true, plain = true } },
 	{ id = "rare", title = "Rare rolls", color = C.gold, icon = "star", of = { rare = true } },
@@ -31,7 +32,7 @@ local GROUPS = {
 }
 
 -- a word for what it does, where the one on the die only says its name again
-local DOES = { hold = "NOTHING", pull = "PULLS BACK", star = "3 MAKE A TRAIT", chip = `-{math.round(Economy.Drift.chipValue * 100)}%`, pegs = "MORE GOLD" }
+local DOES = { hold = "NOTHING", star = "3 MAKE A TRAIT", pegs = "MORE GOLD" }
 
 local function rollOf(line: Odds.Line): DiceKinds.Roll
 	return DiceKinds.roll(line.id :: string) :: DiceKinds.Roll
@@ -74,6 +75,11 @@ function DiceOdds.page(state: any, machine: string, when: string, what: string):
 			end
 		end
 	end
+	for i = #groups, 1, -1 do
+		if #groups[i].cards == 0 then
+			table.remove(groups, i) -- the claw's dice have no bad side
+		end
+	end
 	local every = if machine == "claw" then "" else " Here a rare roll changes every toy on show, so it counts whichever you win."
 	local divine = DiceKinds.roll("divine") :: DiceKinds.Roll
 	return {
@@ -81,7 +87,7 @@ function DiceOdds.page(state: any, machine: string, when: string, what: string):
 		note = `They roll {when}. Each die shows one of these. The cards say how often.`,
 		groups = groups,
 		parts = {
-			{ id = "work", title = "How dice work", color = C.blue, icon = "info", blocks = { { head = "What each face does", note = `{what} Steady does nothing.` } } },
+			{ id = "work", title = "How dice work", color = C.blue, icon = "info", blocks = { { head = "What each face does", note = if machine == "claw" then what else `{what} Steady does nothing.` } } },
 			{ id = "play", title = "Rare in a play", color = C.orange, icon = "luck", blocks = {
 				{ head = "All your dice together", note = `The chance that at least one of your {set.count} dice shows it.{every}`, lines = Odds.rolls(set), icon = rollIcon, tip = tipOf } } },
 			{ id = "enchant", title = "Enchantment", color = C.pink, icon = "shiny", blocks = {
@@ -91,7 +97,7 @@ function DiceOdds.page(state: any, machine: string, when: string, what: string):
 			{ id = "divine", title = "Divine Roll", color = Color3.fromRGB(table.unpack(divine.color)), icon = divine.icon, blocks = {
 				{ head = "The best roll there is", note = `{told("divine")} The list shows which trait.`, lines = Odds.rollTraits(set, "divine"), icon = traitIcon } } },
 			{ id = "stars", title = "Star traits", color = Theme.Faces.violet[2], icon = "star", blocks = {
-				{ head = "Collect three stars", note = `{STARS} This is which trait every toy gets. One whose own trait is worth more keeps it.`, lines = Odds.starTraits(), icon = traitIcon } } },
+				{ head = "Collect three stars", note = `{if machine == "claw" then CLAW_STARS else STARS} This is which trait every toy gets. One whose own trait is worth more keeps it.`, lines = Odds.starTraits(), icon = traitIcon } } },
 		},
 	}
 end
