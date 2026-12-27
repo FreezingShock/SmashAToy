@@ -329,9 +329,9 @@ local function type_(text: string)
 	Mock.step(0.4)
 end
 local sent = #Mock.sent
-coins = mine.data.coins
-type_("/coins 25")
-check(mine.data.coins == coins + 25 and #Mock.sent == sent, "a command in the chat is sent, or does not run")
+local stars = mine.data.stars -- not coins: a worker may earn some in the same moment
+type_("/stars 25")
+check(mine.data.stars == stars + 25 and #Mock.sent == sent, "a command in the chat is sent, or does not run")
 type_("/whatisthis")
 check(#Mock.sent == sent, "an unknown command is sent to everyone")
 type_("hello")
