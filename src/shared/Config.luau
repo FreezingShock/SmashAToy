@@ -120,6 +120,21 @@ Config.Coop = {
 
 Config.PullRange = 11 -- studs from the pad centre that pulled pieces may land
 
+-- What other players see of a play at a machine, a sale or a rebirth (server/Spectate, client/Spectate)
+Config.Spectate = {
+	Near = 80, -- studs from the machine within which others are told, and the further point where that stops
+	Far = 95,
+	Peek = 0.2, -- seconds between two words on where the player aims
+	Longest = 32, -- seconds a prize is held up at most, when its owner's screen never says it is done
+	Worker = 6, -- and a new worker, which stays nowhere
+	Shows = 3, -- plays drawn at once, the nearest first; on a slow device one
+	Idle = 60, -- studs from the camera within which the nearest other Arcade's machines show their toys
+	Hold = 1.1, -- seconds the prize takes from its machine into the player's hands
+	Prize = 2.6, -- its longest side there
+	Loud = 0.45, -- of the owner's own loudness, close by; silent at Hear
+	Hear = 60,
+}
+
 -- The claw machine. Positions are studs from the machine's floor centre, front toward +Z.
 -- The model (Models/claw_machine.luau), the server and the client all read these.
 Config.Claw = {

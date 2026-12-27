@@ -10,6 +10,7 @@ local Server = script.Parent
 local Checkout = require(Server.Checkout)
 local Friends = require(Server.Friends)
 local Sessions = require(Server.Sessions)
+local Spectate = require(Server.Spectate)
 local ToyList = require(Server.ToyList)
 
 type Session = Sessions.Session
@@ -43,6 +44,10 @@ function Sales.sell(session: Session, at: Vector3?, instant: { left: number? }?)
 	if earned > 0 then
 		send(session.player, "sold", { coins = earned, total = session.data.coins, at = at, full = full, first = not before and Checkout.sells(session, "first_smash"),
 			left = if instant then instant.left else nil })
+		local _, root = Sessions.character(session.player)
+		if root then
+			Spectate.moment(session, "sold", root.Position, { coins = earned })
+		end
 		session.soldAt = at -- what lands in the bag now waits for the next visit
 		if instant then
 			session.instantAt = os.clock()

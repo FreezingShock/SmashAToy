@@ -27,7 +27,7 @@ Skill `refine` is one pass of 1 to 4. The list of passes is `docs/memory/roadmap
 | Playing the claw, reveal, odds, upgrading at the machine; its dice and rare rolls | `docs/areas/claw.md`, `docs/areas/dice.md` |
 | Toy Drop, the peg board machine | `docs/areas/drop.md` |
 | Toy Cannon, the late shooting machine | `docs/areas/cannon.md` |
-| Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |
+| Weapons, breaking, loose parts, reactions, frenzy; co-op, watching others play | `docs/areas/smashing.md`, `docs/areas/coop.md` |
 | Prices, payouts, bags, codex rewards, saves | `docs/areas/economy.md` |
 | Build buttons: a new Arcade bought thing by thing; the Arcade's five looks | `docs/areas/tycoon.md`, `docs/areas/arcade_looks.md` |
 | The BOOK's pages; charms: figures, powers, their cabinet | `docs/areas/book.md`, `docs/areas/charms.md` |

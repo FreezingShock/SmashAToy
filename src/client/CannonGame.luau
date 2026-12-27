@@ -13,7 +13,6 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Booth = require(Shared:WaitForChild("Models"):WaitForChild("Cannons"):WaitForChild("Booth"))
 local Cannon = require(Shared:WaitForChild("Cannon"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 local Config = require(Shared:WaitForChild("Config"))
@@ -24,6 +23,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local CannonHud = require(script.Parent.CannonHud)
+local CannonRig = require(script.Parent.CannonRig)
 local ClawHud = require(script.Parent.ClawHud)
 local CombatCam = require(script.Parent.CombatCam)
 local Delivery = require(script.Parent.Delivery)
@@ -33,6 +33,7 @@ local Insert = require(script.Parent.Insert)
 local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Pace = require(script.Parent.Pace)
+local Peek = require(script.Parent.Peek)
 local Particles = require(script.Parent.Particles)
 local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
@@ -45,7 +46,7 @@ local Unbuilt = require(script.Parent.Unbuilt)
 local K = Config.Cannon
 local RULES = Economy.Cannon
 local C = Theme.Colors
-local SCALE = Vector3.new(K.Scale[1], K.Scale[2], -K.Scale[3])
+local SCALE = CannonRig.Scale
 local WIND = { wide = 5.4, low = K.Deck + 1.5, high = K.Deck + 6.5, z = -1 } -- where its lines blow
 local OPEN_WAIT = 2 -- seconds a paid round waits for the machine before the fuse goes back
 local DOTS = 14 -- of the aiming line
@@ -57,6 +58,9 @@ local SHOUT = Vector2.new(0.5, 0.5) -- where the dice say what they did, under t
 local LAZY = 0.55 -- charge of a ball that fires itself because nobody held
 -- from further back with a narrow view: the toys are big, no row hides the one behind it, and little of the deck shows
 local EYE, LOOK, FOV = Vector3.new(0, 12.4, 13.4), Vector3.new(0, 4.3, -2.3), 40
+
+local place, push, moveAll = CannonRig.place, CannonRig.push, CannonRig.moveAll
+local moveBarrel, moveSweepers, moveDoors = CannonRig.barrel, CannonRig.sweepers, CannonRig.doors
 
 local CannonGame = {}
 
@@ -80,11 +84,6 @@ local function now(): number
 	return Workspace:GetServerTimeNow()
 end
 
--- a place of the rules, in the machine's space
-local function place(at: Vector3): Vector3
-	return Vector3.new(0, K.Deck, K.Mouth) + at * SCALE
-end
-
 -- the toys on the shelves ---------------------------------------------------------------------------
 
 local function clearToys()
@@ -97,8 +96,7 @@ end
 
 -- `rules` are the round's, once its dice have rolled
 local function standing(toy: Cannon.Toy, seconds: number, rules: any?): CFrame
-	local at = place(Cannon.toyAt(rules or Economy, toy, seconds))
-	return range.origin * CFrame.new(at.X, Booth.shelf(RULES.rows[toy.row]), at.Z)
+	return CannonRig.standing(range.origin, toy, seconds, rules)
 end
 
 local function makeToy(toy: Cannon.Toy, at: CFrame): any
@@ -155,71 +153,6 @@ function CannonGame.showToys(on: boolean)
 	end
 end
 
--- the machine's moving parts --------------------------------------------------------------------------
-
-local function rig(machine: Model, origin: CFrame): any
-	local out: any = { rest = {} }
-	for _, name in { "Barrel", "Ring", "Bumper", "Doors" } do
-		out[name] = {}
-		for _, part in PlayStage.partsOf(machine, name) do
-			out.rest[part] = part.CFrame
-			table.insert(out[name], { part = part, offset = origin:ToObjectSpace(part.CFrame), side = if part.Name == "DoorL" then -1 else 1 })
-		end
-	end
-	return out
-end
-
--- the way the barrel points on screen: the machine is squeezed, so it is not the rules' own angle
-local function facing(yaw: number): number
-	return math.atan2(math.sin(yaw) * K.Scale[1], math.cos(yaw) * K.Scale[3])
-end
-
--- Everything that moves in a frame is collected here and moved in one go: a full machine of rich toys is
--- thousands of parts.
-local function push(g: any, part: BasePart, cframe: CFrame)
-	g.count += 1
-	g.parts[g.count], g.frames[g.count] = part, cframe
-end
-
-local function moveAll(g: any)
-	for i = #g.parts, g.count + 1, -1 do
-		g.parts[i], g.frames[i] = nil, nil
-	end
-	if g.count > 0 then
-		Workspace:BulkMoveTo(g.parts, g.frames, Enum.BulkMoveMode.FireCFrameChanged)
-	end
-	g.count = 0
-end
-
-local function moveBarrel(g: any)
-	local at = CFrame.new(Booth.Pivot) * CFrame.Angles(0, -facing(g.yaw), 0)
-	local tremble = if g.held then g.power * 0.035 else 0
-	local kick = CFrame.new((math.random() - 0.5) * tremble, -0.12 * g.kick + (math.random() - 0.5) * tremble, 0.75 * g.kick) * CFrame.Angles(0.22 * g.kick, 0, 0)
-	local whole = g.origin * at * kick * CFrame.new(-Booth.Pivot)
-	for _, item in g.rig.Barrel do
-		push(g, item.part, whole * item.offset)
-	end
-	local up, out = math.sin(math.rad(Booth.Rise)), math.cos(math.rad(Booth.Rise))
-	g.tip = (at * kick * CFrame.new(0, up * Booth.Reach, -out * Booth.Reach)).Position
-end
-
-local function moveSweepers(g: any, seconds: number)
-	for name, at in { Ring = Cannon.ringAt(seconds), Bumper = Cannon.bumperAt(seconds) } do
-		local shift = g.origin * CFrame.new(at.X * SCALE.X, 0, 0)
-		for _, item in g.rig[name] do
-			push(g, item.part, shift * item.offset)
-		end
-	end
-end
-
--- `open` 0 to 1: the two halves of the trapdoor swing down
-local function moveDoors(g: any, open: number)
-	for _, item in g.rig.Doors do
-		local hinge = CFrame.new(item.side * K.Hatch.w / 2, K.Deck, K.Hatch.z)
-		item.part.CFrame = g.origin * hinge * CFrame.Angles(0, 0, item.side * open * math.rad(94)) * hinge:Inverse() * item.offset
-	end
-end
-
 local function slide(g: any, seconds: number)
 	g.frame += 1
 	local light = Pace.light()
@@ -240,32 +173,6 @@ local function slide(g: any, seconds: number)
 				g.parts, g.frames, g.count)
 		end
 	end
-end
-
-local function round(name: string, size: number, color: Color3): BasePart
-	local part = Instance.new("Part")
-	part.Name, part.Shape, part.Size = name, Enum.PartType.Ball, Vector3.one * size
-	part.Color, part.Material = color, Enum.Material.Neon
-	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-	part.Transparency = 1
-	part.Parent = folder
-	return part
-end
-
--- a glowing ball with a ribbon behind it
-local function makeBall(color: Color3): any
-	local part = round("Cannonball", K.Ball, C.gold)
-	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position, b.Position = Vector3.new(0, K.Ball * 0.4, 0), Vector3.new(0, -K.Ball * 0.4, 0)
-	a.Parent, b.Parent = part, part
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = a, b
-	trail.Lifetime, trail.LightEmission, trail.FaceCamera = 0.3, 0.8, true
-	trail.Color = ColorSequence.new(C.gold, color)
-	trail.Transparency = NumberSequence.new(0.2, 1)
-	trail.Enabled = false
-	trail.Parent = part
-	return { part = part, trail = trail }
 end
 
 -- the line of dots: where a ball of this power starts out, without the wind
@@ -313,9 +220,7 @@ local function viewRange(g: any)
 end
 
 local function putBack(g: any)
-	for part, cframe in g.rig.rest do
-		part.CFrame = cframe
-	end
+	CannonRig.rest(g)
 end
 
 local function deliver(g: any)
@@ -800,6 +705,7 @@ local function stepAim(g: any, dt: number)
 		end
 		g.power = power
 	end
+	Peek.barrel(g.yaw, g.held ~= nil)
 	CannonHud.power(g.power)
 	CannonHud.clock(g.deadline - now())
 	if now() >= g.deadline then
@@ -820,7 +726,7 @@ local function open(data: any, machine: Model)
 	local rarity = Economy.ToyTiers[data.tier].rarity
 	local trim, theme = Rarity.Info[rarity].trim, ClawThemes[rarity]
 	local g: any = {
-		origin = origin, machine = machine, rig = rig(machine, origin), hiddenCharacters = {}, nextHide = 0, frame = 0, parts = {}, frames = {}, count = 0,
+		origin = origin, machine = machine, rig = CannonRig.new(machine, origin), hiddenCharacters = {}, nextHide = 0, frame = 0, parts = {}, frames = {}, count = 0,
 		tier = data.tier, stage = data.stage, start = data.start, deadline = data.start + Config.Insert.Time + K.Aim, toys = data.toys, slots = shown,
 		dice = data.dice, rules = Economy, played = 0,
 		color = Color3.fromRGB(trim[1], trim[2], trim[3]), theme = theme,
@@ -830,14 +736,15 @@ local function open(data: any, machine: Model)
 		oldFov = camera.FieldOfView or 70, oldView = camera.CFrame,
 	}
 	for i = 1, DOTS do
-		g.dots[i] = round("AimDot", 0.2, C.text)
+		g.dots[i] = CannonRig.round(folder, "AimDot", 0.2, C.text)
 	end
-	g.shot = makeBall(g.color)
+	g.shot = CannonRig.ball(folder, g.color)
 	for _, slot in shown do
 		slot.model:restless(true)
 	end
 	game_ = g
 	Delivery.hold()
+	PlayStage.face(origin)
 	setFrozen(true)
 	ProximityPromptService.Enabled = false
 	Hud.setBusy(true)

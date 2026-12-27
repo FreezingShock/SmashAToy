@@ -61,6 +61,8 @@ local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local SoundLab = require(script.SoundLab)
 local Sprint = require(script.Sprint)
+local Peek = require(script.Peek)
+local Spectate = require(script.Spectate)
 local Steps = require(script.Steps)
 local Talk = require(script.Talk)
 local Teleport = require(script.Teleport)
@@ -159,6 +161,8 @@ Hud.init(send, Weapons.use)
 Map.init()
 SoundLab.init(send)
 BeltQueue.init()
+Peek.init(send)
+Spectate.init()
 if not MemorySwitches.skip("previews") then
 	Book.warm()
 	RewardsWindow.warm()
@@ -270,6 +274,9 @@ local frame = {
 	timed("dropGame", DropGame.update),
 	timed("cannonGame", CannonGame.update),
 	timed("chuteGame", ChuteGame.update),
+	timed("spectate", function(dt)
+		Spectate.update(dt, ClawGame.playing() or Panorama.active())
+	end),
 	timed("sprint", Sprint.update),
 	timed("steps", Steps.update),
 	timed("pace", Pace.update),

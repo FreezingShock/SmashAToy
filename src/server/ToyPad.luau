@@ -25,6 +25,7 @@ local Loose = require(Server.Loose)
 local Mood = require(Server.Mood)
 local Pickup = require(Server.Pickup)
 local Sessions = require(Server.Sessions)
+local Spectate = require(Server.Spectate)
 local ToyList = require(Server.ToyList)
 local ToyView = require(Server.ToyView)
 local World = require(Server.World)
@@ -409,7 +410,9 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 		area = area(session),
 	})
 	local owner = session.player.DisplayName
+	local told: { [Player]: boolean } = {}
 	for _, helper in helpers or {} do
+		told[helper.player] = true
 		Loose.add(helper.player, {
 			cframe = position, size = Vector3.new(0.9, 0.9, 0.9), color = color, material = Enum.Material.Neon,
 			voxels = math.max(1, #coreVoxels) * info.unit * helper.voxels, value = info.core * helper.value,
@@ -421,6 +424,7 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, size = info.size, rarity = view.toy.rarity,
 		name = Traits.title(view.toy.name, info.trait, info.size), twin = twin, first = info.first,
 		helpers = if helpers and #helpers > 0 then Coop.names(helpers) else nil })
+	Spectate.moment(session, "popped", position.Position, { color = color, rarity = view.toy.rarity }, told)
 	-- the parts fly to whoever smashed it; a worker's finish leaves them for the player who is not there
 	local function fetch(one: Session?)
 		if one and one.hitAt and os.clock() - one.hitAt < SMASHING then

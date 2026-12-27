@@ -13,6 +13,7 @@ local Reach = require(Server.Reach)
 local Room = require(Server.Room)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
+local Spectate = require(Server.Spectate)
 local ToyList = require(Server.ToyList)
 local ToyPad = require(Server.ToyPad)
 
@@ -112,6 +113,7 @@ end
 
 -- the reveal is over and the toy is on the pad, or dropping onto it
 handlers.seen = function(session)
+	Spectate.finish(session)
 	if session.lineHold then
 		-- long enough for it to get down the rail to the front
 		session.lineHold, session.feedAt = nil, os.clock() + SEEN_HOLD
