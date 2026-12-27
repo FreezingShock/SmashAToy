@@ -12,8 +12,8 @@ local Badges = {}
 -- plain to grand
 Badges.Rarity = {
 	Common = "tile", Uncommon = "hexagon", Rare = "gem", Epic = "shield", Legendary = "crown", Mythic = "wings", Divine = "halo",
-	-- past Divine they all wear the halo; their colors tell them apart
-	Astral = "halo", Primal = "halo", Abyssal = "halo", Eternal = "halo", Paradox = "halo", Infinite = "halo", Cosmic = "halo", Singularity = "halo",
+	-- past Divine
+	Astral = "moon", Primal = "flame", Abyssal = "shell", Eternal = "alarm", Paradox = "blades", Infinite = "infinity", Cosmic = "planet", Singularity = "vortex",
 } :: { [string]: string }
 
 -- by id in Cast.List, no two alike

@@ -2,8 +2,8 @@
 -- plain shapes instead. docs/guides/uploading.md fills these in.
 return {
 	badge = 87917003319886,
-	badges = 114441646930635,
-	badges_face = 122070237743614,
+	badges = 128949378569749,
+	badges_face = 131246514698975,
 	bar = 94885949035846,
 	burst = 77736983935136,
 	button = 87890683384538,
