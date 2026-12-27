@@ -16,6 +16,7 @@ local Book = require(script.Parent.Book)
 local DealCard = require(script.Parent.DealCard)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Tooltip = require(script.Parent.Tooltip)
 local ToyPreview = require(script.Parent.ToyPreview)
@@ -46,11 +47,9 @@ function AwayWindow.span(seconds: number): string
 end
 
 local function chip(parent: Instance, icon: string, text: string, height: number, color: Color3, order: number): Frame
-	local pill, row = Ui.pill({ Name = "Chip_" .. icon, LayoutOrder = order, Parent = parent }, height, color, C.card)
-	Icons.new(icon, math.floor(height * 0.8), row).LayoutOrder = 1
-	Ui.text({ Size = UDim2.fromOffset(0, height), AutomaticSize = Enum.AutomaticSize.X, FontFace = Theme.Fonts.value,
-		TextSize = math.floor(height * 0.62), Text = text, LayoutOrder = 2, Parent = row })
-	return pill
+	local tag = Tag.new(parent, { tag = "boost", icon = icon, text = text, color = color, upper = false }, math.floor(height * 0.56), height)
+	tag.Name, tag.LayoutOrder = "Chip_" .. icon, order
+	return tag
 end
 
 -- How long they were gone: a clock and the time. With a crew it is a bar as long as that time, gold for

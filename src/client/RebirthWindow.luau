@@ -18,6 +18,7 @@ local Panels = require(script.Parent.Panels)
 local Particles = require(script.Parent.Particles)
 local RebirthTitle = require(script.Parent.RebirthTitle)
 local Shine = require(script.Parent.Shine)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -90,6 +91,7 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 	-- both ends, so the eye stays in the middle. `tone` is its own color, or the rebirth's without one.
 	-- A `quiet` one has thin lines and a small tab: the lists matter less than what a rebirth gives.
 	local bands: { GuiObject } = {}
+	local TABS: { [string]: string } = { Pays = "star", Run = "timer", Over = "scrap", Stays = "check" }
 	local function band(name: string, y: number, high: number, title: string, tone: Color3?, quiet: boolean?): (Frame, TextLabel)
 		local box = Ui.clear({ Name = name, Position = UDim2.fromOffset(edge, y), Size = UDim2.fromOffset(inner, high), ZIndex = 2, Parent = window })
 		local function fading(props: { [string]: any }): Frame
@@ -104,18 +106,17 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 		local body = fading({ Name = "Back", Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = box })
 		local top = fading({ Name = "Top", Size = UDim2.new(1, 0, 0, line), ZIndex = 2, Parent = box })
 		local foot = fading({ Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, line), ZIndex = 2, Parent = box })
-		local plate = Ui.box({ Name = "Tab", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0),
-			Size = UDim2.fromOffset(if quiet then size(128, 180) else size(190, 300), if quiet then size(15, 20) else size(16, 26)), ZIndex = 4, Parent = box }, 4)
-		Ui.border(plate, size(2, 3), C.ink)
-		local label = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.heading, TextSize = if quiet then size(12, 13) else size(12, 17),
-			Text = title, TextWrapped = false, ZIndex = 5, Parent = plate })
-		Theme.outline(label, nil, 0.14)
+		-- its tab is a label with its own picture, like the ones over players' heads
+		local tab, setTab = Tag.new(box, nil, if quiet then size(12, 14) else size(13, 18), if quiet then size(20, 26) else size(22, 32))
+		tab.Name, tab.AnchorPoint, tab.Position, tab.ZIndex = "Tab", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0), 4
+		local label = tab:FindFirstChild("Word", true) :: TextLabel
+		label.Text = title
 		painted(function(colors)
 			local hue = tone or colors.main
 			body.BackgroundColor3 = C.well:Lerp(hue, if quiet then 0.05 else 0.11)
 			top.BackgroundColor3, foot.BackgroundColor3 = hue, hue
 			top.BackgroundTransparency, foot.BackgroundTransparency = if quiet then 0.45 else 0, if quiet then 0.45 else 0
-			plate.BackgroundColor3 = hue:Lerp(C.ink, if quiet then 0.55 else 0.3)
+			setTab({ tag = "plain", text = label.Text, icon = TABS[name], color = hue:Lerp(C.ink, if quiet then 0.25 else 0.15), sparkle = not quiet })
 		end)
 		table.insert(bands, box)
 		return box, label

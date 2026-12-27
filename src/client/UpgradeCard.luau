@@ -463,8 +463,9 @@ local function button(body: Instance, name: string, face: string, press: Press, 
 	made.label.Position, made.label.Size = UDim2.fromOffset(8, 0), UDim2.new(1, -cost - 20, 1, -5)
 	made.label.TextScaled = true
 	Ui.make("UITextSizeConstraint", { MaxTextSize = size.action, Parent = made.label })
-	local plate = Ui.box({ Name = "Cost", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 7), Size = UDim2.new(0, cost, 1, -19),
-		BackgroundColor3 = C.well, ZIndex = 2, Parent = made.body }, 6)
+	local plate, rim = Tag.price({ Name = "Cost", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 7), Size = UDim2.new(0, cost, 1, -19),
+		ZIndex = 2, Parent = made.body })
+	rim(if press.ready then nil else Theme.Faces.grey[1])
 	-- a price in the millions is written smaller, so it stays on its plate
 	local price = Ui.short(press.price)
 	local letters = math.min(math.floor(size.button * 0.44), math.floor((cost - 36) / (#price * 0.46)))
@@ -547,10 +548,10 @@ local function draw()
 	band.label.Size = UDim2.fromOffset(size.w - side * 2 - 36, high - 9)
 	band.label.TextXAlignment = Enum.TextXAlignment.Center
 	band.label.Text = said.title
-	local count = Ui.box({ Name = "Count", Position = UDim2.fromOffset(size.w - side - 12, 9), Size = UDim2.fromOffset(side, high - 16),
-		BackgroundColor3 = C.well, ZIndex = 4, Parent = body }, 6)
-	text(count, "Steps", `{said.at}/{said.steps}`, UDim2.fromOffset(5, 0), UDim2.new(1, -10, 1, 0), math.floor(size.title * 0.8), C.cream, Theme.Fonts.value,
-		0.1).ZIndex = 5
+	local count = Tag.new(body, { tag = "plain", text = `{said.at}/{said.steps}`, icon = "up", color = said.rim:Lerp(C.ink, 0.35) },
+		math.floor(size.title * 0.66), high - 12)
+	count:FindFirstChild("Word", true).Name = "Steps"
+	count.Name, count.AnchorPoint, count.Position, count.ZIndex = "Count", Vector2.new(1, 0), UDim2.fromOffset(size.w - 10, 7), 4
 	local art = CardKit.art(body, -size.hang, -12, size.art, size.art)
 	art.root.Rotation = -6
 	art.well.Size = UDim2.fromScale(1, 1)

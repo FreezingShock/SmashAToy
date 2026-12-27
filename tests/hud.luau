@@ -471,7 +471,7 @@ do
 		end
 		if layout.kind ~= "phone" then
 			local function shows(level: number): boolean
-				local want = "Damage " .. Ui.number(Rules.toolDamage(Economy, Tools.get("hammer"), level))
+				local want = "DAMAGE " .. Ui.number(Rules.toolDamage(Economy, Tools.get("hammer"), level))
 				for _, child in find("ToolName"):GetDescendants() do
 					if child:IsA("TextLabel") and child.Text == want then
 						return true

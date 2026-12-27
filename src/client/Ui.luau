@@ -363,8 +363,13 @@ function Ui.badge(parent: Instance, dot: number, position: UDim2?): (string?) ->
 		Ui.border(badge, 3)
 	end
 	local count = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value,
-		TextSize = math.floor(dot * 0.65), ZIndex = 5, Parent = badge })
+		TextSize = math.floor(dot * 0.72), ZIndex = 5, Parent = badge })
+	local outlined = false
 	return function(value: string?)
+		if value and not outlined then -- every outline costs a draw, so only a count that shows has one
+			outlined = true
+			Theme.outline(count, Color3.new(0, 0, 0), 0.16)
+		end
 		badge.Visible = value ~= nil
 		count.Text = value or ""
 		if value then

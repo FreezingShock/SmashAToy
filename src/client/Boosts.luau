@@ -7,6 +7,7 @@ local Store = require(game:GetService("ReplicatedStorage").Shared.Store)
 local Anim = require(script.Parent.Anim)
 local CounterPlate = require(script.Parent.CounterPlate)
 local Icons = require(script.Parent.Icons)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Tips = require(script.Parent.Tips)
 local Tooltip = require(script.Parent.Tooltip)
@@ -105,10 +106,8 @@ function Boosts.new(parent: Instance, spot: Spot, compact: boolean, use: ((strin
 			end
 		end)
 		-- a green key that says what pressing does, and how many are left
-		local key = Ui.box({ Name = "Key", Position = UDim2.fromOffset(under.left, under.top), Size = UDim2.fromOffset(under.room, under.height),
-			BackgroundColor3 = Theme.Faces.lime[1], ZIndex = 4, Parent = plate.body }, 4)
-		local words = Ui.text({ Name = "Left", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 15,
-			TextColor3 = C.ink, TextWrapped = false, ZIndex = 5, Text = "USE", Parent = key })
+		local _, words = Tag.chip({ Name = "Key", Position = UDim2.fromOffset(under.left, under.top), Size = UDim2.fromOffset(under.room, under.height),
+			ZIndex = 4, Parent = plate.body }, Theme.Faces.lime[1], { name = "Left", text = "USE", textSize = if compact then 11 else 15, textColor = C.ink, bare = true })
 		charges[id] = { button = button, body = body, words = words, left = 0 }
 		Tooltip.attach(button, function()
 			return Tips.charge(id, charges[id].left)

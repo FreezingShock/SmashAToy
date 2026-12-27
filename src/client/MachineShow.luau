@@ -6,6 +6,7 @@ local BookStage = require(script.Parent.BookStage)
 local CardKit = require(script.Parent.CardKit)
 local Tooltip = require(script.Parent.Tooltip)
 local TooltipCard = require(script.Parent.TooltipCard)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -67,14 +68,10 @@ function MachineShow.draw(parent: Frame, width: number, compact: boolean, spec: 
 	-- its stages: the ones reached are lit, the one it is on is white round the edge
 	for i = 1, spec.stages do
 		local lit = i <= spec.stage
-		local chip = Ui.box({ Name = "Stage_" .. i, Position = UDim2.fromOffset(width - L.pad - chips + (i - 1) * (L.chip.X + L.gap), L.pad), Size = UDim2.fromOffset(L.chip.X, L.chip.Y),
-			BackgroundColor3 = if lit then color else C.well, ZIndex = 4, Parent = plate })
-		Ui.border(chip, 2, if i == spec.stage then C.text elseif lit then color else color:Lerp(C.ink, 0.4))
-		local said = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.heading, TextSize = L.chipSize, TextWrapped = false, Text = string.rep("I", i),
-			TextColor3 = if lit then C.text else color:Lerp(C.ink, 0.2), ZIndex = 5, Parent = chip })
-		if lit then
-			Theme.outline(said, nil, 0.1)
-		end
+		local _, _, set = Tag.chip({ Name = "Stage_" .. i, Position = UDim2.fromOffset(width - L.pad - chips + (i - 1) * (L.chip.X + L.gap), L.pad),
+			Size = UDim2.fromOffset(L.chip.X, L.chip.Y), ZIndex = 4, Parent = plate }, C.well,
+			{ text = string.rep("I", i), thin = true, font = Theme.Fonts.heading, textSize = L.chipSize, textColor = if lit then C.text else color:Lerp(C.text, 0.15) })
+		set(if lit then color else C.well, if i == spec.stage then C.text elseif lit then nil else color:Lerp(C.ink, 0.4))
 	end
 	local steps = Ui.clear({ Name = "Stages", Position = UDim2.fromOffset(width - L.pad - chips, L.pad), Size = UDim2.fromOffset(chips, L.chip.Y), ZIndex = 6, Parent = plate })
 	Tooltip.attach(steps, spec.tips[#spec.stats + 1], { tap = true })
