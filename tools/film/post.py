@@ -291,7 +291,9 @@ def tiktok_checks(text):
             "no issues found": "Music copyright check\nNo issues found" in page and (
                 "Content check lite\nNo issues found" in page
                 # It can hang for over ten minutes. TikTok reviews every post again afterwards, so waiting longer gains nothing.
-                or ("Content check lite\nChecking in progress" in page and time.time() - state["filled"] > 90))}
+                or ("Content check lite\nChecking in progress" in page and time.time() - state["filled"] > 90)
+                # This check is optional and has a number of tries a day; the music check does not.
+                or "reached your check limit for today" in page)}
 
 
 def instagram(folder, text):
