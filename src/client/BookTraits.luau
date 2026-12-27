@@ -208,7 +208,7 @@ function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, siz
 				stats = {
 					{ label = "Chance", value = Pool.oneIn(1 / info.oneIn), icon = "luck", hue = "lime" },
 					{ label = "Sells for", value = `x{info.value}`, icon = "coin", hue = "yellow" },
-					{ label = "This toy pays", value = Ui.number(math.floor(Economy.toy(tier).value * Economy.Worth * info.value)), icon = "coin_bag", hue = "orange" },
+					{ label = "This toy pays", value = Ui.coinText(math.floor(Economy.toy(tier).value * Economy.Worth * info.value)), icon = "coin_bag", hue = "orange" },
 					{ label = "Tougher", value = if change == 0 then "Same" else `{if change > 0 then "+" else ""}{change}%`, icon = "heart", hue = "red" },
 					if sized then { label = "Size", value = `x{info.scale}`, icon = "expand", hue = "cyan" }
 						else { label = "Toughness", value = Ui.number(Breaking.power(toy, tier, info.id)), icon = "power", hue = "cyan" },

@@ -181,7 +181,7 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 	local function drawMine(contents: { any }, swapped: { string })
 		local list = {}
 		if Store.firstDoubles(item, view.store.purchases) then
-			table.insert(list, `Your first is {Rich.paint("doubled", C.gold)}. The next holds {Ui.number(contents[1].coins / 2)}`)
+			table.insert(list, `Your first is {Rich.paint("doubled", C.gold)}. The next holds {Ui.coinText(contents[1].coins / 2)}`)
 		end
 		if item.kind == "pass" then
 			table.insert(list, if item.soon then "Still being built" else `Works {Rich.paint("right away", C.green)}`)

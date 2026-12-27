@@ -55,7 +55,7 @@ local SMALL: Sizes = { w = 804, h = 350, head = 48, title = 24, headline = 50, w
 
 -- a coin number is written short once it would crowd its card
 local function coined(n: number): string
-	return if n < 100000 then Ui.number(n) else Ui.short(n)
+	return Ui.coinText(n)
 end
 
 -- a fat arrow cut from blocks, pointing right: a light edge and an ink one round rows of the new color,

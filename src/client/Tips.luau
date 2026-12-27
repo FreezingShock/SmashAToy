@@ -74,7 +74,11 @@ local function clock(value: number): string
 end
 
 local function coins(value: number): string
-	return `\{coin} {Ui.number(math.floor(value + 1e-6))}`
+	return `\{coin} {Ui.coinText(value)}`
+end
+
+local function price(value: number): string
+	return `\{coin} {Ui.priceText(value)}`
 end
 
 -- "CLICK TO OPEN", in the words of what the player holds
@@ -194,7 +198,7 @@ function Tips.coins(): Tip?
 	local unlock = Goals.unlock(state)
 	if unlock then
 		table.insert(rows, { icon = unlock.icon, name = "Save for", value = unlock.name, color = C.text })
-		table.insert(rows, { icon = "unlock", name = "It costs", value = coins(unlock.cost), color = if unlock.ready then C.green else nil })
+		table.insert(rows, { icon = "unlock", name = "It costs", value = price(unlock.cost), color = if unlock.ready then C.green else nil })
 		tip.bar = { share = unlock.progress, face = if unlock.ready then "lime" else "yellow" }
 	end
 	return tip
@@ -293,7 +297,7 @@ function Tips.cannonStep(tier: number, stage: number, total: number?, here: bool
 	local info, rarity = Economy.ToyTiers[tier], Rarity.Order[tier]
 	local rows: { Row } = { { icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Pool.pay(Economy, tier, stage)) } }
 	if total then
-		table.insert(rows, { icon = "up", name = "To get here", value = coins(total), color = if state.coins >= total then C.green else C.red })
+		table.insert(rows, { icon = "up", name = "To get here", value = price(total), color = if state.coins >= total then C.green else C.red })
 	end
 	local claw = Rarity.Order[math.max(tier, Economy.Cannon.needs)]
 	return { title = `{rarity} {string.rep("I", stage)}`, kicker = if here then "You are here" elseif total then "Toy Cannon upgrade" elseif needs then "Locked" else "Yours", icon = "fuse", rarity = rarity,
@@ -312,7 +316,7 @@ function Tips.dropStep(tier: number, stage: number, total: number?, here: boolea
 		{ icon = "star", name = "Gold pegs", value = tostring(Economy.Drop.litPegs[stage]) },
 	}
 	if total then
-		table.insert(rows, { icon = "up", name = "To get here", value = coins(total), color = if state.coins >= total then C.green else C.red })
+		table.insert(rows, { icon = "up", name = "To get here", value = price(total), color = if state.coins >= total then C.green else C.red })
 	end
 	return { title = `{rarity} {string.rep("I", stage)}`, kicker = if here then "You are here" elseif total then "Toy Drop upgrade" elseif needs then "Locked" else "Yours", icon = "capsule", rarity = rarity,
 		text = if needs then `Upgrade your claw machine to {rarity} first.` elseif stage == 1 then `Drops {rarity} toys.` else `Its toys pay more, with more gold pegs.`, rows = rows,
@@ -381,7 +385,7 @@ function Tips.weapon(id: string, key: string?, held: boolean): Tip?
 	end
 	local cost = Rules.weaponCost(state, Economy, level)
 	if cost then
-		table.insert(rows, { icon = "up", name = "Next level", value = coins(cost), color = if state.coins >= cost then C.green else nil })
+		table.insert(rows, { icon = "up", name = "Next level", value = price(cost), color = if state.coins >= cost then C.green else nil })
 	end
 	local look = Tiers.get(tier)
 	return { title = tool.name, kicker = if held then `{look.name}, in hand` else `{look.name} weapon`, icon = id, color = rgb(look.glow), glow = tier + 1,
@@ -523,8 +527,8 @@ function Tips.unlock(): Tip?
 	return { title = unlock.name, kicker = if unlock.ready then "You can buy it now" else "Saving for", icon = unlock.icon, face = if unlock.ready then "lime" else "yellow",
 		glow = if unlock.ready then 4 else 2, bar = { share = unlock.progress, face = if unlock.ready then "lime" else "yellow" },
 		rows = {
-			{ icon = "unlock", name = "It costs", value = coins(unlock.cost) },
-			{ icon = "coin_bag", name = "Still to earn", value = if short > 0 then coins(short) else "nothing", color = if short > 0 then nil else C.green },
+			{ icon = "unlock", name = "It costs", value = price(unlock.cost) },
+			{ icon = "coin_bag", name = "Still to earn", value = if short > 0 then price(short) else "nothing", color = if short > 0 then nil else C.green },
 		},
 		lines = { if unlock.focus then "{up} In UPGRADES" else "{claw} At the sign beside your claw machine" } }
 end
@@ -537,10 +541,10 @@ function Tips.clawStep(tier: number, stage: number, total: number?, here: boolea
 	local info, rarity = Economy.ToyTiers[tier], Rarity.Order[tier]
 	local rows: { Row } = {
 		{ icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Pool.pay(Economy, tier, stage)) },
-		{ icon = "claw", name = "A play costs", value = coins(Pool.price(Economy, tier, stage)) },
+		{ icon = "claw", name = "A play costs", value = price(Pool.price(Economy, tier, stage)) },
 	}
 	if total then
-		table.insert(rows, { icon = "up", name = "To get here", value = coins(total), color = if state.coins >= total then C.green else C.red })
+		table.insert(rows, { icon = "up", name = "To get here", value = price(total), color = if state.coins >= total then C.green else C.red })
 	end
 	return { title = `{rarity} {string.rep("I", stage)}`, kicker = if here then "You are here" elseif total then "Claw upgrade" else "Yours", icon = "machine", rarity = rarity,
 		text = if stage > 1 then `Rarer toys drop more often than at {rarity} I.` else `A {rarity} machine: rarer toys drop more often.`, rows = rows,

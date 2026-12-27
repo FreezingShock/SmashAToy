@@ -111,7 +111,7 @@ function ClawPick.panel(parent: Instance, compact: boolean, first: boolean?): (I
 		local below = Ui.clear({ Name = "Below", Position = UDim2.fromOffset(inset, inset + band), Size = UDim2.new(1, -inset * 2, 1, -inset * 2 - band), Parent = over })
 		local split = if first then 1 else 0.54
 		StatRow.flow(below, { Name = "Worth", Position = UDim2.fromOffset(if compact then 6 else 12, 0), Size = UDim2.new(split, if compact then -8 else -16, 1, 0) },
-			if compact then 34 else 58, Theme.Fonts.button, if first then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left, 0.12)(`\{coin} {Ui.number(info.worth)}`, C.gold)
+			if compact then 34 else 58, Theme.Fonts.button, if first then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left, 0.12)(`\{coin} {Ui.coinText(info.worth)}`, C.gold)
 		if first then
 			return
 		end

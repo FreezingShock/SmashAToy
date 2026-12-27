@@ -2,6 +2,7 @@
 -- Pure: the road through the game, one increment for each claw rarity and rebirth at the end.
 -- The bar over the guide card (client/RoadBar) and the PROGRESS window draw it from the "state" message.
 
+local Numbers = require(script.Parent.Numbers)
 local Bags = require(script.Parent.Bags)
 local Economy = require(script.Parent.Economy)
 local Prestige = require(script.Parent.Prestige)
@@ -32,18 +33,6 @@ export type Road = {
 	ready: boolean, -- it can be done now
 }
 
-local function short(n: number): string
-	-- rounded down to one decimal, so it never reads as more than it is
-	for _, unit in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
-		local size, letter = unit[1] :: number, unit[2] :: string
-		if n >= size then
-			return (string.gsub(string.format("%.1f", math.floor(n / size * 10) / 10), "%.0$", "")) .. letter
-		end
-	end
-	return tostring(math.floor(n))
-end
-Road.short = short
-
 function Road.of(s: any): Road
 	local step = Rules.nextClawStep(s, Economy)
 	local share = if step then math.clamp(s.coins / math.max(1, step.cost), 0, 1) else 0
@@ -71,7 +60,7 @@ function Road.of(s: any): Road
 		can, coins = s.coins >= step.cost, step.cost
 		nextWords = `{if can then "UPGRADE" else "NEXT"}: {rarity} {ROMAN[step.stage]} MACHINE`
 	else
-		nextWords = `EARN {short(earned)} / {short(want)}`
+		nextWords = `EARN {Numbers.short(earned)} / {Numbers.short(want)}`
 	end
 	return { steps = steps, stage = s.clawStage, rebirth = rebirth, next = nextWords, coins = coins, ready = can }
 end

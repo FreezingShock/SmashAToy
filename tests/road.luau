@@ -5,6 +5,7 @@ local Mock = require("./mock")
 local check, load = Arcade.check, Arcade.load
 
 local Road, Economy, Prestige = load("Road"), load("Economy"), load("Prestige")
+local Numbers = load("Numbers")
 
 local function state(over: { [string]: any }?): any
 	local s: any = { coins = 0, tier = 1, clawStage = 1, rebirths = 0, run = 0, tools = {}, upgrades = {} }
@@ -32,14 +33,14 @@ check(road.steps[4].ghost == 0, "nothing shows ahead without coins")
 
 local goal = Prestige.goal(0)
 road = Road.of(state({ tier = 7, clawStage = 3, run = goal / 4 }))
-check(road.coins == nil and road.next == `EARN {Road.short(goal / 4)} / {Road.short(goal)}`, "at the top it asks for the rebirth: " .. road.next)
+check(road.coins == nil and road.next == `EARN {Numbers.short(goal / 4)} / {Numbers.short(goal)}`, "at the top it asks for the rebirth: " .. road.next)
 check(math.abs(road.rebirth.fill - 0.25) < 1e-6 and not road.rebirth.ready, "the last increment fills with the run")
 road = Road.of(state({ tier = 7, clawStage = 3, run = goal * 2 }))
 check(road.rebirth.ready and road.ready and road.next == "REBIRTH IS READY!" and road.rebirth.fill == 1, "ready to rebirth")
 check(not Road.of(state({ tier = 6, run = goal })).rebirth.ready, "it takes the Divine machine too")
 check(Road.of(state({ rebirths = 1 })).rebirth.number == 2, "the second time round says so")
 
-check(Road.short(2600) == "2.6K" and Road.short(20e6) == "20M" and Road.short(8240000) == "8.2M" and Road.short(950) == "950", "short numbers")
+check(Numbers.short(2600) == "2.6K" and Numbers.short(20e6) == "20M" and Numbers.short(8240000) == "8.2M" and Numbers.short(950) == "950", "short numbers")
 
 -- on screen: from the first claw win, and it opens PROGRESS
 local game = Arcade.start()

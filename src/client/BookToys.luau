@@ -86,7 +86,7 @@ function BookToys.new(parent: Instance, compact: boolean, position: UDim2, size:
 	local function stats(id: string): { BookParts.Benefit }
 		local toy, tier = toys[id], tierOf[id]
 		return {
-			{ label = "Parts pay", value = Ui.number(math.floor(Economy.toy(tier).value * Economy.Worth)), icon = "coin_bag", hue = "yellow" },
+			{ label = "Parts pay", value = Ui.coinText(math.floor(Economy.toy(tier).value * Economy.Worth)), icon = "coin_bag", hue = "yellow" },
 			{ label = "Sell bonus", value = "+" .. percent(Economy.ToyBonus[toy.rarity]), icon = "up", hue = "lime" },
 			{ label = "Toughness", value = Ui.number(Breaking.power(toy, tier)), icon = "heart", hue = "red" },
 			{ label = "Ticket drop", value = `{math.round(Economy.Tickets.chance[math.min(tier, #Economy.Tickets.chance)] * 100)}%`, icon = "ticket", hue = "pink" },

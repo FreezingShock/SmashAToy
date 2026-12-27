@@ -3,7 +3,7 @@ local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Theme = require(script.Parent.Theme)
 local Icons = require(script.Parent.Icons)
-local Road = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Road"))
+local Numbers = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Numbers"))
 local C = Theme.Colors
 
 local Ui = {}
@@ -104,29 +104,24 @@ function Ui.text(props: { [string]: any }): TextLabel
 	return label
 end
 
+-- every figure with commas (past a quadrillion it is cut short)
 function Ui.number(n: number): string
-	local text = tostring(math.floor(n + 0.5))
-	while true do
-		local replaced, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
-		text = replaced
-		if count == 0 then
-			return text
-		end
-	end
+	return Numbers.commas(n)
 end
 
--- a price for a button's small plate: millions and hundreds of thousands are cut short, rounded up so
--- the plate never says less than it costs (the big price above has every figure)
+-- coins the player has or gets: written out to 999,999, then 1.25M, 340.1qd, rounded down
+function Ui.coinText(n: number): string
+	return Numbers.amount(n)
+end
+
+-- coins they must pay or still need: the same, rounded up, so it never says less than it costs
+function Ui.priceText(n: number): string
+	return Numbers.amount(n, true)
+end
+
+-- a price for a button's small plate: cut short from 100,000, rounded up
 function Ui.short(price: number): string
-	for _, step in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
-		local size = step[1] :: number
-		if price >= size and price >= 1e5 then
-			local tenths = math.ceil(price / size * 10)
-			local text = if tenths >= 1000 or tenths % 10 == 0 then tostring(math.ceil(tenths / 10)) else `{tenths // 10}.{tenths % 10}`
-			return text .. (step[2] :: string)
-		end
-	end
-	return Ui.number(price)
+	return if price >= 1e5 then Numbers.plate(price, true) else Numbers.commas(price)
 end
 
 -- a card's drawn rim, tinted; a plain border until the picture is uploaded. Returns a setter for its color.
@@ -556,13 +551,13 @@ end
 
 -- the whole count up to 99,999, then 340.1K, 85.3M, 988.6B
 function Ui.shortCoins(n: number): string
-	return if n < 100000 then Ui.number(n) else Road.short(n)
+	return if n < 100000 then Ui.number(n) else Numbers.short(n)
 end
 
 -- rolls the number to its new value, and wobbles the coin when it grew
 function Ui.setCoins(label: TextLabel, coins: number)
 	-- in a window's header there is little room: 85.3M, and the whole count is in its hover card
-	local format = if label:GetAttribute("Short") then Ui.shortCoins else Ui.number
+	local format = if label:GetAttribute("Short") then Ui.shortCoins else Ui.coinText
 	if Anim.count(label, coins, format) then
 		local icon = label.Parent and (label.Parent:FindFirstChildOfClass("ImageLabel") or label.Parent:FindFirstChildOfClass("ViewportFrame"))
 		if icon then

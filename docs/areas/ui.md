@@ -9,6 +9,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 ## Rules
 
 - One design system: fonts, colors and one helper each for buttons, pop-ups and numbers. Nothing smooth and round; corners go in steps.
+- Numbers: `Ui.coinText` (held, paid; rounds down), `Ui.priceText` (costs; rounds up). Never format by hand.
 - Every screen works with mouse, touch and gamepad, at desktop and phone size.
 - A window wears its dock button's color: SHOP pink, UPGRADES gold, ODDS cyan, BOOK and SETTINGS violet, ITEMS orange, REWARDS mint.
 - A window opened over the title shuts back to it (`Hud.open`, `Hud.closePanel`); only PLAY leaves the title (Nate).
@@ -22,13 +23,12 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 ## Lessons
 
 - Title bars are `Ui.titleBar`, under the frame art; inset ones float (Nate).
-- Square pieces hide stepped corners: `BookParts.panel` redraws over insides, `BookParts.corners` outsiders.
+- Square pieces hide stepped corners: redraw with `BookParts.panel` or `.corners`.
 - Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
 - Cameras: `Sight.giveBack`, `Lens` (raycasts miss stage looks).
 - Fade only what is on screen: all of SHOP froze the closing frame.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; on a page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
-- Title tests read only the first button of a name, so each needs its own (`Title_gear`).
-- Tests press title buttons by name (`Title_shop`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
+- Tests press title buttons by name (`Title_shop`), so each needs its own; a badge's number joins the words.
 - Never key UI state by Instance in a weak table: Roblox drops unheld frames (the mock cannot show it).
 - Never `AutomaticSize` a frame whose scale-sized child reaches past it (drawn rims): it grows for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`).
 - A label over a drawn frame needs room: rims reach 3 px past a card, 12 past a cabinet (8 on phones).
@@ -56,6 +56,7 @@ From git history: PR titles are read. [Versions](../reference/changelog.md).
 | `src/client/Theme.luau` | Colors and text effects: the only place for them |
 | `src/client/Ui.luau` | Labels, buttons, windows, bars, plates |
 | `src/client/Amount.luau` | A number with its icon: coins, bag space, damage |
+| `src/shared/Numbers.luau` | How big numbers are written |
 | `src/client/Tooltip.luau` | The one tooltip: hover, hold, tap, selection, and where the card goes |
 | `src/client/TooltipCard.luau` | How a tooltip looks and moves |
 | `src/client/StatRow.luau` | The one value row (icon, name, number in a pixel frame): hover cards, UPGRADES, ITEMS |
