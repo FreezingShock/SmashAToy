@@ -10,7 +10,8 @@ description: Get a finished branch into `integration`. Use as soon as your part 
 4. Push, and fill in the pull request. Players read its title in the changelog ([rules](../../../docs/reference/changelog.md)).
 5. Who merges? [threads](../../../docs/guides/threads.md#merging) lists what goes to the integrator. Everything else you merge yourself: mark it ready, check that no [publish freeze](../../../docs/guides/threads.md#the-freeze-before-a-publish) is on, then turn on auto-merge, so it lands when `checks` is green. Frozen? Leave it ready and try again after the publish.
 6. End the turn; the merge or a failure wakes you. No `sleep` loops. Red checks or a new conflict: fix them the same turn. Never skip a test to get green.
-7. Merged? Say so, and say it has not been seen in Studio yet.
+7. Merged? Say so, and say it has not been seen in Studio yet. End with what Nate should play once it is live: three to five lines, where to go, what to do, what to judge, the least certain first.
+8. Nate's notes from playing are one batch for that area: list each one, do them all in one branch and one build, and answer note by note.
 
 To the integrator, send: branch and commit, what changed in two lines, what must land first, which side to keep in each likely conflict, what is untested, what needs Nate.
 
