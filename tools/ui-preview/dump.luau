@@ -212,6 +212,11 @@ if process.env.SIZE then
 	if process.env.WINDOWS then
 		windows = string.split(process.env.WINDOWS, ",")
 	end
+	if process.env.AWAY then -- a crew's haul that big, waiting on WELCOME BACK
+		local total = tonumber(process.env.AWAY)
+		local shares = load("WorkerPay").away(data, 31500, 300, 1.3)
+		screen("AwayWindow").set({ seconds = 31500, coins = total, workers = shares, since = "0.6.0" })
+	end
 	for _, name in windows do
 		local ok, problem = pcall(function()
 			Hud.setState(if name == "cannon" or name == "cannonpath" or name == "rebirth" then late else state)
@@ -433,6 +438,7 @@ end)
 shoot("away", function(root, compact)
 	local AwayWindow = screen("AwayWindow")
 	local shares, total = load("WorkerPay").away(data, 31500, 300, 1.3)
+	total = tonumber(process.env.AWAY) or total -- AWAY=123456789012: the widest a haul gets, to see the card hold it
 	AwayWindow.set({ seconds = 31500, coins = total, workers = shares, since = "0.6.0" })
 	local panel = AwayWindow.panel(root, compact, actions)
 	panel.draw(state)

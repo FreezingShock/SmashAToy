@@ -100,7 +100,7 @@ function BookCharms.new(parent: Instance, compact: boolean, position: UDim2, siz
 			Text = if full then "ROW COMPLETE: POWERS DOUBLED" else `FIND {#row.charms - found} MORE TO DOUBLE THESE POWERS` })
 		Ui.make("UITextSizeConstraint", { MaxTextSize = M.text, MinTextSize = 8, Parent = words })
 		Theme.outline(words, nil, 0.1)
-		local coins = Ui.number(Economy.Charms.coins[row.rarity])
+		local coins = Ui.coinText(Economy.Charms.coins[row.rarity])
 		if ready then
 			local button = Ui.button({ parent = bonus, face = "lime", text = "CLAIM " .. coins, icon = "coin", glow = true, size = UDim2.fromOffset(right - 12, M.bonus - (if compact then 16 else 20)),
 				anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -(if compact then 6 else 12), 0.5, -2), textSize = if compact then 13 else 20 }, function()
@@ -168,10 +168,10 @@ function BookCharms.new(parent: Instance, compact: boolean, position: UDim2, siz
 				stats = {
 					{ label = power.label, value = Charms.says(charm.perk, if full then Charms.gives(have, charm) else charm.amount), icon = power.icon, hue = power.hue },
 					{ label = "With a full row", value = Charms.says(charm.perk, charm.amount * Charms.Full), icon = "double", hue = "lime" },
-					{ label = "Finding it pays", value = Ui.number(Economy.Charms.find[charm.rarity]), icon = "coin", hue = "yellow" },
+					{ label = "Finding it pays", value = Ui.coinText(Economy.Charms.find[charm.rarity]), icon = "coin", hue = "yellow" },
 					{ label = "Core it hides in", value = charm.rarity, icon = "core", hue = "violet" },
 					{ label = "Core odds", value = `1 in {ODDS}`, icon = "luck", hue = "cyan" },
-					{ label = "Full row pays", value = Ui.number(Economy.Charms.coins[charm.rarity]), icon = "coin_bag", hue = "orange" },
+					{ label = "Full row pays", value = Ui.coinText(Economy.Charms.coins[charm.rarity]), icon = "coin_bag", hue = "orange" },
 				},
 				extra = { mark = table.concat(marks, ","), height = tall, draw = function(holder, width)
 					drawRow(holder, width, state, charm)

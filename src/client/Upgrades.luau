@@ -372,7 +372,7 @@ local function keeperEntries(state: any, actions: Panels.Actions): { Entry }
 			id = keeper.id, name = keeper.name, about = keeper.about, icon = "toys", owned = owned, level = if owned then 1 else 0, max = 1,
 			price = if owned then nil else price, locked = false, perk = "", arrive = "KEEPER", look = keeper.id, style = "swirl",
 			rows = {
-				row("Each smash pays", Ui.number(pays)),
+				row("Each smash pays", Ui.coinText(pays)),
 				row("Of a won toy", percent(Economy.Keepers.share)),
 				row("Rebuilds in", `{Economy.Keepers.rebuild}s, no limit`),
 				row("After a rebirth", "You keep it"),
@@ -548,7 +548,7 @@ local function tipOf(entry: Entry, coins: number): TooltipCard.Tip
 		table.insert(rows, { icon = ROW_ICONS[info.name] or "level", name = info.name, value = info.now, gain = if info.next then "to " .. info.next else nil })
 	end
 	if entry.price then
-		table.insert(rows, { icon = "coin", name = if entry.owned then "Next level" else "Price", value = Ui.number(entry.price),
+		table.insert(rows, { icon = "coin", name = if entry.owned then "Next level" else "Price", value = Ui.priceText(entry.price),
 			color = if entry.locked then C.muted elseif coins >= entry.price then C.green else C.red })
 	end
 	local keeper = entry.keeper

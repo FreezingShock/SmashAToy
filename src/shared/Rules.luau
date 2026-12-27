@@ -16,6 +16,9 @@ local Rules = {}
 
 -- The save format. How to add a field or a version: docs/guides/saves.md.
 Rules.VERSION = 4
+-- the most coins (and any other number) a save holds: the top of Miner's Haven's suffixes (shared/Numbers).
+-- Past 2^53 a balance keeps about 16 figures, so what is tiny beside it no longer shows.
+Rules.MOST = 1e303
 
 -- MIGRATIONS[n] turns a version n save into a version n + 1 save, in place. Never edit or remove a
 -- step once it is in the game. Add one only when a field is renamed, reshaped or changes meaning.
@@ -278,7 +281,7 @@ end
 
 local function number(value: any, fallback: number): number
 	if type(value) == "number" and value == value and value >= 0 then
-		return math.min(value, 1e15)
+		return math.min(value, Rules.MOST)
 	end
 	return fallback
 end
@@ -615,19 +618,25 @@ local function settlePaid(data: Data)
 	data.paidCoins = math.min(data.paidCoins, data.coins)
 end
 
+-- a total with more on it: never past MOST, and never infinity or "not a number", which no save may hold
+local function more(total: number, coins: number): number
+	local sum = total + coins
+	return if sum == sum then math.min(sum, Rules.MOST) else total
+end
+
 -- coins from playing: a sale, a worker, a book reward
 function Rules.earn(data: Data, coins: number)
 	settlePaid(data)
-	data.coins += coins
-	data.earned += coins
-	data.run += coins
+	data.coins = more(data.coins, coins)
+	data.earned = more(data.earned, coins)
+	data.run = more(data.run, coins)
 end
 
 -- coins that come back for something let go, or that workers made while the player was away: they are not
 -- earnings, so no goal counts them
 function Rules.refund(data: Data, coins: number)
 	settlePaid(data)
-	data.coins += coins
+	data.coins = more(data.coins, coins)
 end
 
 -- Turns whatever was stored into current data. A save written by a newer version returns nil:
@@ -1151,7 +1160,7 @@ end
 function Rules.give(data: Data, content: any)
 	if content.coins then
 		settlePaid(data)
-		data.coins += content.coins
+		data.coins = math.min(data.coins + content.coins, Rules.MOST)
 		data.paidCoins += content.coins
 	elseif content.tool then
 		Rules.addTool(data, content.tool)

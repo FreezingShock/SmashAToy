@@ -2,6 +2,7 @@
 -- What to do next, and what to save for. Every word and number of the guide card
 -- (client/Quest.luau) is decided here, from the server's "state" message. Pure, so the tests cover it.
 
+local Numbers = require(script.Parent.Numbers)
 local ArcadeColors = require(script.Parent.ArcadeColors)
 local Bags = require(script.Parent.Bags)
 local Builds = require(script.Parent.Builds)
@@ -73,14 +74,9 @@ local function percent(share: number): string
 	return `{math.floor(share * 100 + 1e-6)}%`
 end
 
--- coins with commas, as on every other price
-local function coins(n: number): string
-	local text = tostring(n)
-	local count
-	repeat
-		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
-	until count == 0
-	return text
+-- as on every other price: commas, then 1.25M; `up` for what must be paid
+local function coins(n: number, up: boolean?): string
+	return Numbers.amount(n, up)
 end
 
 -- what counts as a full load: for a bag that never fills up, the best one bought with coins
@@ -162,7 +158,7 @@ local function loop(s: any): Goal
 	-- play before upgrading: a new player meets the claw first
 	if price and s.coins >= price and not unplayed(s) then
 		return { step = 4, words = "Upgrade your claw at the sign to win better toys.", short = "Upgrade your claw!",
-			target = "clawUp", progress = 1, count = `UPGRADE {coins(price)}`, action = "upgrade" }
+			target = "clawUp", progress = 1, count = `UPGRADE {coins(price, true)}`, action = "upgrade" }
 	end
 	local tier = s.tiers and s.tiers[s.tier]
 	local cost = if tier then tier.playCost else 0
@@ -173,9 +169,9 @@ local function loop(s: any): Goal
 	if s.tier > 1 and s.coins < cost then
 		-- short for the newest rarity: a Common play is cheaper, and free when even that is too dear
 		local common = s.tiers[1].playCost
-		return { step = 1, words = if common > 0 then `Short on coins? Play Common for {coins(common)}.` else "Short on coins? Play Common for free.",
+		return { step = 1, words = if common > 0 then `Short on coins? Play Common for {coins(common, true)}.` else "Short on coins? Play Common for free.",
 			short = if common > 0 then "Play Common!" else "Play Common free!", target = "claw",
-			count = if common > 0 then `PLAY {coins(common)}` else "FREE PLAY" }
+			count = if common > 0 then `PLAY {coins(common, true)}` else "FREE PLAY" }
 	end
 	if tier and tier.ticket then
 		-- say it is free, and how many of those they hold; no bar, there is nothing to save for
@@ -186,11 +182,11 @@ local function loop(s: any): Goal
 	-- not enough for the next upgrade yet: the bar says how much is left, and a win earns it
 	if price and cost > 0 and s.coins >= cost and s.coins < price and not unplayed(s) then
 		return { step = 1, words = "Win a toy to earn your next upgrade.", short = "Win a toy!", target = "claw",
-			progress = math.clamp(s.coins / price, 0, 1), count = `{coins(math.ceil(price - s.coins))} TO UPGRADE` }
+			progress = math.clamp(s.coins / price, 0, 1), count = `{coins(math.ceil(price - s.coins), true)} TO UPGRADE` }
 	end
 	return { step = 1, words = "Win a toy from your claw machine.", short = "Win a toy!", target = "claw",
 		progress = if cost > 0 then math.clamp(s.coins / cost, 0, 1) else 1,
-		count = if cost > 0 then `PLAY {coins(cost)}` else "FREE PLAY" }
+		count = if cost > 0 then `PLAY {coins(cost, true)}` else "FREE PLAY" }
 end
 
 -- `away`: outside their own room; `cart`: Rusty's cart in the hall is closer than their counter.

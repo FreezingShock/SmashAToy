@@ -6,6 +6,8 @@ Studio never opens that store: every Play there uses `Config.Save.StudioStore` o
 
 On 2026-12-22 the store name changed to `SmashAToy_Progress` and the format restarted at version 1, to drop all progress from before (Nate). Never change the store name again to get past a format change: it wipes every player.
 
+Every number in a save is held to `0 ... Rules.MOST` (1e303, the top of `shared/Numbers`), and nothing that is not a number gets in: `Rules.earn` and `Rules.refund` stop at the top. Past 2^53 (9qd) a balance keeps about 16 figures.
+
 ## Add a field
 
 1. Add it to the `Data` type and to `Rules.newData()` with its default.

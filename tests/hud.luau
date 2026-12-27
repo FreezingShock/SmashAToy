@@ -239,7 +239,7 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	bar.draw(toy)
 	local long = false
 	for _, child in find("Power"):GetChildren() do
-		long = long or child.ClassName == "TextLabel" and child.Text == "200k"
+		long = long or child.ClassName == "TextLabel" and child.Text == "200K"
 	end
 	check(long, "a big power number is not shortened")
 

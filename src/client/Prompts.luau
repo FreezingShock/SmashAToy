@@ -556,7 +556,7 @@ local function build(prompt: ProximityPrompt): View
 			if lead:GetAttribute("ShopRobux") then
 				words = string.gsub(words, Store.Robux, `<font size="{ROBUX_SIZE}">{Store.Robux}</font> `)
 			end
-			set(if price then Ui.number(price) else words, if price then "coins" else "")
+			set(if price then Ui.priceText(price) else words, if price then "coins" else "")
 			value.TextColor3 = if lead:GetAttribute("ShopRobux") then C.green elseif not price then C.neon elseif lead:GetAttribute("ShopAfford") ~= false then C.green else C.red
 			note.Text = lead:GetAttribute("ShopNote") or ""
 			amount.Visible = true
