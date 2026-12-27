@@ -1,0 +1,298 @@
+"""Posts a finished video to TikTok, Instagram and YouTube through the user's own Chrome.
+
+Runs inside the browser-use plugin's `browser_exec`, on the computer that has the video: this file uses the
+helpers found there (js, cdp, switch_tab, list ...) and has no command line. Steps and settings: skill `post-video`.
+
+    load it, then:
+    connect()                      finds the Chrome profile that is signed in as HANDLE
+    prepare("never-empty")         fills in all three and presses nothing public; prints what each page really says
+    publish("never-empty")         presses the public button on every page whose checks all passed
+"""
+import datetime, json, time
+from pathlib import Path
+
+HANDLE = "freezingnexus"
+CHANNEL = "UCz8cJq5c-yHQQhgh95O1Dwg"
+APPS = ("tiktok", "instagram", "youtube")
+CLIPS = Path.home() / "Documents/Roblox Game Development/Smash a Toy!/film/clips"
+
+state = {"context": None, "tabs": {}, "ready": {}}
+
+# The last visible element whose own text is exactly `text`.
+FIND = """((text, root) => [...document.querySelectorAll((root || 'body') + ' *')].filter(e =>
+    [...e.childNodes].some(n => n.nodeType == 3 && n.textContent.trim() == text) && e.getClientRects().length).pop())"""
+
+
+def until(test, seconds=20, what=""):
+    """Asks again until `test` gives something. Nothing here waits a fixed time for a page."""
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            found = test()
+        except Exception:
+            found = None  # the page is changing under the question
+        if found:
+            return found
+        time.sleep(0.25)
+    raise RuntimeError(f"waited {seconds} s for {what or 'the page'}")
+
+
+def has(selector):
+    return js(f"!!document.querySelector({json.dumps(selector)})")
+
+
+def press(text, root="body", seconds=20):
+    """Clicks by its words, not its place: a dialog that is still sliding in makes a click by place miss."""
+    until(lambda: js(f"(()=>{{const e={FIND}({json.dumps(text)},{json.dumps(root)});if(!e)return false;"
+                     "(e.closest('button,a,[role=button],[role=menuitem],tp-yt-paper-item')||e).click();return true})()"), seconds, f'"{text}"')
+
+
+def attach(selector, path):
+    """Only ever the input that `selector` names: Instagram's profile page also has one for the profile picture."""
+    def node():
+        root = cdp("DOM.getDocument", depth=-1, pierce=True)["root"]["nodeId"]
+        return cdp("DOM.querySelector", nodeId=root, selector=selector)["nodeId"]
+    cdp("DOM.setFileInputFiles", files=[str(path)], nodeId=until(node, 20, f"the upload box {selector}"))
+
+
+def write(selector, text):
+    """Replaces what a rich text box holds, and reads it back."""
+    box = f"document.querySelector({json.dumps(selector)})"
+    until(lambda: has(selector), 20, selector)
+    for _ in range(4):
+        js(f"{box}.focus()")
+        for kind in ("keyDown", "keyUp"):
+            cdp("Input.dispatchKeyEvent", type=kind, key="a", code="KeyA", windowsVirtualKeyCode=65, modifiers=2)
+        for kind in ("keyDown", "keyUp"):
+            cdp("Input.dispatchKeyEvent", type=kind, key="Backspace", code="Backspace", windowsVirtualKeyCode=8)
+        cdp("Input.insertText", text=text)
+        time.sleep(0.8)
+        if same(js(f"{box}.innerText"), text):
+            return
+    raise RuntimeError(f"{selector} did not take the text")
+
+
+def same(a, b):
+    return " ".join((a or "").split()) == " ".join((b or "").split())
+
+
+def page_text():
+    return js("document.body.innerText") or ""
+
+
+def open_tab(url, app=None):
+    tab = cdp("Target.createTarget", url=url, browserContextId=state["context"])["targetId"]
+    if app:
+        state["tabs"][app] = tab
+    switch_tab(tab)
+    return tab
+
+
+def connect():
+    """Every Chrome profile is a context. The right one can edit HANDLE's own Instagram profile."""
+    use_my_chrome()
+    pages = [t for t in cdp("Target.getTargets")["targetInfos"] if t["type"] == "page"]
+    contexts = sorted({t["browserContextId"] for t in pages}, key=lambda c: not any(HANDLE in t["url"] for t in pages if t["browserContextId"] == c))
+    for context in contexts:
+        state["context"] = context
+        tab = open_tab(f"https://www.instagram.com/{HANDLE}/")
+        try:
+            until(lambda: "Edit profile" in page_text(), 12)
+            return f"connected to {HANDLE}'s profile"
+        except RuntimeError:
+            continue
+        finally:
+            close_tab(tab)
+    state["context"] = None
+    raise RuntimeError(f"no open Chrome window is signed in as {HANDLE}: open that profile's window and try again")
+
+
+def post_texts(folder):
+    return json.loads((folder / "info.json").read_text(encoding="utf-8"))["captions"]
+
+
+def tiktok(folder, text):
+    open_tab("https://www.tiktok.com/tiktokstudio/upload", "tiktok")
+    attach("input[type=file][accept*='.mp4']", folder / "video.mp4")
+    until(lambda: "Uploaded" in page_text(), 120, "TikTok's upload")
+    press("Edit cover")
+    press("Upload cover")
+    attach("input[type=file][accept*='image/png']", folder / "cover.jpg")
+    time.sleep(2)
+    press("Save")
+    until(lambda: "Upload cover" not in page_text(), 30, "the cover to be saved")
+    write("[contenteditable=true]", text["tiktok"] + " ")  # the space closes the hashtag list
+    press("Show more")
+    until(lambda: "Disclose post content" in page_text(), 10)
+
+
+TIKTOK_SWITCHES = """JSON.stringify(Object.fromEntries([...document.querySelectorAll('[role=switch],input[type=checkbox]')].map(s=>{
+    let p=s,t='';for(let i=0;i<5&&t.length<6;i++){p=p.parentElement;t=p.innerText.trim()}
+    return [t.split('\\n')[0],String(s.getAttribute('aria-checked')??s.checked)=='true']})))"""
+
+
+def tiktok_checks(text):
+    page, on = page_text(), json.loads(js(TIKTOK_SWITCHES))
+    return {"account": f"\n{HANDLE}\n" in page, "caption": same(js("document.querySelector('[contenteditable=true]').innerText"), text["tiktok"]),
+            "everyone can see it": "Who can see this post\nEveryone" in page, "comments on": on.get("Comment") is True,
+            "no promotion label": on.get("Disclose post content") is False, "not limited to adults": on.get("Audience control") is False,
+            "no issues found": "Music copyright check\nNo issues found" in page and "Content check lite\nNo issues found" in page}
+
+
+def instagram(folder, text):
+    open_tab("https://www.instagram.com/", "instagram")
+    until(lambda: has('svg[aria-label="New post"]'), 30, "Instagram")
+    # The menu can miss the first press while the page is still starting.
+    for _ in range(5):
+        js("""(()=>{const s=document.querySelector('svg[aria-label="New post"]');(s.closest('a,[role=button]')||s.parentElement).click()})()""")
+        time.sleep(1)
+        js("""(()=>{const e=[...document.querySelectorAll('a,[role=button]')].find(e=>/^Post/.test(e.innerText.trim())&&e.getBoundingClientRect().x<300);if(e)e.click()})()""")
+        time.sleep(1.5)
+        if has("[role=dialog] input[type=file]"):
+            break
+    attach("input[type=file][accept*='video/mp4']", folder / "video.mp4")
+    until(lambda: has('[role=dialog] svg[aria-label="Select crop"]'), 60, "the crop step")
+    js("""document.querySelector('[role=dialog] svg[aria-label="Select crop"]').closest('button,[role=button]').click()""")
+    press("9:16", "[role=dialog]")
+    time.sleep(0.5)
+    press("Next", "[role=dialog]")
+    until(lambda: "Cover photo" in page_text(), 30, "the cover step")
+    attach("[role=dialog] input[type=file][accept='image/jpeg,image/png']", folder / "cover.jpg")
+    time.sleep(2)
+    press("Next", "[role=dialog]")
+    write("[role=dialog] [contenteditable=true]", text["instagram"])
+    press("Advanced settings", "[role=dialog]")
+    until(lambda: "Turn off commenting" in page_text(), 10)
+
+
+def instagram_checks(text):
+    dialog = js("document.querySelector('[role=dialog]').innerText")
+    on = json.loads(js("JSON.stringify(Object.fromEntries([...document.querySelectorAll('[role=dialog] [role=switch]')].map(s=>[s.getAttribute('aria-label'),s.checked])))"))
+    return {"account": HANDLE in dialog, "caption": same(js("document.querySelector('[role=dialog] [contenteditable=true]').innerText"), text["instagram"]),
+            "a reel": "New reel" in dialog, "comments on": on.get("Turn off commenting") is False,
+            "likes shown": on.get("Hide like and view counts on this post") is False}
+
+
+BOX = "ytcp-uploads-dialog"
+
+
+def choose(select, option):
+    """One of YouTube's drop-down lists."""
+    until(lambda: js(f"(()=>{{const e=document.querySelector('{BOX} {select}');if(!e)return false;(e.querySelector('ytcp-dropdown-trigger')||e).click();return true}})()"), 10, select)
+    press(option, "tp-yt-paper-listbox", 10)
+    until(lambda: option in js(f"document.querySelector('{BOX} {select}').innerText"), 10, f"{option} to be chosen")
+
+
+def youtube(folder, text):
+    open_tab(f"https://studio.youtube.com/channel/{CHANNEL}/videos/upload?d=ud", "youtube")
+    attach("input[type=file][name=Filedata]", folder / "video.mp4")
+    until(lambda: has(f"{BOX} #title-textarea #textbox"), 60, "YouTube's form")
+    time.sleep(1)
+    write(f"{BOX} #title-textarea #textbox", text["youtube"]["title"])
+    write(f"{BOX} #description-textarea #textbox", text["youtube"]["description"])
+    js(f"document.querySelector('{BOX} [name=VIDEO_MADE_FOR_KIDS_NOT_MFK]').click()")
+    press("Show more", BOX)
+    choose("#category", "Gaming")
+    choose("#language-input", "English")
+
+
+def youtube_checks(text):
+    def read(selector, get="innerText"):
+        return js(f"(document.querySelector('{BOX} {selector}')||{{}}).{get}") or ""
+    kids = js(f"document.querySelector('{BOX} [name=VIDEO_MADE_FOR_KIDS_NOT_MFK]').getAttribute('aria-checked')")
+    return {"account": CHANNEL in js("location.href"), "title": same(read("#title-textarea #textbox"), text["youtube"]["title"]),
+            "description": same(read("#description-textarea #textbox"), text["youtube"]["description"]), "not made for kids": kids == "true",
+            "category Gaming": "Gaming" in read("#category"), "language English": "English" in read("#language-input"),
+            "comments on": "\nOn" in read("#comments-and-ratings, ytcp-comment-moderation-settings") or "Comments\nOn" in js(f"document.querySelector('{BOX}').innerText")}
+
+
+def prepare(name, apps=APPS, captions=None, clips=CLIPS):
+    """Fills in each page and leaves it open. One that fails does not stop the others."""
+    if not state["context"]:
+        connect()
+    folder = Path(clips) / name
+    text = captions or post_texts(folder)
+    for app in apps:
+        try:
+            globals()[app](folder, text)
+            checks = until(lambda: (lambda c: c if all(c.values()) else None)(globals()[app + "_checks"](text)), 45, "every check")
+            state["ready"][app] = {"name": name, "text": text}
+            print(app, "READY", list(checks))
+        except Exception as error:
+            state["ready"].pop(app, None)
+            try:
+                wrong = [k for k, v in globals()[app + "_checks"](text).items() if not v]
+            except Exception:
+                wrong = "the form did not open"
+            print(app, "NOT READY:", error, "| wrong:", wrong)
+
+
+def log_file(clips=CLIPS):
+    return Path(clips) / "posted.json"
+
+
+def posted(clips=CLIPS):
+    return json.loads(log_file(clips).read_text(encoding="utf-8")) if log_file(clips).exists() else []
+
+
+def publish(name, apps=APPS, again=False, clips=CLIPS):
+    """The public button, once per app and video. `again` only when the user asks for a second post."""
+    for app in apps:
+        ready = state["ready"].get(app)
+        if not ready or ready["name"] != name:
+            print(app, "not prepared, skipped")
+            continue
+        if not again and any(p["app"] == app and p["video"] == name for p in posted(clips)):
+            print(app, "already has this video, skipped")
+            continue
+        switch_tab(state["tabs"][app])
+        wrong = [k for k, v in globals()[app + "_checks"](ready["text"]).items() if not v]
+        if wrong:
+            print(app, "changed since it was prepared, skipped:", wrong)
+            continue
+        state["ready"].pop(app)  # never a second press for one preparation
+        try:
+            link = globals()[app + "_publish"](ready["text"])
+        except Exception as error:
+            print(app, "PRESSED, NOT CONFIRMED: look at the account before trying again:", error)
+            link = "not confirmed"
+        entries = posted(clips) + [{"app": app, "video": name, "link": link, "at": datetime.datetime.now().isoformat(timespec="minutes")}]
+        log_file(clips).write_text(json.dumps(entries, indent=1), encoding="utf-8")
+        print(app, link)
+
+
+def tiktok_publish(text):
+    js("[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()=='Post').pop().click()")
+    until(lambda: "/tiktokstudio/content" in js("location.href"), 60, "TikTok to take the post")
+    start = text["tiktok"][:40]
+    return until(lambda: js(f"""(()=>{{const a=[...document.querySelectorAll('a[href*="/video/"]')].find(a=>a.innerText.includes({json.dumps(start)}));return a&&a.href}})()"""), 60, "the new post in the list")
+
+
+def instagram_publish(text):
+    press("Share", "[role=dialog]")
+    until(lambda: "Your reel has been shared" in page_text(), 180, "Instagram to share the reel")
+    cdp("Page.navigate", url=f"https://www.instagram.com/{HANDLE}/")
+    return until(lambda: js(f"""(document.querySelector('a[href*="/{HANDLE}/reel/"]')||{{}}).href"""), 40, "the new reel")
+
+
+def youtube_publish(text):
+    for _ in range(3):
+        js(f"document.querySelector('{BOX} #next-button').click()")
+        time.sleep(1.5)
+    until(lambda: has(f"{BOX} [name=PUBLIC]"), 20, "the visibility step")
+    js(f"document.querySelector('{BOX} [name=PUBLIC]').click()")
+    until(lambda: js(f"document.querySelector('{BOX} [name=PUBLIC]').getAttribute('aria-checked')") == "true", 10, "Public")
+    js(f"document.querySelector('{BOX} #done-button').click()")
+    until(lambda: "Video published" in page_text(), 120, "YouTube to publish")
+    return js("""(document.querySelector('a[href*="youtube.com/shorts/"],a[href*="youtu.be/"]')||{}).href""")
+
+
+def discard():
+    """After a dry run: closes the prepared pages. YouTube keeps a private draft, which only the user deletes."""
+    for tab in state["tabs"].values():
+        try:
+            close_tab(tab)
+        except Exception:
+            pass
+    state["tabs"].clear()
+    state["ready"].clear()
