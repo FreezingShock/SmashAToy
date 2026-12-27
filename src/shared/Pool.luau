@@ -2,6 +2,7 @@
 -- Pure: the mixed pool of the toy machines. A machine holds toys of every rarity; its level (rarity and
 -- stage, numbers in Economy.Pool) says how likely each one is. The server draws from here and the screens
 -- show the same numbers, so what is on show is what is rolled.
+local Numbers = require(script.Parent.Numbers)
 local Claw = require(script.Parent.Claw)
 local Rarity = require(script.Parent.Rarity)
 local Traits = require(script.Parent.Traits)
@@ -165,16 +166,11 @@ function Pool.oneIn(chance: number): string
 	end
 	-- rounded before the letter is picked, or a hair under a billion reads "1 in 1000M"
 	local n = Pool.rounded(chance)
-	local suffix = ""
-	for _, big in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" } } do
-		if n >= big[1] then
-			n, suffix = n / big[1], big[2]
-			break
-		end
-	end
-	if suffix ~= "" or n < 10 then
+	if n >= 1e6 then
+		return `1 in {Numbers.short(n)}`
+	elseif n < 10 then
 		-- a decimal for the common ones, or 75% would read "1 in 1"
-		return `1 in {string.gsub(string.format("%.1f", n), "%.0$", "")}{suffix}`
+		return `1 in {string.gsub(string.format("%.1f", n), "%.0$", "")}`
 	end
 	local text = tostring(math.floor(n + 0.5))
 	while true do

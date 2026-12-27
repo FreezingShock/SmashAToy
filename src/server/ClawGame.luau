@@ -677,7 +677,7 @@ function ClawGame.refuse(session: any)
 	end
 end
 
--- the player died or left mid-game: nothing was won, so the fee goes back
+-- the play never got as far as its dice: nothing was won, so the fee goes back (DropGame.leave has the rest)
 function ClawGame.cancel(session: any)
 	local round: Round? = session.game
 	if round then

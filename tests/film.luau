@@ -3,6 +3,8 @@
 -- the editor, and none of it exists without a test save or outside Studio.
 local Arcade = require("./arcade")
 local Mock = require("./mock")
+local roblox = require("@lune/roblox")
+local Vector3 = roblox.Vector3
 local check, load = Arcade.check, Arcade.load
 
 local FilmPath, FilmShots = load("FilmPath"), load("FilmShots")
@@ -149,6 +151,58 @@ check(tap.Visible, "which is back afterwards")
 tap:Destroy()
 check(said("done takes=1"), "one take was made")
 check(watch ~= nil, "watched")
+
+-- the calm room: dark while the shot runs, and as it was afterwards
+local Calm = Mock.require(Arcade.client:FindFirstChild("FilmCalm"))
+local function look(): string
+	local out = {}
+	for _, thing in Mock.workspace:GetDescendants() do
+		if thing:IsA("BillboardGui") or thing:IsA("SurfaceGui") then
+			table.insert(out, tostring(thing.Enabled))
+		elseif thing:IsA("BasePart") and not thing:FindFirstAncestor("Toy") and thing.Name == "Floor" then
+			table.insert(out, `{thing.Color:ToHex()} {thing.LocalTransparencyModifier}`)
+		end
+	end
+	return table.concat(out, " ")
+end
+local calmAt = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[Mock.localPlayer].plot.padPosition
+local before = look()
+Calm.on(calmAt)
+Calm.hold(20)
+check(Calm.active() and look() ~= before, "the room goes dark")
+local sign = Mock.Instance.new("BillboardGui")
+sign.Parent = Mock.workspace
+check(not sign.Enabled, "a number that comes up during the shot stays away")
+sign:Destroy()
+-- the Arcade builds itself meanwhile (client/Unbuilt), and rooms load late
+local rooms = Mock.workspace:FindFirstChild("Factories")
+local function glowing(at: any): any
+	local part = Mock.Instance.new("Part")
+	part.Material, part.Size, part.Position = roblox.Enum.Material.Neon, Vector3.new(4, 1, 1), at
+	part.Parent = rooms
+	return part
+end
+local late = glowing(calmAt + Vector3.new(20, 6, 0))
+check(late.LocalTransparencyModifier == 1, "a part that loads during the shot is hidden too")
+late.LocalTransparencyModifier = 0
+Calm.hold(20)
+check(late.LocalTransparencyModifier == 1, "and stays hidden when the game shows it")
+Calm.off()
+check(not Calm.active() and look() == before, "and is as it was afterwards")
+check(late.LocalTransparencyModifier == 0, "what the game showed meanwhile is there")
+late:Destroy()
+check(not Mock.workspace:FindFirstChild("FilmSky"), "with its sky")
+film({ "H2" }, 60)
+check(said("name=finish") or said("name=hit"), "a calm shot hits from where the player stands")
+check(not Calm.active(), "and leaves the room as it found it")
+for id, shot in FilmShots.List do
+	check(not shot.fits or (shot.path and shot.fits > 0.3 and shot.fits < 0.9), `{id} fills the picture with a camera of its own`)
+end
+for _, size in { Vector3.new(6, 8, 6), Vector3.new(24, 32, 20), Vector3.new(30, 10, 10) } do
+	local at, to = FilmPath.fit(Vector3.new(0, 0, 1), Vector3.new(0, 0.5, 0), size, 50, 9 / 16, 0.62)
+	local tan, away = math.tan(math.rad(25)), (at - to).Magnitude - math.max(size.X, size.Z) / 2
+	check(size.Y / (2 * tan * away) <= 0.6201 and size.X / (2 * tan * away * 9 / 16) <= 1.0501, "any toy fits the picture")
+end
 
 film({ "$2" }, 60)
 local sale = said("name=sale")

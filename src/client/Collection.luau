@@ -232,13 +232,13 @@ local function build(id: string, tier: number, find: string?, shelf: CFrame, sid
 	local plate = block(model, Vector3.new(3.5, 0.62, 0.12),
 		shelf * CFrame.new(0, -0.5, Cabinet.DEPTH / 2 + 0.08), Color3.fromRGB(20, 16, 40))
 	plate.Name = "Price"
-	words(plate, if find then `◆ {Ui.number(value)}` else "???", if find then tint else Color3.fromRGB(150, 142, 190), Enum.NormalId.Back)
+	words(plate, if find then `◆ {Ui.coinText(value)}` else "???", if find then tint else Color3.fromRGB(150, 142, 190), Enum.NormalId.Back)
 
 	local made: ProximityPrompt? = nil
 	if mine then
 		local point = block(model, Vector3.new(0.4, 0.4, 0.4), shelf * CFrame.new(0, 1.4, Cabinet.DEPTH / 2), Color3.new())
 		point.Name, point.Transparency = "PromptPoint", 1
-		local opens = prompt(point, "Collection", `Book · worth {Ui.number(value)}`, if find then toy.name else "Mystery toy")
+		local opens = prompt(point, "Collection", `Book · worth {Ui.coinText(value)}`, if find then toy.name else "Mystery toy")
 		opens.MaxActivationDistance = REACH
 		opens:SetAttribute("PromptRarity", Rarity.All[tier])
 		opens.Triggered:Connect(function()

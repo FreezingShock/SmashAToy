@@ -34,6 +34,7 @@ local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
 local Sight = require(script.Parent.Sight)
 local Theme = require(script.Parent.Theme)
+local Unbuilt = require(script.Parent.Unbuilt)
 local WorkerActor = require(script.Parent.WorkerActor)
 local WorkerCard = require(script.Parent.WorkerCard)
 local WorkerRig = require(script.Parent.WorkerRig)
@@ -422,6 +423,7 @@ end
 -- start and stop -------------------------------------------------------------------------------------------
 
 local function open(data: any, machine: Model): any
+	Unbuilt.play(machine, "chute")
 	CombatCam.stop()
 	local origin = machine:GetAttribute("Origin") :: CFrame
 	local camera = Workspace.CurrentCamera

@@ -5,6 +5,7 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local ClawPlayer = require("./claw_player")
 local Mock = require("./mock")
+local runs = require("./part")
 local saves = require("./saves")
 
 local root = if fs.isFile("default.project.json") then "." else ".."
@@ -165,6 +166,9 @@ local function rejoin(change: ((any) -> ())?)
 	Mock.step(0.3)
 end
 
+-- three parts for tools/test.sh (tests/part.luau), not indented so that branches still merge
+local spot
+if runs(1) then
 -- an empty grab goes on with the same play, and leaving gives the fee back
 claw:start()
 Mock.step(0.3)
@@ -195,7 +199,7 @@ for _, bad in { 0, 99, 1.5, "1" } do
 	Mock.step(0.1)
 end
 check(not claw.last.drift and claw:playing(), "a pick that is no toy does nothing")
-local spot = claw.pit.toys[6]
+spot = claw.pit.toys[6]
 do
 	local origin = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin")
 	Mock.step(1)
@@ -303,6 +307,8 @@ do
 	end)
 end
 
+end
+if runs(2) then
 -- a player's first claw play explains the cards and cannot skip them
 rejoin(function(save)
 	save.coins, save.grabs, save.pad, save.stash = 100, 0, nil, {}
@@ -378,30 +384,26 @@ local arcade = { lighting.Brightness, lighting.Ambient, lighting:FindFirstChild(
 check(coins() == 3 and claw.last.aim.fee == 0, "a broke player plays for free")
 spot = claw.pit.toys[4]
 claw:steer(spot.x, spot.z)
-Mock.step(Economy.Qte.aimTime + 7)
-check(claw.last.grab and claw.last.grab.index == 4, "the clock running out drops the claw")
--- nobody presses anything: the whole show plays, waits, then closes by itself
-Mock.step(9)
-check(lighting.Brightness == 0 and lighting:FindFirstChild("ArcadeBloom").Enabled == false and lighting:FindFirstChild("SceneBloomEffect"), "the reveal is lit by its own lamps alone")
-check(claw.last.result and claw:playing(), "the reveal waits to be read")
-check(string.find(claw:texts(), "SPACE", 1, true) and string.find(claw:texts(), "TO CONTINUE", 1, true), "and says how to go on")
+Mock.step(Economy.Qte.aimTime)
+-- nobody presses anything: the whole show plays, and goes on to the pad by itself
 do
-	-- the panel follows the controls in use
-	local input = Mock.game:GetService("UserInputService")
-	input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType.Gamepad1)
-	local panel = player:FindFirstChild("PlayerGui"):FindFirstChild("Continue", true)
-	local key = panel:FindFirstChild("Key", true)
-	check(key.Text == "A", "a gamepad is told to press A")
-	input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType.Touch)
-	check(key.Text == "TAP", "a finger to tap")
-	input.LastInputTypeChanged:Fire(roblox.Enum.UserInputType.MouseMovement)
-	check(key.Text == "SPACE", "and a keyboard its space bar")
+	local Game, waited = claw:game(), 0
+	while claw:playing() and not Game.revealed() and waited < 16 do
+		Mock.step(0.05)
+		waited += 0.05
+	end
+	check(Game.revealed() and claw.last.result, "the toy is revealed in the claw's hand")
+	check(claw.last.grab and claw.last.grab.index == 4, "the clock running out drops the claw")
+	for _, words in { "Smash Value", "Core Value", "1 in" } do
+		check(string.find(claw:texts(), words, 1, true), `with {words}`)
+	end
+	check(not string.find(claw:texts(), "TO CONTINUE", 1, true), "and nothing waits for a press")
 end
-Mock.step(Config.Claw.AutoClose + 4)
-check(not claw:playing() and humanoid.WalkSpeed == 16, "and closes by itself")
+Mock.step(5)
+check(not claw:playing() and humanoid.WalkSpeed == 16, "and it closes by itself")
 check(lighting.Brightness == arcade[1] and lighting.Ambient == arcade[2]
 	and lighting:FindFirstChild("ArcadeBloom").Enabled == true and not lighting:FindFirstChild("SceneBloomEffect"),
-	"and gives the arcade its lighting back")
+	"with the arcade's lighting as it was")
 check(claw.last.state.toy, "the toy is on the pad")
 local stored = claw:play(1)
 check(stored.stored and #claw.last.state.stash == 1 and claw.last.state.stash[1].id == stored.id,
@@ -430,9 +432,8 @@ claw:steer(spot.x, spot.z)
 check(string.find(claw:texts(), "Huge Golden", 1, true), "the panel names it before the claw drops")
 claw:drop()
 check(not label.Enabled, "the labels get out of the claw's way")
-claw:lift()
+claw:shown()
 check(claw.last.result.grade == "Mint", "the middle of a toy is Mint")
-Mock.step(12)
 check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "GOLDEN", 1, true) and string.find(claw:texts(), "1 IN 400", 1, true), "the reveal names it with its odds")
 -- the spot may hold a rarer toy than the machine's own (the mixed pool)
 local worth = Economy.ToyTiers[claw.last.result.tier].value * Economy.Worth * 1.25 * Traits.value("golden", "huge")
@@ -466,6 +467,12 @@ do
 	end
 end
 
+end
+if runs(3) then
+-- as the pieces before leave the save: on a Common machine
+rejoin(function(save)
+	save.tier = 1
+end)
 -- the dice ------------------------------------------------------------------------
 do
 	local Drift, Claw = load("Drift"), load("Claw")
@@ -622,7 +629,7 @@ do
 	claw.cards, claw.light = nil, nil
 end
 do
-	-- five gold faces add up to 1.7499999999999996, which the reveal once printed in full; a toy never won before has one
+	-- five gold faces add up to 1.7499999999999996, which the reveal once printed in full
 	rejoin(function(save)
 		save.coins, save.pad, save.stash, save.upgrades, save.diceCount, save.won = 100, nil, {}, {}, 5, {}
 	end)
@@ -631,10 +638,20 @@ do
 	claw:start()
 	claw:steer(claw.pit.toys[8].x, claw.pit.toys[8].z)
 	claw:drop()
-	claw:lift()
-	Mock.step(12)
-	check(string.find(claw:texts(), "gold x1.75", 1, true) and not string.find(claw:texts(), "1.7499", 1, true), "gold on the grab card is a short number")
+	claw:shown()
+	check(math.abs(claw.last.result.gold - 1.75) < 1e-9, "five gold faces are on the toy")
+	local number = Mock.require(client:FindFirstChild("Ui")).number
+	local worth, long = false, nil
+	while claw:playing() do
+		local words = claw:texts()
+		worth = worth or string.find(words, number(claw.last.result.value), 1, true) ~= nil
+		long = long or string.match(words, "%d+%.%d%d%d+")
+		Mock.step(0.1)
+	end
+	check(worth, "the raised worth is on the screen")
+	check(not long, `and no number there has a long fraction: {long}`)
 	claw.cards = nil
+end
 end
 check(#Mock.errors == 0, "no script errors: " .. (Mock.errors[1] or ""))
 

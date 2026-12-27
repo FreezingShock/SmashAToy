@@ -52,6 +52,8 @@ ReplicatedStorage:SetAttribute("TestSave", saves.test)
 
 local plots: { World.Plot } = {}
 
+local STREAM_WAIT = 3 -- seconds a new body waits for its room to arrive
+
 -- everyone starts in their own room, and comes back to it after dying, centred and looking straight in;
 -- a new player starts further in, by their first toy
 local function arrival(session: Session): CFrame
@@ -92,6 +94,14 @@ local function onCharacter(session: Session, model: Model)
 	task.delay(0.1, function()
 		if model.Parent then
 			local at = arrival(session)
+			-- sent before the move, so the character never stands in a room that is not there yet (that
+			-- is Roblox's pause); it waits at the spawn pad, and moves anyway if this takes too long
+			pcall(function()
+				session.player:RequestStreamAroundAsync(at.Position, STREAM_WAIT)
+			end)
+			if not model.Parent then
+				return
+			end
 			session.firstVisit = false
 			model:PivotTo(at)
 			-- turning the character does not turn the camera, so the client does that
@@ -220,7 +230,7 @@ local function addPlayer(player: Player)
 			if session then
 				session.closing = true -- the write is on its way: whatever changed now would be half saved
 				leaveStep("game", function()
-					DropGame.leave(session) -- shutting down mid-game costs nothing
+					DropGame.leave(session) -- what was already won is saved, the rest costs nothing
 				end)
 			end
 			leaveStep("loose parts", function()

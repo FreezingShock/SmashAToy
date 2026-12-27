@@ -1,5 +1,5 @@
 -- The moving parts of a claw machine, for whoever plays it (ClawGame) and for the others who watch (Shows/Claw).
--- `g` says where the claw is: `x`, `z`, `lower`, `prong`, the swing `ax` and `az`, the `stick` and the pressed button.
+-- `g` says where the claw is: `x`, `z`, `lower`, `prong` (and `fit`), the swing `ax` and `az`, the `twist` of its cable, the `stick` and the pressed button.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -29,7 +29,7 @@ function ClawRig.new(machine: Model, origin: CFrame): any
 			out.cable, out.cableSize = part, part.Size
 		elseif prong then
 			local hinge = CFrame.Angles(0, math.rad(K.Prongs[prong]), 0) * CFrame.new(K.Hinge.r, K.Hinge.y, 0)
-			table.insert(out.prongs, { part = part, hinge = hinge, offset = (hub * hinge):ToObjectSpace(offset) })
+			table.insert(out.prongs, { part = part, index = prong, hinge = hinge, offset = (hub * hinge):ToObjectSpace(offset) })
 		else
 			table.insert(out.swing, { part = part, offset = hub:ToObjectSpace(offset) })
 		end
@@ -45,7 +45,19 @@ end
 
 -- the hub's place in the world
 function ClawRig.hub(g: any): CFrame
-	return g.origin * CFrame.new(g.x, K.Pivot, g.z) * CFrame.Angles(g.ax, 0, g.az) * CFrame.new(0, K.Hub - K.Pivot - g.lower, 0)
+	return g.origin * CFrame.new(g.x, K.Pivot, g.z) * CFrame.Angles(g.ax, 0, g.az)
+		* CFrame.new(0, K.Hub - K.Pivot - g.lower, 0) * CFrame.Angles(0, g.twist or 0, 0)
+end
+
+-- How far prong `index` is open. `g.fit` is what each one closes to on the toy in the hand (client/ClawHeld): a small toy
+-- lets them in further than an empty hand goes, a big one keeps them out, and to let go of it they open wider.
+function ClawRig.angle(g: any, index: number): number
+	local fit = g.fit and g.fit[index]
+	if not fit then
+		return g.prong
+	end
+	local open = math.max(ClawRig.Open, fit + 0.16)
+	return open + (fit - open) * (ClawRig.Open - g.prong) / (ClawRig.Open - ClawRig.Shut)
 end
 
 -- puts every part, and what hangs from it, where `g` says they are
@@ -66,7 +78,7 @@ function ClawRig.pose(g: any)
 		put(item.part, hub * item.offset)
 	end
 	for _, item in r.prongs do
-		put(item.part, hub * item.hinge * CFrame.Angles(0, 0, g.prong) * item.offset)
+		put(item.part, hub * item.hinge * CFrame.Angles(0, 0, ClawRig.angle(g, item.index)) * item.offset)
 	end
 	local base = CFrame.new(K.Stick.x, K.Floor, K.Stick.z)
 	local tilt = base * CFrame.Angles(g.stick.Y * 0.42, 0, -g.stick.X * 0.42) * base:Inverse()

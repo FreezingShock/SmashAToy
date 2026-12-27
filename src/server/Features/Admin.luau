@@ -10,6 +10,7 @@ local TextChatService = game:GetService("TextChatService")
 
 local Server = script.Parent.Parent
 local AdminCommands = require(Server.AdminCommands)
+local Numbers = require(game:GetService("ReplicatedStorage").Shared.Numbers)
 local ChatGuard = require(Server.ChatGuard)
 local Owner = require(Server.Owner)
 local Sessions = require(Server.Sessions)
@@ -34,11 +35,15 @@ local function plain(text: string): string
 	return (string.gsub(string.lower(text), "[^%w]", ""))
 end
 
-local UNITS = { k = 1e3, m = 1e6, b = 1e9, t = 1e12 }
+-- the letters amounts are shown with can be typed back: /setcoins 5qd
+local UNITS: { [string]: number } = {}
+for i, suffix in Numbers.Suffixes do
+	UNITS[string.lower(suffix)] = 1000 ^ i
+end
 local function numberIn(word: string): number?
-	local digits, unit = string.match(string.lower(string.gsub(word, ",", "")), "^([+-]?%d*%.?%d+)([kmbt]?)$")
+	local digits, unit = string.match(string.lower(string.gsub(word, ",", "")), "^([+-]?%d*%.?%d+)(%a*)$")
 	local value = digits and tonumber(digits)
-	if not value then
+	if not value or (unit ~= "" and not UNITS[unit]) then
 		return nil
 	end
 	value *= UNITS[unit] or 1

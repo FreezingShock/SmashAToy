@@ -215,6 +215,8 @@ function DropGame.leave(session: any)
 		DropGame.land(session, nil)
 	elseif round and round.machine == "cannon" and round.phase == "cannon" then
 		CannonGame.give(session) -- and for the cannon once its dice are out
+	elseif round and round.phase == "drift" then
+		ClawGame.settle(session) -- and for the claw after GRAB: the light has chosen
 	else
 		ClawGame.cancel(session)
 	end

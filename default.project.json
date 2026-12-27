@@ -1,5 +1,7 @@
 {
   "name": "SmashAToy",
+  "servePlaceIds": [75861604240076],
+  "servePort": 34990,
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {

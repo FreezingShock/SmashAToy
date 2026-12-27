@@ -55,7 +55,7 @@ local SMALL: Sizes = { w = 804, h = 350, head = 48, title = 24, headline = 50, w
 
 -- a coin number is written short once it would crowd its card
 local function coined(n: number): string
-	return if n < 100000 then Ui.number(n) else Ui.short(n)
+	return Ui.coinText(n)
 end
 
 -- a fat arrow cut from blocks, pointing right: a light edge and an ink one round rows of the new color,
@@ -130,11 +130,11 @@ local function statCard(window: Frame, stat: Stat, x: number, size: Sizes): (Fra
 	local card = Ui.box({ Name = "Stat", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(x, size.stats),
 		Size = UDim2.fromOffset(size.statW, size.stat), BackgroundColor3 = CardKit.body(stat.color), ZIndex = 4, Parent = window }, 9)
 	Ui.rim(card, stat.color)
-	local head = Ui.box({ Name = "Head", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, size.statHead - 4), BackgroundColor3 = C.text,
-		Parent = card }, 5)
-	Theme.gradient(head, { stat.color:Lerp(C.ink, 0.12), stat.color:Lerp(C.ink, 0.45) })
-	local name = Ui.text({ Name = "Name", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = math.floor(size.statHead * 0.68),
-		TextWrapped = false, Text = stat.name, ZIndex = 2, Parent = head })
+	local head = CardKit.head(card, size.statHead - 3)
+	local top = stat.color:Lerp(C.ink, 0.12)
+	head.paint(top, stat.color:Lerp(C.ink, 0.45), top:Lerp(C.text, 0.3), stat.color)
+	local name = Ui.text({ Name = "Name", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, size.statHead - 7), FontFace = Theme.Fonts.button,
+		TextSize = math.floor(size.statHead * 0.62), TextWrapped = false, Text = stat.name, ZIndex = 2, Parent = card })
 	Theme.outline(name, nil, 0.13)
 
 	local was, now = stat.say(stat.was), stat.say(stat.now)

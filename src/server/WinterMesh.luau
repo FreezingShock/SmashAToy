@@ -63,7 +63,9 @@ function WinterMesh.of(id: string, plain: { any }): ({ BasePart }?, { any }?)
 		local copy = mesh:Clone()
 		copy:ClearAllChildren()
 		copy.Size = Vector3.new(row.size[1], row.size[2], row.size[3])
-		copy.CFrame = CFrame.new(row.at[1], row.at[2], row.at[3])
+		-- Roblox's import of the uploaded FBX turns every mesh half way round (seen in Studio: benches sat
+		-- backwards), so it is turned back here; `at` and `size` are already in the recipe's own frame
+		copy.CFrame = CFrame.new(row.at[1], row.at[2], row.at[3]) * CFrame.Angles(0, math.pi, 0)
 		copy.Anchored, copy.CanCollide, copy.CanTouch, copy.CanQuery, copy.CastShadow = true, false, false, false, false
 		table.insert(meshes, copy)
 	end

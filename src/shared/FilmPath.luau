@@ -53,6 +53,19 @@ function FilmPath.at(path: Path, t: number, length: number): (Vector3, Vector3, 
 	return vector(before.eye):Lerp(vector(after.eye), along), vector(before.look):Lerp(vector(after.look), along), fov + (fovTo - fov) * along
 end
 
+-- The camera for a toy of any size: it looks from the same side as `eye` and `look` say, as far off as it takes
+-- for the toy to be `share` of the picture's height, or almost its width. The heights of a fitted path are in
+-- toys, not studs: a look of { 0, 0.5, 0 } is the middle of the toy.
+function FilmPath.fit(eye: Vector3, look: Vector3, size: Vector3, fov: number, aspect: number, share: number): (Vector3, Vector3)
+	local at = Vector3.new(look.X, look.Y * size.Y, look.Z)
+	local tan = math.tan(math.rad(fov / 2))
+	local wide = math.max(size.X, size.Z)
+	local far = math.max(size.Y / (2 * tan * share), wide / (2 * tan * aspect * FilmPath.Width)) + wide / 2
+	-- `eye` is a direction, and its length a slow push: 1 is the distance worked out here
+	return at + eye * far, at
+end
+FilmPath.Width = 1.05 -- of the picture's width, for a toy that is wider than tall: its edges may touch
+
 -- What is wrong with a path, or nil: keys out of order or numbers missing.
 function FilmPath.check(path: Path): string?
 	if path.orbit then

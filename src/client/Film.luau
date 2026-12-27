@@ -23,6 +23,7 @@ local ClawGame = require(script.Parent.ClawGame)
 local ClawHud = require(script.Parent.ClawHud)
 local CombatCam = require(script.Parent.CombatCam)
 local DropGame = require(script.Parent.DropGame)
+local FilmCalm = require(script.Parent.FilmCalm)
 local Hud = require(script.Parent.Hud)
 local Prompts = require(script.Parent.Prompts)
 local React = require(script.Parent.React)
@@ -36,12 +37,13 @@ local Film = {}
 
 Film.Color = Color3.fromRGB(255, 0, 255) -- tools/film/takes.py looks for exactly this
 Film.Big = 9 -- studs: the camera steps back from a toy taller than this
+Film.Usual = Vector3.new(11, 13, 11) -- studs: the toy a close shot expects when the pad is still empty
 
 local BIND = "FilmCamera"
 local AIM, CHARGE = 2.4, 1.15 -- seconds the player takes to aim, and holds the cannon's button
 
 type Take = { id: string, shot: FilmShots.Shot, anchor: CFrame, began: number?, over: boolean, kick: number, back: number,
-	seen: { [string]: number }, phase: string?, phaseAt: number, steps: { any }, charged: boolean? }
+	seen: { [string]: number }, phase: string?, phaseAt: number, steps: { any }, charged: boolean?, size: Vector3? }
 
 local take: Take? = nil
 local channel: RemoteEvent
@@ -210,7 +212,13 @@ local function frame(dt: number)
 	end
 	local now = if t.began then os.clock() - t.began else 0
 	local eye, look, fov = FilmPath.at(path, now, t.shot.seconds)
-	eye *= Vector3.new(t.back, math.max(1, t.back ^ 0.5), t.back)
+	local size = t.size
+	if size and t.shot.fits then
+		local screen = Workspace.CurrentCamera.ViewportSize
+		eye, look = FilmPath.fit(eye, look, size, fov, screen.X / screen.Y, t.shot.fits)
+	else
+		eye *= Vector3.new(t.back, math.max(1, t.back ^ 0.5), t.back)
+	end
 	local flat = (eye * Vector3.new(1, 0, 1)).Magnitude
 	if t.shot.anchor == "pad" and flat > FilmShots.Farthest then
 		local share = FilmShots.Farthest / flat
@@ -225,6 +233,9 @@ local function frame(dt: number)
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = fov
+	if t.shot.calm then
+		FilmCalm.hold((from - to).Magnitude)
+	end
 	camera.CFrame = CFrame.lookAt(from + sway, to + sway * 0.5) * CFrame.new(jolt)
 end
 
@@ -289,7 +300,7 @@ local function playMachine(t: Take)
 			CannonGame.press(false)
 		end
 	end
-	if phase == "done" and not t.seen.shown and Reveal.finished() then
+	if not t.seen.shown and (phase == "done" and Reveal.finished() or index == 1 and ClawGame.revealed()) then
 		t.seen.shown = os.clock()
 		mark("shown")
 	end
@@ -395,6 +406,7 @@ local function leave()
 	take = nil
 	Weapons.hold(false)
 	RunService:UnbindFromRenderStep(BIND)
+	FilmCalm.off()
 	closeMachines()
 	Hud.closePanel()
 	for plate, distance in plates do
@@ -439,11 +451,20 @@ function ops.ready(data)
 		Weapons.use(shot.tool)
 	end
 	local screen = Workspace.CurrentCamera.ViewportSize
+	local stature: Vector3? = nil -- of the toy, for a shot that fills the picture with it
 	local back = if shot.anchor == "room" then 1 elseif screen.X > screen.Y then FilmShots.BackWide else FilmShots.Back
 	local toy = React.toy()
 	if toy and toy:IsA("Model") and shot.anchor == "pad" then
 		local _, size = toy:GetBoundingBox()
 		back *= math.clamp(size.Y / Film.Big, 1, 1.5)
+		stature = size
+	end
+	if shot.fits then
+		-- a Keeper walks onto the pad only once the camera rolls
+		stature = stature or Film.Usual
+	end
+	if shot.calm then
+		FilmCalm.on(data.anchor.Position)
 	end
 	local steps = {}
 	for _, one in shot.does or {} do
@@ -451,7 +472,7 @@ function ops.ready(data)
 			table.insert(steps, one)
 		end
 	end
-	take = { id = data.take, shot = shot, anchor = data.anchor, began = nil, over = false, kick = 0, back = back, seen = {}, phaseAt = 0, steps = steps }
+	take = { id = data.take, shot = shot, anchor = data.anchor, began = nil, over = false, kick = 0, back = back, seen = {}, phaseAt = 0, steps = steps, size = stature }
 	pcall(function()
 		StarterGui:SetCore("TopbarEnabled", false)
 	end)

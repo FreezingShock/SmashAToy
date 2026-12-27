@@ -2,6 +2,7 @@
 -- Films shots of the film kit on the stand-in engine, to see what a camera shows before anybody records it:
 -- the same director, camera and player as in Studio, at 1920x1080. Then
 --   node tools/ui-preview/trail.mjs <out> 0,1,2          the numbers it printed
+-- `--tall` as the last word gives the 9:16 picture of the short videos.
 -- Shots with their own camera only. The HUD, particles and Roblox's lighting are left out.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -12,8 +13,14 @@ local Arcade = require("../../tests/arcade")
 local write = require("../ui-preview/write")
 
 local out = process.args[1]
+local shots = table.move(process.args, 2, #process.args, 1, {})
+local tall = shots[#shots] == "--tall"
+if tall then
+	table.remove(shots)
+end
+local view = if tall then { 540, 960 } else { 1920, 1080 }
 local camera = Mock.workspace.CurrentCamera
-camera.ViewportSize = roblox.Vector2.new(1920, 1080)
+camera.ViewportSize = roblox.Vector2.new(view[1], view[2])
 
 local storage = Mock.game:GetService("ServerStorage")
 storage:SetAttribute("TestSave", "film")
@@ -35,8 +42,8 @@ Mock.onPrint = function(text)
 end
 
 local frames = {}
-for i = 2, #process.args do
-	local id, times = table.unpack(string.split(process.args[i], ":"))
+for _, word in shots do
+	local id, times = table.unpack(string.split(word, ":"))
 	local shot = FilmShots.List[id]
 	local wanted = {}
 	for _, word in if times then string.split(times, ",") else { "0.1", tostring(shot.seconds / 2), tostring(shot.seconds - 0.2) } do
@@ -70,7 +77,7 @@ for i = 2, #process.args do
 	end
 end
 fs.writeDir(out)
-fs.writeFile(out .. "/film.json", serde.encode("json", { frames = frames, fps = 1, view = { 1920, 1080 } }))
+fs.writeFile(out .. "/film.json", serde.encode("json", { frames = frames, fps = 1, view = view }))
 fs.writeFile(out .. "/world.json", '{"parts":[],"spots":[]}')
 print("errors", #Mock.errors, Mock.errors[1])
 process.exit(0)

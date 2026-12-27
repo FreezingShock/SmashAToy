@@ -29,6 +29,7 @@ local Tips = require(script.Parent.Tips)
 local Tooltip = require(script.Parent.Tooltip)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
+local Numbers = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Numbers"))
 local C = Theme.Colors
 
 local ToyHud = {}
@@ -49,13 +50,7 @@ end
 
 -- big numbers shortened to fit a badge
 local function short(n: number): string
-	for _, step in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" } } do
-		local size = step[1] :: number
-		if n >= size then
-			return `{math.floor(n / size * 10 + 0.5) / 10}{step[2]}`
-		end
-	end
-	return if n >= 10000 then `{math.floor(n / 1000 + 0.5)}k` else Ui.number(n)
+	return if n >= 1e6 then Numbers.plate(n) elseif n >= 10000 then `{math.floor(n / 1000 + 0.5)}K` else Ui.number(n)
 end
 
 local function hitsText(n: number): string
@@ -98,6 +93,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local column = width - left * 2
 	-- (12 is the least a phone's small words can be: at 640 wide the screen is drawn at three quarters)
 	local small, nameSize = if phone then 12 else 13, if phone then 14 else 21
+	local least = if phone then 11 else 16 -- a long name shrinks this far before it slides
 	local barHeight = if phone then 14 else 19
 	local barTop = tall - edge - barHeight - (if phone then 2 else 3)
 	local face = Theme.Faces.cyan
@@ -142,20 +138,34 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		AutomaticSize = Enum.AutomaticSize.X, TextSize = nameSize, TextWrapped = false, Text = "", Parent = window })
 	Theme.outline(name, nil, 0.12)
 
-	-- how wide words are, in the screen's own units; a guess from the letters until they have been drawn
+	-- how wide words are, in the screen's own units; a guess from the letters until they have been drawn. `unread`: the
+	-- words changed just now, and what is measured is still the last toy's
+	local unread = false
 	local function wide(object: GuiObject, letters: number, each: number): number
 		local real = object.AbsoluteSize
-		return if real.X > 0 and real.Y > 0 then real.X * rowTall / real.Y else letters * each
+		return if not unread and real.X > 0 and real.Y > 0 then real.X * rowTall / real.Y else letters * each
 	end
-	local placed = ""
+	local placed, crowded = "", ""
 	local function placeName()
 		local gap = if phone then 5 else 10
+		local rim = math.ceil(nameSize * 0.12) -- the outline reaches a little past the letters
 		local from = wide(rarity, #rarity.Text, small * 0.47) + gap
-		local to = column - (if power.Visible then wide(power, #powerText.Text, small * 0.55) + powerIcon * (if power.AbsoluteSize.X > 0 then 0 else 1) + gap else 0)
+		local to = column - (if power.Visible then wide(power, #powerText.Text, small * 0.55) + powerIcon * (if power.AbsoluteSize.X > 0 and not unread then 0 else 1) + gap else 0)
 		local room = to - from
 		local need = wide(name, #name.Text, name.TextSize * 0.44)
+		-- A phone has no room for a long name beside its rarity: the word leaves, the bar, the seal and its badge still
+		-- wear the color. Once per toy, or it would come and go with every rounding.
+		local toy = `{name.Text}/{rarity.Text}`
+		if phone and need * least / name.TextSize + rim * 2 > room then
+			crowded = toy
+		end
+		rarity.Visible = crowded ~= toy
+		if crowded == toy then
+			from = 0
+			room = to
+		end
 		-- the same words in the same space keep scrolling where they are
-		local key = `{name.Text}/{math.floor(from / 2 + 0.5)}/{math.floor(to / 2 + 0.5)}/{math.floor(need / 2 + 0.5)}`
+		local key = `{name.Text}/{math.floor(from / 2 + 0.5)}/{math.floor(to / 2 + 0.5)}/{math.floor(need / 2 + 0.5)}/{name.TextSize}`
 		if key == placed then
 			return
 		end
@@ -163,14 +173,16 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		window.Position = UDim2.fromOffset(from, 0)
 		window.Size = UDim2.new(0, room, 1, 0)
 		Anim.stop(name)
-		-- the outline reaches a little past the letters
-		local rim = math.ceil(nameSize * 0.12)
 		if need + rim * 2 <= room then
 			-- over the middle of the bar, or as near as its neighbors let it
 			name.Position = UDim2.new(0, math.clamp(column / 2 - need / 2, from + rim, to - rim - need) - from, 0.5, 0)
 		elseif Anim.reduced() then
 			name.Position = UDim2.new(0, rim, 0.5, 0)
 			name.TextSize = math.max(8, math.floor(name.TextSize * (room - rim * 2) / need))
+		elseif math.floor(name.TextSize * (room - rim * 2) / need) >= least then
+			-- a little smaller reads better than a name that slides, cut off right beside the rarity
+			name.TextSize = math.floor(name.TextSize * (room - rim * 2) / need)
+			name.Position = UDim2.new(0, rim, 0.5, 0)
 		else
 			local far = need + rim * 2 - room
 			Anim.pan(name, UDim2.new(0, rim, 0.5, 0), UDim2.new(0, rim - far, 0.5, 0), math.max(0.8, far / (if phone then 28 else 40)))
@@ -472,8 +484,9 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		local strength: number? = toy.power
 		power.Visible = strength ~= nil
 		powerText.Text = if strength then short(strength) else ""
-		placed = ""
+		placed, unread = "", true
 		placeName()
+		unread = false
 
 		for _, child in picture:GetChildren() do
 			child:Destroy()

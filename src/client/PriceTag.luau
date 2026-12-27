@@ -10,6 +10,7 @@ local Ui = require(script.Parent.Ui)
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
+local Numbers = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Numbers"))
 
 local C = Theme.Colors
 local WIDE, TALL = 2.1, 1.43 -- studs, about the room a piece keeps around itself (Config.Debris.TagRoom)
@@ -38,11 +39,8 @@ local scale = 1 -- bigger on a phone
 
 -- 0.5, 3, 12, 1,250, 12.5K, 3.2M, 88.9B
 function PriceTag.short(n: number): string
-	for _, step in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" } } do
-		local size = step[1] :: number
-		if n >= size then
-			return string.gsub(string.format("%.1f", n / size), "%.0$", "") .. step[2]
-		end
+	if n >= 1e6 then
+		return Numbers.short(n)
 	end
 	if n >= 1e4 then
 		return `{string.gsub(string.format("%.1f", n / 1e3), "%.0$", "")}K`

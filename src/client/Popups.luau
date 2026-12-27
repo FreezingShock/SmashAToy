@@ -153,7 +153,7 @@ end
 
 local function plus(kind: Notices.Kind): (number) -> string
 	return function(n: number)
-		return (if kind.sum then "+" else "") .. Ui.number(n)
+		return (if kind.sum then "+" else "") .. Ui.coinText(n)
 	end
 end
 

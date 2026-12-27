@@ -76,16 +76,23 @@ Every hit in a take gives the picture a small kick. For a `film`, list them in `
 
 `"style": "story"` makes a video that explains one thing, and the voice sets its pace. [Why it looks like this](../reference/short-videos.md). Every new video is one; `never-empty.json` and `not-indoors.json` are the models.
 
-- No `hook`: the first line is the hook, and starts on the first frame. The voice ends on the question. Then a silent card says PLAY NOW ON ROBLOX AGES 16+ under the logo for 2.2 seconds (`story_outro` in `defaults.json`, the user's words); `"outro": null` leaves it out.
+- No `hook`: the first line is the hook, and starts on the first frame. The voice ends on the question. Then a silent card says PLAY NOW ON ROBLOX AGES 16+ under the logo for 2 seconds, the last cut still moving behind it (`"live"`) (`story_outro` in `defaults.json`, the user's words); `"outro": null` leaves it out.
 - A line lasts as long as the voice needs. `len` only shares that time among the line's pictures, and `hold` adds seconds after it. Cuts do not wait for the song's beat.
 - `"more": true` on the next cut goes on with the same line over a new picture.
-- Captions show two or three words at a time, low in the picture, in step with the voice.
+- Captions show one whole phrase at a time (up to six words), low in the picture, in step with the voice.
 - `plate` puts one or two big words on top, for a number or a name. `grey` takes the color out from that second of the cut on.
 
-`make.py script` prints a `FIX` line when the first line is over 10 words, the whole is not 45 to 110 words, one picture would stand for over 3.2 seconds, it does not end on a question, or a caption is missing, asks nothing or has too many hashtags. `--voice none` gives a silent draft whose length is only a guess.
+`make.py script` prints a `FIX` line when the first line is over 10 words, the whole is not 15 to 110 words (with a voice), one picture would stand for over 3.2 seconds, it does not end on a question, or a caption is missing, asks nothing or has too many hashtags. `--voice none` gives a silent draft whose length is only a guess.
 
 - `headline` (in the video's file) stays up from the first frame to the card, in place of the corner logo. `"outro": "follow_outro"` is the card that also asks for a like and follow, spoken.
 
 ## A new shot
+
+A hit for a short video is one line: `hit("an anvil on Toaster Pup", toy, "anvil", 4)`. It turns on two keys any pad shot can use:
+
+- `calm`: only the toy, its pad and a dark floor stay while the shot runs. Walls, machines, signs, damage numbers, snow, light shafts and sky are gone, also what the Arcade builds or loads meanwhile. Only the filming player's screen changes, and only in Studio on a test save.
+- `fits = 0.62`: the toy fills that share of the picture's height, whatever its size. The path is then written in toys: `eye` is a direction (length 1 is the distance worked out), `look = { 0, 0.5, 0 }` the toy's middle.
+
+See the framing first: `lune run tools/film/preview /tmp/pv H1:0.5 --tall`. A shot takes about a minute; run several side by side.
 
 Add it to `FilmShots.List`, run `lune run tests/film`, record it with the `test` set first. Marks come from the game: `start`, `hit`, `finish`, `launch`, `win`, `sale`, `frenzy`, `bought`, `rebirth`, `below`, `phase`, `shown`, `end`.

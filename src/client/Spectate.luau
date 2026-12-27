@@ -411,7 +411,7 @@ local MOMENTS: { [string]: (any) -> () } = {
 		hear(data.at, "coin_total")
 		local root = rootOf(playerOf(data.who))
 		if root then
-			Spectate.float(root, { { tag = "worth", text = "+" .. Ui.number(data.coins) } }, 4.6)
+			Spectate.float(root, { { tag = "worth", text = "+" .. Ui.coinText(data.coins) } }, 4.6)
 		end
 	end,
 	rebirth = function(data)

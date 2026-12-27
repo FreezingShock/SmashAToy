@@ -84,7 +84,7 @@ rojo plugin install
 
 **4. Open VS Code** with `code .` (or File > Open Folder) and accept the recommended extensions. [Luau LSP](https://github.com/JohnnyMorganz/luau-lsp) gives autocomplete, StyLua formats, selene catches mistakes.
 
-**5. Connect Rojo.** Run `rojo serve`. In Studio, open a new Baseplate, open the Rojo plugin, and click Connect. Change a line in a file and check that it changes in Studio. Save the place as your dev place.
+**5. Connect Rojo.** Run `rojo serve`. In Studio, open the dev place, open the Rojo plugin, set its port to 34990 and click Connect. Change a line in a file and check that it changes in Studio. The project syncs only into the place in `servePlaceIds`, so a new Baseplate is refused.
 
 **6. Connect Studio MCP.** In Studio open Assistant, click ⋯ > Manage MCP Servers, and turn on **Enable Studio as MCP server**. Then run one command:
 

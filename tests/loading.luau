@@ -31,6 +31,7 @@ end
 -- the save is here already: FREEZING, then NEXUS, then the screen lifts
 local gui = run()
 check(gui, "the loading screen goes up")
+check(rawget(Mock.game:GetService("GuiService"), "_pausedNotice") == false, "Roblox's own pause box is off")
 local parts, pictures = 0, 0
 for _, object in gui:GetDescendants() do
 	pictures += if object.ClassName == "ImageLabel" then 1 else 0

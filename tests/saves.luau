@@ -144,7 +144,7 @@ function saves.rules(check, Rules, Economy)
 	check(Rules.load({ version = Rules.VERSION + 1, coins = 5 }, Economy) == nil, "a newer save is refused")
 	local kept = Rules.load({
 		version = 1,
-		coins = 1e16,
+		coins = 1e305,
 		pets = { { id = "cat", level = 3 } },
 		upgrades = { hammer = 2, magnet = 4 },
 		won = { from_the_future = 1 },
@@ -153,7 +153,7 @@ function saves.rules(check, Rules, Economy)
 		claimed = { ["toys:Common:half"] = true },
 		pad = { id = "from_the_future", mult = 2, removed = 9, skin = "gold" },
 	}, Economy)
-	check(kept.coins == 1e15, "a huge number is capped, not wiped")
+	check(kept.coins == Rules.MOST, "a huge number is capped, not wiped")
 	check(kept.pets[1].id == "cat" and kept.upgrades.magnet == 4, "unknown fields and upgrades are kept")
 	check(kept.won.from_the_future == 1 and kept.tools.laser, "unknown ids are kept")
 	check(kept.seen.claw_machine and kept.claimed["toys:Common:half"], "codex progress is kept")

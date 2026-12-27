@@ -8,6 +8,17 @@ Follow `.claude/skills/studio-check/SKILL.md`: `bash tools/studio/sync.sh <branc
 
 Edit files only: Rojo overwrites script edits made in Studio.
 
+## Rojo can sync into the wrong game
+
+On December 27, 2026 a `rojo serve` for this repo, left running all day on Rojo's default port, was joined by the plugin in another game's window. It put this game's code and settings into that place and renamed it. So:
+
+- `default.project.json` lists the one place it may sync to (`servePlaceIds`). The plugin refuses any other, an unsaved `.rbxlx` included.
+- It serves on port 34990, not the default 34872. Set the plugin's port to 34990 the first time you connect.
+- Stop `rojo serve` when the test is over.
+- A branch made before these settings has neither. Merge `integration` into it before serving from it.
+
+If it happens: close that window without saving. If it already saved to the cloud, restore an earlier version from the version history.
+
 ## Studio has its own save
 
 A Play in Studio never reads or writes a live save: it uses the store `SmashAToy_Studio`, which is kept from one Play to the next. What you earn there does not show in the published game, and the other way round.
@@ -113,7 +124,7 @@ Two threads can use Studio at once, on paper. Roblox: one client can connect to 
 
 | Lane | Place | Code gets in by | For |
 |---|---|---|---|
-| Release | The dev place | `sync.sh integration`, Rojo on its usual port | The pass a build needs before publishing, saves, frame rate |
+| Release | The dev place | `sync.sh integration`, Rojo on the project's port | The pass a build needs before publishing, saves, frame rate |
 | Look | `rojo build -o build/look.rbxlx` in a second git worktree, opened with `open_place` | The file itself, no Rojo | One branch's looks and windows. It has no place id, so progress resets on every Play |
 
 **Not tried yet**, so the rule is still one Studio thread:

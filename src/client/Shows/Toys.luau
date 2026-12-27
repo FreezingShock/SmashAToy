@@ -78,6 +78,13 @@ function Toys.model(self: any, index: number): any
 	return slot.model
 end
 
+-- toy `index` has become `toy`, and `model` is already what that looks like (client/ClawHeld)
+function Toys.became(self: any, index: number, toy: any, model: any)
+	self.want = table.clone(self.want)
+	self.want[index] = toy
+	self.slots[index] = { toy = toy, model = model }
+end
+
 -- builds or swaps at most `limit` toys; true once all of them are right
 function Toys.step(self: any, limit: number): boolean
 	for index = #self.want + 1, #self.slots do

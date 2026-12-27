@@ -17,8 +17,12 @@ jobs:
   quick:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     outputs:
       suites: ${{ steps.changed.outputs.suites }}
+      tree: ${{ steps.changed.outputs.tree }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,15 +37,29 @@ jobs:
           unzip -q rojo.zip -d "$RUNNER_TEMP/tools"
           chmod +x "$RUNNER_TEMP/tools/rojo"
           "$RUNNER_TEMP/tools/rojo" build -o "$RUNNER_TEMP/check.rbxlx"
-      # a pull request that changes only .md files skips the suites; a push never does
+      # A pull request that changes only .md files skips the suites. So does a push whose files are
+      # exactly what a pull request's run already passed: that run left a note named for the tree
+      # (the checks job, below). Fork runs don't count, and if the question fails, everything runs.
       - id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           suites=true
+          tree="$(git rev-parse 'HEAD^{tree}')"
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             files="$(git diff --name-only HEAD^1 HEAD)"
             if [ -n "$files" ] && ! grep -qv '\.md$' <<<"$files"; then suites=false; fi
           fi
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$tree&per_page=100" --jq \
+              '[.artifacts[] | select(.workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty')" || passed=""
+            if [ -n "$passed" ]; then
+              suites=false
+              echo "These files already passed every suite: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$passed" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
           echo "suites=$suites" | tee -a "$GITHUB_OUTPUT"
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
   # every tests/*.luau is a suite; a new feature adds its own file
   suites:
     needs: quick
@@ -51,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        share: [1, 2, 3, 4, 5, 6]
+        share: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v4
       - name: Install Lune
@@ -62,7 +80,7 @@ jobs:
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
       - run: bash tools/test.sh
         env:
-          SHARD: ${{ matrix.share }}/6
+          SHARD: ${{ matrix.share }}/10
   # the branch rulesets and the publish run require a check with exactly this name
   checks:
     needs: [quick, suites]
@@ -96,3 +114,15 @@ jobs:
           echo "quick: $QUICK, suites: $SUITES (wanted: $WANTED)"
           [ "$QUICK" = success ] || exit 1
           [ "$SUITES" = success ] || { [ "$WANTED" = false ] && [ "$SUITES" = skipped ]; }
+      # reached only when the verdict above passed: notes that these files passed every suite
+      - if: github.event_name == 'pull_request' && needs.quick.outputs.suites == 'true'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: echo "$HEAD_SHA" > tested.txt
+      - if: github.event_name == 'pull_request' && needs.quick.outputs.suites == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tested-${{ needs.quick.outputs.tree }}
+          path: tested.txt
+          retention-days: 14
+          overwrite: true

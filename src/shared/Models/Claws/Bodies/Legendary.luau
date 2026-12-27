@@ -1,11 +1,12 @@
--- Legendary, "Dragon Claw": a hoard with a keeper. A crown, then braziers and a pile of gold, then
--- the dragon itself, wings out, resting its head over the marquee.
+-- Legendary, "Dragon Claw": a dragon that keeps its gold in its mouth. Two horns and a glare, then
+-- claws on the desk and smoke from its nose, then wings, a crown, a tail and a hoard.
+local Face = require(script.Parent.Parent.Face)
 local Kit = require(script.Parent.Parent.Kit)
 
 local WHITE, DARK, GOLD = Kit.White, Kit.Dark, Kit.Gold
 local RED, DEEP, SCALE = { 206, 44, 36 }, { 132, 24, 30 }, { 236, 84, 44 }
 local EMBER, FLAME, RUBY = { 255, 128, 30 }, { 255, 214, 84 }, { 255, 40, 60 }
-local STONE, BELLY = { 84, 62, 78 }, { 255, 208, 120 }
+local STONE = { 84, 62, 78 }
 local METAL = { material = "Metal" }
 local HOT = { material = "Neon" }
 
@@ -23,12 +24,10 @@ local HOARD = {
 	"gggjggggggggggg",
 }
 local CROWN = {
-	"#...#...#",
-	"#..###..#",
-	"##.###.##",
-	"#########",
-	"##o###o##",
-	"#########",
+	"#..#..#",
+	"##.#.##",
+	"###o###",
+	"#######",
 }
 
 local function coins(k: any, x: number, y: number, z: number, count: number)
@@ -57,86 +56,67 @@ return function(k: any, s: number)
 		end
 	end)
 
-	if s == 1 then
-		k.box("Cushion", 0, 16.6, 0, 4.6, 0.6, 3, DEEP)
-		k.pixels("Crown", 0, 16.9, 0, 0.42, 1.4, CROWN, { ["#"] = { GOLD, METAL }, o = { RUBY, HOT } }, nil, { o = 1.7 })
-		return
-	end
-
-	-- battlements along the roof
-	for i = -3, 3 do
-		if math.abs(i) > (if s == 3 then 1 else 0) then
-			k.box("Merlon", i * 1.75, 16.7, 3.3, 1.1, 0.9, 0.9, STONE)
-			k.box("MerlonCap", i * 1.75, 17.2, 3.3, 1.3, 0.2, 1.1, GOLD, METAL)
-		end
-	end
-	-- braziers either side
-	k.sides(function(side)
-		k.box("BrazierFoot", side * 7.3, 0.7, 2.6, 1.9, 0.8, 1.9, STONE)
-		k.box("BrazierPole", side * 7.3, 3.2, 2.6, 0.7, 4.4, 0.7, GOLD, METAL)
-		k.box("BrazierBowl", side * 7.3, 5.7, 2.6, 2, 0.8, 2, STONE)
-		k.box("BrazierRim", side * 7.3, 6.15, 2.6, 2.2, 0.24, 2.2, GOLD, METAL)
-		fire(k, side * 7.3, 6.0, 2.6, 1.5)
-		coins(k, side * 4.9, 16.3, 1.2, if side < 0 then 6 else 4)
-		coins(k, side * 5.1, 16.3, -0.6, 3)
-	end)
-
-	if s == 2 then
-		-- a mountain of coins with a sword in it
-		k.box("Pile", 0, 16.6, 0, 7.4, 0.7, 4.6, GOLD, METAL)
-		k.box("Pile", 0.2, 17.3, 0, 5.4, 0.7, 3.4, FLAME, METAL)
-		k.box("Pile", -0.1, 18, 0, 3.4, 0.7, 2.2, GOLD, METAL)
-		for i, at in { { -2.6, 17.1, 1.8 }, { 2.4, 17.1, 1.9 }, { 1.4, 17.9, 1.4 }, { -1.2, 17.9, 1.3 } } do
-			k.box("Jewel", at[1], at[2], at[3], 0.6, 0.6, 0.6, if i % 2 == 0 then RUBY else { 60, 255, 150 }, { material = "Neon", rot = { 0, 45, 0 } })
-		end
-		local float = Kit.spin(0, 0, 45, 0.25)
-		k.box("Blade", 0, 19.4, 0, 0.7, 2, 0.24, { 226, 236, 250 }, { material = "Metal", anim = float })
-		k.box("Guard2", 0, 20.5, 0, 2.2, 0.4, 0.5, GOLD, { material = "Metal", anim = float })
-		k.box("Grip", 0, 21.1, 0, 0.4, 0.9, 0.4, DEEP, { anim = float })
-		k.box("Pommel", 0, 21.7, 0, 0.6, 0.5, 0.6, RUBY, { material = "Neon", anim = float })
-		return
-	end
-
 	-- the dragon
-	local breathe = Kit.bob(0.12, 1.3)
-	k.box("Body", 0, 17.4, -1.4, 6.4, 2.2, 4.2, RED)
-	k.box("Back", 0, 18.6, -1.7, 4.6, 0.8, 3, SCALE)
-	k.box("Neck", 0, 18.6, 0.8, 2.6, 2.6, 2.2, RED, { anim = breathe })
-	k.box("NeckBelly", 0, 18.2, 2.0, 1.8, 2, 0.4, BELLY, { anim = breathe })
-	k.box("DragonHead", 0, 19.9, 1.6, 4, 2.2, 3, RED, { anim = breathe })
-	k.box("Brow", 0, 21.1, 1.2, 3.4, 0.4, 2, SCALE, { anim = breathe })
-	k.box("Snout", 0, 19.4, 3.7, 2.8, 1.2, 1.8, SCALE, { anim = breathe })
-	k.box("Jaw", 0, 18.6, 3.4, 2.5, 0.5, 2, DEEP, { anim = Kit.bob(0.22, 1.3) })
+	local wide, high = ({ 8, 10.6, 11.2 })[s], ({ 3.0, 3.8, 3.9 })[s]
+	local top = 16.28 + high
+	k.span("Head", -wide / 2, wide / 2, 16.28, top - 0.6, -2.8, Face.Front, RED)
+	k.span("HeadTop", -wide / 2 + 0.8, wide / 2 - 0.8, top - 0.6, top, -2.4, Face.Front - 0.5, RED)
+	k.span("Plate", -1.1, 1.1, 17.6, top + 0.16, -2, Face.Front + 0.14, SCALE)
+	local size = ({ 1.6, 2.1, 2.2 })[s]
+	local ex, ey = ({ 2.1, 2.9, 3.05 })[s], ({ 17.75, 18.2, 18.25 })[s]
+	Face.eyes(k, { x = ex, y = ey, z = Face.Front, w = size * 1.36, h = size, tilt = 12, socket = DARK, white = FLAME, glowing = true, pw = size * 0.3, ph = size * 0.86, cross = 0.24, lid = DEEP, joy = { 235, 36, 28 } })
 	k.sides(function(side)
-		k.neon("DragonEye", side * 1.45, 20.3, 3.12, 0.8, 0.6, 0.16, FLAME, { anim = breathe })
-		k.box("DragonPupil", side * 1.4, 20.3, 3.22, 0.22, 0.6, 0.1, DARK, { anim = breathe })
-		k.neon("Nostril", side * 0.8, 19.7, 4.64, 0.4, 0.34, 0.1, EMBER, { anim = Kit.blink(0, 1.3) })
-		k.box("Fang", side * 1.0, 18.75, 4.4, 0.32, 0.7, 0.32, WHITE, { anim = breathe })
-		k.box("Horn", side * 1.8, 21.5, 0.6, 0.6, 1.4, 0.6, GOLD, { material = "Metal", rot = { -24, 0, side * -20 }, anim = breathe })
-		-- wings spread over the machine
-		local flap = Kit.sway(side * 3, 18, side * 6, 1.6)
-		k.box("WingArm", side * 5.4, 19.8, -2, 5.4, 0.6, 0.7, RED, { rot = { 0, 0, side * 34 }, anim = flap })
-		k.box("WingArm", side * 8.3, 20.4, -2, 2.6, 0.5, 0.6, RED, { rot = { 0, 0, side * -36 }, anim = flap })
-		for i, w in { { 4.6, 18.4, 1.6, 1.9 }, { 6.1, 18.9, 1.5, 2.9 }, { 7.5, 19.0, 1.4, 3.3 }, { 8.7, 18.4, 1.1, 2.6 } } do
-			k.box("WingSkin", side * w[1], w[2], -2.1, w[3], w[4], 0.24, if i % 2 == 0 then EMBER else { 255, 166, 60 }, { anim = flap })
+		-- a heavy brow, a horn, a nostril
+		k.box("Brow", side * ex, ey + size * 0.72, Face.Front + 0.3, size * 1.9, 0.6, 1.2, DEEP, { rot = { 0, 0, side * 14 } })
+		local hx = side * (wide / 2 - 1.1)
+		for i, h in { { 0, 0.5, 1.2, 1.2 }, { 0.35, 1.5, 1.0, 0.9 }, { 0.9, 2.3, 0.8, 0.6 } } do
+			k.box("Horn", hx + side * h[1], top + h[2] - 0.1, -0.4, h[4], h[3], h[4], if i == 3 then WHITE else GOLD, { material = if i == 3 then nil else "Metal", rot = { 0, 0, side * -i * 9 } })
 		end
-		-- claws gripping the marquee
-		for i = -1, 1 do
-			k.box("Talon", side * 4.3 + i * 0.6, 16.3, 4.1, 0.42, 1, 0.8, GOLD, METAL)
-		end
-		k.box("Paw", side * 4.3, 16.7, 2.9, 2, 0.9, 2.2, RED)
-		-- hoard on the ground
-		k.box("Pile", side * 7.9, 0.8, 0.1, 1.9, 0.8, 2.6, GOLD, METAL)
-		coins(k, side * 7.8, 1.2, 0.4, 5)
-		k.box("Jewel", side * 8.2, 1.5, -0.6, 0.7, 0.7, 0.7, RUBY, { material = "Neon", rot = { 0, 45, 0 } })
+		k.neon("Nostril", side * 0.72, 17.25, Face.Front + 1.02, 0.5, 0.36, 0.14, EMBER, { anim = Kit.blink(0, 0.6) })
 	end)
-	for i = 0, 2 do
-		k.box("Spine", 0, 19.2 - i * 0.3, -1 - i * 1.0, 0.5, 0.9, 0.6, GOLD, METAL)
+	k.span("Snout", -1.7, 1.7, 16.5, 17.7, Face.Front - 0.4, Face.Front + 1, SCALE)
+	Face.teeth(k, { gum = DEEP, color = WHITE, pointed = true, top = { { 0.55, 0.6, 0.7 }, { 1.6, 0.7, 0.9 }, { 2.9, 1.0, 1.7 }, { 4.4, 0.8, 1.1 } }, low = if s > 1 then { { 0.9, 0.6, 0.6 }, { 2.2, 0.8, 1.0 } } else nil })
+	if s == 1 then
+		return
 	end
+
+	Face.arms(k, { arm = RED, joint = SCALE, hand = RED, nail = GOLD, nailMaterial = "Metal", wide = 1.3 })
+	k.sides(function(side)
+		-- frills at the jaw
+		for i = 0, 2 do
+			k.box("Frill", side * (wide / 2 + 0.5 - i * 0.1), 17 + i * 0.8, 0.6 - i * 0.5, 1.6, 0.5, 0.5, if i % 2 == 0 then EMBER else GOLD, { rot = { 0, 0, side * (8 + i * 14) }, anim = Kit.sway(side * wide / 2, 17.6, 4, 1.5) })
+		end
+		-- smoke from the nose
+		for i = 0, 1 do
+			k.ball("Puff", side * (1.0 + i * 0.5), 17.7 + i * 0.7, Face.Front + 1.3, 0.5 + i * 0.2, { 255, 220, 190 }, { transparency = 0.35, collide = false, anim = Kit.bob(0.35, 1.8, i / 2 + side / 5) })
+		end
+		-- its gold on the ground
+		k.box("Pile", side * 8.0, 0.8, 1.2, 1.9, 0.8, 2.6, GOLD, METAL)
+		coins(k, side * 7.9, 1.2, 1.4, if side < 0 then 5 else 3)
+		k.box("Jewel", side * 8.2, 1.5, 0.4, 0.7, 0.7, 0.7, if side < 0 then RUBY else { 60, 255, 150 }, { material = "Neon", rot = { 0, 45, 0 } })
+	end)
+	if s == 2 then
+		return
+	end
+
+	-- a crown between the horns
+	k.pixels("Crown", 0, top + 0.1, 0.4, 0.4, 1.4, CROWN, { ["#"] = { GOLD, METAL }, o = { RUBY, HOT } }, nil, { o = 1.7 })
+	k.sides(function(side)
+		-- wings spread behind the machine
+		local flap = Kit.sway(side * 6, 14, side * 5, 1.6)
+		k.box("WingArm", side * 7.6, 15.6, -2.6, 3.8, 0.7, 0.7, RED, { rot = { 0, 0, side * 40 }, anim = flap })
+		k.box("WingArm", side * 9.0, 14.6, -2.6, 0.6, 4, 0.6, RED, { rot = { 0, 0, side * 10 }, anim = flap })
+		for i, w in { { 6.7, 12.2, 1.1, 4.6 }, { 7.7, 12.6, 1.0, 5.2 }, { 8.6, 12.4, 0.8, 3.6 } } do
+			k.box("WingSkin", side * w[1], w[2], -2.7, w[3], w[4], 0.24, if i % 2 == 0 then EMBER else { 255, 166, 60 }, { anim = flap })
+		end
+		coins(k, side * 8.5, 0.6, 3.6, 3)
+	end)
+	fire(k, -8.0, 2.4, 1.3, 1.1)
 	-- the tail comes down the right side
-	local tail = { { 4.4, 17.0, -2.6, 3.4, 1.2, 1.2 }, { 6.8, 15.6, -2.6, 1.3, 3.4, 1.2 }, { 7.0, 11.6, -2.5, 1.1, 5, 1.1 }, { 6.9, 7.4, -2.3, 0.9, 4, 0.9 } }
+	local tail = { { 7.0, 10.4, 1.1, 5.4 }, { 7.0, 6.2, 1.0, 3.4 }, { 7.4, 4.0, 1.6, 1.2 } }
 	for i, a in tail do
-		k.box("Tail", a[1], a[2], a[3], a[4], a[5], a[6], if i % 2 == 0 then SCALE else RED)
+		k.box("Tail", a[1], a[2], -2.4, a[3], a[4], 1.1, if i % 2 == 0 then SCALE else RED)
+		k.box("Spine", a[1] + a[3] / 2 + 0.15, a[2], -2.4, 0.5, 0.6, 0.5, GOLD, METAL)
 	end
-	k.box("TailTip", 7.2, 5.0, -2.2, 1.5, 1.5, 0.5, GOLD, { material = "Metal", rot = { 0, 0, 45 }, anim = Kit.sway(7, 7, 12, 1.7) })
+	k.box("TailTip", 8.4, 4.4, -2.3, 1.4, 1.4, 0.5, GOLD, { material = "Metal", rot = { 0, 0, 45 }, anim = Kit.sway(7.4, 4, 12, 1.7) })
 end

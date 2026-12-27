@@ -4,6 +4,7 @@
 local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")
+local runs = require("./part")
 local saves = require("./saves")
 
 local V, CF = roblox.Vector3, roblox.CFrame
@@ -140,6 +141,9 @@ local function press(item, seconds: number)
 	item.Deactivated:Fire()
 end
 
+-- two parts for tools/test.sh (tests/part.luau), not indented so that branches still merge
+local hammer
+if runs(1) then
 for _, tool in Tools.List do
 	local item = hold(tool.id)
 	stand()
@@ -197,7 +201,7 @@ recharge()
 stand()
 press(nuke, 0.5)
 check(Cam.active(), "the nuke's scene starts")
-local hammer = hold("hammer")
+hammer = hold("hammer")
 hits = 0
 press(hammer, 1.5)
 check(hits >= 2, `the hammer hits during the nuke's scene, {hits}`)
@@ -243,6 +247,9 @@ local moved = lens.CFrame.LookVector
 Mock.step(2, 1 / 60)
 check(not Cam.active() and lens.CFrame.LookVector:Dot(moved) > 0.98, "a view set by another script is kept")
 
+end
+if runs(2) then
+worldTree = Mock.require(Arcade.shared:FindFirstChild("Toys"):FindFirstChild("kraken_galleon"))
 -- a held combo: a jump now and then, never far round, and the player is in the picture
 local function watch(id: string, size: string)
 	hold(id)
@@ -414,5 +421,6 @@ Anim.reduced = function()
 end
 still("Reduce Motion")
 
+end
 rawget(Mock.workspace, "_props").Raycast = cast
 Arcade.done("combat camera")

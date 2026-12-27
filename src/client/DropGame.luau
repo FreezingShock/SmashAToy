@@ -653,6 +653,7 @@ local RIGHT = { [Enum.KeyCode.D] = true, [Enum.KeyCode.Right] = true, [Enum.KeyC
 -- start and stop --------------------------------------------------------------------------------------------
 
 local function open(data: any, machine: Model)
+	Unbuilt.play(machine, "drop")
 	board.cups, board.lit = data.cups, data.lit
 	fillCups(math.huge)
 	CombatCam.stop()

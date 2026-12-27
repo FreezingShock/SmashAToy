@@ -16,6 +16,7 @@ local Panels = require(script.Parent.Panels)
 local RoadBar = require(script.Parent.RoadBar)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
+local Numbers = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Numbers"))
 local C = Theme.Colors
 
 local RoadWindow = {}
@@ -195,7 +196,7 @@ function RoadWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 		goalNote.TextColor3 = if s.tier < Prestige.Tier then Theme.Faces.yellow[1] else C.text
 		goalName.Text = if road.rebirth.number > 1 then `REBIRTH {road.rebirth.number}` else "REBIRTH"
 		setGoal(road.rebirth.fill)
-		goalCount.Text = `{Road.short(road.rebirth.earned)} / {Road.short(road.rebirth.want)}`
+		goalCount.Text = `{Numbers.short(road.rebirth.earned)} / {Numbers.short(road.rebirth.want, true)}`
 		if road.rebirth.ready then
 			Anim.breathe(star, 1.12, 0.9)
 		else

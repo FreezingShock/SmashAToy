@@ -168,7 +168,7 @@ function WorkersWindow.panel(parent: Instance, compact: boolean, actions: Panels
 		local cost = Workers.roomCost(last)
 		return { title = "More room", icon = "expand", face = "cyan", text = "Keep more workers at once.",
 			rows = { { icon = "friends", name = "Room now", value = tostring(Workers.room(last)) },
-				if cost then { icon = "coin", name = "Price", value = Ui.number(cost), color = if last.coins >= cost then C.green else C.red } else { icon = "trophy", name = "Price", value = "MAXED" } } }
+				if cost then { icon = "coin", name = "Price", value = Ui.priceText(cost), color = if last.coins >= cost then C.green else C.red } else { icon = "trophy", name = "Price", value = "MAXED" } } }
 	end)
 	local listAt = barAt + barHigh + pickSize(5, 10)
 	local well = Ui.box({ Name = "Bench", Position = UDim2.fromOffset(pad, listAt), Size = UDim2.fromOffset(left, top + tall - listAt), BackgroundColor3 = C.well, Parent = window }, 9)
@@ -284,7 +284,7 @@ function WorkersWindow.panel(parent: Instance, compact: boolean, actions: Panels
 				elseif not sure then
 					sure = true
 					button.setFace("red")
-					button.label.Text = `SURE? +{Ui.number(Workers.farewell(worker))} COINS`
+					button.label.Text = `SURE? +{Ui.coinText(Workers.farewell(worker))} COINS`
 				else
 					picked = nil
 					actions.send("releaseWorker", uid)
