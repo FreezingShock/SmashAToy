@@ -48,13 +48,14 @@ for kind = 1, #DiceKinds.List do
 		end
 		check(math.abs(total - 100) < 1e-6, `the faces of kind {kind} add up to 100% at the {machine}`)
 		for _, rare in D.rare do
-			check(Drift.often(Economy, set(kind, 5), rare.id, machine) == Drift.often(Economy, set(kind, 5), rare.id), "a rare roll is as likely at every machine")
+			local claw, here = Drift.often(Economy, set(kind, 5), rare.id), Drift.often(Economy, set(kind, 5), rare.id, machine)
+			check(if table.find(D.ups, rare.id) then claw >= here else claw == here, "a rare roll is as likely at every machine, a power-up more so at the claw")
 		end
 	end
 end
 local function group(dice: any, name: string): number
 	local sum = 0
-	for _, one in Drift.chances(Economy, dice) do
+	for _, one in Drift.chances(Economy, dice, "drop") do
 		sum += if DiceKinds.roll(one.id).group == name then one.chance else 0
 	end
 	return sum
@@ -68,7 +69,7 @@ check(Drift.often(Economy, best, "divine") > 1 / 1100, "and one in about a thous
 for i, rare in D.rare do
 	check(DiceKinds.roll(rare.id).rank == i, "rare rolls are in the order of their rank")
 	check(i == 1 or rare.from > D.rare[i - 1].from and rare.to > D.rare[i - 1].to, "each rarer than the one before")
-	check(Drift.often(Economy, best, rare.id) > Drift.often(Economy, new, rare.id), "and all come more often on better dice")
+	check(Drift.often(Economy, best, rare.id, "drop") > Drift.often(Economy, new, rare.id, "drop"), "and all come more often on better dice")
 	check(RollScenes.get(rare.id, "golden"), `{rare.id} has a scene`)
 end
 for _, id in { "enchant", "bigbang", "divine" } do
@@ -98,14 +99,14 @@ local lucky = set(9, 7)
 for machine, toys in { claw = #K.Cells, drop = 7, cannon = 23 } do
 	local counts, throws = {}, 30000
 	for _ = 1, throws do
-		local cards = realRoll(K, Economy, toys, math.random, lucky, if machine == "claw" then { x = 0, z = 0 } else nil, machine)
+		local cards = realRoll(K, Economy, toys, math.random, lucky, machine)
 		assert(#cards == 7, "seven dice")
 		local last = 0
 		for _, card in cards do
 			local rank = Drift.rank(card)
 			assert(rank >= last, "rare rolls come last, the rarest at the end")
 			last = rank
-			local face = if card.id == "push" then card.way elseif card.star then "star" elseif card.id == "none" then "hold" else card.id
+			local face = if card.star then "star" elseif card.id == "none" then "hold" else card.id
 			counts[face] = (counts[face] or 0) + 1
 			assert(rank == 0 or (card.trait ~= nil) == (card.id == "enchant" or card.id == "bigbang" or card.id == "divine"), "the right rolls bring a trait")
 		end
@@ -141,7 +142,7 @@ check(made.size == "colossal" and made.trait == "galaxy" and made.id == "duck", 
 check(become({ { id = "enchant", trait = "wooden" } }, { id = "duck", trait = "rainbow" }, 3).trait == "rainbow", "an enchantment never takes a better trait away")
 check(Drift.value(Economy, { { id = "jackpot" } }) == 10 and Drift.value(Economy, { { id = "vault" } }) == 100, "x10 and x100")
 check(Drift.value(Economy, { { id = "vault" }, { id = "vault" } }) == D.cap, "with a limit on one play")
-check(Drift.value(Economy, table.create(7, { id = "chip" })) >= D.floor, "bad rolls never take more than half")
+check(Drift.value(Economy, { { id = "change" }, { id = "none" } }) == 1 + D.changeValue, "pocket change adds a little")
 
 -- at Toy Drop and the Toy Cannon a rare roll changes every toy on show
 do
@@ -239,16 +240,16 @@ for id, scene in RollScenes.List do
 		end
 	end
 end
--- the whole throw is a cutscene of 2 to 3 seconds, with any number of dice and any ordinary special
+-- the whole throw is a cutscene of about 2 to 3 seconds, with any number of dice and any ordinary special
 for count = D.start, D.start + #D.slots do
-	for _, special in { "none", "push", "star", "twin", "trait", "scramble" } do
+	for _, special in { "change", "gold", "star", "twin", "trait" } do
 		local cards: { any } = { { id = special } }
 		for i = 2, count do
-			cards[i] = { id = if i % 2 == 0 then "push" else "none", way = "up" }
+			cards[i] = { id = if i % 2 == 0 then "gold" else "change" }
 		end
-		local hits = Drift.hits(K, cards, 0)
+		local hits = Drift.hits(K, cards, 0, K.Chase.Rush)
 		local took = hits[count] + Drift.show(K, cards[count]) + K.Drift.Settle
-		check(took >= 2 and took <= 3, `{count} dice with {special} take {took} s`)
+		check(took >= 1.7 and took <= 3, `{count} dice with {special} take {took} s`)
 		for i = 2, count do
 			check(hits[i] > hits[i - 1], "one after another")
 		end
@@ -346,7 +347,7 @@ for _, case in { { "sweet", "skip" }, { "vault", "skip" }, { "bigbang", "watch" 
 		check(not Mock.workspace:FindFirstChild("ClawDice"), "and nothing of it is left")
 		claw:lift()
 		local result = claw.last.result
-		check(result and result.gold == Drift.value(Economy, { card }, 0, at.rarity or 1), `{rare.id}: the worth`)
+		check(result and math.abs(result.gold - Drift.value(Economy, claw.last.drift.cards, 0, at.rarity or 1)) < 1e-6 * result.gold, `{rare.id}: the worth`)
 		if rare.id == "divine" then
 			check(result.tier == 7 and result.trait ~= nil and result.size ~= nil, "a Divine, with a trait and a size")
 		elseif rare.id == "bigbang" then

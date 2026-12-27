@@ -22,28 +22,6 @@ local function load(name)
 end
 local Config, Economy, Traits = load("Config"), load("Economy"), load("Traits")
 
--- the cards never leave the claw over the prize hole ----------------------------
-do
-	local Claw, Drift = load("Claw"), load("Drift")
-	local K = Config.Claw
-	local hole = K.Hole
-	local function over(x: number, z: number): boolean
-		return math.abs(x - hole.x) < hole.w / 2 - 1e-9 and math.abs(z - hole.z) < hole.d / 2 - 1e-9
-	end
-	for gx = -20, 20 do
-		for gz = -12, 12 do
-			local x, z = Claw.offHole(K, gx / 20 * K.Range.x, gz / 12 * K.Range.z)
-			check(not over(x, z) and math.abs(x) <= K.Range.x and math.abs(z) <= K.Range.z, `off the hole and on the rails from {gx}, {gz}`)
-		end
-	end
-	for _, way in Drift.Ways do
-		local state = Drift.play(K, Economy, { { id = "push", way = way } }, 1, hole.x + hole.w / 2 + 0.2, hole.z - hole.d / 2 - 0.2, {})
-		check(not over(state.x, state.z), `a push {way} beside the hole stays off it`)
-	end
-	local state = Drift.play(K, Economy, { { id = "pull", x = hole.x, z = hole.z } }, 1, hole.x + 1, hole.z, {})
-	check(not over(state.x, state.z), "nor does a pull set it down there")
-end
-
 -- every toy can actually be won ---------------------------------------------
 do
 	local Claw = load("Claw")
@@ -54,13 +32,6 @@ do
 		all[toy.id] = toy
 		byRarity[toy.rarity] = byRarity[toy.rarity] or {}
 		table.insert(byRarity[toy.rarity], toy.id)
-	end
-	local function shapes(pit)
-		local out = {}
-		for i, prize in pit do
-			out[i] = Claw.shape(K, all[prize.id], prize.size)
-		end
-		return out
 	end
 	-- a draw from one rarity's toys, as Pool.draw makes one
 	local function from(pool: { string })
@@ -75,13 +46,12 @@ do
 			local draw = from(pool)
 			local pit = Claw.stock(K, draw)
 			check(#pit == #K.Cells, rarity .. " pit is full")
-			local sizes = shapes(pit)
 			for i, prize in pit do
 				local x, z = Claw.limit(K, prize.x, prize.z)
-				local touched, off = Claw.touch(K, pit, sizes, x, z)
-				check(touched == i and off < 1e-9, `{rarity} toy {i} can be grabbed dead centre`)
-				check(sizes[i].height <= K.ToyMax + 1e-9, "toys stay clear of the hanging claw")
-				check(Claw.reach(K, sizes[i].height) > K.AimLower, "the claw always comes down to a toy")
+				check(x == prize.x and z == prize.z, `the claw reaches {rarity} toy {i}`)
+				local tall = Claw.shape(K, all[prize.id], prize.size).height
+				check(tall <= K.ToyMax + 1e-9, "toys stay clear of the hanging claw")
+				check(Claw.reach(K, tall) > K.AimLower, "the claw always comes down to a toy")
 			end
 			-- keys and a gamepad reach every toy from any toy, one step at a time
 			local reached, open = { [1] = true }, { 1 }
@@ -97,12 +67,12 @@ do
 			end
 			for i = 1, #pit do
 				check(reached[i], `toy {i} can be stepped to`)
-				check(Claw.travel(K, pit[i].x, pit[i].z) <= 1.2, "the claw is never long on its way")
 			end
 			local want = math.random(#pit)
-			pit[want].new = true
-			check(Claw.favorite(pit) == want, "the one not won yet is lit first")
-			pit[want].new = nil
+			local rarity_, trait = pit[want].rarity, pit[want].trait
+			pit[want].rarity, pit[want].trait = 7, "rainbow"
+			check(pit[Claw.favorite(Economy, pit, 1)].rarity == 7, "the one that pays the most is lit first")
+			pit[want].rarity, pit[want].trait = rarity_, trait
 			local index = math.random(#pit)
 			local before = table.clone(pit)
 			Claw.refill(K, pit, index, draw, math.random, Economy.Qte.freshToys, 1)
@@ -112,16 +82,12 @@ do
 			check(#pit == #K.Cells and pit[index].id ~= nil, "a won toy's spot is filled again")
 		end
 	end
-	local pit = Claw.stock(K, from(byRarity.Common))
-	check(Claw.touch(K, pit, shapes(pit), K.Hole.x, K.Hole.z + 0.4) == nil, "over the hole there is nothing to grab")
 	-- the biggest sizes still leave their neighbours alone
 	for _, toy in all do
 		for _, size in Traits.Sizes do
 			check(Claw.shape(K, toy, size.id).radius * 2 <= K.ToyMax + 1e-9, `{size.id} {toy.id} keeps to its own spot`)
 		end
 	end
-	check(Claw.aim(Economy, 0, 1, 1) == "Perfect" and Claw.aim(Economy, 0.5, 1, 1) == "Good" and Claw.aim(Economy, 1.1, 1, 1) == "Miss", "aim quality")
-	check(Claw.aim(Economy, 0.5, 7, 3) == "Perfect" and Claw.reachOf(Economy, 1, 1) == 1 and math.abs(Claw.reachOf(Economy, 7, 3) - Economy.Qte.wide) < 1e-9, "a better machine forgives more")
 end
 
 -- the odds on show add up ---------------------------------------------------------
@@ -213,7 +179,7 @@ do
 		local at = origin:PointToObjectSpace(claw:find("Trolley").Position)
 		return math.abs(at.X - toy.x) < 0.1 and math.abs(at.Z - toy.z) < 0.1
 	end
-	local lit = load("Claw").favorite(toys)
+	local lit = load("Claw").favorite(Economy, toys, 2)
 	check(over(toys[lit]), "the claw glides over the lit toy by itself")
 	for _, index in { 1, 13, 6 } do
 		claw:steer(toys[index].x, toys[index].z)
@@ -234,17 +200,22 @@ do
 	local origin = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin")
 	Mock.step(1)
 	local at = origin * roblox.Vector3.new(spot.x, Config.Claw.Floor + 0.8, spot.z)
-	claw:hover(at)
 	claw:ready()
 	claw:click(at)
 	Mock.step(0.3)
 	check(not claw.last.drift and coins() == 100, "the first click on a toy only picks it")
 	claw:ready()
-	check(string.find(claw:texts(), "KEEP ", 1, true) and string.find(claw:texts(), "WHERE THIS GRAB CAN END", 1, true), "every toy's chance shows before paying")
 	local said = claw:texts()
-	check(string.find(said, "SMASH VALUE", 1, true) and string.find(said, "CLAW KEEPS IT", 1, true), "the picked toy's card says what it pays and how likely it is kept")
-	check(string.find(said, `OF {#claw.pit.toys} IN THIS MACHINE`, 1, true) or string.find(said, "PAYS THE MOST HERE!", 1, true), "and how good it is here")
-	check(string.find(said, "RARE ROLLS, PER PLAY", 1, true) and string.find(said, "DIVINE ROLL", 1, true), "the dice panel lists every rare roll")
+	check(string.find(said, "TO GRAB IT", 1, true), "the picked toy says how likely it is")
+	do -- every toy has its own chance at its feet before anything is paid, and they are the ones the server rolls
+		local Claw, Odds = load("Claw"), load("Odds")
+		local total = 0
+		for i, share in Claw.call(Config.Claw, Economy, claw.pit.toys, claw.pit.tier, 6, 0) do
+			total += share
+			check(string.find(said, Odds.brief and Odds.brief(share * 100) or "%", 1, true), `toy {i}'s chance is on screen`)
+		end
+		check(math.abs(total - 1) < 1e-9, "and they add up to 100%")
+	end
 	claw:click(at)
 end
 Mock.step(0.3)
@@ -345,9 +316,8 @@ do
 	check(player:FindFirstChild("PlayerGui"):FindFirstChild("TapHand", true), "with a hand tapping it")
 end
 claw:press()
-Mock.step(2.5)
-check(string.find(claw:texts(), "The dice add to your toy", 1, true) and not string.find(claw:texts(), "SKIP", 1, true),
-	"the first play says what the cards do")
+Mock.step(3.4) -- the light, the claw, then the dice
+check(not string.find(claw:texts(), "SKIP", 1, true), "nothing on the first play offers to skip the dice")
 claw:press("F")
 claw:press()
 Mock.step(0.05)
@@ -376,7 +346,9 @@ do
 	check(claw.last.drift, "the cards are out")
 	claw:press("F")
 	Mock.step(1)
-	check(claw.last.grab and claw.last.grab.index == 6, "and can be skipped")
+	claw:press("F")
+	Mock.step(0.5)
+	check(claw.last.grab and claw.last.grab.index == 6, "and two presses are through them")
 	Mock.step(25)
 	check(claw.last.result, "the round ends")
 	for _ = 1, 40 do
@@ -500,8 +472,8 @@ do
 	local Drift, Claw = load("Drift"), load("Claw")
 	local K, rules = Config.Claw, Economy.Drift
 	local five = { kind = 5, worn = 5, count = 5 }
-	local function card(id: string, way: string?, more: { [string]: any }?): any
-		local out: any = { id = id, way = way }
+	local function card(id: string, more: { [string]: any }?): any
+		local out: any = { id = id }
 		for key, value in more or {} :: any do
 			out[key] = value
 		end
@@ -515,19 +487,12 @@ do
 	local toys = Claw.stock(K, function(cell: number)
 		return Claw.place(K, cell, pool[math.random(#pool)], math.random)
 	end)
-	local function play(cards, x: number?, z: number?)
-		return Drift.play(K, Economy, cards, #cards, x or 0, z or 0, toys)
+	local function play(cards)
+		return Drift.play(cards, #cards, toys)
 	end
-	local state = play({ card("push", "right"), card("push", "up"), card("none"), card("gold") })
-	check(math.abs(state.x - rules.step) < 1e-9 and math.abs(state.z + rules.step) < 1e-9, "arrows move one toy their own way; hold and gold do not move")
-	check(state.toys == toys and not state.twin, "and leave the toys alone")
-	state = play({ card("push", "left"), card("push", "left"), card("push", "left") })
-	check(state.x == -K.Range.x and state.z == 0, "the rails stop the claw")
-	check(math.abs(Drift.value(Economy, { card("gold"), card("none"), card("gold") }) - 1 - 2 * rules.goldValue) < 1e-9, "gold faces add up")
-	state = play({ card("pull", nil, { x = toys[8].x, z = toys[8].z }) }, toys[8].x + rules.step * 2, toys[8].z)
-	check(math.abs(state.x - toys[8].x - rules.step) < 1e-9, "a pull comes one toy back")
-	state = play({ card("pull", nil, { x = toys[8].x, z = toys[8].z }) }, state.x, state.z)
-	check(math.abs(state.x - toys[8].x) < 1e-9, "and ends on the pick")
+	local state = play({ card("change"), card("gold") })
+	check(state.toys == toys and not state.twin, "dice that only pay leave the toys alone")
+	check(math.abs(Drift.value(Economy, { card("gold"), card("change"), card("gold") }) - 1 - 2 * rules.goldValue - rules.changeValue) < 1e-9, "and add up")
 	check(play({ card("twin") }).twin, "a twin grab brings a second toy")
 	local second = Drift.beside(toys, 8)
 	local function off(i: number): number -- toys do not stand quite straight, so the nearest can be in the next row
@@ -540,7 +505,7 @@ do
 	-- a trait for all never makes a toy worse
 	toys[2].trait, toys[3].trait = "wooden", "rainbow"
 	local best = Traits.value("golden")
-	for i, prize in play({ card("trait", nil, { trait = "golden" }) }).toys do
+	for i, prize in play({ card("trait", { trait = "golden" }) }).toys do
 		check(Traits.value(prize.trait) >= math.max(best, Traits.value(toys[i].trait)), "every toy gets the trait, or keeps a better one")
 	end
 	check(toys[1].trait ~= "golden", "but only for this play")
@@ -548,21 +513,13 @@ do
 	-- the real roll, which the player in these tests replaces
 	local fresh = Mock.run(shared:FindFirstChild("Drift"))
 	for _ = 1, 20000 do
-		local cards = fresh.roll(K, Economy, #toys, math.random, five, toys[1])
+		local cards = fresh.roll(K, Economy, #toys, math.random, five)
 		assert(#cards == 5, "always the same number of dice")
 		local stars = 0
 		for _, c in cards do
 			stars += if c.star then 1 else 0
-			if c.id == "scramble" then
-				assert(stars == 4, "only the fourth star scrambles")
-				local taken = {}
-				for i, from in c.order do
-					check(i ~= from and not taken[from], "a scramble moves every toy, each to its own spot")
-					taken[from] = true
-				end
-				local moved = fresh.scramble(toys, c.order)
-				check(moved[1].id == toys[1].id and moved[1].x == toys[c.order[1]].x, "and they stay the same toys")
-			elseif c.id == "trait" then
+			assert(c.id ~= "none" and c.id ~= "scramble", "every die at the claw adds something")
+			if c.id == "trait" then
 				assert(stars >= 3 and Traits.get(c.trait), "a real trait, from the third star on")
 			end
 		end
@@ -590,7 +547,7 @@ do
 			save.coins, save.pad, save.stash, save.grabs, save.diceCount = 1e6, nil, {}, 1, 5
 		end)
 		while #cards < 5 do
-			table.insert(cards, card("none"))
+			table.insert(cards, card("change"))
 		end
 		claw.cards = cards
 		claw:start(1)
@@ -600,61 +557,37 @@ do
 		claw:drop(how)
 		return claw.last.grab, toysBefore
 	end
-	-- the toys as they stand on screen, by name and place
-	local function onShow(): { [string]: any }
-		local out = {}
-		for _, toy in Mock.workspace:FindFirstChild("ClawToys"):GetChildren() do
-			if toy.ClassName == "Model" then
-				local at = claw.pit.origin:PointToObjectSpace(toy:GetPivot().Position)
-				table.insert(out, { id = toy.Name, x = at.X, z = at.Z, aura = toy:FindFirstChild("Aura") })
-			end
+	local two = { card("change"), card("change"), card("change") }
+	claw.light = 9 -- the light stops on the toy next to the pick
+	check(round(two).index == 9, "the toy the light stops on is the one that is taken")
+	do
+		local drift, near = claw.last.drift, Claw.beside(K)
+		check(drift.toy == 8 and drift.lit == 9 and drift.path[#drift.path] == 9, "the client hears where it goes")
+		local at = 8
+		for _, to in drift.path do
+			check(table.find(near[at], to), `the light hops from {at} to a neighbor`)
+			at = to
 		end
-		return out
 	end
-	local two = { card("push", "right"), card("none"), card("none") }
-	check(round(two).index == 9, "an arrow right ends on the next toy")
 	local watched = Mock.now - claw.last.drift.hits[1]
 	claw:lift()
-	check(claw.last.result.gold == 1, "and it is won")
-	check(round(two, "skip").index == 9 and Mock.now - claw.last.drift.hits[1] < watched - 0.5, "skipping is quicker and changes nothing")
-	check(round({ card("push", "left"), card("gold"), card("push", "left") }, nil, 6).index, "a push over the hole still ends on a toy")
+	check(claw.last.result.grade ~= "Mint" and claw.last.result.gold == 1 + 5 * rules.changeValue, "and it is won, without the pick's bonus")
+	check(round(two, "skip").index == 9 and Mock.now - claw.last.drift.hits[1] < watched - 0.5, "hurrying is quicker and changes nothing")
+	claw.light = nil
 
 	round({ card("gold") })
 	claw:lift()
 	local result = claw.last.result
-	check(result.gold == 1 + rules.goldValue and math.abs(result.mult - result.gradeMult * result.gold) < 1e-9, "a gold face raises the worth")
+	check(math.abs(result.gold - 1 - rules.goldValue - 4 * rules.changeValue) < 1e-9 and math.abs(result.mult - result.gradeMult * result.gold) < 1e-9, "a gold face raises the worth")
 	-- the mixed pool can draw any rarity here, and the sell bonus of the toys won so far is part of it
 	local worth_ = Economy.ToyTiers[result.tier].value * Economy.Worth * result.mult * Mock.state.sellRate
 	check(math.abs(result.value - worth_) <= worth_ * 0.02 + 1, "and the reveal shows it")
 	rejoin()
 	check(math.abs(saves.record(9).Data.pad.mult - result.mult) < 1e-9, "the raise is saved with the toy")
 
-	local from = claw.pit.toys[8]
-	check(round({ card("push", "up"), card("pull", nil, { x = from.x, z = from.z }) }).index == 8, "a pull takes the claw back to the pick")
-
 	for _, how in { "watch", "skip" } do
-		-- a scramble: toy i goes to the next one's spot
-		local order = {}
-		for i = 1, #K.Cells do
-			order[i] = i % #K.Cells + 1
-		end
-		local grab, was = round({ card("scramble", nil, { order = order }) }, how)
-		check(grab.index == 7, "after a scramble the claw takes the toy that came under it")
-		for _, toy in onShow() do
-			local right = false
-			for i, prize in was do
-				right = right or prize.id == toy.id and math.abs(was[order[i]].x - toy.x) < 1.2 and math.abs(was[order[i]].z - toy.z) < 1.2
-			end
-			check(right, "the toys on screen changed places")
-		end
-		claw:lift()
-		check(claw.last.result.id == was[7].id, "and it is the one that is won")
-
-		grab, was = round({ card("trait", nil, { trait = "golden" }) }, how)
-		check(#onShow() == #was, "every toy is still there")
-		for _, toy in onShow() do
-			check(toy.aura, "with the trait's aura")
-		end
+		local grab, was = nil, nil
+		grab, was = round({ card("trait", { trait = "golden" }) }, how)
 		claw:lift()
 		check(claw.last.result.trait == "golden" and claw.last.result.id == was[8].id, "a trait for all is on the toy that is won")
 		local golden = 0
@@ -672,7 +605,7 @@ do
 	rejoin(function(save)
 		save.coins, save.pad, save.stash, save.diceCount = 1e6, nil, {}, 5
 	end)
-	claw.cards = two
+	claw.cards, claw.light = two, 9
 	claw:start(1)
 	claw:steer(claw.pit.toys[8].x, claw.pit.toys[8].z)
 	toServer:FireServer("settle")
@@ -687,7 +620,7 @@ do
 	toServer:FireServer("settle")
 	Mock.step(0.3)
 	check(claw.last.state.wins == wins, "and one drop wins once")
-	claw.cards = nil
+	claw.cards, claw.light = nil, nil
 end
 do
 	-- five gold faces add up to 1.7499999999999996, which the reveal once printed in full

@@ -161,14 +161,8 @@ Config.Claw = {
 	PalmBelow = 0.6, -- hub centre to the pad that touches a toy
 	TipBelow = 2.35, -- hub centre to the prong tips
 	Range = { x = 4.9, z = 3 }, -- how far the cards can push the claw from the centre
-	TouchRadius = 0.3, -- the claw touches a toy this far past its edge
-	-- the middle of the toys, from which the trip after GRAB! is timed (Claw.travel)
-	Start = { x = 0.6, z = -0.7 },
 	-- while picking, the claw follows the lit toy on a spring: how hard it pulls, how fast it calms, studs per second
 	Glide = { Pull = 70, Calm = 11.5, Speed = 15 },
-	-- how long the claw takes from GRAB! to the dice: studs per second, and never shorter than this
-	Travel = { Speed = 6.5, Least = 0.6 },
-
 	AimLower = 2.6, -- how far the claw hangs while aiming: its tips stay clear of the tallest toy
 	CarryLower = 0.9,
 
@@ -190,11 +184,7 @@ Config.Claw = {
 	},
 
 	-- timing, in seconds
-	DropTime = 0.75, -- press to touching the toy
-	Bite = 0.3, -- how long the prongs take to close
 	Answer = 1.5, -- seconds after touching a toy that the server's word may still come
-	LiftTime = 0.95,
-	CarrySpeed = 6.5, -- studs per second
 	-- the cards between the drop and the grab, in seconds. Together 2 to 3, however many dice there are
 	Drift = {
 		Spin = 0.3, -- all dice tumble this long, then stop one by one

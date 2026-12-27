@@ -10,6 +10,7 @@ local Controls = require(script.Parent.Controls)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local RarityDress = require(script.Parent.RarityDress)
+local Ring = require(script.Parent.Ring)
 local StatRow = require(script.Parent.StatRow)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
@@ -255,41 +256,23 @@ end
 -- The stick a dragging thumb leaves on the screen, like the one that walks. `at` is where the thumb went down, `pull` how
 -- far it is from there, as a share of the stick's reach; nil puts it away.
 function ClawPick.stick(parent: Instance): (at: Vector2?, pull: Vector2?) -> ()
-	local size = 104
-	local ring = Ui.clear({
-		Name = "Stick",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(size, size),
-		Visible = false,
-		ZIndex = 8,
-		Parent = parent,
-	})
-	local function round(name: string, wide: number, color: Color3, clear: number): Frame
-		local disc = Ui.make(
-			"Frame",
-			{
-				Name = name,
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(wide, wide),
-				BackgroundColor3 = color,
-				BackgroundTransparency = clear,
-				BorderSizePixel = 0,
-				Parent = ring,
-			}
-		)
-		Ui.make("UICorner", { CornerRadius = UDim.new(0, 999), Parent = disc })
-		Ui.make("UIStroke", { Thickness = 3, Color = C.text, Transparency = 0.25, Parent = disc })
-		return disc
+	local cell = 8
+	local root = Ui.clear({ Name = "Stick", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(cell * 14, cell * 14), Visible = false, ZIndex = 8, Parent = parent })
+	-- the stepped ring of every other gauge; the blocks on the side the thumb pulls to light up
+	local ring = Ring.new(root, cell * 14, C.gold)
+	local knob = Ui.clear({ Name = "Knob", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(48, 48), ZIndex = 5, Parent = root })
+	-- cut corners from two crossed boxes, a dark rim, a lit top and a shaded foot
+	for i, box in { { 48, 32, C.ink }, { 32, 48, C.ink }, { 40, 24, C.gold }, { 24, 40, C.gold } } do
+		Ui.box({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(box[1], box[2]), BackgroundColor3 = box[3], ZIndex = if i > 2 then 2 else 1, Parent = knob })
 	end
-	round("Base", size, C.ink, 0.55)
-	local knob = round("Knob", size * 0.46, C.text, 0.15)
-	knob.ZIndex = 2
+	Ui.box({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(24, 5), BackgroundColor3 = C.gold:Lerp(C.text, 0.6), ZIndex = 3, Parent = knob })
+	Ui.box({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.fromOffset(24, 5), BackgroundColor3 = C.gold:Lerp(C.ink, 0.35), ZIndex = 3, Parent = knob })
 	return function(at, pull)
-		ring.Visible = at ~= nil
+		root.Visible = at ~= nil
 		if at and pull then
-			ring.Position = UDim2.fromOffset(at.X, at.Y)
-			knob.Position = UDim2.fromScale(0.5 + pull.X * 0.36, 0.5 + pull.Y * 0.36)
+			root.Position = UDim2.fromOffset(at.X, at.Y)
+			knob.Position = UDim2.fromScale(0.5 + pull.X * 0.3, 0.5 + pull.Y * 0.3)
+			ring.toward(if pull.Magnitude > 0.35 then pull else nil)
 		end
 	end
 end

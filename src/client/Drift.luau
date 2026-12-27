@@ -70,7 +70,6 @@ export type Setup = {
 	-- Toy Drop and the Toy Cannon, which have a SKIP button and a line of help of their own:
 	hud: GuiObject?, -- their screen, out of sight during a huge roll. `toys` is not used then
 	words: Vector2?, -- where on the screen the dice shout, clear of the toys
-	first: boolean?, -- the player's first claw play
 	quiet: boolean?, -- the claw's: the toy has the screen, so no title, no SKIP and no line of help
 }
 
@@ -196,8 +195,6 @@ function Drift.open(setup: Setup)
 		live.title = {} -- nothing to show or hide
 	elseif setup.hud then
 		live.skip = { root = setup.hud }
-	elseif setup.first then
-		ClawHud.tip("The dice add to your toy. It is yours!")
 	else
 		ClawHud.tip({ { "skip", "skip to the grab" } })
 		live.skip = Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = if compact then UDim2.fromOffset(104, 50) else UDim2.fromOffset(150, 66),

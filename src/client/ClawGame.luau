@@ -670,7 +670,7 @@ local function chase(g: any)
 			slot.toy:shade(0.1)
 			Particles.play("push", slot.toy.cframe.Position + Vector3.new(0, 0.6, 0), { color = colorOf(slot.prize, g.tier), scale = 0.4 })
 			task.delay(0.12, function()
-				if g.phase == "chase" and slot.prize ~= shown[g.lit].prize then
+				if game_ == g and g.phase == "chase" and shown[g.lit] and slot.prize ~= shown[g.lit].prize then
 					slot.toy:shade(DIM)
 				end
 			end)
@@ -820,6 +820,7 @@ local function turn(g: any)
 	}
 	g.held.toy = shown[g.index].toy
 	g.shake = 0.5
+	Fx.play("circle_in")
 	Fx.play("up_built")
 end
 
@@ -832,7 +833,6 @@ local function dice(g: any)
 	phase(g, "drift")
 	g.tally = ClawTally.new(page, compact, tallied(g, 0))
 	Drift.open({
-		first = g.first,
 		quiet = true,
 		dice = g.dice,
 		tier = g.tier,
@@ -904,6 +904,7 @@ local function letGo(g: any)
 		toy:move(CFrame.new(0, -fall * t * t, 0) * from * CFrame.Angles(t * 0.5, t * 1.1, 0))
 	end)
 	toy.model.Parent = nil
+	Fx.play("beat_miss")
 	Fx.play("claw_prize", 1.1)
 	Particles.play("coins", g.origin * Vector3.new(K.Hole.x, K.Floor + 0.3, K.Hole.z), { scale = 0.6 })
 end
@@ -1124,7 +1125,7 @@ local function press()
 	end
 end
 
--- a click or a tap: on a toy it picks it, anywhere else it only skips
+-- a click or a tap: on the lit toy it grabs, on another it lights that one, anywhere else it only skips
 local function tap(at: Vector2)
 	local g = game_
 	if not g then

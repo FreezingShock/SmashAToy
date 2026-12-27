@@ -583,7 +583,7 @@ local function land(session: any, round: Round)
 	local aim = aimOf(session, round, index)
 	local second = if state.twin then Drift.beside(state.toys, index) else nil
 	host.send(session.player, "grab", { index = index, aim = aim, second = second, into = round.into })
-	Spectate.add(session, { grab = { index = index, second = second, into = round.into, at = Workspace:GetServerTimeNow() } })
+	Spectate.add(session, { grab = { index = index, second = second, at = Workspace:GetServerTimeNow() } })
 	finish(session, round, index, state.toys[index], aim, second, state.toys)
 end
 
@@ -651,7 +651,7 @@ function ClawGame.drop(session: any, payload: any)
 	host.send(session.player, "drift", { toy = toy, cards = round.cards, hits = round.hits, lit = lit, path = path, into = round.into,
 		-- what the grade and the player's own perk do to the price that climbs on screen
 		grade = select(2, Rules.grade(Economy, { aimOf(session, round, lit) })), gold = Prestige.perk(session.data, "gold") })
-	Spectate.add(session, { drift = { toy = toy, at = at, cards = round.cards, hits = round.hits, lit = lit, path = path } })
+	Spectate.add(session, { drift = { toy = toy, at = at, cards = round.cards, hits = round.hits, lit = lit, path = path, into = round.into } })
 	-- the client says when it is done; this catches one that never does
 	task.delay(round.hits[#round.hits] + Drift.show(K, round.cards[#round.cards]) + K.Drift.Settle + SLOW - Workspace:GetServerTimeNow(), function()
 		if host.alive(session) and session.game == round and round.phase == "drift" then

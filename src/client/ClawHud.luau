@@ -1,5 +1,5 @@
 -- The claw machine's screen: the clock, the grab button, the keys, the words that pop up, and full-screen
--- flashes. The picked toy is ClawCard, the chances are ClawOdds, the dice are in Drift. Layout keeps the middle of the screen clear.
+-- flashes. The picked toy and the chances are ClawPick, the dice are in Drift. Layout keeps the middle of the screen clear.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")

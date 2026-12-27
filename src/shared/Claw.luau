@@ -108,42 +108,7 @@ function Claw.limit(config: any, x: number, z: number): (number, number)
 	return math.clamp(x, -config.Range.x, config.Range.x), math.clamp(z, -config.Range.z, config.Range.z)
 end
 
--- a place beside the prize hole for one over it: the nearest edge that the rails reach
-function Claw.offHole(config: any, x: number, z: number): (number, number)
-	local hole, range = config.Hole, config.Range
-	local left, right = hole.x - hole.w / 2, hole.x + hole.w / 2
-	local back, front = hole.z - hole.d / 2, hole.z + hole.d / 2
-	if x <= left or x >= right or z <= back or z >= front then
-		return x, z
-	end
-	local bestX, bestZ, least = x, z, math.huge
-	for _, edge in { { left, z }, { right, z }, { x, back }, { x, front } } do
-		local off = math.abs(edge[1] - x) + math.abs(edge[2] - z)
-		if off < least and math.abs(edge[1]) <= range.x and math.abs(edge[2]) <= range.z then
-			bestX, bestZ, least = edge[1], edge[2], off
-		end
-	end
-	return bestX, bestZ
-end
-
--- The toy a claw coming straight down meets first (the tallest under it), and how far off its
--- centre the claw is. Nil over the shaft or a gap. `shapes` runs parallel to `pit`.
-function Claw.touch(config: any, pit: { Prize }, shapes: { Shape }, x: number, z: number): (number?, number)
-	local best: number?, bestHeight, bestDistance = nil, 0, math.huge
-	for i, prize in pit do
-		local shape = shapes[i]
-		local distance = math.sqrt((prize.x - x) ^ 2 + (prize.z - z) ^ 2)
-		if shape and distance <= shape.radius + config.TouchRadius then
-			local higher = shape.height > bestHeight + 0.05
-			local same = math.abs(shape.height - bestHeight) <= 0.05
-			if higher or (same and distance < bestDistance) then
-				best, bestHeight, bestDistance = i, shape.height, distance
-			end
-		end
-	end
-	return best, bestDistance
-end
-
+-- the toy closest to a place in the machine
 function Claw.nearest(pit: { Prize }, x: number, z: number): number
 	local best, bestDistance = 1, math.huge
 	for i, prize in pit do
@@ -153,17 +118,6 @@ function Claw.nearest(pit: { Prize }, x: number, z: number): number
 		end
 	end
 	return best
-end
-
--- What a claw that always comes down on something takes: the toy under it, or the nearest one when
--- it hangs over a gap. The last value says whether it had to slide over to it.
-function Claw.settle(config: any, pit: { Prize }, shapes: { Shape }, x: number, z: number): (number, number, boolean)
-	local index, distance = Claw.touch(config, pit, shapes, x, z)
-	if index then
-		return index, distance, false
-	end
-	local near = Claw.nearest(pit, x, z)
-	return near, math.sqrt((pit[near].x - x) ^ 2 + (pit[near].z - z) ^ 2), true
 end
 
 -- The toy lit before the player has called one, in a machine of rarity `own`: the one that pays the most.
@@ -319,12 +273,6 @@ function Claw.step(pit: { Prize }, from: number, dx: number, dz: number): number
 		end
 	end
 	return best
-end
-
--- seconds the claw takes from where it waits to a toy at x, z
-function Claw.travel(config: any, x: number, z: number): number
-	local far = math.sqrt((x - config.Start.x) ^ 2 + (z - config.Start.z) ^ 2)
-	return math.max(config.Travel.Least, far / config.Travel.Speed)
 end
 
 -- how far the claw has to be let down to touch a toy of this height without hitting the floor
