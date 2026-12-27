@@ -335,6 +335,11 @@ def overlays(frame, spec, cut, t):
 
 def body(frame, spec, cut, n):
     """What stays up across cuts."""
+    title = spec.get("title_for", 0)
+    if n / FPS < title:
+        # The game's name, large, over the gameplay. The headline takes its place when it goes.
+        put(frame, draw.logo(700), MIDDLE, 430, 1 + 0.08 * (1 - ease(n / FPS / 0.2)), gone(n / FPS, title))
+        return
     if spec.get("headline"):
         # Says what is being watched, from the first frame to the card. The corner logo would sit under it.
         put(frame, art("words", text=spec["headline"], size=HEADLINE, width=TEXT), MIDDLE, HOOK_Y - 60, 1)
@@ -508,9 +513,21 @@ def idle(cut):
     return longest / 4 / cut["speed"]
 
 
+def washed(cut, seconds):
+    """How long, in the first `seconds` of this cut, a flash has whited out more than a quarter of the picture."""
+    crop = "crop={2}:{3}:{0}:{1},".format(*cut["crop"]) if cut["crop"] else "crop=ih*9/16:ih,"
+    raw = takes.run("ffmpeg", "-v", "error", "-ss", f"{cut['start']:.4f}", "-t", f"{seconds * cut['speed']:.4f}", "-i", cut["source"],
+                    "-vf", f"{crop}fps=10,scale=54:96", "-pix_fmt", "rgb24", "-f", "rawvideo", "-").stdout
+    small = np.frombuffer(raw, np.uint8).reshape(-1, 96, 54, 3)
+    return sum((frame.min(axis=2) > 200).mean() > 0.25 for frame in small) / 10 / cut["speed"]
+
+
 def dull(spec):
     """Where a viewer would swipe away. Only warnings: a still reveal can be the point."""
     out = []
+    white = sum(washed(c, min(c["frames"], 1.5 * FPS - c["first"]) / FPS) for c in spec["cuts"] if c["first"] < 1.5 * FPS)
+    if white >= 0.3:
+        out.append(f"the opening is washed out white for {white:.1f} s; start on a toy that can be seen")
     for i, cut in enumerate(spec["cuts"], 1):
         seconds = idle(cut)
         # The first picture has no time to spare at all.

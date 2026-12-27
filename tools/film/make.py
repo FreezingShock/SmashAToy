@@ -96,7 +96,8 @@ def script(spec, folder):
         words = said.get(f"{i:02}", "(same line)" if cut.get("more") else "")
         out.append(f"| {i} | {seen} | {words} | {', '.join(x for x in extra if x)} |")
     if spec.get("headline"):
-        out += ["", f"**Headline, up the whole time:** {plain(spec['headline'])}"]
+        first = f", after the logo over the first {spec['title_for']:g} s" if spec.get("title_for") else ""
+        out += ["", f"**Headline{first}:** {plain(spec['headline'])}"]
     if spec.get("outro"):
         card = " / ".join(plain(spec["outro"][k]) for k in ("line", "sub") if spec["outro"].get(k))
         out += ["", f"**Ending on screen:** {card}", f"**She says:** \"{said['outro']}\"" if "outro" in said else "(silent)"]
