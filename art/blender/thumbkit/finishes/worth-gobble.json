@@ -1,0 +1,81 @@
+{
+ "look": {
+  "base": "none",
+  "saturation": 1.12,
+  "contrast": 1.05,
+  "bloom": 0.12,
+  "sharpen": 40
+ },
+ "captions": [
+  {
+   "style": "icon",
+   "behind": false,
+   "text": "1K",
+   "at": [
+    400,
+    250
+   ],
+   "size": 230,
+   "icon": "coin",
+   "max_width": 560
+  },
+  {
+   "style": "icon",
+   "behind": false,
+   "text": "1B",
+   "at": [
+    1385,
+    165
+   ],
+   "size": 310,
+   "icon": "coin",
+   "max_width": 900
+  }
+ ],
+ "outlines": {
+  "player": {
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "width": 26,
+   "gap": 8
+  },
+  "object": {
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "width": 28,
+   "gap": 8
+  }
+ },
+ "shadow": {},
+ "glow": {
+  "around": "both",
+  "color": [
+   255,
+   220,
+   90
+  ],
+  "width": 58,
+  "soft": 30,
+  "strength": 1.1
+ },
+ "arrows": [
+  {
+   "from": [
+    590,
+    740
+   ],
+   "to": [
+    985,
+    690
+   ],
+   "bend": 0.2,
+   "width": 80
+  }
+ ]
+}

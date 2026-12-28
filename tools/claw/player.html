@@ -1,0 +1,198 @@
+<!doctype html><meta charset="utf-8"><title>Claw film</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{overflow:hidden;background:#000}
+canvas{position:absolute;left:0;top:0}
+#ui{position:absolute;left:0;top:0;overflow:hidden}
+</style>
+<div id="ui"></div>
+<script src="/repo/tools/ui-preview/preview.js"></script>
+<script type="module">
+// Draws one recorded frame at a time: window.show(i). Lighting is close to Roblox's, not the same.
+import * as THREE from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+
+const film = await (await fetch('/film.json')).json()
+const [W, H] = film.size
+const ratio = Number(new URLSearchParams(location.search).get('ratio') || 1)
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true })
+renderer.setPixelRatio(ratio); renderer.setSize(W, H)
+renderer.toneMapping = THREE.NoToneMapping
+renderer.shadowMap.enabled = true
+document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#0b0718')
+const camera = new THREE.PerspectiveCamera(70, W / H, .1, 400)
+const target = new THREE.WebGLRenderTarget(W * ratio, H * ratio, { samples: 4, type: THREE.HalfFloatType })
+const composer = new EffectComposer(renderer, target)
+composer.addPass(new RenderPass(scene, camera))
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 4, H / 4), .32, .5, .93))
+composer.addPass(new OutputPass())
+
+const hemi = new THREE.HemisphereLight('#dcd6ff', '#5b4c8a', 1.35), sun = new THREE.DirectionalLight('#fff2dc', 1.5)
+scene.add(hemi, sun, sun.target)
+const first = matrix(film.frames[0].cam)
+const spot = new THREE.Vector3().setFromMatrixPosition(first)
+sun.position.copy(spot).add(new THREE.Vector3(6, 16, 8)); sun.target.position.copy(spot).add(new THREE.Vector3(0, -12, 0))
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 })
+
+function matrix(c) {
+  return new THREE.Matrix4().set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1)
+}
+const css = c => `rgb(${c[0]},${c[1]},${c[2]})`
+const col = c => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace)
+const box = new THREE.BoxGeometry(1, 1, 1)
+const tube = new THREE.CylinderGeometry(.5, .5, 1, 40).rotateZ(Math.PI / 2)
+const ball = new THREE.SphereGeometry(.5, 24, 16)
+const wedge = (() => { // slope from the bottom front (-Z) to the top back
+  const s = new THREE.Shape([new THREE.Vector2(.5, -.5), new THREE.Vector2(-.5, -.5), new THREE.Vector2(.5, .5)])
+  return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5).rotateY(-Math.PI / 2)
+})()
+const materials = new Map()
+function material(p) {
+  const key = [p.k, p.t, p.m, p.r].join()
+  if (!materials.has(key)) {
+    const clear = p.t > 0, props = { color: col(p.k), transparent: clear, opacity: 1 - p.t, depthWrite: !clear }
+    let m
+    if (p.m === 'Neon') { m = new THREE.MeshBasicMaterial(props); m.color.multiplyScalar(1.12) }
+    else m = new THREE.MeshStandardMaterial({ ...props, roughness: p.m === 'Metal' ? .38 : p.m === 'Glass' ? .1 : .55,
+      metalness: p.m === 'Metal' ? .35 : Math.min(.5, p.r) })
+    materials.set(key, m)
+  }
+  return materials.get(key)
+}
+const lampPool = new Map()
+// a stand-in for the pixel labels (client/Tag), at the size and place the billboard really has
+function sprite(text, color, [wide, tall, up], head) {
+  const lines = text.split('\n'), unit = 60, c = document.createElement('canvas')
+  c.width = Math.round(wide / (tall / lines.length) * unit); c.height = lines.length * unit
+  const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'
+  lines.forEach((line, i) => {
+    let size = 34; do { g.font = `${size--}px "Fredoka One"` } while (g.measureText(line).width > c.width - 40)
+    const w = g.measureText(line).width + 36, x = (c.width - w) / 2, y = i * unit + 4
+    g.fillStyle = '#1a1230'; g.fillRect(x, y, w, unit - 8); g.fillStyle = '#fff'; g.fillRect(x + 4, y + 4, w - 8, unit - 16)
+    g.fillStyle = css(color); g.fillRect(x + 7, y + 7, w - 14, unit - 22)
+    g.lineWidth = 8; g.strokeStyle = '#1a1230'; g.strokeText(line, c.width / 2, i * unit + 31); g.fillStyle = '#fff'; g.fillText(line, c.width / 2, i * unit + 31)
+  })
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true }))
+  s.scale.set(wide, tall, 1); s.position.y = head / 2 + up; s.renderOrder = 10
+  return s
+}
+const live = new Map(), skins = {}
+await Promise.all([...new Set(JSON.stringify(film.frames.map(f => f.parts.map(p => p[1].x?.skin))).match(/[a-z]{4,}/g) || [])].filter(n => n !== 'null').map(async n => { const t = await new THREE.TextureLoader().loadAsync(`/repo/art/dice/png/${n}.png`); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; skins[n] = t }))
+function put(id, p) {
+  let o = live.get(id)
+  if (!o) { o = new THREE.Group(); o.matrixAutoUpdate = false; live.set(id, o); scene.add(o) }
+  o.matrix.copy(matrix(p.c)); o.matrixWorldNeedsUpdate = true
+  const look = JSON.stringify([p.s, p.k, p.t, p.m, p.h, p.r, p.x])
+  if (o.look === look) return o
+  o.look = look; o.clear()
+  const x = p.x || {}
+  if (x.ring) {
+    const m = new THREE.MeshBasicMaterial({ color: col(x.ring), depthTest: false, transparent: true })
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.86 - .15, .86, 48).rotateX(-Math.PI / 2), m)
+    const dot = new THREE.Mesh(new THREE.PlaneGeometry(.26, .26).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff', depthTest: false, transparent: true }))
+    ring.renderOrder = dot.renderOrder = 9; o.add(ring, dot); return o
+  }
+  if (x.light) {
+    let l = lampPool.get(id)
+    if (!l) { l = new THREE.PointLight('#fff', 0, 0, 0); lampPool.set(id, l); }
+    l.color.copy(col(x.color)); l.intensity = x.light[0] * .8; o.add(l); return o
+  }
+  if (x.aura) {
+    if (x.label) o.add(sprite(x.label, x.color, x.sign, p.s[1]))
+    return o
+  }
+  if (p.t >= .99) return o
+  const mesh = new THREE.Mesh(p.wedge ? wedge : p.h === 'Cylinder' ? tube : p.h === 'Ball' ? ball : box, material(p))
+  if (x.skin) { // a die's surface (Shared/DiceTextures)
+    const map = skins[x.skin] ||= Object.assign(new THREE.TextureLoader().load(`/repo/art/dice/png/${x.skin}.png`), { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })
+    const own = map.clone(); own.offset.set(x.u / x.tile, x.v / x.tile); own.repeat.set(p.s[0] / x.tile, p.s[1] / x.tile)
+    const over = new THREE.Mesh(x.clear ? new THREE.PlaneGeometry(1, 1).translate(0, 0, .52) : box, new THREE.MeshStandardMaterial({ map: own, roughness: .5, transparent: x.clear > 0, opacity: 1 - x.clear, emissive: '#fff', emissiveMap: own, emissiveIntensity: .25 }))
+    over.scale.set(...p.s).multiplyScalar(1.004); o.add(over)
+  }
+  mesh.scale.set(...p.s); mesh.castShadow = p.t < .3 && p.m !== 'Neon'; mesh.receiveShadow = p.m !== 'Neon'
+  o.add(mesh); return o
+}
+film.room.forEach((text, i) => put('r' + i, text))
+
+// particles -------------------------------------------------------------------
+let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+let bits = []
+const plane = new THREE.PlaneGeometry(1, 1), prints = {}
+const texture = name => prints[name] ||= Object.assign(new THREE.TextureLoader().load(`/repo/art/particles/png/${name}.png`), { colorSpace: THREE.SRGBColorSpace })
+await Promise.all(Object.values(film.images).filter(f => f.includes('particles')).map(f => { const n = f.match(/(\w+)\.png/)[1]; return new THREE.TextureLoader().loadAsync('/repo/' + f).then(t => { t.colorSpace = THREE.SRGBColorSpace; prints[n] = t }) }))
+const spare = []
+function spray(e) {
+  for (let i = 0; i < e.n; i++) {
+    const a = rand() * Math.PI * 2, tilt = Math.acos(1 - rand() * (1 - Math.cos(Math.min(180, e.spread) * Math.PI / 180)))
+    const v = e.speed[0] + rand() * (e.speed[1] - e.speed[0])
+    let way = [Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a)], p = [...e.at]
+    if (e.up) way = new THREE.Vector3(...way).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...e.up))).toArray()
+    if (e.inward) { const r = e.box[0] / 2, y = rand() * 2 - 1, k = Math.sqrt(1 - y * y); way = [-k * Math.cos(a), -y, -k * Math.sin(a)]; p = p.map((c, j) => c - way[j] * r) }
+    else if (e.box) p = p.map((c, j) => c + (rand() - .5) * e.box[j])
+    const mesh = spare.pop() || new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+    mesh.material.map = texture(e.sprite); mesh.material.color.copy(col(rand() < .5 ? e.color : e.color2))
+    mesh.material.blending = e.light > .6 ? THREE.AdditiveBlending : THREE.NormalBlending; mesh.material.needsUpdate = true
+    scene.add(mesh)
+    bits.push({ e, mesh, p, v: way.map(c => c * v), life: e.life[0] + rand() * (e.life[1] - e.life[0]), age: 0,
+      turn: e.sprite === 'ring' ? 0 : rand() * 6.28, spin: (rand() * 2 - 1) * e.spin * Math.PI / 180 })
+  }
+}
+const curve = (keys, t) => { for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const [a, x] = keys[i - 1], [b, y] = keys[i]; return x + (y - x) * (t - a) / (b - a || 1) } return keys.at(-1)[1] }
+function stepBits(dt) {
+  bits = bits.filter(b => { if ((b.age += dt) < b.life) return true; scene.remove(b.mesh); spare.push(b.mesh); return false })
+  for (const b of bits) {
+    const slow = Math.pow(2, -b.e.drag * dt)
+    b.v[1] += b.e.pull * dt
+    for (let k = 0; k < 3; k++) { b.v[k] *= slow; b.p[k] += b.v[k] * dt }
+  }
+}
+// turns every particle to the camera, as Roblox does
+function faceBits() {
+  const eye = new THREE.Vector3(), turn = new THREE.Quaternion(), s = new THREE.Vector3(); camera.matrix.decompose(eye, turn, s)
+  const back = turn.clone().invert(), at = new THREE.Vector3(), way = new THREE.Vector3()
+  for (const { e, mesh, p, v, age, life, turn: t0, spin } of bits) {
+    const t = age / life, size = curve(e.size, t); at.set(...p)
+    mesh.position.copy(at).addScaledVector(way.copy(eye).sub(at).normalize(), e.z)
+    mesh.scale.set(size, size, 1); mesh.material.opacity = 1 - curve(e.fade, t); mesh.quaternion.copy(turn)
+    if (e.flat) mesh.quaternion.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0))
+    else if (e.along) { way.set(...v).applyQuaternion(back); mesh.rotateZ(Math.atan2(way.y, way.x) - Math.PI / 2) }
+    else mesh.rotateZ(t0 + spin * age)
+  }
+}
+
+// screens ----------------------------------------------------------------------
+const ui = document.getElementById('ui'); ui.style.width = W + 'px'; ui.style.height = H + 'px'
+const pictures = await window.loadImages(Object.fromEntries(Object.entries(film.images).map(([id, file]) => [id, '/repo/' + file])))
+await Promise.all(window.FACES.map(f => document.fonts.load(f)))
+// an empty list comes out of Luau as {}
+const tidy = n => { n.children = Object.values(n.children); n.children.forEach(tidy); return n }
+
+let at = -1
+window.count = film.frames.length; window.marks = film.marks
+// plays silently up to frame i, then draws it
+window.show = i => {
+  let gui
+  while (at < i) {
+    const f = film.frames[++at]
+    for (const [id, p] of f.parts) put(id, p)
+    for (const id of f.gone) { const o = live.get(id); if (o) { scene.remove(o); live.delete(id) } }
+    f.emit.forEach(spray); stepBits(1 / 30)
+    if (f.gui) gui = f.gui
+  }
+  const f = film.frames[at]
+  camera.matrixAutoUpdate = false; camera.matrix.copy(matrix(f.cam)); camera.matrixWorldNeedsUpdate = true
+  camera.fov = f.fov; camera.updateProjectionMatrix()
+  const below = f.cam[1] < -60 // the prize chamber is unlit by the room
+  hemi.intensity = below ? .6 : 1.35; sun.intensity = below ? 0 : 1.5
+  faceBits()
+  composer.render()
+  if (gui) { ui.replaceChildren(); for (const g of Object.values(gui)) window.paint(tidy(g), ui, pictures, W, H, ratio) }
+}
+window.ready = true
+</script>

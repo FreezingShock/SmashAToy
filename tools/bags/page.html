@@ -1,0 +1,56 @@
+<!doctype html><meta charset="utf-8"><title>Bags</title><style>@font-face{font-family:Teko;font-weight:700;src:url(/m/@fontsource/teko/files/teko-latin-700-normal.woff2)}@font-face{font-family:Bangers;src:url(/m/@fontsource/bangers/files/bangers-latin-400-normal.woff2)}*{margin:0}body{background:#0b0718;overflow:hidden}</style>
+<script type="module">
+import * as THREE from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+const query = new URLSearchParams(location.search), W = +query.get('w'), H = +query.get('h')
+const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true })
+renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; document.body.append(renderer.domElement)
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#1d1440'); scene.fog = new THREE.Fog('#1d1440', 14, 46)
+const camera = new THREE.PerspectiveCamera(30, W / H, .2, 100)
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { samples: 4, type: THREE.HalfFloatType }))
+composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 4, H / 4), .22, .5, .9)); composer.addPass(new OutputPass())
+const sun = new THREE.DirectionalLight('#fff6e6', 2.1); sun.position.set(6, 12, 10); sun.target.position.set(0, 3, 0); sun.castShadow = true
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .03; Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 40 })
+scene.add(new THREE.HemisphereLight('#e2dcff', '#8f80c0', 1.9), sun, sun.target)
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: '#33296a', roughness: .8 }))
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground)
+const wedge = new THREE.BufferGeometry() // slopes down to -Z, like Roblox's
+{ const p = [[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[-.5,.5,.5],[.5,.5,.5]], f = [[0,1,2],[0,2,3],[3,2,5],[3,5,4],[0,4,5],[0,5,1],[0,3,4],[1,5,2]]
+  wedge.setAttribute('position', new THREE.Float32BufferAttribute(f.flatMap(t => t.flatMap(i => p[i])), 3)); wedge.computeVertexNormals() }
+const shapes = { Ball: new THREE.SphereGeometry(.5, 32, 20), Cylinder: new THREE.CylinderGeometry(.5, .5, 1, 36).rotateZ(Math.PI / 2), Wedge: wedge, Block: new THREE.BoxGeometry(1, 1, 1) }
+const m4 = new THREE.Matrix4(), sc = new THREE.Matrix4(), place = p => { const m = p.matrix, a = p.pos; return m4.set(m[0], m[1], m[2], a[0], m[3], m[4], m[5], a[1], m[6], m[7], m[8], a[2], 0, 0, 0, 1).multiply(sc.makeScale(...p.size)) }
+function build({ parts, panes }) {
+  const group = new THREE.Group(), kinds = new Map()
+  for (const p of parts) { const key = [p.shape, p.material, p.clear].join(); kinds.has(key) || kinds.set(key, []); kinds.get(key).push(p) }
+  for (const list of kinds.values()) {
+    const { shape, material, clear } = list[0], neon = material === 'Neon', metal = material === 'Metal', props = { transparent: clear > 0, opacity: 1 - clear, depthWrite: !clear, side: shape === 'Wedge' ? 2 : 0 }
+    const mesh = new THREE.InstancedMesh(shapes[shape] || shapes.Block, neon ? new THREE.MeshBasicMaterial(props) : new THREE.MeshStandardMaterial({ ...props, roughness: metal ? .32 : .5, metalness: metal ? .12 : 0 }), list.length)
+    list.forEach((p, i) => { mesh.setMatrixAt(i, place(p)); mesh.setColorAt(i, new THREE.Color().setRGB(...p.color, THREE.SRGBColorSpace).multiplyScalar(neon ? 1.1 : 1)) })
+    mesh.castShadow = !neon && !clear; mesh.receiveShadow = !neon; mesh.frustumCulled = false; group.add(mesh)
+  }
+  for (const p of panes) { // the words of BagView, as the engine would draw them
+    const c = document.createElement('canvas'); c.height = 224; c.width = Math.round(224 * p.size[0] / p.size[1]); const g = c.getContext('2d')
+    let size = 165; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = `700 ${size}px Teko`
+    const wide = g.measureText(p.text).width, most = c.width * .9; if (wide > most) g.font = `700 ${size *= most / wide}px Teko`
+    g.lineWidth = 27; g.strokeStyle = '#17102e'; g.strokeText(p.text, c.width / 2, 122 + size * .06); g.fillStyle = '#e8e6f2'; g.fillText(p.text, c.width / 2, 122 + size * .06)
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
+    mesh.matrixAutoUpdate = false; mesh.matrix.copy(place({ ...p, size: [p.size[0], p.size[1], 1] })); mesh.renderOrder = 5; group.add(mesh)
+  }
+  return group
+}
+await Promise.all([document.fonts.load('60px Bangers'), document.fonts.load('700 60px Teko')]).catch(() => {})
+const paper = document.createElement('canvas'); paper.width = W; paper.height = H; const ink = paper.getContext('2d'); let shown
+// view: turn (degrees round from behind), lift, far, and what it looks at
+window.draw = (s, { turn = 28, lift = 1.2, far = 12, look = 3.1, title } = {}) => {
+  const a = turn * Math.PI / 180; camera.position.set(Math.sin(a) * far, look + lift, Math.cos(a) * far); camera.lookAt(0, look, .5)
+  if (shown) { scene.remove(shown); shown.traverse(m => { if (m.material) { m.material.map?.dispose(); m.material.dispose() } }) }
+  scene.add(shown = build(s)); composer.render(); ink.drawImage(renderer.domElement, 0, 0)
+  if (title) { const k = H / 480; ink.font = `${30 * k}px Bangers`; ink.textAlign = 'center'; ink.lineJoin = 'round'; ink.lineWidth = 7 * k; ink.strokeStyle = '#17102e'; ink.strokeText(title, W / 2, 38 * k); ink.fillStyle = '#fff'; ink.fillText(title, W / 2, 38 * k) }
+  return paper.toDataURL('image/jpeg', .92)
+}
+window.ready = true
+</script>

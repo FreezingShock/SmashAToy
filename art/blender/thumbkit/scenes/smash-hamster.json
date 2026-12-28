@@ -1,0 +1,87 @@
+{
+ "about": "SMASH: the game icon as a wide picture. The player winds up, the new Horizon Hamster stares.",
+ "back": {
+  "kind": "rays",
+  "inner": [
+   150,
+   80,
+   255
+  ],
+  "outer": [
+   84,
+   22,
+   214
+  ],
+  "ray": [
+   130,
+   60,
+   250
+  ],
+  "center": [
+   0.68,
+   0.5
+  ],
+  "blur": 0.0015,
+  "edge": 0.25
+ },
+ "camera": {
+  "target": [
+   0,
+   0,
+   17.6
+  ],
+  "dist": 108,
+  "lens": 75,
+  "el": 4
+ },
+ "layers": {
+  "toy": [
+   {
+    "kind": "toy",
+    "name": "horizon_hamster",
+    "base": 4,
+    "at": [
+     13.2,
+     0,
+     -1.5
+    ],
+    "size": 0.92,
+    "turn": -10
+   }
+  ],
+  "player": [
+   {
+    "kind": "person",
+    "id": "hero",
+    "at": [
+     -14.6,
+     -5,
+     -1.6
+    ],
+    "size": 4.3,
+    "turn": 8,
+    "pose": "windup",
+    "grip": "two_hand_left",
+    "look": {
+     "face": "grin"
+    },
+    "change": {
+     "head": [
+      24,
+      2,
+      4
+     ]
+    },
+    "game_hammer": 0,
+    "tool_nudge": [
+     0,
+     0.7,
+     0
+    ]
+   }
+  ]
+ },
+ "light": "punchy",
+ "lights": 0.5,
+ "ambient": 0.85
+}

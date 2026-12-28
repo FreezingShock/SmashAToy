@@ -1,0 +1,8 @@
+{
+  "look": {"base": "spotlight", "bg_brightness": 0.62},
+  "glow": {"around": "object", "color": [255, 214, 60], "width": 34, "soft": 44},
+  "outlines": {"object": {"color": [255, 226, 26]}},
+  "captions": [{"text": "OMG!", "style": "fire", "at": [460, 150], "tilt": -6, "size": 270, "max_width": 640}],
+  "arrows": [{"from": [1230, 990], "to": [950, 830], "bend": 0.3, "width": 56, "color": [255, 226, 26]}],
+  "sparks": [{"at": [560, 600], "spread": 440, "count": 14}]
+}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Game sound picker</title>
+<meta name="claude:search" content="A sound board for an arcade toy-smashing game. Every sound has four versions, Arcade, Toybox, Punchy and Silly; press one to hear it and choose it, then copy the list of choices. Dark neon arcade look. Also called a sound test or SFX audition page.">
+<meta name="viewport" content="width=device-width">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Luckiest+Guy&family=Monoton&family=Nunito:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--a:#35d9ff;--b:#ffd92e;--c:#ff9a2e;--d:#ff4fd8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1b1538;color:#fff;font:600 16px/1.45 Nunito,sans-serif;overflow-x:clip;padding-bottom:110px}
+header{background:#0f4a5c;padding:20px max(4vw,16px);border-bottom:4px solid var(--a)}
+h1{font:400 clamp(36px,8vw,52px)/1.1 Monoton,sans-serif;margin:0;text-shadow:0 0 14px var(--a)}
+header p{margin:6px 0 0;max-width:64ch}
+main,nav{max-width:1000px;margin:auto;padding:14px max(16px,2vw) 0}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+button{font:400 16px/1 "Luckiest Guy",sans-serif;letter-spacing:.3px;min-height:44px;border:3px solid #120d26;background:#68638f;color:#fff;cursor:pointer;padding:6px 10px;box-shadow:inset 0 -5px #37325c}
+button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button[aria-pressed=true],nav [aria-current=true]{background:#7cff5b;color:#120d26;box-shadow:inset 0 -5px #1c9a38}
+nav [aria-current=true]{background:var(--a);box-shadow:inset 0 -5px #0e7dbe}
+.row{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,92px);gap:6px;align-items:center}
+.card{background:#2a2352;border:3px solid #5a5388;padding:8px 8px 8px 14px;margin-top:8px}
+.card.on{border-color:#7cff5b}.card.now{border-color:#ffd92e}
+.card b{display:block;font:600 19px/1.2 Fredoka,sans-serif;color:#ffe866}
+.card span{font-size:14px;color:#d8d0ff}
+.heads{padding:0 11px 0 17px;color:#d8d0ff}
+.heads button{color:#120d26;background:var(--k);box-shadow:inset 0 -5px #0004}
+footer{position:fixed;inset:auto 0 0;background:#120d26;border-top:4px solid #5a5388;padding:10px max(4vw,16px);display:flex;gap:10px;align-items:center}
+footer textarea{flex:1;height:44px;resize:none;background:#0f0b22;color:#ffe866;border:3px solid #5a5388;font:600 16px/1.3 Nunito,sans-serif;padding:7px}
+@media(max-width:680px){.row{grid-template-columns:repeat(4,minmax(0,1fr))}.row>:first-child{grid-column:1/-1}.heads button{font-size:14px;padding:6px 2px}footer{flex-wrap:wrap}footer textarea{flex:1 0 100%}#count{flex:1}}
+</style></head><body>
+<header><h1>SOUNDS</h1><p>Press a version to hear it and choose it. The colored buttons choose that style for the whole group. When you are done, copy the list and paste it in the chat.</p></header>
+<nav id="tabs" aria-label="Groups"></nav>
+<main><div class="row heads"><span>Whole group</span>
+<button data-all="A" style="--k:var(--a)">Arcade</button><button data-all="B" style="--k:var(--b)">Toybox</button><button data-all="C" style="--k:var(--c)">Punchy</button><button data-all="D" style="--k:var(--d)">Silly</button></div>
+<div id="list"></div></main>
+<footer><span id="count" role="status"></span><textarea id="code" aria-label="Your choices as text" placeholder="Your choices show here. You can paste some in too." spellcheck="false"></textarea><button id="all">Play all</button><button id="copy">Copy</button></footer>
+<script>{
+const groups=/*DATA*/[];
+const $=i=>document.getElementById(i),KEY="toy-sounds",sounds=groups.flatMap(g=>g.list);
+let picks={},tab=0,ctx,playing=0,source;const files={};
+try{picks=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const code=()=>sounds.filter(s=>picks[s.id]).map(s=>s.id+"="+picks[s.id]).join(" ");
+const audio=g=>files[g.id]??=fetch(g.id+".mp3").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).catch(e=>{delete files[g.id];throw e});
+async function hear(s,key){
+  ctx??=new AudioContext();ctx.resume();
+  const g=groups[tab];
+  let buffer;try{buffer=await audio(g)}catch{$("count").textContent="The sounds did not load. Try again.";return 0}
+  source?.stop();source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);
+  const [at,long]=s.at[key];source.start(0,Math.max(0,at-.03),long+.08);return long}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(picks))}catch{}paint()}
+function paint(){
+  document.querySelectorAll(".card").forEach(c=>{const p=picks[c.dataset.id];c.classList.toggle("on",!!p);c.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===p))});
+  $("count").textContent=Object.keys(picks).length+" of "+sounds.length+" chosen";$("code").value=code()}
+function draw(){
+  $("tabs").innerHTML=groups.map((g,i)=>`<button data-tab="${i}" aria-current="${i===tab}">${g.name}</button>`).join("");
+  $("list").innerHTML=groups[tab].list.map(s=>`<div class="card row" data-id="${s.id}"><div><b>${s.name}</b><span>${s.about}</span></div>${[..."ABCD"].map(k=>`<button data-v="${k}" aria-label="${s.name}, version ${k}">${k}</button>`).join("")}</div>`).join("");paint()}
+function stop(){playing++;$("all").textContent="Play all";document.querySelector(".now")?.classList.remove("now")}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.tab){stop();tab=+b.dataset.tab;draw()}
+  else if(b.dataset.v){stop();const s=sounds.find(s=>s.id===b.closest(".card").dataset.id);picks[s.id]=b.dataset.v;save();hear(s,b.dataset.v)}
+  else if(b.dataset.all){for(const s of groups[tab].list)picks[s.id]=b.dataset.all;save();run()}
+  else if(b.id==="all"){b.textContent==="Stop"?stop():run()}
+  else if(b.id==="copy"){const done=()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)};
+    navigator.clipboard.writeText(code()).then(done).catch(()=>{$("code").select();b.textContent="Press Ctrl+C"})}});
+// the whole group in order, each as chosen (version A where nothing is chosen yet)
+async function run(){
+  stop();const mine=playing;$("all").textContent="Stop";
+  for(const s of groups[tab].list){
+    const card=document.querySelector(`[data-id="${s.id}"]`);card.classList.add("now");card.scrollIntoView({block:"nearest"});
+    const long=await hear(s,picks[s.id]||"A");await new Promise(r=>setTimeout(r,long*1000+350));
+    if(mine!==playing)return;card.classList.remove("now")}
+  stop()}
+$("code").addEventListener("change",()=>{
+  for(const [,id,v] of $("code").value.matchAll(/(\w+)=([A-D])\b/g))if(sounds.some(s=>s.id===id))picks[id]=v;save()});
+draw()
+}</script></body></html>

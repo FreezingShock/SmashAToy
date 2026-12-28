@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>/*TITLE*/</title>
+<meta name="viewport" content="width=device-width">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Luckiest+Guy&family=Monoton&family=Nunito:wght@600&display=swap" rel="stylesheet">
+<style>:root{color-scheme:dark;--old:#ff9a2e;--new:#35d9ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1b1538;color:#fff;font:600 16px/1.45 Nunito,sans-serif;overflow-x:clip}
+header{background:#0f4a5c;border-bottom:4px solid var(--new);padding:20px 0 22px}
+header>div.in,main,footer>div{max-width:1100px;margin-inline:auto;padding-inline:16px}
+h1{font:400 clamp(32px,7vw,48px)/1.1 Monoton,sans-serif;margin:0;text-shadow:0 0 14px var(--new)}
+h2{font:600 22px/1.2 Fredoka,sans-serif;color:#ffe866;margin:0}
+p{margin:4px 0 0}header p{max-width:none}
+button{font:400 16px/1.1 "Luckiest Guy",sans-serif;letter-spacing:.3px;min-height:44px;border:3px solid #120d26;background:#68638f;color:#fff;cursor:pointer;padding:7px 12px;box-shadow:inset 0 -5px #37325c;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.old{background:var(--old);color:#120d26;box-shadow:inset 0 -5px #b85c10}
+.new{background:var(--new);color:#120d26;box-shadow:inset 0 -5px #0e7dbe}
+button.on{filter:brightness(1.25);outline:3px solid #fff}
+.scene{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.scene button{min-height:84px;font-size:22px}
+.level{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+[aria-pressed=true]{background:#7cff5b;color:#120d26;box-shadow:inset 0 -5px #1c9a38}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:12px;padding-block:16px}
+.card{background:#2a2352;border:3px solid #5a5388;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card.done{border-color:#7cff5b}
+.card small{font-size:14px;color:#d8d0ff}
+.pads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
+.pads canvas{display:block;width:100%;height:46px;margin-bottom:4px}
+.say{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+input,textarea{width:100%;min-height:44px;background:#0f0b22;color:#ffe866;border:3px solid #5a5388;font:600 16px/1.3 Nunito,sans-serif;padding:8px}
+footer{background:#120d26;border-top:4px solid #5a5388;padding-block:16px 28px}
+footer textarea{height:110px;margin-block:8px}
+
+.scene{grid-template-columns:repeat(2,minmax(0,1fr))}.scene h2{grid-column:1/-1}
+.scene>div{display:flex;flex-direction:column;gap:8px}
+.scene [data-scene]{font-size:20px}
+.scene [data-pick]{min-height:44px;font-size:16px}
+.scene small{font-size:15px;flex:1}
+.mid{background:#ffe866;color:#120d26;box-shadow:inset 0 -5px #b8961c}
+#list{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+[data-pick][aria-pressed=true]{background:#7cff5b}
+main h2+p{margin-bottom:0}.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}.steps button{padding-inline:4px;font-size:15px}
+.lead{max-width:1100px;margin-inline:auto;padding:18px 16px 0}
+@media(max-width:640px){.scene{grid-template-columns:1fr}.scene [data-scene]{min-height:64px}}
+</style></head><body>
+<header><div class="in"><h1>/*TITLE*/</h1><p>/*INTRO*/</p>
+<div id="scenes"></div>
+<div class="level" role="group" aria-label="Background"><button id="music">Game music</button><span id="hint" role="status"></span></div></div></header>
+<main id="list"></main>
+<footer><div><h2>Your answer</h2><p>Copy this into the chat.</p><textarea id="code" readonly aria-label="Your answer as text"></textarea><button id="copy">Copy answer</button></div></footer>
+<script>{
+const D=/*DATA*/,$=i=>document.getElementById(i),KEY="sounds-/*KEY*/",by=Object.fromEntries(D.cards.map(c=>[c.id,c]));
+const SAY=[["current","Keep the old one"],["edited","Use polished"]];
+let state={say:{},note:{},music:true},ctx,out,buf,band,live=[],timer;
+try{state={...state,...JSON.parse(localStorage.getItem(KEY))}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}paint()};
+$("scenes").innerHTML=Object.entries(D.scenes).map(([n,v])=>`<div class="scene"><h2>${n}</h2>${v.now?`<button class="old" data-scene="${n}" data-side="now">Before</button>`:""}<button class="new" data-scene="${n}" data-side="new">Polished</button></div>`).join("");
+$("list").innerHTML=D.cards.map(s=>`<section class="card" data-id="${s.id}"><div><h2>${s.name}</h2><small>${s.what}${s.old?"":" New: it was silent."}</small></div>
+<div class="pads">${s.old?`<button class="old" data-play="0" aria-label="${s.name}, current, once"><canvas></canvas>Before</button>`:""}<button class="new" data-play="1" aria-label="${s.name}, polished, once"><canvas></canvas>Polished</button>${s.old?`<button class="old" data-row="0" aria-label="${s.name}, current, in a row">Before, in a row</button>`:""}<button class="new" data-row="1" aria-label="${s.name}, polished, in a row">Polished, in a row</button></div>${s.steps?`<div><small>Add the layers one at a time</small><div class="steps">${["Core","+ Body","+ Grain","+ Tail"].map((t,i)=>`<button data-step="${i}" aria-label="${s.name}, ${t}">${t}</button>`).join("")}</div></div>`:""}
+<div class="say" style="grid-template-columns:1fr 1fr" role="group" aria-label="Your answer">${SAY.map(([v,t])=>`<button data-say="${v}">${t}</button>`).join("")}</div><input id="note-${s.id}" aria-label="Note on ${s.name}" placeholder="${s.steps?"Which layer sounds wrong?":"Note, if something is off"}" autocomplete="off"></section>`).join("");
+for(const s of D.cards)$("note-"+s.id).value=state.note[s.id]||"";
+function paint(){
+  for(const c of document.querySelectorAll(".card")){const v=state.say[c.dataset.id];c.classList.toggle("done",!!v);c.querySelectorAll("[data-say]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.say===v))}
+  $("music").setAttribute("aria-pressed",state.music);$("hint").textContent=state.music?"On, at the level a new player hears it.":"Off";
+  $("code").value=[...D.cards.filter(s=>state.say[s.id]||state.note[s.id]).map(s=>`${s.name}: ${(SAY.find(x=>x[0]===state.say[s.id])||["","no answer"])[1]}${state.note[s.id]?" ("+state.note[s.id]+")":""}`)].filter(Boolean).join("\n")}
+const decode=b=>new OfflineAudioContext(1,1,44100).decodeAudioData(b);
+const ready=fetch("sounds.wav").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(decode).then(b=>{buf=b;waves()});
+fetch("music.mp3").then(r=>r.arrayBuffer()).then(decode).then(b=>{band=b}).catch(()=>{});
+ready.catch(()=>{$("hint").textContent="The sounds did not load. Reload the page."});
+function waves(){
+  const d=buf.getChannelData(0),n=60;
+  for(const card of document.querySelectorAll(".card")){const clips=["now","new0"].map(t=>D.clips[card.dataset.id+":"+t]).filter(Boolean),long=Math.max(...clips.map(c=>c[1])),bars=clips.map(([at,len])=>Array.from({length:n},(_,k)=>{let m=0;if(k*long/n<len)for(let j=(at+k*long/n)*44100|0,e=(at+(k+1)*long/n)*44100;j<e;j++)m=Math.max(m,Math.abs(d[j]||0));return m})),top=Math.max(...bars.flat());
+    card.querySelectorAll("canvas").forEach((c,i)=>{const w=c.width=Math.max(60,c.clientWidth*2),h=c.height=92,g=c.getContext("2d");g.fillStyle="#120d26";bars[i].forEach((m,k)=>{const y=Math.max(4,m/top*h);g.fillRect(k*w/n,(h-y)/2,w/n*.6,y)})})}}
+// Events are [seconds, clip, speed, loudness].
+function play(list,t){let end=0;for(const [s,id,rate,loud] of list){
+  const n=ctx.createBufferSource(),g=ctx.createGain(),[at,len]=D.clips[id];n.buffer=buf;n.playbackRate.value=rate;g.gain.value=loud;n.connect(g).connect(out);n.start(t+s,at,len);live.push(n);end=Math.max(end,s+len/rate)}return end}
+function music(t,long){if(!state.music||!band)return;const n=ctx.createBufferSource(),g=ctx.createGain();n.buffer=band;n.loop=true;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.4);g.gain.setValueAtTime(.3,t+long);g.gain.linearRampToValueAtTime(0,t+long+.8);n.connect(g).connect(out);n.start(t);n.stop(t+long+.9);live.push(n)}
+function stop(){clearTimeout(timer);for(const n of live)try{n.stop()}catch{}live=[];document.querySelectorAll("button.on").forEach(b=>b.classList.remove("on"))}
+async function begin(b,run){
+  const was=b.classList.contains("on");stop();if(was)return;
+  if(!ctx){ctx=new AudioContext({sampleRate:44100});out=ctx.createGain();out.gain.value=.7;out.connect(ctx.destination)} // room for scene A's peaks plus music; the same for every button
+  ctx.resume();try{await ready}catch{return}
+  stop();b.classList.add("on");const long=run(ctx.currentTime+.06);timer=setTimeout(stop,long*1000+300)}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset,id=b.closest(".card")?.dataset.id;
+  if(d.play)begin(b,t=>play([[0,id+(d.play==="1"?":new0":":now"),1,by[id].g]],t));
+  else if(d.row)begin(b,t=>play(by[id].rows[+d.row],t));
+  else if(d.step)begin(b,t=>play([[0,by[id].steps[+d.step],1,by[id].g]],t));
+  else if(d.scene)begin(b,t=>{const long=.8+play(D.scenes[d.scene][d.side],t+.8);music(t,long);return long+.9});
+  else if(b.id==="music"){stop();state.music=!state.music;save()}
+  else if(d.say){if(state.say[id]===d.say)delete state.say[id];else state.say[id]=d.say;save()}
+  else if(b.id==="copy")navigator.clipboard.writeText($("code").value).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy answer",1500)}).catch(()=>{$("code").select();b.textContent="Press Ctrl+C"})});
+document.addEventListener("input",e=>{if(e.target.id?.startsWith("note-")){const id=e.target.id.slice(5);if(e.target.value)state.note[id]=e.target.value;else delete state.note[id];save()}});
+paint()
+}</script></body></html>

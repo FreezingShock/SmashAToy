@@ -1,0 +1,69 @@
+{
+ "look": {
+  "base": "punchy",
+  "bg_blur": 6,
+  "bg_brightness": 0.9,
+  "saturation": 1.08,
+  "contrast": 1.0,
+  "brightness": 1.0,
+  "sharpen": 0,
+  "vignette": 0.15
+ },
+ "bursts": [
+  {
+   "kind": "rays",
+   "at": [
+    430,
+    640
+   ],
+   "radius": 520,
+   "alpha": 0.2,
+   "color": [
+    255,
+    250,
+    220
+   ]
+  }
+ ],
+ "captions": [
+  {
+   "text": "SMASH",
+   "at": [
+    375,
+    130
+   ],
+   "tilt": 5,
+   "size": 260,
+   "max_width": 670
+  },
+  {
+   "text": "$$$",
+   "style": "money",
+   "at": [
+    1650,
+    150
+   ],
+   "tilt": -7,
+   "size": 320,
+   "max_width": 480
+  }
+ ],
+ "sparks": [
+  {
+   "at": [
+    760,
+    540
+   ],
+   "spread": 190,
+   "count": 9
+  }
+ ],
+ "outlines": {
+  "player": {
+   "width": 5
+  },
+  "object": {
+   "width": 0
+  }
+ }
+}

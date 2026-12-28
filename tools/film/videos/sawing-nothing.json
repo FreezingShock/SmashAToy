@@ -1,0 +1,28 @@
+{
+ "id": "sawing-nothing",
+ "title": "Sawing nothing",
+ "style": "story",
+ "music": "loose_change",
+ "cover": {
+  "at": 1.0,
+  "text": "i was | *early*"
+ },
+ "captions": {
+  "tiktok": "First one to work, last one to notice there's no toy 🪚 Fair, or should I have waited? Game: Smash a Toy on Roblox #roblox #robloxgames #fail #funny #smashatoy",
+  "instagram": "Me on my first day: extremely ready, nothing to do 🪚\n\nShould I have let him say hello?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #firstday #funny #gamedev",
+  "youtube": {
+   "title": "I Started Sawing Before the Toy Arrived (Roblox)",
+   "description": "He lasted about one second. Fair, or should I have waited?\nPlay Smash a Toy free on Roblox.\n#roblox #funny #fail"
+  }
+ },
+ "cuts": [
+  {"take": "S3_1223-003239_S3-1", "from": "start+0.7", "len": 1.8, "say": "i started work before the toy *arrived,* dear."},
+  {"take": "S3_1223-003239_S3-1", "from": "start+1.7", "len": 1.8, "zoom": 1.35, "x": 0.45, "y": 0.5, "say": "so this is me, sawing *nothing.* very professional."},
+  {"take": "S3_1223-003239_S3-1", "from": "start+2.6", "len": 1.2, "zoom": 1.35, "x": 0.5, "y": 0.45, "say": "look at that *technique.*"},
+  {"take": "S3_1223-003239_S3-1", "from": "start+3.9", "len": 1.5, "say": "then something came down from the *ceiling.*"},
+  {"take": "S3_1223-003239_S3-1", "from": "start+5.0", "len": 1.2, "say": "he didn't say *hello.*"},
+  {"take": "S3_1223-003239_S3-1", "from": "start+5.55", "len": 1.4, "speed": 0.6, "say": "so neither did *i.*"},
+  {"take": "S3_1223-003239_S3-1", "from": "start+6.3", "len": 1.0, "speed": 0.35, "say": "one second. i never even saw his *face.*"},
+  {"take": "S3_1223-003239_S3-1", "from": "start+0.9", "len": 1.8, "zoom": 1.35, "x": 0.4, "y": 0.5, "hold": 0.4, "say": "was that *fair,* or should i have *waited?*"}
+ ]
+}

@@ -1,0 +1,164 @@
+{
+ "about": "BOSS: the player in a suit in front, four of the game's workers with their weapons behind. Four is the most that work at once.",
+ "back": {
+  "kind": "arcade",
+  "stage": 4,
+  "spot": [
+   -10,
+   -6
+  ],
+  "toward": [
+   -13,
+   -47
+  ],
+  "blur": 0.006,
+  "near": 0.72,
+  "tone": {
+   "color": [
+    30,
+    80,
+    200
+   ],
+   "amount": 0.85,
+   "level": 1.01
+  },
+  "edge": 0.35,
+  "glow": [
+   [
+    0.5,
+    0.3,
+    0.3,
+    [
+     255,
+     214,
+     120
+    ],
+    0.75
+   ]
+  ]
+ },
+ "light": "punchy",
+ "lights": 0.68,
+ "camera": {
+  "target": [
+   0,
+   0,
+   17
+  ],
+  "dist": 110,
+  "lens": 75,
+  "el": 7
+ },
+ "words_room": [
+  [
+   480,
+   20,
+   1440,
+   290
+  ]
+ ],
+ "layers": {
+  "mid": [
+   {
+    "kind": "worker",
+    "worker": "ninja:1",
+    "at": [
+     -20.5,
+     0,
+     0
+    ],
+    "size": 3.6,
+    "turn": 18,
+    "pose": "raise",
+    "tool": "hammer",
+    "tool_size": 0.9,
+    "face": false
+   },
+   {
+    "kind": "worker",
+    "worker": "pirate:2",
+    "at": [
+     -11,
+     8,
+     2.4
+    ],
+    "size": 3.6,
+    "turn": 8,
+    "pose": "raise",
+    "tool": "bat",
+    "tool_size": 0.8,
+    "face": false
+   },
+   {
+    "kind": "worker",
+    "worker": "wizard:3",
+    "at": [
+     11,
+     8,
+     2.4
+    ],
+    "size": 3.6,
+    "turn": -8,
+    "pose": "raise",
+    "tool": "nunchucks",
+    "face": false,
+    "tool_size": 0.9
+   },
+   {
+    "kind": "worker",
+    "worker": "knight:4",
+    "at": [
+     20.5,
+     0,
+     0
+    ],
+    "size": 3.6,
+    "turn": -18,
+    "pose": "raise",
+    "tool": "saw",
+    "tool_size": 0.75,
+    "face": false
+   }
+  ],
+  "player": [
+   {
+    "kind": "person",
+    "id": "hero",
+    "at": [
+     0,
+     -20,
+     -1.5
+    ],
+    "size": 3.8,
+    "turn": 0,
+    "pose": "stand",
+    "look": {
+     "face": "boss",
+     "outfit": "suit"
+    },
+    "change": {
+     "right": [
+      0,
+      1.25,
+      -1.7
+     ],
+     "left": [
+      0,
+      -1.25,
+      -1.7
+     ],
+     "right_elbow": [
+      -1,
+      0.35,
+      0
+     ],
+     "left_elbow": [
+      1,
+      0.35,
+      0
+     ]
+    }
+   }
+  ]
+ }
+}

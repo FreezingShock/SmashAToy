@@ -1,0 +1,30 @@
+{
+ "id": "smash-what-you-win",
+ "title": "You smash what you win",
+ "style": "story",
+ "voice": "velvet",
+ "headline": "you smash what | you *win*",
+ "music": "loose_change",
+ "cover": {
+  "cut": 6,
+  "at": 0.8,
+  "text": "you smash what | you *win*"
+ },
+ "captions": {
+  "tiktok": "i made a claw machine where you smash the prize. what should i add next? Game: Smash a Toy on Roblox #roblox #robloxgames #robloxdev #clawmachine #devlog",
+  "instagram": "You never get to keep the prize 🕹️\n\nWhat should I add next?\n\nFree on Roblox: search Smash a Toy\n#roblox #robloxgames #robloxdev #clawmachine #satisfying",
+  "youtube": {
+   "title": "A Claw Machine Where You Smash the Prize (Roblox)",
+   "description": "Win a toy, then break it. What should I add next?\nPlay Smash a Toy free on Roblox.\n#roblox #clawmachine #robloxgames"
+  }
+ },
+ "cuts": [
+  {"shot": "H15", "from": "hit+0.4", "len": 1.3},
+  {"shot": "C1", "from": "phase=aim+0.6", "len": 1.4, "say": "this is a claw machine."},
+  {"shot": "C1", "from": "phase=drop-0.4", "len": 0.8, "more": true},
+  {"shot": "C1", "from": "shown-1.4", "len": 2.0, "push": 0, "say": "you win a toy..."},
+  {"shot": "H15", "from": 0.1, "len": 1.6, "say": "and then you don't *keep* it."},
+  {"shot": "H15", "from": "hit-0.2", "len": 2.4},
+  {"shot": "H11", "from": 0.1, "len": 1.5, "say": "what should i add *next?*"}
+ ]
+}

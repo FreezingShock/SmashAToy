@@ -1,0 +1,15 @@
+{
+  "name": "SkyPreview",
+  "tree": {
+    "$path": "SkyPreview.server.lua",
+    "DayNight": { "$path": "../../src/client/DayNight.luau" },
+    "Shared": {
+      "$className": "Folder",
+      "DaySky": { "$path": "../../src/shared/DaySky.luau" },
+      "DaySkyIds": { "$path": "../../src/shared/DaySkyIds.luau" },
+      "LightLooks": { "$path": "../../src/shared/LightLooks.luau" },
+      "SkyIds": { "$path": "../../src/shared/SkyIds.luau" },
+      "Winter": { "$path": "../../src/shared/Winter.luau" }
+    }
+  }
+}
