@@ -641,13 +641,30 @@ def on_channel(link):
     return '"playabilityStatus":{"status":"OK"' in found and CHANNEL in found
 
 
+def in_studio(title):
+    """The address of a public video with this title from the channel's own lists, Shorts first, or None."""
+    for tab in ("short", "upload"):
+        cdp("Page.navigate", url=f"https://studio.youtube.com/channel/{CHANNEL}/videos/{tab}")
+        try:
+            edit = until(lambda: js(f"""(()=>{{const r=[...document.querySelectorAll('ytcp-video-row')].find(r=>r.innerText.includes({json.dumps(title)})&&/\\bPublic\\b/.test(r.innerText));
+                return r&&(r.querySelector('a[href*="/video/"]')||{{}}).href}})()"""), 20)
+        except RuntimeError:
+            continue
+        return ("https://www.youtube.com/shorts/" if tab == "short" else "https://youtu.be/") + edit.split("/video/")[1].split("/")[0]
+
+
 def youtube_publish(text):
     youtube_visibility()
     js(f"document.querySelector('{BOX} [name=PUBLIC]').click()")
     until(lambda: js(f"document.querySelector('{BOX} [name=PUBLIC]').getAttribute('aria-checked')") == "true", 10, "Public")
     js(f"document.querySelector('{BOX} #done-button').click()")
-    until(lambda: "Video published" in page_text(), 120, "YouTube to publish")
-    link = js("""(document.querySelector('a[href*="youtube.com/shorts/"],a[href*="youtu.be/"]')||{}).href""")
+    try:
+        until(lambda: "Video published" in page_text(), 120, "YouTube to publish")
+        link = js("""(document.querySelector('a[href*="youtube.com/shorts/"],a[href*="youtu.be/"]')||{}).href""")
+    except RuntimeError:  # it can publish without saying so
+        link = None if wants_user() else in_studio(text["youtube"]["title"])
+        if not link:
+            raise
     until(lambda: on_channel(link), 90, "the video to be public")
     return link
 
